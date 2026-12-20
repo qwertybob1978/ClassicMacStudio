@@ -94,3 +94,6 @@ coverage/
 
 # Local planning document (never commit)
 docs/feature-port-plan.md
+
+# Local ROMs and system disk images (not redistributable)
+images/

@@ -48,6 +48,7 @@ param(
 
     [ValidateSet(
         "mac-se-68k",
+        "mac-plus-68k",
         "mac-color-classic-68k",
         "mac-powerbook-165c-68k"
     )]
@@ -64,6 +65,7 @@ param(
 $ErrorActionPreference = "Stop"
 $profileGeometry = switch ($TargetProfileId) {
     "mac-se-68k" { @(512, 342, 1) }
+    "mac-plus-68k" { @(512, 342, 1) }
     "mac-color-classic-68k" { @(512, 384, 8) }
     "mac-powerbook-165c-68k" { @(640, 400, 8) }
 }
@@ -72,8 +74,8 @@ if ($GuestScreenWidth -ne $profileGeometry[0] -or
     $GuestScreenDepthBits -ne $profileGeometry[2]) {
     throw "Guest display settings do not match target '$TargetProfileId'."
 }
-if ($Emulator -eq "MiniVmac" -and $TargetProfileId -ne "mac-se-68k") {
-    throw "Mini vMac is configured only for the Macintosh SE target."
+if ($Emulator -eq "MiniVmac" -and $TargetProfileId -notin @("mac-se-68k", "mac-plus-68k")) {
+    throw "Mini vMac is configured only for the Macintosh SE and Macintosh Plus targets."
 }
 if ($Emulator -eq "BasiliskII" -and
     $TargetProfileId -notin @("mac-color-classic-68k", "mac-powerbook-165c-68k")) {
@@ -97,7 +99,7 @@ if ($StartupTelemetryPath -and $Emulator -ne "MiniVmac") {
 if ([string]::IsNullOrWhiteSpace($EmulatorPath)) {
     $workspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
     $EmulatorPath = if ($Emulator -eq "MiniVmac") {
-        Join-Path $workspaceRoot ".local-tools/emulators/MiniVmac-SE/Mini vMac.exe"
+        Join-Path $workspaceRoot (".local-tools/emulators/MiniVmac-" + $(if ($TargetProfileId -eq "mac-plus-68k") { "Plus" } else { "SE" }) + "/Mini vMac.exe")
     }
     else {
         Join-Path $workspaceRoot ".local-tools/emulators/BasiliskII/BasiliskII.exe"
@@ -274,6 +276,90 @@ public static class ClassicMacCompletionMarkerProbe
         }
     }
 
+    // Finds the completion marker anywhere in the lower half of the guest screen,
+    // so forms of any size or window kind are detected.
+    public static bool IsVisibleAnywhere(
+        int processId,
+        int screenWidth,
+        int screenHeight,
+        int moduleSize,
+        string pattern)
+    {
+        if (screenWidth < 1 || screenHeight < 1 || moduleSize < 1 ||
+            pattern == null || pattern.Length != 49)
+            throw new ArgumentException("Invalid guest completion marker geometry.");
+
+        using (var process = Process.GetProcessById(processId))
+        {
+            process.Refresh();
+            if (process.HasExited || process.MainWindowHandle == IntPtr.Zero)
+                return false;
+
+            Rect client;
+            if (!GetClientRect(process.MainWindowHandle, out client))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+
+            int width = client.Right - client.Left;
+            int height = client.Bottom - client.Top;
+            if (width < screenWidth || height < screenHeight)
+                return false;
+
+            IntPtr deviceContext = GetDC(process.MainWindowHandle);
+            if (deviceContext == IntPtr.Zero)
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+
+            try
+            {
+                int markerSize = 7 * moduleSize;
+                for (int top = screenHeight / 3; top <= screenHeight - markerSize; top++)
+                {
+                    for (int left = 0; left <= screenWidth - markerSize; left++)
+                    {
+                        if (MarkerMatches(deviceContext, width, height, screenWidth, screenHeight, left, top, moduleSize, pattern))
+                            return true;
+                    }
+                }
+                return false;
+            }
+            finally
+            {
+                ReleaseDC(process.MainWindowHandle, deviceContext);
+            }
+        }
+    }
+
+    private static bool MarkerMatches(
+        IntPtr deviceContext, int width, int height, int screenWidth, int screenHeight,
+        int markerLeft, int markerTop, int moduleSize, string pattern)
+    {
+        // Check the cheap modules first: the first module (black) rejects almost every position.
+        int[] order = { 0, 24, 48, 6, 42, 8, 40 };
+        for (int pass = 0; pass < 2; pass++)
+        {
+            for (int n = 0; n < (pass == 0 ? order.Length : 49); n++)
+            {
+                int index = pass == 0 ? order[n] : n;
+                int column = index % 7;
+                int row = index / 7;
+                int x = (int)Math.Round(
+                    (markerLeft + column * moduleSize + (moduleSize - 1) / 2.0) * width / screenWidth,
+                    MidpointRounding.AwayFromZero);
+                int y = (int)Math.Round(
+                    (markerTop + row * moduleSize + (moduleSize - 1) / 2.0) * height / screenHeight,
+                    MidpointRounding.AwayFromZero);
+                uint color = GetPixel(deviceContext, x, y);
+                if (color == 0xffffffff)
+                    return false;
+                int red = (int)(color & 0xff);
+                int green = (int)((color >> 8) & 0xff);
+                int blue = (int)((color >> 16) & 0xff);
+                bool isBlack = (red + green + blue) / 3 < 128;
+                if (isBlack != (pattern[index] == '1'))
+                    return false;
+            }
+        }
+        return true;
+    }
     public static void SaveScreen(
         int processId,
         int screenWidth,
@@ -389,6 +475,11 @@ function Resolve-FilePath([string]$Path) {
 }
 
 $disk = Resolve-FilePath $DiskImagePath
+if (-not $PSBoundParameters.ContainsKey("StartupItemsPath")) {
+    $probe = [System.IO.File]::OpenRead($disk)
+    try { [void]$probe.Seek(1024, [System.IO.SeekOrigin]::Begin); $sig = New-Object byte[] 2; [void]$probe.Read($sig, 0, 2) } finally { $probe.Dispose() }
+    if ([Text.Encoding]::ASCII.GetString($sig) -eq "BD") { $StartupItemsPath = ":System Folder:Startup Items" }
+}
 $rom = Resolve-FilePath $RomImagePath
 $emulatorExecutable = Resolve-FilePath $EmulatorPath
 $temporaryDirectory = Join-Path $env:TEMP (
@@ -400,64 +491,72 @@ try {
     New-Item -ItemType Directory -Path $temporaryDirectory | Out-Null
     $diskStream = [System.IO.File]::OpenRead($disk)
     try {
-        $descriptor = Read-BytesAt $diskStream 0 512
-        if ([Text.Encoding]::ASCII.GetString($descriptor, 0, 2) -ne "ER") {
-            throw "Disk image does not begin with an Apple Driver Descriptor Map."
+        $rawHfs = ([Text.Encoding]::ASCII.GetString((Read-BytesAt $diskStream 1024 2)) -eq "BD")
+        if ($rawHfs) {
+            # Raw (unpartitioned) HFS volume, e.g. a System 7.0.1 image.
+            $partitionOffset = 0
+            $partitionLength = $diskStream.Length
         }
-        $blockSize = [System.Net.IPAddress]::NetworkToHostOrder(
-            [BitConverter]::ToInt16($descriptor, 2)
-        )
-        if ($blockSize -lt 512 -or $blockSize -gt 4096) {
-            throw "Unsupported Apple partition-map block size: $blockSize."
-        }
-
-        $firstEntry = Read-BytesAt $diskStream $blockSize 512
-        if ([Text.Encoding]::ASCII.GetString($firstEntry, 0, 2) -ne "PM") {
-            throw "Disk image does not contain an Apple Partition Map."
-        }
-        $partitionCount = Read-BigEndianInt32 $firstEntry 4
-        if ($partitionCount -lt 1 -or $partitionCount -gt 4096) {
-            throw "Invalid Apple Partition Map entry count: $partitionCount."
-        }
-
-        $hfsPartitions = @()
-        for ($index = 0; $index -lt $partitionCount; $index += 1) {
-            $entry = if ($index -eq 0) {
-                $firstEntry
+        else {
+            $descriptor = Read-BytesAt $diskStream 0 512
+            if ([Text.Encoding]::ASCII.GetString($descriptor, 0, 2) -ne "ER") {
+                throw "Disk image does not begin with an Apple Driver Descriptor Map."
             }
-            else {
-                Read-BytesAt $diskStream (($index + 1) * $blockSize) 512
-            }
-            if ([Text.Encoding]::ASCII.GetString($entry, 0, 2) -ne "PM") {
-                throw "Invalid Apple Partition Map entry at index $index."
-            }
-            $type = [Text.Encoding]::ASCII.GetString($entry, 48, 32).Trim(
-                [char[]]@([char]0, [char]32)
+            $blockSize = [System.Net.IPAddress]::NetworkToHostOrder(
+                [BitConverter]::ToInt16($descriptor, 2)
             )
-            if ($type -eq "Apple_HFS") {
-                $startBlock = Read-BigEndianInt32 $entry 8
-                $blockCount = Read-BigEndianInt32 $entry 12
-                if ($startBlock -lt 0 -or $blockCount -lt 1) {
-                    throw "Invalid HFS partition geometry in map entry $index."
+            if ($blockSize -lt 512 -or $blockSize -gt 4096) {
+                throw "Unsupported Apple partition-map block size: $blockSize."
+            }
+
+            $firstEntry = Read-BytesAt $diskStream $blockSize 512
+            if ([Text.Encoding]::ASCII.GetString($firstEntry, 0, 2) -ne "PM") {
+                throw "Disk image does not contain an Apple Partition Map."
+            }
+            $partitionCount = Read-BigEndianInt32 $firstEntry 4
+            if ($partitionCount -lt 1 -or $partitionCount -gt 4096) {
+                throw "Invalid Apple Partition Map entry count: $partitionCount."
+            }
+
+            $hfsPartitions = @()
+            for ($index = 0; $index -lt $partitionCount; $index += 1) {
+                $entry = if ($index -eq 0) {
+                    $firstEntry
                 }
-                $hfsPartitions += [pscustomobject]@{
-                    StartBlock = $startBlock
-                    BlockCount = $blockCount
+                else {
+                    Read-BytesAt $diskStream (($index + 1) * $blockSize) 512
+                }
+                if ([Text.Encoding]::ASCII.GetString($entry, 0, 2) -ne "PM") {
+                    throw "Invalid Apple Partition Map entry at index $index."
+                }
+                $type = [Text.Encoding]::ASCII.GetString($entry, 48, 32).Trim(
+                    [char[]]@([char]0, [char]32)
+                )
+                if ($type -eq "Apple_HFS") {
+                    $startBlock = Read-BigEndianInt32 $entry 8
+                    $blockCount = Read-BigEndianInt32 $entry 12
+                    if ($startBlock -lt 0 -or $blockCount -lt 1) {
+                        throw "Invalid HFS partition geometry in map entry $index."
+                    }
+                    $hfsPartitions += [pscustomobject]@{
+                        StartBlock = $startBlock
+                        BlockCount = $blockCount
+                    }
                 }
             }
-        }
 
-        if ($hfsPartitions.Count -ne 1) {
-            throw "Expected exactly one Apple_HFS partition; found $($hfsPartitions.Count)."
-        }
-        $partition = $hfsPartitions[0]
-        $partitionOffset = [long]$partition.StartBlock * $blockSize
-        $partitionLength = [long]$partition.BlockCount * $blockSize
-        if (($partitionOffset + $partitionLength) -gt $diskStream.Length) {
-            throw "HFS partition extends beyond the source disk image."
-        }
-        if ($partitionLength -ge 2147483648) {
-            throw "Mini vMac requires an HFS volume smaller than 2 GiB."
+            if ($hfsPartitions.Count -ne 1) {
+                throw "Expected exactly one Apple_HFS partition; found $($hfsPartitions.Count)."
+            }
+            $partition = $hfsPartitions[0]
+            $partitionOffset = [long]$partition.StartBlock * $blockSize
+            $partitionLength = [long]$partition.BlockCount * $blockSize
+            if (($partitionOffset + $partitionLength) -gt $diskStream.Length) {
+                throw "HFS partition extends beyond the source disk image."
+            }
+            if ($partitionLength -ge 2147483648) {
+                throw "Mini vMac requires an HFS volume smaller than 2 GiB."
+            }
         }
         $masterDirectoryBlock = Read-BytesAt $diskStream ($partitionOffset + 1024) 2
         if ([Text.Encoding]::ASCII.GetString($masterDirectoryBlock) -ne "BD") {
@@ -587,14 +686,16 @@ try {
 
     if ($Emulator -eq "MiniVmac") {
         $romHash = (Get-FileHash -LiteralPath $rom -Algorithm SHA1).Hash.ToLowerInvariant()
-        if ($romHash -ne "58532b7d0d49659fd5228ac334a1b094f0241968") {
-            throw "ROM does not match the tested Macintosh SE ROM (SHA-1 $romHash)."
+        $expectedRomHash = if ($TargetProfileId -eq "mac-plus-68k") { "7d2f808a045aa3a1b242764f0e2c7d13e288bf1f" } else { "58532b7d0d49659fd5228ac334a1b094f0241968" }
+        if ($romHash -ne $expectedRomHash) {
+            throw "ROM does not match the tested ROM for $TargetProfileId (SHA-1 $romHash)."
         }
         Copy-Item -LiteralPath $rom -Destination (Join-Path $temporaryDirectory "MacSE.ROM")
+        Copy-Item -LiteralPath $rom -Destination (Join-Path $temporaryDirectory "vMac.ROM")
         Copy-Item -LiteralPath $emulatorExecutable -Destination (
             Join-Path $temporaryDirectory "Mini vMac.exe"
         )
-        Write-Output "Starting the Mac SE emulator with a disposable System 7 volume."
+        Write-Output "Starting the Mini vMac emulator ($TargetProfileId) with a disposable System 7 volume."
     }
     else {
         Write-Output "Starting Basilisk II for $TargetProfileId with a disposable System 7 volume."
@@ -688,12 +789,10 @@ try {
         $completionDetected = $false
         while (-not $emulatorProcess.HasExited) {
             $emulatorProcess.Refresh()
-            if ([ClassicMacCompletionMarkerProbe]::IsVisible(
+            if ([ClassicMacCompletionMarkerProbe]::IsVisibleAnywhere(
                     $emulatorProcess.Id,
                     $GuestScreenWidth,
                     $GuestScreenHeight,
-                    $markerLeft,
-                    $markerTop,
                     3,
                     $completionPattern)) {
                 $completionDetected = $true

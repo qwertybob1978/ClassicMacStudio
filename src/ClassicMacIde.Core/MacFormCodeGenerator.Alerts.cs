@@ -118,6 +118,9 @@ public static partial class MacFormCodeGenerator
             source.AppendLine("    short item;");
             source.AppendLine($"    if (message == NULL)");
             source.AppendLine($"        message = \"{message}\";");
+            source.AppendLine("    /* An automated Build & Test run answers the default button instead of waiting for a person. */");
+            source.AppendLine("    if (gTestSession)");
+            source.AppendLine("        return 1;");
             source.AppendLine("    length = strlen(message);");
             source.AppendLine("    if (length > 255)");
             source.AppendLine("        length = 255;");

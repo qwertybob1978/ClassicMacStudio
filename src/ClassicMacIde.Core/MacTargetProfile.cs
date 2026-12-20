@@ -145,13 +145,15 @@ public static class MacTargetProfiles
                 supportsBuildAndTest: true),
             new(
                 "mac-plus-68k",
-                "Macintosh Plus (candidate)",
+                "Macintosh Plus",
                 MacArchitecture.M68k,
                 512,
                 342,
                 DisplayColorMode.Monochrome,
                 1,
-                TargetVerificationState.Candidate),
+                TargetVerificationState.GuestBootVerified,
+                [MacEmulator.MiniVmac],
+                supportsBuildAndTest: true),
             new(
                 "mac-ii-68k",
                 "Macintosh II, 13-inch display (candidate)",

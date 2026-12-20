@@ -326,7 +326,7 @@ public class MacTargetProfileTests
     [InlineData("mac-color-classic-68k", "BasiliskII", false)]
     [InlineData("mac-powerbook-165c-68k", "BasiliskII", false)]
     [InlineData("mac-lc-iii-68k", "", false)]
-    [InlineData("mac-plus-68k", "", false)]
+    [InlineData("mac-plus-68k", "MiniVmac", true)]
     [InlineData("mac-ii-68k", "", false)]
     [InlineData("mac-ii-16in-68k", "", false)]
     [InlineData("power-mac-6100-ppc", "", false)]
@@ -388,7 +388,6 @@ public class MacTargetProfileTests
     }
 
     [Theory]
-    [InlineData("mac-plus-68k", 512, 342, DisplayColorMode.Monochrome)]
     [InlineData("mac-ii-68k", 640, 480, DisplayColorMode.Color)]
     [InlineData("mac-ii-16in-68k", 832, 624, DisplayColorMode.Color)]
     public void AdditionalScreenProfilesAreCandidatesOnly(
@@ -400,6 +399,17 @@ public class MacTargetProfileTests
         Assert.Equal(TargetVerificationState.Candidate, profile.VerificationState);
         Assert.False(profile.CanClaimApplicationCompatibility);
         Assert.Empty(profile.SupportedEmulators);
+    }
+
+    [Fact]
+    public void MacPlusIsVerifiedAndRunsInMiniVmac()
+    {
+        var profile = Assert.Single(MacTargetProfiles.All, p => p.Id == "mac-plus-68k");
+
+        Assert.Equal((512, 342, DisplayColorMode.Monochrome), (profile.ScreenWidth, profile.ScreenHeight, profile.ColorMode));
+        Assert.Equal(TargetVerificationState.GuestBootVerified, profile.VerificationState);
+        Assert.Equal([MacEmulator.MiniVmac], profile.SupportedEmulators);
+        Assert.True(profile.SupportsBuildAndTest);
     }
 
     [Fact]

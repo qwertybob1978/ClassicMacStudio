@@ -33,7 +33,34 @@ public static class ClassicMacNonVisualComponentCatalog
                         "true"),
                 ],
                 [Event("OnClick")]),
-            new DesignerNonVisualComponentDefinition(
+            Define(
+                "standard-menus",
+                "Standard Menus",
+                DesignerNonVisualComponentCategory.Menu,
+                [
+                    Text("aboutName", "Application name (About)", "this application"),
+                    Text("aboutMessage", "About message", "Created with ClassicMacStudio."),
+                    new(
+                        "fileMenu",
+                        "File menu with Quit",
+                        DesignerWidgetPropertyEditorKind.Boolean,
+                        "true"),
+                    new(
+                        "editMenu",
+                        "Edit menu (Cut, Copy, Paste)",
+                        DesignerWidgetPropertyEditorKind.Boolean,
+                        "true"),
+                ],
+                []),            new DesignerNonVisualComponentDefinition(
+                "preferences",
+                "Preferences",
+                DesignerNonVisualComponentCategory.File,
+                [
+                    Text("fileName", "File name", "Application Prefs"),
+                    Text("settings", "Settings (name:type:default;...)", "launches:int:0;userName:string:Guest;sound:bool:true"),
+                ],
+                [],
+                new MacPreferencesComponentCodeGenerator()),            new DesignerNonVisualComponentDefinition(
                 "timer",
                 "Timer",
                 DesignerNonVisualComponentCategory.Timing,

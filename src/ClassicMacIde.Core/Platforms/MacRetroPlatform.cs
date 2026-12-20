@@ -1,0 +1,79 @@
+namespace ClassicMacIde.Core.Platforms;
+
+/// <summary>
+/// The Macintosh platform module. It wraps the existing target profile table and
+/// project templates, so the wizard sees the same machines the IDE already builds for.
+/// </summary>
+public sealed class MacRetroPlatform : IRetroPlatform
+{
+    private static readonly string[] MonochromeFamily = ["mac-plus-68k", "mac-se-68k"];
+
+    public string Id => "mac";
+
+    public string DisplayName => "Classic Macintosh";
+
+    public string Description =>
+        "Applications for the 68k Macintosh (System 6 and 7) built with Retro68, with a visual designer.";
+
+    public string? KernelLayer => null;
+
+    public IReadOnlyList<RetroPlatformVersion> Versions { get; } = CreateVersions();
+
+    public IReadOnlyList<string> SupportedEditors { get; } = [RetroEditorIds.Designer];
+
+    public IReadOnlyList<RetroSoftwareType> GetSoftwareTypes(RetroHardwareSpec hardware)
+    {
+        ArgumentNullException.ThrowIfNull(hardware);
+        return [RetroSoftwareType.Desktop];
+    }
+
+    public IReadOnlyList<RetroProjectTemplate> GetTemplates(
+        RetroPlatformVersion version,
+        RetroHardwareSpec hardware,
+        RetroSoftwareType softwareType)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        ArgumentNullException.ThrowIfNull(hardware);
+        return softwareType == RetroSoftwareType.Desktop && hardware.CanBuildAndRun
+            ? MacProjectTemplates.All
+                .Select(template => new RetroProjectTemplate(
+                    template.Id, template.DisplayName, template.Description, RetroSoftwareType.Desktop))
+                .ToArray()
+            : [];
+    }
+
+    private static IReadOnlyList<RetroPlatformVersion> CreateVersions()
+    {
+        var profiles = MacTargetProfiles.All;
+        var m68k = profiles.Where(profile => profile.Architecture == MacArchitecture.M68k).ToArray();
+        return
+        [
+            new RetroPlatformVersion(
+                "system-6",
+                "System 6",
+                m68k.Where(profile => MonochromeFamily.Contains(profile.Id)).Select(ToHardware).ToArray()),
+            new RetroPlatformVersion(
+                "system-7",
+                "System 7",
+                m68k.Select(ToHardware).ToArray()),
+        ];
+    }
+
+    private static RetroHardwareSpec ToHardware(MacTargetProfile profile) =>
+        new(
+            profile.Id,
+            profile.DisplayName,
+            "Motorola 68000 family",
+            MemoryKilobytes: profile.ColorMode == DisplayColorMode.Monochrome ? 4096 : 8192,
+            GraphicsDescription:
+                $"{profile.ScreenWidth}x{profile.ScreenHeight}, {profile.ColorDepthBits}-bit {profile.ColorMode.ToString().ToLowerInvariant()}",
+            new GraphicsProfile(
+                profile.ScreenWidth,
+                profile.ScreenHeight,
+                profile.ColorDepthBits,
+                profile.ColorDepthBits == 1 ? PaletteModel.Fixed : PaletteModel.Clut),
+            CanBuildAndRun: profile.CanBuild && profile.SupportsBuildAndTest,
+            Notes: profile.VerificationState == TargetVerificationState.Candidate
+                ? "Candidate target: it builds but has not been verified in an emulator."
+                : null);
+}

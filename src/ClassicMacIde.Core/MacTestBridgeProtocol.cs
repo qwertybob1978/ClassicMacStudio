@@ -7,12 +7,20 @@ public enum MacTestCommandKind
 {
     QueryForm,
     ClickControl,
+    /// <summary>Reads a control's current text, reported as a TEXT record.</summary>
+    GetText,
+    /// <summary>Lets the guest run its event loop (timers, polling) for a number of ticks (1/60 s).</summary>
+    Wait,
+    /// <summary>Chooses a menu item as if from the menu bar (menu resource ID in <c>Ticks</c>, item number in <c>MenuItem</c>).</summary>
+    Menu,
     Quit,
 }
 
 public sealed record MacTestCommand(
     MacTestCommandKind Kind,
-    string? ControlId = null);
+    string? ControlId = null,
+    int Ticks = 0,
+    int MenuItem = 0);
 
 public sealed record MacTestControlTelemetry(
     string Id,
@@ -23,6 +31,9 @@ public sealed record MacTestControlTelemetry(
     int Width,
     int Height);
 
+/// <summary>A control's text as read by a GetText command.</summary>
+public sealed record MacTestTextTelemetry(string ControlId, string Text);
+
 public sealed record MacTestEventTelemetry(
     string Action,
     string ControlId,
@@ -32,8 +43,12 @@ public sealed record MacTestTelemetry(
     string FormTitle,
     IReadOnlyList<MacTestControlTelemetry> Controls,
     IReadOnlyList<MacTestEventTelemetry> Events,
-    IReadOnlyList<string> Errors)
+    IReadOnlyList<string> Errors,
+    IReadOnlyList<MacTestTextTelemetry>? TextReadings = null)
 {
+    /// <summary>The GetText results in request order.</summary>
+    public IReadOnlyList<MacTestTextTelemetry> Texts => TextReadings ?? [];
+
     public bool Succeeded =>
         Errors.Count == 0 &&
         Events.All(testEvent => testEvent.Outcome == "HANDLED");
@@ -93,6 +108,36 @@ public static class MacTestBridgeProtocol
                             nameof(commands));
                     }
                     request.Append("CLICK|").Append(command.ControlId);
+                    break;
+                case MacTestCommandKind.GetText:
+                    if (!IsValidControlId(command.ControlId))
+                    {
+                        throw new ArgumentException(
+                            "Control IDs must start with a letter and contain only letters, digits, hyphens, or underscores (up to 63 characters).",
+                            nameof(commands));
+                    }
+                    request.Append("GET_TEXT|").Append(command.ControlId);
+                    break;
+                case MacTestCommandKind.Wait:
+                    if (command.ControlId is not null || command.Ticks is < 1 or > 3600)
+                    {
+                        throw new ArgumentException(
+                            "Wait commands need 1 to 3600 ticks and no control ID.",
+                            nameof(commands));
+                    }
+                    request.Append("WAIT|").Append(command.Ticks.ToString(CultureInfo.InvariantCulture));
+                    break;
+                case MacTestCommandKind.Menu:
+                    if (command.ControlId is not null || command.Ticks < 1 || command.MenuItem < 1)
+                    {
+                        throw new ArgumentException(
+                            "Menu commands need a menu ID (Ticks) and an item number of at least 1.",
+                            nameof(commands));
+                    }
+                    request.Append("MENU|")
+                        .Append(command.Ticks.ToString(CultureInfo.InvariantCulture))
+                        .Append('|')
+                        .Append(command.MenuItem.ToString(CultureInfo.InvariantCulture));
                     break;
                 case MacTestCommandKind.Quit:
                     if (command.ControlId is not null)
@@ -156,6 +201,7 @@ public static class MacTestBridgeProtocol
         var controls = new List<MacTestControlTelemetry>();
         var events = new List<MacTestEventTelemetry>();
         var errors = new List<string>();
+        var texts = new List<MacTestTextTelemetry>();
         var controlIds = new HashSet<string>(StringComparer.Ordinal);
         string? formTitle = null;
         var readySeen = false;
@@ -229,6 +275,18 @@ public static class MacTestBridgeProtocol
                         eventId,
                         DecodeField(fields[3])));
                     break;
+                case "TEXT":
+                    if (fields.Length != 3)
+                    {
+                        throw new FormatException("TEXT requires a control ID and a value.");
+                    }
+                    var textId = DecodeField(fields[1]);
+                    if (!IsValidControlId(textId))
+                    {
+                        throw new FormatException("TEXT contains an invalid control ID.");
+                    }
+                    texts.Add(new MacTestTextTelemetry(textId, DecodeField(fields[2])));
+                    break;
                 case "ERROR":
                     if (fields.Length != 3)
                     {
@@ -258,7 +316,8 @@ public static class MacTestBridgeProtocol
             formTitle,
             controls.AsReadOnly(),
             events.AsReadOnly(),
-            errors.AsReadOnly());
+            errors.AsReadOnly(),
+            texts.AsReadOnly());
     }
 
     private static int ParseCoordinate(string value, bool allowZero)

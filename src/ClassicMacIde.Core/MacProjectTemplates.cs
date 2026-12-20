@@ -38,6 +38,18 @@ public static class MacProjectTemplates
             "A button that shows a Note alert (an Alert component) and reacts to the answer. " +
             "Shows how alerts are generated and called.",
             AlertDemo),
+        new(
+            "timer",
+            "Stopwatch (timer demo)",
+            "A label that counts seconds from a Timer component, with a button that pauses and resumes it. " +
+            "Shows timer start/stop and the OnTimer event.",
+            TimerDemo),
+        new(
+            "preferences",
+            "Launch counter (preferences demo)",
+            "Counts how often the application was started and keeps the number in a preferences file. " +
+            "Shows the Preferences component: typed settings, load at start, save on demand.",
+            PreferencesDemo),
     ];
 
     /// <summary>Finds a template by ID.</summary>
@@ -131,6 +143,143 @@ public static class MacProjectTemplates
             });
     }
 
+    private static MacTemplateOutput TimerDemo(string name, MacTargetProfile profile)
+    {
+        var label = Widgets.CreateControl("SecondsLabel", "static-text", 24, 24).WithText("Seconds: 0");
+        label = label.WithGeometry(label.X, label.Y, 220, 20);
+        var button = Widgets.CreateControl("PauseButton", "button", 24, 64)
+            .WithText("Pause")
+            .WithEvent("OnClick", "PauseButtonClick");
+        var timer = Components.CreateComponent("Ticker", "timer")
+            .WithProperty("intervalMs", "1000")
+            .WithProperty("enabled", "true")
+            .WithEvent("OnTimer", "TickerTick");
+        var project = new ClassicMacProject(
+            name, profile.Id, "Stopwatch", [label, button], "MainForm", [timer]);
+        return new(
+            project,
+            new Dictionary<string, string>
+            {
+                ["user_events.c"] =
+                    """
+                    #include <stdio.h>
+                    #include <string.h>
+                    #include "designer_form.h"
+
+                    static int gSeconds = 0;
+                    static int gRunning = 1;
+
+                    void TickerTick(MainForm form, short item)
+                    {
+                        unsigned char text[64];
+                        int length;
+
+                        (void)item;
+                        gSeconds++;
+                        length = sprintf((char *)text + 1, "Seconds: %d", gSeconds);
+                        text[0] = (unsigned char)length;
+                        MacStudioSetControlSecondsLabelText(form, text);
+                    }
+
+                    void PauseButtonClick(MainForm form, short item)
+                    {
+                        (void)form;
+                        (void)item;
+                        if (gRunning)
+                        {
+                            MacStudioTimerStopTicker();
+                            gRunning = 0;
+                        }
+                        else
+                        {
+                            MacStudioTimerStartTicker();
+                            gRunning = 1;
+                        }
+                    }
+
+                    void MacStudioUserControlClicked(MainForm form, const char *controlId, short item)
+                    {
+                        (void)form;
+                        (void)controlId;
+                        (void)item;
+                    }
+                    """,
+            });
+    }
+
+    private static MacTemplateOutput PreferencesDemo(string name, MacTargetProfile profile)
+    {
+        var label = Widgets.CreateControl("LaunchLabel", "static-text", 24, 24).WithText("Launches: 0");
+        label = label.WithGeometry(label.X, label.Y, 260, 20);
+        var button = Widgets.CreateControl("ReloadButton", "button", 24, 64)
+            .WithText("Reload")
+            .WithEvent("OnClick", "ReloadButtonClick");
+        var prefs = Components.CreateComponent("Settings", "preferences")
+            .WithProperty("fileName", $"{name} Prefs")
+            .WithProperty("settings", "launches:int:0;userName:string:Guest");
+        var project = new ClassicMacProject(
+            name, profile.Id, "Launch Counter", [label, button], "MainForm", [prefs]);
+        return new(
+            project,
+            new Dictionary<string, string>
+            {
+                ["main.c"] =
+                    """
+                    #include <stdio.h>
+                    #include <string.h>
+                    #include "designer_form.h"
+
+                    static void ShowLaunches(MainForm form)
+                    {
+                        unsigned char text[64];
+                        int length = sprintf((char *)text + 1, "Launches: %ld", gMacStudioPrefsSettings.launches);
+
+                        text[0] = (unsigned char)length;
+                        MacStudioSetControlLaunchLabelText(form, text);
+                    }
+
+                    int main(void)
+                    {
+                        return MacStudioRunForm();
+                    }
+
+                    void MacStudioFormDidLoad(MainForm form)
+                    {
+                        /* The Preferences component has already loaded the saved settings. */
+                        gMacStudioPrefsSettings.launches++;
+                        (void)MacStudioPrefsSaveSettings();
+                        ShowLaunches(form);
+                    }
+                    """,
+                ["user_events.c"] =
+                    """
+                    #include <stdio.h>
+                    #include <string.h>
+                    #include "designer_form.h"
+
+                    void ReloadButtonClick(MainForm form, short item)
+                    {
+                        unsigned char text[64];
+                        int length;
+
+                        (void)item;
+                        /* Change the value without saving, then reload it from the preferences file. */
+                        gMacStudioPrefsSettings.launches += 100;
+                        (void)MacStudioPrefsLoadSettings();
+                        length = sprintf((char *)text + 1, "Launches: %ld", gMacStudioPrefsSettings.launches);
+                        text[0] = (unsigned char)length;
+                        MacStudioSetControlLaunchLabelText(form, text);
+                    }
+
+                    void MacStudioUserControlClicked(MainForm form, const char *controlId, short item)
+                    {
+                        (void)form;
+                        (void)controlId;
+                        (void)item;
+                    }
+                    """,
+            });
+    }
     /// <summary>
     /// Writes a template's project file and C sources into a folder and returns
     /// the project file path. Existing files are never overwritten.

@@ -13,6 +13,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        ThemeManager.Apply(IdeTheme.Light);
         var commandLine = ClassicMacCommandLine.Parse(e.Args);
 
         if (commandLine.SmokeTest)

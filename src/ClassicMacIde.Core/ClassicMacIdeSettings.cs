@@ -24,6 +24,9 @@ public sealed record ClassicMacIdeSettings
 
     public string? BasiliskSerialB { get; init; }
 
+    /// <summary>Selected IDE theme id (see <see cref="IdeThemeCatalog"/>).</summary>
+    public string Theme { get; init; } = "light";
+
     public bool ToolboxPaneVisible { get; init; } = true;
 
     public bool InspectorPaneVisible { get; init; } = true;

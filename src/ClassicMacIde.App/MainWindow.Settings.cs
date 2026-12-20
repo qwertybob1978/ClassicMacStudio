@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using ClassicMacIde.Core;
@@ -16,6 +16,7 @@ public partial class MainWindow
     private void LoadSettings()
     {
         _settings = _settingsStore.Load();
+        InitializeThemes();
 
         if (Enum.TryParse<MacEmulator>(_settings.Emulator, out var emulator))
         {
@@ -50,6 +51,7 @@ public partial class MainWindow
         _settings = _settings with
         {
             Emulator = _selectedEmulator.ToString(),
+            Theme = ThemeManager.Current.Id,
             BasiliskSerialA = _basiliskSerialA,
             BasiliskSerialB = _basiliskSerialB,
             ToolboxPaneVisible = ToolboxPaneMenuItem.IsChecked,

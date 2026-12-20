@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -32,7 +32,7 @@ public partial class MainWindow
         MiniVmacMenuItem.IsChecked = true;
         BasiliskIIMenuItem.IsChecked = false;
         UpdateBuildRunAvailability();
-        StatusText.Text = "Mini vMac is selected; Build & Run/Test is limited to the Mac SE profile.";
+        StatusText.Text = "Mini vMac is selected; Build & Run/Test supports the Mac SE and Mac Plus profiles.";
     }
 
     private void BasiliskIIMenuItem_Click(object sender, RoutedEventArgs e)
@@ -51,13 +51,13 @@ public partial class MainWindow
             !MacBuildRunCommand.IsSupportedCombination(profile, _selectedEmulator))
         {
             StatusText.Text = _selectedEmulator == MacEmulator.MiniVmac
-                ? "Mini vMac is configured only for the Mac SE profile."
+                ? "Mini vMac is configured for the Mac SE and Mac Plus profiles."
                 : "Basilisk II is configured for the Color Classic and PowerBook 165c profiles.";
             return;
         }
         if (runTests && _selectedEmulator != MacEmulator.MiniVmac)
         {
-            StatusText.Text = "Build & Test is supported only with Mini vMac and the Mac SE profile.";
+            StatusText.Text = "Build & Test is supported only with Mini vMac.";
             return;
         }
         if (_controls.Count == 0)
@@ -125,18 +125,9 @@ public partial class MainWindow
                 var runId = Guid.NewGuid().ToString("N");
                 testRequestPath = Path.Combine(bridgeDirectory, $"request-{runId}.txt");
                 telemetryPath = Path.Combine(bridgeDirectory, $"telemetry-{runId}.txt");
-                var commands = new List<MacTestCommand>
-                {
-                    new(MacTestCommandKind.QueryForm),
-                };
-                commands.AddRange(_controls
-                    .Where(control =>
-                        _widgetRegistry.GetRequired(control.Model.WidgetTypeId).IsInteractive)
-                    .Select(control =>
-                    new MacTestCommand(
-                        MacTestCommandKind.ClickControl,
-                        control.Model.Id)));
-                commands.Add(new MacTestCommand(MacTestCommandKind.Quit));
+                var commands = MacGuestTestVerifier.CreateCommands(
+                    _controls.Select(control => control.Model),
+                    _widgetRegistry);
                 File.WriteAllText(
                     testRequestPath,
                     MacTestBridgeProtocol.SerializeRequest(commands),
@@ -366,46 +357,11 @@ public partial class MainWindow
         MacTestTelemetry telemetry,
         string expectedFormTitle)
     {
-        var errors = new List<string>(telemetry.Errors);
-        if (!string.Equals(
-                telemetry.FormTitle,
-                expectedFormTitle,
-                StringComparison.Ordinal))
-        {
-            errors.Add(
-                $"Form title mismatch: expected '{expectedFormTitle}', received '{telemetry.FormTitle}'.");
-        }
-
-        if (telemetry.Controls.Count != _controls.Count)
-        {
-            errors.Add(
-                $"Control count mismatch: expected {_controls.Count}, received {telemetry.Controls.Count}.");
-        }
-
-        foreach (var (model, _) in _controls)
-        {
-            var actual = telemetry.Controls.SingleOrDefault(
-                control => control.Id == model.Id);
-            if (actual is null ||
-                actual.WidgetTypeId != model.WidgetTypeId ||
-                actual.Text != model.Text ||
-                actual.X != (int)Math.Round(model.X, MidpointRounding.AwayFromZero) ||
-                actual.Y != (int)Math.Round(model.Y, MidpointRounding.AwayFromZero) ||
-                actual.Width != (int)Math.Round(model.Width, MidpointRounding.AwayFromZero) ||
-                actual.Height != (int)Math.Round(model.Height, MidpointRounding.AwayFromZero))
-            {
-                errors.Add($"Control metadata mismatch for '{model.Id}'.");
-            }
-
-            if (_widgetRegistry.GetRequired(model.WidgetTypeId).IsInteractive &&
-                !telemetry.Events.Any(testEvent =>
-                    testEvent.Action == "CLICK" &&
-                    testEvent.ControlId == model.Id &&
-                    testEvent.Outcome == "HANDLED"))
-            {
-                errors.Add($"Guest did not report a handled click for '{model.Id}'.");
-            }
-        }
+        var errors = MacGuestTestVerifier.Verify(
+            telemetry,
+            expectedFormTitle,
+            _controls.Select(control => control.Model).ToArray(),
+            _widgetRegistry);
 
         AppendBuildOutput(
             $"Guest form: {telemetry.FormTitle}; " +
@@ -426,7 +382,7 @@ public partial class MainWindow
         BuildOutput.AppendText($"{line}{Environment.NewLine}");
         BuildOutput.ScrollToEnd();
         if (line.Contains("Build succeeded:", StringComparison.OrdinalIgnoreCase) ||
-            line.Contains("Starting the Mac SE emulator", StringComparison.OrdinalIgnoreCase) ||
+            line.Contains("Starting the Mini vMac emulator", StringComparison.OrdinalIgnoreCase) ||
             line.Contains("Starting Basilisk II", StringComparison.OrdinalIgnoreCase))
         {
             StatusText.Text = line;

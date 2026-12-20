@@ -55,6 +55,7 @@ public static partial class MacFormCodeGenerator
         StringBuilder source,
         IReadOnlyList<DesignerNonVisualComponent> components)
     {
+        AppendStandardMenuInstallation(source, components);
         foreach (var menu in GetGeneratedMenus(components))
         {
             source.AppendLine($"    MenuHandle designerMenu{menu.ResourceId} = GetMenu({menu.ResourceId});");
@@ -87,66 +88,26 @@ public static partial class MacFormCodeGenerator
         IReadOnlyList<DesignerNonVisualComponent> components,
         DesignerNonVisualComponentRegistry componentRegistry)
     {
-        var menus = GetGeneratedMenus(components);
-        if (menus.Count == 0)
+        if (GetGeneratedMenus(components).Count == 0 && GetStandardMenus(components) is null)
         {
             return;
         }
 
-        source.AppendLine("        if (event.what == mouseDown && event.where.v < 20)");
         source.AppendLine("        {");
-        source.AppendLine("            long menuChoice = MenuSelect(event.where);");
-        source.AppendLine("            short menuId = (short)(menuChoice >> 16);");
-        source.AppendLine("            short menuItem = (short)(menuChoice & 0xFFFF);");
-        source.AppendLine("            if (menuId != 0)");
+        source.AppendLine("            long menuChoice = 0;");
+        source.AppendLine("            if (event.what == mouseDown && event.where.v < 20)");
+        source.AppendLine("                menuChoice = MenuSelect(event.where);");
+        source.AppendLine("            else if (event.what == keyDown && (event.modifiers & cmdKey))");
+        source.AppendLine("                menuChoice = MenuKey((char)(event.message & charCodeMask));");
+        source.AppendLine("            if (menuChoice != 0 && (short)(menuChoice >> 16) != 0)");
         source.AppendLine("            {");
-        source.AppendLine("                switch (menuId)");
-        source.AppendLine("                {");
-        foreach (var menu in menus)
-        {
-            source.AppendLine($"                    case {menu.ResourceId}:");
-            source.AppendLine("                        switch (menuItem)");
-            source.AppendLine("                        {");
-            foreach (var (component, componentIndex, itemIndex) in menu.Items.Select(
-                         (item, index) => (item.Component, item.ComponentIndex, ItemIndex: index + 1)))
-            {
-                if (!bool.TryParse(
-                        component.Properties.GetValueOrDefault("enabled"),
-                        out var enabled) ||
-                    !enabled)
-                {
-                    continue;
-                }
-
-                var definition = componentRegistry.GetRequired(component.ComponentTypeId);
-                var clickEventIndex = definition.Events
-                    .ToList()
-                    .FindIndex(eventDefinition => eventDefinition.Id == "OnClick");
-                if (clickEventIndex < 0 ||
-                    !component.Events.ContainsKey("OnClick"))
-                {
-                    continue;
-                }
-
-                source.AppendLine($"                            case {itemIndex}:");
-                source.AppendLine(
-                    $"                                DispatchNonVisualComponentEvent(dialog, {componentIndex}, {clickEventIndex + 1});");
-                source.AppendLine("                                break;");
-            }
-            source.AppendLine("                            default:");
-            source.AppendLine("                                break;");
-            source.AppendLine("                        }");
-            source.AppendLine("                        break;");
-        }
-        source.AppendLine("                    default:");
-        source.AppendLine("                        break;");
-        source.AppendLine("                }");
+        source.AppendLine(
+            "                (void)HandleDesignerMenuChoice(dialog, (short)(menuChoice >> 16), (short)(menuChoice & 0xFFFF), &formRunning);");
         source.AppendLine("                HiliteMenu(0);");
         source.AppendLine("                continue;");
         source.AppendLine("            }");
         source.AppendLine("        }");
     }
-
     private static void AppendNonVisualComponentEventDispatcher(
         StringBuilder source,
         string formTypeName,

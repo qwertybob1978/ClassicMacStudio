@@ -15,8 +15,10 @@ public sealed record ClassicMacProject
         string formTypeName = "MainForm",
         IEnumerable<DesignerNonVisualComponent>? components = null,
         MacFormProperties? formProperties = null,
-        MacApplicationInfo? applicationInfo = null)
+        MacApplicationInfo? applicationInfo = null,
+        string platformId = DefaultPlatformId)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(platformId);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         applicationInfo?.Validate();
         ArgumentException.ThrowIfNullOrWhiteSpace(targetProfileId);
@@ -31,6 +33,7 @@ public sealed record ClassicMacProject
         }
 
         Name = name;
+        PlatformId = platformId;
         TargetProfileId = targetProfileId;
         FormTitle = formTitle;
         FormTypeName = formTypeName;
@@ -41,8 +44,17 @@ public sealed record ClassicMacProject
             (components ?? Array.Empty<DesignerNonVisualComponent>()).ToArray());
     }
 
+    /// <summary>The platform used by projects that predate the platform id.</summary>
+    public const string DefaultPlatformId = "mac";
+
     /// <summary>Gets the display name of the project.</summary>
     public string Name { get; }
+
+    /// <summary>
+    /// Gets the retro platform module that owns this project (see
+    /// <c>RetroPlatformCatalog</c>). Files written before schema 4 are "mac".
+    /// </summary>
+    public string PlatformId { get; }
 
     /// <summary>Gets the selected target profile ID.</summary>
     public string TargetProfileId { get; }
@@ -75,9 +87,10 @@ public static class ClassicMacProjectSerializer
     /// <summary>
     /// The schema version written by this IDE. History: 1 = original format;
     /// 2 = adds the <c>ide</c> stamp and the migration pipeline;
-    /// 3 = adds the optional <c>applicationInfo</c> (Finder identity).
+    /// 3 = adds the optional <c>applicationInfo</c> (Finder identity);
+    /// 4 = adds <c>platformId</c> (modular platforms; older files are "mac").
     /// </summary>
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     private const int OldestSupportedSchemaVersion = 1;
     private static readonly JsonSerializerOptions SerializerOptions = new()
@@ -256,7 +269,10 @@ public static class ClassicMacProjectSerializer
             formTypeName,
             components,
             formProperties,
-            applicationInfo);
+            applicationInfo,
+            string.IsNullOrWhiteSpace(document.PlatformId)
+                ? ClassicMacProject.DefaultPlatformId
+                : document.PlatformId);
     }
 
     /// <summary>
@@ -366,6 +382,10 @@ public static class ClassicMacProjectSerializer
                     // v2 -> v3: purely additive. "applicationInfo" is optional;
                     // when absent the original generator defaults apply.
                     break;
+                case 3:
+                    // v3 -> v4: files predate platform modules, so they are Mac.
+                    root["platformId"] ??= ClassicMacProject.DefaultPlatformId;
+                    break;
                 default:
                     throw new NotSupportedException(
                         $"No migration from project schema version {version}.");
@@ -402,6 +422,8 @@ public static class ClassicMacProjectSerializer
 
         public string? Name { get; set; }
 
+        public string? PlatformId { get; set; }
+
         public string? TargetProfileId { get; set; }
 
         public string? FormTitle { get; set; }
@@ -422,6 +444,7 @@ public static class ClassicMacProjectSerializer
                 SchemaVersion = CurrentSchemaVersion,
                 Ide = IdeStamp(),
                 Name = project.Name,
+                PlatformId = project.PlatformId,
                 TargetProfileId = project.TargetProfileId,
                 FormTitle = project.FormTitle,
                 FormTypeName = project.FormTypeName,

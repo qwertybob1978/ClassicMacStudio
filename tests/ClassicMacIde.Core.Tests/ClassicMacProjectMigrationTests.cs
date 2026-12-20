@@ -27,7 +27,7 @@ public sealed class ClassicMacProjectMigrationTests : IDisposable
     {
         var original = File.ReadAllText(SamplePath(name));
         Assert.Equal(1, ClassicMacProjectSerializer.DetectSchemaVersion(original));
-        Assert.Equal(3, ClassicMacProjectSerializer.CurrentSchemaVersion);
+        Assert.Equal(4, ClassicMacProjectSerializer.CurrentSchemaVersion);
 
         var project = ClassicMacProjectSerializer.Deserialize(original, _registry);
         var saved = ClassicMacProjectSerializer.Serialize(project);
@@ -42,6 +42,25 @@ public sealed class ClassicMacProjectMigrationTests : IDisposable
         Assert.Equal(project.FormProperties, reloaded.FormProperties);
         // A second save is byte-identical: the format is stable.
         Assert.Equal(saved, ClassicMacProjectSerializer.Serialize(reloaded));
+    }
+
+    [Fact]
+    public void OlderFilesMigrateToTheMacPlatformAndNewFilesKeepTheirPlatform()
+    {
+        var original = File.ReadAllText(SamplePath("Notepad"));
+
+        var migrated = ClassicMacProjectSerializer.Deserialize(original, _registry);
+        Assert.Equal("mac", migrated.PlatformId);
+        Assert.Contains(
+            "\"platformId\": \"mac\"",
+            ClassicMacProjectSerializer.Serialize(migrated),
+            StringComparison.Ordinal);
+
+        var other = new ClassicMacProject(
+            "P", "mac-se-68k", "T", [], platformId: "x86-dos");
+        var reloaded = ClassicMacProjectSerializer.Deserialize(
+            ClassicMacProjectSerializer.Serialize(other), _registry);
+        Assert.Equal("x86-dos", reloaded.PlatformId);
     }
 
     [Fact]

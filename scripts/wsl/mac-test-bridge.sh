@@ -167,7 +167,10 @@ case "${action}" in
             echo "Configured the Agent for ${agent_baud_rate} baud."
         fi
         escaped_startup_items_path="$(escape_hfs_path "${startup_items_path}")"
-        "${toolchain_bin}/hcd" "${escaped_startup_items_path}"
+        if ! "${toolchain_bin}/hcd" "${escaped_startup_items_path}" >/dev/null 2>&1; then
+            "${toolchain_bin}/hmkdir" "${escaped_startup_items_path}"
+            "${toolchain_bin}/hcd" "${escaped_startup_items_path}"
+        fi
         "${toolchain_bin}/hcopy" -m \
             "${application_file}" \
             ":${app_name}"

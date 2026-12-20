@@ -7,6 +7,7 @@ param(
     [string]$Emulator = "MiniVmac",
     [ValidateSet(
         "mac-se-68k",
+        "mac-plus-68k",
         "mac-color-classic-68k",
         "mac-powerbook-165c-68k"
     )]
@@ -35,6 +36,12 @@ switch ($TargetProfileId) {
         $profileDepth = 1
         $defaultRomPath = "images/256KB ROMs/1987-03 - B2E362A8 - Mac SE.ROM"
     }
+    "mac-plus-68k" {
+        $profileWidth = 512
+        $profileHeight = 342
+        $profileDepth = 1
+        $defaultRomPath = "images/128KB ROMs/1986-03 - 4D1F8172 - MacPlus v3.ROM"
+    }
     "mac-color-classic-68k" {
         $profileWidth = 512
         $profileHeight = 384
@@ -51,8 +58,8 @@ switch ($TargetProfileId) {
         throw "Build & Run is not configured for target '$TargetProfileId'."
     }
 }
-if ($Emulator -eq "MiniVmac" -and $TargetProfileId -ne "mac-se-68k") {
-    throw "Mini vMac is configured only for the Macintosh SE target."
+if ($Emulator -eq "MiniVmac" -and $TargetProfileId -notin @("mac-se-68k", "mac-plus-68k")) {
+    throw "Mini vMac is configured only for the Macintosh SE and Macintosh Plus targets."
 }
 if ($Emulator -eq "BasiliskII" -and
     $TargetProfileId -notin @("mac-color-classic-68k", "mac-powerbook-165c-68k")) {
@@ -78,10 +85,13 @@ if ($Emulator -eq "BasiliskII" -and $TestRequestPath) {
 }
 if ([string]::IsNullOrWhiteSpace($DiskImagePath)) {
     $DiskImagePath = Join-Path $workspaceRoot "images/OS_755_2GB.dsk"
+    if (-not (Test-Path -LiteralPath $DiskImagePath)) {
+        $DiskImagePath = Join-Path $workspaceRoot "images/System7_0_1.img"
+    }
 }
 if ([string]::IsNullOrWhiteSpace($EmulatorPath)) {
     $EmulatorPath = if ($Emulator -eq "MiniVmac") {
-        Join-Path $workspaceRoot ".local-tools/emulators/MiniVmac-SE/Mini vMac.exe"
+        Join-Path $workspaceRoot (".local-tools/emulators/MiniVmac-" + $(if ($TargetProfileId -eq "mac-plus-68k") { "Plus" } else { "SE" }) + "/Mini vMac.exe")
     }
     else {
         Join-Path $workspaceRoot ".local-tools/emulators/BasiliskII/BasiliskII.exe"

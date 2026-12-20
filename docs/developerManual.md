@@ -662,6 +662,70 @@ to `.vscode/mcp.json`. The protocol is covered by tests that drive the server in
 process and through a real `dotnet` process; it has not been tried with a
 specific client product.
 
+## Emulator tests, scenarios, standard menus and preferences
+
+### Where the emulators and disks come from
+
+Nothing here is committed. Put these in place (all paths are git-ignored):
+
+| Item | Location |
+|---|---|
+| Mac ROM set | `images/` with the same sub-folders as the original set (`128KB ROMs`, `256KB ROMs`, ...) |
+| Mini vMac, Plus build | `.local-tools/emulators/MiniVmac-Plus/Mini vMac.exe` |
+| Mini vMac, SE build | `.local-tools/emulators/MiniVmac-SE/Mini vMac.exe` |
+| System 7 disk | `images/OS_755_2GB.dsk` (partitioned), or `images/System7_0_1.img` (raw HFS) |
+
+The tested combination is the **Macintosh Plus** profile (`mac-plus-68k`): Mini vMac Plus build, the Plus v3
+ROM and a System 7.0.1 raw volume. That System 7.0.1 image is a "Minimal" install for the Plus and stops with
+a "Minimal software" message on the SE build, so the SE profile needs its own System 7.5.5 image. The run
+scripts accept raw HFS volumes, create `:System Folder:Startup Items` when it is missing, check the ROM hash
+for the profile and pick the emulator folder per profile. `.gitattributes` keeps the WSL scripts on LF.
+
+### Build & Test mailbox protocol
+
+The host writes `MacStudio.in` onto the disposable System volume; the app reads it at start, runs the
+commands and writes `MacStudio.out`. Commands (one per line, header `MACSTUDIO/2`): `QUERY_FORM`,
+`CLICK|id`, `GET_TEXT|id` (answers `TEXT|id|value`), `WAIT|ticks` (runs the event loop so timers fire),
+`MENU|menuId|item` (answers an `EVENT|MENU|Menu_<id>_<item>` record) and `QUIT`. A modal alert answers its
+default button during a test session instead of waiting for a person. The host finds the completion marker by
+searching the lower part of the guest screen, so any form size or window kind works.
+
+### Scenario files and `cms-test`
+
+A scenario is JSON: a name and steps `click`, `wait`, `menu` (`[menuId, item]`) and `expectText`
+(`{ "control", "equals" }`). `MacGuestScenario` parses and validates it, `MacGuestTestRunner` generates the
+sources, builds, runs them in the emulator and compares the telemetry, and `ToJUnitXml` writes the report.
+
+```
+cms-test init <project.cmideproj>      # writes scenarios/default.scenario.json (one click per control)
+cms-test run  <project.cmideproj> [--scenario f.json]... [--junit report.xml] [--workspace dir] [--profile id]
+```
+
+Exit code 0 means every scenario passed, 1 a scenario failed, 2 a usage or setup error. Without `--scenario`
+it runs `scenarios/*.scenario.json`, or the default click-everything scenario.
+
+The xunit class `EmulatorGuestTests` and `MacGuestScenarioTests` run real emulator sessions (about a minute
+each) and are skipped when the prerequisites are missing; set `CMS_REQUIRE_EMULATOR=1` to make that a failure.
+
+### Standard Menus and Preferences components
+
+**Standard Menus** (`standard-menus`) adds an Apple menu (About plus desk accessories), an optional File menu
+with Quit (Cmd-Q) and an optional Edit menu (Cmd-Z/X/C/V) wired to the dialog's active text field through
+TextEdit and the scrap. Cmd keys go through `MenuKey`. `HandleDesignerMenuChoice` dispatches menu choices from
+the menu bar, Cmd keys and test requests, and also serves Menu Item components.
+
+**Preferences** (`preferences`) generates a struct of typed settings from `name:type:default` entries separated
+by semicolons (`int`, `bool`, `string`), with `MacStudioPrefsLoad<Id>()`, `MacStudioPrefsSave<Id>()` and
+`MacStudioPrefsDefaults<Id>()`. The file lives in the System Folder's Preferences folder (the application
+folder without Folder Manager) and is loaded when the form starts.
+
+The wizard also offers a *Stopwatch* (Timer) and a *Launch counter* (Preferences) template.
+
+### Debugging in MAME
+
+See `docs/debug-architecture.md`. `scripts/wsl/mame-debug.sh` runs a built app in MAME's Macintosh Plus and
+stops at a named function through the gdb stub; `scripts/wsl/mame-prepare.py` builds the ROM set and a
+bootable SCSI image. The integration test is `MameDebugTests`.
 ## Adding a widget
 
 1. Choose a stable lowercase ID and add a `DesignerWidgetDefinition` with
