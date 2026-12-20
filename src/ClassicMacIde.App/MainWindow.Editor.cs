@@ -137,6 +137,17 @@ public partial class MainWindow
             SaveCurrentCodeFile();
             e.Handled = true;
         }
+        else if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            _ = EnsureToolboxLoadedAsync();
+            ShowCompletion(minimumPrefix: 1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F1)
+        {
+            ShowToolboxReference();
+            e.Handled = true;
+        }
     }
 
     private void SaveCodeFile_Click(object sender, RoutedEventArgs e) =>

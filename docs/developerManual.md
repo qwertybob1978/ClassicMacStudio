@@ -580,6 +580,88 @@ also saves a screenshot of the main window.
 `.Serial`, `.Panes`, `.Edit`, `.History`, `.Settings`, `.Zoom`, and `.Startup`.
 Do not name a file `*.Designer.cs`; the compiler treats it as generated code.
 
+## Application identity, alerts, timers, and the developer loop
+
+**Application (Finder) settings.** With the form selected, the inspector's
+*Application (Finder)* section sets the creator code, the version (`1.2.3`), a
+version note, the preferred and minimum memory partition, background and 32-bit
+flags, and an optional Finder icon. They generate the `SIZE` and `vers`
+resources and, with an icon, a `BNDL`, `FREF` and a default `ICN#`; the creator
+code is passed to Retro68's `add_application`. A project with no settings
+generates exactly what it always did. The settings are saved in the project
+file (schema 3, `applicationInfo`) and are part of undo. Creator codes made only
+of lowercase letters are reserved by Apple and are rejected.
+
+**Alert component.** An *Alert* component (kind Note, Caution or Stop; message;
+OK or OK/Cancel) generates `ALRT`/`DITL` resources and
+`short MacStudioAlertShow<Name>(const char *message)`, which returns 1 for OK
+and 2 for Cancel. Pass `NULL` to show the designed message.
+
+**Timer component.** A *Timer* component (interval in milliseconds, enabled at
+start) raises `OnTimer` from the event loop using `TickCount()` (60 ticks per
+second, so the resolution is 1/60 s). Its API is
+`MacStudioTimerStart<Name>()`, `MacStudioTimerStop<Name>()` and
+`MacStudioTimerSetInterval<Name>(long ms)`. A project with a timer makes
+`WaitNextEvent` sleep one tick instead of thirty so the timer stays accurate.
+
+**New Project wizard.** *File -> New Project* offers templates (Blank window,
+Click counter, Alert demo) and a target profile. Templates bring their own
+`user_events.c`; existing files are never overwritten. Every template that has
+widgets is compiled with Retro68 by the test suite.
+
+**Problems and build output.** The bottom pane has *Output*, *Memory* and
+*Problems* tabs. After a build, compiler, Rez, linker and CMake messages are
+parsed into the Problems list; double-click (or press Enter) to open the file at
+that line. The *Memory* tab measures the linked program with Retro68's `size`
+tool and compares code, globals and an allowance for the stack with the `SIZE`
+partition. The free-heap figure is an estimate. *Run -> Check C_ode* looks for
+common mistakes in your C files: a C string passed where a Pascal string is
+expected (`PASCAL001`), an endless loop that never calls `WaitNextEvent`
+(`LOOP001`), `printf`-style console output (`IO001`) and over-long Pascal
+literals (`PSTR001`). These are text heuristics, not a compiler.
+
+**Builds, cleaning and disk images.** Generated files are rewritten only when
+their content changes, so an unchanged project does not recompile. *Run ->
+Clean Build Output* deletes only the project's `.build` folder. *Run -> Deploy
+to Disk Image* copies the last build into an HFS image (`.dsk`, `.hda`, `.img`)
+using Retro68's `hmount`/`hcopy`, replacing a file of the same name; the image is
+modified in place, so close any emulator that has it open.
+
+**Source control.** *Window -> Source Control* shows the changed files of the
+Git repository that contains the project, a diff, stage/unstage, commit, and
+history. It warns before staging ROMs, disk images, keys and local tool folders.
+It never pushes.
+
+**Compile tests.** The test suite generates every shipped sample and template and
+builds it with the Retro68 68k toolchain in WSL (about a minute). They are skipped
+when the toolchain is absent; set `CMS_REQUIRE_RETRO68=1` to make that a failure.
+Notes for WSL calls: `wsl.exe` expands `$VARIABLES` in an outer shell, so spell
+`$HOME/retro68-build/...` out in every command instead of assigning it to a variable.
+
+## MCP server for AI assistants
+
+`ClassicMacStudio.Mcp` (project `src/ClassicMacIde.Mcp`) is a small Model Context
+Protocol server that speaks JSON-RPC over stdio (one message per line). Every
+tool is read-only: it never edits a project, builds, or writes files.
+
+| Tool | What it returns |
+|---|---|
+| `list_widgets`, `list_components`, `list_target_profiles` | The catalogs the designer uses |
+| `read_project` | A summary of a `.cmideproj`: controls, bounds, handlers, components |
+| `validate_project` | Runs the real generator in memory and reports the first error |
+| `check_code` | The Check Code advice for the project's C files |
+| `toolbox_lookup` | Toolbox signatures and trap numbers (uses the index saved by code completion) |
+| `get_guidelines` | Rules for writing C for generated projects |
+
+Build it with `dotnet build src/ClassicMacIde.Mcp -c Release` and register
+`dotnet <repo>\src\ClassicMacIde.Mcp\bin\Release\net10.0\ClassicMacStudio.Mcp.dll`
+as a stdio server in your client. For Claude Code:
+`claude mcp add classicmacstudio -- dotnet <path-to-dll>`. For VS Code, add a
+server with `"type": "stdio"`, `"command": "dotnet"` and the DLL as its argument
+to `.vscode/mcp.json`. The protocol is covered by tests that drive the server in
+process and through a real `dotnet` process; it has not been tried with a
+specific client product.
+
 ## Adding a widget
 
 1. Choose a stable lowercase ID and add a `DesignerWidgetDefinition` with

@@ -27,6 +27,14 @@ public partial class MainWindow
             return;
         }
 
+        var wizard = new NewProjectWindow { Owner = this };
+        if (wizard.ShowDialog() != true ||
+            wizard.SelectedTemplate is not { } template ||
+            wizard.SelectedProfile is not { } profile)
+        {
+            return;
+        }
+
         var dialog = new SaveFileDialog
         {
             AddExtension = true,
@@ -41,24 +49,24 @@ public partial class MainWindow
             return;
         }
 
-        var project = new ClassicMacProject(
-            Path.GetFileNameWithoutExtension(dialog.FileName),
-            "mac-se-68k",
-            "Untitled Window",
-            []);
         try
         {
-            ApplyProject(dialog.FileName, project);
-            _projectDirty = true;
-            UpdateWindowTitle();
-            SaveCurrentProject();
+            var output = template.Create(
+                SanitizeProjectName(Path.GetFileNameWithoutExtension(dialog.FileName)),
+                profile);
+            MacProjectTemplates.WriteProject(output, dialog.FileName);
+            ApplyProject(dialog.FileName, output.Project);
+            StatusText.Text = $"Created {template.DisplayName} project {Path.GetFileName(dialog.FileName)}.";
         }
         catch (Exception error) when (
-            error is IOException or UnauthorizedAccessException)
+            error is IOException or UnauthorizedAccessException or ArgumentException)
         {
             StatusText.Text = $"Could not create project files: {error.Message}";
         }
     }
+
+    private static string SanitizeProjectName(string name) =>
+        string.IsNullOrWhiteSpace(name) ? "Project" : name.Trim();
 
     private void OpenProject_Click(object sender, RoutedEventArgs e)
     {
@@ -152,7 +160,8 @@ public partial class MainWindow
                 _controls.Select(control => control.Model),
                 _formTypeName,
                 _nonVisualComponents,
-                _formProperties);
+                _formProperties,
+                _applicationInfo);
             EnsureUserSourceFiles(
                 Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "src"));
             ClassicMacProjectSerializer.Save(_projectFilePath, project);
@@ -252,6 +261,7 @@ public partial class MainWindow
             _formTypeName = project.FormTypeName;
             FormTypeNameEditor.Text = project.FormTypeName;
             _formProperties = project.FormProperties;
+            _applicationInfo = project.ApplicationInfo;
             TargetProfileSelector.SelectedItem = MacTargetProfiles.All.Single(
                 profile => profile.Id == project.TargetProfileId);
             foreach (var model in project.Controls)
@@ -284,6 +294,7 @@ public partial class MainWindow
         RefreshMenuBarPreview();
         UpdateSelectionVisuals();
         UpdateBuildRunAvailability();
+        RefreshApplicationInfoInspector();
         ResetHistory();
         AddRecentProject(fullPath);
         ProjectNameText.Text = Path.GetFileNameWithoutExtension(path);
@@ -295,38 +306,8 @@ public partial class MainWindow
 
     private static void EnsureUserSourceFiles(
         string sourceDirectory,
-        string? mainSource = null)
-    {
-        Directory.CreateDirectory(sourceDirectory);
-        var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        var mainSourcePath = Path.Combine(sourceDirectory, "main.c");
-        if (!File.Exists(mainSourcePath))
-        {
-            File.WriteAllText(
-                mainSourcePath,
-                mainSource ?? MacFormCodeGenerator.CreateMainSource(),
-                encoding);
-        }
-
-        var userEventsPath = Path.Combine(sourceDirectory, "user_events.c");
-        if (!File.Exists(userEventsPath))
-        {
-            File.WriteAllText(
-                userEventsPath,
-                """
-                #include "designer_form.h"
-
-                void MacStudioUserControlClicked(DialogPtr dialog, const char *controlId, short item)
-                {
-                    /* Add application behavior for the selected control here. */
-                    (void)dialog;
-                    (void)controlId;
-                    (void)item;
-                }
-                """,
-                encoding);
-        }
-    }
+        string? mainSource = null) =>
+        MacProjectSourceWriter.EnsureUserSourceFiles(sourceDirectory, mainSource);
 
     private void RefreshProjectTree()
     {

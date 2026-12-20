@@ -53,6 +53,6 @@ public partial class MainWindow
     private void SetBuildOutputVisible(bool visible)
     {
         BuildOutputMenuItem.IsChecked = visible;
-        BuildOutput.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        BuildPane.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 }

@@ -326,6 +326,9 @@ public class MacTargetProfileTests
     [InlineData("mac-color-classic-68k", "BasiliskII", false)]
     [InlineData("mac-powerbook-165c-68k", "BasiliskII", false)]
     [InlineData("mac-lc-iii-68k", "", false)]
+    [InlineData("mac-plus-68k", "", false)]
+    [InlineData("mac-ii-68k", "", false)]
+    [InlineData("mac-ii-16in-68k", "", false)]
     [InlineData("power-mac-6100-ppc", "", false)]
     public void ProfileCapabilityTableIsPinned(
         string id, string emulators, bool buildAndTest)
@@ -382,5 +385,32 @@ public class MacTargetProfileTests
             "System 7.5.5 guest boot observed; application launch is not verified.",
             se.VerificationDescription);
         Assert.False(se.IsColor);
+    }
+
+    [Theory]
+    [InlineData("mac-plus-68k", 512, 342, DisplayColorMode.Monochrome)]
+    [InlineData("mac-ii-68k", 640, 480, DisplayColorMode.Color)]
+    [InlineData("mac-ii-16in-68k", 832, 624, DisplayColorMode.Color)]
+    public void AdditionalScreenProfilesAreCandidatesOnly(
+        string id, int width, int height, DisplayColorMode mode)
+    {
+        var profile = Assert.Single(MacTargetProfiles.All, p => p.Id == id);
+
+        Assert.Equal((width, height, mode), (profile.ScreenWidth, profile.ScreenHeight, profile.ColorMode));
+        Assert.Equal(TargetVerificationState.Candidate, profile.VerificationState);
+        Assert.False(profile.CanClaimApplicationCompatibility);
+        Assert.Empty(profile.SupportedEmulators);
+    }
+
+    [Fact]
+    public void EveryProfileFitsAFormAndTheDefaultFormIsInsideTheScreen()
+    {
+        foreach (var profile in MacTargetProfiles.All)
+        {
+            new MacFormProperties().ValidateFor(profile);
+            Assert.True(
+                new MacFormProperties().GetClientWidth(profile) <= profile.ScreenWidth - 50,
+                profile.Id);
+        }
     }
 }

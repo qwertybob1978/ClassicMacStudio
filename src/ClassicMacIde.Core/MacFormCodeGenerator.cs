@@ -192,10 +192,12 @@ public static partial class MacFormCodeGenerator
         DesignerWidgetRegistry widgetRegistry,
         IReadOnlyList<DesignerNonVisualComponent>? components = null,
         DesignerNonVisualComponentRegistry? componentRegistry = null,
-        MacFormProperties? formProperties = null)
+        MacFormProperties? formProperties = null,
+        MacApplicationInfo? applicationInfo = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentException.ThrowIfNullOrWhiteSpace(appName);
+        applicationInfo?.Validate();
         ArgumentException.ThrowIfNullOrWhiteSpace(formTitle);
         ArgumentException.ThrowIfNullOrWhiteSpace(formTypeName);
         ArgumentNullException.ThrowIfNull(controls);
@@ -356,6 +358,7 @@ public static partial class MacFormCodeGenerator
         }
 
         ValidateRezString(formTitle, nameof(formTitle));
+        ValidateAlerts(components);
 
         return new GeneratedMacForm(
             GenerateCSource(
@@ -383,8 +386,9 @@ public static partial class MacFormCodeGenerator
                 widgetRegistry,
                 components,
                 componentRegistry,
-                formProperties),
-            GenerateCMakeLists(appName),
+                formProperties,
+                applicationInfo),
+            GenerateCMakeLists(appName, applicationInfo),
             CreateMainSource());
     }
 
@@ -437,6 +441,15 @@ public static partial class MacFormCodeGenerator
         source.AppendLine("static void DispatchUserControlEvent(DialogPtr dialog, short item);");
         source.AppendLine(
             "static void DispatchNonVisualComponentEvent(DialogPtr dialog, short componentIndex, short eventIndex);");
+        for (var timerIndex = 0; timerIndex < components.Count; timerIndex++)
+        {
+            if (components[timerIndex].ComponentTypeId == "timer")
+            {
+                MacTimerComponentCodeGenerator.AppendState(
+                    source, components[timerIndex], timerIndex + 1);
+            }
+        }
+
         source.AppendLine("static void BridgeFinish(void);");
         source.AppendLine("static int HandleDesignerControl(short item);");
         source.AppendLine("static void ApplyRadioGroupSelection(short item);");
@@ -896,6 +909,7 @@ public static partial class MacFormCodeGenerator
         source.AppendLine("}");
         source.AppendLine();
         AppendCompletionMarkerFunction(source, profile, formProperties);
+        AppendAlertFunctions(source, components);
         source.AppendLine("int MacStudioRunForm(void)");
         source.AppendLine("{");
         source.AppendLine("    int formRunning = 1;");
@@ -971,7 +985,10 @@ public static partial class MacFormCodeGenerator
         source.AppendLine("        Rect clickedItemBounds;");
         source.AppendLine("        Boolean clickedControl = false;");
         source.AppendLine("        item = 0;");
-        source.AppendLine("        WaitNextEvent(everyEvent, &event, 30, NULL);");
+        source.AppendLine(
+            components.Any(component => component.ComponentTypeId == "timer")
+                ? "        WaitNextEvent(everyEvent, &event, 1, NULL);"
+                : "        WaitNextEvent(everyEvent, &event, 30, NULL);");
         AppendFormWindowEventHandling(source, profile, formProperties);
         AppendMenuEventLoopHandling(source, components, componentRegistry);
         AppendSerialPortEventPolling(source, components, componentRegistry);
@@ -1361,6 +1378,7 @@ public static partial class MacFormCodeGenerator
         source.AppendLine(
             $"void MacStudioUserControlClicked({formTypeName} form, const char *controlId, short item);");
         source.AppendLine();
+        AppendAlertDeclarations(source, components);
         source.AppendLine("#endif");
         return source.ToString();
     }
@@ -1811,7 +1829,8 @@ public static partial class MacFormCodeGenerator
         DesignerWidgetRegistry widgetRegistry,
         IReadOnlyList<DesignerNonVisualComponent> components,
         DesignerNonVisualComponentRegistry componentRegistry,
-        MacFormProperties formProperties)
+        MacFormProperties formProperties,
+        MacApplicationInfo? applicationInfo = null)
     {
         var titleBarHeight = formProperties.ShowTitleBar ? DialogTitleBarHeight : 0;
         var clientWidth = formProperties.GetClientWidth(profile);
@@ -1884,28 +1903,18 @@ public static partial class MacFormCodeGenerator
                         formTypeName));
         }
         AppendMenuItemResources(resources, components);
+        AppendAlertResources(resources, components);
         resources.AppendLine("#include \"Processes.r\"");
         resources.AppendLine();
-        resources.AppendLine("resource 'SIZE' (-1) {");
-        resources.AppendLine("    reserved,");
-        resources.AppendLine("    acceptSuspendResumeEvents,");
-        resources.AppendLine("    reserved,");
-        resources.AppendLine("    canBackground,");
-        resources.AppendLine("    doesActivateOnFGSwitch,");
-        resources.AppendLine("    backgroundAndForeground,");
-        resources.AppendLine("    dontGetFrontClicks,");
-        resources.AppendLine("    ignoreChildDiedEvents,");
-        resources.AppendLine("    is32BitCompatible,");
-        resources.AppendLine("    notHighLevelEventAware,");
-        resources.AppendLine("    onlyLocalHLEvents,");
-        resources.AppendLine("    notStationeryAware,");
-        resources.AppendLine("    dontUseTextEditServices,");
-        resources.AppendLine("    reserved,");
-        resources.AppendLine("    reserved,");
-        resources.AppendLine("    reserved,");
-        resources.AppendLine("    256 * 1024,");
-        resources.AppendLine("    256 * 1024");
-        resources.AppendLine("};");
+        if (applicationInfo is null)
+        {
+            MacApplicationInfo.Default.AppendSizeResource(resources);
+        }
+        else
+        {
+            applicationInfo.AppendSizeResource(resources);
+            applicationInfo.AppendIdentityResources(resources, appName);
+        }
         return resources.ToString();
     }
 
@@ -1934,12 +1943,14 @@ public static partial class MacFormCodeGenerator
         return formProperties.Movable ? "movableDBoxProc" : "dBoxProc";
     }
 
-    private static string GenerateCMakeLists(string appName) =>
+    private static string GenerateCMakeLists(
+        string appName,
+        MacApplicationInfo? applicationInfo = null) =>
         $"""
         cmake_minimum_required(VERSION 3.13)
         project({appName} C)
 
-        add_application({appName}
+        add_application({appName}{(applicationInfo is { CreatorCode: not MacApplicationInfo.NoCreator } ? $" CREATOR \"{applicationInfo.CreatorCode}\"" : string.Empty)}
             main.c
             designer_form.c
             designer_form.r

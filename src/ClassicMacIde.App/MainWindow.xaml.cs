@@ -145,6 +145,7 @@ public partial class MainWindow : Window
         UpdateWindowTitle();
         ResetHistory();
         InitializeRulers();
+        InitializeCompletion();
         LoadSettings();
     }
 

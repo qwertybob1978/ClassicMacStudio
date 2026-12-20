@@ -112,7 +112,8 @@ public partial class MainWindow
                 _widgetRegistry,
                 _nonVisualComponents,
                 _componentRegistry,
-                _formProperties);
+                _formProperties,
+                _applicationInfo);
             string? testRequestPath = null;
             string? telemetryPath = null;
             if (runTests)
@@ -142,25 +143,11 @@ public partial class MainWindow
                     Encoding.ASCII);
             }
 
-            Directory.CreateDirectory(sourceDirectory);
-            var utf8WithoutBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-            File.WriteAllText(
-                Path.Combine(sourceDirectory, "designer_form.c"),
-                generatedForm.CSource,
-                utf8WithoutBom);
-            File.WriteAllText(
-                Path.Combine(sourceDirectory, "designer_form.h"),
-                generatedForm.HeaderSource,
-                utf8WithoutBom);
-            File.WriteAllText(
-                Path.Combine(sourceDirectory, "designer_form.r"),
-                generatedForm.ResourceSource,
-                utf8WithoutBom);
-            File.WriteAllText(
-                Path.Combine(sourceDirectory, "CMakeLists.txt"),
-                generatedForm.CMakeLists,
-                utf8WithoutBom);
-            EnsureUserSourceFiles(sourceDirectory, generatedForm.MainSource);
+            var rewritten = MacProjectSourceWriter.WriteGeneratedFiles(generatedForm, sourceDirectory);
+            AppendBuildOutput(
+                rewritten.Count == 0
+                    ? "Generated sources are unchanged."
+                    : $"Generated sources updated: {string.Join(", ", rewritten)}.");
             RefreshProjectTree();
             var processStart = new ProcessStartInfo
             {
@@ -220,6 +207,7 @@ public partial class MainWindow
             process.BeginErrorReadLine();
             await process.WaitForExitAsync();
             process.WaitForExit();
+            ShowBuildProblems(BuildOutput.Text);
 
             if (process.ExitCode != 0)
             {
@@ -227,6 +215,8 @@ public partial class MainWindow
                     $"Build/run failed (exit code {process.ExitCode}). See output below.";
                 return;
             }
+
+            await ShowMemoryReportAsync(buildDirectory);
 
             if (runTests)
             {

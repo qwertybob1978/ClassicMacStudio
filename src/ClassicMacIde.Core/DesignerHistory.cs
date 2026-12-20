@@ -13,7 +13,8 @@ public sealed record DesignerSnapshot
         string formTypeName,
         MacFormProperties formProperties,
         IEnumerable<DesignerControl> controls,
-        IEnumerable<DesignerNonVisualComponent> components)
+        IEnumerable<DesignerNonVisualComponent> components,
+        MacApplicationInfo? applicationInfo = null)
     {
         ArgumentNullException.ThrowIfNull(formTitle);
         ArgumentNullException.ThrowIfNull(formTypeName);
@@ -25,7 +26,11 @@ public sealed record DesignerSnapshot
         FormProperties = formProperties;
         Controls = controls.ToArray();
         Components = components.ToArray();
+        ApplicationInfo = applicationInfo;
     }
+
+    /// <summary>Finder identity settings, or null for the defaults.</summary>
+    public MacApplicationInfo? ApplicationInfo { get; }
 
     public string FormTitle { get; }
 
@@ -44,6 +49,7 @@ public sealed record DesignerSnapshot
         return FormTitle == other.FormTitle &&
             FormTypeName == other.FormTypeName &&
             FormProperties == other.FormProperties &&
+            ApplicationInfo == other.ApplicationInfo &&
             Controls.SequenceEqual(other.Controls, ControlComparer.Instance) &&
             Components.SequenceEqual(other.Components, ComponentComparer.Instance);
     }

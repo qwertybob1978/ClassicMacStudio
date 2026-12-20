@@ -33,6 +33,36 @@ public static class ClassicMacNonVisualComponentCatalog
                         "true"),
                 ],
                 [Event("OnClick")]),
+            new DesignerNonVisualComponentDefinition(
+                "timer",
+                "Timer",
+                DesignerNonVisualComponentCategory.Timing,
+                [
+                    new(
+                        "intervalMs",
+                        "Interval (ms)",
+                        DesignerWidgetPropertyEditorKind.Integer,
+                        "1000",
+                        MinimumValue: 17,
+                        MaximumValue: 3_600_000),
+                    new(
+                        "enabled",
+                        "Enabled at start",
+                        DesignerWidgetPropertyEditorKind.Boolean,
+                        "true"),
+                ],
+                [Event("OnTimer")],
+                new MacTimerComponentCodeGenerator()),
+            Define(
+                "alert",
+                "Alert",
+                DesignerNonVisualComponentCategory.Dialogs,
+                [
+                    Choice("kind", "Icon", "Note", "Note", "Caution", "Stop"),
+                    Text("message", "Message", "Something happened."),
+                    Choice("buttons", "Buttons", "Ok", "Ok", "OkCancel"),
+                ],
+                []),
             Define(
                 "serial-port",
                 "Serial Port",

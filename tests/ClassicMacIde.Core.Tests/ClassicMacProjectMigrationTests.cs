@@ -27,6 +27,7 @@ public sealed class ClassicMacProjectMigrationTests : IDisposable
     {
         var original = File.ReadAllText(SamplePath(name));
         Assert.Equal(1, ClassicMacProjectSerializer.DetectSchemaVersion(original));
+        Assert.Equal(3, ClassicMacProjectSerializer.CurrentSchemaVersion);
 
         var project = ClassicMacProjectSerializer.Deserialize(original, _registry);
         var saved = ClassicMacProjectSerializer.Serialize(project);
@@ -58,7 +59,7 @@ public sealed class ClassicMacProjectMigrationTests : IDisposable
     {
         var error = Assert.Throws<NotSupportedException>(() =>
             ClassicMacProjectSerializer.Deserialize(
-                """{"schemaVersion":3}""", _registry));
+                """{"schemaVersion":99}""", _registry));
 
         Assert.Contains("newer ClassicMacStudio", error.Message, StringComparison.Ordinal);
     }

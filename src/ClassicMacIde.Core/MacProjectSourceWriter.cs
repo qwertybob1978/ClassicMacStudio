@@ -1,0 +1,123 @@
+using System.Text;
+
+namespace ClassicMacIde.Core;
+
+/// <summary>
+/// Generates a project's C/Rez sources and writes them into its
+/// <c>src</c> folder. Shared by the IDE's Build commands and the compile
+/// tests, so both exercise exactly the same files.
+/// </summary>
+public static class MacProjectSourceWriter
+{
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>The default user event source created for new projects.</summary>
+    public const string DefaultUserEventsSource =
+        """
+        #include "designer_form.h"
+
+        void MacStudioUserControlClicked(DialogPtr dialog, const char *controlId, short item)
+        {
+            /* Add application behavior for the selected control here. */
+            (void)dialog;
+            (void)controlId;
+            (void)item;
+        }
+        """;
+
+    /// <summary>
+    /// Writes generated files (always overwritten) and the editable
+    /// <c>main.c</c> and <c>user_events.c</c> (only when absent).
+    /// </summary>
+    public static GeneratedMacForm Write(
+        ClassicMacProject project,
+        string sourceDirectory,
+        string appName,
+        DesignerWidgetRegistry widgetRegistry,
+        DesignerNonVisualComponentRegistry componentRegistry)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceDirectory);
+        ArgumentNullException.ThrowIfNull(widgetRegistry);
+        ArgumentNullException.ThrowIfNull(componentRegistry);
+
+        var profile = MacTargetProfiles.All.Single(p => p.Id == project.TargetProfileId);
+        var generated = MacFormCodeGenerator.Generate(
+            profile,
+            appName,
+            project.FormTitle,
+            project.FormTypeName,
+            project.Controls.ToArray(),
+            widgetRegistry,
+            project.Components.ToArray(),
+            componentRegistry,
+            project.FormProperties,
+            project.ApplicationInfo);
+
+        WriteGeneratedFiles(generated, sourceDirectory);
+        return generated;
+    }
+
+    /// <summary>
+    /// Writes the generated files and the missing user files. A generated file
+    /// is rewritten only when its content changed, so unchanged files keep
+    /// their timestamps and the build system skips recompiling them.
+    /// Returns the names of the files that were actually written.
+    /// </summary>
+    public static IReadOnlyList<string> WriteGeneratedFiles(
+        GeneratedMacForm generated,
+        string sourceDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(generated);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceDirectory);
+        Directory.CreateDirectory(sourceDirectory);
+        var written = new List<string>();
+        foreach (var (name, content) in new[]
+        {
+            ("designer_form.c", generated.CSource),
+            ("designer_form.h", generated.HeaderSource),
+            ("designer_form.r", generated.ResourceSource),
+            ("CMakeLists.txt", generated.CMakeLists),
+        })
+        {
+            if (WriteIfChanged(Path.Combine(sourceDirectory, name), content))
+            {
+                written.Add(name);
+            }
+        }
+
+        EnsureUserSourceFiles(sourceDirectory, generated.MainSource);
+        return written;
+    }
+
+    /// <summary>Writes <paramref name="content"/> unless the file already holds exactly it.</summary>
+    public static bool WriteIfChanged(string path, string content)
+    {
+        var bytes = Utf8NoBom.GetBytes(content);
+        if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
+        {
+            return false;
+        }
+
+        File.WriteAllBytes(path, bytes);
+        return true;
+    }
+
+    /// <summary>Creates <c>main.c</c> and <c>user_events.c</c> if they do not exist.</summary>
+    public static void EnsureUserSourceFiles(string sourceDirectory, string? mainSource = null)
+    {
+        Directory.CreateDirectory(sourceDirectory);
+        var mainPath = Path.Combine(sourceDirectory, "main.c");
+        if (!File.Exists(mainPath))
+        {
+            File.WriteAllText(
+                mainPath, mainSource ?? MacFormCodeGenerator.CreateMainSource(), Utf8NoBom);
+        }
+
+        var userEventsPath = Path.Combine(sourceDirectory, "user_events.c");
+        if (!File.Exists(userEventsPath))
+        {
+            File.WriteAllText(userEventsPath, DefaultUserEventsSource, Utf8NoBom);
+        }
+    }
+}

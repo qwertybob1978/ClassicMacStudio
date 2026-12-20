@@ -18,7 +18,8 @@ public partial class MainWindow
             _formTypeName,
             _formProperties,
             _controls.Select(control => control.Model),
-            _nonVisualComponents);
+            _nonVisualComponents,
+            _applicationInfo);
 
     /// <summary>Starts a fresh history from the current state.</summary>
     private void ResetHistory()
@@ -109,6 +110,7 @@ public partial class MainWindow
             FormTitle.Text = snapshot.FormTitle;
             FormTitleEditor.Text = snapshot.FormTitle;
             _formProperties = snapshot.FormProperties;
+            _applicationInfo = snapshot.ApplicationInfo;
             foreach (var model in snapshot.Controls)
             {
                 var view = CreateWidgetView(
@@ -125,6 +127,7 @@ public partial class MainWindow
             RefreshNonVisualComponentTray();
             UpdateFormPreview();
             RefreshFormPropertiesInspector();
+            RefreshApplicationInfoInspector();
         }
         finally
         {

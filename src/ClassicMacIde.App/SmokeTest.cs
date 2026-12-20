@@ -74,11 +74,56 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Profile self-test: " + profileProblem);
             }
 
+            var memoryProblem = main.SelfTestMemoryReport();
+            if (memoryProblem is not null)
+            {
+                throw new InvalidOperationException("Memory report self-test: " + memoryProblem);
+            }
+
+            var problemsProblem = main.SelfTestProblems();
+            Pump();
+            if (problemsProblem is not null)
+            {
+                throw new InvalidOperationException("Problems self-test: " + problemsProblem);
+            }
+
+            var appInfoProblem = main.SelfTestApplicationInfo();
+            Pump();
+            if (appInfoProblem is not null)
+            {
+                throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
+            }
+
             var zoomProblem = main.SelfTestZoom();
             Pump();
             if (zoomProblem is not null)
             {
                 throw new InvalidOperationException("Zoom self-test: " + zoomProblem);
+            }
+
+            var gitFolder = Path.Combine(dataDirectory, "git-check");
+            ClassicMacIde.Core.GitRepository.Init(gitFolder);
+            File.WriteAllText(Path.Combine(gitFolder, "a.c"), "int a;\n");
+            var sourceControl = Track(new SourceControlWindow(gitFolder), windows);
+            sourceControl.Show();
+            Pump();
+            if (!sourceControl.HasRepository || sourceControl.ChangeCount != 1)
+            {
+                throw new InvalidOperationException(
+                    $"Source control window showed {sourceControl.ChangeCount} changes (expected 1).");
+            }
+
+            var completionProblem = main.SelfTestCompletion();
+            if (completionProblem is not null)
+            {
+                throw new InvalidOperationException("Completion self-test: " + completionProblem);
+            }
+
+            var wizard = Track(new NewProjectWindow(), windows);
+            wizard.Show();
+            if (wizard.SelectedTemplate is null || wizard.SelectedProfile is null)
+            {
+                throw new InvalidOperationException("New Project wizard has no default selection.");
             }
 
             Track(new HelpWindow(), windows).Show();
@@ -134,6 +179,12 @@ internal static class SmokeTest
     {
         try
         {
+            // Git marks object files read-only.
+            foreach (var file in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+
             Directory.Delete(directory, recursive: true);
         }
         catch (IOException)

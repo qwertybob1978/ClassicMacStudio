@@ -108,7 +108,7 @@ public static partial class DesignerClipboard
             var control = new DesignerControl(
                 id,
                 item.WidgetTypeId,
-                item.Text,
+                item.Text ?? string.Empty,
                 item.X + dx,
                 item.Y + dy,
                 item.Width,

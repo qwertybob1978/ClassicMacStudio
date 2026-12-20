@@ -40,7 +40,8 @@ public partial class MainWindow
             _formTypeName,
             _formProperties,
             controls,
-            _nonVisualComponents);
+            _nonVisualComponents,
+            _applicationInfo);
         RestoreSnapshot(snapshot, selectIds);
         // Pasting, deleting and reordering are discrete edits: never coalesce.
         RecordHistory(historyKey + ":" + Guid.NewGuid().ToString("N"));

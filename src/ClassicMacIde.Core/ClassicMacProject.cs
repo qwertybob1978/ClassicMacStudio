@@ -14,9 +14,11 @@ public sealed record ClassicMacProject
         IEnumerable<DesignerControl> controls,
         string formTypeName = "MainForm",
         IEnumerable<DesignerNonVisualComponent>? components = null,
-        MacFormProperties? formProperties = null)
+        MacFormProperties? formProperties = null,
+        MacApplicationInfo? applicationInfo = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        applicationInfo?.Validate();
         ArgumentException.ThrowIfNullOrWhiteSpace(targetProfileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(formTitle);
         ArgumentNullException.ThrowIfNull(controls);
@@ -33,6 +35,7 @@ public sealed record ClassicMacProject
         FormTitle = formTitle;
         FormTypeName = formTypeName;
         FormProperties = formProperties ?? new MacFormProperties();
+        ApplicationInfo = applicationInfo;
         Controls = Array.AsReadOnly(controls.ToArray());
         Components = Array.AsReadOnly(
             (components ?? Array.Empty<DesignerNonVisualComponent>()).ToArray());
@@ -53,6 +56,12 @@ public sealed record ClassicMacProject
     /// <summary>Gets the classic Macintosh form window attributes.</summary>
     public MacFormProperties FormProperties { get; }
 
+    /// <summary>
+    /// Gets the Finder identity and process settings, or null when the project
+    /// uses the original defaults (no creator code, no <c>vers</c>).
+    /// </summary>
+    public MacApplicationInfo? ApplicationInfo { get; }
+
     /// <summary>Gets the project controls in designer order.</summary>
     public IReadOnlyList<DesignerControl> Controls { get; }
 
@@ -65,9 +74,10 @@ public static class ClassicMacProjectSerializer
 {
     /// <summary>
     /// The schema version written by this IDE. History: 1 = original format;
-    /// 2 = adds the <c>ide</c> stamp and the migration pipeline.
+    /// 2 = adds the <c>ide</c> stamp and the migration pipeline;
+    /// 3 = adds the optional <c>applicationInfo</c> (Finder identity).
     /// </summary>
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     private const int OldestSupportedSchemaVersion = 1;
     private static readonly JsonSerializerOptions SerializerOptions = new()
@@ -174,6 +184,7 @@ public static class ClassicMacProjectSerializer
             throw new InvalidDataException("The project has an invalid form type name.");
         }
 
+        var applicationInfo = document.ApplicationInfo;
         var formProperties = document.FormProperties ?? new MacFormProperties();
         try
         {
@@ -244,7 +255,8 @@ public static class ClassicMacProjectSerializer
             controls,
             formTypeName,
             components,
-            formProperties);
+            formProperties,
+            applicationInfo);
     }
 
     /// <summary>
@@ -350,6 +362,10 @@ public static class ClassicMacProjectSerializer
                     // v1 -> v2: purely additive. The new "ide" stamp is
                     // written on the next save.
                     break;
+                case 2:
+                    // v2 -> v3: purely additive. "applicationInfo" is optional;
+                    // when absent the original generator defaults apply.
+                    break;
                 default:
                     throw new NotSupportedException(
                         $"No migration from project schema version {version}.");
@@ -394,6 +410,8 @@ public static class ClassicMacProjectSerializer
 
         public MacFormProperties? FormProperties { get; set; }
 
+        public MacApplicationInfo? ApplicationInfo { get; set; }
+
         public List<ControlFileDocument?>? Controls { get; set; }
 
         public List<ComponentFileDocument?>? Components { get; set; }
@@ -408,6 +426,7 @@ public static class ClassicMacProjectSerializer
                 FormTitle = project.FormTitle,
                 FormTypeName = project.FormTypeName,
                 FormProperties = project.FormProperties,
+                ApplicationInfo = project.ApplicationInfo,
                 Controls = project.Controls
                     .Select(ControlFileDocument.FromControl)
                     .Cast<ControlFileDocument?>()

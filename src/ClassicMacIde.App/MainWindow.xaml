@@ -138,6 +138,17 @@
                           Header="Basilisk II (Color Classic / PowerBook)"
                           IsCheckable="True"
                           Click="BasiliskIIMenuItem_Click" />
+                <Separator />
+                <MenuItem Header="Check C_ode"
+                          ToolTip="Look for common classic Mac mistakes in your C files."
+                          Click="AdviseCode_Click" />
+                <MenuItem x:Name="DeployImageMenuItem"
+                          Header="_Deploy to Disk Image..."
+                          ToolTip="Copy the last build into an HFS disk image (for BlueSCSI, SCSI2SD or an emulator)."
+                          Click="DeployImage_Click" />
+                <MenuItem x:Name="CleanBuildMenuItem"
+                          Header="_Clean Build Output"
+                          Click="CleanBuild_Click" />
             </MenuItem>
             <MenuItem Header="_Window">
                 <MenuItem x:Name="ToolboxPaneMenuItem"
@@ -155,6 +166,8 @@
                           IsCheckable="True"
                           IsChecked="False"
                           Click="BuildOutputMenuItem_Click" />
+                <MenuItem Header="Source _Control..."
+                          Click="SourceControl_Click" />
                 <MenuItem x:Name="SerialTerminalWindowMenuItem"
                           Header="_Serial Terminal"
                           IsCheckable="True"
@@ -443,17 +456,44 @@
                 </ScrollViewer>
             </TabItem>
         </TabControl>
-        <TextBox x:Name="BuildOutput"
-                 DockPanel.Dock="Bottom"
-                 Height="110"
-                 Margin="0,1,0,0"
-                 Padding="8"
-                 FontFamily="Consolas"
-                 FontSize="12"
-                 IsReadOnly="True"
-                 TextWrapping="Wrap"
-                 VerticalScrollBarVisibility="Auto"
-                 Visibility="Collapsed" />
+        <TabControl x:Name="BuildPane"
+                    DockPanel.Dock="Bottom"
+                    Height="150"
+                    Margin="0,1,0,0"
+                    Visibility="Collapsed">
+            <TabItem Header="Output">
+                <TextBox x:Name="BuildOutput"
+                         Padding="8"
+                         FontFamily="Consolas"
+                         FontSize="12"
+                         IsReadOnly="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto" />
+            </TabItem>
+            <TabItem Header="Memory">
+                <TextBox x:Name="MemoryReportText"
+                         Padding="8"
+                         FontFamily="Consolas"
+                         FontSize="12"
+                         IsReadOnly="True"
+                         VerticalScrollBarVisibility="Auto"
+                         Text="Build the project to see its memory report." />
+            </TabItem>
+            <TabItem x:Name="ProblemsTab" Header="Problems">
+                <ListView x:Name="ProblemsList"
+                          MouseDoubleClick="ProblemsList_MouseDoubleClick"
+                          KeyDown="ProblemsList_KeyDown">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="" Width="62" DisplayMemberBinding="{Binding SeverityText}" />
+                            <GridViewColumn Header="Message" Width="520" DisplayMemberBinding="{Binding Message}" />
+                            <GridViewColumn Header="File" Width="200" DisplayMemberBinding="{Binding FileName}" />
+                            <GridViewColumn Header="Line" Width="50" DisplayMemberBinding="{Binding LineText}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </TabItem>
+        </TabControl>
         <StatusBar DockPanel.Dock="Bottom">
             <TextBlock x:Name="StatusText" />
         </StatusBar>
@@ -912,6 +952,61 @@
                                                  Tag="top"
                                                  LostFocus="FormGeometryProperty_LostFocus" />
                                     </Grid>
+                                    <TextBlock Text="Application (Finder)"
+                                               Margin="0,12,0,3"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Text="Creator code (4 characters)" />
+                                    <TextBox x:Name="AppCreatorEditor"
+                                             Tag="creator"
+                                             MaxLength="4"
+                                             ToolTip="Four-character creator code. ???? means none."
+                                             LostFocus="ApplicationInfoText_LostFocus" />
+                                    <TextBlock Text="Version (1.2.3)" Margin="0,6,0,0" />
+                                    <TextBox x:Name="AppVersionEditor"
+                                             Tag="version"
+                                             LostFocus="ApplicationInfoText_LostFocus" />
+                                    <TextBlock Text="Version note" Margin="0,6,0,0" />
+                                    <TextBox x:Name="AppVersionNoteEditor"
+                                             Tag="note"
+                                             LostFocus="ApplicationInfoText_LostFocus" />
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Text="Preferred KB" />
+                                        <TextBlock Grid.Column="2" Text="Minimum KB" />
+                                        <TextBox x:Name="AppPreferredMemoryEditor"
+                                                 Grid.Row="1"
+                                                 Tag="preferred"
+                                                 LostFocus="ApplicationInfoText_LostFocus" />
+                                        <TextBox x:Name="AppMinimumMemoryEditor"
+                                                 Grid.Row="1"
+                                                 Grid.Column="2"
+                                                 Tag="minimum"
+                                                 LostFocus="ApplicationInfoText_LostFocus" />
+                                    </Grid>
+                                    <CheckBox x:Name="AppBackgroundEditor"
+                                              Content="Can run in background"
+                                              Tag="background"
+                                              Margin="0,6,0,0"
+                                              Checked="ApplicationInfoCheck_Changed"
+                                              Unchecked="ApplicationInfoCheck_Changed" />
+                                    <CheckBox x:Name="App32BitEditor"
+                                              Content="32-bit clean"
+                                              Tag="bit32"
+                                              Checked="ApplicationInfoCheck_Changed"
+                                              Unchecked="ApplicationInfoCheck_Changed" />
+                                    <CheckBox x:Name="AppIconEditor"
+                                              Content="Finder icon (needs a creator code)"
+                                              Tag="icon"
+                                              Checked="ApplicationInfoCheck_Changed"
+                                              Unchecked="ApplicationInfoCheck_Changed" />
                                 </StackPanel>
                                 <TextBlock x:Name="ControlTextLabel"
                                            Text="Text"

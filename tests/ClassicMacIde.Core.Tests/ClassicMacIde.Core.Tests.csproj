@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ClassicMacIde.Core\ClassicMacIde.Core.csproj" />
+    <ProjectReference Include="..\..\src\ClassicMacIde.Mcp\ClassicMacIde.Mcp.csproj" />
   </ItemGroup>
 
   <ItemGroup>
