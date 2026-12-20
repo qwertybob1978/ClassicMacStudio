@@ -1,0 +1,479 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using ClassicMacIde.Core;
+using ICSharpCode.AvalonEdit.Highlighting;
+using Microsoft.Win32;
+using Path = System.IO.Path;
+
+namespace ClassicMacIde.App;
+
+/// <summary>Build &amp; Run / Test and emulator control.</summary>
+public partial class MainWindow
+{
+    private async void BuildRunButton_Click(object sender, RoutedEventArgs e) =>
+        await BuildFormAsync(runTests: false);
+
+    private async void BuildTestButton_Click(object sender, RoutedEventArgs e) =>
+        await BuildFormAsync(runTests: true);
+
+    private void MiniVmacMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _selectedEmulator = MacEmulator.MiniVmac;
+        MiniVmacMenuItem.IsChecked = true;
+        BasiliskIIMenuItem.IsChecked = false;
+        UpdateBuildRunAvailability();
+        StatusText.Text = "Mini vMac is selected; Build & Run/Test is limited to the Mac SE profile.";
+    }
+
+    private void BasiliskIIMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _selectedEmulator = MacEmulator.BasiliskII;
+        MiniVmacMenuItem.IsChecked = false;
+        BasiliskIIMenuItem.IsChecked = true;
+        UpdateBuildRunAvailability();
+        StatusText.Text =
+            "Basilisk II is selected; Build & Run supports the Color Classic and PowerBook 165c profiles.";
+    }
+
+    private async Task BuildFormAsync(bool runTests)
+    {
+        if (TargetProfileSelector.SelectedItem is not MacTargetProfile profile ||
+            !MacBuildRunCommand.IsSupportedCombination(profile, _selectedEmulator))
+        {
+            StatusText.Text = _selectedEmulator == MacEmulator.MiniVmac
+                ? "Mini vMac is configured only for the Mac SE profile."
+                : "Basilisk II is configured for the Color Classic and PowerBook 165c profiles.";
+            return;
+        }
+        if (runTests && _selectedEmulator != MacEmulator.MiniVmac)
+        {
+            StatusText.Text = "Build & Test is supported only with Mini vMac and the Mac SE profile.";
+            return;
+        }
+        if (_controls.Count == 0)
+        {
+            StatusText.Text = "Add at least one widget to the form before building it.";
+            return;
+        }
+        if (_codeFileDirty && !SaveCurrentCodeFile())
+        {
+            return;
+        }
+        if (_projectDirty && _projectFilePath is not null && !SaveCurrentProject())
+        {
+            return;
+        }
+
+        BuildRunButton.IsEnabled = false;
+        BuildTestButton.IsEnabled = false;
+        StopEmulatorButton.IsEnabled = false;
+        _emulatorProcessId = null;
+        _emulatorProcessName = null;
+        BuildOutput.Clear();
+        SetBuildOutputVisible(true);
+        StatusText.Text = "Starting the Retro68 build...";
+        try
+        {
+            var workspaceRoot = FindWorkspaceRoot();
+            var scriptPath = Path.Combine(
+                workspaceRoot,
+                "scripts",
+                "windows",
+                "build-and-run-mac-se.ps1");
+            var temporaryProjectDirectory = Path.Combine(
+                workspaceRoot,
+                ".local-tools",
+                "designer-form");
+            var projectRoot = _projectFilePath is null
+                ? null
+                : Path.GetDirectoryName(_projectFilePath);
+            var sourceDirectory = projectRoot is null
+                ? Path.Combine(temporaryProjectDirectory, "source")
+                : Path.Combine(projectRoot, "src");
+            var buildDirectory = projectRoot is null
+                ? Path.Combine(temporaryProjectDirectory, "build")
+                : Path.Combine(projectRoot, ".build");
+            var generatedForm = MacFormCodeGenerator.Generate(
+                profile,
+                "DesignerForm",
+                FormTitle.Text,
+                _formTypeName,
+                _controls.Select(control => control.Model).ToArray(),
+                _widgetRegistry,
+                _nonVisualComponents,
+                _componentRegistry,
+                _formProperties);
+            string? testRequestPath = null;
+            string? telemetryPath = null;
+            if (runTests)
+            {
+                var bridgeDirectory = Path.Combine(
+                    temporaryProjectDirectory,
+                    "bridge");
+                Directory.CreateDirectory(bridgeDirectory);
+                var runId = Guid.NewGuid().ToString("N");
+                testRequestPath = Path.Combine(bridgeDirectory, $"request-{runId}.txt");
+                telemetryPath = Path.Combine(bridgeDirectory, $"telemetry-{runId}.txt");
+                var commands = new List<MacTestCommand>
+                {
+                    new(MacTestCommandKind.QueryForm),
+                };
+                commands.AddRange(_controls
+                    .Where(control =>
+                        _widgetRegistry.GetRequired(control.Model.WidgetTypeId).IsInteractive)
+                    .Select(control =>
+                    new MacTestCommand(
+                        MacTestCommandKind.ClickControl,
+                        control.Model.Id)));
+                commands.Add(new MacTestCommand(MacTestCommandKind.Quit));
+                File.WriteAllText(
+                    testRequestPath,
+                    MacTestBridgeProtocol.SerializeRequest(commands),
+                    Encoding.ASCII);
+            }
+
+            Directory.CreateDirectory(sourceDirectory);
+            var utf8WithoutBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+            File.WriteAllText(
+                Path.Combine(sourceDirectory, "designer_form.c"),
+                generatedForm.CSource,
+                utf8WithoutBom);
+            File.WriteAllText(
+                Path.Combine(sourceDirectory, "designer_form.h"),
+                generatedForm.HeaderSource,
+                utf8WithoutBom);
+            File.WriteAllText(
+                Path.Combine(sourceDirectory, "designer_form.r"),
+                generatedForm.ResourceSource,
+                utf8WithoutBom);
+            File.WriteAllText(
+                Path.Combine(sourceDirectory, "CMakeLists.txt"),
+                generatedForm.CMakeLists,
+                utf8WithoutBom);
+            EnsureUserSourceFiles(sourceDirectory, generatedForm.MainSource);
+            RefreshProjectTree();
+            var processStart = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                WorkingDirectory = workspaceRoot,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+            foreach (var argument in MacBuildRunCommand.CreatePowerShellArguments(
+                profile,
+                scriptPath,
+                sourceDirectory,
+                buildDirectory,
+                "DesignerForm",
+                testRequestPath,
+                telemetryPath,
+                _selectedEmulator,
+                basiliskSerialA: _selectedEmulator == MacEmulator.BasiliskII
+                    ? _basiliskSerialA
+                    : null,
+                basiliskSerialB: _selectedEmulator == MacEmulator.BasiliskII
+                    ? _basiliskSerialB
+                    : null))
+            {
+                processStart.ArgumentList.Add(argument);
+            }
+
+            using var process = new Process { StartInfo = processStart };
+            process.OutputDataReceived += (_, args) =>
+            {
+                if (args.Data is not null)
+                {
+                    Dispatcher.InvokeAsync(() =>
+                    {
+                        AppendBuildOutput(args.Data);
+                        TrackEmulatorProcess(args.Data);
+                    });
+                }
+            };
+            process.ErrorDataReceived += (_, args) =>
+            {
+                if (args.Data is not null)
+                {
+                    Dispatcher.InvokeAsync(() => AppendBuildOutput($"ERROR: {args.Data}"));
+                }
+            };
+
+            _buildRunStartedAt = DateTime.Now;
+            if (!process.Start())
+            {
+                throw new InvalidOperationException("The PowerShell build process did not start.");
+            }
+
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            await process.WaitForExitAsync();
+            process.WaitForExit();
+
+            if (process.ExitCode != 0)
+            {
+                StatusText.Text =
+                    $"Build/run failed (exit code {process.ExitCode}). See output below.";
+                return;
+            }
+
+            if (runTests)
+            {
+                var telemetry = MacTestBridgeProtocol.ParseResponse(
+                    File.ReadAllText(telemetryPath!, Encoding.ASCII));
+                DisplayTestTelemetry(telemetry, FormTitle.Text);
+            }
+            else
+            {
+                StatusText.Text =
+                    "Emulator session ended. Confirm the generated form was shown in the guest.";
+            }
+        }
+        catch (Win32Exception error)
+        {
+            AppendBuildOutput(error.Message);
+            StatusText.Text = "Could not start the Windows build process.";
+        }
+        catch (IOException error)
+        {
+            AppendBuildOutput(error.Message);
+            StatusText.Text = "Could not access a build or telemetry file.";
+        }
+        catch (InvalidOperationException error)
+        {
+            AppendBuildOutput(error.Message);
+            StatusText.Text = "Build & Run could not start.";
+        }
+        catch (ArgumentException error)
+        {
+            AppendBuildOutput(error.Message);
+            StatusText.Text = "The current form cannot be generated for this target.";
+        }
+        catch (FormatException error)
+        {
+            AppendBuildOutput(error.Message);
+            StatusText.Text = "The guest returned malformed or incomplete telemetry.";
+        }
+        finally
+        {
+            _emulatorProcessId = null;
+            _emulatorProcessName = null;
+            StopEmulatorButton.IsEnabled = false;
+            UpdateBuildRunAvailability();
+        }
+    }
+
+    private async void StopEmulatorButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_emulatorProcessId is not int processId)
+        {
+            return;
+        }
+
+        try
+        {
+            using var emulator = Process.GetProcessById(processId);
+            if (_emulatorProcessName is null ||
+                !string.Equals(
+                    emulator.ProcessName,
+                    _emulatorProcessName,
+                    StringComparison.OrdinalIgnoreCase) ||
+                emulator.StartTime < _buildRunStartedAt)
+            {
+                throw new InvalidOperationException(
+                    "The tracked process is not the emulator instance launched by this run.");
+            }
+
+            StopEmulatorButton.IsEnabled = false;
+            StatusText.Text = $"Stopping {_emulatorProcessName}...";
+            if (!emulator.CloseMainWindow())
+            {
+                emulator.Kill();
+            }
+            else
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                try
+                {
+                    await emulator.WaitForExitAsync(timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    if (!emulator.HasExited)
+                    {
+                        emulator.Kill();
+                    }
+                }
+            }
+
+            if (!emulator.HasExited)
+            {
+                await emulator.WaitForExitAsync();
+            }
+        }
+        catch (ArgumentException error)
+        {
+            _emulatorProcessId = null;
+            _emulatorProcessName = null;
+            StopEmulatorButton.IsEnabled = false;
+            AppendBuildOutput(error.Message);
+            StatusText.Text = "The tracked emulator process has already exited.";
+        }
+        catch (InvalidOperationException error)
+        {
+            AppendBuildOutput(error.Message);
+            StatusText.Text = "Could not safely stop the tracked emulator process.";
+        }
+        catch (Win32Exception error)
+        {
+            AppendBuildOutput(error.Message);
+            StatusText.Text = "Windows could not stop the emulator process.";
+        }
+        catch (UnauthorizedAccessException error)
+        {
+            AppendBuildOutput(error.Message);
+            StatusText.Text = "Windows denied access to the emulator process.";
+        }
+    }
+
+    private void TrackEmulatorProcess(string line)
+    {
+        var (prefix, processName) = line.StartsWith(
+                "Mini vMac process ID: ",
+                StringComparison.Ordinal)
+            ? ("Mini vMac process ID: ", "Mini vMac")
+            : line.StartsWith("Basilisk II process ID: ", StringComparison.Ordinal)
+                ? ("Basilisk II process ID: ", "BasiliskII")
+                : (string.Empty, string.Empty);
+        if (prefix.Length == 0 ||
+            !int.TryParse(
+                line.AsSpan(prefix.Length),
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out var processId) ||
+            processId <= 0)
+        {
+            return;
+        }
+
+        _emulatorProcessId = processId;
+        _emulatorProcessName = processName;
+        StopEmulatorButton.IsEnabled = true;
+    }
+
+    private void DisplayTestTelemetry(
+        MacTestTelemetry telemetry,
+        string expectedFormTitle)
+    {
+        var errors = new List<string>(telemetry.Errors);
+        if (!string.Equals(
+                telemetry.FormTitle,
+                expectedFormTitle,
+                StringComparison.Ordinal))
+        {
+            errors.Add(
+                $"Form title mismatch: expected '{expectedFormTitle}', received '{telemetry.FormTitle}'.");
+        }
+
+        if (telemetry.Controls.Count != _controls.Count)
+        {
+            errors.Add(
+                $"Control count mismatch: expected {_controls.Count}, received {telemetry.Controls.Count}.");
+        }
+
+        foreach (var (model, _) in _controls)
+        {
+            var actual = telemetry.Controls.SingleOrDefault(
+                control => control.Id == model.Id);
+            if (actual is null ||
+                actual.WidgetTypeId != model.WidgetTypeId ||
+                actual.Text != model.Text ||
+                actual.X != (int)Math.Round(model.X, MidpointRounding.AwayFromZero) ||
+                actual.Y != (int)Math.Round(model.Y, MidpointRounding.AwayFromZero) ||
+                actual.Width != (int)Math.Round(model.Width, MidpointRounding.AwayFromZero) ||
+                actual.Height != (int)Math.Round(model.Height, MidpointRounding.AwayFromZero))
+            {
+                errors.Add($"Control metadata mismatch for '{model.Id}'.");
+            }
+
+            if (_widgetRegistry.GetRequired(model.WidgetTypeId).IsInteractive &&
+                !telemetry.Events.Any(testEvent =>
+                    testEvent.Action == "CLICK" &&
+                    testEvent.ControlId == model.Id &&
+                    testEvent.Outcome == "HANDLED"))
+            {
+                errors.Add($"Guest did not report a handled click for '{model.Id}'.");
+            }
+        }
+
+        AppendBuildOutput(
+            $"Guest form: {telemetry.FormTitle}; " +
+            $"{telemetry.Controls.Count} control(s); " +
+            $"{telemetry.Events.Count} event(s).");
+        foreach (var error in errors)
+        {
+            AppendBuildOutput($"TEST ERROR: {error}");
+        }
+
+        StatusText.Text = errors.Count == 0
+            ? "Build & Test passed: guest widget metadata and handlers were verified."
+            : $"Build & Test failed with {errors.Count} error(s). See output below.";
+    }
+
+    private void AppendBuildOutput(string line)
+    {
+        BuildOutput.AppendText($"{line}{Environment.NewLine}");
+        BuildOutput.ScrollToEnd();
+        if (line.Contains("Build succeeded:", StringComparison.OrdinalIgnoreCase) ||
+            line.Contains("Starting the Mac SE emulator", StringComparison.OrdinalIgnoreCase) ||
+            line.Contains("Starting Basilisk II", StringComparison.OrdinalIgnoreCase))
+        {
+            StatusText.Text = line;
+        }
+    }
+
+    private static string FindWorkspaceRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
+             directory is not null;
+             directory = directory.Parent)
+        {
+            var scriptPath = Path.Combine(
+                directory.FullName,
+                "scripts",
+                "windows",
+                "build-and-run-mac-se.ps1");
+            if (File.Exists(scriptPath))
+            {
+                return directory.FullName;
+            }
+        }
+
+        throw new IOException(
+            "Could not find scripts/windows/build-and-run-mac-se.ps1 in the workspace.");
+    }
+
+    private void UpdateBuildRunAvailability()
+    {
+        var isAvailable =
+            _controls.Count > 0 &&
+            TargetProfileSelector.SelectedItem is MacTargetProfile selected &&
+            MacBuildRunCommand.IsSupportedCombination(selected, _selectedEmulator);
+        BuildRunButton.IsEnabled = isAvailable;
+        BuildTestButton.IsEnabled =
+            _controls.Count > 0 &&
+            _selectedEmulator == MacEmulator.MiniVmac &&
+            TargetProfileSelector.SelectedItem is MacTargetProfile { SupportsBuildAndTest: true };
+    }
+}

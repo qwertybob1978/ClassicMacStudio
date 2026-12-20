@@ -91,3 +91,6 @@ coverage/
 **/*checkpoint*.md
 **/*todo*.md
 **/*summary*.md
+
+# Local planning document (never commit)
+docs/feature-port-plan.md

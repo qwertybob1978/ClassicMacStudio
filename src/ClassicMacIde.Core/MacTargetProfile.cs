@@ -30,7 +30,9 @@ public sealed record MacTargetProfile
         int screenHeight,
         DisplayColorMode colorMode,
         int colorDepthBits,
-        TargetVerificationState verificationState)
+        TargetVerificationState verificationState,
+        IEnumerable<MacEmulator>? supportedEmulators = null,
+        bool supportsBuildAndTest = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -71,6 +73,17 @@ public sealed record MacTargetProfile
         ColorMode = colorMode;
         ColorDepthBits = colorDepthBits;
         VerificationState = verificationState;
+        SupportedEmulators = Array.AsReadOnly(
+            (supportedEmulators ?? []).Distinct().ToArray());
+        if (supportsBuildAndTest &&
+            !SupportedEmulators.Contains(MacEmulator.MiniVmac))
+        {
+            throw new ArgumentException(
+                "Build & Test requires a supported emulator with a test mailbox.",
+                nameof(supportsBuildAndTest));
+        }
+
+        SupportsBuildAndTest = supportsBuildAndTest;
     }
 
     public string Id { get; }
@@ -82,8 +95,35 @@ public sealed record MacTargetProfile
     public int ColorDepthBits { get; }
     public TargetVerificationState VerificationState { get; }
 
+    /// <summary>Emulators that Build &amp; Run is configured for on this profile.</summary>
+    public IReadOnlyList<MacEmulator> SupportedEmulators { get; }
+
+    /// <summary>Whether Build &amp; Test (guest telemetry mailbox) works on this profile.</summary>
+    public bool SupportsBuildAndTest { get; }
+
+    public bool IsColor => ColorMode == DisplayColorMode.Color;
+
+    /// <summary>Whether the Retro68 build in this IDE can produce this architecture.</summary>
+    public bool CanBuild => Architecture == MacArchitecture.M68k;
+
     public bool CanClaimApplicationCompatibility =>
         VerificationState == TargetVerificationState.ApplicationLaunchVerified;
+
+    /// <summary>Returns whether Build &amp; Run is configured for the emulator.</summary>
+    public bool Supports(MacEmulator emulator) => SupportedEmulators.Contains(emulator);
+
+    /// <summary>One-line statement of what has been verified for this profile.</summary>
+    public string VerificationDescription => VerificationState switch
+    {
+        TargetVerificationState.GuestBootVerified =>
+            "System 7.5.5 guest boot observed; application launch is not verified.",
+        TargetVerificationState.ApplicationLaunchVerified =>
+            "Application launch verified.",
+        _ => "Candidate profile; hardware and application compatibility are unverified.",
+    };
+
+    /// <summary>Short mode text such as <c>Color (8-bit), M68k</c>.</summary>
+    public string ModeDescription => $"{ColorMode} ({ColorDepthBits}-bit), {Architecture}";
 }
 
 public static class MacTargetProfiles
@@ -100,7 +140,9 @@ public static class MacTargetProfiles
                 342,
                 DisplayColorMode.Monochrome,
                 1,
-                TargetVerificationState.GuestBootVerified),
+                TargetVerificationState.GuestBootVerified,
+                [MacEmulator.MiniVmac],
+                supportsBuildAndTest: true),
             new(
                 "mac-lc-iii-68k",
                 "Macintosh LC III (candidate)",
@@ -127,7 +169,8 @@ public static class MacTargetProfiles
                 384,
                 DisplayColorMode.Color,
                 8,
-                TargetVerificationState.Candidate),
+                TargetVerificationState.Candidate,
+                [MacEmulator.BasiliskII]),
             new(
                 "mac-powerbook-165c-68k",
                 "PowerBook 165c (candidate)",
@@ -136,6 +179,7 @@ public static class MacTargetProfiles
                 400,
                 DisplayColorMode.Color,
                 8,
-                TargetVerificationState.Candidate),
+                TargetVerificationState.Candidate,
+                [MacEmulator.BasiliskII]),
         });
 }

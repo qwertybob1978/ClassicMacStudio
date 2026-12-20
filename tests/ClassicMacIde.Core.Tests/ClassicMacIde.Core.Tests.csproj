@@ -29,6 +29,12 @@
         <None Include="..\..\feasibility\samples\retroterm\RetroTerm.cmideproj"
           Link="Samples\RetroTerm.cmideproj"
           CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\tutorial\samples\notepad\Notepad.cmideproj"
+          Link="Samples\Notepad.cmideproj"
+          CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\tutorial\samples\text-adventure\TextAdventure.cmideproj"
+          Link="Samples\TextAdventure.cmideproj"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

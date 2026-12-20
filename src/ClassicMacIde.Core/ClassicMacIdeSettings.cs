@@ -1,0 +1,202 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ClassicMacIde.Core;
+
+/// <summary>
+/// Per-user IDE settings stored outside any project. Every property has a
+/// safe default so an old, partial or hand-edited file still loads.
+/// </summary>
+public sealed record ClassicMacIdeSettings
+{
+    public const int CurrentVersion = 1;
+    public const int MaxRecentProjects = 10;
+
+    public int Version { get; init; } = CurrentVersion;
+
+    /// <summary>Most recently used project paths, newest first.</summary>
+    public IReadOnlyList<string> RecentProjects { get; init; } = [];
+
+    /// <summary>Selected emulator name (<see cref="MacEmulator"/>).</summary>
+    public string Emulator { get; init; } = nameof(MacEmulator.MiniVmac);
+
+    public string? BasiliskSerialA { get; init; }
+
+    public string? BasiliskSerialB { get; init; }
+
+    public bool ToolboxPaneVisible { get; init; } = true;
+
+    public bool InspectorPaneVisible { get; init; } = true;
+
+    public bool BuildOutputVisible { get; init; }
+
+    public bool SnapToGrid { get; init; } = true;
+
+    public int GridSpacing { get; init; } = 8;
+
+    /// <summary>Designer zoom: <c>Fit</c> or a percentage such as <c>150%</c>.</summary>
+    public string Zoom { get; init; } = "Fit";
+
+    public bool RulersVisible { get; init; } = true;
+
+    /// <summary>Window placement, or null to use the default size.</summary>
+    public WindowPlacement? Window { get; init; }
+
+    /// <summary>
+    /// Optional tool path overrides by tool name (for example
+    /// <c>retro68</c>, <c>minivmac</c>, <c>basilisk</c>, <c>rom</c>).
+    /// Stored for later use by the toolchain locator; build scripts do not
+    /// read them yet.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> ToolPaths { get; init; } =
+        new Dictionary<string, string>();
+
+    /// <summary>Returns settings with <paramref name="path"/> moved to the front of the recent list.</summary>
+    public ClassicMacIdeSettings WithRecentProject(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var full = Path.GetFullPath(path);
+        var recent = RecentProjects
+            .Where(existing => !string.Equals(
+                existing, full, StringComparison.OrdinalIgnoreCase))
+            .Prepend(full)
+            .Take(MaxRecentProjects)
+            .ToArray();
+        return this with { RecentProjects = recent };
+    }
+
+    /// <summary>Returns settings without <paramref name="path"/> in the recent list.</summary>
+    public ClassicMacIdeSettings WithoutRecentProject(string path) =>
+        this with
+        {
+            RecentProjects = RecentProjects
+                .Where(existing => !string.Equals(
+                    existing, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
+                .ToArray(),
+        };
+}
+
+public sealed record WindowPlacement(
+    double Left,
+    double Top,
+    double Width,
+    double Height,
+    bool Maximized);
+
+/// <summary>Reads and writes <see cref="ClassicMacIdeSettings"/> as JSON.</summary>
+public sealed class ClassicMacIdeSettingsStore
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    public ClassicMacIdeSettingsStore(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        Path = path;
+    }
+
+    public string Path { get; }
+
+    /// <summary>Environment variable that redirects the per-user data directory.</summary>
+    public const string DataDirectoryVariable = "CLASSICMACSTUDIO_DATA_DIR";
+
+    /// <summary>
+    /// The default per-user location: <c>%LOCALAPPDATA%\ClassicMacStudio</c>,
+    /// or the directory named by <see cref="DataDirectoryVariable"/>.
+    /// </summary>
+    public static string DefaultPath()
+    {
+        var overrideDirectory =
+            Environment.GetEnvironmentVariable(DataDirectoryVariable);
+        var directory = string.IsNullOrWhiteSpace(overrideDirectory)
+            ? System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ClassicMacStudio")
+            : overrideDirectory;
+        return System.IO.Path.Combine(directory, "settings.json");
+    }
+
+    /// <summary>
+    /// Loads settings. A missing, unreadable or corrupt file yields defaults
+    /// (the corrupt file is kept as <c>.bad</c> so nothing is silently lost).
+    /// </summary>
+    public ClassicMacIdeSettings Load()
+    {
+        if (!File.Exists(Path))
+        {
+            return new ClassicMacIdeSettings();
+        }
+
+        try
+        {
+            var settings = JsonSerializer.Deserialize<ClassicMacIdeSettings>(
+                File.ReadAllText(Path), Options);
+            return Normalize(settings ?? new ClassicMacIdeSettings());
+        }
+        catch (Exception error) when (
+            error is JsonException or IOException or UnauthorizedAccessException)
+        {
+            TryPreserveCorruptFile();
+            return new ClassicMacIdeSettings();
+        }
+    }
+
+    /// <summary>Saves atomically: write a temp file, then replace.</summary>
+    public void Save(ClassicMacIdeSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path))!;
+        Directory.CreateDirectory(directory);
+        var temp = Path + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(Normalize(settings), Options));
+        File.Move(temp, Path, overwrite: true);
+    }
+
+    private static ClassicMacIdeSettings Normalize(ClassicMacIdeSettings settings)
+    {
+        var emulator = Enum.TryParse<MacEmulator>(settings.Emulator, out var parsed)
+            ? parsed.ToString()
+            : nameof(MacEmulator.MiniVmac);
+        var window = settings.Window is { } w &&
+            double.IsFinite(w.Left) && double.IsFinite(w.Top) &&
+            double.IsFinite(w.Width) && double.IsFinite(w.Height) &&
+            w.Width >= 300 && w.Height >= 200
+                ? w
+                : null;
+        return settings with
+        {
+            Version = ClassicMacIdeSettings.CurrentVersion,
+            Emulator = emulator,
+            GridSpacing = Math.Clamp(settings.GridSpacing, 2, 64),
+            Zoom = IsKnownZoom(settings.Zoom) ? settings.Zoom : "Fit",
+            Window = window,
+            RecentProjects = (settings.RecentProjects ?? [])
+                .Where(path => !string.IsNullOrWhiteSpace(path))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(ClassicMacIdeSettings.MaxRecentProjects)
+                .ToArray(),
+            ToolPaths = settings.ToolPaths ?? new Dictionary<string, string>(),
+        };
+    }
+
+    private static bool IsKnownZoom(string? zoom) =>
+        zoom == "Fit" ||
+        DesignerZoom.Levels.Any(level => DesignerZoom.Format(level) == zoom);
+
+    private void TryPreserveCorruptFile()
+    {
+        try
+        {
+            File.Move(Path, Path + ".bad", overwrite: true);
+        }
+        catch (Exception error) when (
+            error is IOException or UnauthorizedAccessException)
+        {
+            // Keep going with defaults; the original file is left in place.
+        }
+    }
+}

@@ -523,6 +523,63 @@ returns `-1` when there is no selection; its setter accepts `-1` to clear the
 selection. Invalid IDs, unsupported properties, and out-of-range values return
 `paramErr`; successful operations return `noErr`.
 
+## Editing, settings, and startup
+
+**Edit menu.** Undo and Redo (`Ctrl+Z`, `Ctrl+Y`) cover designer edits: adding,
+deleting, moving, resizing, property changes, event bindings, nonvisual
+components, and form properties. Drags and typing in one field merge into a
+single step. The history keeps 200 steps and starts fresh when a project is
+opened. It does not undo target-profile changes or edits in the code editor
+(which has its own undo), and renaming the form type clears it because that
+rewrites `user_events.c`.
+
+Cut, Copy, Paste, Duplicate, Delete, and Select All work on visual components
+(`Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Ctrl+D`, `Del`, `Ctrl+A`). Pasted components get
+new unique IDs (`button-1` becomes `button-2`), are offset by 8 pixels and kept
+inside the form, and keep their event handler names, so they share the original
+handlers. **Edit → Order** changes stacking order; the order is also the item
+order in the generated resources. The **Tree** tab in the toolbox lists the
+components topmost first and stays in sync with the selection.
+
+**Designer view.** Choose **Fit** or 100–300% zoom above the designer. Rulers
+show form-content pixels (zero at the form's top-left, matching control
+coordinates), with a marker that follows the mouse.
+
+**Settings.** Per-user settings are stored in
+`%LOCALAPPDATA%\ClassicMacStudio\settings.json` (override the directory with the
+`CLASSICMACSTUDIO_DATA_DIR` environment variable). They hold recent projects
+(**File → Recent Projects**), the selected emulator, the Basilisk II COM
+endpoints, pane visibility, grid, zoom, rulers, and window placement. A corrupt
+file is kept as `settings.json.bad` and defaults are used. The `toolPaths`
+entry is reserved; the build scripts do not read it yet.
+
+**Project schema.** Projects are schema version 2, which adds an `ide` stamp
+recording the saving version. Version 1 files open unchanged and are migrated in
+memory. The first save over an older file keeps a one-time copy as
+`<project>.cmideproj.v1.bak`. Files from a newer IDE are rejected with a message.
+Add one migration step in `ClassicMacProjectSerializer` for each future schema
+change.
+
+**Target profiles.** Which emulators and Build & Test a profile supports is data
+in `MacTargetProfiles` (`SupportedEmulators`, `SupportsBuildAndTest`, `CanBuild`);
+`ApplyTargetProfile()` pushes the selected profile into the UI. Add a profile or
+capability there, not in the window code.
+
+**Command line.** `ClassicMacStudio.exe [project.cmideproj]` opens a project at
+startup. `ClassicMacStudio.exe --smoke-test [project.cmideproj]` builds every
+window off-screen against a throwaway data directory, runs self-checks (undo and
+redo, copy/delete/reorder, profile and emulator availability, zoom), and exits 0
+or 1. On failure the reason is written to `smoke-test.log` in the newest
+`%TEMP%\cms-smoke-*` directory. Setting `CLASSICMACSTUDIO_SMOKE_SHOT=<file.png>`
+also saves a screenshot of the main window.
+
+**Source layout.** The main window is a partial class split by topic:
+`MainWindow.xaml.cs` (state, constructor, window title), `.Project`, `.Editor`,
+`.Surface` (placing, selecting, moving, resizing), `.Preview` (widget rendering),
+`.Inspector`, `.Events`, `.Components`, `.FormProperties`, `.Targets`, `.Build`,
+`.Serial`, `.Panes`, `.Edit`, `.History`, `.Settings`, `.Zoom`, and `.Startup`.
+Do not name a file `*.Designer.cs`; the compiler treats it as generated code.
+
 ## Adding a widget
 
 1. Choose a stable lowercase ID and add a `DesignerWidgetDefinition` with
@@ -596,6 +653,12 @@ Run the Core tests with:
 
 ```powershell
 dotnet test tests\ClassicMacIde.Core.Tests\ClassicMacIde.Core.Tests.csproj --configuration Release
+```
+
+Run the IDE startup check after any change to the WPF project:
+
+```powershell
+src\ClassicMacIde.App\bin\Release\net10.0-windows\ClassicMacStudio.exe --smoke-test
 ```
 
 Run the repository's full validation with:
