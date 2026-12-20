@@ -675,6 +675,24 @@ to `.vscode/mcp.json`. The protocol is covered by tests that drive the server in
 process and through a real `dotnet` process; it has not been tried with a
 specific client product.
 
+## Assistant pane (AI)
+
+Window > Assistant opens a chat tab at the bottom. It works on the open project: the model reads it and
+edits it through the same tools as the MCP server (`McpTools`), and **every tool that changes a file asks
+you first** (Yes/No with the tool name and arguments). After an edit the IDE reloads the project file. An
+unsaved project is saved before the chat starts. Providers (Settings... in the pane):
+
+| Provider | Notes |
+|---|---|
+| `anthropic` | Claude through the Messages API; default model `claude-sonnet-5-5` |
+| `openai` | OpenAI chat-completions or any compatible service (Ollama, LM Studio, OpenRouter...): set the base URL and a model name; a local server needs no key |
+
+The API key is stored in the Windows Credential Manager (target `ClassicMacStudio/ai-key`), never in the
+settings file. The code lives in `ClassicMacIde.Core/Ai` (message types, the two providers, `AiAgent` with a
+bounded tool-calling loop and an approval callback) and is tested with fake HTTP handlers and a scripted
+provider. It was also run end to end in the IDE against a local fake OpenAI-compatible server; it has not been
+tried against the live services.
+
 ## Emulator tests, scenarios, standard menus and preferences
 
 ### Where the emulators and disks come from

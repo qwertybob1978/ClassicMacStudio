@@ -163,6 +163,7 @@
                           IsCheckable="True"
                           IsChecked="True"
                           Click="InspectorPaneMenuItem_Click" />
+                <MenuItem Header="_Assistant" Click="AssistantPane_Click" />
                 <MenuItem x:Name="BuildOutputMenuItem"
                           Header="_Build Output"
                           IsCheckable="True"
@@ -497,6 +498,22 @@
                         </GridView>
                     </ListView.View>
                 </ListView>
+            </TabItem>
+            <TabItem x:Name="AssistantTab" Header="Assistant">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="4">
+                        <Button x:Name="AssistantSendButton" Content="Send" Width="70" Margin="0,0,6,0" Click="AssistantSend_Click" />
+                        <Button x:Name="AssistantStopButton" Content="Stop" Width="60" Margin="0,0,6,0" IsEnabled="False" Click="AssistantStop_Click" />
+                        <Button Content="Clear" Width="60" Margin="0,0,6,0" Click="AssistantClear_Click" />
+                        <Button Content="Settings..." Width="90" Click="AssistantSettings_Click" />
+                        <TextBlock Margin="12,0" VerticalAlignment="Center" Foreground="{DynamicResource Theme.MutedText}"
+                                   Text="Enter sends, Shift+Enter adds a line. Each change needs your approval." />
+                    </StackPanel>
+                    <TextBox x:Name="AssistantInput" DockPanel.Dock="Bottom" Height="54" Margin="4,0,4,0"
+                             AcceptsReturn="True" TextWrapping="Wrap" PreviewKeyDown="AssistantInput_PreviewKeyDown" />
+                    <TextBox x:Name="AssistantTranscript" Padding="8" FontSize="12" IsReadOnly="True" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" />
+                </DockPanel>
             </TabItem>
         </TabControl>
         <StatusBar DockPanel.Dock="Bottom">

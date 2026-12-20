@@ -27,6 +27,15 @@ public sealed record ClassicMacIdeSettings
     /// <summary>Selected IDE theme id (see <see cref="IdeThemeCatalog"/>).</summary>
     public string Theme { get; init; } = "light";
 
+    /// <summary>AI assistant provider: <c>anthropic</c> or <c>openai</c> (any OpenAI-compatible service).</summary>
+    public string AiProvider { get; init; } = "anthropic";
+
+    /// <summary>Model name sent to the provider; empty means the provider default.</summary>
+    public string AiModel { get; init; } = string.Empty;
+
+    /// <summary>Base URL for the OpenAI-compatible provider (for example a local server).</summary>
+    public string AiBaseUrl { get; init; } = "https://api.openai.com/v1";
+
     public bool ToolboxPaneVisible { get; init; } = true;
 
     public bool InspectorPaneVisible { get; init; } = true;
