@@ -47,3 +47,10 @@ Only the `dos-8088-hercules` profile builds today; the other DOS profiles are de
 * DOSBox-X smoke test (`-SmokeTest`): the guest writes `status=RUNNING` and does not reach GUI
   initialisation within the time limit, with DOSBox-X 2026.10.01 and also in the owner's earlier
   x86Studio run. Needs investigation before Build & Test is enabled for DOS in the IDE.
+
+## Emulators
+
+`src/ClassicMacIde.Core/Platforms/Emulators` holds the runner abstraction (`IEmulatorRunner`):
+DOSBox-X for the 8088 profiles and PCem for the 80386 profiles. PCem (v17 Windows build) and its
+ROM set (https://github.com/BaRRaKudaRain/PCem-ROMs) live in the git-ignored `.local-tools/pcem`
+folder; set `PCEM` to use another install. ROMs are never committed.
