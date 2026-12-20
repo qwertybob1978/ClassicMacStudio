@@ -833,6 +833,20 @@
                                            WordWrap="False" />
                     </DockPanel>
                 </TabItem>
+                <TabItem x:Name="FlowTab" Header="Flow">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4">
+                            <TextBlock Text="Add:" VerticalAlignment="Center" Margin="4,0" />
+                            <Button Content="Start" Tag="start" Margin="2" Padding="8,2" Click="FlowAddNode_Click" />
+                            <Button Content="Room" Tag="room" Margin="2" Padding="8,2" Click="FlowAddNode_Click" />
+                            <Button Content="Choice" Tag="choice" Margin="2" Padding="8,2" Click="FlowAddNode_Click" />
+                            <Button Content="Ending" Tag="ending" Margin="2" Padding="8,2" Click="FlowAddNode_Click" />
+                            <TextBlock x:Name="FlowStatusText" Margin="12,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Theme.MutedText}" />
+                        </StackPanel>
+                        <local:NodeEditorControl x:Name="FlowEditor" />
+                    </DockPanel>
+                </TabItem>
             </TabControl>
             <Border x:Name="InspectorPane"
                     Grid.Column="2"

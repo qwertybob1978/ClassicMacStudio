@@ -147,6 +147,7 @@ public partial class MainWindow : Window
         InitializeRulers();
         InitializeCompletion();
         InitializeCodeEditorFeatures();
+        WireFlowEditor();
         LoadSettings();
     }
 
