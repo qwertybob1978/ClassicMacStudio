@@ -14,6 +14,9 @@ public sealed class RetroPlatformCatalog
         var catalog = new RetroPlatformCatalog();
         catalog.Register(new MacRetroPlatform());
         catalog.Register(new Dos.DosRetroPlatform());
+        catalog.Register(DescribedRetroPlatform.CreateAmiga());
+        catalog.Register(DescribedRetroPlatform.CreateCommodore64());
+        catalog.Register(DescribedRetroPlatform.CreateAppleII());
         return catalog;
     }
 

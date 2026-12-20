@@ -126,7 +126,7 @@ public class RetroPlatformWizardTests
     {
         var wizard = new NewProjectWizardModel(TwoPlatforms());
 
-        Assert.Throws<ArgumentException>(() => wizard.SelectPlatform("amiga"));
+        Assert.Throws<ArgumentException>(() => wizard.SelectPlatform("vic20"));
         wizard.SelectPlatform("mac");
         Assert.Throws<ArgumentException>(() => wizard.SelectVersion("system-9"));
         wizard.SelectVersion("system-6");

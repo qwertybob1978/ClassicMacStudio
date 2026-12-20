@@ -29,7 +29,14 @@ public partial class MainWindow
         }
 
         var wizard = new NewProjectWindow { Owner = this };
-        if (wizard.ShowDialog() != true ||
+        if (wizard.ShowDialog() == true && wizard.SelectedDesignerPlatform is null)
+        {
+            StatusText.Text = $"{wizard.Selection.Platform.DisplayName} projects cannot be created yet: " +
+                "its toolchain module is still being built. Mac and DOS are available.";
+            return;
+        }
+
+        if (wizard.DialogResult != true ||
             wizard.SelectedTemplateId is not { } templateId ||
             wizard.SelectedDesignerPlatform is not { } newPlatform ||
             wizard.SelectedTargetProfile is not { } profile)

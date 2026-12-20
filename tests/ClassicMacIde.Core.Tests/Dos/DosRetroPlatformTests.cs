@@ -13,10 +13,10 @@ public sealed class DosRetroPlatformTests : IDisposable
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 
     [Fact]
-    public void CatalogRegistersBothPlatformsAndTheWizardCanWalkTheDosPath()
+    public void CatalogRegistersAllPlatformsAndTheWizardCanWalkTheDosPath()
     {
         var catalog = RetroPlatformCatalog.CreateDefault();
-        Assert.Equal(["mac", "dos-x86"], catalog.All.Select(platform => platform.Id).ToArray());
+        Assert.Equal(["mac", "dos-x86", "amiga", "c64", "apple2"], catalog.All.Select(platform => platform.Id).ToArray());
 
         var wizard = new NewProjectWizardModel(catalog);
         wizard.SelectPlatform("dos-x86");
