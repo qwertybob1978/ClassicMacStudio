@@ -146,6 +146,7 @@ public partial class MainWindow : Window
         ResetHistory();
         InitializeRulers();
         InitializeCompletion();
+        InitializeCodeEditorFeatures();
         LoadSettings();
     }
 

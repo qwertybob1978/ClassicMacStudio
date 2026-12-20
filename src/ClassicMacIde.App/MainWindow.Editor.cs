@@ -75,6 +75,7 @@ public partial class MainWindow
             CodeEditor.Text = File.ReadAllText(path);
             CodeEditor.SyntaxHighlighting = FindHighlighting(path);
             AdjustHighlighting(CodeEditor.SyntaxHighlighting, ThemeManager.Current.IsDark);
+            UpdateFoldings();
             CodeEditor.IsReadOnly = IsGeneratedSourceFile(path);
             _openCodeFilePath = file.FullName;
             _codeFileDirty = false;
