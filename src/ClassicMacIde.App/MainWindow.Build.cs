@@ -49,7 +49,7 @@ public partial class MainWindow
     {
         if (_platform.Id != "mac")
         {
-            GenerateNonMacSources();
+            await BuildNonMacAsync(runTests);
             return;
         }
 
@@ -417,13 +417,13 @@ public partial class MainWindow
     }
 
     /// <summary>Non-Mac platforms: write the generated sources next to the project.</summary>
-    private void GenerateNonMacSources()
+    private bool GenerateNonMacSources()
     {
         if (_projectFilePath is null ||
             TargetProfileSelector.SelectedItem is not MacTargetProfile profile)
         {
             StatusText.Text = "Save the project first; generated sources are written next to it.";
-            return;
+            return false;
         }
 
         var project = new ClassicMacProject(
@@ -446,6 +446,96 @@ public partial class MainWindow
             $"{_platform.DisplayName}: sources generated ({written.Count} file(s) changed). " +
             "Building for this platform needs its toolchain.";
         RefreshProjectTree();
+        return true;
+    }
+
+    /// <summary>Generates the sources, then builds (and, with Test, smoke-tests) with the platform toolchain.</summary>
+    private async Task BuildNonMacAsync(bool smokeTest)
+    {
+        if (!GenerateNonMacSources())
+        {
+            return;
+        }
+
+        if (_platform.Id != "dos-x86" ||
+            TargetProfileSelector.SelectedItem is not MacTargetProfile { BuildSupported: true })
+        {
+            StatusText.Text = "Sources generated. This target has no build toolchain yet.";
+            return;
+        }
+
+        var tools = Core.Platforms.Dos.DosToolchain.Locate([AppContext.BaseDirectory, Environment.CurrentDirectory]);
+        if (!tools.CanBuild)
+        {
+            AppendBuildOutput("Cannot build, missing: " + string.Join("; ", tools.Missing));
+            StatusText.Text = "Sources generated; the DOS toolchain is incomplete (see Output).";
+            return;
+        }
+
+        var start = new ProcessStartInfo("powershell.exe")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (var argument in new[]
+        {
+            "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+            Path.Combine(tools.RuntimeDirectory!, "build-and-run.ps1"),
+            "-ProjectDirectory", Path.GetDirectoryName(_projectFilePath)!,
+        })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        if (smokeTest)
+        {
+            start.ArgumentList.Add("-SmokeTest");
+        }
+
+        start.Environment["WATCOM"] = tools.WatcomDirectory!;
+        start.Environment["FREERTOS_KERNEL"] = tools.KernelDirectory!;
+        if (tools.DosboxPath is not null)
+        {
+            start.Environment["DOSBOX_X"] = tools.DosboxPath;
+        }
+
+        BuildRunButton.IsEnabled = false;
+        BuildTestButton.IsEnabled = false;
+        AppendBuildOutput(smokeTest ? "DOS build and smoke test..." : "DOS build and run...");
+        try
+        {
+            using var process = Process.Start(start)!;
+            process.OutputDataReceived += (_, args) =>
+            {
+                if (args.Data is not null)
+                {
+                    Dispatcher.Invoke(() => AppendBuildOutput(args.Data));
+                }
+            };
+            process.ErrorDataReceived += (_, args) =>
+            {
+                if (args.Data is not null)
+                {
+                    Dispatcher.Invoke(() => AppendBuildOutput(args.Data));
+                }
+            };
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            await process.WaitForExitAsync();
+            StatusText.Text = process.ExitCode == 0
+                ? "DOS build finished."
+                : $"DOS build failed (exit code {process.ExitCode}).";
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            StatusText.Text = "Could not start the DOS build: " + error.Message;
+        }
+        finally
+        {
+            UpdateBuildRunAvailability();
+        }
     }
 
     private void UpdateBuildRunAvailability()
@@ -453,7 +543,7 @@ public partial class MainWindow
         if (_platform.Id != "mac")
         {
             BuildRunButton.IsEnabled = _controls.Count > 0 && _projectFilePath is not null;
-            BuildTestButton.IsEnabled = false;
+            BuildTestButton.IsEnabled = false; // DOS smoke test is not reliable yet (see platforms/dos/README.md)
             return;
         }
 
