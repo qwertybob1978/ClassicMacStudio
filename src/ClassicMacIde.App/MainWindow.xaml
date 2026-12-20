@@ -193,7 +193,8 @@
                 <MenuItem Header="About" Click="About_Click" />
             </MenuItem>
         </Menu>
-        <TabControl DockPanel.Dock="Top"
+        <TabControl x:Name="RibbonTabs"
+                    DockPanel.Dock="Top"
                     Height="128"
                     Background="{DynamicResource Theme.Surface}"
                     BorderBrush="{DynamicResource Theme.SurfaceBorder}"
@@ -461,6 +462,36 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+            <TabItem x:Name="FlowRibbonTab" Header="Flow">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled">
+                    <StackPanel Orientation="Horizontal" Margin="4,2">
+                        <Border Style="{StaticResource RibbonGroupStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                <Button Style="{StaticResource RibbonCommandButtonStyle}" MinWidth="64" Tag="start" ToolTip="Add the start node of the game" AutomationProperties.Name="Add Start node" Click="FlowRibbonAddNode_Click">
+                                    <StackPanel HorizontalAlignment="Center"><local:MaterialIcon Kind="PlayCircleOutline" Size="25" /><TextBlock Text="Start" FontSize="11" HorizontalAlignment="Center" /></StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource RibbonCommandButtonStyle}" MinWidth="64" Tag="room" ToolTip="Add a room with exits" AutomationProperties.Name="Add Room node" Click="FlowRibbonAddNode_Click">
+                                    <StackPanel HorizontalAlignment="Center"><local:MaterialIcon Kind="HomeOutline" Size="25" /><TextBlock Text="Room" FontSize="11" HorizontalAlignment="Center" /></StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource RibbonCommandButtonStyle}" MinWidth="64" Tag="choice" ToolTip="Add a yes/no choice" AutomationProperties.Name="Add Choice node" Click="FlowRibbonAddNode_Click">
+                                    <StackPanel HorizontalAlignment="Center"><local:MaterialIcon Kind="HelpRhombusOutline" Size="25" /><TextBlock Text="Choice" FontSize="11" HorizontalAlignment="Center" /></StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource RibbonCommandButtonStyle}" MinWidth="64" Tag="ending" ToolTip="Add an ending" AutomationProperties.Name="Add Ending node" Click="FlowRibbonAddNode_Click">
+                                    <StackPanel HorizontalAlignment="Center"><local:MaterialIcon Kind="FlagCheckered" Size="25" /><TextBlock Text="Ending" FontSize="11" HorizontalAlignment="Center" /></StackPanel>
+                                </Button>
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Text="Node types" HorizontalAlignment="Center" Foreground="{DynamicResource Theme.MutedText}" FontSize="11" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
         </TabControl>
         <TabControl x:Name="BuildPane"
                     DockPanel.Dock="Bottom"
@@ -554,7 +585,7 @@
                                 SelectionChanged="PaletteTabs_SelectionChanged">
                         <TabItem Header="Widgets">
                             <StackPanel Margin="4">
-                                <TextBlock Text="System 7 controls"
+                                <TextBlock x:Name="WidgetPaletteTitle" Text="System 7 controls"
                                            FontWeight="SemiBold" />
                                 <ListBox x:Name="WidgetPalette"
                                          Margin="0,6,0,6"
@@ -853,11 +884,6 @@
                 <TabItem x:Name="FlowTab" Header="Flow">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4">
-                            <TextBlock Text="Add:" VerticalAlignment="Center" Margin="4,0" />
-                            <Button Content="Start" Tag="start" Margin="2" Padding="8,2" Click="FlowAddNode_Click" />
-                            <Button Content="Room" Tag="room" Margin="2" Padding="8,2" Click="FlowAddNode_Click" />
-                            <Button Content="Choice" Tag="choice" Margin="2" Padding="8,2" Click="FlowAddNode_Click" />
-                            <Button Content="Ending" Tag="ending" Margin="2" Padding="8,2" Click="FlowAddNode_Click" />
                             <TextBlock x:Name="FlowStatusText" Margin="12,0" VerticalAlignment="Center"
                                        Foreground="{DynamicResource Theme.MutedText}" />
                         </StackPanel>

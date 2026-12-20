@@ -21,6 +21,8 @@ public partial class MainWindow
             ? Brushes.White
             : Brushes.LightGray;
         MenuBar.Width = profile.ScreenWidth;
+        // The menu bar with the Apple logo only exists on the Mac.
+        MenuBar.Visibility = profile.PlatformId == "mac" ? Visibility.Visible : Visibility.Collapsed;
         UpdateFormPreview(profile);
         UpdateGridAppearance();
         ApplyZoom();

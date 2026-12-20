@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -160,14 +160,12 @@ public partial class MainWindow
             return;
         }
 
-        var clientWidth = Math.Clamp(
-            _formProperties.GetClientWidth(profile),
-            100,
-            profile.ScreenWidth - 50);
-        var clientHeight = Math.Clamp(
-            _formProperties.GetClientHeight(profile),
-            60,
-            profile.ScreenHeight - 80);
+        var clientWidth = profile.IsFullScreen
+            ? profile.ScreenWidth
+            : Math.Clamp(_formProperties.GetClientWidth(profile), 100, profile.ScreenWidth - 50);
+        var clientHeight = profile.IsFullScreen
+            ? profile.ScreenHeight
+            : Math.Clamp(_formProperties.GetClientHeight(profile), 60, profile.ScreenHeight - 80);
         var titleBarHeight = _formProperties.ShowTitleBar ? 20 : 0;
         FormFrame.Width = clientWidth + 2;
         FormFrame.Height = clientHeight + titleBarHeight + 2;

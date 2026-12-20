@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -48,6 +48,8 @@ public partial class MainWindow
         var initialComponent = _componentRegistry.Definitions.FirstOrDefault();
         NonVisualComponentPalette.SelectedItem = initialComponent;
         RibbonComponentPalette.SelectedItem = initialComponent;
+        WidgetPaletteTitle.Text = platform.Id == "mac" ? "System 7 controls" : platform.DisplayName + " controls";
+        RebuildWidgetToolbars();
         UpdateBuildRunAvailability();
     }
 
