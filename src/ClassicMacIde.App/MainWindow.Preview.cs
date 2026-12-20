@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -24,13 +24,20 @@ public partial class MainWindow
         DesignerControl model,
         DesignerWidgetDefinition definition)
     {
-        if (!_previewRenderers.TryGetValue(definition.PreviewRendererId, out var renderer))
+        FrameworkElement content;
+        if (_previewRenderers.TryGetValue(definition.PreviewRendererId, out var renderer))
+        {
+            content = renderer(model);
+        }
+        else if (_platform.Id != "mac")
+        {
+            content = CreateGenericWidgetPreview(model, definition);
+        }
+        else
         {
             throw new InvalidOperationException(
                 $"No WPF preview renderer is registered for '{definition.PreviewRendererId}'.");
         }
-
-        var content = renderer(model);
         var layout = new Grid();
         layout.Children.Add(content);
         var gripCanvas = new Canvas

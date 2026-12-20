@@ -47,6 +47,12 @@ public partial class MainWindow
 
     private async Task BuildFormAsync(bool runTests)
     {
+        if (_platform.Id != "mac")
+        {
+            GenerateNonMacSources();
+            return;
+        }
+
         if (TargetProfileSelector.SelectedItem is not MacTargetProfile profile ||
             !MacBuildRunCommand.IsSupportedCombination(profile, _selectedEmulator))
         {
@@ -410,8 +416,47 @@ public partial class MainWindow
             "Could not find scripts/windows/build-and-run-mac-se.ps1 in the workspace.");
     }
 
+    /// <summary>Non-Mac platforms: write the generated sources next to the project.</summary>
+    private void GenerateNonMacSources()
+    {
+        if (_projectFilePath is null ||
+            TargetProfileSelector.SelectedItem is not MacTargetProfile profile)
+        {
+            StatusText.Text = "Save the project first; generated sources are written next to it.";
+            return;
+        }
+
+        var project = new ClassicMacProject(
+            Path.GetFileNameWithoutExtension(_projectFilePath),
+            profile.Id,
+            FormTitle.Text,
+            _controls.Select(control => control.Model),
+            _formTypeName,
+            _nonVisualComponents,
+            _formProperties,
+            _applicationInfo);
+        var written = _platform.WriteGeneratedSources(
+            project,
+            Path.GetDirectoryName(_projectFilePath)!);
+        AppendBuildOutput(
+            written.Count == 0
+                ? "Generated sources are unchanged."
+                : "Generated: " + string.Join(", ", written));
+        StatusText.Text =
+            $"{_platform.DisplayName}: sources generated ({written.Count} file(s) changed). " +
+            "Building for this platform needs its toolchain.";
+        RefreshProjectTree();
+    }
+
     private void UpdateBuildRunAvailability()
     {
+        if (_platform.Id != "mac")
+        {
+            BuildRunButton.IsEnabled = _controls.Count > 0 && _projectFilePath is not null;
+            BuildTestButton.IsEnabled = false;
+            return;
+        }
+
         var isAvailable =
             _controls.Count > 0 &&
             TargetProfileSelector.SelectedItem is MacTargetProfile selected &&

@@ -90,16 +90,29 @@ public sealed class NewProjectWindow : Window
     /// <summary>Gets the finished choice of the wizard run.</summary>
     public WizardSelection Selection => _model.GetSelection();
 
-    /// <summary>Gets the chosen Mac template (the only platform that creates projects today).</summary>
+    /// <summary>Gets the chosen Mac template (null for other platforms).</summary>
     public MacProjectTemplate? SelectedTemplate =>
         _model.Platform?.Id == "mac" && _model.Template is { } template
             ? MacProjectTemplates.All.FirstOrDefault(item => item.Id == template.Id)
             : null;
 
-    /// <summary>Gets the chosen Mac target profile.</summary>
+    /// <summary>Gets the chosen Mac target profile (null for other platforms).</summary>
     public MacTargetProfile? SelectedProfile =>
         _model.Platform?.Id == "mac" && _model.Hardware is { } hardware
             ? MacTargetProfiles.All.FirstOrDefault(item => item.Id == hardware.Id)
+            : null;
+
+    /// <summary>Gets the designer platform of the chosen platform, when it has one.</summary>
+    public IDesignerPlatform? SelectedDesignerPlatform =>
+        _model.Platform is { } platform ? platform as IDesignerPlatform : null;
+
+    /// <summary>Gets the chosen template id of any designer platform.</summary>
+    public string? SelectedTemplateId => _model.Template?.Id;
+
+    /// <summary>Gets the chosen target profile of any designer platform.</summary>
+    public MacTargetProfile? SelectedTargetProfile =>
+        SelectedDesignerPlatform is { } platform && _model.Hardware is { } hardware
+            ? platform.TargetProfiles.FirstOrDefault(item => item.Id == hardware.Id)
             : null;
 
     private void Go(int delta) => ShowPage(Math.Clamp(_page + delta, 0, Steps.Length - 1));

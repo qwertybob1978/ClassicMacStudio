@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ClassicMacIde.Core;
@@ -76,7 +76,7 @@ public partial class MainWindow
                 added = true;
             }
 
-            foreach (var profile in MacTargetProfiles.All)
+            foreach (var profile in _platform.TargetProfiles)
             {
                 TargetProfileSelector.SelectedItem = profile;
                 if (ProfileNameText.Text != profile.DisplayName ||

@@ -1,4 +1,4 @@
-using ClassicMacIde.Core;
+﻿using ClassicMacIde.Core;
 using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Platforms.Dos;
 
@@ -92,5 +92,14 @@ public sealed class DosRetroPlatformTests : IDisposable
         Assert.Contains("designer_form.c", written);
         Assert.True(File.Exists(Path.Combine(_dir, "src", "designer_form.c")));
         Assert.Empty(mac.WriteGeneratedSources(project, _dir));
+    }
+
+    [Fact]
+    public void PeekPlatformIdReadsFileOrProfile()
+    {
+        Assert.Equal("dos-x86", ClassicMacProjectSerializer.PeekPlatformId("{\"platformId\":\"dos-x86\"}"));
+        Assert.Equal("dos-x86", ClassicMacProjectSerializer.PeekPlatformId("{\"targetProfileId\":\"dos-8088-hercules\"}"));
+        Assert.Equal("mac", ClassicMacProjectSerializer.PeekPlatformId("{\"targetProfileId\":\"mac-se-68k\"}"));
+        Assert.Equal("mac", ClassicMacProjectSerializer.PeekPlatformId("{}"));
     }
 }

@@ -412,6 +412,40 @@ public static class ClassicMacProjectSerializer
         "ClassicMacStudio " +
         (typeof(ClassicMacProjectSerializer).Assembly.GetName().Version?.ToString(3) ?? "0");
 
+    /// <summary>
+    /// Reads which platform a project file belongs to without loading it (the file's
+    /// <c>platformId</c>, else the platform of its target profile, else "mac").
+    /// </summary>
+    public static string PeekPlatformId(string json)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(json);
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        var root = document.RootElement;
+        string? Read(string name)
+        {
+            foreach (var property in root.EnumerateObject())
+            {
+                if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase) &&
+                    property.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    return property.Value.GetString();
+                }
+            }
+
+            return null;
+        }
+
+        var platform = Read("platformId");
+        if (!string.IsNullOrWhiteSpace(platform))
+        {
+            return platform;
+        }
+
+        var profile = Read("targetProfileId");
+        return (profile is null ? null : TargetProfileCatalog.Find(profile)?.PlatformId)
+            ?? ClassicMacProject.DefaultPlatformId;
+    }
+
     /// <summary>Loads and validates a project definition from a JSON file.</summary>
     public static ClassicMacProject Load(
         string path,

@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms;
 using ICSharpCode.AvalonEdit.Highlighting;
 using Microsoft.Win32;
 using Path = System.IO.Path;
@@ -21,11 +22,11 @@ public partial class MainWindow : Window
 {
     private static readonly FontFamily ClassicMacFont = new("Chicago");
 
-    private readonly DesignerWidgetRegistry _widgetRegistry =
-        ClassicMacWidgetCatalog.CreateRegistry();
+    private IDesignerPlatform _platform = DesignerPlatforms.For("mac");
 
-    private readonly DesignerNonVisualComponentRegistry _componentRegistry =
-        ClassicMacNonVisualComponentCatalog.CreateRegistry();
+    private DesignerWidgetRegistry _widgetRegistry = null!;
+
+    private DesignerNonVisualComponentRegistry _componentRegistry = null!;
 
     private readonly IReadOnlyDictionary<string, Func<DesignerControl, FrameworkElement>>
         _previewRenderers;
@@ -123,21 +124,7 @@ public partial class MainWindow : Window
                 ["graphic-circle"] = CreateGraphicCirclePreview,
                 ["graphic-arc"] = CreateGraphicArcPreview,
             };
-        TargetProfileSelector.ItemsSource = MacTargetProfiles.All;
-        TargetProfileSelector.SelectedIndex = 0;
-        WidgetPalette.ItemsSource = _widgetRegistry.Definitions
-            .Where(definition => definition.Category == DesignerWidgetCategory.Controls)
-            .ToArray();
-        GraphicsPalette.ItemsSource = _widgetRegistry.Definitions
-            .Where(definition => definition.Category == DesignerWidgetCategory.Graphics)
-            .ToArray();
-        NonVisualComponentPalette.ItemsSource = _componentRegistry.Definitions;
-        RibbonComponentPalette.ItemsSource = _componentRegistry.Definitions;
-        GraphicsPalette.SelectedIndex = 0;
-        WidgetPalette.SelectedItem = _widgetRegistry.GetRequired("button");
-        var initialComponent = _componentRegistry.GetRequired("file-access");
-        NonVisualComponentPalette.SelectedItem = initialComponent;
-        RibbonComponentPalette.SelectedItem = initialComponent;
+        ApplyPlatform(_platform);
         CodeEditor.TextChanged += CodeEditor_TextChanged;
         CodeEditor.PreviewKeyDown += CodeEditor_PreviewKeyDown;
         PreviewKeyDown += Window_PreviewKeyDown;

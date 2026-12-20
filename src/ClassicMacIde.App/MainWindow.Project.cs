@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms;
 using ICSharpCode.AvalonEdit.Highlighting;
 using Microsoft.Win32;
 using Path = System.IO.Path;
@@ -29,8 +30,9 @@ public partial class MainWindow
 
         var wizard = new NewProjectWindow { Owner = this };
         if (wizard.ShowDialog() != true ||
-            wizard.SelectedTemplate is not { } template ||
-            wizard.SelectedProfile is not { } profile)
+            wizard.SelectedTemplateId is not { } templateId ||
+            wizard.SelectedDesignerPlatform is not { } newPlatform ||
+            wizard.SelectedTargetProfile is not { } profile)
         {
             return;
         }
@@ -51,12 +53,29 @@ public partial class MainWindow
 
         try
         {
-            var output = template.Create(
+            var output = newPlatform.CreateProject(
+                templateId,
                 SanitizeProjectName(Path.GetFileNameWithoutExtension(dialog.FileName)),
                 profile);
-            MacProjectTemplates.WriteProject(output, dialog.FileName);
+            if (newPlatform.Id == "mac")
+            {
+                MacProjectTemplates.WriteProject(output, dialog.FileName);
+            }
+            else
+            {
+                ClassicMacProjectSerializer.Save(dialog.FileName, output.Project);
+                newPlatform.WriteGeneratedSources(
+                    output.Project,
+                    Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!);
+            }
+
+            if (newPlatform.Id != _platform.Id)
+            {
+                ApplyPlatform(newPlatform);
+            }
+
             ApplyProject(dialog.FileName, output.Project);
-            StatusText.Text = $"Created {template.DisplayName} project {Path.GetFileName(dialog.FileName)}.";
+            StatusText.Text = $"Created {templateId} project {Path.GetFileName(dialog.FileName)}.";
         }
         catch (Exception error) when (
             error is IOException or UnauthorizedAccessException or ArgumentException)
@@ -73,7 +92,7 @@ public partial class MainWindow
         var dialog = new OpenFileDialog
         {
             CheckFileExists = true,
-            Filter = "ClassicMacStudio Project (*.cmideproj)|*.cmideproj",
+            Filter = "ClassicMacStudio Project (*.cmideproj;*.x86gui)|*.cmideproj;*.x86gui",
             Title = "Open a ClassicMacStudio project",
         };
         if (dialog.ShowDialog(this) != true || !ConfirmDiscardChanges())
@@ -88,9 +107,17 @@ public partial class MainWindow
     {
         try
         {
-            ApplyProject(
-                fileName,
-                ClassicMacProjectSerializer.Load(fileName, _widgetRegistry));
+            var platform = DesignerPlatforms.For(
+                ClassicMacProjectSerializer.PeekPlatformId(File.ReadAllText(fileName)));
+            var widgets = platform.CreateWidgetRegistry();
+            var components = platform.CreateComponentRegistry();
+            var project = ClassicMacProjectSerializer.Load(fileName, widgets, components);
+            if (platform.Id != _platform.Id)
+            {
+                ApplyPlatform(platform);
+            }
+
+            ApplyProject(fileName, project);
             return true;
         }
         catch (Exception error) when (
@@ -162,8 +189,12 @@ public partial class MainWindow
                 _nonVisualComponents,
                 _formProperties,
                 _applicationInfo);
-            EnsureUserSourceFiles(
-                Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "src"));
+            if (_platform.Id == "mac")
+            {
+                EnsureUserSourceFiles(
+                    Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "src"));
+            }
+
             ClassicMacProjectSerializer.Save(_projectFilePath, project);
             _projectDirty = false;
             NoteProjectSaved();
@@ -263,7 +294,7 @@ public partial class MainWindow
             FormTypeNameEditor.Text = project.FormTypeName;
             _formProperties = project.FormProperties;
             _applicationInfo = project.ApplicationInfo;
-            TargetProfileSelector.SelectedItem = MacTargetProfiles.All.Single(
+            TargetProfileSelector.SelectedItem = _platform.TargetProfiles.Single(
                 profile => profile.Id == project.TargetProfileId);
             foreach (var model in project.Controls)
             {
