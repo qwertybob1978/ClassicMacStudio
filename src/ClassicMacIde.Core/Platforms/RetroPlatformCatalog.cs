@@ -1,4 +1,4 @@
-namespace ClassicMacIde.Core.Platforms;
+﻿namespace ClassicMacIde.Core.Platforms;
 
 /// <summary>The registry of platform modules.</summary>
 public sealed class RetroPlatformCatalog
@@ -13,6 +13,7 @@ public sealed class RetroPlatformCatalog
     {
         var catalog = new RetroPlatformCatalog();
         catalog.Register(new MacRetroPlatform());
+        catalog.Register(new Dos.DosRetroPlatform());
         return catalog;
     }
 

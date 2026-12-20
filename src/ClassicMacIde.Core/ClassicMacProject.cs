@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace ClassicMacIde.Core;
@@ -16,9 +16,8 @@ public sealed record ClassicMacProject
         IEnumerable<DesignerNonVisualComponent>? components = null,
         MacFormProperties? formProperties = null,
         MacApplicationInfo? applicationInfo = null,
-        string platformId = DefaultPlatformId)
+        string? platformId = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(platformId);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         applicationInfo?.Validate();
         ArgumentException.ThrowIfNullOrWhiteSpace(targetProfileId);
@@ -33,7 +32,9 @@ public sealed record ClassicMacProject
         }
 
         Name = name;
-        PlatformId = platformId;
+        // The platform normally follows from the target profile.
+        PlatformId = platformId ?? TargetProfileCatalog.Find(targetProfileId)?.PlatformId ?? DefaultPlatformId;
+        ArgumentException.ThrowIfNullOrWhiteSpace(PlatformId);
         TargetProfileId = targetProfileId;
         FormTitle = formTitle;
         FormTypeName = formTypeName;
@@ -126,7 +127,7 @@ public static class ClassicMacProjectSerializer
             SerializerOptions) ??
             throw new InvalidDataException("The project document is empty.");
 
-        var profile = MacTargetProfiles.All.FirstOrDefault(
+        var profile = TargetProfileCatalog.All.FirstOrDefault(
             item => item.Id == document.TargetProfileId) ??
             throw new InvalidDataException(
                 $"Target profile '{document.TargetProfileId}' is not registered.");
@@ -156,7 +157,9 @@ public static class ClassicMacProjectSerializer
                 control.Properties,
                 control.Events);
             widgetRegistry.ValidateControl(model);
-            if (!model.FitsWithin(profile.ScreenWidth - 50, profile.ScreenHeight - 80))
+            if (!model.FitsWithin(
+                profile.IsFullScreen ? profile.ScreenWidth : profile.ScreenWidth - 50,
+                profile.IsFullScreen ? profile.ScreenHeight : profile.ScreenHeight - 80))
             {
                 throw new InvalidDataException(
                     $"Control '{model.Id}' is outside the target form bounds.");
@@ -261,6 +264,15 @@ public static class ClassicMacProjectSerializer
             }
         }
 
+        var platformId = string.IsNullOrWhiteSpace(document.PlatformId)
+            ? profile.PlatformId
+            : document.PlatformId;
+        if (platformId != profile.PlatformId)
+        {
+            throw new InvalidDataException(
+                $"Target profile '{profile.Id}' belongs to platform '{profile.PlatformId}', not '{platformId}'.");
+        }
+
         return new ClassicMacProject(
             document.Name,
             profile.Id,
@@ -270,9 +282,7 @@ public static class ClassicMacProjectSerializer
             components,
             formProperties,
             applicationInfo,
-            string.IsNullOrWhiteSpace(document.PlatformId)
-                ? ClassicMacProject.DefaultPlatformId
-                : document.PlatformId);
+            platformId);
     }
 
     /// <summary>
@@ -383,8 +393,8 @@ public static class ClassicMacProjectSerializer
                     // when absent the original generator defaults apply.
                     break;
                 case 3:
-                    // v3 -> v4: files predate platform modules, so they are Mac.
-                    root["platformId"] ??= ClassicMacProject.DefaultPlatformId;
+                    // v3 -> v4: files predate platform ids; the platform follows from the target profile.
+                    // The loader infers the platform from the target profile when absent.
                     break;
                 default:
                     throw new NotSupportedException(

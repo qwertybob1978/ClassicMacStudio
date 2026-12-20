@@ -1,14 +1,45 @@
-namespace ClassicMacIde.Core.Platforms;
+﻿namespace ClassicMacIde.Core.Platforms;
 
 /// <summary>
 /// The Macintosh platform module. It wraps the existing target profile table and
 /// project templates, so the wizard sees the same machines the IDE already builds for.
 /// </summary>
-public sealed class MacRetroPlatform : IRetroPlatform
+public sealed class MacRetroPlatform : IDesignerPlatform
 {
     private static readonly string[] MonochromeFamily = ["mac-plus-68k", "mac-se-68k"];
 
-    public string Id => "mac";
+    public string Id => ClassicMacProject.DefaultPlatformId;
+
+    public string SourceFolderName => "src";
+
+    public IReadOnlyList<MacTargetProfile> TargetProfiles => MacTargetProfiles.All;
+
+    public DesignerWidgetRegistry CreateWidgetRegistry() => ClassicMacWidgetCatalog.CreateRegistry();
+
+    public DesignerNonVisualComponentRegistry CreateComponentRegistry() =>
+        ClassicMacNonVisualComponentCatalog.CreateRegistry();
+
+    public MacTemplateOutput CreateProject(string templateId, string projectName, MacTargetProfile profile) =>
+        MacProjectTemplates.Get(templateId).Create(projectName, profile);
+
+    public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        var profile = MacTargetProfiles.All.Single(item => item.Id == project.TargetProfileId);
+        var generated = MacFormCodeGenerator.Generate(
+            profile,
+            "DesignerForm",
+            project.FormTitle,
+            project.FormTypeName,
+            project.Controls.ToArray(),
+            CreateWidgetRegistry(),
+            project.Components.ToArray(),
+            CreateComponentRegistry(),
+            project.FormProperties,
+            project.ApplicationInfo);
+        return MacProjectSourceWriter.WriteGeneratedFiles(
+            generated, Path.Combine(projectDirectory, SourceFolderName));
+    }
 
     public string DisplayName => "Classic Macintosh";
 

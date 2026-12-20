@@ -1,4 +1,4 @@
-using ClassicMacIde.Core.Platforms;
+﻿using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.Core.Tests;
 
@@ -35,11 +35,11 @@ public class RetroPlatformWizardTests
     }
 
     [Fact]
-    public void DefaultCatalogContainsTheMacModule()
+    public void DefaultCatalogContainsTheMacModuleFirst()
     {
         var catalog = RetroPlatformCatalog.CreateDefault();
 
-        var mac = Assert.Single(catalog.All);
+        var mac = catalog.All[0];
         Assert.Equal("mac", mac.Id);
         Assert.Contains(RetroEditorIds.Designer, mac.SupportedEditors);
     }
@@ -139,6 +139,7 @@ public class RetroPlatformWizardTests
     public void CandidateHardwareOffersNoTemplates()
     {
         var wizard = new NewProjectWizardModel(RetroPlatformCatalog.CreateDefault());
+        wizard.SelectPlatform("mac");
         wizard.SelectVersion("system-7");
         wizard.SelectHardware("mac-ii-68k");
 

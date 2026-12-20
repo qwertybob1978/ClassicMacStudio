@@ -1,9 +1,13 @@
-namespace ClassicMacIde.Core;
+﻿namespace ClassicMacIde.Core;
 
 public enum MacArchitecture
 {
     M68k,
     PowerPC,
+    /// <summary>16-bit x86 (8088/8086) for the MS-DOS platform.</summary>
+    Intel8088,
+    /// <summary>32-bit x86 (80386) for the MS-DOS platform.</summary>
+    Intel80386,
 }
 
 public enum DisplayColorMode
@@ -32,8 +36,12 @@ public sealed record MacTargetProfile
         int colorDepthBits,
         TargetVerificationState verificationState,
         IEnumerable<MacEmulator>? supportedEmulators = null,
-        bool supportsBuildAndTest = false)
+        bool supportsBuildAndTest = false,
+        string graphicsBackendId = "quickdraw",
+        bool isFullScreen = false,
+        bool buildSupported = true)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(graphicsBackendId);
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         if (screenWidth <= 0)
@@ -84,10 +92,16 @@ public sealed record MacTargetProfile
         }
 
         SupportsBuildAndTest = supportsBuildAndTest;
+        GraphicsBackendId = graphicsBackendId;
+        IsFullScreen = isFullScreen;
+        BuildSupported = buildSupported;
     }
 
     public string Id { get; }
     public string DisplayName { get; }
+
+    /// <summary>The platform module this profile belongs to (see <c>RetroPlatformCatalog</c>).</summary>
+    public string PlatformId { get; init; } = ClassicMacProject.DefaultPlatformId;
     public MacArchitecture Architecture { get; }
     public int ScreenWidth { get; }
     public int ScreenHeight { get; }
@@ -101,10 +115,19 @@ public sealed record MacTargetProfile
     /// <summary>Whether Build &amp; Test (guest telemetry mailbox) works on this profile.</summary>
     public bool SupportsBuildAndTest { get; }
 
+    /// <summary>Which graphics backend the generated code draws with (<c>quickdraw</c>, <c>hercules</c>, <c>cga</c>, <c>vga</c>).</summary>
+    public string GraphicsBackendId { get; }
+
+    /// <summary>True for targets whose application owns the whole screen (no window frame or menu bar).</summary>
+    public bool IsFullScreen { get; }
+
+    /// <summary>False for profiles that exist for design and code generation only.</summary>
+    public bool BuildSupported { get; }
+
     public bool IsColor => ColorMode == DisplayColorMode.Color;
 
     /// <summary>Whether the Retro68 build in this IDE can produce this architecture.</summary>
-    public bool CanBuild => Architecture == MacArchitecture.M68k;
+    public bool CanBuild => BuildSupported && Architecture is not MacArchitecture.PowerPC;
 
     public bool CanClaimApplicationCompatibility =>
         VerificationState == TargetVerificationState.ApplicationLaunchVerified;

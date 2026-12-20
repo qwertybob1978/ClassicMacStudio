@@ -56,11 +56,12 @@ public sealed class ClassicMacProjectMigrationTests : IDisposable
             ClassicMacProjectSerializer.Serialize(migrated),
             StringComparison.Ordinal);
 
-        var other = new ClassicMacProject(
-            "P", "mac-se-68k", "T", [], platformId: "x86-dos");
+        var other = new ClassicMacProject("P", "dos-8088-hercules", "T", [], formProperties:
+            new MacFormProperties { ShowTitleBar = false, Movable = false });
+        Assert.Equal("dos-x86", other.PlatformId);
         var reloaded = ClassicMacProjectSerializer.Deserialize(
             ClassicMacProjectSerializer.Serialize(other), _registry);
-        Assert.Equal("x86-dos", reloaded.PlatformId);
+        Assert.Equal("dos-x86", reloaded.PlatformId);
     }
 
     [Fact]

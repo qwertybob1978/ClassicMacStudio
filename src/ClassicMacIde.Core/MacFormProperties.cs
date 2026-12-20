@@ -1,4 +1,4 @@
-namespace ClassicMacIde.Core;
+﻿namespace ClassicMacIde.Core;
 
 /// <summary>Classic Macintosh window attributes configured in the form designer.</summary>
 public sealed record MacFormProperties
@@ -38,11 +38,11 @@ public sealed record MacFormProperties
 
     /// <summary>Gets the client width for a target profile.</summary>
     public int GetClientWidth(MacTargetProfile profile) =>
-        Width ?? profile.ScreenWidth - 50;
+        Width ?? (profile.IsFullScreen ? profile.ScreenWidth : profile.ScreenWidth - 50);
 
     /// <summary>Gets the client height for a target profile.</summary>
     public int GetClientHeight(MacTargetProfile profile) =>
-        Height ?? profile.ScreenHeight - 80;
+        Height ?? (profile.IsFullScreen ? profile.ScreenHeight : profile.ScreenHeight - 80);
 
     /// <summary>Validates the form's bounds and supported window-attribute combinations.</summary>
     public void ValidateFor(MacTargetProfile profile)
@@ -50,18 +50,31 @@ public sealed record MacFormProperties
         ArgumentNullException.ThrowIfNull(profile);
         var clientWidth = GetClientWidth(profile);
         var clientHeight = GetClientHeight(profile);
-        if (clientWidth is < 100 || clientWidth > profile.ScreenWidth - 50)
+        var maximumWidth = profile.ScreenWidth - (profile.IsFullScreen ? 0 : 50);
+        var maximumHeight = profile.ScreenHeight - (profile.IsFullScreen ? 0 : 80);
+        if (clientWidth is < 100 || clientWidth > maximumWidth)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(Width),
-                $"Form client width must be from 100 to {profile.ScreenWidth - 50} pixels.");
+                $"Form client width must be from 100 to {maximumWidth} pixels.");
         }
 
-        if (clientHeight is < 60 || clientHeight > profile.ScreenHeight - 80)
+        if (clientHeight is < 60 || clientHeight > maximumHeight)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(Height),
-                $"Form client height must be from 60 to {profile.ScreenHeight - 80} pixels.");
+                $"Form client height must be from 60 to {maximumHeight} pixels.");
+        }
+
+        if (profile.IsFullScreen)
+        {
+            if (ShowTitleBar || Resizable || HasCloseBox || HasZoomBox || Movable)
+            {
+                throw new ArgumentException(
+                    "Full-screen targets do not support window decorations.");
+            }
+
+            return;
         }
 
         if (!ShowTitleBar && (Resizable || HasCloseBox || HasZoomBox || Movable))
