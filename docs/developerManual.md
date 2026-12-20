@@ -641,8 +641,11 @@ Notes for WSL calls: `wsl.exe` expands `$VARIABLES` in an outer shell, so spell
 ## MCP server for AI assistants
 
 `ClassicMacStudio.Mcp` (project `src/ClassicMacIde.Mcp`) is a small Model Context
-Protocol server that speaks JSON-RPC over stdio (one message per line). Every
-tool is read-only: it never edits a project, builds, or writes files.
+Protocol server that speaks JSON-RPC over stdio (one message per line). The
+catalog and analysis tools are read-only. The editing tools (below) change the
+project file or write generated sources; they are marked `readOnlyHint: false`
+in `tools/list`, and setting `CMS_MCP_READONLY=1` in the server's environment
+hides them.
 
 | Tool | What it returns |
 |---|---|
@@ -652,6 +655,16 @@ tool is read-only: it never edits a project, builds, or writes files.
 | `check_code` | The Check Code advice for the project's C files |
 | `toolbox_lookup` | Toolbox signatures and trap numbers (uses the index saved by code completion) |
 | `get_guidelines` | Rules for writing C for generated projects |
+| `add_control`, `update_control`, `remove_control` | Edit the form: widget type, position and size, text, widget properties, event handlers |
+| `add_component`, `update_component`, `remove_component` | Edit nonvisual components and their handlers |
+| `set_form_title` | Change the window title |
+| `generate_sources` | Write `designer_form.c/.h/.r` and `CMakeLists.txt` into `src` (user files only when missing) |
+
+Edits go through `ClassicMacProjectEditor`, which runs the loader's own validation on the result, so an
+invalid edit (control outside the form, unknown property or event, bad handler name) is refused and the file
+stays as it was. A project file at an older schema is backed up once as `<file>.v<n>.bak` by the serializer.
+The IDE watches the open project file: after an outside edit it reloads when there are no unsaved changes,
+and otherwise tells you in the status bar and keeps your edits.
 
 Build it with `dotnet build src/ClassicMacIde.Mcp -c Release` and register
 `dotnet <repo>\src\ClassicMacIde.Mcp\bin\Release\net10.0\ClassicMacStudio.Mcp.dll`

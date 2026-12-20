@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -166,6 +166,7 @@ public partial class MainWindow
                 Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "src"));
             ClassicMacProjectSerializer.Save(_projectFilePath, project);
             _projectDirty = false;
+            NoteProjectSaved();
             SaveProjectMenuItem.IsEnabled = true;
             AddRecentProject(_projectFilePath);
             RefreshProjectTree();
@@ -296,6 +297,7 @@ public partial class MainWindow
         UpdateBuildRunAvailability();
         RefreshApplicationInfoInspector();
         ResetHistory();
+        WatchProjectFile();
         AddRecentProject(fullPath);
         ProjectNameText.Text = Path.GetFileNameWithoutExtension(path);
         SaveProjectMenuItem.IsEnabled = true;

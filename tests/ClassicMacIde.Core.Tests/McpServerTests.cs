@@ -67,6 +67,70 @@ public sealed class McpServerTests : IDisposable
     }
 
     [Fact]
+    public void EditToolsChangeTheProjectFileAndRejectBadEdits()
+    {
+        var path = Path.Combine(_dir, "Edit.cmideproj");
+        File.Copy(SamplePath("Notepad"), path);
+        var server = NewServer();
+        var before = ClassicMacProjectSerializer.Load(path, ClassicMacWidgetCatalog.CreateRegistry());
+
+        var added = Call(server, 1, "add_control", new JsonObject
+        {
+            ["path"] = path, ["widget"] = "button", ["x"] = 20, ["y"] = 20, ["text"] = "Hi", ["id"] = "hiButton",
+        });
+        Assert.Contains("Added control 'hiButton'", Text(added), StringComparison.Ordinal);
+        var updated = Call(server, 2, "update_control", new JsonObject
+        {
+            ["path"] = path, ["id"] = "hiButton", ["text"] = "Hello", ["events"] = new JsonObject { ["OnClick"] = "OnHello" },
+        });
+        Assert.Null(updated["result"]!["isError"]);
+
+        var after = ClassicMacProjectSerializer.Load(path, ClassicMacWidgetCatalog.CreateRegistry());
+        Assert.Equal(before.Controls.Count + 1, after.Controls.Count);
+        var control = after.Controls.Single(item => item.Id == "hiButton");
+        Assert.Equal("Hello", control.Text);
+        Assert.Equal("OnHello", control.Events["OnClick"]);
+
+        var bad = Call(server, 3, "update_control", new JsonObject
+        {
+            ["path"] = path, ["id"] = "hiButton", ["x"] = 99999,
+        });
+        Assert.True(bad["result"]!["isError"]!.GetValue<bool>());
+        Assert.Equal(after.Controls.Count, ClassicMacProjectSerializer.Load(
+            path, ClassicMacWidgetCatalog.CreateRegistry()).Controls.Count);
+        Assert.Equal(20, ClassicMacProjectSerializer.Load(
+            path, ClassicMacWidgetCatalog.CreateRegistry()).Controls.Single(item => item.Id == "hiButton").X);
+    }
+
+    [Fact]
+    public void GenerateSourcesWritesTheDesignerFiles()
+    {
+        var path = Path.Combine(_dir, "Gen.cmideproj");
+        File.Copy(SamplePath("Notepad"), path);
+
+        var reply = Call(NewServer(), 1, "generate_sources", new JsonObject { ["path"] = path });
+
+        Assert.Null(reply["result"]!["isError"]);
+        Assert.True(File.Exists(Path.Combine(_dir, "src", "designer_form.c")));
+        Assert.True(File.Exists(Path.Combine(_dir, "src", "main.c")));
+    }
+
+    [Fact]
+    public void ReadOnlyModeHidesEditToolsAndAnnotationsMarkMutations()
+    {
+        var readOnly = McpTools.Create(includeEditing: false);
+        var full = McpTools.Create();
+
+        Assert.DoesNotContain(readOnly, tool => tool.Mutates);
+        Assert.Contains(full, tool => tool.Name == "add_control" && tool.Mutates);
+        var reply = (JsonObject)JsonNode.Parse(NewServer().Handle(
+            """{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")!)!;
+        var addControl = reply["result"]!["tools"]!.AsArray()
+            .Single(tool => tool!["name"]!.GetValue<string>() == "add_control")!;
+        Assert.False(addControl["annotations"]!["readOnlyHint"]!.GetValue<bool>());
+    }
+
+    [Fact]
     public void ToolsListHasSchemasForEveryTool()
     {
         var reply = (JsonObject)JsonNode.Parse(NewServer().Handle(

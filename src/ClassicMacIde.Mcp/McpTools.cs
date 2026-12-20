@@ -6,14 +6,19 @@ using ClassicMacIde.Core;
 namespace ClassicMacIde.Mcp;
 
 /// <summary>
-/// The tool set. Every tool is read-only: it never changes a project, runs a
-/// build, or touches anything outside the file you name.
+/// The tool set. The tools here are read-only; editing tools live in <see cref="McpEditTools"/>.
 /// </summary>
 public static class McpTools
 {
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
-    public static IReadOnlyList<McpTool> Create(string? toolboxIndexPath = null)
+    public static IReadOnlyList<McpTool> Create(string? toolboxIndexPath = null, bool includeEditing = true)
+    {
+        var tools = CreateReadOnly(toolboxIndexPath);
+        return includeEditing ? [.. tools, .. McpEditTools.Create()] : tools;
+    }
+
+    private static IReadOnlyList<McpTool> CreateReadOnly(string? toolboxIndexPath)
     {
         toolboxIndexPath ??= Path.Combine(
             Path.GetDirectoryName(ClassicMacIdeSettingsStore.DefaultPath())!, "toolbox-index.json");
@@ -90,7 +95,7 @@ public static class McpTools
         ];
     }
 
-    private static JsonObject Schema(params (string Name, string Description)[] required)
+    internal static JsonObject Schema(params (string Name, string Description)[] required)
     {
         var properties = new JsonObject();
         var names = new JsonArray();
@@ -108,9 +113,9 @@ public static class McpTools
         };
     }
 
-    private static string Json(object value) => JsonSerializer.Serialize(value, Pretty);
+    internal static string Json(object value) => JsonSerializer.Serialize(value, Pretty);
 
-    private static string RequiredString(JsonObject args, string name)
+    internal static string RequiredString(JsonObject args, string name)
     {
         var value = args[name]?.GetValue<string>();
         return string.IsNullOrWhiteSpace(value)
@@ -118,7 +123,7 @@ public static class McpTools
             : value;
     }
 
-    private static string ProjectPath(JsonObject args)
+    internal static string ProjectPath(JsonObject args)
     {
         var path = Path.GetFullPath(RequiredString(args, "path"));
         if (!path.EndsWith(".cmideproj", StringComparison.OrdinalIgnoreCase))
@@ -129,7 +134,7 @@ public static class McpTools
         return File.Exists(path) ? path : throw new McpToolException($"File not found: {path}");
     }
 
-    private static ClassicMacProject Load(string path)
+    internal static ClassicMacProject Load(string path)
     {
         try
         {

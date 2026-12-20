@@ -58,6 +58,7 @@ public sealed class McpServer(IReadOnlyList<McpTool> tools)
                         ["name"] = tool.Name,
                         ["description"] = tool.Description,
                         ["inputSchema"] = tool.InputSchema.DeepClone(),
+                        ["annotations"] = new JsonObject { ["readOnlyHint"] = !tool.Mutates },
                     }).ToArray()),
                 }),
                 "tools/call" => Result(id, CallTool(parameters)),
