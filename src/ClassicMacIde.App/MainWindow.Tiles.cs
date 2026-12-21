@@ -279,6 +279,7 @@ public partial class MainWindow
         _tileFormatBox.SelectedIndex = _tileFormatBox.Items.Count > 0 ? 0 : -1;
         _spritesTab.Visibility = editors.Sprites ? Visibility.Visible : Visibility.Collapsed;
         _tilesTab.Visibility = editors.Tiles ? Visibility.Visible : Visibility.Collapsed;
+        ApplyPaletteEditor(editors.Palette);
         FlowTab.Visibility = editors.Flow ? Visibility.Visible : Visibility.Collapsed;
         FlowRibbonTab.Visibility = editors.Flow ? Visibility.Visible : Visibility.Collapsed;
         if (WorkspaceTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
