@@ -16,6 +16,20 @@ public static class ExampleGames
         new(PortableGameTemplate.WatershedId, PortableGameTemplate.Watershed.DisplayName),
     ];
 
+    /// <summary>The examples a platform offers: every text game, plus the graphical variants whose backend exists.</summary>
+    public static IReadOnlyList<Example> For(string platformId)
+    {
+        var platform = DesignerPlatforms.For(platformId);
+        var profile = ProfileFor(platform);
+        var graphics = PortableGameTemplate.GraphicsTemplatesFor(platformId, profile.Id)
+            .Select(template => new Example(template.Id, template.DisplayName));
+        return [.. List, .. graphics];
+    }
+
+    private static MacTargetProfile ProfileFor(IDesignerPlatform platform) =>
+        platform.TargetProfiles.FirstOrDefault(item => PortableGameTemplate.GraphicsAvailable(platform.Id, item.Id))
+        ?? platform.TargetProfiles[0];
+
     /// <summary>Platforms that can create the example (those with a game backend).</summary>
     public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80"];
 
@@ -23,7 +37,7 @@ public static class ExampleGames
     public static string Create(string platformId, string templateId, string directory)
     {
         var platform = DesignerPlatforms.For(platformId);
-        var profile = platform.TargetProfiles[0];
+        var profile = ProfileFor(platform);
         var name = platformId + "-" + templateId;
         var output = platform.CreateProject(templateId, name, profile);
         Directory.CreateDirectory(directory);

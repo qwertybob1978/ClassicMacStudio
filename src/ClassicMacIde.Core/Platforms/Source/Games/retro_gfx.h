@@ -60,6 +60,7 @@ void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id);
 void retro_gfx_fill(short x, short y, short w, short h, unsigned char color);
 void retro_gfx_frame(short x, short y, short w, short h, unsigned char color);
 void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color);
+/* Text replaces whole 8x8 cells: the glyph in `color` on black (colour 0). Pad lines with spaces to clear old text. */
 void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, const char *text);
 
 /* Sprites: slot 0..RETRO_GFX_MAX_SPRITES-1, pixel position (may be partly off screen), tile id of the top-left

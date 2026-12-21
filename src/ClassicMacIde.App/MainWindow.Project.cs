@@ -114,7 +114,7 @@ public partial class MainWindow
         foreach (var platformId in ExampleGames.PlatformIds)
         {
             var platformItem = new MenuItem { Header = DesignerPlatforms.For(platformId).DisplayName };
-            foreach (var example in ExampleGames.List)
+            foreach (var example in ExampleGames.For(platformId))
             {
                 var item = new MenuItem { Header = example.Title };
                 item.Click += (_, _) => OpenExampleGame(platformId, example.TemplateId);

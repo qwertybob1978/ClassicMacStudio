@@ -203,7 +203,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
         {
             bits = gfx_font[code - 32][y];
             for (bit = 0; bit < 8; ++bit)
-                if (bits & (1 << bit)) gfx_plot((short)col * 8 + bit, (short)row * 8 + y, color);
+                gfx_plot((short)col * 8 + bit, (short)row * 8 + y, (bits & (1 << bit)) ? color : 0);
         }
         ++col;
     }

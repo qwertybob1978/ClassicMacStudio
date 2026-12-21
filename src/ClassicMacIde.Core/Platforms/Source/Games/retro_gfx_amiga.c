@@ -271,10 +271,13 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
     unsigned short length = 0;
     if (row >= RETRO_GFX_ROWS || col >= RETRO_GFX_COLS) return;
     while (length < (unsigned short)(RETRO_GFX_COLS - col) && text[length]) ++length;
+    /* Opaque cells: the glyph in the colour on black, replacing whatever was drawn there. */
     SetAPen(&scene_rp, color & 15);
-    SetDrMd(&scene_rp, JAM1);
+    SetBPen(&scene_rp, 0);
+    SetDrMd(&scene_rp, JAM2);
     Move(&scene_rp, col * 8, row * 8 + 6);   /* Topaz 8 baseline is 6 */
     Text(&scene_rp, (STRPTR)text, length);
+    SetDrMd(&scene_rp, JAM1);
 }
 
 void retro_gfx_sprite_ex(unsigned char slot, short x, short y, unsigned char id,

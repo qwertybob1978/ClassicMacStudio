@@ -48,7 +48,7 @@ public sealed class GameWorkspaceTests
         {
             foreach (var platform in ExampleGames.PlatformIds)
             {
-                foreach (var example in ExampleGames.List)
+                foreach (var example in ExampleGames.For(platform))
                 {
                     var directory = Path.Combine(root, platform, example.TemplateId);
                     var file = ExampleGames.Create(platform, example.TemplateId, directory);
