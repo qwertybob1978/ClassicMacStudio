@@ -155,7 +155,7 @@ public sealed class PcemRunner : IEmulatorRunner
 
         return new EmulatorLaunch(
             executable,
-            File.Exists(config) ? [config] : [],
+            File.Exists(config) ? ["--config", config] : [],
             Path.GetDirectoryName(executable)!);
     }
 }

@@ -61,7 +61,7 @@ public sealed class PcemVideoCardTests
     [Fact]
     public void PcemConfigNamesTheCardAndASuitableMachine()
     {
-        Assert.Equal("[Machine]\nmodel = ibmxt\ngfxcard = cga\nmem_size = 4096\n", PcemVideoCards.CreateConfig(PcemVideoCards.Find("cga")!));
+        Assert.Equal("model = ibmxt\ngfxcard = cga\nmem_size = 640\n", PcemVideoCards.CreateConfig(PcemVideoCards.Find("cga")!));
         Assert.Contains("model = ibmat", PcemVideoCards.CreateConfig(PcemVideoCards.Find("et4000ax")!));
         var pci = PcemVideoCards.CreateConfig(PcemVideoCards.Find("v3_3000")!);
         Assert.Contains("model = 430vx", pci);
@@ -79,8 +79,8 @@ public sealed class PcemVideoCardTests
             var runner = new PcemRunner();
             Assert.True(runner.Supports(profile));
             var launch = runner.CreateLaunch("PCem.exe", new EmulatorRunRequest(dir, "x.exe", profile));
-            Assert.Equal(Path.Combine(dir, "build", "pcem.cfg"), launch.Arguments.Single());
-            Assert.Contains("gfxcard = et4000ax", File.ReadAllText(launch.Arguments.Single()));
+            Assert.Equal(["--config", Path.Combine(dir, "build", "pcem.cfg")], launch.Arguments);
+            Assert.Contains("gfxcard = et4000ax", File.ReadAllText(launch.Arguments[1]));
         }
         finally { Directory.Delete(dir, true); }
     }

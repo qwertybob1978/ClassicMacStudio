@@ -172,8 +172,9 @@ public static partial class PcemVideoCards
     public static string CreateConfig(PcemVideoCard card, int memoryKilobytes = 4096)
     {
         ArgumentNullException.ThrowIfNull(card);
-        var memory = card.Bus == PcemBus.Bus ? Math.Max(memoryKilobytes, 8192) : memoryKilobytes;
-        return string.Create(CultureInfo.InvariantCulture, $"[Machine]\nmodel = {MachineModelFor(card)}\ngfxcard = {card.Id}\nmem_size = {memory}\n");
+        var model = MachineModelFor(card);
+        var memory = card.Bus == PcemBus.Bus ? Math.Max(memoryKilobytes, 8192) : model == "ibmxt" ? Math.Min(memoryKilobytes, 640) : memoryKilobytes;
+        return string.Create(CultureInfo.InvariantCulture, $"model = {model}\ngfxcard = {card.Id}\nmem_size = {memory}\n");
     }
 
     /// <summary>Target profiles for every card and mode that the hand-made FreeRTOS profiles do not already cover.</summary>
