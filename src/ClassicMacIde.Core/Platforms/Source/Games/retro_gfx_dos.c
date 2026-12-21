@@ -1,0 +1,539 @@
+/* DOS (Open Watcom, 16-bit, large model) backend of the portable graphics level, see retro_gfx.h.
+ *
+ * The display mode is chosen when compiling, no FreeRTOS or other runtime is needed:
+ *   (default)       -DGFX_VGA   VGA mode 13h 320 x 200 x 256; the frame is centred, logical colours 0..15 are
+ *                               loaded into DAC entries 0..15 (C64 palette), scale 1.
+ *                   -DGFX_CGA4  CGA 320 x 200, 4 colours (palette 1 high intensity: black, cyan, magenta, white);
+ *                               every logical colour is a 4 x 4 ordered dither of two of them, scale 1.
+ *                   -DGFX_CGA2  CGA 640 x 200 monochrome; ordered dither, pixels doubled horizontally (512 x 192).
+ *                   -DGFX_HERC  Hercules 720 x 348 monochrome; ordered dither, 2 x horizontally and 3:2
+ *                               vertically (512 x 288), which gives nearly square pixels on a monochrome monitor.
+ * Only changed rows are converted. The keyboard uses INT 16h (cursor keys become w a s d, Esc is RETRO_QUIT), the
+ * mouse (INT 33h, when a driver is present) gives ' ' (left button) and 'e' (right button).
+ */
+#include <bios.h>
+#include <conio.h>
+#include <dos.h>
+#include <i86.h>
+#include <string.h>
+#include "retro_game.h"
+#include "retro_gfx.h"
+
+#if !defined(GFX_VGA) && !defined(GFX_CGA4) && !defined(GFX_CGA2) && !defined(GFX_HERC)
+#define GFX_VGA 1
+#endif
+
+/* ---- Shared drawing core (identical in retro_gfx_mac.c and retro_gfx_dos.c) ---------------------------------
+ * A 256 x 192 logical frame buffer of colour indices is drawn into by every call. retro_gfx_present() composes
+ * the sprites over it, converts only the rows that changed to the native screen format (gfx_flush_rows, supplied
+ * by the platform part below) and then takes the sprites away again, so the buffer never holds sprite pixels.
+ */
+
+static unsigned char *gfx_fb;       /* 256 x 192 colour indices */
+static unsigned char *gfx_tiles;    /* 256 tiles x 64 */
+static unsigned char *gfx_under;    /* save-under for sprites, 32 x 32 per slot */
+static unsigned char gfx_dirty[RETRO_GFX_HEIGHT];
+
+typedef struct GfxSprite
+{
+    short x, y;
+    unsigned char id, w, h;
+    short sx, sy, sw, sh;   /* clipped rectangle currently saved under the sprite, sw = 0 when none */
+} GfxSprite;
+
+static GfxSprite gfx_sprites[RETRO_GFX_MAX_SPRITES];
+
+/* Ordered-dither threshold matrix and the brightness (0..16) of each logical colour, used on every display that
+ * cannot show the colour itself. */
+static const unsigned char gfx_bayer[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
+static const unsigned char gfx_luma[16] = { 0, 16, 5, 10, 6, 8, 4, 12, 6, 4, 8, 5, 8, 12, 8, 10 };
+
+/* Palette (red, green, blue, 0..255) of the 16 logical colours: the C64 palette. */
+static const unsigned char gfx_rgb[16][3] = {
+    { 0, 0, 0 }, { 255, 255, 255 }, { 136, 57, 50 }, { 103, 182, 189 }, { 139, 63, 150 }, { 85, 160, 73 },
+    { 64, 49, 141 }, { 191, 206, 114 }, { 139, 84, 41 }, { 87, 66, 0 }, { 184, 105, 98 }, { 80, 80, 80 },
+    { 120, 120, 120 }, { 148, 224, 137 }, { 120, 105, 196 }, { 159, 159, 159 } };
+
+/* Public domain 8 x 8 font, ASCII 32..126; bit 0 of each byte is the leftmost pixel. */
+static const unsigned char gfx_font[95][8] = {
+    { 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00 }, { 0x18,0x3C,0x3C,0x18,0x18,0x00,0x18,0x00 },
+    { 0x36,0x36,0x00,0x00,0x00,0x00,0x00,0x00 }, { 0x36,0x36,0x7F,0x36,0x7F,0x36,0x36,0x00 },
+    { 0x0C,0x3E,0x03,0x1E,0x30,0x1F,0x0C,0x00 }, { 0x00,0x63,0x33,0x18,0x0C,0x66,0x63,0x00 },
+    { 0x1C,0x36,0x1C,0x6E,0x3B,0x33,0x6E,0x00 }, { 0x06,0x06,0x03,0x00,0x00,0x00,0x00,0x00 },
+    { 0x18,0x0C,0x06,0x06,0x06,0x0C,0x18,0x00 }, { 0x06,0x0C,0x18,0x18,0x18,0x0C,0x06,0x00 },
+    { 0x00,0x66,0x3C,0xFF,0x3C,0x66,0x00,0x00 }, { 0x00,0x0C,0x0C,0x3F,0x0C,0x0C,0x00,0x00 },
+    { 0x00,0x00,0x00,0x00,0x00,0x0C,0x0C,0x06 }, { 0x00,0x00,0x00,0x3F,0x00,0x00,0x00,0x00 },
+    { 0x00,0x00,0x00,0x00,0x00,0x0C,0x0C,0x00 }, { 0x60,0x30,0x18,0x0C,0x06,0x03,0x01,0x00 },
+    { 0x3E,0x63,0x73,0x7B,0x6F,0x67,0x3E,0x00 }, { 0x0C,0x0E,0x0C,0x0C,0x0C,0x0C,0x3F,0x00 },
+    { 0x1E,0x33,0x30,0x1C,0x06,0x33,0x3F,0x00 }, { 0x1E,0x33,0x30,0x1C,0x30,0x33,0x1E,0x00 },
+    { 0x38,0x3C,0x36,0x33,0x7F,0x30,0x78,0x00 }, { 0x3F,0x03,0x1F,0x30,0x30,0x33,0x1E,0x00 },
+    { 0x1C,0x06,0x03,0x1F,0x33,0x33,0x1E,0x00 }, { 0x3F,0x33,0x30,0x18,0x0C,0x0C,0x0C,0x00 },
+    { 0x1E,0x33,0x33,0x1E,0x33,0x33,0x1E,0x00 }, { 0x1E,0x33,0x33,0x3E,0x30,0x18,0x0E,0x00 },
+    { 0x00,0x0C,0x0C,0x00,0x00,0x0C,0x0C,0x00 }, { 0x00,0x0C,0x0C,0x00,0x00,0x0C,0x0C,0x06 },
+    { 0x18,0x0C,0x06,0x03,0x06,0x0C,0x18,0x00 }, { 0x00,0x00,0x3F,0x00,0x00,0x3F,0x00,0x00 },
+    { 0x06,0x0C,0x18,0x30,0x18,0x0C,0x06,0x00 }, { 0x1E,0x33,0x30,0x18,0x0C,0x00,0x0C,0x00 },
+    { 0x3E,0x63,0x7B,0x7B,0x7B,0x03,0x1E,0x00 }, { 0x0C,0x1E,0x33,0x33,0x3F,0x33,0x33,0x00 },
+    { 0x3F,0x66,0x66,0x3E,0x66,0x66,0x3F,0x00 }, { 0x3C,0x66,0x03,0x03,0x03,0x66,0x3C,0x00 },
+    { 0x1F,0x36,0x66,0x66,0x66,0x36,0x1F,0x00 }, { 0x7F,0x46,0x16,0x1E,0x16,0x46,0x7F,0x00 },
+    { 0x7F,0x46,0x16,0x1E,0x16,0x06,0x0F,0x00 }, { 0x3C,0x66,0x03,0x03,0x73,0x66,0x7C,0x00 },
+    { 0x33,0x33,0x33,0x3F,0x33,0x33,0x33,0x00 }, { 0x1E,0x0C,0x0C,0x0C,0x0C,0x0C,0x1E,0x00 },
+    { 0x78,0x30,0x30,0x30,0x33,0x33,0x1E,0x00 }, { 0x67,0x66,0x36,0x1E,0x36,0x66,0x67,0x00 },
+    { 0x0F,0x06,0x06,0x06,0x46,0x66,0x7F,0x00 }, { 0x63,0x77,0x7F,0x7F,0x6B,0x63,0x63,0x00 },
+    { 0x63,0x67,0x6F,0x7B,0x73,0x63,0x63,0x00 }, { 0x1C,0x36,0x63,0x63,0x63,0x36,0x1C,0x00 },
+    { 0x3F,0x66,0x66,0x3E,0x06,0x06,0x0F,0x00 }, { 0x1E,0x33,0x33,0x33,0x3B,0x1E,0x38,0x00 },
+    { 0x3F,0x66,0x66,0x3E,0x36,0x66,0x67,0x00 }, { 0x1E,0x33,0x07,0x0E,0x38,0x33,0x1E,0x00 },
+    { 0x3F,0x2D,0x0C,0x0C,0x0C,0x0C,0x1E,0x00 }, { 0x33,0x33,0x33,0x33,0x33,0x33,0x3F,0x00 },
+    { 0x33,0x33,0x33,0x33,0x33,0x1E,0x0C,0x00 }, { 0x63,0x63,0x63,0x6B,0x7F,0x77,0x63,0x00 },
+    { 0x63,0x63,0x36,0x1C,0x1C,0x36,0x63,0x00 }, { 0x33,0x33,0x33,0x1E,0x0C,0x0C,0x1E,0x00 },
+    { 0x7F,0x63,0x31,0x18,0x4C,0x66,0x7F,0x00 }, { 0x1E,0x06,0x06,0x06,0x06,0x06,0x1E,0x00 },
+    { 0x03,0x06,0x0C,0x18,0x30,0x60,0x40,0x00 }, { 0x1E,0x18,0x18,0x18,0x18,0x18,0x1E,0x00 },
+    { 0x08,0x1C,0x36,0x63,0x00,0x00,0x00,0x00 }, { 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF },
+    { 0x0C,0x0C,0x18,0x00,0x00,0x00,0x00,0x00 }, { 0x00,0x00,0x1E,0x30,0x3E,0x33,0x6E,0x00 },
+    { 0x07,0x06,0x06,0x3E,0x66,0x66,0x3B,0x00 }, { 0x00,0x00,0x1E,0x33,0x03,0x33,0x1E,0x00 },
+    { 0x38,0x30,0x30,0x3E,0x33,0x33,0x6E,0x00 }, { 0x00,0x00,0x1E,0x33,0x3F,0x03,0x1E,0x00 },
+    { 0x1C,0x36,0x06,0x0F,0x06,0x06,0x0F,0x00 }, { 0x00,0x00,0x6E,0x33,0x33,0x3E,0x30,0x1F },
+    { 0x07,0x06,0x36,0x6E,0x66,0x66,0x67,0x00 }, { 0x0C,0x00,0x0E,0x0C,0x0C,0x0C,0x1E,0x00 },
+    { 0x30,0x00,0x30,0x30,0x30,0x33,0x33,0x1E }, { 0x07,0x06,0x66,0x36,0x1E,0x36,0x67,0x00 },
+    { 0x0E,0x0C,0x0C,0x0C,0x0C,0x0C,0x1E,0x00 }, { 0x00,0x00,0x33,0x7F,0x7F,0x6B,0x63,0x00 },
+    { 0x00,0x00,0x1F,0x33,0x33,0x33,0x33,0x00 }, { 0x00,0x00,0x1E,0x33,0x33,0x33,0x1E,0x00 },
+    { 0x00,0x00,0x3B,0x66,0x66,0x3E,0x06,0x0F }, { 0x00,0x00,0x6E,0x33,0x33,0x3E,0x30,0x78 },
+    { 0x00,0x00,0x3B,0x6E,0x66,0x06,0x0F,0x00 }, { 0x00,0x00,0x3E,0x03,0x1E,0x30,0x1F,0x00 },
+    { 0x08,0x0C,0x3E,0x0C,0x0C,0x2C,0x18,0x00 }, { 0x00,0x00,0x33,0x33,0x33,0x33,0x6E,0x00 },
+    { 0x00,0x00,0x33,0x33,0x33,0x1E,0x0C,0x00 }, { 0x00,0x00,0x63,0x6B,0x7F,0x7F,0x36,0x00 },
+    { 0x00,0x00,0x63,0x36,0x1C,0x36,0x63,0x00 }, { 0x00,0x00,0x33,0x33,0x33,0x3E,0x30,0x1F },
+    { 0x00,0x00,0x3F,0x19,0x0C,0x26,0x3F,0x00 }, { 0x38,0x0C,0x0C,0x07,0x0C,0x0C,0x38,0x00 },
+    { 0x18,0x18,0x18,0x00,0x18,0x18,0x18,0x00 }, { 0x07,0x0C,0x0C,0x38,0x0C,0x0C,0x07,0x00 },
+    { 0x6E,0x3B,0x00,0x00,0x00,0x00,0x00,0x00 } };
+
+static void gfx_mark(short y0, short y1)
+{
+    short y;
+    if (y0 < 0) y0 = 0;
+    if (y1 >= RETRO_GFX_HEIGHT) y1 = RETRO_GFX_HEIGHT - 1;
+    for (y = y0; y <= y1; ++y) gfx_dirty[y] = 1;
+}
+
+static void gfx_plot(short x, short y, unsigned char color)
+{
+    if (x < 0 || y < 0 || x >= RETRO_GFX_WIDTH || y >= RETRO_GFX_HEIGHT) return;
+    gfx_fb[(unsigned)y * RETRO_GFX_WIDTH + (unsigned)x] = color & 15;
+    gfx_dirty[y] = 1;
+}
+
+void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
+{
+    unsigned char *tile = gfx_tiles + (unsigned)id * 64u;
+    unsigned char i;
+    for (i = 0; i < 64; ++i) tile[i] = pixels[i] == RETRO_TRANSPARENT ? RETRO_TRANSPARENT : (pixels[i] & 15);
+}
+
+void retro_gfx_clear(unsigned char color)
+{
+    unsigned i;
+    color &= 15;
+    for (i = 0; i < (unsigned)RETRO_GFX_WIDTH * RETRO_GFX_HEIGHT - 1u; ++i) gfx_fb[i] = color;
+    gfx_fb[(unsigned)RETRO_GFX_WIDTH * RETRO_GFX_HEIGHT - 1u] = color;
+    gfx_mark(0, RETRO_GFX_HEIGHT - 1);
+}
+
+/* Draws one 8 x 8 tile (transparent pixels leave the frame untouched) at any pixel position. */
+static void gfx_blit_tile(short x, short y, const unsigned char *tile)
+{
+    short ty, tx;
+    for (ty = 0; ty < 8; ++ty)
+        for (tx = 0; tx < 8; ++tx)
+            if (tile[ty * 8 + tx] != RETRO_TRANSPARENT) gfx_plot(x + tx, y + ty, tile[ty * 8 + tx]);
+}
+
+void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
+{
+    if (col >= RETRO_GFX_COLS || row >= RETRO_GFX_ROWS) return;
+    gfx_blit_tile((short)col * 8, (short)row * 8, gfx_tiles + (unsigned)id * 64u);
+}
+
+void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
+{
+    short xx, yy, x1 = x + w, y1 = y + h;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x1 > RETRO_GFX_WIDTH) x1 = RETRO_GFX_WIDTH;
+    if (y1 > RETRO_GFX_HEIGHT) y1 = RETRO_GFX_HEIGHT;
+    if (x >= x1 || y >= y1) return;
+    color &= 15;
+    for (yy = y; yy < y1; ++yy)
+        for (xx = x; xx < x1; ++xx) gfx_fb[(unsigned)yy * RETRO_GFX_WIDTH + (unsigned)xx] = color;
+    gfx_mark(y, y1 - 1);
+}
+
+void retro_gfx_frame(short x, short y, short w, short h, unsigned char color)
+{
+    if (w <= 0 || h <= 0) return;
+    retro_gfx_fill(x, y, w, 1, color);
+    retro_gfx_fill(x, y + h - 1, w, 1, color);
+    retro_gfx_fill(x, y, 1, h, color);
+    retro_gfx_fill(x + w - 1, y, 1, h, color);
+}
+
+void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
+{
+    short dx = x2 > x1 ? x2 - x1 : x1 - x2;
+    short dy = y2 > y1 ? y2 - y1 : y1 - y2;
+    short sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
+    long err = (long)dx - dy, e2;
+    for (;;)
+    {
+        gfx_plot(x1, y1, color);
+        if (x1 == x2 && y1 == y2) break;
+        e2 = 2 * err;
+        if (e2 > -(long)dy) { err -= dy; x1 += sx; }
+        if (e2 < (long)dx) { err += dx; y1 += sy; }
+    }
+}
+
+void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, const char *text)
+{
+    short x, y, bit;
+    unsigned char code, bits;
+    if (row >= RETRO_GFX_ROWS) return;
+    while (*text && col < RETRO_GFX_COLS)
+    {
+        code = (unsigned char)*text++;
+        if (code < 32 || code > 126) code = '?';
+        for (y = 0; y < 8; ++y)
+        {
+            bits = gfx_font[code - 32][y];
+            for (bit = 0; bit < 8; ++bit)
+                if (bits & (1 << bit)) gfx_plot((short)col * 8 + bit, (short)row * 8 + y, color);
+        }
+        ++col;
+    }
+}
+
+void retro_gfx_sprite_ex(unsigned char slot, short x, short y, unsigned char id,
+                         unsigned char w_tiles, unsigned char h_tiles)
+{
+    if (slot >= RETRO_GFX_MAX_SPRITES) return;
+    if (w_tiles < 1) w_tiles = 1;
+    if (h_tiles < 1) h_tiles = 1;
+    if (w_tiles > 4) w_tiles = 4;
+    if (h_tiles > 4) h_tiles = 4;
+    gfx_sprites[slot].x = x;
+    gfx_sprites[slot].y = y;
+    gfx_sprites[slot].id = id;
+    gfx_sprites[slot].w = w_tiles;
+    gfx_sprites[slot].h = h_tiles;
+}
+
+void retro_gfx_sprite(unsigned char slot, short x, short y, unsigned char id)
+{
+    retro_gfx_sprite_ex(slot, x, y, id, 1, 1);
+}
+
+static void gfx_sprites_draw(void)
+{
+    unsigned char slot, tx, ty;
+    short px, py, y;
+    GfxSprite *s;
+    unsigned char *under;
+    for (slot = 0; slot < RETRO_GFX_MAX_SPRITES; ++slot)
+    {
+        s = &gfx_sprites[slot];
+        s->sw = 0;
+        if (s->id == RETRO_TRANSPARENT || s->w == 0) continue;
+        s->sx = s->x < 0 ? 0 : s->x;
+        s->sy = s->y < 0 ? 0 : s->y;
+        s->sw = (s->x + s->w * 8 > RETRO_GFX_WIDTH ? RETRO_GFX_WIDTH : s->x + s->w * 8) - s->sx;
+        s->sh = (s->y + s->h * 8 > RETRO_GFX_HEIGHT ? RETRO_GFX_HEIGHT : s->y + s->h * 8) - s->sy;
+        if (s->sw <= 0 || s->sh <= 0) { s->sw = 0; continue; }
+        under = gfx_under + (unsigned)slot * 1024u;
+        for (y = 0; y < s->sh; ++y)
+            memcpy(under + (unsigned)y * 32u, gfx_fb + (unsigned)(s->sy + y) * RETRO_GFX_WIDTH + (unsigned)s->sx,
+                   (unsigned)s->sw);
+        for (ty = 0; ty < s->h; ++ty)
+            for (tx = 0; tx < s->w; ++tx)
+            {
+                unsigned tile = (unsigned)s->id + (unsigned)ty * s->w + tx;
+                if (tile > 255u) continue;
+                px = s->x + tx * 8;
+                py = s->y + ty * 8;
+                gfx_blit_tile(px, py, gfx_tiles + tile * 64u);
+            }
+    }
+}
+
+static void gfx_sprites_remove(void)
+{
+    unsigned char slot;
+    short y;
+    GfxSprite *s;
+    for (slot = RETRO_GFX_MAX_SPRITES; slot-- > 0;)
+    {
+        s = &gfx_sprites[slot];
+        if (s->sw <= 0) continue;
+        for (y = 0; y < s->sh; ++y)
+            memcpy(gfx_fb + (unsigned)(s->sy + y) * RETRO_GFX_WIDTH + (unsigned)s->sx,
+                   gfx_under + (unsigned)slot * 1024u + (unsigned)y * 32u, (unsigned)s->sw);
+    }
+}
+
+static void gfx_core_init(void)
+{
+    memset(gfx_dirty, 1, sizeof gfx_dirty);
+    memset(gfx_sprites, 0, sizeof gfx_sprites);
+    {
+        unsigned char slot;
+        for (slot = 0; slot < RETRO_GFX_MAX_SPRITES; ++slot) gfx_sprites[slot].id = RETRO_TRANSPARENT;
+    }
+    memset(gfx_tiles, RETRO_TRANSPARENT, 256u * 64u);
+}
+
+/* Converts rows first..last of gfx_fb to the screen; supplied by the platform part. */
+static void gfx_flush_rows(short first, short last);
+static void gfx_wait_tick(void);
+
+void retro_gfx_present(void)
+{
+    short y, first;
+    unsigned char slot;
+    GfxSprite *s;
+    gfx_sprites_draw();
+    gfx_wait_tick();
+    y = 0;
+    while (y < RETRO_GFX_HEIGHT)
+    {
+        if (!gfx_dirty[y]) { ++y; continue; }
+        first = y;
+        while (y < RETRO_GFX_HEIGHT && gfx_dirty[y]) { gfx_dirty[y] = 0; ++y; }
+        gfx_flush_rows(first, y - 1);
+    }
+    gfx_sprites_remove();
+    /* The screen still shows the sprites where the frame no longer has them: refresh those rows next time. */
+    for (slot = 0; slot < RETRO_GFX_MAX_SPRITES; ++slot)
+    {
+        s = &gfx_sprites[slot];
+        if (s->sw > 0) gfx_mark(s->sy, s->sy + s->sh - 1);
+    }
+}
+
+/* ---- DOS part ------------------------------------------------------------------------------------------- */
+
+static unsigned char gfx_store_fb[(unsigned)RETRO_GFX_WIDTH * RETRO_GFX_HEIGHT];
+static unsigned char gfx_store_tiles[256u * 64u];
+static unsigned char gfx_store_under[(unsigned)RETRO_GFX_MAX_SPRITES * 1024u];
+static int gfx_mouse;
+static unsigned char gfx_mouse_buttons;
+
+#define GFX_VERTICAL_OFFSET 4
+
+static void gfx_bios_mode(unsigned char mode)
+{
+    union REGS regs;
+    regs.x.ax = mode;
+    int86(0x10, &regs, &regs);
+}
+
+#if defined(GFX_CGA4) || defined(GFX_CGA2) || defined(GFX_HERC)
+#define GFX_ROW_BYTES 64
+
+#if defined(GFX_CGA4)
+/* Each logical colour is pixel_a on bayer < ratio (of 16), else pixel_b. CGA colours: 0 black, 1 cyan, 2 magenta,
+ * 3 white. */
+static const unsigned char gfx_cga_mix[16][3] = {
+    { 0, 0, 16 }, { 3, 3, 16 }, { 2, 0, 9 },  { 1, 1, 16 }, { 2, 2, 16 }, { 1, 0, 9 },
+    { 1, 2, 5 },  { 3, 2, 11 }, { 2, 0, 14 }, { 2, 0, 5 },  { 2, 3, 8 },  { 3, 0, 5 },
+    { 3, 0, 8 },  { 1, 3, 9 },  { 3, 1, 8 },  { 3, 0, 11 } };
+#endif
+
+/* Packs logical row y into 64 bytes: 4 pixels per byte (CGA 4 colours) or 4 logical pixels doubled (mono). */
+static void gfx_pack_row(short y, unsigned char *out)
+{
+    const unsigned char *src = gfx_fb + (unsigned)y * RETRO_GFX_WIDTH;
+    short x, k;
+    unsigned char b, v, c;
+    for (x = 0; x < RETRO_GFX_WIDTH; x += 4)
+    {
+        b = 0;
+        for (k = 0; k < 4; ++k)
+        {
+            c = src[x + k];
+#if defined(GFX_CGA4)
+            v = gfx_bayer[y & 3][(x + k) & 3] < gfx_cga_mix[c][2] ? gfx_cga_mix[c][0] : gfx_cga_mix[c][1];
+#else
+            v = gfx_luma[c] > gfx_bayer[y & 3][(x + k) & 3] ? 3 : 0;
+#endif
+            b = (unsigned char)(b | (v << (6 - 2 * k)));
+        }
+        out[x >> 2] = b;
+    }
+}
+#endif
+
+static void gfx_flush_rows(short first, short last)
+{
+    short y;
+#if defined(GFX_VGA)
+    for (y = first; y <= last; ++y)
+        _fmemcpy(MK_FP(0xA000, (unsigned)(y + GFX_VERTICAL_OFFSET) * 320u + 32u),
+                 gfx_fb + (unsigned)y * RETRO_GFX_WIDTH, RETRO_GFX_WIDTH);
+#elif defined(GFX_CGA4) || defined(GFX_CGA2)
+    unsigned char row[GFX_ROW_BYTES];
+    unsigned offset;
+    for (y = first; y <= last; ++y)
+    {
+        gfx_pack_row(y, row);
+        offset = (unsigned)(((y + GFX_VERTICAL_OFFSET) & 1) ? 0x2000u : 0u) +
+                 (unsigned)((y + GFX_VERTICAL_OFFSET) >> 1) * 80u + 8u;
+        _fmemcpy(MK_FP(0xB800, offset), row, GFX_ROW_BYTES);
+    }
+#else
+    unsigned char row[GFX_ROW_BYTES];
+    short r, from, to;
+    unsigned offset;
+    for (y = first; y <= last; ++y)
+    {
+        gfx_pack_row(y, row);
+        from = (short)(((long)y * 3) / 2);
+        to = (short)(((long)(y + 1) * 3) / 2);
+        for (r = from; r < to; ++r)
+        {
+            offset = (unsigned)(((r + 30) & 3) * 0x2000u) + (unsigned)((r + 30) >> 2) * 90u + 13u;
+            _fmemcpy(MK_FP(0xB000, offset), row, GFX_ROW_BYTES);
+        }
+    }
+#endif
+}
+
+static void gfx_wait_tick(void)
+{
+#if defined(GFX_HERC)
+    unsigned port = 0x3BA;
+#else
+    unsigned port = 0x3DA;
+#endif
+    unsigned long guard = 0;
+    while ((inp(port) & 8) && ++guard < 200000UL) { }
+    guard = 0;
+    while (!(inp(port) & 8) && ++guard < 200000UL) { }
+}
+
+int retro_gfx_open(const char *title)
+{
+    union REGS regs;
+    unsigned i;
+    (void)title;
+    gfx_fb = gfx_store_fb;
+    gfx_tiles = gfx_store_tiles;
+    gfx_under = gfx_store_under;
+    memset(gfx_fb, 0, sizeof gfx_store_fb);
+    gfx_core_init();
+#if defined(GFX_VGA)
+    gfx_bios_mode(0x13);
+    for (i = 0; i < 16; ++i)
+    {
+        outp(0x3C8, (int)i);
+        outp(0x3C9, gfx_rgb[i][0] >> 2);
+        outp(0x3C9, gfx_rgb[i][1] >> 2);
+        outp(0x3C9, gfx_rgb[i][2] >> 2);
+    }
+#elif defined(GFX_CGA4)
+    gfx_bios_mode(0x04);
+    outp(0x3D9, 0x30);   /* palette 1, high intensity, black background */
+    _fmemset(MK_FP(0xB800, 0), 0, 16384u);
+#elif defined(GFX_CGA2)
+    gfx_bios_mode(0x06);
+    _fmemset(MK_FP(0xB800, 0), 0, 16384u);
+#else
+    {
+        static const unsigned char crtc[12] = { 0x35, 0x2D, 0x2E, 0x07, 0x5B, 0x02, 0x57, 0x57, 0x02, 0x03, 0x00, 0x00 };
+        outp(0x3BF, 0x03);
+        outp(0x3B8, 0x00);
+        for (i = 0; i < 12; ++i)
+        {
+            outp(0x3B4, (int)i);
+            outp(0x3B5, crtc[i]);
+        }
+        _fmemset(MK_FP(0xB000, 0), 0, 32768u);
+        outp(0x3B8, 0x0A);
+    }
+#endif
+    regs.x.ax = 0;
+    int86(0x33, &regs, &regs);
+    gfx_mouse = regs.x.ax != 0;
+    retro_gfx_clear(RETRO_BLACK);
+    retro_gfx_present();
+    return 0;
+}
+
+void retro_gfx_close(void)
+{
+    nosound();
+#if defined(GFX_HERC)
+    outp(0x3B8, 0x00);
+    outp(0x3BF, 0x00);
+    gfx_bios_mode(0x07);
+#else
+    gfx_bios_mode(0x03);
+#endif
+}
+
+void retro_gfx_get_info(RetroGfxInfo *info)
+{
+#if defined(GFX_VGA)
+    info->native_width = 320; info->native_height = 200; info->colors = 255; info->scale = 1;
+    info->dithered = 0; info->pixel_aspect_x100 = 83;
+#elif defined(GFX_CGA4)
+    info->native_width = 320; info->native_height = 200; info->colors = 4; info->scale = 1;
+    info->dithered = 1; info->pixel_aspect_x100 = 83;
+#elif defined(GFX_CGA2)
+    info->native_width = 640; info->native_height = 200; info->colors = 2; info->scale = 2;
+    info->dithered = 1; info->pixel_aspect_x100 = 83;
+#else
+    info->native_width = 720; info->native_height = 348; info->colors = 2; info->scale = 2;
+    info->dithered = 1; info->pixel_aspect_x100 = 86;
+#endif
+    info->hardware_sprites = 0;
+}
+
+void retro_gfx_beep(void)
+{
+    sound(880);
+    delay(80);
+    nosound();
+}
+
+int retro_gfx_poll_key(void)
+{
+    unsigned key, ascii, scan;
+    if (_bios_keybrd(_KEYBRD_READY))
+    {
+        key = _bios_keybrd(_KEYBRD_READ);
+        ascii = key & 0xFF;
+        scan = key >> 8;
+        if (ascii == 27) return RETRO_QUIT;
+        if (ascii == 0 || ascii == 0xE0)
+        {
+            switch (scan)
+            {
+            case 0x48: return 'w';
+            case 0x4B: return 'a';
+            case 0x50: return 's';
+            case 0x4D: return 'd';
+            }
+            return 0;
+        }
+        return (int)ascii;
+    }
+    if (gfx_mouse)
+    {
+        union REGS regs;
+        unsigned char pressed;
+        regs.x.ax = 3;
+        int86(0x33, &regs, &regs);
+        pressed = (unsigned char)(regs.x.bx & 3);
+        key = pressed & (unsigned char)~gfx_mouse_buttons;
+        gfx_mouse_buttons = pressed;
+        if (key & 1) return ' ';
+        if (key & 2) return 'e';
+    }
+    return 0;
+}
