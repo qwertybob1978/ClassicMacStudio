@@ -3,12 +3,16 @@ namespace ClassicMacIde.Core.Platforms.Toolchains;
 /// <summary>A file copy to do before the build steps run (for example the ProDOS template disk).</summary>
 public sealed record BuildCopy(string Source, string Destination);
 
+/// <summary>A small generated file to write before the build steps run (for example the BASIC STARTUP program).</summary>
+public sealed record BuildFile(string Path, string Content);
+
 /// <summary>
 /// Everything needed to build one source-platform project: the steps to run, the program they produce, and what
 /// is missing when the toolchain is incomplete.
 /// </summary>
 public sealed record SourceBuildPlan(
     IReadOnlyList<BuildCopy> Copies,
+    IReadOnlyList<BuildFile> Files,
     IReadOnlyList<ToolCommand> Steps,
     string ProgramPath,
     string? RunnerPlatformId,
@@ -41,6 +45,7 @@ public sealed record SourceBuildPlan(
 
         var missing = new List<string>();
         var copies = new List<BuildCopy>();
+        var files = new List<BuildFile>();
         var steps = new List<ToolCommand>();
         string program;
         string? runner = platformId;
@@ -85,8 +90,13 @@ public sealed record SourceBuildPlan(
                 }
                 else
                 {
+                    var startup = Path.Combine(buildDirectory, "startup.bas");
                     copies.Add(new BuildCopy(template, program));
+                    files.Add(new BuildFile(startup, $"10 PRINT CHR$(4);\"-{name.ToUpperInvariant()}\"\n"));
                     steps.AddRange(commander.CreateDiskSteps(program, binary, name.ToUpperInvariant(), projectDirectory));
+                    // ProDOS starts the first .SYSTEM file; QUIT.SYSTEM would show the menu instead of BASIC.SYSTEM + STARTUP.
+                    steps.Add(new ToolCommand(commander.Executable, ["-d", program, "QUIT.SYSTEM"], projectDirectory));
+                    steps.Add(new ToolCommand(commander.Executable, ["-bas", program, "STARTUP"], projectDirectory, StdinFile: startup));
                 }
 
                 break;
@@ -126,6 +136,6 @@ public sealed record SourceBuildPlan(
             missing.Add("a C source file in the src folder");
         }
 
-        return new SourceBuildPlan(copies, steps, program, runner, missing);
+        return new SourceBuildPlan(copies, files, steps, program, runner, missing);
     }
 }

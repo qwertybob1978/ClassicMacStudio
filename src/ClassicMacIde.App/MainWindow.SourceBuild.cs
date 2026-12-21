@@ -72,6 +72,11 @@ public partial class MainWindow
                 File.Copy(copy.Source, copy.Destination, overwrite: true);
             }
 
+            foreach (var file in plan.Files)
+            {
+                File.WriteAllText(file.Path, file.Content);
+            }
+
             AppendBuildOutput($"Building {_platform.DisplayName} project...");
             foreach (var step in plan.Steps)
             {

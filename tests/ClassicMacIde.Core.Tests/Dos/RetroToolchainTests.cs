@@ -157,6 +157,11 @@ public sealed class SourcePlatformTests : IDisposable
             File.Copy(copy.Source, copy.Destination, overwrite: true);
         }
 
+        foreach (var file in plan.Files)
+        {
+            File.WriteAllText(file.Path, file.Content);
+        }
+
         foreach (var step in plan.Steps)
         {
             var info = new System.Diagnostics.ProcessStartInfo(step.FileName)
