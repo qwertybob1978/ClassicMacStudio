@@ -22,6 +22,19 @@ public static class SoundTrackerExporters
 
     private static SoundExportFile Text(string name, string text) => new(name, new UTF8Encoding(false).GetBytes(text.Replace("\r\n", "\n").Replace("\n", "\r\n")));
 
+    /// <summary>The cc65 bin directory: CC65_HOME\bin, or .local-tools\cc65\bin found by walking up from <paramref name="start"/>.</summary>
+    public static string? LocateCc65(string? start = null)
+    {
+        if (Environment.GetEnvironmentVariable("CC65_HOME") is { Length: > 0 } home && File.Exists(Path.Combine(home, "bin", "ca65.exe"))) { return Path.Combine(home, "bin"); }
+        for (var dir = new DirectoryInfo(start ?? AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, ".local-tools", "cc65", "bin");
+            if (File.Exists(Path.Combine(candidate, "ca65.exe"))) { return candidate; }
+        }
+
+        return null;
+    }
+
     // ------------------------------------------------------------------ C64 SID
 
     /// <summary>Effects the SID player routine implements (others are dropped with a note in the export).</summary>

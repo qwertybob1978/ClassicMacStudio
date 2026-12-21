@@ -97,6 +97,8 @@ public sealed class SoundProject
     public int FrameHz { get; set; } = 50;
     /// <summary>Chip the song is written for (see <see cref="SoundChips"/>); empty means the platform default / generic synth.</summary>
     public string ChipId { get; set; } = string.Empty;
+    /// <summary>Sound card chosen for the emulator run (catalogue id, see <see cref="SoundCardCatalog"/>); empty uses the emulator default.</summary>
+    public string SoundCardId { get; set; } = string.Empty;
     public List<int> MutedChannels { get; set; } = [];
     public List<int> SoloChannels { get; set; } = [];
     public List<SoundInstrument> Instruments { get; set; } = [];
