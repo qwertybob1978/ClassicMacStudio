@@ -1,0 +1,77 @@
+﻿using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms;
+
+namespace ClassicMacIde.App;
+
+/// <summary>
+/// Switches the designer between platform modules (Mac, DOS, ...): registries, palettes and the
+/// hardware list all come from the project's <see cref="IDesignerPlatform"/>.
+/// </summary>
+public partial class MainWindow
+{
+    private void ApplyPlatform(IDesignerPlatform platform)
+    {
+        _platform = platform;
+        _widgetRegistry = platform.CreateWidgetRegistry();
+        _componentRegistry = platform.CreateComponentRegistry();
+
+        var wasLoading = _loadingProject;
+        _loadingProject = true;
+        try
+        {
+            TargetProfileSelector.ItemsSource = platform.TargetProfiles;
+            TargetProfileSelector.SelectedIndex = 0;
+        }
+        finally
+        {
+            _loadingProject = wasLoading;
+        }
+
+        WidgetPalette.ItemsSource = _widgetRegistry.Definitions
+            .Where(definition => definition.Category == DesignerWidgetCategory.Controls)
+            .ToArray();
+        GraphicsPalette.ItemsSource = _widgetRegistry.Definitions
+            .Where(definition => definition.Category == DesignerWidgetCategory.Graphics)
+            .ToArray();
+        NonVisualComponentPalette.ItemsSource = _componentRegistry.Definitions;
+        RibbonComponentPalette.ItemsSource = _componentRegistry.Definitions;
+        GraphicsPalette.SelectedIndex = GraphicsPalette.Items.Count > 0 ? 0 : -1;
+        var firstWidget = _widgetRegistry.Definitions.FirstOrDefault(
+            definition => definition.Id == "button") ??
+            _widgetRegistry.Definitions.FirstOrDefault(
+                definition => definition.Category == DesignerWidgetCategory.Controls);
+        WidgetPalette.SelectedItem = firstWidget;
+        var initialComponent = _componentRegistry.Definitions.FirstOrDefault();
+        NonVisualComponentPalette.SelectedItem = initialComponent;
+        RibbonComponentPalette.SelectedItem = initialComponent;
+        WidgetPaletteTitle.Text = platform.Id == "mac" ? "System 7 controls" : platform.DisplayName + " controls";
+        RebuildWidgetToolbars();
+        ApplyPlatformEditors();
+        UpdateBuildRunAvailability();
+    }
+
+    /// <summary>Preview for widgets that have no dedicated WPF renderer (non-Mac platforms).</summary>
+    private static FrameworkElement CreateGenericWidgetPreview(
+        DesignerControl model,
+        DesignerWidgetDefinition definition) =>
+        new Border
+        {
+            BorderBrush = Brushes.DimGray,
+            BorderThickness = new Thickness(1),
+            Background = Brushes.Black,
+            Child = new TextBlock
+            {
+                Text = string.IsNullOrEmpty(model.Text) ? definition.DisplayName : model.Text,
+                Foreground = Brushes.WhiteSmoke,
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 10,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            },
+        };
+}

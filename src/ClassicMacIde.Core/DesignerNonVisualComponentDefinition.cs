@@ -8,6 +8,8 @@ public enum DesignerNonVisualComponentCategory
     File,
     Menu,
     Communications,
+    Dialogs,
+    Timing,
 }
 
 /// <summary>Describes a nonvisual component property and its editor constraints.</summary>

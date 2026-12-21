@@ -1,0 +1,144 @@
+﻿namespace ClassicMacIde.Core.Platforms;
+
+/// <summary>
+/// A platform module that describes a machine for the wizard and the asset editors but has no
+/// build, run or visual designer yet (Commodore Amiga, C64, Apple II). Selecting one creates no project
+/// until its toolchain module lands; the descriptors already drive the editors' graphics profiles.
+/// </summary>
+public sealed class DescribedRetroPlatform : IRetroPlatform
+{
+    private readonly IReadOnlyList<RetroProjectTemplate> _templates;
+
+    public DescribedRetroPlatform(
+        string id,
+        string displayName,
+        string description,
+        IReadOnlyList<RetroPlatformVersion> versions,
+        IReadOnlyList<RetroProjectTemplate> templates,
+        IReadOnlyList<string> supportedEditors,
+        string? kernelLayer = null)
+    {
+        Id = id;
+        DisplayName = displayName;
+        Description = description;
+        Versions = versions;
+        _templates = templates;
+        SupportedEditors = supportedEditors;
+        KernelLayer = kernelLayer;
+    }
+
+    public string Id { get; }
+
+    public string DisplayName { get; }
+
+    public string Description { get; }
+
+    public string? KernelLayer { get; }
+
+    public IReadOnlyList<RetroPlatformVersion> Versions { get; }
+
+    public IReadOnlyList<string> SupportedEditors { get; }
+
+    public IReadOnlyList<RetroSoftwareType> GetSoftwareTypes(RetroHardwareSpec hardware) =>
+        _templates.Select(template => template.SoftwareType).Distinct().ToArray();
+
+    public IReadOnlyList<RetroProjectTemplate> GetTemplates(
+        RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType) =>
+        _templates.Where(template => template.SoftwareType == softwareType).ToArray();
+
+    /// <summary>Commodore Amiga: OCS/ECS A500 and AGA A1200 under AmigaOS (Cloanto's Amiga Forever licence for ROMs).</summary>
+    public static DescribedRetroPlatform CreateAmiga() => new(
+        "amiga",
+        "Commodore Amiga",
+        "Intuition applications and Copper/Blitter games for the A500 and A1200. ROMs and Workbench " +
+        "come from your own Cloanto Amiga Forever licence; nothing is bundled.",
+        [
+            new RetroPlatformVersion("os-1.3", "AmigaOS 1.3", [
+                new RetroHardwareSpec(
+                    "amiga-500", "Amiga 500 (OCS)", "Motorola 68000 7 MHz", 512,
+                    "OCS 320x256, 32 colors, 8 hardware sprites",
+                    new GraphicsProfile(320, 256, 5, PaletteModel.Clut, HardwareSprites: true, TileWidth: 16, TileHeight: 16),
+                    CanBuildAndRun: true,
+                    Notes: "Builds with amiga-gcc in WSL and runs in WinUAE (Cloanto Amiga Forever ROMs)."),
+            ]),
+            new RetroPlatformVersion("os-3.1", "AmigaOS 3.1", [
+                new RetroHardwareSpec(
+                    "amiga-1200", "Amiga 1200 (AGA)", "Motorola 68EC020 14 MHz", 2048,
+                    "AGA 320x256 up to 256 colors from 24-bit RGB, 8 hardware sprites",
+                    new GraphicsProfile(320, 256, 8, PaletteModel.Clut, HardwareSprites: true, TileWidth: 16, TileHeight: 16),
+                    CanBuildAndRun: true,
+                    Notes: "Builds with amiga-gcc in WSL and runs in WinUAE (Cloanto Amiga Forever ROMs)."),
+            ]),
+            .. Source.AmigaGraphics.CreateVersions(Source.AmigaGraphics.CreateTargetProfiles()),
+        ],
+        [
+            new RetroProjectTemplate("hello-window", "Hello, Intuition", "An Intuition window with a gadget.", RetroSoftwareType.Desktop),
+            new RetroProjectTemplate("game-loop", "Game loop", "Double-buffered screen, copper list and a frame loop.", RetroSoftwareType.Game),
+        ],
+        [RetroEditorIds.Palette, RetroEditorIds.Sprite, RetroEditorIds.Tile, RetroEditorIds.Level, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
+
+    /// <summary>Commodore 64 (PAL), 6510 with the VIC-II.</summary>
+    public static DescribedRetroPlatform CreateCommodore64() => new(
+        "c64",
+        "Commodore 64",
+        "Text and sprite games and tools for the C64, built with cc65 or KickAssembler.",
+        [
+            new RetroPlatformVersion("kernal-3", "KERNAL rev. 3", [
+                new RetroHardwareSpec(
+                    "c64-pal", "Commodore 64 (PAL)", "MOS 6510 0.985 MHz", 64,
+                    "VIC-II 320x200, 16 fixed colors, 8 hardware sprites",
+                    new GraphicsProfile(320, 200, 4, PaletteModel.Fixed, HardwareSprites: true, TileWidth: 8, TileHeight: 8),
+                    CanBuildAndRun: true,
+                    Notes: "Builds with cc65 and runs in VICE."),
+            ]),
+            .. Source.C64Graphics.CreateVersions(Source.C64Graphics.CreateTargetProfiles()),
+        ],
+        [
+            new RetroProjectTemplate("text-screen", "Text screen program", "A character-mode program.", RetroSoftwareType.Desktop),
+            new RetroProjectTemplate("sprite-game", "Sprite game", "A raster-synchronised game loop with sprites.", RetroSoftwareType.Game),
+        ],
+        [RetroEditorIds.Palette, RetroEditorIds.Sprite, RetroEditorIds.Tile, RetroEditorIds.Level, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
+
+    /// <summary>Apple II family: the enhanced Apple IIe under ProDOS.</summary>
+    public static DescribedRetroPlatform CreateAppleII() => new(
+        "apple2",
+        "Apple II / IIe",
+        "Text-mode tools and Hi-Res games for the Apple II family under ProDOS, built with cc65.",
+        [
+            new RetroPlatformVersion("prodos-2.4", "ProDOS 2.4", [
+                new RetroHardwareSpec(
+                    "apple-iie", "Apple IIe (enhanced)", "WDC 65C02 1.02 MHz", 128,
+                    "Hi-Res 280x192, 6 fixed colors, 80-column text",
+                    new GraphicsProfile(280, 192, 3, PaletteModel.Fixed),
+                    CanBuildAndRun: true,
+                    Notes: "Builds with cc65, makes a ProDOS disk with AppleCommander and runs in AppleWin."),
+            ]),
+            .. Source.AppleGraphics.CreateVersions(Source.AppleGraphics.CreateTargetProfiles()),
+        ],
+        [
+            new RetroProjectTemplate("text-app", "Text application", "An 80-column text program.", RetroSoftwareType.Desktop),
+            new RetroProjectTemplate("hires-game", "Hi-Res game", "A Hi-Res page-flipping game loop.", RetroSoftwareType.Game),
+        ],
+        [RetroEditorIds.Palette, RetroEditorIds.Tile, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
+
+    /// <summary>CP/M on the Z80, as in the Commodore 128's Z80 mode (CP/M 3); built with Z88DK.</summary>
+    public static DescribedRetroPlatform CreateCpmZ80() => new(
+        "cpm-z80",
+        "CP/M (Z80)",
+        "Text programs for CP/M on Z80 machines such as the Commodore 128 in Z80 mode, built with Z88DK.",
+        [
+            new RetroPlatformVersion("cpm-3", "CP/M 3.0 (Plus)", [
+                new RetroHardwareSpec(
+                    "c128-cpm", "Commodore 128 (Z80, CP/M 3)", "Zilog Z80 (Z80A 4 MHz)", 128,
+                    "80-column text; runs headless in z88dk-ticks",
+                    new GraphicsProfile(640, 200, 4, PaletteModel.Fixed),
+                    CanBuildAndRun: true,
+                    Notes: "Builds with Z88DK and runs headless in z88dk-ticks; a CP/M system disk is needed for a real C128."),
+            ]),
+            .. Source.C128Graphics.CreateVersions(Source.C128Graphics.CreateTargetProfiles()),
+        ],
+        [
+            new RetroProjectTemplate("hello", "Hello, CP/M", "A console program that prints to the terminal.", RetroSoftwareType.Desktop),
+        ],
+        [RetroEditorIds.TextGameGraph]);
+}

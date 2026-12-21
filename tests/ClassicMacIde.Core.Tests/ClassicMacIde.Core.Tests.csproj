@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ClassicMacIde.Core\ClassicMacIde.Core.csproj" />
+    <ProjectReference Include="..\..\src\ClassicMacIde.Mcp\ClassicMacIde.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\ClassicMacIde.Cli\ClassicMacIde.Cli.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +30,12 @@
           CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\feasibility\samples\retroterm\RetroTerm.cmideproj"
           Link="Samples\RetroTerm.cmideproj"
+          CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\tutorial\samples\notepad\Notepad.cmideproj"
+          Link="Samples\Notepad.cmideproj"
+          CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\tutorial\samples\text-adventure\TextAdventure.cmideproj"
+          Link="Samples\TextAdventure.cmideproj"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

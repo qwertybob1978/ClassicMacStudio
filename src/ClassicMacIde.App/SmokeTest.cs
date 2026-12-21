@@ -1,0 +1,215 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Threading;
+using ClassicMacIde.Core;
+
+namespace ClassicMacIde.App;
+
+/// <summary>
+/// Startup check: builds the main window and the secondary windows off-screen
+/// against a throwaway data directory, optionally opens a project, then exits
+/// with 0 (ok) or 1 (failure). A WinExe has no console, so on failure the
+/// error is written to <c>smoke-test.log</c> in that directory, which is kept;
+/// on success the directory is deleted.
+/// </summary>
+internal static class SmokeTest
+{
+    public static int Run(ClassicMacCommandLine commandLine)
+    {
+        var dataDirectory = Path.Combine(
+            Path.GetTempPath(), "cms-smoke-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dataDirectory);
+        // Must be set before MainWindow reads its settings store.
+        Environment.SetEnvironmentVariable(
+            ClassicMacIdeSettingsStore.DataDirectoryVariable, dataDirectory);
+        var logPath = Path.Combine(dataDirectory, "smoke-test.log");
+
+        try
+        {
+            if (commandLine.Error is not null)
+            {
+                throw new InvalidOperationException(commandLine.Error);
+            }
+
+            var windows = new List<Window>();
+            var main = Track(new MainWindow(), windows);
+            main.Show();
+            Pump();
+            if (commandLine.ProjectPath is not null)
+            {
+                var opened = main.OpenProjectFromCommandLine(commandLine.ProjectPath);
+                Pump();
+                if (!opened)
+                {
+                    throw new InvalidOperationException(
+                        $"Could not open project '{commandLine.ProjectPath}'.");
+                }
+            }
+
+            // Optional: CLASSICMACSTUDIO_SMOKE_SHOT=<file.png> saves the main window.
+            var shot = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_SHOT");
+            if (!string.IsNullOrWhiteSpace(shot))
+            {
+                SaveScreenshot(main, shot);
+            }
+
+            var historyProblem = main.HasWidgetDesigner ? main.SelfTestHistory() : null;
+            Pump();
+            if (historyProblem is not null)
+            {
+                throw new InvalidOperationException("Undo self-test: " + historyProblem);
+            }
+
+            var editingProblem = main.HasWidgetDesigner ? main.SelfTestEditing() : null;
+            Pump();
+            if (editingProblem is not null)
+            {
+                throw new InvalidOperationException("Editing self-test: " + editingProblem);
+            }
+
+            var profileProblem = main.HasWidgetDesigner ? main.SelfTestProfiles() : null;
+            Pump();
+            if (profileProblem is not null)
+            {
+                throw new InvalidOperationException("Profile self-test: " + profileProblem);
+            }
+
+            var memoryProblem = main.HasWidgetDesigner ? main.SelfTestMemoryReport() : null;
+            if (memoryProblem is not null)
+            {
+                throw new InvalidOperationException("Memory report self-test: " + memoryProblem);
+            }
+
+            var problemsProblem = main.HasWidgetDesigner ? main.SelfTestProblems() : null;
+            Pump();
+            if (problemsProblem is not null)
+            {
+                throw new InvalidOperationException("Problems self-test: " + problemsProblem);
+            }
+
+            var appInfoProblem = main.HasWidgetDesigner ? main.SelfTestApplicationInfo() : null;
+            Pump();
+            if (appInfoProblem is not null)
+            {
+                throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
+            }
+
+            var editorsProblem = main.SelfTestEditors();
+            Pump();
+            if (editorsProblem is not null)
+            {
+                throw new InvalidOperationException("Editors self-test: " + editorsProblem);
+            }
+
+            var zoomProblem = main.HasWidgetDesigner ? main.SelfTestZoom() : null;
+            Pump();
+            if (zoomProblem is not null)
+            {
+                throw new InvalidOperationException("Zoom self-test: " + zoomProblem);
+            }
+
+            var gitFolder = Path.Combine(dataDirectory, "git-check");
+            ClassicMacIde.Core.GitRepository.Init(gitFolder);
+            File.WriteAllText(Path.Combine(gitFolder, "a.c"), "int a;\n");
+            var sourceControl = Track(new SourceControlWindow(gitFolder), windows);
+            sourceControl.Show();
+            Pump();
+            if (!sourceControl.HasRepository || sourceControl.ChangeCount != 1)
+            {
+                throw new InvalidOperationException(
+                    $"Source control window showed {sourceControl.ChangeCount} changes (expected 1).");
+            }
+
+            var completionProblem = main.SelfTestCompletion();
+            if (completionProblem is not null)
+            {
+                throw new InvalidOperationException("Completion self-test: " + completionProblem);
+            }
+
+            var wizard = Track(new NewProjectWindow(), windows);
+            wizard.Show();
+            if (wizard.SelectedTemplate is null || wizard.SelectedProfile is null)
+            {
+                throw new InvalidOperationException("New Project wizard has no default selection.");
+            }
+
+            Track(new HelpWindow(), windows).Show();
+            Track(new SerialTerminalWindow(null, null), windows).Show();
+            Track(new SerialAgentConnectionWindow(), windows).Show();
+            Pump();
+
+            foreach (var window in windows.AsEnumerable().Reverse())
+            {
+                window.Close();
+            }
+
+            Pump();
+            TryDelete(dataDirectory);
+            return 0;
+        }
+        catch (Exception error)
+        {
+            TryWrite(logPath, "FAIL: " + error + Environment.NewLine);
+            return 1;
+        }
+    }
+
+    private static void SaveScreenshot(Window window, string path)
+    {
+        window.UpdateLayout();
+        var width = (int)Math.Ceiling(window.ActualWidth);
+        var height = (int)Math.Ceiling(window.ActualHeight);
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        bitmap.Render(window);
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using var stream = File.Create(path);
+        encoder.Save(stream);
+    }
+
+    private static T Track<T>(T window, List<Window> windows)
+        where T : Window
+    {
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = -32000;
+        window.Top = -32000;
+        window.ShowInTaskbar = false;
+        windows.Add(window);
+        return window;
+    }
+
+    private static void Pump() =>
+        Application.Current.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { });
+
+    private static void TryDelete(string directory)
+    {
+        try
+        {
+            // Git marks object files read-only.
+            foreach (var file in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+
+            Directory.Delete(directory, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private static void TryWrite(string path, string text)
+    {
+        try
+        {
+            File.WriteAllText(path, text);
+        }
+        catch (IOException)
+        {
+        }
+    }
+}

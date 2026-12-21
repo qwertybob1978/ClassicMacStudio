@@ -523,6 +523,240 @@ returns `-1` when there is no selection; its setter accepts `-1` to clear the
 selection. Invalid IDs, unsupported properties, and out-of-range values return
 `paramErr`; successful operations return `noErr`.
 
+## Editing, settings, and startup
+
+**Edit menu.** Undo and Redo (`Ctrl+Z`, `Ctrl+Y`) cover designer edits: adding,
+deleting, moving, resizing, property changes, event bindings, nonvisual
+components, and form properties. Drags and typing in one field merge into a
+single step. The history keeps 200 steps and starts fresh when a project is
+opened. It does not undo target-profile changes or edits in the code editor
+(which has its own undo), and renaming the form type clears it because that
+rewrites `user_events.c`.
+
+Cut, Copy, Paste, Duplicate, Delete, and Select All work on visual components
+(`Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Ctrl+D`, `Del`, `Ctrl+A`). Pasted components get
+new unique IDs (`button-1` becomes `button-2`), are offset by 8 pixels and kept
+inside the form, and keep their event handler names, so they share the original
+handlers. **Edit → Order** changes stacking order; the order is also the item
+order in the generated resources. The **Tree** tab in the toolbox lists the
+components topmost first and stays in sync with the selection.
+
+**Designer view.** Choose **Fit** or 100–300% zoom above the designer. Rulers
+show form-content pixels (zero at the form's top-left, matching control
+coordinates), with a marker that follows the mouse.
+
+**Settings.** Per-user settings are stored in
+`%LOCALAPPDATA%\ClassicMacStudio\settings.json` (override the directory with the
+`CLASSICMACSTUDIO_DATA_DIR` environment variable). They hold recent projects
+(**File → Recent Projects**), the selected emulator, the Basilisk II COM
+endpoints, pane visibility, grid, zoom, rulers, and window placement. A corrupt
+file is kept as `settings.json.bad` and defaults are used. The `toolPaths`
+entry is reserved; the build scripts do not read it yet.
+
+**Project schema.** Projects are schema version 2, which adds an `ide` stamp
+recording the saving version. Version 1 files open unchanged and are migrated in
+memory. The first save over an older file keeps a one-time copy as
+`<project>.cmideproj.v1.bak`. Files from a newer IDE are rejected with a message.
+Add one migration step in `ClassicMacProjectSerializer` for each future schema
+change.
+
+**Target profiles.** Which emulators and Build & Test a profile supports is data
+in `MacTargetProfiles` (`SupportedEmulators`, `SupportsBuildAndTest`, `CanBuild`);
+`ApplyTargetProfile()` pushes the selected profile into the UI. Add a profile or
+capability there, not in the window code.
+
+**Command line.** `ClassicMacStudio.exe [project.cmideproj]` opens a project at
+startup. `ClassicMacStudio.exe --smoke-test [project.cmideproj]` builds every
+window off-screen against a throwaway data directory, runs self-checks (undo and
+redo, copy/delete/reorder, profile and emulator availability, zoom), and exits 0
+or 1. On failure the reason is written to `smoke-test.log` in the newest
+`%TEMP%\cms-smoke-*` directory. Setting `CLASSICMACSTUDIO_SMOKE_SHOT=<file.png>`
+also saves a screenshot of the main window.
+
+**Source layout.** The main window is a partial class split by topic:
+`MainWindow.xaml.cs` (state, constructor, window title), `.Project`, `.Editor`,
+`.Surface` (placing, selecting, moving, resizing), `.Preview` (widget rendering),
+`.Inspector`, `.Events`, `.Components`, `.FormProperties`, `.Targets`, `.Build`,
+`.Serial`, `.Panes`, `.Edit`, `.History`, `.Settings`, `.Zoom`, and `.Startup`.
+Do not name a file `*.Designer.cs`; the compiler treats it as generated code.
+
+## Application identity, alerts, timers, and the developer loop
+
+**Application (Finder) settings.** With the form selected, the inspector's
+*Application (Finder)* section sets the creator code, the version (`1.2.3`), a
+version note, the preferred and minimum memory partition, background and 32-bit
+flags, and an optional Finder icon. They generate the `SIZE` and `vers`
+resources and, with an icon, a `BNDL`, `FREF` and a default `ICN#`; the creator
+code is passed to Retro68's `add_application`. A project with no settings
+generates exactly what it always did. The settings are saved in the project
+file (schema 3, `applicationInfo`) and are part of undo. Creator codes made only
+of lowercase letters are reserved by Apple and are rejected.
+
+**Alert component.** An *Alert* component (kind Note, Caution or Stop; message;
+OK or OK/Cancel) generates `ALRT`/`DITL` resources and
+`short MacStudioAlertShow<Name>(const char *message)`, which returns 1 for OK
+and 2 for Cancel. Pass `NULL` to show the designed message.
+
+**Timer component.** A *Timer* component (interval in milliseconds, enabled at
+start) raises `OnTimer` from the event loop using `TickCount()` (60 ticks per
+second, so the resolution is 1/60 s). Its API is
+`MacStudioTimerStart<Name>()`, `MacStudioTimerStop<Name>()` and
+`MacStudioTimerSetInterval<Name>(long ms)`. A project with a timer makes
+`WaitNextEvent` sleep one tick instead of thirty so the timer stays accurate.
+
+**New Project wizard.** *File -> New Project* offers templates (Blank window,
+Click counter, Alert demo) and a target profile. Templates bring their own
+`user_events.c`; existing files are never overwritten. Every template that has
+widgets is compiled with Retro68 by the test suite.
+
+**Problems and build output.** The bottom pane has *Output*, *Memory* and
+*Problems* tabs. After a build, compiler, Rez, linker and CMake messages are
+parsed into the Problems list; double-click (or press Enter) to open the file at
+that line. The *Memory* tab measures the linked program with Retro68's `size`
+tool and compares code, globals and an allowance for the stack with the `SIZE`
+partition. The free-heap figure is an estimate. *Run -> Check C_ode* looks for
+common mistakes in your C files: a C string passed where a Pascal string is
+expected (`PASCAL001`), an endless loop that never calls `WaitNextEvent`
+(`LOOP001`), `printf`-style console output (`IO001`) and over-long Pascal
+literals (`PSTR001`). These are text heuristics, not a compiler.
+
+**Builds, cleaning and disk images.** Generated files are rewritten only when
+their content changes, so an unchanged project does not recompile. *Run ->
+Clean Build Output* deletes only the project's `.build` folder. *Run -> Deploy
+to Disk Image* copies the last build into an HFS image (`.dsk`, `.hda`, `.img`)
+using Retro68's `hmount`/`hcopy`, replacing a file of the same name; the image is
+modified in place, so close any emulator that has it open.
+
+**Source control.** *Window -> Source Control* shows the changed files of the
+Git repository that contains the project, a diff, stage/unstage, commit, and
+history. It warns before staging ROMs, disk images, keys and local tool folders.
+It never pushes.
+
+**Compile tests.** The test suite generates every shipped sample and template and
+builds it with the Retro68 68k toolchain in WSL (about a minute). They are skipped
+when the toolchain is absent; set `CMS_REQUIRE_RETRO68=1` to make that a failure.
+Notes for WSL calls: `wsl.exe` expands `$VARIABLES` in an outer shell, so spell
+`$HOME/retro68-build/...` out in every command instead of assigning it to a variable.
+
+## MCP server for AI assistants
+
+`ClassicMacStudio.Mcp` (project `src/ClassicMacIde.Mcp`) is a small Model Context
+Protocol server that speaks JSON-RPC over stdio (one message per line). The
+catalog and analysis tools are read-only. The editing tools (below) change the
+project file or write generated sources; they are marked `readOnlyHint: false`
+in `tools/list`, and setting `CMS_MCP_READONLY=1` in the server's environment
+hides them.
+
+| Tool | What it returns |
+|---|---|
+| `list_widgets`, `list_components`, `list_target_profiles` | The catalogs the designer uses |
+| `read_project` | A summary of a `.cmideproj`: controls, bounds, handlers, components |
+| `validate_project` | Runs the real generator in memory and reports the first error |
+| `check_code` | The Check Code advice for the project's C files |
+| `toolbox_lookup` | Toolbox signatures and trap numbers (uses the index saved by code completion) |
+| `get_guidelines` | Rules for writing C for generated projects |
+| `add_control`, `update_control`, `remove_control` | Edit the form: widget type, position and size, text, widget properties, event handlers |
+| `add_component`, `update_component`, `remove_component` | Edit nonvisual components and their handlers |
+| `set_form_title` | Change the window title |
+| `generate_sources` | Write `designer_form.c/.h/.r` and `CMakeLists.txt` into `src` (user files only when missing) |
+
+Edits go through `ClassicMacProjectEditor`, which runs the loader's own validation on the result, so an
+invalid edit (control outside the form, unknown property or event, bad handler name) is refused and the file
+stays as it was. A project file at an older schema is backed up once as `<file>.v<n>.bak` by the serializer.
+The IDE watches the open project file: after an outside edit it reloads when there are no unsaved changes,
+and otherwise tells you in the status bar and keeps your edits.
+
+Build it with `dotnet build src/ClassicMacIde.Mcp -c Release` and register
+`dotnet <repo>\src\ClassicMacIde.Mcp\bin\Release\net10.0\ClassicMacStudio.Mcp.dll`
+as a stdio server in your client. For Claude Code:
+`claude mcp add classicmacstudio -- dotnet <path-to-dll>`. For VS Code, add a
+server with `"type": "stdio"`, `"command": "dotnet"` and the DLL as its argument
+to `.vscode/mcp.json`. The protocol is covered by tests that drive the server in
+process and through a real `dotnet` process; it has not been tried with a
+specific client product.
+
+## Assistant pane (AI)
+
+Window > Assistant opens a chat tab at the bottom. It works on the open project: the model reads it and
+edits it through the same tools as the MCP server (`McpTools`), and **every tool that changes a file asks
+you first** (Yes/No with the tool name and arguments). After an edit the IDE reloads the project file. An
+unsaved project is saved before the chat starts. Providers (Settings... in the pane):
+
+| Provider | Notes |
+|---|---|
+| `anthropic` | Claude through the Messages API; default model `claude-sonnet-5-5` |
+| `openai` | OpenAI chat-completions or any compatible service (Ollama, LM Studio, OpenRouter...): set the base URL and a model name; a local server needs no key |
+
+The API key is stored in the Windows Credential Manager (target `ClassicMacStudio/ai-key`), never in the
+settings file. The code lives in `ClassicMacIde.Core/Ai` (message types, the two providers, `AiAgent` with a
+bounded tool-calling loop and an approval callback) and is tested with fake HTTP handlers and a scripted
+provider. It was also run end to end in the IDE against a local fake OpenAI-compatible server; it has not been
+tried against the live services.
+
+## Emulator tests, scenarios, standard menus and preferences
+
+### Where the emulators and disks come from
+
+Nothing here is committed. Put these in place (all paths are git-ignored):
+
+| Item | Location |
+|---|---|
+| Mac ROM set | `images/` with the same sub-folders as the original set (`128KB ROMs`, `256KB ROMs`, ...) |
+| Mini vMac, Plus build | `.local-tools/emulators/MiniVmac-Plus/Mini vMac.exe` |
+| Mini vMac, SE build | `.local-tools/emulators/MiniVmac-SE/Mini vMac.exe` |
+| System 7 disk | `images/OS_755_2GB.dsk` (partitioned), or `images/System7_0_1.img` (raw HFS) |
+
+The tested combination is the **Macintosh Plus** profile (`mac-plus-68k`): Mini vMac Plus build, the Plus v3
+ROM and a System 7.0.1 raw volume. That System 7.0.1 image is a "Minimal" install for the Plus and stops with
+a "Minimal software" message on the SE build, so the SE profile needs its own System 7.5.5 image. The run
+scripts accept raw HFS volumes, create `:System Folder:Startup Items` when it is missing, check the ROM hash
+for the profile and pick the emulator folder per profile. `.gitattributes` keeps the WSL scripts on LF.
+
+### Build & Test mailbox protocol
+
+The host writes `MacStudio.in` onto the disposable System volume; the app reads it at start, runs the
+commands and writes `MacStudio.out`. Commands (one per line, header `MACSTUDIO/2`): `QUERY_FORM`,
+`CLICK|id`, `GET_TEXT|id` (answers `TEXT|id|value`), `WAIT|ticks` (runs the event loop so timers fire),
+`MENU|menuId|item` (answers an `EVENT|MENU|Menu_<id>_<item>` record) and `QUIT`. A modal alert answers its
+default button during a test session instead of waiting for a person. The host finds the completion marker by
+searching the lower part of the guest screen, so any form size or window kind works.
+
+### Scenario files and `cms-test`
+
+A scenario is JSON: a name and steps `click`, `wait`, `menu` (`[menuId, item]`) and `expectText`
+(`{ "control", "equals" }`). `MacGuestScenario` parses and validates it, `MacGuestTestRunner` generates the
+sources, builds, runs them in the emulator and compares the telemetry, and `ToJUnitXml` writes the report.
+
+```
+cms-test init <project.cmideproj>      # writes scenarios/default.scenario.json (one click per control)
+cms-test run  <project.cmideproj> [--scenario f.json]... [--junit report.xml] [--workspace dir] [--profile id]
+```
+
+Exit code 0 means every scenario passed, 1 a scenario failed, 2 a usage or setup error. Without `--scenario`
+it runs `scenarios/*.scenario.json`, or the default click-everything scenario.
+
+The xunit class `EmulatorGuestTests` and `MacGuestScenarioTests` run real emulator sessions (about a minute
+each) and are skipped when the prerequisites are missing; set `CMS_REQUIRE_EMULATOR=1` to make that a failure.
+
+### Standard Menus and Preferences components
+
+**Standard Menus** (`standard-menus`) adds an Apple menu (About plus desk accessories), an optional File menu
+with Quit (Cmd-Q) and an optional Edit menu (Cmd-Z/X/C/V) wired to the dialog's active text field through
+TextEdit and the scrap. Cmd keys go through `MenuKey`. `HandleDesignerMenuChoice` dispatches menu choices from
+the menu bar, Cmd keys and test requests, and also serves Menu Item components.
+
+**Preferences** (`preferences`) generates a struct of typed settings from `name:type:default` entries separated
+by semicolons (`int`, `bool`, `string`), with `MacStudioPrefsLoad<Id>()`, `MacStudioPrefsSave<Id>()` and
+`MacStudioPrefsDefaults<Id>()`. The file lives in the System Folder's Preferences folder (the application
+folder without Folder Manager) and is loaded when the form starts.
+
+The wizard also offers a *Stopwatch* (Timer) and a *Launch counter* (Preferences) template.
+
+### Debugging in MAME
+
+See `docs/debug-architecture.md`. `scripts/wsl/mame-debug.sh` runs a built app in MAME's Macintosh Plus and
+stops at a named function through the gdb stub; `scripts/wsl/mame-prepare.py` builds the ROM set and a
+bootable SCSI image. The integration test is `MameDebugTests`.
 ## Adding a widget
 
 1. Choose a stable lowercase ID and add a `DesignerWidgetDefinition` with
@@ -596,6 +830,12 @@ Run the Core tests with:
 
 ```powershell
 dotnet test tests\ClassicMacIde.Core.Tests\ClassicMacIde.Core.Tests.csproj --configuration Release
+```
+
+Run the IDE startup check after any change to the WPF project:
+
+```powershell
+src\ClassicMacIde.App\bin\Release\net10.0-windows\ClassicMacStudio.exe --smoke-test
 ```
 
 Run the repository's full validation with:

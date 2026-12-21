@@ -192,10 +192,12 @@ public static partial class MacFormCodeGenerator
         DesignerWidgetRegistry widgetRegistry,
         IReadOnlyList<DesignerNonVisualComponent>? components = null,
         DesignerNonVisualComponentRegistry? componentRegistry = null,
-        MacFormProperties? formProperties = null)
+        MacFormProperties? formProperties = null,
+        MacApplicationInfo? applicationInfo = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentException.ThrowIfNullOrWhiteSpace(appName);
+        applicationInfo?.Validate();
         ArgumentException.ThrowIfNullOrWhiteSpace(formTitle);
         ArgumentException.ThrowIfNullOrWhiteSpace(formTypeName);
         ArgumentNullException.ThrowIfNull(controls);
@@ -356,6 +358,12 @@ public static partial class MacFormCodeGenerator
         }
 
         ValidateRezString(formTitle, nameof(formTitle));
+        ValidateAlerts(components);
+        ValidateStandardMenus(components);
+        foreach (var preferences in components.Where(component => component.ComponentTypeId == "preferences"))
+        {
+            MacPreferencesComponentCodeGenerator.Validate(preferences);
+        }
 
         return new GeneratedMacForm(
             GenerateCSource(
@@ -383,8 +391,9 @@ public static partial class MacFormCodeGenerator
                 widgetRegistry,
                 components,
                 componentRegistry,
-                formProperties),
-            GenerateCMakeLists(appName),
+                formProperties,
+                applicationInfo),
+            GenerateCMakeLists(appName, applicationInfo),
             CreateMainSource());
     }
 
@@ -431,12 +440,24 @@ public static partial class MacFormCodeGenerator
         source.AppendLine("#include <Quickdraw.h>");
         source.AppendLine("#include <TextEdit.h>");
         source.AppendLine("#include <Windows.h>");
+        source.AppendLine("#include <stdio.h>");
+        source.AppendLine("#include <stdlib.h>");
         source.AppendLine("#include <string.h>");
         source.AppendLine("#include \"designer_form.h\"");
         source.AppendLine();
         source.AppendLine("static void DispatchUserControlEvent(DialogPtr dialog, short item);");
+        source.AppendLine("static int HandleDesignerMenuChoice(DialogPtr dialog, short menuId, short menuItem, int *formRunning);");
         source.AppendLine(
             "static void DispatchNonVisualComponentEvent(DialogPtr dialog, short componentIndex, short eventIndex);");
+        for (var timerIndex = 0; timerIndex < components.Count; timerIndex++)
+        {
+            if (components[timerIndex].ComponentTypeId == "timer")
+            {
+                MacTimerComponentCodeGenerator.AppendState(
+                    source, components[timerIndex], timerIndex + 1);
+            }
+        }
+
         source.AppendLine("static void BridgeFinish(void);");
         source.AppendLine("static int HandleDesignerControl(short item);");
         source.AppendLine("static void ApplyRadioGroupSelection(short item);");
@@ -837,6 +858,66 @@ public static partial class MacFormCodeGenerator
         source.AppendLine("            BridgeWriteEvent(\"CLICK\", id, result == 0 ? \"HANDLED\" : \"UNHANDLED\");");
         source.AppendLine("            continue;");
         source.AppendLine("        }");
+        source.AppendLine("        if (strncmp(line, \"GET_TEXT|\", 9) == 0)");
+        source.AppendLine("        {");
+        source.AppendLine("            const char *id = line + 9;");
+        source.AppendLine("            unsigned char value[256];");
+        source.AppendLine("            char printable[256];");
+        source.AppendLine("            if (MacStudioGetControlText(gDesignerDialog, id, value) != noErr)");
+        source.AppendLine("            {");
+        source.AppendLine("                BridgeWriteError(\"GET_TEXT\", id);");
+        source.AppendLine("                continue;");
+        source.AppendLine("            }");
+        source.AppendLine("            memcpy(printable, value + 1, value[0]);");
+        source.AppendLine("            printable[value[0]] = '\\0';");
+        source.AppendLine("            BridgeWriteRaw(\"TEXT|\");");
+        source.AppendLine("            BridgeWriteField(id);");
+        source.AppendLine("            BridgeWriteRaw(\"|\");");
+        source.AppendLine("            BridgeWriteField(printable);");
+        source.AppendLine("            BridgeWriteLine();");
+        source.AppendLine("            continue;");
+        source.AppendLine("        }");
+        source.AppendLine("        if (strncmp(line, \"WAIT|\", 5) == 0)");
+        source.AppendLine("        {");
+        source.AppendLine("            long waitTicks = atol(line + 5);");
+        source.AppendLine("            unsigned long waitUntil;");
+        source.AppendLine("            EventRecord waitEvent;");
+        source.AppendLine("            DialogPtr dialog = gDesignerDialog;");
+        source.AppendLine("            if (waitTicks < 1 || waitTicks > 3600)");
+        source.AppendLine("            {");
+        source.AppendLine("                BridgeWriteError(\"WAIT\", \"Tick count out of range\");");
+        source.AppendLine("                continue;");
+        source.AppendLine("            }");
+        source.AppendLine("            waitUntil = TickCount() + (unsigned long)waitTicks;");
+        source.AppendLine("            while (TickCount() < waitUntil)");
+        source.AppendLine("            {");
+        source.AppendLine("                WaitNextEvent(everyEvent, &waitEvent, 1, NULL);");
+        for (var index = 0; index < components.Count; index++)
+        {
+            if (components[index].ComponentTypeId == "timer")
+            {
+                componentRegistry.GetRequired("timer").CodeGenerator.AppendEventLoopHandling(
+                    source,
+                    CreateComponentCodeGenerationContext(profile, components, index + 1, formTypeName));
+            }
+        }
+        source.AppendLine("            }");
+        source.AppendLine("            (void)dialog;");
+        source.AppendLine("            continue;");
+        source.AppendLine("        }");
+        source.AppendLine("        if (strncmp(line, \"MENU|\", 5) == 0)");
+        source.AppendLine("        {");
+        source.AppendLine("            short menuId = (short)atol(line + 5);");
+        source.AppendLine("            const char *separator = strchr(line + 5, '|');");
+        source.AppendLine("            short menuItem = separator == NULL ? 0 : (short)atol(separator + 1);");
+        source.AppendLine("            int stillRunning = 1;");
+        source.AppendLine("            char menuName[32];");
+        source.AppendLine("            sprintf(menuName, \"Menu_%d_%d\", (int)menuId, (int)menuItem);");
+        source.AppendLine("            BridgeWriteEvent(\"MENU\", menuName, HandleDesignerMenuChoice(gDesignerDialog, menuId, menuItem, &stillRunning) ? \"HANDLED\" : \"UNHANDLED\");");
+        source.AppendLine("            if (!stillRunning)");
+        source.AppendLine("                BridgeWriteEvent(\"QUIT\", menuName, \"HANDLED\");");
+        source.AppendLine("            continue;");
+        source.AppendLine("        }");
         source.AppendLine("        if (strcmp(line, \"QUIT\") == 0)");
         source.AppendLine("        {");
         source.AppendLine("            quitSeen = 1;");
@@ -896,6 +977,8 @@ public static partial class MacFormCodeGenerator
         source.AppendLine("}");
         source.AppendLine();
         AppendCompletionMarkerFunction(source, profile, formProperties);
+        AppendAlertFunctions(source, components);
+        AppendMenuChoiceHandler(source, components, componentRegistry);
         source.AppendLine("int MacStudioRunForm(void)");
         source.AppendLine("{");
         source.AppendLine("    int formRunning = 1;");
@@ -971,7 +1054,10 @@ public static partial class MacFormCodeGenerator
         source.AppendLine("        Rect clickedItemBounds;");
         source.AppendLine("        Boolean clickedControl = false;");
         source.AppendLine("        item = 0;");
-        source.AppendLine("        WaitNextEvent(everyEvent, &event, 30, NULL);");
+        source.AppendLine(
+            components.Any(component => component.ComponentTypeId == "timer")
+                ? "        WaitNextEvent(everyEvent, &event, 1, NULL);"
+                : "        WaitNextEvent(everyEvent, &event, 30, NULL);");
         AppendFormWindowEventHandling(source, profile, formProperties);
         AppendMenuEventLoopHandling(source, components, componentRegistry);
         AppendSerialPortEventPolling(source, components, componentRegistry);
@@ -1361,6 +1447,7 @@ public static partial class MacFormCodeGenerator
         source.AppendLine(
             $"void MacStudioUserControlClicked({formTypeName} form, const char *controlId, short item);");
         source.AppendLine();
+        AppendAlertDeclarations(source, components);
         source.AppendLine("#endif");
         return source.ToString();
     }
@@ -1811,7 +1898,8 @@ public static partial class MacFormCodeGenerator
         DesignerWidgetRegistry widgetRegistry,
         IReadOnlyList<DesignerNonVisualComponent> components,
         DesignerNonVisualComponentRegistry componentRegistry,
-        MacFormProperties formProperties)
+        MacFormProperties formProperties,
+        MacApplicationInfo? applicationInfo = null)
     {
         var titleBarHeight = formProperties.ShowTitleBar ? DialogTitleBarHeight : 0;
         var clientWidth = formProperties.GetClientWidth(profile);
@@ -1884,28 +1972,19 @@ public static partial class MacFormCodeGenerator
                         formTypeName));
         }
         AppendMenuItemResources(resources, components);
+        AppendAlertResources(resources, components);
+        AppendStandardMenuResources(resources, components);
         resources.AppendLine("#include \"Processes.r\"");
         resources.AppendLine();
-        resources.AppendLine("resource 'SIZE' (-1) {");
-        resources.AppendLine("    reserved,");
-        resources.AppendLine("    acceptSuspendResumeEvents,");
-        resources.AppendLine("    reserved,");
-        resources.AppendLine("    canBackground,");
-        resources.AppendLine("    doesActivateOnFGSwitch,");
-        resources.AppendLine("    backgroundAndForeground,");
-        resources.AppendLine("    dontGetFrontClicks,");
-        resources.AppendLine("    ignoreChildDiedEvents,");
-        resources.AppendLine("    is32BitCompatible,");
-        resources.AppendLine("    notHighLevelEventAware,");
-        resources.AppendLine("    onlyLocalHLEvents,");
-        resources.AppendLine("    notStationeryAware,");
-        resources.AppendLine("    dontUseTextEditServices,");
-        resources.AppendLine("    reserved,");
-        resources.AppendLine("    reserved,");
-        resources.AppendLine("    reserved,");
-        resources.AppendLine("    256 * 1024,");
-        resources.AppendLine("    256 * 1024");
-        resources.AppendLine("};");
+        if (applicationInfo is null)
+        {
+            MacApplicationInfo.Default.AppendSizeResource(resources);
+        }
+        else
+        {
+            applicationInfo.AppendSizeResource(resources);
+            applicationInfo.AppendIdentityResources(resources, appName);
+        }
         return resources.ToString();
     }
 
@@ -1934,12 +2013,14 @@ public static partial class MacFormCodeGenerator
         return formProperties.Movable ? "movableDBoxProc" : "dBoxProc";
     }
 
-    private static string GenerateCMakeLists(string appName) =>
+    private static string GenerateCMakeLists(
+        string appName,
+        MacApplicationInfo? applicationInfo = null) =>
         $"""
         cmake_minimum_required(VERSION 3.13)
         project({appName} C)
 
-        add_application({appName}
+        add_application({appName}{(applicationInfo is { CreatorCode: not MacApplicationInfo.NoCreator } ? $" CREATOR \"{applicationInfo.CreatorCode}\"" : string.Empty)}
             main.c
             designer_form.c
             designer_form.r

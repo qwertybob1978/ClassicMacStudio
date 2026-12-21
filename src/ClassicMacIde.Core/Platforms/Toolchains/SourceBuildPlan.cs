@@ -1,0 +1,187 @@
+namespace ClassicMacIde.Core.Platforms.Toolchains;
+
+/// <summary>A file copy to do before the build steps run (for example the ProDOS template disk).</summary>
+public sealed record BuildCopy(string Source, string Destination);
+
+/// <summary>A small generated file to write before the build steps run (for example the BASIC STARTUP program).</summary>
+public sealed record BuildFile(string Path, string Content);
+
+/// <summary>
+/// Everything needed to build one source-platform project: the steps to run, the program they produce, and what
+/// is missing when the toolchain is incomplete.
+/// </summary>
+public sealed record SourceBuildPlan(
+    IReadOnlyList<BuildCopy> Copies,
+    IReadOnlyList<BuildFile> Files,
+    IReadOnlyList<ToolCommand> Steps,
+    string ProgramPath,
+    string? RunnerPlatformId,
+    IReadOnlyList<string> Missing,
+    IReadOnlyList<Action>? PostSteps = null,
+    string? RunPath = null,
+    string? SystemDiskPath = null)
+{
+    /// <summary>The file the emulator starts (the built program, or the disk image that holds it).</summary>
+    public string EmulatorPath => RunPath ?? ProgramPath;
+
+    public bool CanBuild => Missing.Count == 0;
+
+    /// <summary>
+    /// Plans a build of <c>src/*.c</c> in <paramref name="projectDirectory"/> into <c>build/</c> for a source platform.
+    /// Returns a plan whose <see cref="Missing"/> lists the absent tools when they are not installed.
+    /// </summary>
+    public static SourceBuildPlan Create(
+        string platformId,
+        string profileId,
+        string projectName,
+        string projectDirectory,
+        string repositoryRoot,
+        Func<string, string?>? environment = null)
+    {
+        var sourceDirectory = Path.Combine(projectDirectory, "src");
+        var buildDirectory = Path.Combine(projectDirectory, "build");
+        var sources = Directory.Exists(sourceDirectory)
+            ? Directory.EnumerateFiles(sourceDirectory, "*.c").OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray()
+            : [];
+        var name = new string(projectName.Where(char.IsAsciiLetterOrDigit).ToArray());
+        if (name.Length == 0)
+        {
+            name = "program";
+        }
+
+        var missing = new List<string>();
+        var copies = new List<BuildCopy>();
+        var files = new List<BuildFile>();
+        var post = new List<Action>();
+        string? runPath = null;
+        string? systemDisk = null;
+        var steps = new List<ToolCommand>();
+        string program;
+        string? runner = platformId;
+        switch (platformId)
+        {
+            case "c64":
+            {
+                program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".prg");
+                if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
+                {
+                    steps.Add(cc65.CreateBuild("c64", sources, program, projectDirectory));
+                }
+                else
+                {
+                    missing.Add("cc65 (extract it to .local-tools/cc65 or set CC65_HOME)");
+                }
+
+                break;
+            }
+
+            case "apple2":
+            {
+                var binary = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".apple");
+                program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".po");
+                var template = AppleCommanderTool.LocateProDosTemplate(repositoryRoot);
+                if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
+                {
+                    steps.Add(cc65.CreateBuild("apple2", sources, binary, projectDirectory));
+                }
+                else
+                {
+                    missing.Add("cc65 (extract it to .local-tools/cc65 or set CC65_HOME)");
+                }
+
+                if (AppleCommanderTool.Locate(repositoryRoot, environment) is not { } commander)
+                {
+                    missing.Add("AppleCommander (put ac.exe in .local-tools/applecommander or set APPLECOMMANDER)");
+                }
+                else if (template is null)
+                {
+                    missing.Add("a bootable ProDOS image (ProDOS_2_4_3.po from AppleWin in .local-tools/applewin)");
+                }
+                else
+                {
+                    var startup = Path.Combine(buildDirectory, "startup.bas");
+                    copies.Add(new BuildCopy(template, program));
+                    files.Add(new BuildFile(startup, $"10 PRINT CHR$(4);\"-{name.ToUpperInvariant()}\"\n"));
+                    steps.AddRange(commander.CreateDiskSteps(program, binary, name.ToUpperInvariant(), projectDirectory));
+                    // ProDOS starts the first .SYSTEM file; QUIT.SYSTEM would show the menu instead of BASIC.SYSTEM + STARTUP.
+                    steps.Add(new ToolCommand(commander.Executable, ["-d", program, "QUIT.SYSTEM"], projectDirectory));
+                    steps.Add(new ToolCommand(commander.Executable, ["-bas", program, "STARTUP"], projectDirectory, StdinFile: startup));
+                }
+
+                break;
+            }
+
+            case "cpm-z80":
+            {
+                program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".com");
+                runner = null;
+                if (Z88dkToolchain.Locate(repositoryRoot, environment) is { } z88dk)
+                {
+                    steps.Add(z88dk.CreateBuild("cpm", sources, program, projectDirectory));
+                    steps.Add(z88dk.CreateHeadlessRun(program, projectDirectory));
+
+                    // The C128 boots the owner's CP/M 3 system disk (never shipped) in drive A and the program sits on a
+                    // generated 1581 data disk in drive B: run it with  B:  then the program name.
+                    systemDisk = LocateCpmSystemDisk(repositoryRoot, environment);
+                    if (systemDisk is not null)
+                    {
+                        var dataDisk = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".d81");
+                        var cpmName = (name.Length > 8 ? name[..8] : name).ToUpperInvariant() + ".COM";
+                        post.Add(() => Cpm1581DataDisk.Create(dataDisk, [(cpmName, File.ReadAllBytes(program))]));
+                        runPath = dataDisk;
+                        runner = "c128";
+                    }
+                }
+                else
+                {
+                    missing.Add("Z88DK (extract it to .local-tools/z88dk or set Z88DK_HOME)");
+                }
+
+                break;
+            }
+
+            case "amiga":
+            {
+                program = Path.Combine(buildDirectory, name.ToLowerInvariant());
+                if (AmigaGccToolchain.Locate(environment) is { } gcc)
+                {
+                    steps.Add(gcc.CreateBuild(sources, program, projectDirectory));
+                }
+                else
+                {
+                    missing.Add("amiga-gcc in WSL (run .local-tools/amiga-build.sh to build it into ~/amiga/opt)");
+                }
+
+                break;
+            }
+
+            default:
+                throw new ArgumentException($"Platform '{platformId}' has no source build.", nameof(platformId));
+        }
+
+        if (sources.Length == 0)
+        {
+            missing.Add("a C source file in the src folder");
+        }
+
+        return new SourceBuildPlan(copies, files, steps, program, runner, missing, post, runPath, systemDisk);
+    }
+
+    /// <summary>
+    /// Finds the CP/M 3 system disk (a .d71 image the owner supplies) via CPM128_SYSTEM_DISK or <c>.local-tools/cpm128</c>.
+    /// </summary>
+    public static string? LocateCpmSystemDisk(string repositoryRoot, Func<string, string?>? environment = null)
+    {
+        environment ??= Environment.GetEnvironmentVariable;
+        var configured = environment("CPM128_SYSTEM_DISK");
+        if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
+        {
+            return configured;
+        }
+
+        var folder = Path.Combine(repositoryRoot, ".local-tools", "cpm128");
+        return Directory.Exists(folder)
+            ? Directory.EnumerateFiles(folder, "*.d71", SearchOption.TopDirectoryOnly).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).FirstOrDefault()
+            : null;
+    }
+}

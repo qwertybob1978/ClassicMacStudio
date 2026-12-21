@@ -1,4 +1,5 @@
-using System.Text.Json;
+﻿using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace ClassicMacIde.Core;
 
@@ -13,9 +14,12 @@ public sealed record ClassicMacProject
         IEnumerable<DesignerControl> controls,
         string formTypeName = "MainForm",
         IEnumerable<DesignerNonVisualComponent>? components = null,
-        MacFormProperties? formProperties = null)
+        MacFormProperties? formProperties = null,
+        MacApplicationInfo? applicationInfo = null,
+        string? platformId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        applicationInfo?.Validate();
         ArgumentException.ThrowIfNullOrWhiteSpace(targetProfileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(formTitle);
         ArgumentNullException.ThrowIfNull(controls);
@@ -28,17 +32,30 @@ public sealed record ClassicMacProject
         }
 
         Name = name;
+        // The platform normally follows from the target profile.
+        PlatformId = platformId ?? TargetProfileCatalog.Find(targetProfileId)?.PlatformId ?? DefaultPlatformId;
+        ArgumentException.ThrowIfNullOrWhiteSpace(PlatformId);
         TargetProfileId = targetProfileId;
         FormTitle = formTitle;
         FormTypeName = formTypeName;
         FormProperties = formProperties ?? new MacFormProperties();
+        ApplicationInfo = applicationInfo;
         Controls = Array.AsReadOnly(controls.ToArray());
         Components = Array.AsReadOnly(
             (components ?? Array.Empty<DesignerNonVisualComponent>()).ToArray());
     }
 
+    /// <summary>The platform used by projects that predate the platform id.</summary>
+    public const string DefaultPlatformId = "mac";
+
     /// <summary>Gets the display name of the project.</summary>
     public string Name { get; }
+
+    /// <summary>
+    /// Gets the retro platform module that owns this project (see
+    /// <c>RetroPlatformCatalog</c>). Files written before schema 4 are "mac".
+    /// </summary>
+    public string PlatformId { get; }
 
     /// <summary>Gets the selected target profile ID.</summary>
     public string TargetProfileId { get; }
@@ -52,6 +69,12 @@ public sealed record ClassicMacProject
     /// <summary>Gets the classic Macintosh form window attributes.</summary>
     public MacFormProperties FormProperties { get; }
 
+    /// <summary>
+    /// Gets the Finder identity and process settings, or null when the project
+    /// uses the original defaults (no creator code, no <c>vers</c>).
+    /// </summary>
+    public MacApplicationInfo? ApplicationInfo { get; }
+
     /// <summary>Gets the project controls in designer order.</summary>
     public IReadOnlyList<DesignerControl> Controls { get; }
 
@@ -62,7 +85,15 @@ public sealed record ClassicMacProject
 /// <summary>Reads and writes versioned JSON project definition files.</summary>
 public static class ClassicMacProjectSerializer
 {
-    private const int CurrentSchemaVersion = 1;
+    /// <summary>
+    /// The schema version written by this IDE. History: 1 = original format;
+    /// 2 = adds the <c>ide</c> stamp and the migration pipeline;
+    /// 3 = adds the optional <c>applicationInfo</c> (Finder identity);
+    /// 4 = adds <c>platformId</c> (modular platforms; older files are "mac").
+    /// </summary>
+    public const int CurrentSchemaVersion = 4;
+
+    private const int OldestSupportedSchemaVersion = 1;
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -92,16 +123,11 @@ public static class ClassicMacProjectSerializer
         componentRegistry ??= ClassicMacNonVisualComponentCatalog.CreateRegistry();
 
         var document = JsonSerializer.Deserialize<ProjectFileDocument>(
-            json,
+            MigrateToCurrent(json),
             SerializerOptions) ??
             throw new InvalidDataException("The project document is empty.");
-        if (document.SchemaVersion != CurrentSchemaVersion)
-        {
-            throw new NotSupportedException(
-                $"Project schema version {document.SchemaVersion} is not supported.");
-        }
 
-        var profile = MacTargetProfiles.All.FirstOrDefault(
+        var profile = TargetProfileCatalog.All.FirstOrDefault(
             item => item.Id == document.TargetProfileId) ??
             throw new InvalidDataException(
                 $"Target profile '{document.TargetProfileId}' is not registered.");
@@ -131,7 +157,9 @@ public static class ClassicMacProjectSerializer
                 control.Properties,
                 control.Events);
             widgetRegistry.ValidateControl(model);
-            if (!model.FitsWithin(profile.ScreenWidth - 50, profile.ScreenHeight - 80))
+            if (!model.FitsWithin(
+                profile.IsFullScreen ? profile.ScreenWidth : profile.ScreenWidth - 50,
+                profile.IsFullScreen ? profile.ScreenHeight : profile.ScreenHeight - 80))
             {
                 throw new InvalidDataException(
                     $"Control '{model.Id}' is outside the target form bounds.");
@@ -172,6 +200,7 @@ public static class ClassicMacProjectSerializer
             throw new InvalidDataException("The project has an invalid form type name.");
         }
 
+        var applicationInfo = document.ApplicationInfo;
         var formProperties = document.FormProperties ?? new MacFormProperties();
         try
         {
@@ -235,6 +264,15 @@ public static class ClassicMacProjectSerializer
             }
         }
 
+        var platformId = string.IsNullOrWhiteSpace(document.PlatformId)
+            ? profile.PlatformId
+            : document.PlatformId;
+        if (platformId != profile.PlatformId)
+        {
+            throw new InvalidDataException(
+                $"Target profile '{profile.Id}' belongs to platform '{profile.PlatformId}', not '{platformId}'.");
+        }
+
         return new ClassicMacProject(
             document.Name,
             profile.Id,
@@ -242,15 +280,170 @@ public static class ClassicMacProjectSerializer
             controls,
             formTypeName,
             components,
-            formProperties);
+            formProperties,
+            applicationInfo,
+            platformId);
     }
 
-    /// <summary>Writes a project definition to a UTF-8 JSON file.</summary>
+    /// <summary>
+    /// Writes a project definition to a UTF-8 JSON file. When the existing
+    /// file uses an older schema, it is first copied to
+    /// <c>&lt;path&gt;.v&lt;n&gt;.bak</c> (once) so migration is never destructive.
+    /// </summary>
     public static void Save(string path, ClassicMacProject project)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(project);
+        BackUpOlderSchema(path);
         File.WriteAllText(path, Serialize(project));
+    }
+
+    /// <summary>Returns the <c>schemaVersion</c> of a project document, or 0 if absent.</summary>
+    public static int DetectSchemaVersion(string json)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(json);
+        return JsonNode.Parse(json) is JsonObject root &&
+            root["schemaVersion"] is JsonValue value &&
+            value.TryGetValue<int>(out var version)
+                ? version
+                : 0;
+    }
+
+    private static void BackUpOlderSchema(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        int existing;
+        try
+        {
+            existing = DetectSchemaVersion(File.ReadAllText(path));
+        }
+        catch (JsonException)
+        {
+            return;
+        }
+
+        if (existing is < OldestSupportedSchemaVersion || existing >= CurrentSchemaVersion)
+        {
+            return;
+        }
+
+        var backup = $"{path}.v{existing}.bak";
+        if (!File.Exists(backup))
+        {
+            File.Copy(path, backup);
+        }
+    }
+
+    /// <summary>
+    /// Applies each schema migration in order and returns JSON at
+    /// <see cref="CurrentSchemaVersion"/>. Newer or unknown versions are
+    /// rejected with a message that names the problem.
+    /// </summary>
+    private static string MigrateToCurrent(string json)
+    {
+        JsonNode? node;
+        try
+        {
+            node = JsonNode.Parse(json);
+        }
+        catch (JsonException error)
+        {
+            throw new InvalidDataException(
+                $"The project file is not valid JSON: {error.Message}", error);
+        }
+
+        if (node is not JsonObject root)
+        {
+            throw new InvalidDataException("The project document is empty.");
+        }
+
+        var version = root["schemaVersion"] is JsonValue value &&
+            value.TryGetValue<int>(out var parsed)
+                ? parsed
+                : 0;
+        if (version > CurrentSchemaVersion)
+        {
+            throw new NotSupportedException(
+                $"Project schema version {version} was written by a newer ClassicMacStudio " +
+                $"(this version reads up to {CurrentSchemaVersion}).");
+        }
+
+        if (version < OldestSupportedSchemaVersion)
+        {
+            throw new NotSupportedException(
+                $"Project schema version {version} is not supported.");
+        }
+
+        while (version < CurrentSchemaVersion)
+        {
+            // Each step upgrades exactly one version. Add a case when the
+            // schema changes (for example 2 -> 3 for multiple forms).
+            switch (version)
+            {
+                case 1:
+                    // v1 -> v2: purely additive. The new "ide" stamp is
+                    // written on the next save.
+                    break;
+                case 2:
+                    // v2 -> v3: purely additive. "applicationInfo" is optional;
+                    // when absent the original generator defaults apply.
+                    break;
+                case 3:
+                    // v3 -> v4: files predate platform ids; the platform follows from the target profile.
+                    // The loader infers the platform from the target profile when absent.
+                    break;
+                default:
+                    throw new NotSupportedException(
+                        $"No migration from project schema version {version}.");
+            }
+
+            version++;
+            root["schemaVersion"] = version;
+        }
+
+        return root.ToJsonString();
+    }
+
+    private static string IdeStamp() =>
+        "ClassicMacStudio " +
+        (typeof(ClassicMacProjectSerializer).Assembly.GetName().Version?.ToString(3) ?? "0");
+
+    /// <summary>
+    /// Reads which platform a project file belongs to without loading it (the file's
+    /// <c>platformId</c>, else the platform of its target profile, else "mac").
+    /// </summary>
+    public static string PeekPlatformId(string json)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(json);
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        var root = document.RootElement;
+        string? Read(string name)
+        {
+            foreach (var property in root.EnumerateObject())
+            {
+                if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase) &&
+                    property.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    return property.Value.GetString();
+                }
+            }
+
+            return null;
+        }
+
+        var platform = Read("platformId");
+        if (!string.IsNullOrWhiteSpace(platform))
+        {
+            return platform;
+        }
+
+        var profile = Read("targetProfileId");
+        return (profile is null ? null : TargetProfileCatalog.Find(profile)?.PlatformId)
+            ?? ClassicMacProject.DefaultPlatformId;
     }
 
     /// <summary>Loads and validates a project definition from a JSON file.</summary>
@@ -268,7 +461,12 @@ public static class ClassicMacProjectSerializer
     {
         public int SchemaVersion { get; set; }
 
+        /// <summary>Which IDE version last saved the file (informational).</summary>
+        public string? Ide { get; set; }
+
         public string? Name { get; set; }
+
+        public string? PlatformId { get; set; }
 
         public string? TargetProfileId { get; set; }
 
@@ -278,6 +476,8 @@ public static class ClassicMacProjectSerializer
 
         public MacFormProperties? FormProperties { get; set; }
 
+        public MacApplicationInfo? ApplicationInfo { get; set; }
+
         public List<ControlFileDocument?>? Controls { get; set; }
 
         public List<ComponentFileDocument?>? Components { get; set; }
@@ -286,11 +486,14 @@ public static class ClassicMacProjectSerializer
             new()
             {
                 SchemaVersion = CurrentSchemaVersion,
+                Ide = IdeStamp(),
                 Name = project.Name,
+                PlatformId = project.PlatformId,
                 TargetProfileId = project.TargetProfileId,
                 FormTitle = project.FormTitle,
                 FormTypeName = project.FormTypeName,
                 FormProperties = project.FormProperties,
+                ApplicationInfo = project.ApplicationInfo,
                 Controls = project.Controls
                     .Select(ControlFileDocument.FromControl)
                     .Cast<ControlFileDocument?>()

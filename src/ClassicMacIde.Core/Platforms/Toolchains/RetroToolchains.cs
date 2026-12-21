@@ -1,0 +1,192 @@
+namespace ClassicMacIde.Core.Platforms.Toolchains;
+
+/// <summary>One process to run during a build: program, arguments, working directory and environment.</summary>
+public sealed record ToolCommand(
+    string FileName,
+    IReadOnlyList<string> Arguments,
+    string WorkingDirectory,
+    IReadOnlyDictionary<string, string>? Environment = null,
+    string? StdinFile = null);
+
+/// <summary>Shared lookup helpers for the local tool folders (<c>.local-tools</c> next to the repository).</summary>
+internal static class ToolLookup
+{
+    public static string? FirstExisting(IEnumerable<string?> candidates, Func<string, bool> exists)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (!string.IsNullOrWhiteSpace(candidate) && exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    public static string LocalTools(string repositoryRoot, params string[] parts) =>
+        Path.Combine([repositoryRoot, ".local-tools", .. parts]);
+}
+
+/// <summary>cc65 (https://cc65.github.io): the C compiler for the 6502 family, used for the Commodore 64/128 and the Apple II.</summary>
+public sealed record Cc65Toolchain(string Home)
+{
+    public static Cc65Toolchain? Locate(string repositoryRoot, Func<string, string?>? environment = null)
+    {
+        environment ??= System.Environment.GetEnvironmentVariable;
+        var home = ToolLookup.FirstExisting(
+            [environment("CC65_HOME"), ToolLookup.LocalTools(repositoryRoot, "cc65")],
+            directory => File.Exists(Path.Combine(directory, "bin", "cl65.exe")) ||
+                         File.Exists(Path.Combine(directory, "bin", "cl65")));
+        return home is null ? null : new Cc65Toolchain(home);
+    }
+
+    /// <summary>The cc65 target for a platform id: <c>c64</c>, <c>c128</c>, <c>apple2</c> or <c>apple2enh</c>.</summary>
+    public static string TargetFor(string platformId, bool enhanced = false) => platformId switch
+    {
+        "c64" => "c64",
+        "c128" => "c128",
+        "apple2" => enhanced ? "apple2enh" : "apple2",
+        _ => throw new ArgumentException($"cc65 has no target for platform '{platformId}'.", nameof(platformId)),
+    };
+
+    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory)
+    {
+        var compiler = Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "cl65.exe" : "cl65");
+        List<string> arguments = ["-t", target, "-O", "-o", outputPath, .. sources];
+        return new ToolCommand(
+            compiler,
+            arguments,
+            workingDirectory,
+            new Dictionary<string, string> { ["CC65_HOME"] = Home });
+    }
+}
+
+/// <summary>Z88DK (https://github.com/z88dk/z88dk): C and assembler for Z80 systems, including CP/M (Commodore 128 Z80 mode).</summary>
+public sealed record Z88dkToolchain(string Home)
+{
+    public static Z88dkToolchain? Locate(string repositoryRoot, Func<string, string?>? environment = null)
+    {
+        environment ??= System.Environment.GetEnvironmentVariable;
+        var home = ToolLookup.FirstExisting(
+            [environment("Z88DK_HOME"), ToolLookup.LocalTools(repositoryRoot, "z88dk", "z88dk")],
+            directory => Directory.Exists(Path.Combine(directory, "lib", "config")) &&
+                         Directory.Exists(Path.Combine(directory, "bin")));
+        return home is null ? null : new Z88dkToolchain(home);
+    }
+
+    public string ZccPath => Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "zcc.exe" : "zcc");
+
+    /// <summary>The headless Z80 emulator that runs a CP/M <c>.com</c> program for build verification.</summary>
+    public string TicksPath => Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "z88dk-ticks.exe" : "z88dk-ticks");
+
+    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory)
+    {
+        List<string> arguments = [$"+{target}", "-O2", "-o", outputPath, .. sources];
+        return new ToolCommand(
+            ZccPath,
+            arguments,
+            workingDirectory,
+            new Dictionary<string, string>
+            {
+                ["ZCCCFG"] = Path.Combine(Home, "lib", "config"),
+                ["Z88DK_HOME"] = Home,
+                ["PATH"] = Path.Combine(Home, "bin") + Path.PathSeparator +
+                           System.Environment.GetEnvironmentVariable("PATH"),
+            });
+    }
+
+    public ToolCommand CreateHeadlessRun(string comFile, string workingDirectory) =>
+        new(TicksPath, ["-mz80", comFile], workingDirectory);
+}
+
+/// <summary>AppleCommander: builds and fills Apple II disk images from a bootable ProDOS template.</summary>
+public sealed record AppleCommanderTool(string Executable)
+{
+    public static AppleCommanderTool? Locate(string repositoryRoot, Func<string, string?>? environment = null)
+    {
+        environment ??= System.Environment.GetEnvironmentVariable;
+        var path = ToolLookup.FirstExisting(
+            [environment("APPLECOMMANDER"), ToolLookup.LocalTools(repositoryRoot, "applecommander", "ac.exe")],
+            File.Exists);
+        return path is null ? null : new AppleCommanderTool(path);
+    }
+
+    /// <summary>The bootable ProDOS template image shipped with AppleWin, when present.</summary>
+    public static string? LocateProDosTemplate(string repositoryRoot) =>
+        ToolLookup.FirstExisting(
+            [ToolLookup.LocalTools(repositoryRoot, "applewin", "ProDOS_2_4_3.po")],
+            File.Exists);
+
+    /// <summary>
+    /// Copies the template to <paramref name="diskPath"/> and returns the AppleCommander steps that put the
+    /// cc65 program on it (cc65 writes an AppleSingle file, which carries the load address $0803). Run it with <c>-HELLO</c> from BASIC.SYSTEM.
+    /// </summary>
+    public IReadOnlyList<ToolCommand> CreateDiskSteps(string diskPath, string programFile, string programName, string workingDirectory) =>
+    [
+        new ToolCommand(Executable, ["-as", diskPath, programName], workingDirectory, StdinFile: programFile),
+    ];
+
+    /// <summary>Creates the disk image: copy of the template, then the AppleCommander steps.</summary>
+    public static void PrepareDisk(string templatePath, string diskPath)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(diskPath)!);
+        File.Copy(templatePath, diskPath, overwrite: true);
+    }
+}
+
+/// <summary>The Amiga cross compiler (https://github.com/erique/amiga-gcc), built inside WSL; ROMs and Workbench stay with the Cloanto licence.</summary>
+public sealed record AmigaGccToolchain(string WslPrefix)
+{
+    /// <summary>Default install prefix inside the WSL home folder.</summary>
+    public const string DefaultWslPrefix = "~/amiga/opt";
+
+    /// <summary>Returns the toolchain when WSL can run the compiler at the default prefix, otherwise null.</summary>
+    public static AmigaGccToolchain? Locate(Func<string, string?>? environment = null)
+    {
+        environment ??= System.Environment.GetEnvironmentVariable;
+        if (!OperatingSystem.IsWindows() && !File.Exists("/usr/bin/wsl.exe"))
+        {
+            return null;
+        }
+
+        var prefix = environment("AMIGA_GCC_PREFIX") ?? DefaultWslPrefix;
+        try
+        {
+            var start = new System.Diagnostics.ProcessStartInfo("wsl.exe")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            foreach (var argument in new[] { "-e", "bash", "-lc", $"test -x {prefix}/bin/m68k-amigaos-gcc" })
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using var process = System.Diagnostics.Process.Start(start);
+            if (process is null || !process.WaitForExit(30_000))
+            {
+                return null;
+            }
+
+            return process.ExitCode == 0 ? new AmigaGccToolchain(prefix) : null;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
+    public string CompilerPath => $"{WslPrefix}/bin/m68k-amigaos-gcc";
+
+    /// <summary>The WSL command line that compiles <paramref name="sources"/> into an Amiga executable.</summary>
+    public ToolCommand CreateBuild(IReadOnlyList<string> sources, string outputPath, string workingDirectory)
+    {
+        var script = $"export PATH={WslPrefix}/bin:$PATH && cd \"$(wslpath '{workingDirectory}')\" && " +
+                     $"m68k-amigaos-gcc -O2 -noixemul -o \"$(wslpath '{outputPath}')\" " +
+                     string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\""));
+        return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], workingDirectory);
+    }
+}

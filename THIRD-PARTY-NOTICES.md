@@ -4,3 +4,25 @@ The ribbon's play, clipboard-check, stop, puzzle, and shape vector paths are
 adapted from [Pictogrammers Material Design Icons](https://github.com/Templarian/MaterialDesign).
 The icon collection is distributed under Apache License 2.0; a copy is at
 [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt).
+
+The DOS platform runtime (`platforms/dos/runtime`) bundles [LVGL](https://github.com/lvgl/lvgl)
+v8.3 under the MIT license (`platforms/dos/runtime/third_party/lvgl-v8.3/LICENCE.txt`). It builds against
+[FreeRTOS-Kernel](https://github.com/FreeRTOS/FreeRTOS-Kernel) (MIT, cloned locally, not
+redistributed here) with the [Open Watcom](https://github.com/open-watcom/open-watcom-v2) compiler
+(Sybase Open Watcom Public License, installed separately) and runs in
+[DOSBox-X](https://dosbox-x.com/) (GPL-2.0, installed separately). The designer, generator and
+preview code were merged from the owner's x86Studio project (GPLv3).
+
+Icon paths added for the widget toolbars come from Pictogrammers Material Design Icons 7.4.47
+(see `LICENSES/PictogrammersFreeLicense.txt`).
+
+## Retro toolchains (installed locally, not distributed)
+
+- cc65 — zlib license, https://cc65.github.io
+- Z88DK — Clarified Artistic License, https://github.com/z88dk/z88dk
+- VICE — GPLv2+, https://vice-emu.sourceforge.io
+- AppleCommander — GPLv2, https://applecommander.sourceforge.net
+- AppleWin — GPLv2+, https://github.com/AppleWin/AppleWin (ProDOS 2.4.3 disk image shipped with it)
+- amiga-gcc (GCC, binutils, vbcc, vasm, vlink, libnix, NDK) — see https://github.com/erique/amiga-gcc for each component's license
+- Amiga ROMs, Workbench and WinUAE come from the owner's own Cloanto Amiga Forever licence and are never copied into this repository.
+- PCem — GPLv2, https://pcem-emulator.co.uk (used as the authoritative list of x86 graphics adapters: card names and configuration ids in `PcemVideoCards.Data.cs` come from its video card table; ROMs stay in the git-ignored `.local-tools/pcem/roms`).

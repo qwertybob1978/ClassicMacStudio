@@ -132,12 +132,6 @@ public static class MacBuildRunCommand
         MacEmulator emulator)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        return emulator switch
-        {
-            MacEmulator.MiniVmac => profile.Id == "mac-se-68k",
-            MacEmulator.BasiliskII => profile.Id is
-                "mac-color-classic-68k" or "mac-powerbook-165c-68k",
-            _ => false,
-        };
+        return profile.CanBuild && profile.Supports(emulator);
     }
 }
