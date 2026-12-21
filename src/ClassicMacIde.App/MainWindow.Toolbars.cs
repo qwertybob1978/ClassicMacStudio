@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using ClassicMacIde.Core;
 
@@ -7,7 +7,7 @@ namespace ClassicMacIde.App;
 /// <summary>
 /// Widget toolbars in the ribbon for platforms that design with a widget toolkit (DOS/LVGL):
 /// one "Widgets" ribbon tab with a group per widget family, LVGL families in their own groups.
-/// The Mac keeps its palette list.
+/// All widgets live here; the side palette keeps only components.
 /// </summary>
 public partial class MainWindow
 {
@@ -60,7 +60,7 @@ public partial class MainWindow
             "lvgl-tileview", "lvgl-window"]),
     ];
 
-    /// <summary>Rebuilds the widget toolbars for the current platform (hidden on the Mac).</summary>
+    /// <summary>Rebuilds the widget toolbars for the current platform (Mac controls and QuickDraw included).</summary>
     private void RebuildWidgetToolbars()
     {
         if (_widgetsRibbonTab is null)
@@ -68,12 +68,6 @@ public partial class MainWindow
             _widgetsRibbonTab = new TabItem { Header = "Widgets" };
             var design = RibbonTabs.Items.OfType<TabItem>().FirstOrDefault(item => (item.Header as string) == "Design");
             RibbonTabs.Items.Insert(design is null ? RibbonTabs.Items.Count : RibbonTabs.Items.IndexOf(design) + 1, _widgetsRibbonTab);
-        }
-
-        if (_platform.Id == "mac")
-        {
-            _widgetsRibbonTab.Visibility = Visibility.Collapsed;
-            return;
         }
 
         _widgetsRibbonTab.Visibility = Visibility.Visible;
@@ -117,7 +111,7 @@ public partial class MainWindow
         }
 
         AddGroup(
-            "Basic",
+            _platform.Id == "mac" ? "System 7 controls" : "Basic",
             definitions.Where(d => d.Category == DesignerWidgetCategory.Controls && !d.Id.StartsWith("lvgl-", StringComparison.Ordinal)));
         foreach (var (title, ids) in LvglFamilies)
         {
@@ -125,7 +119,7 @@ public partial class MainWindow
         }
 
         AddGroup("LVGL other", definitions.Where(d => d.Id.StartsWith("lvgl-", StringComparison.Ordinal) && !used.Contains(d.Id)));
-        AddGroup("Graphics", definitions.Where(d => d.Category == DesignerWidgetCategory.Graphics));
+        AddGroup(_platform.Id == "mac" ? "QuickDraw" : "Graphics", definitions.Where(d => d.Category == DesignerWidgetCategory.Graphics));
 
         _widgetsRibbonTab.Content = new ScrollViewer
         {

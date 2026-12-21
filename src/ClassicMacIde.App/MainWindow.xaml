@@ -580,10 +580,10 @@
                                    TextWrapping="Wrap" />
                         <Separator Margin="0,12,0,10" />
                     </StackPanel>
-                    <TabControl x:Name="PaletteTabs"
+                    <TabControl x:Name="PaletteTabs" SelectedIndex="2"
                                 Margin="0,2,0,0"
                                 SelectionChanged="PaletteTabs_SelectionChanged">
-                        <TabItem Header="Widgets">
+                        <TabItem Header="Widgets" Visibility="Collapsed">
                             <StackPanel Margin="4">
                                 <TextBlock x:Name="WidgetPaletteTitle" Text="System 7 controls"
                                            FontWeight="SemiBold" />
@@ -601,7 +601,7 @@
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </TabItem>
-                        <TabItem Header="Graphics">
+                        <TabItem Header="Graphics" Visibility="Collapsed">
                             <StackPanel Margin="4">
                                 <TextBlock Text="QuickDraw primitives"
                                            FontWeight="SemiBold" />
