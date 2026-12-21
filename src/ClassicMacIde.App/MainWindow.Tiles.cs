@@ -275,6 +275,8 @@ public partial class MainWindow
     }
 
     /// <summary>Shows only the editors the project's platform has, with that platform's formats.</summary>
+    private bool _gameMode;
+
     private void ApplyPlatformEditors()
     {
         NativePreviewButton.Visibility = _platform.Id == "dos-x86" ? Visibility.Visible : Visibility.Collapsed;
@@ -319,6 +321,24 @@ public partial class MainWindow
         if (RibbonTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
         {
             RibbonTabs.SelectedIndex = 0;
+        }
+
+        if (game != _gameMode)
+        {
+            // The property inspector only serves the designer; the left pane keeps the project explorer.
+            _gameMode = game;
+            InspectorColumn.Width = game ? new GridLength(0) : new GridLength(240);
+        }
+
+        if (game && _hexTab is not null && _projectFilePath is { } mapProject &&
+            GameWorkspace.FindData(Path.GetDirectoryName(mapProject)!, _platform.SourceFolderName, "watershed.cmhex") is null)
+        {
+            _hexTab.Visibility = Visibility.Collapsed;
+        }
+
+        if (game && WorkspaceTabs.SelectedItem is not TabItem { Visibility: Visibility.Visible, Header: "Code" })
+        {
+            WorkspaceTabs.SelectedItem = WorkspaceTabs.Items.OfType<TabItem>().First(item => item.Header as string == "Code");
         }
 
         if (WorkspaceTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
