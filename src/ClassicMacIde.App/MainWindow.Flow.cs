@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using ClassicMacIde.Core;
@@ -100,6 +100,29 @@ public partial class MainWindow
         if (sender is Button { Tag: string kind })
         {
             FlowEditor.AddNode(kind);
+        }
+    }
+
+    private void FlowGenerate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_projectFilePath is null)
+        {
+            FlowStatusText.Text = "Open a project first; the code is written into its src folder.";
+            return;
+        }
+
+        try
+        {
+            var code = TextGameCodeGenerator.Generate(FlowEditor.Graph);
+            var directory = Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "src");
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(Path.Combine(directory, "flow_game.c"), code);
+            FlowStatusText.Text = "Wrote src/flow_game.c: call flow_game_run() from main().";
+            RefreshProjectTree();
+        }
+        catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            FlowStatusText.Text = "Cannot generate: " + error.Message;
         }
     }
 }
