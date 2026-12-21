@@ -117,14 +117,6 @@ public sealed record SourceBuildPlan(
                 {
                     steps.Add(z88dk.CreateBuild("cpm", sources, program, projectDirectory));
                     steps.Add(z88dk.CreateHeadlessRun(program, projectDirectory));
-                    var systemDisk = Cpm128DiskImage.LocateSystemDisk(repositoryRoot);
-                    if (systemDisk is not null)
-                    {
-                        // Put the program on a copy of the owner's CP/M 3 system disk (type its name at the CP/M prompt).
-                        runPath = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".d71");
-                        runner = "c128";
-                        post.Add(() => Cpm128DiskImage.PrepareProgramDisk(systemDisk, runPath, program, name.ToUpperInvariant()));
-                    }
                 }
                 else
                 {

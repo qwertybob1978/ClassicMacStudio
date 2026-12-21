@@ -196,8 +196,8 @@ public sealed class ViceRunner : IEmulatorRunner
 
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request) =>
         _platformId == "c128" && request.ProgramPath.EndsWith(".d71", StringComparison.OrdinalIgnoreCase)
-            // CP/M needs a true 1571 drive (fast serial): attach the disk and issue BOOT.
-            ? new(executable, ["-default", "-8", request.ProgramPath, "-drive8type", "1571", "-drive8truedrive", "-keybuf", "boot\n"], request.ProjectDirectory)
+            // CP/M needs a true 1571 drive (fast serial): attach the disk, boot in 80 columns at normal speed.
+            ? new(executable, ["-default", "-80col", "-8", request.ProgramPath, "-drive8type", "1571", "-drive8truedrive", "-keybuf", "boot\n"], request.ProjectDirectory)
             : new(executable, ["-default", "-autostart", request.ProgramPath], request.ProjectDirectory);
 
     /// <summary>Arguments for an unattended run that saves a screenshot after <paramref name="cycles"/> and exits.</summary>

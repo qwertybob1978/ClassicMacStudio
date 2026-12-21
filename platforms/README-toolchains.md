@@ -12,3 +12,7 @@ Nothing here is bundled in the repository. The IDE looks for each tool in `.loca
 Verified on this machine: amiga-gcc build of both Amiga templates; the A1200 program runs in WinUAE (Kickstart 3.1 from the Cloanto files, booting from the build folder). cc65 C64 build + VICE screenshot (output appears on the emulated screen), Z88DK CP/M build + `z88dk-ticks` run, AppleCommander ProDOS disk image with the cc65 program on it. AppleWin starts with the disk, its window cannot be screenshotted here.
 
 AppleWin shows a GPL notice on its first start that has to be accepted by the person using it; the IDE does not click it for you.
+
+## C128 CP/M status
+
+Z88DK builds the CP/M `.com` and `z88dk-ticks` runs it headless, which is what Build & Run does for CP/M projects. Booting the owner's CP/M 3 system disk works in VICE (`x128 -80col -8 disk.d71 -drive8type 1571 -drive8truedrive -keybuf "boot\n"`, normal speed). Getting the `.com` onto that disk is not solved: the d71 uses a CP/M-specific interleave (directory sectors on track 1 follow an interleave of 5 starting at logical sector 2), and CP/M 3's `GET` is not a file transfer tool. Writing the directory linearly produced entries CP/M could not see, so that code was removed.
