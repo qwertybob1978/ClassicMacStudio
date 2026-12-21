@@ -77,12 +77,13 @@ $linkSerialDevice = if ($LinkPort) {
 else {
     'dummy'
 }
+$dosboxMachine = if ($env:FREERTOSX86_DISPLAY -eq 'cga640') { 'cga' } else { 'hercules' }
 $configuration = @(
     '[sdl]',
     'fullscreen = false',
     '',
     '[dosbox]',
-    'machine = hercules',
+    "machine = $dosboxMachine",
     'memsize = 1',
     'memsizekb = 640',
     'working directory option = noprompt',

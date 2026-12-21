@@ -464,7 +464,7 @@ public partial class MainWindow
         }
 
         if (_platform.Id != "dos-x86" ||
-            TargetProfileSelector.SelectedItem is not MacTargetProfile { BuildSupported: true })
+            TargetProfileSelector.SelectedItem is not MacTargetProfile { BuildSupported: true } buildProfile)
         {
             StatusText.Text = "Sources generated. This target has no build toolchain yet.";
             return;
@@ -502,6 +502,8 @@ public partial class MainWindow
 
         start.Environment["WATCOM"] = tools.WatcomDirectory!;
         start.Environment["FREERTOS_KERNEL"] = tools.KernelDirectory!;
+        start.Environment["FREERTOSX86_DISPLAY"] =
+            buildProfile.Id == "dos-8088-cga-640" ? "cga640" : "hercules";
         if (tools.DosboxPath is not null)
         {
             start.Environment["DOSBOX_X"] = tools.DosboxPath;

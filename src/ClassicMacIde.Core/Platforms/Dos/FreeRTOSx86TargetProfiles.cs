@@ -73,6 +73,6 @@ public static class FreeRTOSx86TargetProfiles
                 TargetVerificationState.Candidate,
                 graphicsBackendId: "cga",
                 isFullScreen: true,
-                buildSupported: false) { PlatformId = DosRetroPlatform.PlatformId },
+                buildSupported: true) { PlatformId = DosRetroPlatform.PlatformId },
         });
 }

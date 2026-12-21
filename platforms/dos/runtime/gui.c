@@ -23,7 +23,7 @@ static unsigned short usDamageY1;
 static unsigned short usDamageX2;
 static unsigned short usDamageY2;
 static lv_disp_draw_buf_t xDisplayDrawBuffer;
-static lv_color_t xDisplayPixels[720U * 8U];
+static lv_color_t xDisplayPixels[GUI_WIDTH * 8U];
 static lv_disp_drv_t xDisplayDriver;
 static lv_indev_drv_t xMouseDriver;
 
@@ -145,13 +145,13 @@ static void prvFlushDisplay(
 {
     int clippedX1 = (area->x1 < 0) ? 0 : area->x1;
     int clippedY1 = (area->y1 < 0) ? 0 : area->y1;
-    int clippedX2 = (area->x2 > 719) ? 719 : area->x2;
-    int clippedY2 = (area->y2 > 347) ? 347 : area->y2;
+    int clippedX2 = (area->x2 > (int)(GUI_WIDTH - 1U)) ? (int)(GUI_WIDTH - 1U) : area->x2;
+    int clippedY2 = (area->y2 > (int)(GUI_HEIGHT - 1U)) ? (int)(GUI_HEIGHT - 1U) : area->y2;
     long areaWidthValue = (long)area->x2 - (long)area->x1 + 1L;
     unsigned short areaWidth;
     int y;
 
-    if ((areaWidthValue <= 0L) || (areaWidthValue > 720L) ||
+    if ((areaWidthValue <= 0L) || (areaWidthValue > (long)GUI_WIDTH) ||
         (clippedX1 > clippedX2) || (clippedY1 > clippedY2))
     {
         if (lv_disp_flush_is_last(driver))
@@ -236,11 +236,11 @@ static unsigned short prvInitializeMouse(void)
 
     registers.x.ax = 7U;
     registers.x.cx = 0U;
-    registers.x.dx = 719U;
+    registers.x.dx = GUI_WIDTH - 1U;
     int86(0x33, &registers, &registers);
     registers.x.ax = 8U;
     registers.x.cx = 0U;
-    registers.x.dx = 347U;
+    registers.x.dx = GUI_HEIGHT - 1U;
     int86(0x33, &registers, &registers);
     return 1U;
 }
@@ -277,10 +277,10 @@ unsigned short gui_initialize(void)
         &xDisplayDrawBuffer,
         xDisplayPixels,
         NULL,
-        (uint32_t)(720U * 8U));
+        (uint32_t)(GUI_WIDTH * 8U));
     lv_disp_drv_init(&xDisplayDriver);
-    xDisplayDriver.hor_res = 720;
-    xDisplayDriver.ver_res = 348;
+    xDisplayDriver.hor_res = (lv_coord_t)GUI_WIDTH;
+    xDisplayDriver.ver_res = (lv_coord_t)GUI_HEIGHT;
     xDisplayDriver.draw_buf = &xDisplayDrawBuffer;
     xDisplayDriver.flush_cb = prvFlushDisplay;
     display = lv_disp_drv_register(&xDisplayDriver);
@@ -345,6 +345,9 @@ void gui_clear(void)
 #if defined(FREERTOSX86_SMOKE)
 unsigned short gui_hgc_pages_match(void)
 {
+#if defined(FREERTOSX86_CGA640)
+    return 1U;
+#else
     const unsigned char __far * pageZero =
         (const unsigned char __far *)MK_FP(0xB000U, 0U);
     const unsigned char __far * pageOne =
@@ -359,6 +362,7 @@ unsigned short gui_hgc_pages_match(void)
         }
     }
     return 1U;
+#endif
 }
 #endif
 
@@ -467,8 +471,8 @@ void gui_text(unsigned short x, unsigned short y, const char * text)
                     (unsigned short)(x + characterIndex * 6U + column);
                 unsigned short pixelY = (unsigned short)(y + row);
                 if (((rowBits & (unsigned char)(0x10U >> column)) != 0U) &&
-                    (pixelX < 720U) &&
-                    (pixelY < 348U))
+                    (pixelX < GUI_WIDTH) &&
+                    (pixelY < GUI_HEIGHT))
                 {
                     gui_pixel(pixelX, pixelY, 1U);
                 }
@@ -520,8 +524,8 @@ unsigned short gui_mouse_poll(GuiMouseState * state)
 
     registers.x.ax = 3U;
     int86(0x33, &registers, &registers);
-    state->x = (registers.x.cx > 719U) ? 719U : registers.x.cx;
-    state->y = (registers.x.dx > 347U) ? 347U : registers.x.dx;
+    state->x = (registers.x.cx > GUI_WIDTH - 1U) ? GUI_WIDTH - 1U : registers.x.cx;
+    state->y = (registers.x.dx > GUI_HEIGHT - 1U) ? GUI_HEIGHT - 1U : registers.x.dx;
     state->buttons = (unsigned char)(registers.x.bx & 0x03U);
     return GUI_OK;
 }

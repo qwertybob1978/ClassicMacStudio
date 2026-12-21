@@ -1,6 +1,14 @@
 #ifndef FREERTOSX86_HGC_ASM_H
 #define FREERTOSX86_HGC_ASM_H
 
+#if defined(FREERTOSX86_CGA640)
+#define GUI_WIDTH 640U
+#define GUI_HEIGHT 200U
+#else
+#define GUI_WIDTH 720U
+#define GUI_HEIGHT 348U
+#endif
+
 #if defined(__WATCOMC__)
 #define HGC_ASM_CALL __cdecl
 #else

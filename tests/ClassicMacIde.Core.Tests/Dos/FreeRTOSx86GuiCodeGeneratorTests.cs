@@ -25,7 +25,7 @@ public sealed class FreeRTOSx86GuiCodeGeneratorTests
         Assert.All(
             FreeRTOSx86TargetProfiles.All.Where(profile =>
                 profile.GraphicsBackendId == "cga"),
-            profile => Assert.False(profile.BuildSupported));
+            profile => Assert.Equal(profile.Id == "dos-8088-cga-640", profile.BuildSupported));
     }
 
     public static IEnumerable<object[]> WidgetTargetCases =>

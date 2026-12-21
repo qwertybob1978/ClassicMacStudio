@@ -85,10 +85,17 @@ if errorlevel 1 (
     popd
     exit /b 2
 )
-wasm -q -0 -fo=hgc.obj "%~dp0hgc.asm"
-if errorlevel 1 (
-    popd
-    exit /b 1
+set "DISPLAY_OBJECT=hgc.obj"
+set "DISPLAY_DEFINE="
+if /I "%FREERTOSX86_DISPLAY%"=="cga640" (
+    set "DISPLAY_OBJECT="%~dp0cga640.c""
+    set "DISPLAY_DEFINE=-dFREERTOSX86_CGA640=1"
+) else (
+    wasm -q -0 -fo=hgc.obj "%~dp0hgc.asm"
+    if errorlevel 1 (
+        popd
+        exit /b 1
+    )
 )
 if exist lvgl_objects.rsp del /q lvgl_objects.rsp
 if exist lvgl_sources.rsp del /q lvgl_sources.rsp
@@ -134,14 +141,14 @@ if exist "%PROJECT%\user_sources.txt" (
     )
 )
 rem Keep string literals in CODE to reduce pressure on the 8088 DGROUP.
-wcl -q -za99 -bt=dos -0 -ml -os -s -zc -k4096 %SMOKE_DEFINE% %USER_APP_DEFINE% ^
+wcl -q -za99 -bt=dos -0 -ml -os -s -zc -k4096 %SMOKE_DEFINE% %USER_APP_DEFINE% %DISPLAY_DEFINE% ^
     -dLV_CONF_INCLUDE_SIMPLE -fi=%~dp0FreeRTOSConfig.h ^
     -i=%OUTPUT% -i=%~dp0lvgl -i=%~dp0 -i=%LVGL% -i=%LVGL%\src -i=%KERNEL%\include ^
     -i="%PROJECT%\include" -i="%PROJECT%\src" ^
     -i=%KERNEL%\portable\oWatcom\16BitDOS\PC ^
     -i=%KERNEL%\portable\oWatcom\16BitDOS\common ^
     -fe=FRTOSGUI.EXE ^
-    "%~dp0main.c" "%~dp0gui.c" gui_task.c user_events.c hgc.obj ^
+    "%~dp0main.c" "%~dp0gui.c" gui_task.c user_events.c %DISPLAY_OBJECT% ^
     "%~dp0dos_agent.c" ^
     "%KERNEL%\list.c" "%KERNEL%\queue.c" "%KERNEL%\tasks.c" ^
     "%KERNEL%\portable\oWatcom\16BitDOS\PC\port.c" ^
@@ -162,7 +169,7 @@ exit /b 1
 
 :CompileLvgl
 for %%I in ("%~1") do set "LVGL_OBJECT=lvgl_%%~nI.obj"
-wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% ^
+wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% %DISPLAY_DEFINE% ^
     -dLV_CONF_INCLUDE_SIMPLE -fi=%~dp0FreeRTOSConfig.h ^
     -i=%OUTPUT% -i=%~dp0lvgl -i=%~dp0 -i=%LVGL% -i=%LVGL%\src -i=%KERNEL%\include ^
     -i=%KERNEL%\portable\oWatcom\16BitDOS\PC ^
@@ -174,7 +181,7 @@ exit /b 0
 
 :CompileUser
 for %%I in ("%~1") do set "USER_OBJECT=user_%%~nI.obj"
-wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% %USER_APP_DEFINE% ^
+wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% %USER_APP_DEFINE% %DISPLAY_DEFINE% ^
     -dLV_CONF_INCLUDE_SIMPLE -fi=%~dp0FreeRTOSConfig.h ^
     -i=%OUTPUT% -i=%~dp0lvgl -i=%~dp0 -i=%LVGL% -i=%LVGL%\src -i=%KERNEL%\include ^
     -i="%PROJECT%\include" -i="%PROJECT%\src" ^
