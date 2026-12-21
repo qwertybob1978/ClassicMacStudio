@@ -88,6 +88,11 @@ public partial class MainWindow
                 }
             }
 
+            foreach (var action in plan.PostSteps ?? [])
+            {
+                action();
+            }
+
             StatusText.Text = $"Built {Path.GetFileName(plan.ProgramPath)}.";
             if (plan.RunnerPlatformId is null)
             {
@@ -102,7 +107,7 @@ public partial class MainWindow
                 return;
             }
 
-            var launch = runner.CreateLaunch(executable, new EmulatorRunRequest(projectDirectory, plan.ProgramPath, profile));
+            var launch = runner.CreateLaunch(executable, new EmulatorRunRequest(projectDirectory, plan.EmulatorPath, profile));
             var start = new ProcessStartInfo(launch.FileName) { WorkingDirectory = launch.WorkingDirectory, UseShellExecute = false };
             foreach (var argument in launch.Arguments)
             {

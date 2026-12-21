@@ -16,8 +16,13 @@ public sealed record SourceBuildPlan(
     IReadOnlyList<ToolCommand> Steps,
     string ProgramPath,
     string? RunnerPlatformId,
-    IReadOnlyList<string> Missing)
+    IReadOnlyList<string> Missing,
+    IReadOnlyList<Action>? PostSteps = null,
+    string? RunPath = null)
 {
+    /// <summary>The file the emulator starts (the built program, or the disk image that holds it).</summary>
+    public string EmulatorPath => RunPath ?? ProgramPath;
+
     public bool CanBuild => Missing.Count == 0;
 
     /// <summary>
@@ -46,6 +51,8 @@ public sealed record SourceBuildPlan(
         var missing = new List<string>();
         var copies = new List<BuildCopy>();
         var files = new List<BuildFile>();
+        var post = new List<Action>();
+        string? runPath = null;
         var steps = new List<ToolCommand>();
         string program;
         string? runner = platformId;
@@ -110,6 +117,14 @@ public sealed record SourceBuildPlan(
                 {
                     steps.Add(z88dk.CreateBuild("cpm", sources, program, projectDirectory));
                     steps.Add(z88dk.CreateHeadlessRun(program, projectDirectory));
+                    var systemDisk = Cpm128DiskImage.LocateSystemDisk(repositoryRoot);
+                    if (systemDisk is not null)
+                    {
+                        // Put the program on a copy of the owner's CP/M 3 system disk (type its name at the CP/M prompt).
+                        runPath = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".d71");
+                        runner = "c128";
+                        post.Add(() => Cpm128DiskImage.PrepareProgramDisk(systemDisk, runPath, program, name.ToUpperInvariant()));
+                    }
                 }
                 else
                 {
@@ -143,6 +158,6 @@ public sealed record SourceBuildPlan(
             missing.Add("a C source file in the src folder");
         }
 
-        return new SourceBuildPlan(copies, files, steps, program, runner, missing);
+        return new SourceBuildPlan(copies, files, steps, program, runner, missing, post, runPath);
     }
 }

@@ -191,10 +191,14 @@ public sealed class ViceRunner : IEmulatorRunner
         return candidates.FirstOrDefault(candidate => !string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate));
     }
 
-    public bool Supports(MacTargetProfile profile) => profile.PlatformId == _platformId;
+    public bool Supports(MacTargetProfile profile) =>
+        profile.PlatformId == _platformId || (_platformId == "c128" && profile.PlatformId == "cpm-z80");
 
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request) =>
-        new(executable, ["-default", "-autostart", request.ProgramPath], request.ProjectDirectory);
+        _platformId == "c128" && request.ProgramPath.EndsWith(".d71", StringComparison.OrdinalIgnoreCase)
+            // CP/M needs a true 1571 drive (fast serial): attach the disk and issue BOOT.
+            ? new(executable, ["-default", "-8", request.ProgramPath, "-drive8type", "1571", "-drive8truedrive", "-keybuf", "boot\n"], request.ProjectDirectory)
+            : new(executable, ["-default", "-autostart", request.ProgramPath], request.ProjectDirectory);
 
     /// <summary>Arguments for an unattended run that saves a screenshot after <paramref name="cycles"/> and exits.</summary>
     public static IReadOnlyList<string> CreateHeadlessArguments(string programPath, string screenshotPath, long cycles = 30_000_000) =>

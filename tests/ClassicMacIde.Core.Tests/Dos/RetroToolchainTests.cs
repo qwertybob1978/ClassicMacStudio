@@ -237,3 +237,63 @@ public sealed class SourcePlatformTests : IDisposable
         }
     }
 }
+
+public sealed class Cpm128DiskImageTests
+{
+    private static byte[] BlankImage()
+    {
+        var image = new byte[0x400 + (170 * 2048)];
+        for (var entry = 0; entry < 128; entry++)
+        {
+            image[0x400 + (entry * 32)] = 0xE5;
+        }
+
+        return image;
+    }
+
+    [Fact]
+    public void FilesRoundTripAcrossExtentsAndReplaceCleanly()
+    {
+        var disk = new Cpm128DiskImage(BlankImage());
+        var data = Enumerable.Range(0, 40_000).Select(i => (byte)(i % 251)).ToArray();
+        Assert.True(disk.WriteFile("big.com", data));
+        Assert.True(disk.WriteFile("PROFILE.SUB", [65, 13, 10]));
+        Assert.Equal(["BIG.COM", "PROFILE.SUB"], disk.ListFiles());
+        Assert.Equal(data, disk.ReadFile("BIG.COM")![..data.Length]);
+
+        Assert.True(disk.WriteFile("BIG.COM", [1, 2, 3]));
+        Assert.Equal([1, 2, 3], disk.ReadFile("BIG.COM")![..3]);
+        disk.DeleteFile("BIG.COM");
+        Assert.Equal(["PROFILE.SUB"], disk.ListFiles());
+    }
+
+    [Fact]
+    public void ADiskThatIsFullRefusesTheFile()
+    {
+        var disk = new Cpm128DiskImage(BlankImage());
+        Assert.False(disk.WriteFile("HUGE.COM", new byte[400_000]));
+    }
+
+    [Fact]
+    public void TheOwnersSystemDiskKeepsItsFilesWhenAProgramIsAdded()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory);
+        string? disk = null;
+        for (var directory = new DirectoryInfo(folder); directory is not null && disk is null; directory = directory.Parent)
+        {
+            disk = Cpm128DiskImage.LocateSystemDisk(directory.FullName);
+        }
+
+        if (disk is null)
+        {
+            return;
+        }
+
+        var image = new Cpm128DiskImage(File.ReadAllBytes(disk));
+        var before = image.ListFiles();
+        Assert.Contains("CCP.COM", before);
+        Assert.True(image.WriteFile("HELLO.COM", [0xC9]));
+        Assert.Equal(before.Count + 1, image.ListFiles().Count);
+        Assert.Equal(0xC9, image.ReadFile("HELLO.COM")![0]);
+    }
+}
