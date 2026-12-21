@@ -20,7 +20,7 @@ public sealed class EightBitGraphicsTests
     {
         var c64 = TargetProfileCatalog.All.Where(profile => profile.PlatformId == "c64").ToArray();
         Assert.Equal(c64.Length, c64.Select(profile => profile.Id).Distinct().Count());
-        Assert.Equal(7 * 5 - 1 + 1, c64.Length);          // 7 models x 5 modes, minus the hand-made duplicate, plus c64-pal
+        Assert.Equal(7 * 5 - 1 + 1 + 2, c64.Length);      // 7 models x 5 modes, minus the hand-made duplicate, plus c64-pal, plus the two C128 native profiles
         Assert.Contains(c64, profile => profile.Id == "c64-vic8565-mcbitmap" && profile.ScreenWidth == 160);
         Assert.All(c64, profile => Assert.True(profile.BuildSupported));
     }

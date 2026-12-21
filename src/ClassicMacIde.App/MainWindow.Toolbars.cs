@@ -110,9 +110,14 @@ public partial class MainWindow
             });
         }
 
+        foreach (var (title, ids) in Core.Platforms.Source.Petwin.PetwinWidgetCatalog.RibbonGroups(_platform.Id))
+        {
+            AddGroup(title, ids.Select(id => definitions.FirstOrDefault(d => d.Id == id)).OfType<DesignerWidgetDefinition>());
+        }
+
         AddGroup(
             _platform.Id == "mac" ? "System 7 controls" : "Basic",
-            definitions.Where(d => d.Category == DesignerWidgetCategory.Controls && !d.Id.StartsWith("lvgl-", StringComparison.Ordinal)));
+            definitions.Where(d => d.Category == DesignerWidgetCategory.Controls && !d.Id.StartsWith("lvgl-", StringComparison.Ordinal) && !used.Contains(d.Id)));
         foreach (var (title, ids) in LvglFamilies)
         {
             AddGroup(title, ids.Select(id => definitions.FirstOrDefault(d => d.Id == id)).OfType<DesignerWidgetDefinition>());

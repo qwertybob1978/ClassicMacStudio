@@ -57,7 +57,7 @@ public sealed record SourceBuildPlan(
         string? systemDisk = null;
         var steps = new List<ToolCommand>();
         string program;
-        string? runner = platformId;
+        string? runner = platformId == "c64" && Source.Petwin.C128Native.IsNative(profileId) ? "c128" : platformId;
         switch (platformId)
         {
             case "c64":
@@ -65,7 +65,8 @@ public sealed record SourceBuildPlan(
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".prg");
                 if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
                 {
-                    steps.Add(cc65.CreateBuild("c64", sources, program, projectDirectory));
+                    steps.Add(cc65.CreateBuild(
+                        Source.Petwin.C128Native.IsNative(profileId) ? "c128" : "c64", sources, program, projectDirectory));
                 }
                 else
                 {

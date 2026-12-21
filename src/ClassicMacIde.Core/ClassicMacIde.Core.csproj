@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\platforms\c64\petwin\petwin.h" LogicalName="petwin/petwin.h" />
+    <EmbeddedResource Include="..\..\platforms\c64\petwin\petwin.c" LogicalName="petwin/petwin.c" />
+  </ItemGroup>
+
 </Project>

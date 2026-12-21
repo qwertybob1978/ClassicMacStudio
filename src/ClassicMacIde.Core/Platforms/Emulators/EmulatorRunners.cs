@@ -200,8 +200,15 @@ public sealed class ViceRunner : IEmulatorRunner
         return candidates.FirstOrDefault(candidate => !string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate));
     }
 
-    public bool Supports(MacTargetProfile profile) =>
-        profile.PlatformId == _platformId || (_platformId == "c128" && profile.PlatformId == "cpm-z80");
+    public bool Supports(MacTargetProfile profile)
+    {
+        if (profile.PlatformId == "c64" && Source.Petwin.C128Native.IsNative(profile.Id))
+        {
+            return _platformId == "c128";
+        }
+
+        return profile.PlatformId == _platformId || (_platformId == "c128" && profile.PlatformId == "cpm-z80");
+    }
 
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
@@ -218,6 +225,11 @@ public sealed class ViceRunner : IEmulatorRunner
                 ["-default", .. Source.C128Graphics.OptionsForProfile(request.Profile.Id), "-8", system, "-drive8type", "1571", "-drive8truedrive",
                     "-9", request.ProgramPath, "-drive9type", "1581", "-drive9truedrive", "-keybuf", "boot\n"],
                 request.ProjectDirectory);
+        }
+
+        if (_platformId == "c128" && Source.Petwin.C128Native.IsNative(request.Profile.Id))
+        {
+            return new(executable, ["-default", .. Source.Petwin.C128Native.OptionsForProfile(request.Profile.Id), "-autostart", request.ProgramPath], request.ProjectDirectory);
         }
 
         var model = _platformId == "c64" ? Source.C64Graphics.VicModelForProfile(request.Profile.Id) : null;

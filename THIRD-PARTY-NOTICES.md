@@ -26,3 +26,7 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 - amiga-gcc (GCC, binutils, vbcc, vasm, vlink, libnix, NDK) — see https://github.com/erique/amiga-gcc for each component's license
 - Amiga ROMs, Workbench and WinUAE come from the owner's own Cloanto Amiga Forever licence and are never copied into this repository.
 - PCem — GPLv2, https://pcem-emulator.co.uk (used as the authoritative list of x86 graphics adapters: card names and configuration ids in `PcemVideoCards.Data.cs` come from its video card table; ROMs stay in the git-ignored `.local-tools/pcem/roms`).
+
+## petwin (Commodore 64 / 128 windowing toolkit)
+
+`platforms/c64/petwin` is original code for this project; no third-party source was copied. It was designed from published ideas of text-mode toolkits (Contiki CTK, Turbo Vision, newt, cc65 conio) and the concepts described in the C64 OS article on text rendering (http://services.c64os.com/post/textrendering; C64 OS is commercial, closed source: only the published concepts were used, no code, text or assets). The designer's PETSCII-style glyphs are drawn in code (lines, blocks, shades) and use the system monospaced font for letters; no Commodore character ROM or font data is included. The VIC-II colour values in the preview are a commonly published measured palette.
