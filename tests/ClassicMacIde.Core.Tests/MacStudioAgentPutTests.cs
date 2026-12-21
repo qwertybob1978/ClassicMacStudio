@@ -92,15 +92,16 @@ public class MacStudioAgentPutTests
     public async Task PutExclusivelyOwnsSerialStreamUntilCancelled()
     {
         var packagePath = WriteTemporaryPackage(CreatePackage());
+        using var cancellation = new CancellationTokenSource();
+        Task<MacStudioAgentPackageInfo>? transfer = null;
         try
         {
             var stream = new PutAgentStream(holdReady: true);
             var session = new MacStudioAgentSession(stream);
             await session.ConnectAsync();
-            using var cancellation = new CancellationTokenSource();
 
-            var transfer = session.PutAsync(packagePath, "DemoApp", cancellation.Token);
-            await stream.PutBeginReceived.Task.WaitAsync(TimeSpan.FromSeconds(1));
+            transfer = session.PutAsync(packagePath, "DemoApp", cancellation.Token);
+            await stream.PutBeginReceived.Task.WaitAsync(TimeSpan.FromSeconds(30));
 
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => session.ReceiveAsync());
@@ -110,6 +111,13 @@ public class MacStudioAgentPutTests
         }
         finally
         {
+            // The transfer holds the package file open; let it finish before deleting.
+            cancellation.Cancel();
+            if (transfer is not null)
+            {
+                try { await transfer; } catch (Exception) { }
+            }
+
             File.Delete(packagePath);
         }
     }

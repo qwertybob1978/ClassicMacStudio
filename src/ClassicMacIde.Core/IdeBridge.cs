@@ -20,7 +20,7 @@ public static class IdeBridge
         try
         {
             using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut);
-            client.Connect(3000);
+            client.Connect(10_000);
             var encoding = new UTF8Encoding(false);
             using var writer = new StreamWriter(client, encoding, leaveOpen: true) { AutoFlush = true };
             using var reader = new StreamReader(client, encoding, leaveOpen: true);
@@ -59,20 +59,34 @@ public sealed class IdeBridgeServer : IDisposable
         _pipeName = pipeName;
     }
 
-    public void Start() => _loop ??= Task.Run(AcceptLoopAsync);
+    public void Start()
+    {
+        if (_loop is not null)
+        {
+            return;
+        }
 
-    private async Task AcceptLoopAsync()
+        // Create the first pipe instance synchronously so clients can connect as soon as Start returns,
+        // even when the thread pool is busy.
+        var first = CreateInstance();
+        _loop = Task.Run(() => AcceptLoopAsync(first));
+    }
+
+    private NamedPipeServerStream CreateInstance() =>
+        new(_pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+            PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+
+    private async Task AcceptLoopAsync(NamedPipeServerStream? pipe)
     {
         while (!_stop.IsCancellationRequested)
         {
-            NamedPipeServerStream? pipe = null;
             try
             {
-                pipe = new NamedPipeServerStream(_pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
-                    PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                pipe ??= CreateInstance();
                 await pipe.WaitForConnectionAsync(_stop.Token).ConfigureAwait(false);
                 var connected = pipe;
-                pipe = null;
+                // Listen again before serving, so a burst of clients never finds no free instance.
+                pipe = CreateInstance();
                 _ = Task.Run(() => ServeAsync(connected));
             }
             catch (OperationCanceledException)
@@ -83,9 +97,12 @@ public sealed class IdeBridgeServer : IDisposable
             catch (IOException)
             {
                 pipe?.Dispose();
+                pipe = null;
                 await Task.Delay(200).ConfigureAwait(false);
             }
         }
+
+        pipe?.Dispose();
     }
 
     private async Task ServeAsync(NamedPipeServerStream pipe)
