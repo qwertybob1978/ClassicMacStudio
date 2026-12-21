@@ -1,3 +1,4 @@
+using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Platforms.Emulators;
 using ClassicMacIde.Core.Platforms.Toolchains;
 using Xunit;
@@ -105,5 +106,117 @@ public sealed class WinUaeConfigTests
         Assert.Contains("chipset=ocs", config);
         Assert.Contains("amiga-os-130.rom", config);
         Assert.Contains("amiga-os-134-workbench.adf", config);
+    }
+}
+
+public sealed class SourcePlatformTests : IDisposable
+{
+    private readonly string _project = Path.Combine(Path.GetTempPath(), "sp-" + Guid.NewGuid().ToString("N"));
+
+    public SourcePlatformTests() => Directory.CreateDirectory(Path.Combine(_project, "src"));
+
+    public void Dispose() => Directory.Delete(_project, recursive: true);
+
+    private static string RepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            if (Directory.Exists(Path.Combine(directory.FullName, "platforms")) &&
+                File.Exists(Path.Combine(directory.FullName, "ClassicMacIde.slnx")))
+            {
+                return directory.FullName;
+            }
+        }
+
+        throw new InvalidOperationException("Repository root not found.");
+    }
+
+    [Theory]
+    [InlineData("c64", "c64-pal", "text-screen")]
+    [InlineData("c64", "c64-pal", "sprite-game")]
+    [InlineData("apple2", "apple-iie", "text-app")]
+    [InlineData("apple2", "apple-iie", "hires-game")]
+    [InlineData("cpm-z80", "c128-cpm", "hello")]
+    public void TemplatesCreateProjectsThatBuildWithTheInstalledToolchain(string platformId, string profileId, string templateId)
+    {
+        var platform = DesignerPlatforms.For(platformId);
+        var profile = platform.TargetProfiles.Single(p => p.Id == profileId);
+        var output = platform.CreateProject(templateId, "Demo", profile);
+        Assert.Equal(platformId, output.Project.PlatformId);
+        File.WriteAllText(Path.Combine(_project, "src", "main.c"), output.SourceFiles["main.c"]);
+
+        var plan = SourceBuildPlan.Create(platformId, profileId, "Demo", _project, RepositoryRoot());
+        if (!plan.CanBuild)
+        {
+            return; // toolchain not installed on this machine: the plan reports what is missing
+        }
+
+        Directory.CreateDirectory(Path.Combine(_project, "build"));
+        foreach (var copy in plan.Copies)
+        {
+            File.Copy(copy.Source, copy.Destination, overwrite: true);
+        }
+
+        foreach (var step in plan.Steps)
+        {
+            var info = new System.Diagnostics.ProcessStartInfo(step.FileName)
+            {
+                WorkingDirectory = step.WorkingDirectory,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                RedirectStandardInput = step.StdinFile is not null,
+            };
+            foreach (var argument in step.Arguments)
+            {
+                info.ArgumentList.Add(argument);
+            }
+
+            foreach (var (key, value) in step.Environment ?? new Dictionary<string, string>())
+            {
+                info.Environment[key] = value;
+            }
+
+            using var process = System.Diagnostics.Process.Start(info)!;
+            if (step.StdinFile is not null)
+            {
+                using var input = File.OpenRead(step.StdinFile);
+                input.CopyTo(process.StandardInput.BaseStream);
+                process.StandardInput.Close();
+            }
+
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stderr = process.StandardError.ReadToEndAsync();
+            Assert.True(process.WaitForExit(60_000), step.FileName);
+            Assert.True(process.ExitCode == 0, $"{step.FileName}: {stdout.Result}{stderr.Result}");
+        }
+
+        Assert.True(File.Exists(plan.ProgramPath), plan.ProgramPath);
+    }
+
+    [Fact]
+    public void PlansReportMissingToolsAndSources()
+    {
+        var empty = Path.Combine(Path.GetTempPath(), "none-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(empty);
+        try
+        {
+            var plan = SourceBuildPlan.Create("c64", "c64-pal", "Demo", _project, empty, _ => null);
+            Assert.False(plan.CanBuild);
+            Assert.Contains(plan.Missing, item => item.Contains("cc65"));
+            Assert.Contains(plan.Missing, item => item.Contains("C source"));
+        }
+        finally
+        {
+            Directory.Delete(empty, true);
+        }
+    }
+
+    [Fact]
+    public void SourceProfilesAreInTheTargetCatalog()
+    {
+        foreach (var id in new[] { "c64-pal", "apple-iie", "amiga-500", "amiga-1200", "c128-cpm" })
+        {
+            Assert.NotNull(TargetProfileCatalog.Find(id));
+        }
     }
 }

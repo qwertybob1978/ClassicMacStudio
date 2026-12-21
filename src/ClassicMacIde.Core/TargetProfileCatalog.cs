@@ -1,4 +1,4 @@
-using ClassicMacIde.Core.Platforms.Dos;
+﻿using ClassicMacIde.Core.Platforms.Dos;
 
 namespace ClassicMacIde.Core;
 
@@ -9,7 +9,10 @@ namespace ClassicMacIde.Core;
 public static class TargetProfileCatalog
 {
     public static IReadOnlyList<MacTargetProfile> All { get; } =
-        Array.AsReadOnly(MacTargetProfiles.All.Concat(FreeRTOSx86TargetProfiles.All).ToArray());
+        Array.AsReadOnly(MacTargetProfiles.All
+            .Concat(FreeRTOSx86TargetProfiles.All)
+            .Concat(Platforms.Source.SourceRetroPlatform.AllProfiles)
+            .ToArray());
 
     public static MacTargetProfile? Find(string id) =>
         All.FirstOrDefault(profile => profile.Id == id);

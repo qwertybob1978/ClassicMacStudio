@@ -457,6 +457,12 @@ public partial class MainWindow
             return;
         }
 
+        if (IsSourcePlatform)
+        {
+            await BuildSourcePlatformAsync();
+            return;
+        }
+
         if (_platform.Id != "dos-x86" ||
             TargetProfileSelector.SelectedItem is not MacTargetProfile { BuildSupported: true })
         {
@@ -542,7 +548,7 @@ public partial class MainWindow
     {
         if (_platform.Id != "mac")
         {
-            BuildRunButton.IsEnabled = _controls.Count > 0 && _projectFilePath is not null;
+            BuildRunButton.IsEnabled = (IsSourcePlatform || _controls.Count > 0) && _projectFilePath is not null;
             BuildTestButton.IsEnabled = false; // DOS smoke test is not reliable yet (see platforms/dos/README.md)
             return;
         }

@@ -8,6 +8,10 @@ public enum MacArchitecture
     Intel8088,
     /// <summary>32-bit x86 (80386) for the MS-DOS platform.</summary>
     Intel80386,
+    /// <summary>MOS 6502 family (Commodore 64, Apple II) built with cc65.</summary>
+    Mos6502,
+    /// <summary>Zilog Z80 (CP/M, Commodore 128 Z80 mode) built with Z88DK.</summary>
+    Z80,
 }
 
 public enum DisplayColorMode

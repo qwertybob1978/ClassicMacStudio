@@ -1,0 +1,167 @@
+using System.Diagnostics;
+using System.IO;
+using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms.Emulators;
+using ClassicMacIde.Core.Platforms.Toolchains;
+using Path = System.IO.Path;
+
+namespace ClassicMacIde.App;
+
+/// <summary>Build and run for the source platforms (C64, Apple II, CP/M Z80, Amiga) through their toolchains and emulators.</summary>
+public partial class MainWindow
+{
+    private static readonly HashSet<string> SourcePlatformIds = new(StringComparer.Ordinal)
+    {
+        "c64", "apple2", "cpm-z80", "amiga",
+    };
+
+    private bool IsSourcePlatform => SourcePlatformIds.Contains(_platform.Id);
+
+    private static string? FindRepositoryRoot()
+    {
+        foreach (var start in new[] { AppContext.BaseDirectory, Environment.CurrentDirectory })
+        {
+            for (var directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
+            {
+                if (Directory.Exists(Path.Combine(directory.FullName, "platforms")) &&
+                    File.Exists(Path.Combine(directory.FullName, "ClassicMacIde.slnx")))
+                {
+                    return directory.FullName;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private async Task BuildSourcePlatformAsync()
+    {
+        if (_projectFilePath is null || TargetProfileSelector.SelectedItem is not MacTargetProfile profile)
+        {
+            return;
+        }
+
+        var repositoryRoot = FindRepositoryRoot();
+        if (repositoryRoot is null)
+        {
+            StatusText.Text = "Could not find the repository folder that holds .local-tools.";
+            return;
+        }
+
+        var projectDirectory = Path.GetDirectoryName(_projectFilePath)!;
+        var plan = SourceBuildPlan.Create(
+            _platform.Id,
+            profile.Id,
+            Path.GetFileNameWithoutExtension(_projectFilePath),
+            projectDirectory,
+            repositoryRoot);
+        if (!plan.CanBuild)
+        {
+            AppendBuildOutput("Cannot build, missing: " + string.Join("; ", plan.Missing));
+            StatusText.Text = $"{_platform.DisplayName}: the toolchain is incomplete (see Output).";
+            return;
+        }
+
+        BuildRunButton.IsEnabled = false;
+        BuildTestButton.IsEnabled = false;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(projectDirectory, "build"));
+            foreach (var copy in plan.Copies)
+            {
+                File.Copy(copy.Source, copy.Destination, overwrite: true);
+            }
+
+            AppendBuildOutput($"Building {_platform.DisplayName} project...");
+            foreach (var step in plan.Steps)
+            {
+                var exitCode = await RunToolStepAsync(step);
+                if (exitCode != 0)
+                {
+                    StatusText.Text = $"Build failed ({Path.GetFileName(step.FileName)} exit code {exitCode}).";
+                    return;
+                }
+            }
+
+            StatusText.Text = $"Built {Path.GetFileName(plan.ProgramPath)}.";
+            if (plan.RunnerPlatformId is null)
+            {
+                return;
+            }
+
+            var runner = EmulatorRunners.All.FirstOrDefault(item => item.PlatformId == plan.RunnerPlatformId && item.Supports(profile));
+            var executable = runner?.Locate(repositoryRoot);
+            if (runner is null || executable is null)
+            {
+                AppendBuildOutput($"Built, but no emulator found for {_platform.DisplayName}.");
+                return;
+            }
+
+            var launch = runner.CreateLaunch(executable, new EmulatorRunRequest(projectDirectory, plan.ProgramPath, profile));
+            var start = new ProcessStartInfo(launch.FileName) { WorkingDirectory = launch.WorkingDirectory, UseShellExecute = false };
+            foreach (var argument in launch.Arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            Process.Start(start);
+            AppendBuildOutput($"Started {runner.DisplayName}.");
+            StatusText.Text = $"Running in {runner.DisplayName}.";
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
+        {
+            StatusText.Text = "Build failed: " + error.Message;
+        }
+        finally
+        {
+            UpdateBuildRunAvailability();
+            RefreshProjectTree();
+        }
+    }
+
+    private async Task<int> RunToolStepAsync(ToolCommand step)
+    {
+        var start = new ProcessStartInfo(step.FileName)
+        {
+            WorkingDirectory = step.WorkingDirectory,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            RedirectStandardInput = step.StdinFile is not null,
+        };
+        foreach (var argument in step.Arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        foreach (var (key, value) in step.Environment ?? new Dictionary<string, string>())
+        {
+            start.Environment[key] = value;
+        }
+
+        AppendBuildOutput("> " + Path.GetFileName(step.FileName) + " " + string.Join(' ', step.Arguments));
+        using var process = Process.Start(start)!;
+        process.OutputDataReceived += (_, args) => AppendFromTool(args.Data);
+        process.ErrorDataReceived += (_, args) => AppendFromTool(args.Data);
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        if (step.StdinFile is not null)
+        {
+            await using var input = File.OpenRead(step.StdinFile);
+            await input.CopyToAsync(process.StandardInput.BaseStream);
+            process.StandardInput.Close();
+        }
+
+        await process.WaitForExitAsync();
+        return process.ExitCode;
+    }
+
+    private void AppendFromTool(string? line)
+    {
+        if (line is not null)
+        {
+            Dispatcher.Invoke(() => AppendBuildOutput(line));
+        }
+    }
+}

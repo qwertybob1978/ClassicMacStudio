@@ -97,7 +97,7 @@ public sealed record Z88dkToolchain(string Home)
     }
 
     public ToolCommand CreateHeadlessRun(string comFile, string workingDirectory) =>
-        new(TicksPath, [comFile, "-mz80"], workingDirectory);
+        new(TicksPath, ["-mz80", comFile], workingDirectory);
 }
 
 /// <summary>AppleCommander: builds and fills Apple II disk images from a bootable ProDOS template.</summary>

@@ -71,6 +71,15 @@ public partial class MainWindow
             else
             {
                 ClassicMacProjectSerializer.Save(dialog.FileName, output.Project);
+                var sourceDirectory = Path.Combine(
+                    Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!,
+                    newPlatform.SourceFolderName);
+                foreach (var (fileName, content) in output.SourceFiles)
+                {
+                    Directory.CreateDirectory(sourceDirectory);
+                    File.WriteAllText(Path.Combine(sourceDirectory, fileName), content);
+                }
+
                 newPlatform.WriteGeneratedSources(
                     output.Project,
                     Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!);

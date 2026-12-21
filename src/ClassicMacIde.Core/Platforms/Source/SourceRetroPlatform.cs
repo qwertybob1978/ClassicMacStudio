@@ -1,0 +1,130 @@
+using System.Text;
+
+namespace ClassicMacIde.Core.Platforms.Source;
+
+/// <summary>
+/// A platform whose projects are plain C source (no widget designer yet): Commodore 64, Commodore 128 CP/M,
+/// Apple II and Amiga. It wraps the wizard metadata of a <see cref="DescribedRetroPlatform"/> and adds target
+/// profiles plus new-project templates, so the wizard can create a project and the shell can build and run it.
+/// </summary>
+public sealed class SourceRetroPlatform : IDesignerPlatform
+{
+    private static readonly UTF8Encoding Utf8NoBom = new(false);
+    private readonly DescribedRetroPlatform _meta;
+    private readonly Func<string, string, string> _mainSource;
+
+    public SourceRetroPlatform(
+        DescribedRetroPlatform meta,
+        IReadOnlyList<MacTargetProfile> profiles,
+        Func<string, string, string> mainSource)
+    {
+        _meta = meta;
+        TargetProfiles = profiles;
+        _mainSource = mainSource;
+    }
+
+    public string Id => _meta.Id;
+
+    public string DisplayName => _meta.DisplayName;
+
+    public string Description => _meta.Description;
+
+    public string? KernelLayer => _meta.KernelLayer;
+
+    public IReadOnlyList<RetroPlatformVersion> Versions => _meta.Versions;
+
+    public IReadOnlyList<string> SupportedEditors => _meta.SupportedEditors;
+
+    public IReadOnlyList<MacTargetProfile> TargetProfiles { get; }
+
+    public string SourceFolderName => "src";
+
+    public IReadOnlyList<RetroSoftwareType> GetSoftwareTypes(RetroHardwareSpec hardware) =>
+        _meta.GetSoftwareTypes(hardware);
+
+    public IReadOnlyList<RetroProjectTemplate> GetTemplates(
+        RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType) =>
+        _meta.GetTemplates(version, hardware, softwareType);
+
+    public DesignerWidgetRegistry CreateWidgetRegistry() => new([]);
+
+    public DesignerNonVisualComponentRegistry CreateComponentRegistry() => new([]);
+
+    public MacTemplateOutput CreateProject(string templateId, string projectName, MacTargetProfile profile)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectName);
+        ArgumentNullException.ThrowIfNull(profile);
+        if (profile.PlatformId != Id)
+        {
+            throw new ArgumentException($"Profile '{profile.Id}' does not belong to platform '{Id}'.", nameof(profile));
+        }
+
+        var form = new MacFormProperties
+        {
+            ShowTitleBar = false,
+            CenterOnScreen = true,
+            Movable = false,
+            Resizable = false,
+            HasCloseBox = false,
+            HasZoomBox = false,
+            Width = profile.ScreenWidth,
+            Height = profile.ScreenHeight,
+        };
+        var project = new ClassicMacProject(
+            projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
+        return new MacTemplateOutput(
+            project,
+            new Dictionary<string, string> { ["main.c"] = _mainSource(templateId, projectName) });
+    }
+
+    /// <summary>Source projects have no generated code; only a missing <c>main.c</c> is created.</summary>
+    public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        var directory = Path.Combine(projectDirectory, SourceFolderName);
+        Directory.CreateDirectory(directory);
+        var main = Path.Combine(directory, "main.c");
+        if (File.Exists(main))
+        {
+            return [];
+        }
+
+        File.WriteAllText(main, _mainSource("hello", project.Name), Utf8NoBom);
+        return ["main.c"];
+    }
+
+    private static MacTargetProfile Profile(
+        string id, string name, MacArchitecture architecture, int width, int height,
+        DisplayColorMode color, int depth, string platformId) =>
+        new(id, name, architecture, width, height, color, depth, TargetVerificationState.Candidate,
+            graphicsBackendId: "text", isFullScreen: true) { PlatformId = platformId };
+
+    /// <summary>The target profiles of every source platform (used by the profile catalog).</summary>
+    public static IReadOnlyList<MacTargetProfile> AllProfiles { get; } =
+        Array.AsReadOnly(
+            new[] { CreateCommodore64(), CreateAppleII(), CreateAmiga(), CreateCpmZ80() }
+                .SelectMany(platform => platform.TargetProfiles).ToArray());
+
+    public static SourceRetroPlatform CreateCommodore64() => new(
+        DescribedRetroPlatform.CreateCommodore64(),
+        [Profile("c64-pal", "Commodore 64 (PAL) — VIC-II 320 × 200", MacArchitecture.Mos6502, 320, 200, DisplayColorMode.Color, 4, "c64")],
+        SourceTemplates.Commodore64);
+
+    public static SourceRetroPlatform CreateAppleII() => new(
+        DescribedRetroPlatform.CreateAppleII(),
+        [Profile("apple-iie", "Apple IIe (enhanced) — Hi-Res 280 × 192", MacArchitecture.Mos6502, 280, 192, DisplayColorMode.Color, 3, "apple2")],
+        SourceTemplates.AppleII);
+
+    public static SourceRetroPlatform CreateAmiga() => new(
+        DescribedRetroPlatform.CreateAmiga(),
+        [
+            Profile("amiga-500", "Amiga 500 (OCS) — 320 × 256", MacArchitecture.M68k, 320, 256, DisplayColorMode.Color, 5, "amiga"),
+            Profile("amiga-1200", "Amiga 1200 (AGA) — 320 × 256", MacArchitecture.M68k, 320, 256, DisplayColorMode.Color, 8, "amiga"),
+        ],
+        SourceTemplates.Amiga);
+
+    public static SourceRetroPlatform CreateCpmZ80() => new(
+        DescribedRetroPlatform.CreateCpmZ80(),
+        [Profile("c128-cpm", "Commodore 128 (Z80, CP/M 3) — 80-column text", MacArchitecture.Z80, 640, 200, DisplayColorMode.Color, 4, "cpm-z80")],
+        SourceTemplates.Cpm);
+}

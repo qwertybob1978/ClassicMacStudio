@@ -1,4 +1,4 @@
-namespace ClassicMacIde.Core.Platforms;
+﻿namespace ClassicMacIde.Core.Platforms;
 
 /// <summary>
 /// A platform module that describes a machine for the wizard and the asset editors but has no
@@ -87,8 +87,8 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     "c64-pal", "Commodore 64 (PAL)", "MOS 6510 0.985 MHz", 64,
                     "VIC-II 320x200, 16 fixed colors, 8 hardware sprites",
                     new GraphicsProfile(320, 200, 4, PaletteModel.Fixed, HardwareSprites: true, TileWidth: 8, TileHeight: 8),
-                    CanBuildAndRun: false,
-                    Notes: "Build and run via cc65 and VICE is planned."),
+                    CanBuildAndRun: true,
+                    Notes: "Builds with cc65 and runs in VICE."),
             ]),
         ],
         [
@@ -108,8 +108,8 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     "apple-iie", "Apple IIe (enhanced)", "WDC 65C02 1.02 MHz", 128,
                     "Hi-Res 280x192, 6 fixed colors, 80-column text",
                     new GraphicsProfile(280, 192, 3, PaletteModel.Fixed),
-                    CanBuildAndRun: false,
-                    Notes: "Build and run via cc65 and an Apple II emulator is planned."),
+                    CanBuildAndRun: true,
+                    Notes: "Builds with cc65, makes a ProDOS disk with AppleCommander and runs in AppleWin."),
             ]),
         ],
         [
@@ -117,4 +117,24 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             new RetroProjectTemplate("hires-game", "Hi-Res game", "A Hi-Res page-flipping game loop.", RetroSoftwareType.Game),
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Tile, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
+
+    /// <summary>CP/M on the Z80, as in the Commodore 128's Z80 mode (CP/M 3); built with Z88DK.</summary>
+    public static DescribedRetroPlatform CreateCpmZ80() => new(
+        "cpm-z80",
+        "CP/M (Z80)",
+        "Text programs for CP/M on Z80 machines such as the Commodore 128 in Z80 mode, built with Z88DK.",
+        [
+            new RetroPlatformVersion("cpm-3", "CP/M 3.0 (Plus)", [
+                new RetroHardwareSpec(
+                    "c128-cpm", "Commodore 128 (Z80, CP/M 3)", "Zilog Z80 (Z80A 4 MHz)", 128,
+                    "80-column text; runs headless in z88dk-ticks",
+                    new GraphicsProfile(640, 200, 4, PaletteModel.Fixed),
+                    CanBuildAndRun: true,
+                    Notes: "Builds with Z88DK and runs headless in z88dk-ticks; a CP/M system disk is needed for a real C128."),
+            ]),
+        ],
+        [
+            new RetroProjectTemplate("hello", "Hello, CP/M", "A console program that prints to the terminal.", RetroSoftwareType.Desktop),
+        ],
+        [RetroEditorIds.TextGameGraph]);
 }

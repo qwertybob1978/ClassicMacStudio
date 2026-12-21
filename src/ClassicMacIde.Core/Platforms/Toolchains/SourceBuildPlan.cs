@@ -1,0 +1,131 @@
+namespace ClassicMacIde.Core.Platforms.Toolchains;
+
+/// <summary>A file copy to do before the build steps run (for example the ProDOS template disk).</summary>
+public sealed record BuildCopy(string Source, string Destination);
+
+/// <summary>
+/// Everything needed to build one source-platform project: the steps to run, the program they produce, and what
+/// is missing when the toolchain is incomplete.
+/// </summary>
+public sealed record SourceBuildPlan(
+    IReadOnlyList<BuildCopy> Copies,
+    IReadOnlyList<ToolCommand> Steps,
+    string ProgramPath,
+    string? RunnerPlatformId,
+    IReadOnlyList<string> Missing)
+{
+    public bool CanBuild => Missing.Count == 0;
+
+    /// <summary>
+    /// Plans a build of <c>src/*.c</c> in <paramref name="projectDirectory"/> into <c>build/</c> for a source platform.
+    /// Returns a plan whose <see cref="Missing"/> lists the absent tools when they are not installed.
+    /// </summary>
+    public static SourceBuildPlan Create(
+        string platformId,
+        string profileId,
+        string projectName,
+        string projectDirectory,
+        string repositoryRoot,
+        Func<string, string?>? environment = null)
+    {
+        var sourceDirectory = Path.Combine(projectDirectory, "src");
+        var buildDirectory = Path.Combine(projectDirectory, "build");
+        var sources = Directory.Exists(sourceDirectory)
+            ? Directory.EnumerateFiles(sourceDirectory, "*.c").OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray()
+            : [];
+        var name = new string(projectName.Where(char.IsAsciiLetterOrDigit).ToArray());
+        if (name.Length == 0)
+        {
+            name = "program";
+        }
+
+        var missing = new List<string>();
+        var copies = new List<BuildCopy>();
+        var steps = new List<ToolCommand>();
+        string program;
+        string? runner = platformId;
+        switch (platformId)
+        {
+            case "c64":
+            {
+                program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".prg");
+                if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
+                {
+                    steps.Add(cc65.CreateBuild("c64", sources, program, projectDirectory));
+                }
+                else
+                {
+                    missing.Add("cc65 (extract it to .local-tools/cc65 or set CC65_HOME)");
+                }
+
+                break;
+            }
+
+            case "apple2":
+            {
+                var binary = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".apple");
+                program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".po");
+                var template = AppleCommanderTool.LocateProDosTemplate(repositoryRoot);
+                if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
+                {
+                    steps.Add(cc65.CreateBuild("apple2", sources, binary, projectDirectory));
+                }
+                else
+                {
+                    missing.Add("cc65 (extract it to .local-tools/cc65 or set CC65_HOME)");
+                }
+
+                if (AppleCommanderTool.Locate(repositoryRoot, environment) is not { } commander)
+                {
+                    missing.Add("AppleCommander (put ac.exe in .local-tools/applecommander or set APPLECOMMANDER)");
+                }
+                else if (template is null)
+                {
+                    missing.Add("a bootable ProDOS image (ProDOS_2_4_3.po from AppleWin in .local-tools/applewin)");
+                }
+                else
+                {
+                    copies.Add(new BuildCopy(template, program));
+                    steps.AddRange(commander.CreateDiskSteps(program, binary, name.ToUpperInvariant(), projectDirectory));
+                }
+
+                break;
+            }
+
+            case "cpm-z80":
+            {
+                program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".com");
+                runner = null;
+                if (Z88dkToolchain.Locate(repositoryRoot, environment) is { } z88dk)
+                {
+                    steps.Add(z88dk.CreateBuild("cpm", sources, program, projectDirectory));
+                    steps.Add(z88dk.CreateHeadlessRun(program, projectDirectory));
+                }
+                else
+                {
+                    missing.Add("Z88DK (extract it to .local-tools/z88dk or set Z88DK_HOME)");
+                }
+
+                break;
+            }
+
+            case "amiga":
+            {
+                program = Path.Combine(buildDirectory, name.ToLowerInvariant());
+                var gcc = new AmigaGccToolchain(AmigaGccToolchain.DefaultWslPrefix);
+                steps.Add(gcc.CreateBuild(sources, program, projectDirectory));
+                break;
+            }
+
+            default:
+                throw new ArgumentException($"Platform '{platformId}' has no source build.", nameof(platformId));
+        }
+
+        if (sources.Length == 0)
+        {
+            missing.Add("a C source file in the src folder");
+        }
+
+        return new SourceBuildPlan(copies, steps, program, runner, missing);
+    }
+}
