@@ -26,6 +26,10 @@ public static class GameWorkspace
 
     public static bool IsGameTemplate(string templateId) => Source.PortableGameTemplate.IsGame(templateId);
 
+    /// <summary>True when the project folder holds a game (the portable game layer is in its source folder).</summary>
+    public static bool IsGameProject(string projectDirectory, string sourceFolder) =>
+        File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_game.h"));
+
     /// <summary>Where a game data file lives inside the workspace (data tables and strategy maps go to assets/data).</summary>
     public static bool IsDataFile(string fileName) =>
         Path.GetExtension(fileName).ToLowerInvariant() is ".cmdata" or ".cmhex";

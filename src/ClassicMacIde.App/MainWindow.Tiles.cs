@@ -303,8 +303,24 @@ public partial class MainWindow
         ApplyEntityEditor();
         ApplySoundEditor();
         ApplyHexEditor(platformId);
-        FlowTab.Visibility = editors.Flow ? Visibility.Visible : Visibility.Collapsed;
-        FlowRibbonTab.Visibility = editors.Flow ? Visibility.Visible : Visibility.Collapsed;
+        var game = _projectFilePath is { } projectPath &&
+            GameWorkspace.IsGameProject(Path.GetDirectoryName(projectPath)!, _platform.SourceFolderName);
+        // A game project edits assets and code; the widget designer and its ribbon tabs are for applications.
+        DesignerTab.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
+        ComponentsRibbonTab.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
+        DesignRibbonTab.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
+        if (_widgetsRibbonTab is not null)
+        {
+            _widgetsRibbonTab.Visibility = !game && _widgetRegistry.Definitions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        FlowTab.Visibility = editors.Flow && !game ? Visibility.Visible : Visibility.Collapsed;
+        FlowRibbonTab.Visibility = editors.Flow && !game ? Visibility.Visible : Visibility.Collapsed;
+        if (RibbonTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
+        {
+            RibbonTabs.SelectedIndex = 0;
+        }
+
         if (WorkspaceTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
         {
             WorkspaceTabs.SelectedIndex = 0;

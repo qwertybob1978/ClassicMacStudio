@@ -86,6 +86,8 @@
                           Click="NewProject_Click" />
                 <MenuItem Header="Open Project..."
                           Click="OpenProject_Click" />
+                <MenuItem x:Name="ExampleGamesMenuItem"
+                          Header="Open Example Game" />
                 <MenuItem x:Name="RecentProjectsMenuItem"
                           Header="Recent Projects"
                           IsEnabled="False" />
@@ -335,7 +337,7 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem Header="Components">
+            <TabItem x:Name="ComponentsRibbonTab" Header="Components">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto"
                               VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal" Margin="4,2">
@@ -387,7 +389,7 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem Header="Design">
+            <TabItem x:Name="DesignRibbonTab" Header="Design">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto"
                               VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal" Margin="4,2">
@@ -696,7 +698,7 @@
             </Border>
             <TabControl x:Name="WorkspaceTabs"
                         Grid.Column="1">
-                <TabItem Header="Designer">
+                <TabItem x:Name="DesignerTab" Header="Designer">
                   <DockPanel>
                     <StackPanel DockPanel.Dock="Top"
                                 Orientation="Horizontal"

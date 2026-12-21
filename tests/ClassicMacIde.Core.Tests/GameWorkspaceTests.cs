@@ -39,4 +39,30 @@ public sealed class GameWorkspaceTests
         Assert.DoesNotContain("assets/charsets", GameWorkspace.AssetFolders("dos-x86"));
         Assert.Contains("assets/sprites", GameWorkspace.AssetFolders("amiga"));
     }
+
+    [Fact]
+    public void EveryExampleBecomesAGameWorkspace()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ex-" + Guid.NewGuid());
+        try
+        {
+            foreach (var platform in ExampleGames.PlatformIds)
+            {
+                foreach (var example in ExampleGames.List)
+                {
+                    var directory = Path.Combine(root, platform, example.TemplateId);
+                    var file = ExampleGames.Create(platform, example.TemplateId, directory);
+                    Assert.True(File.Exists(file), platform + "/" + example.TemplateId);
+                    var source = DesignerPlatforms.For(platform).SourceFolderName;
+                    Assert.True(GameWorkspace.IsGameProject(directory, source), platform + "/" + example.TemplateId);
+                    Assert.True(Directory.Exists(Path.Combine(directory, "assets", "data")));
+                    Assert.Empty(Directory.GetFiles(Path.Combine(directory, source), "*.cmdata"));
+                }
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
 }
