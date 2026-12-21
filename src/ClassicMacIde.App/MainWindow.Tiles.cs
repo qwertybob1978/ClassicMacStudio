@@ -265,6 +265,7 @@ public partial class MainWindow
     /// <summary>Shows only the editors the project's platform has, with that platform's formats.</summary>
     private void ApplyPlatformEditors()
     {
+        NativePreviewButton.Visibility = _platform.Id == "dos-x86" ? Visibility.Visible : Visibility.Collapsed;
         if (_spritesTab is null || _tilesTab is null)
         {
             return;

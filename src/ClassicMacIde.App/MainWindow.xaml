@@ -292,6 +292,17 @@
                                     <TextBlock Text="Build &amp; Run" FontSize="11" />
                                 </StackPanel>
                             </Button>
+                            <Button x:Name="NativePreviewButton"
+                                    Style="{StaticResource RibbonCommandButtonStyle}"
+                                    ToolTip="Show the form drawn by the real LVGL (native preview)"
+                                    AutomationProperties.Name="Native preview"
+                                    Visibility="Collapsed"
+                                    Click="NativePreviewButton_Click">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <local:MaterialIcon Kind="PlayCircleOutline" Size="25" Foreground="#1565C0" />
+                                    <TextBlock Text="Native preview" FontSize="11" />
+                                </StackPanel>
+                            </Button>
                             <Button x:Name="BuildTestButton"
                                     Style="{StaticResource RibbonCommandButtonStyle}"
                                     ToolTip="Build and run the automated guest test"
