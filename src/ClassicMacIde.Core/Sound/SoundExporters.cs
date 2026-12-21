@@ -57,8 +57,8 @@ public static class SoundTables
     /// <summary>AY-3-8910 tone period: clock / (16 * f), 12 bits.</summary>
     public static int PsgPeriod(double hz, double clock = PsgClock) => (int)Math.Clamp(Math.Round(clock / (16 * hz)), 1, 4095);
 
-    private static readonly int[] SidAttackMs = [2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000];
-    private static readonly int[] SidDecayMs = [6, 24, 48, 72, 114, 168, 204, 240, 300, 750, 1500, 2400, 3000, 9000, 15000, 24000];
+    public static readonly int[] SidAttackMs = [2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000];
+    public static readonly int[] SidDecayMs = [6, 24, 48, 72, 114, 168, 204, 240, 300, 750, 1500, 2400, 3000, 9000, 15000, 24000];
 
     public static int SidAttackNibble(int ms) => Nearest(SidAttackMs, ms);
     public static int SidDecayNibble(int ms) => Nearest(SidDecayMs, ms);
