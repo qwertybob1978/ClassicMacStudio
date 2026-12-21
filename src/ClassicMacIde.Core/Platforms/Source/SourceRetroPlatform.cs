@@ -120,6 +120,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         [
             Profile("amiga-500", "Amiga 500 (OCS) — 320 × 256", MacArchitecture.M68k, 320, 256, DisplayColorMode.Color, 5, "amiga"),
             Profile("amiga-1200", "Amiga 1200 (AGA) — 320 × 256", MacArchitecture.M68k, 320, 256, DisplayColorMode.Color, 8, "amiga"),
+            .. AmigaGraphics.CreateTargetProfiles(),
         ],
         SourceTemplates.Amiga);
 

@@ -69,6 +69,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     CanBuildAndRun: true,
                     Notes: "Builds with amiga-gcc in WSL and runs in WinUAE (Cloanto Amiga Forever ROMs)."),
             ]),
+            .. Source.AmigaGraphics.CreateVersions(Source.AmigaGraphics.CreateTargetProfiles()),
         ],
         [
             new RetroProjectTemplate("hello-window", "Hello, Intuition", "An Intuition window with a gadget.", RetroSoftwareType.Desktop),

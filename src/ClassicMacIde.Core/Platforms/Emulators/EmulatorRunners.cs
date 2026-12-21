@@ -335,7 +335,9 @@ public sealed class WinUaeRunner : IEmulatorRunner
     public static string CreateConfig(string profileId, string amigaFilesFolder, string programFolder)
     {
         var shared = Path.Combine(amigaFilesFolder, "Shared");
-        var aga = profileId.Contains("1200", StringComparison.Ordinal);
+        var machine = Source.AmigaGraphics.MachineForProfile(profileId);
+        var aga = machine.Chipset == Source.AmigaChipset.Aga;
+        var bigCpu = machine.CpuModel != "68000";
         var lines = new List<string>
         {
             "config_description=ClassicMacStudio Amiga run",
@@ -343,19 +345,26 @@ public sealed class WinUaeRunner : IEmulatorRunner
             "quickstart=0",
             "gfx_framerate=1",
             "sound_output=interrupts",
-            aga ? $"kickstart_rom_file={Path.Combine(shared, "rom", "amiga-os-310-a1200.rom")}"
-                : $"kickstart_rom_file={Path.Combine(shared, "rom", "amiga-os-130.rom")}",
-            aga ? "cpu_model=68020" : "cpu_model=68000",
-            "cpu_address_space_24=" + (aga ? "false" : "true"),
-            aga ? "chipset=aga" : "chipset=ocs",
-            aga ? "chipmem_size=4" : "chipmem_size=1",
-            aga ? "fastmem_size=0" : "bogomem_size=2",
+            $"kickstart_rom_file={Path.Combine(shared, "rom", machine.KickstartFile)}",
+            $"cpu_model={machine.CpuModel}",
+            "cpu_address_space_24=" + (bigCpu ? "false" : "true"),
+            $"chipset={Source.AmigaGraphics.ChipsetKey(machine.Chipset)}",
+            $"chipmem_size={machine.ChipUnits}",
+            bigCpu ? "fastmem_size=0" : "bogomem_size=2",
             $"filesystem2=rw,DH1:Project:{programFolder},0",
         };
-        if (aga)
+        if (machine.Zorro3Megabytes > 0)
         {
+            lines.Add($"z3mem_size={machine.Zorro3Megabytes}");
         }
-        else
+
+        if (Source.AmigaGraphics.RtgBoardForProfile(profileId) is { } board)
+        {
+            lines.Add($"gfxcard_type={board.ConfigId}");
+            lines.Add("gfxcard_size=" + (board.Bus == Source.AmigaBus.ZorroII ? "4" : "16"));
+        }
+
+        if (!machine.BootsFromFolder)
         {
             lines.Add($"floppy0={Path.Combine(shared, "adf", "amiga-os-134-workbench.adf")}");
         }
