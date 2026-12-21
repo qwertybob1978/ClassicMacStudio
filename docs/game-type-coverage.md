@@ -118,8 +118,8 @@ type page. The IDE builds the same data pack for each feasible platform through 
 
 Order of work: GM0 and GM1 first (small, unlock everything), then editors and engines by reach (TBL, SND, ENT first).
 
-## 6. Open decisions
+## 6. Decisions (owner, 2026-12-21)
 
-- Whether the example for each type must be a distinct playable game or may be the archetype engine with a type-specific
-  data pack (the plan assumes the latter: 371 distinct engines are not realistic).
-- Which of the reduced (R) combinations count as "feasible" for the final goal; the table above counts R and T as feasible.
+- An example for a game type may be the archetype engine with a type-specific data pack; 371 distinct engines are not
+  planned. Each type still gets its own manual section and its own example data pack with a distinct look and rules.
+- Reduced (R) and text-only (T) combinations count as feasible for the final goal.
