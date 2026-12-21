@@ -154,7 +154,84 @@ public sealed class PcemRunner : IEmulatorRunner
 /// <summary>All known runners.</summary>
 public static class EmulatorRunners
 {
-    public static IReadOnlyList<IEmulatorRunner> All { get; } = [new DosboxXRunner(), new PcemRunner()];
+    public static IReadOnlyList<IEmulatorRunner> All { get; } = [new DosboxXRunner(), new PcemRunner(), new ViceRunner("c64"), new ViceRunner("c128"), new AppleWinRunner()];
 
     public static IEmulatorRunner? For(MacTargetProfile profile) => All.FirstOrDefault(runner => runner.Supports(profile));
+}
+
+/// <summary>VICE: Commodore 64 (x64sc) and Commodore 128 (x128) emulation; programs start with autostart.</summary>
+public sealed class ViceRunner : IEmulatorRunner
+{
+    private readonly string _platformId;
+
+    public ViceRunner(string platformId = "c64")
+    {
+        _platformId = platformId;
+    }
+
+    public string Id => "vice";
+
+    public string DisplayName => "VICE";
+
+    public string PlatformId => _platformId;
+
+    private string ExecutableName => _platformId == "c128" ? "x128.exe" : "x64sc.exe";
+
+    public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
+    {
+        environment ??= Environment.GetEnvironmentVariable;
+        var home = environment("VICE_HOME");
+        var viceRoot = Path.Combine(repositoryRoot, ".local-tools", "vice");
+        var candidates = new List<string?> { home is null ? null : Path.Combine(home, ExecutableName) };
+        if (Directory.Exists(viceRoot))
+        {
+            candidates.AddRange(Directory.EnumerateDirectories(viceRoot).Select(dir => Path.Combine(dir, ExecutableName)));
+        }
+
+        return candidates.FirstOrDefault(candidate => !string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate));
+    }
+
+    public bool Supports(MacTargetProfile profile) => profile.PlatformId == _platformId;
+
+    public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request) =>
+        new(executable, ["-default", "-autostart", request.ProgramPath], request.ProjectDirectory);
+
+    /// <summary>Arguments for an unattended run that saves a screenshot after <paramref name="cycles"/> and exits.</summary>
+    public static IReadOnlyList<string> CreateHeadlessArguments(string programPath, string screenshotPath, long cycles = 30_000_000) =>
+        ["-default", "-warp", "-limitcycles", cycles.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "-exitscreenshot", screenshotPath, "-autostart", programPath];
+}
+
+/// <summary>AppleWin: Apple //e emulation that boots a ProDOS disk image built with AppleCommander.</summary>
+public sealed class AppleWinRunner : IEmulatorRunner
+{
+    public string Id => "applewin";
+
+    public string DisplayName => "AppleWin";
+
+    public string PlatformId => "apple2";
+
+    public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
+    {
+        environment ??= Environment.GetEnvironmentVariable;
+        foreach (var candidate in new[]
+        {
+            environment("APPLEWIN"),
+            Path.Combine(repositoryRoot, ".local-tools", "applewin", "AppleWin.exe"),
+        })
+        {
+            if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
+
+    /// <summary>Runs the disk image given as <see cref="EmulatorRunRequest.ProgramPath"/> in drive 1.</summary>
+    public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request) =>
+        new(executable, ["-d1", request.ProgramPath, "-no-printscreen-dlg"], request.ProjectDirectory);
 }

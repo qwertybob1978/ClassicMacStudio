@@ -15,3 +15,13 @@ preview code were merged from the owner's x86Studio project (GPLv3).
 
 Icon paths added for the widget toolbars come from Pictogrammers Material Design Icons 7.4.47
 (see `LICENSES/PictogrammersFreeLicense.txt`).
+
+## Retro toolchains (installed locally, not distributed)
+
+- cc65 — zlib license, https://cc65.github.io
+- Z88DK — Clarified Artistic License, https://github.com/z88dk/z88dk
+- VICE — GPLv2+, https://vice-emu.sourceforge.io
+- AppleCommander — GPLv2, https://applecommander.sourceforge.net
+- AppleWin — GPLv2+, https://github.com/AppleWin/AppleWin (ProDOS 2.4.3 disk image shipped with it)
+- amiga-gcc (GCC, binutils, vbcc, vasm, vlink, libnix, NDK) — see https://github.com/erique/amiga-gcc for each component's license
+- Amiga ROMs, Workbench and WinUAE come from the owner's own Cloanto Amiga Forever licence and are never copied into this repository.
