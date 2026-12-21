@@ -1,7 +1,13 @@
 /* Depot Shift: original warehouse puzzles with one-crate pushes. */
 #include <stdio.h>
-#include "retro_game.h"
 #include "depot_engine.h"
+
+static const char *notice;
+
+#if RETRO_GRAPHICS
+#include "depot_gfx.h"
+#else
+#include "retro_game.h"
 
 static const unsigned char artwork[][8] = {
     {0, 0, 0, 0, 0, 0, 0, 0},
@@ -14,7 +20,6 @@ static const char glyphs[] = " #.$*";
 static const unsigned char worker[8] = {0, 0x18, 0x18, 0x7e, 0x18, 0x24, 0x42, 0};
 static unsigned char drawn[DEPOT_CELLS];
 static char screen[16][39];
-static const char *notice;
 
 static void line_at(unsigned char row, const char *text)
 {
@@ -66,6 +71,7 @@ static void draw(void)
     line_at(13, "@ WORKER  $ CRATE  . GOAL  * DONE");
     line_at(15, solved() ? (level_index + 1 == LEVELS_COUNT ? "ALL LEVELS CLEAR!" : "LEVEL CLEAR! N FOR NEXT LEVEL") : notice);
 }
+#endif
 
 static int show_level(unsigned char index)
 {
