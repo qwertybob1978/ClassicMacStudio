@@ -34,3 +34,14 @@ cargo order, and the routes have four adjacent rows per origin in destination
 order. Keep diagonal route times at zero and other route times positive.
 Keep each local sale price at or below its purchase price to prevent trading
 for a profit without leaving port.
+
+## Graphical version
+
+**Breakwater Ledger (graphics)** keeps the rules and replaces the text panels
+with icons beside each figure (port, cash, fuel, hull, cargo, route, charter),
+two progress bars (cash against the goal, days against the deadline) and a
+ship sprite that sails along the quay as the deadline nears. The icons are in
+`retro_art.h` and `harbor.cmsprites`.
+
+![Breakwater Ledger, opening day](../../../../../tutorial/games/tutorial/games/strategy/other/logistics-strategy/host/harbor-management_1.png)
+![Breakwater Ledger, after a delivery](../../../../../tutorial/games/tutorial/games/strategy/other/logistics-strategy/host/harbor-management_2.png)

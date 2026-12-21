@@ -33,3 +33,14 @@ Change club names, player abilities, or match length. Click **Save** for the edi
 **Export C** to update `touchline_data.h` and rebuild. Keep two clubs and six roster rows in order:
 two outfield players and a keeper for each club. Each match has one rules row.
 The `shoot_range` rating controls how close a CPU player gets before shooting.
+
+## Graphical version
+
+**Touchline Cup (graphics)** plays the same match on a drawn pitch: striped
+grass, goal nets, 16×16 sprites for the two clubs and their keepers, a ring
+around the selected player and a ball sprite beside the carrier. The rules,
+keys and the Data tab are identical to the text version. The 8×8 art lives in
+`retro_art.h` and `touchline.cmsprites` (open it in the **Sprites** editor).
+
+![Touchline Cup, kick-off](../../../../../tutorial/games/tutorial/games/sports/team/association-football/host/touchline-football_1.png)
+![Touchline Cup, after a pass](../../../../../tutorial/games/tutorial/games/sports/team/association-football/host/touchline-football_2.png)

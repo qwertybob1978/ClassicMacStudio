@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "gameType": "maze/maze/maze-chase",
+  "archetype": "MAZE",
+  "platform": "mac",
+  "files": ["maze.cmsprites"]
+}

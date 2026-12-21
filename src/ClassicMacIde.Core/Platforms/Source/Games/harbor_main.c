@@ -1,12 +1,16 @@
 /* Breakwater Ledger: a turn-based coastal cargo business. */
 #include <stdio.h>
 #include <string.h>
-#include "retro_game.h"
 #include "management_engine.h"
 
 static Company company;
 static unsigned char good, destination;
 static const char *notice;
+
+#if RETRO_GRAPHICS
+#include "harbor_gfx.h"
+#else
+#include "retro_game.h"
 
 static char screen[14][39];
 
@@ -72,6 +76,7 @@ static void draw(void)
     put_line(13, status > 0 ? "CHARTER COMPLETE!" :
              status < 0 ? "DEADLINE MISSED. 1/2 NEW GAME" : notice);
 }
+#endif
 
 static void result_message(enum Result result, const char *success)
 {

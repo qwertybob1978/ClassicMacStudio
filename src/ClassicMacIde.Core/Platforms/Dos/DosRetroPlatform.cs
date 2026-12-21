@@ -39,7 +39,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
     public IReadOnlyList<RetroSoftwareType> GetSoftwareTypes(RetroHardwareSpec hardware)
     {
         ArgumentNullException.ThrowIfNull(hardware);
-        return hardware.CanBuildAndRun
+        return hardware.CanBuildAndRun || Source.PortableGameTemplate.GraphicsAvailable(PlatformId, hardware.Id)
             ? [RetroSoftwareType.Desktop, RetroSoftwareType.Game]
             : [RetroSoftwareType.Desktop];
     }
@@ -49,11 +49,15 @@ public sealed class DosRetroPlatform : IDesignerPlatform
     {
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(hardware);
-        if (softwareType == RetroSoftwareType.Game && hardware.CanBuildAndRun)
+        if (softwareType == RetroSoftwareType.Game)
         {
-            return [new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle",
-                "A turn-based grid puzzle with native Hercules or CGA graphics.", RetroSoftwareType.Game),
-                Source.PortableGameTemplate.Harbor, Source.PortableGameTemplate.Watershed, Source.PortableGameTemplate.Touchline, Source.PortableGameTemplate.Depot];
+            // Graphical variants follow the selected card: VGA mode 13h, CGA 320 or 640, Hercules.
+            var graphics = Source.PortableGameTemplate.GraphicsTemplatesFor(PlatformId, hardware.Id);
+            return hardware.CanBuildAndRun
+                ? [new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle",
+                    "A turn-based grid puzzle with native Hercules or CGA graphics.", RetroSoftwareType.Game),
+                    Source.PortableGameTemplate.Harbor, Source.PortableGameTemplate.Watershed, Source.PortableGameTemplate.Touchline, Source.PortableGameTemplate.Depot, .. graphics]
+                : graphics;
         }
         return softwareType == RetroSoftwareType.Desktop
             ? [
@@ -96,7 +100,8 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             controls.Add(widgets.CreateControl("GoButton", "button", 24, 64, "GO")
                 .WithEvent("OnClick", "OnGoClick"));
         }
-        else if (templateId != "blank" && (!Source.PortableGameTemplate.IsGame(templateId) || !profile.BuildSupported))
+        else if (templateId != "blank" && (!Source.PortableGameTemplate.IsGame(templateId) ||
+                 !(profile.BuildSupported || Source.PortableGameTemplate.IsGraphics(templateId))))
         {
             throw new ArgumentException($"Unknown template '{templateId}'.", nameof(templateId));
         }
@@ -104,7 +109,12 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         var project = new ClassicMacProject(
             projectName, profile.Id, projectName, controls, "MainForm", null, form, null, PlatformId);
         return new MacTemplateOutput(project, Source.PortableGameTemplate.IsGame(templateId)
-            ? Source.PortableGameTemplate.ReadSourceFiles("retro_game_dos.c", templateId)
+            ? Source.PortableGameTemplate.ReadSourceFiles(
+                Source.PortableGameTemplate.IsGraphics(templateId)
+                    ? Source.PortableGameTemplate.GraphicsBackend(PlatformId, profile.Id)
+                      ?? throw new ArgumentException($"'{profile.Id}' has no graphics backend.", nameof(profile))
+                    : "retro_game_dos.c",
+                templateId)
             : new Dictionary<string, string>());
     }
 

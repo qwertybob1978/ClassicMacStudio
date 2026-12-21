@@ -26,7 +26,7 @@ public sealed class MacRetroPlatform : IDesignerPlatform
     {
         ArgumentNullException.ThrowIfNull(project);
         var sourceDirectory = Path.Combine(projectDirectory, SourceFolderName);
-        if (File.Exists(Path.Combine(sourceDirectory, MacProjectSourceWriter.StandaloneGameBackend)))
+        if (MacProjectSourceWriter.FindStandaloneBackend(sourceDirectory) is not null)
         {
             return MacProjectSourceWriter.WriteStandaloneGameBuild(sourceDirectory, "DesignerForm");
         }
@@ -74,6 +74,7 @@ public sealed class MacRetroPlatform : IDesignerPlatform
         return hardware.CanBuildAndRun
             ? MacProjectTemplates.All
                 .Where(template => softwareType == (Source.PortableGameTemplate.IsGame(template.Id) ? RetroSoftwareType.Game : RetroSoftwareType.Desktop))
+                .Where(template => !Source.PortableGameTemplate.IsGraphics(template.Id) || Source.PortableGameTemplate.GraphicsAvailable(Id))
                 .Select(template => new RetroProjectTemplate(
                     template.Id, template.DisplayName, template.Description, softwareType))
                 .ToArray()

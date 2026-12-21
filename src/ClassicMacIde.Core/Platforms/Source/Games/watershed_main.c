@@ -1,11 +1,14 @@
 /* Watershed Councils: settle the basin or capture the Highland capital. */
 #include <stdio.h>
-#include "retro_game.h"
 #include "strategy_engine.h"
 
-static char screen[16][39];
 static unsigned char selected;
 static const char *notice;
+
+#if !RETRO_GRAPHICS
+#include "retro_game.h"
+
+static char screen[16][39];
 
 static void clear_screen(void)
 {
@@ -27,6 +30,7 @@ static void line_at(unsigned char row, const char *text)
     line[n] = 0;
     retro_text(1, row, line);
 }
+#endif
 
 static int selected_unit(void)
 {
@@ -44,6 +48,9 @@ static void select_next(void)
     selected = UNIT_LIMIT;
 }
 
+#if RETRO_GRAPHICS
+#include "watershed_gfx.h"
+#else
 static void draw_map(void)
 {
     static const char terrain[] = ".*^~+";
@@ -94,13 +101,14 @@ static void draw(void)
     line_at(14, outcome > 0 ? "COUNCILS UNITED!  1 RESTART" :
                 outcome < 0 ? "THE COUNCIL FELL.  1 RESTART" : notice);
 }
+#endif
 
 static void new_game(void)
 {
     reset_realm();
     selected = 0;
     if (!selected_unit()) select_next();
-    notice = "FOUND TOWNS OR TAKE RIVAL CAPITAL";
+    notice = "FOUND TOWNS, TAKE RIVAL CAPITAL";
     clear_screen();
 }
 

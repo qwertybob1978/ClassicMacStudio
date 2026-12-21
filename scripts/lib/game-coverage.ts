@@ -86,6 +86,89 @@ export function readArchetypes(coverageDoc: string): Set<string> {
   );
 }
 
+/** Archetypes that have a graphical engine on retro_gfx.h; an engine counts once its <game>_gfx.h exists. */
+export const graphicsEngines = [
+  { header: "depot_gfx.h", game: "depot-shift", archetype: "PUZZLE_GRID" },
+  { header: "football_gfx.h", game: "touchline-football", archetype: "SPORTS" },
+  {
+    header: "watershed_gfx.h",
+    game: "watershed-strategy",
+    archetype: "STRATEGY_MAP",
+  },
+  { header: "harbor_gfx.h", game: "harbor-management", archetype: "MGMT_SIM" },
+  { header: "maze_gfx.h", game: "cellar-chase", archetype: "MAZE" },
+] as const;
+
+/** The retro_gfx_<platform>.c backends per platform; DOS has one per display (any one makes DOS ready). */
+export const graphicsBackends: Record<GamePlatform, readonly string[]> = {
+  mac: ["retro_gfx_mac.c"],
+  dos: [
+    "retro_gfx_vga13h.c",
+    "retro_gfx_cga320.c",
+    "retro_gfx_cga640.c",
+    "retro_gfx_hercules.c",
+  ],
+  amiga: ["retro_gfx_amiga.c"],
+  c64: ["retro_gfx_c64.c"],
+  apple2: ["retro_gfx_apple2.c"],
+  cpm: [],
+};
+
+export const gamesDirectory = "src/ClassicMacIde.Core/Platforms/Source/Games";
+
+export type GraphicsStatus = "ready" | "backend pending" | "text only";
+
+/**
+ * Text versus graphics per platform. Every feasible type has the text layer (retro_game.h); a type also has a
+ * graphical variant when its archetype has a graphical engine. `files` are the file names in the Games folder.
+ */
+export function buildGraphicsReport(
+  games: GameType[],
+  files: ReadonlySet<string>,
+) {
+  const engines = graphicsEngines.filter((engine) => files.has(engine.header));
+  const archetypes = new Set<string>(engines.map((engine) => engine.archetype));
+  const platforms = gamePlatforms.map((platform) => {
+    const feasible = games.filter((game) => game.platforms.includes(platform));
+    const backends = graphicsBackends[platform].filter((name) =>
+      files.has(name)
+    );
+    const status: GraphicsStatus = graphicsBackends[platform].length === 0
+      ? "text only"
+      : backends.length
+      ? "ready"
+      : "backend pending";
+    return {
+      platform,
+      text: feasible.length,
+      graphics: graphicsBackends[platform].length === 0
+        ? 0
+        : feasible.filter((game) => archetypes.has(game.archetype)).length,
+      status,
+      backends,
+    };
+  });
+  return {
+    engines: engines.map((engine) => engine.game),
+    archetypes: [...archetypes].sort(),
+    platforms,
+  };
+}
+
+export async function readGraphicsFiles(root: URL): Promise<Set<string>> {
+  const names = new Set<string>();
+  try {
+    for await (
+      const entry of Deno.readDir(new URL(`${gamesDirectory}/`, root))
+    ) {
+      if (entry.isFile) names.add(entry.name);
+    }
+  } catch (error) {
+    if (!(error instanceof Deno.errors.NotFound)) throw error;
+  }
+  return names;
+}
+
 export type GameCoverageGap =
   | { kind: "manual"; gameId: string; path: string; reason: string }
   | {
@@ -126,7 +209,8 @@ export async function buildGameCoverageReport(root: URL, games: GameType[]) {
       platforms[gamePlatforms.indexOf(gap.platform)].complete--;
     }
   }
-  return { manuals, packs, platforms, gaps };
+  const graphics = buildGraphicsReport(games, await readGraphicsFiles(root));
+  return { manuals, packs, platforms, graphics, gaps };
 }
 
 export async function* findGameCoverageGaps(

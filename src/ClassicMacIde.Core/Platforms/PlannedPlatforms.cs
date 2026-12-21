@@ -44,7 +44,8 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
 
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType) =>
-        _templates.Where(template => template.SoftwareType == softwareType).ToArray();
+        [.. _templates.Where(template => template.SoftwareType == softwareType),
+         .. softwareType == RetroSoftwareType.Game ? Source.PortableGameTemplate.GraphicsTemplatesFor(Id) : []];
 
     /// <summary>Commodore Amiga: OCS/ECS A500 and AGA A1200 under AmigaOS (Cloanto's Amiga Forever licence for ROMs).</summary>
     public static DescribedRetroPlatform CreateAmiga() => new(

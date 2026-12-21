@@ -27,3 +27,20 @@ Click **Validate** to check the board layout and run the bounded puzzle
 solver. If the search limit is reached, the check reports an inconclusive
 result. Click **Save** for the editable pack, then **Export C** to update
 `depot_data.h` before rebuilding.
+
+## Graphical version
+
+Choose **Depot Shift (graphics)** in the New Project wizard to get the same
+rules with tile art instead of characters. The board is drawn with 16×16 cells
+made from the 8×8 art in `retro_art.h` (wall, floor, goal ring, crate, crate
+on goal, worker), shown here from the host test backend. Controls, levels and
+the Data tab are unchanged. The art is also stored as `depot.cmsprites` in the
+project, so you can repaint it in the **Sprites** editor and copy the rows back
+into `retro_art.h`.
+
+![Depot Shift, level 1](../../../../../tutorial/games/tutorial/games/puzzle/logic-and-spatial/sokoban-puzzle/host/depot-shift_1.png)
+![Depot Shift, level 1 solved](../../../../../tutorial/games/tutorial/games/puzzle/logic-and-spatial/sokoban-puzzle/host/depot-shift_2.png)
+
+The graphical template is offered on Mac, DOS (VGA mode 13h, CGA 320, CGA 640
+and Hercules), Amiga, C64 and Apple II once the platform has its
+`retro_gfx_<platform>.c` backend; CP/M stays text only.

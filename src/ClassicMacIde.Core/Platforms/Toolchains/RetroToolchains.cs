@@ -8,6 +8,12 @@ public sealed record ToolCommand(
     IReadOnlyDictionary<string, string>? Environment = null,
     string? StdinFile = null);
 
+/// <summary>The compiler define that selects the graphical variant of the portable games.</summary>
+internal static class GraphicsDefineHelper
+{
+    public static IReadOnlyList<string> Of(bool graphics) => graphics ? ["-DRETRO_GRAPHICS=1"] : [];
+}
+
 /// <summary>Shared lookup helpers for the local tool folders (<c>.local-tools</c> next to the repository).</summary>
 internal static class ToolLookup
 {
@@ -50,10 +56,10 @@ public sealed record Cc65Toolchain(string Home)
         _ => throw new ArgumentException($"cc65 has no target for platform '{platformId}'.", nameof(platformId)),
     };
 
-    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory)
+    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false)
     {
         var compiler = Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "cl65.exe" : "cl65");
-        List<string> arguments = ["-t", target, "-O", "-o", outputPath, .. sources];
+        List<string> arguments = ["-t", target, "-O", .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources];
         return new ToolCommand(
             compiler,
             arguments,
@@ -80,9 +86,9 @@ public sealed record Z88dkToolchain(string Home)
     /// <summary>The headless Z80 emulator that runs a CP/M <c>.com</c> program for build verification.</summary>
     public string TicksPath => Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "z88dk-ticks.exe" : "z88dk-ticks");
 
-    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory)
+    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false)
     {
-        List<string> arguments = [$"+{target}", "-O2", "-o", outputPath, .. sources];
+        List<string> arguments = [$"+{target}", "-O2", .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources];
         return new ToolCommand(
             ZccPath,
             arguments,
@@ -182,10 +188,10 @@ public sealed record AmigaGccToolchain(string WslPrefix)
     public string CompilerPath => $"{WslPrefix}/bin/m68k-amigaos-gcc";
 
     /// <summary>The WSL command line that compiles <paramref name="sources"/> into an Amiga executable.</summary>
-    public ToolCommand CreateBuild(IReadOnlyList<string> sources, string outputPath, string workingDirectory)
+    public ToolCommand CreateBuild(IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false)
     {
         var script = $"export PATH={WslPrefix}/bin:$PATH && cd \"$(wslpath '{workingDirectory}')\" && " +
-                     $"m68k-amigaos-gcc -O2 -noixemul -o \"$(wslpath '{outputPath}')\" " +
+                     $"m68k-amigaos-gcc -O2 -noixemul {(graphics ? "-DRETRO_GRAPHICS=1 " : "")}-o \"$(wslpath '{outputPath}')\" " +
                      string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\""));
         return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], workingDirectory);
     }

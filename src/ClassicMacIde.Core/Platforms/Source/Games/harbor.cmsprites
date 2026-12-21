@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "platformId": "generic",
+  "palette": [
+    "#000000",
+    "#FFFFFF",
+    "#68372B",
+    "#70A4B2",
+    "#6F3D86",
+    "#588D43",
+    "#352879",
+    "#B8C76F",
+    "#6F4F25",
+    "#433900",
+    "#9A6759",
+    "#444444",
+    "#6C6C6C",
+    "#9AD284",
+    "#6C5EB5",
+    "#959595",
+    "#FF00FF"
+  ],
+  "sprites": [
+    {
+      "name": "ship",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQARAQEBAQEAEBEBAQEBAQAQEBEBAQEBABAQEBEBAQEBAAEBAQEAwMDAwMDAwMEAwMCAgMDBAQEAwMDAwQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "grain",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAHEAcQEBAQBwcQBwcQEBAQBxAHEBAQEAcHEAcHEBAQEAcHBxAQEBAHBwcHBxAQEAcHCAcHEBAQEAcHBxAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "tools",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EAwMDAwMEBAMAQwMDAwMEBAMDAwMDBAQEBAQBwcQEBAQEBAHBxAQEBAQEAcHEBAQEBAQBwcQEBAQEBAHBxAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "timber",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQCAgICAgIEAgBAQEBAQEICAgICAgICAgQCAgICAgIEAgBAQEBAQEICAgICAgICAgQCAgICAgIEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "coin",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAHBwcHEBAQBwcHBwcHEAcHBwgIBwcHBwcIBwgHBwcHBwgHCAcHBwcHBwgIBwcHEAcHBwcHBxAQEAcHBwcQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "fuel",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EAEBARAQEBAQAQAAARAQEBABAgIBAQEBEAECAgEAAAEQAQEBAQAAARABAQEBAAABEAEBAQEBAQEBAQEBAQEBAQ=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hull",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "DAwMDAwMDAwMAQEBAQEBDAwBDAEBDAEMDAEBAQEBAQwQDAEBAQEMEBAQDAEBDBAQEBAQDAwQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "anchor",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQAQEQEBAQEAEBAQEQEBAQEAEBEBAQARABAQEBEAEBEBABARAQAQEQEAEBEBABEAEBAQEBARAQEAEBAQEQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "day",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AgICAgICAgICAQEBAQEBAgEBAQEBAQEBAQABAAEAAQEBAQEBAQEBAQEAAQABAAEBAQEBAQEBAQEBAQEBAQEBAQ=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "scroll",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EA8PDw8PDxAPAA8AAA8PDw8PDw8PDw8PDwAAAAAPDw8PDw8PDw8PDw8AAA8AAA8PDw8PDw8PDw8QDw8PDw8PEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "wave",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAOAAAADgAADgAOAA4ADgAAAA4AAAAOAAYGBgYGBgYGAAAAAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "cursor",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAHAAAAAAAAAAcHAAAAAAAABwcHAAAAAAAHBwcHAAAAAAcHBwAAAAAABwcAAAAAAAAHAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    }
+  ]
+}

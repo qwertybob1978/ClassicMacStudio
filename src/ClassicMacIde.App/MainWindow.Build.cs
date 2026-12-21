@@ -61,7 +61,7 @@ public partial class MainWindow
                 : "Basilisk II is configured for the Color Classic and PowerBook 165c profiles.";
             return;
         }
-        var standaloneGame = CurrentProjectHasSource(MacProjectSourceWriter.StandaloneGameBackend);
+        var standaloneGame = CurrentProjectIsStandaloneGame(MacProjectSourceWriter.StandaloneGameBackend);
         if (runTests && standaloneGame)
         {
             StatusText.Text = "Use Build & Run for the standalone game.";
@@ -484,7 +484,7 @@ public partial class MainWindow
         }
 
         var tools = Core.Platforms.Dos.DosToolchain.Locate([AppContext.BaseDirectory, Environment.CurrentDirectory]);
-        var missingTools = tools.GetMissing(requiresKernel: !CurrentProjectHasSource("retro_game_dos.c"));
+        var missingTools = tools.GetMissing(requiresKernel: !CurrentProjectIsStandaloneGame("retro_game_dos.c"));
         if (missingTools.Count != 0)
         {
             AppendBuildOutput("Cannot build, missing: " + string.Join("; ", missingTools));
@@ -567,17 +567,35 @@ public partial class MainWindow
         _projectFilePath is not null &&
         File.Exists(Path.Combine(Path.GetDirectoryName(_projectFilePath)!, _platform.SourceFolderName, name));
 
+    /// <summary>
+    /// True for a standalone portable game: its character backend (<paramref name="textBackend"/>) or, for the
+    /// graphical variant, any retro_gfx_&lt;platform&gt;.c backend is in the source folder.
+    /// </summary>
+    private bool CurrentProjectIsStandaloneGame(string textBackend)
+    {
+        if (CurrentProjectHasSource(textBackend))
+        {
+            return true;
+        }
+
+        var sourceDirectory = _projectFilePath is null
+            ? null
+            : Path.Combine(Path.GetDirectoryName(_projectFilePath)!, _platform.SourceFolderName);
+        return sourceDirectory is not null && Directory.Exists(sourceDirectory) &&
+            Directory.EnumerateFiles(sourceDirectory, "retro_gfx_*.c").Any();
+    }
+
     private void UpdateBuildRunAvailability()
     {
         if (_platform.Id != "mac")
         {
             BuildRunButton.IsEnabled = _projectFilePath is not null &&
-                (IsSourcePlatform || _controls.Count > 0 || CurrentProjectHasSource("retro_game_dos.c"));
+                (IsSourcePlatform || _controls.Count > 0 || CurrentProjectIsStandaloneGame("retro_game_dos.c"));
             BuildTestButton.IsEnabled = false; // DOS smoke test is not reliable yet (see platforms/dos/README.md)
             return;
         }
 
-        var standaloneGame = CurrentProjectHasSource(MacProjectSourceWriter.StandaloneGameBackend);
+        var standaloneGame = CurrentProjectIsStandaloneGame(MacProjectSourceWriter.StandaloneGameBackend);
         var isAvailable =
             (standaloneGame || _controls.Count > 0) &&
             TargetProfileSelector.SelectedItem is MacTargetProfile selected &&

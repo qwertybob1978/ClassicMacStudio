@@ -1,0 +1,37 @@
+# Maze chase
+
+**Cellar Chase** is an original real-time maze chase and the first game that
+needs the graphics layer: there is no text version. Steer the lantern keeper
+through a 27×17 cellar, eat every dot, and avoid two ghosts. The two power
+lanterns in the bottom corners make the ghosts flee for five seconds, and a
+caught ghost returns to its start.
+
+Choose **Game → Cellar Chase (graphics)** in New Project (it appears on a
+platform as soon as that platform has its `retro_gfx_<platform>.c` backend),
+then **Build & Run**.
+
+- **WASD** or the cursor keys steer. The keeper keeps going until a wall
+  stops it and takes the next turn you asked for as soon as it is open.
+- **P** pauses, **R** starts again, **Q** quits. A dot scores 10, a power
+  lantern 50 and a fleeing ghost 200. You have three lives.
+- The pink ghost chases you directly; the cyan one aims four cells ahead
+  of the way you are heading. Both are slower than you and never reverse
+  except at a dead end.
+
+![Cellar Chase after a few seconds](../../../../../tutorial/games/tutorial/games/maze/maze/maze-chase/host/cellar-chase_1.png)
+![Cellar Chase, ghosts fleeing](../../../../../tutorial/games/tutorial/games/maze/maze/maze-chase/host/cellar-chase_2.png)
+
+## How it is built
+
+`maze_engine.h` is a pure frame stepper: `maze_tick()` advances the world one
+frame and the view reads the state, so the same code runs at 50 or 60 frames
+a second and is tested on the host backend with a key script. Positions are
+pixels, so the keeper and ghosts glide between 8×8 cells while turns are only
+taken at cell centres. `maze_gfx.h` draws the map once with `retro_gfx_tile`,
+patches a cell when a dot is eaten, moves three sprites every frame and ends
+each frame with `retro_gfx_present()`, which waits for the vertical blank or
+tick where the platform has one. The art (wall, dot, lantern, keeper with two
+frames, two ghosts with two frames, frightened ghost) is in `retro_art.h` and
+`maze.cmsprites`. Edit the cellar by changing `maze_rows` (`#` wall, `.` dot,
+`o` lantern, `P` keeper start, `A` and `B` ghost starts; keep every open cell
+connected).

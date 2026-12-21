@@ -1,8 +1,12 @@
 /* Touchline Cup: a compact turn-based football match. */
 #include <stdio.h>
 #include <string.h>
-#include "retro_game.h"
 #include "football_engine.h"
+
+#if RETRO_GRAPHICS
+#include "football_gfx.h"
+#else
+#include "retro_game.h"
 
 static char screen[16][39];
 
@@ -63,6 +67,7 @@ static void draw(void)
             score[0] < score[1] ? "FULL TIME. RIVAL WINS. R REPLAY" : "FULL TIME. DRAW. R REPLAY");
     line_at(15, "Q QUIT  @ YOU WITH BALL  o BALL");
 }
+#endif
 
 static int step(int x, int y)
 {

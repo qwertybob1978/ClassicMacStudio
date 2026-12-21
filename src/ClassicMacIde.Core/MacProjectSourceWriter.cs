@@ -13,14 +13,34 @@ public static class MacProjectSourceWriter
 
     public const string StandaloneGameBackend = "retro_game_mac.c";
 
+    /// <summary>The backend of a graphical portable game (built with RETRO_GRAPHICS=1).</summary>
+    public const string GraphicsGameBackend = "retro_gfx_mac.c";
+
+    /// <summary>The standalone-game backend present in a project's source folder, or null for a form project.</summary>
+    public static string? FindStandaloneBackend(string sourceDirectory)
+    {
+        foreach (var backend in new[] { StandaloneGameBackend, GraphicsGameBackend })
+        {
+            if (File.Exists(Path.Combine(sourceDirectory, backend)))
+            {
+                return backend;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Writes the Retro68 build for a standalone QuickDraw game.</summary>
     public static IReadOnlyList<string> WriteStandaloneGameBuild(string sourceDirectory, string appName)
     {
         const string fileName = "CMakeLists.txt";
+        var backend = FindStandaloneBackend(sourceDirectory) ?? StandaloneGameBackend;
+        var application = $"add_application({appName} main.c {backend})" +
+            (backend == GraphicsGameBackend ? $"\ntarget_compile_definitions({appName} PRIVATE RETRO_GRAPHICS=1)" : "");
         var content = $"""
             cmake_minimum_required(VERSION 3.13)
             project({appName} C)
-            add_application({appName} main.c {StandaloneGameBackend})
+            {application}
             set_target_properties({appName} PROPERTIES
                 COMPILE_OPTIONS -ffunction-sections
                 LINK_FLAGS "-Wl,-gc-sections -Wl,--mac-single"

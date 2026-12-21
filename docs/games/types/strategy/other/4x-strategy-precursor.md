@@ -44,3 +44,14 @@ terrain and unit ordering, and the first scenario with one capital objective
 per faction. Put each faction's starting counters and capital on passable
 land. The game uses its own settlement, combat, and development rules. Place
 starting counters directly in the first scenario with arrival turn zero.
+
+## Graphical version
+
+**Watershed Councils (graphics)** draws the basin from terrain tiles (plain,
+forest, ridge, water, meadow), a dithered fog tile for unexplored land, 16×16
+town tiles and 16×16 unit sprites; the selected unit gets a yellow frame. The
+map still comes from `watershed.cmhex`, so Map-tab edits carry over. The art is
+in `retro_art.h` and `watershed.cmsprites`.
+
+![Watershed Councils, opening turn](../../../../../tutorial/games/tutorial/games/strategy/other/4x-strategy-precursor/host/watershed-strategy_1.png)
+![Watershed Councils, scouting](../../../../../tutorial/games/tutorial/games/strategy/other/4x-strategy-precursor/host/watershed-strategy_2.png)

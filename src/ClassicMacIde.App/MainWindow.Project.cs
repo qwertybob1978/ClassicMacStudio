@@ -257,7 +257,7 @@ public partial class MainWindow
                 _nonVisualComponents,
                 _formProperties,
                 _applicationInfo);
-            if (_platform.Id == "mac" && !CurrentProjectHasSource(MacProjectSourceWriter.StandaloneGameBackend))
+            if (_platform.Id == "mac" && !CurrentProjectIsStandaloneGame(MacProjectSourceWriter.StandaloneGameBackend))
             {
                 EnsureUserSourceFiles(
                     Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "src"));
@@ -331,7 +331,7 @@ public partial class MainWindow
     {
         var fullPath = Path.GetFullPath(path);
         var sourceDirectory = Path.Combine(Path.GetDirectoryName(fullPath)!, _platform.SourceFolderName);
-        if (_platform.Id == "mac" && !File.Exists(Path.Combine(sourceDirectory, MacProjectSourceWriter.StandaloneGameBackend)))
+        if (_platform.Id == "mac" && MacProjectSourceWriter.FindStandaloneBackend(sourceDirectory) is null)
         {
             EnsureUserSourceFiles(sourceDirectory);
         }

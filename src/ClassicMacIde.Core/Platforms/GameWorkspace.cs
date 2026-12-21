@@ -28,7 +28,8 @@ public static class GameWorkspace
 
     /// <summary>True when the project folder holds a game (the portable game layer is in its source folder).</summary>
     public static bool IsGameProject(string projectDirectory, string sourceFolder) =>
-        File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_game.h"));
+        File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_game.h")) ||
+        File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_gfx.h"));
 
     /// <summary>Where a game data file lives inside the workspace (data tables and strategy maps go to assets/data).</summary>
     public static bool IsDataFile(string fileName) =>
