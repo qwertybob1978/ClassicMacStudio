@@ -10,7 +10,7 @@ public static class PlatformEditors
     {
         "c64" => new(Sprites: true, Tiles: true, Flow: true),
         "amiga" => new(Sprites: true, Tiles: true, Flow: true),
-        "apple2" => new(Sprites: false, Tiles: true, Flow: true),
+        "apple2" => new(Sprites: true, Tiles: true, Flow: true),
         "dos-x86" => new(Sprites: true, Tiles: false, Flow: true),
         "cpm-z80" => new(Sprites: false, Tiles: false, Flow: true),
         _ => new(Sprites: false, Tiles: false, Flow: true),
