@@ -300,6 +300,21 @@ public static class RetroSpriteExporters
     // ---------- C source ----------
 
     /// <summary>C source for hardware sprite stream(s); <paramref name="storage"/> is e.g. "__chip" or empty.</summary>
+    /// <summary>
+    /// One byte per pixel, the logical colour index 0..15 (255 = transparent), as the portable game art tables
+    /// (<c>retro_art.h</c>) and <c>retro_gfx_define_tile</c> use them. Used for the Mac and DOS game tile formats.
+    /// </summary>
+    public static string GameArtC(string name, IndexedBitmap bitmap)
+    {
+        ArgumentNullException.ThrowIfNull(bitmap);
+        if (bitmap.Width % 8 != 0 || bitmap.Height % 8 != 0)
+        {
+            throw new ArgumentException("Game art is made of 8 x 8 tiles; the width and height must be multiples of 8.", nameof(bitmap));
+        }
+
+        return AssetExporters.ToCArray(name, AssetExporters.ToChunky(bitmap), bitmap.Width);
+    }
+
     public static string AmigaSpriteC(string name, IndexedBitmap bitmap, int verticalStart, int horizontalStart, bool attached, string storage = "")
     {
         if (!attached)

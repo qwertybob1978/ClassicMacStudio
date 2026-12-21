@@ -142,6 +142,11 @@ internal static class PortableGameTemplate
         {
             sources["watershed_map.h"] = HexMapExporters.ToC(HexMap.FromJson(sources["watershed.cmhex"]), "mac");
         }
+        foreach (var (name, content) in GameStarterAssets.For(templateId))
+        {
+            sources[name] = content;
+        }
+
         return sources;
     }
 

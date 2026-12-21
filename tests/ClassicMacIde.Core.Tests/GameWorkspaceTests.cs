@@ -65,4 +65,50 @@ public sealed class GameWorkspaceTests
             Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public void MacGameTilesExportAsLogicalColourBytes()
+    {
+        var bitmap = new ClassicMacIde.Core.Assets.IndexedBitmap(8, 8, 16);
+        bitmap.Set(1, 0, 7);
+        var text = ClassicMacIde.Core.Assets.RetroSpriteExporters.GameArtC("tile", bitmap);
+        Assert.Contains("tile", text);
+        Assert.Contains("0x07", text, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<ArgumentException>(() => ClassicMacIde.Core.Assets.RetroSpriteExporters.GameArtC("x", new ClassicMacIde.Core.Assets.IndexedBitmap(7, 8, 16)));
+    }
+
+    [Fact]
+    public void TheRealTimeGameBringsItsEntityAnimationAndSoundAssets()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "rt-" + Guid.NewGuid());
+        try
+        {
+            foreach (var platform in new[] { "mac", "dos-x86", "amiga", "c64", "apple2" })
+            {
+                var directory = Path.Combine(root, platform);
+                ExampleGames.Create(platform, "cellar-chase+gfx", directory);
+                var layout = EditorLayouts.Resolve(platform, ProjectKind.Game, GameProfile.RealTime, EditorPrefs.Empty);
+                if (layout.Entities)
+                {
+                    var entities = Directory.GetFiles(Path.Combine(directory, "assets", "entities"), "*.cments");
+                    Assert.Single(entities);
+                    Assert.NotEmpty(ClassicMacIde.Core.Assets.EntityDocument.FromJson(File.ReadAllText(entities[0])).Patrols);
+                }
+
+                if (layout.Animation)
+                {
+                    Assert.Single(Directory.GetFiles(Path.Combine(directory, "assets", "animations"), "*.cmanim"));
+                }
+
+                if (layout.Sound)
+                {
+                    Assert.Single(Directory.GetFiles(Path.Combine(directory, "assets", "sound"), "*.cmsound"));
+                }
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
 }

@@ -359,6 +359,10 @@ public partial class MainWindow
                 var words = AssetExporters.ToAmigaSprite(bitmap, 0x2C, 0x80);
                 text = AssetExporters.ToCArray(name, words.SelectMany(w => new[] { (byte)(w >> 8), (byte)w }).ToArray(), 4);
             }
+            else if (CurrentSpriteFormat.Name.StartsWith("Mac game", StringComparison.Ordinal))
+            {
+                text = RetroSpriteExporters.GameArtC(name, bitmap);
+            }
             else
             {
                 text = AssetExporters.ToCArray(name, AssetExporters.ToChunky(bitmap), bitmap.Width);
