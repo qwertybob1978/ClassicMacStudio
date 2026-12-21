@@ -38,8 +38,25 @@ public sealed class IdeBridgeTests
         var pipe = "cms-test-" + Guid.NewGuid().ToString("N");
         using var server = new IdeBridgeServer((op, args) => Task.FromResult(new JsonObject { ["n"] = args["n"]!.GetValue<int>() }), pipe);
         server.Start();
-        var results = Enumerable.Range(0, 8).AsParallel()
-            .Select(n => IdeBridge.Request("x", new JsonObject { ["n"] = n }, pipe, 10_000)["n"]!.GetValue<int>()).OrderBy(n => n).ToArray();
+        // Dedicated threads for the blocking clients: PLINQ/thread-pool clients starve the pool the server needs
+        // when other test classes run in parallel.
+        var results = new int[8];
+        var failures = new System.Collections.Concurrent.ConcurrentBag<Exception>();
+        var threads = Enumerable.Range(0, 8).Select(n => new Thread(() =>
+        {
+            try
+            {
+                results[n] = IdeBridge.Request("x", new JsonObject { ["n"] = n }, pipe, 30_000)["n"]!.GetValue<int>();
+            }
+            catch (Exception error)
+            {
+                failures.Add(error);
+            }
+        })).ToArray();
+        foreach (var thread in threads) { thread.Start(); }
+        foreach (var thread in threads) { thread.Join(); }
+        Assert.Empty(failures);
+        Array.Sort(results);
         Assert.Equal(Enumerable.Range(0, 8), results);
     }
 }
