@@ -175,3 +175,100 @@ public static class AppleGraphics
                         : "Select this clone in AppleWin's own configuration; it has no command-line model."))
                 .ToArray())).Where(version => version.Hardware.Count > 0).ToArray();
 }
+
+/// <summary>A Commodore 128 variant VICE's x128 emulates: the model, and the VDC (80-column chip) memory.</summary>
+public sealed record C128Hardware(string Id, string Name, string Model, int VdcKilobytes);
+
+/// <summary>
+/// Commodore 128 graphics for the CP/M profile: the 80-column VDC (text, monochrome bitmap, and with 64 KB of VDC memory
+/// attribute-color and interlaced bitmaps) and the 40-column VIC-IIe, for each x128 model and TV standard.
+/// </summary>
+public static class C128Graphics
+{
+    public static IReadOnlyList<C128Hardware> Hardware { get; } =
+    [
+        new("16k", "Commodore 128 (16 KB VDC)", "c128", 16),
+        new("64k", "Commodore 128 (64 KB VDC upgrade)", "c128", 64),
+        new("dcr", "Commodore 128 DCR (64 KB VDC)", "c128dcr", 64),
+    ];
+
+    public static IReadOnlyList<string> Regions { get; } = ["pal", "ntsc"];
+
+    private static IEnumerable<EightBitMode> ModesFor(C128Hardware hardware)
+    {
+        yield return new("vdctext", "VDC 80-column text 80 x 25", 640, 200, 4, false);
+        yield return new("vdcmono", "VDC bitmap 640 x 200, monochrome", 640, 200, 1, false);
+        if (hardware.VdcKilobytes >= 64)
+        {
+            yield return new("vdccolor", "VDC bitmap 640 x 200, 16 colors", 640, 200, 4, false);
+            yield return new("vdclace", "VDC bitmap 640 x 400 interlaced, 16 colors", 640, 400, 4, false);
+        }
+
+        yield return new("vicetext", "VIC-IIe 40-column 320 x 200", 320, 200, 4, true);
+    }
+
+    public static IReadOnlyList<MacTargetProfile> CreateTargetProfiles()
+    {
+        var profiles = new List<MacTargetProfile>();
+        foreach (var hardware in Hardware)
+        {
+            foreach (var region in Regions)
+            {
+                foreach (var mode in ModesFor(hardware))
+                {
+                    if (hardware.Id == "16k" && region == "pal" && mode.Id == "vdctext")
+                    {
+                        continue;   // the hand-made c128-cpm profile
+                    }
+
+                    profiles.Add(new MacTargetProfile(
+                        $"c128-{hardware.Id}-{region}-{mode.Id}",
+                        $"{hardware.Name}, {region.ToUpperInvariant()} — {mode.Label}",
+                        MacArchitecture.Z80, mode.Width, mode.Height,
+                        mode.Bits == 1 ? DisplayColorMode.Monochrome : DisplayColorMode.Color, mode.Bits,
+                        TargetVerificationState.Candidate, graphicsBackendId: "cpm-z80", isFullScreen: true)
+                    { PlatformId = "cpm-z80" });
+                }
+            }
+        }
+
+        return profiles;
+    }
+
+    /// <summary>x128 options for a profile: model, TV standard, VDC memory, and 80-column mode for the VDC displays.</summary>
+    public static IReadOnlyList<string> OptionsForProfile(string profileId)
+    {
+        if (!profileId.StartsWith("c128-", StringComparison.Ordinal) || profileId == "c128-cpm")
+        {
+            return ["-80col"];
+        }
+
+        var hardware = Hardware.OrderByDescending(item => item.Id.Length)
+            .First(item => profileId.StartsWith("c128-" + item.Id + "-", StringComparison.Ordinal));
+        var region = profileId.Contains("-ntsc-", StringComparison.Ordinal) ? "-ntsc" : "-pal";
+        var options = new List<string> { "-model", hardware.Model, region, hardware.VdcKilobytes == 64 ? "-VDC64KB" : "-VDC16KB" };
+        if (!profileId.EndsWith("-vicetext", StringComparison.Ordinal))
+        {
+            options.Add("-80col");
+        }
+
+        return options;
+    }
+
+    public static IReadOnlyList<RetroPlatformVersion> CreateVersions(IReadOnlyList<MacTargetProfile> profiles) =>
+        Hardware.Select(hardware =>
+        {
+            var key = "c128-" + hardware.Id + "-";
+            return new RetroPlatformVersion(
+                "cpm-" + hardware.Id,
+                hardware.Name,
+                profiles.Where(profile => profile.Id.StartsWith(key, StringComparison.Ordinal))
+                    .Select(profile => new RetroHardwareSpec(
+                        profile.Id, profile.DisplayName, "Zilog Z80A 4 MHz", 128,
+                        $"{profile.ScreenWidth}x{profile.ScreenHeight}, {hardware.Name}",
+                        new GraphicsProfile(profile.ScreenWidth, profile.ScreenHeight, profile.ColorDepthBits, PaletteModel.Fixed),
+                        CanBuildAndRun: true,
+                        Notes: "Builds with Z88DK; runs in VICE x128 with this model when a CP/M system disk is available."))
+                    .ToArray());
+        }).ToArray();
+}

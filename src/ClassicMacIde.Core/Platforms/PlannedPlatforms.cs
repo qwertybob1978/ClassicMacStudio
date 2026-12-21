@@ -135,6 +135,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     CanBuildAndRun: true,
                     Notes: "Builds with Z88DK and runs headless in z88dk-ticks; a CP/M system disk is needed for a real C128."),
             ]),
+            .. Source.C128Graphics.CreateVersions(Source.C128Graphics.CreateTargetProfiles()),
         ],
         [
             new RetroProjectTemplate("hello", "Hello, CP/M", "A console program that prints to the terminal.", RetroSoftwareType.Desktop),

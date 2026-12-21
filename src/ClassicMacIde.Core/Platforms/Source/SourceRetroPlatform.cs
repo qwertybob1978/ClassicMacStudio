@@ -132,6 +132,9 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
 
     public static SourceRetroPlatform CreateCpmZ80() => new(
         DescribedRetroPlatform.CreateCpmZ80(),
-        [Profile("c128-cpm", "Commodore 128 (Z80, CP/M 3) — 80-column text", MacArchitecture.Z80, 640, 200, DisplayColorMode.Color, 4, "cpm-z80")],
+        [
+            Profile("c128-cpm", "Commodore 128 (Z80, CP/M 3) — 80-column text", MacArchitecture.Z80, 640, 200, DisplayColorMode.Color, 4, "cpm-z80"),
+            .. C128Graphics.CreateTargetProfiles(),
+        ],
         SourceTemplates.Cpm);
 }

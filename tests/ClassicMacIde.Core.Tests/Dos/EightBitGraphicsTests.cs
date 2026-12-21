@@ -86,3 +86,35 @@ public sealed class EightBitGraphicsTests
         foreach (var machine in AppleGraphics.Machines) Assert.Contains("apple-" + machine.Id, apple);
     }
 }
+
+public sealed class C128GraphicsTests
+{
+    [Fact]
+    public void C128HasVdcAndVicModesPerHardwareAndRegion()
+    {
+        var cpm = TargetProfileCatalog.All.Where(profile => profile.PlatformId == "cpm-z80").ToArray();
+        Assert.Equal(cpm.Length, cpm.Select(profile => profile.Id).Distinct().Count());
+        Assert.Contains(cpm, profile => profile.Id == "c128-dcr-ntsc-vdclace" && profile.ScreenHeight == 400);
+        Assert.DoesNotContain(cpm, profile => profile.Id == "c128-16k-pal-vdccolor");     // needs 64 KB of VDC memory
+        Assert.Contains(cpm, profile => profile.Id == "c128-64k-pal-vdccolor");
+        Assert.Contains(cpm, profile => profile.Id == "c128-cpm");
+    }
+
+    [Fact]
+    public void ViceGetsModelRegionAndVdcMemory()
+    {
+        Assert.Equal(["-80col"], C128Graphics.OptionsForProfile("c128-cpm"));
+        Assert.Equal(["-model", "c128dcr", "-ntsc", "-VDC64KB", "-80col"], C128Graphics.OptionsForProfile("c128-dcr-ntsc-vdclace"));
+        Assert.Equal(["-model", "c128", "-pal", "-VDC16KB"], C128Graphics.OptionsForProfile("c128-16k-pal-vicetext"));
+        var launch = new ViceRunner("c128").CreateLaunch("x128.exe",
+            new EmulatorRunRequest(@"C:\p", @"C:\p\a.d71", TargetProfileCatalog.Find("c128-dcr-pal-vdctext")!));
+        Assert.Equal(["-default", "-model", "c128dcr", "-pal", "-VDC64KB", "-80col", "-8"], launch.Arguments.Take(7));
+    }
+
+    [Fact]
+    public void WizardOffersEveryC128Variant()
+    {
+        var versions = RetroPlatformCatalog.CreateDefault().All.Single(platform => platform.Id == "cpm-z80").Versions.Select(version => version.Id).ToArray();
+        foreach (var hardware in C128Graphics.Hardware) Assert.Contains("cpm-" + hardware.Id, versions);
+    }
+}

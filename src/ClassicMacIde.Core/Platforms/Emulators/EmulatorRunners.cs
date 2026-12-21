@@ -208,14 +208,14 @@ public sealed class ViceRunner : IEmulatorRunner
         if (_platformId == "c128" && request.ProgramPath.EndsWith(".d71", StringComparison.OrdinalIgnoreCase))
         {
             // CP/M needs a true 1571 drive (fast serial): attach the disk, boot in 80 columns at normal speed.
-            return new(executable, ["-default", "-80col", "-8", request.ProgramPath, "-drive8type", "1571", "-drive8truedrive", "-keybuf", "boot\n"], request.ProjectDirectory);
+            return new(executable, ["-default", .. Source.C128Graphics.OptionsForProfile(request.Profile.Id), "-8", request.ProgramPath, "-drive8type", "1571", "-drive8truedrive", "-keybuf", "boot\n"], request.ProjectDirectory);
         }
 
         if (_platformId == "c128" && request.ProgramPath.EndsWith(".d81", StringComparison.OrdinalIgnoreCase) && request.SystemDiskPath is { } system)
         {
             // CP/M system disk in drive A (1571), program data disk in drive B (1581): run it with B: and its name.
             return new(executable,
-                ["-default", "-80col", "-8", system, "-drive8type", "1571", "-drive8truedrive",
+                ["-default", .. Source.C128Graphics.OptionsForProfile(request.Profile.Id), "-8", system, "-drive8type", "1571", "-drive8truedrive",
                     "-9", request.ProgramPath, "-drive9type", "1581", "-drive9truedrive", "-keybuf", "boot\n"],
                 request.ProjectDirectory);
         }
