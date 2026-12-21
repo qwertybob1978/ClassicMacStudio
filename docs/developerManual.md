@@ -757,6 +757,31 @@ The wizard also offers a *Stopwatch* (Timer) and a *Launch counter* (Preferences
 See `docs/debug-architecture.md`. `scripts/wsl/mame-debug.sh` runs a built app in MAME's Macintosh Plus and
 stops at a named function through the gdb stub; `scripts/wsl/mame-prepare.py` builds the ROM set and a
 bootable SCSI image. The integration test is `MameDebugTests`.
+## Workspaces, game profiles and editor layouts
+
+`GameWorkspace` (Core/Platforms) defines the project folder layout and `Scaffold` creates it for every new project:
+`src/`, `assets/<kind>/` (only the kinds the platform and game profile use), `docs/`, `build/`, `README.md`,
+`.gitignore`. Asset files in a template's source set move to their folder by extension (`AssetFolderFor`). Editors use
+`GameWorkspace.ResolveAssetPath` so projects with a flat `assets/` folder keep working.
+
+`EditorLayouts` decides which editors a project shows:
+
+- `Capabilities(platform)`: what the platform can do (designer, flow, sprites, tiles, palette, data, animation,
+  entities, sound, hex map). Nothing beyond it is ever shown.
+- `Defaults(platform, kind, GameProfile?)`: applications get designer + flow; games get the editors of their
+  `GameProfile` (`Puzzle`, `Sports`, `Management`, `Strategy`, `RealTime`). `GameProfile.Detect` recognises the game
+  from workspace files (`watershed.cmhex`, `touchline.cmdata`, `harbor.cmdata`, `maze_engine.h`).
+- `Resolve(...)`: defaults adjusted by `EditorPrefs` (`editors.cmprefs`, written by Window > Editors).
+
+To add an editor, add its ID to `EditorIds`, its capability to `EditorLayouts.Capabilities`, its default to the game
+profiles that need it, a tab in `ApplyPlatformEditors`, and a case in `EditorLayoutTests`. To add a game archetype,
+add a `GameProfile` and its detection rule.
+
+Graphical game variants use the logical 256x192 `retro_gfx.h` API. One backend source per machine
+(`retro_gfx_mac.c`, `_dos.c` with `-DGFX_VGA|CGA4|CGA2|HERC`, `_amiga.c`, `_c64.c`, `_apple2.c`, `_host.c` for tests);
+`retro_gfx_text` replaces whole 8x8 cells (glyph on black). The Apple II build links at `0x4000` (Hi-Res page 1 is
+`$2000-$3FFF`) and trims the ProDOS template disk.
+
 ## Adding a widget
 
 1. Choose a stable lowercase ID and add a `DesignerWidgetDefinition` with

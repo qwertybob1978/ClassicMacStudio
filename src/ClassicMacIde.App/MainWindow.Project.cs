@@ -85,12 +85,10 @@ public partial class MainWindow
                     Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!);
             }
 
-            if (GameWorkspace.IsGameTemplate(templateId))
-            {
-                GameWorkspace.Scaffold(
-                    Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!,
-                    newPlatform.Id, newPlatform.SourceFolderName, output.Project.Name);
-            }
+            // Every new project gets the full workspace: src, assets/<kind>, docs, build.
+            GameWorkspace.Scaffold(
+                Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!,
+                newPlatform.Id, newPlatform.SourceFolderName, output.Project.Name);
 
             if (newPlatform.Id != _platform.Id)
             {
@@ -104,51 +102,6 @@ public partial class MainWindow
             error is IOException or UnauthorizedAccessException or ArgumentException)
         {
             StatusText.Text = $"Could not create project files: {error.Message}";
-        }
-    }
-
-    /// <summary>Fills File > Open Example Game with one submenu per platform; each entry creates a workspace copy and opens it.</summary>
-    private void BuildExampleGamesMenu()
-    {
-        ExampleGamesMenuItem.Items.Clear();
-        foreach (var platformId in ExampleGames.PlatformIds)
-        {
-            var platformItem = new MenuItem { Header = DesignerPlatforms.For(platformId).DisplayName };
-            foreach (var example in ExampleGames.For(platformId))
-            {
-                var item = new MenuItem { Header = example.Title };
-                item.Click += (_, _) => OpenExampleGame(platformId, example.TemplateId);
-                platformItem.Items.Add(item);
-            }
-
-            ExampleGamesMenuItem.Items.Add(platformItem);
-        }
-    }
-
-    private void OpenExampleGame(string platformId, string templateId)
-    {
-        if (!ConfirmDiscardChanges())
-        {
-            return;
-        }
-
-        try
-        {
-            var directory = Path.Combine(
-                Path.GetTempPath(), "ClassicMacStudio-examples", platformId + "-" + templateId + "-" + DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture));
-            var file = ExampleGames.Create(platformId, templateId, directory);
-            var platform = DesignerPlatforms.For(platformId);
-            if (platform.Id != _platform.Id)
-            {
-                ApplyPlatform(platform);
-            }
-
-            OpenProjectFile(file);
-            StatusText.Text = $"Opened example {Path.GetFileNameWithoutExtension(file)} (a copy in {directory}).";
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
-        {
-            StatusText.Text = $"Could not create the example: {error.Message}";
         }
     }
 

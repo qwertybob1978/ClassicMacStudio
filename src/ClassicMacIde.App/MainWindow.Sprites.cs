@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Assets;
 
 namespace ClassicMacIde.App;
@@ -32,6 +33,8 @@ public partial class MainWindow
         new("apple2", "Apple II Double Hi-Res sprite 14x16 (16 colors)", 14, 16, 16, RetroPalette.Commodore64),
         new("dos-x86", "VGA tile 8x8 (16 colors)", 8, 8, 16, RetroPalette.Commodore64),
         new("dos-x86", "VGA sprite 16x16 (16 colors)", 16, 16, 16, RetroPalette.GrayRamp(16)),
+        new("mac", "Mac game tile 8x8 (16 logical colors)", 8, 8, 16, RetroPalette.Commodore64),
+        new("mac", "Mac game sprite 16x16 (16 logical colors)", 16, 16, 16, RetroPalette.Commodore64),
     ];
 
     private TabItem? _spritesTab;
@@ -150,7 +153,7 @@ public partial class MainWindow
         }
 
         Directory.CreateDirectory(directory);
-        path = Path.Combine(directory, SpriteName + extension);
+        path = GameWorkspace.ResolveAssetPath(directory, SpriteName + extension);
         return true;
     }
 

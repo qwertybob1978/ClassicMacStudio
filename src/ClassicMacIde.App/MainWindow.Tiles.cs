@@ -179,7 +179,7 @@ public partial class MainWindow
         }
 
         Directory.CreateDirectory(directory);
-        path = Path.Combine(directory, TileName + extension);
+        path = GameWorkspace.ResolveAssetPath(directory, TileName + extension);
         return true;
     }
 
@@ -274,9 +274,31 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Shows only the editors the project's platform has, with that platform's formats.</summary>
     private bool _gameMode;
+    private bool _editorsShowAll;
+    private EditorLayout _editorLayout = EditorLayouts.Capabilities("mac");
 
+    private string? ProjectFolder => _projectFilePath is null ? null : Path.GetDirectoryName(_projectFilePath);
+
+    /// <summary>The editors for the open project: the platform's abilities narrowed to the project kind and the user's choices.</summary>
+    private EditorLayout ComputeEditorLayout()
+    {
+        if (_editorsShowAll)
+        {
+            return EditorLayouts.Capabilities(_platform.Id);
+        }
+
+        if (ProjectFolder is not { } folder)
+        {
+            return EditorLayouts.Resolve(_platform.Id, ProjectKind.Application, null, EditorPrefs.Empty);
+        }
+
+        var source = _platform.SourceFolderName;
+        return EditorLayouts.Resolve(
+            _platform.Id, EditorLayouts.KindOf(folder, source), GameProfile.Detect(folder, source), EditorPrefs.Load(folder));
+    }
+
+    /// <summary>Shows only the editors the project needs and its platform can do, with that platform's formats.</summary>
     private void ApplyPlatformEditors()
     {
         NativePreviewButton.Visibility = _platform.Id == "dos-x86" ? Visibility.Visible : Visibility.Collapsed;
@@ -291,74 +313,71 @@ public partial class MainWindow
             return;
         }
 
-        var editors = PlatformEditors.For(_platform.Id);
         var platformId = _platform.Id;
+        var layout = ComputeEditorLayout();
+        _editorLayout = layout;
         _spriteFormatBox!.ItemsSource = SpriteFormats.Where(format => format.PlatformId == platformId).ToArray();
         _spriteFormatBox.SelectedIndex = _spriteFormatBox.Items.Count > 0 ? 0 : -1;
         _tileFormatBox!.ItemsSource = TileFormats.Where(format => format.PlatformId == platformId).ToArray();
         _tileFormatBox.SelectedIndex = _tileFormatBox.Items.Count > 0 ? 0 : -1;
-        _spritesTab.Visibility = editors.Sprites ? Visibility.Visible : Visibility.Collapsed;
-        _tilesTab.Visibility = editors.Tiles ? Visibility.Visible : Visibility.Collapsed;
-        ApplyPaletteEditor(editors.Palette);
+        ApplyPaletteEditor(layout.Palette);
         ApplyDataEditor();
         ApplyAnimationEditorVisibility();
         ApplyEntityEditor();
         ApplySoundEditor();
         ApplyHexEditor(platformId);
-        var game = _projectFilePath is { } projectPath &&
-            GameWorkspace.IsGameProject(Path.GetDirectoryName(projectPath)!, _platform.SourceFolderName);
-        // A game project edits assets and code; the widget designer and its ribbon tabs are for applications.
-        DesignerToolGroup.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
-        DesignerAddGroup.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
-        DesignerTab.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
-        ComponentsRibbonTab.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
-        DesignRibbonTab.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
+        // The per-editor Apply methods set up platform formats; visibility comes from the layout alone.
+        _spritesTab.Visibility = Show(layout.Sprites);
+        _tilesTab.Visibility = Show(layout.Tiles);
+        if (_paletteTab is not null) _paletteTab.Visibility = Show(layout.Palette);
+        if (_dataTab is not null) _dataTab.Visibility = Show(layout.Data);
+        if (_animTab is not null) _animTab.Visibility = Show(layout.Animation);
+        if (_entitiesTab is not null) _entitiesTab.Visibility = Show(layout.Entities);
+        if (_soundTab is not null) _soundTab.Visibility = Show(layout.Sound);
+        if (_hexTab is not null) _hexTab.Visibility = Show(layout.Hex);
+        if (!layout.Animation) _animTimer?.Stop();
+        if (!layout.Entities && _entityPlay is not null) _entityPlay.IsChecked = false;
+
+        // Widgets and forms are the application surface; a game can opt in for its menus and dialogs.
+        DesignerToolGroup.Visibility = Show(layout.Designer);
+        DesignerAddGroup.Visibility = Show(layout.Designer);
+        DesignerTab.Visibility = Show(layout.Designer);
+        ComponentsRibbonTab.Visibility = Show(layout.Designer);
+        DesignRibbonTab.Visibility = Show(layout.Designer);
         if (_widgetsRibbonTab is not null)
         {
-            _widgetsRibbonTab.Visibility = !game && _widgetRegistry.Definitions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _widgetsRibbonTab.Visibility = layout.Designer && _widgetRegistry.Definitions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        FlowTab.Visibility = editors.Flow && !game ? Visibility.Visible : Visibility.Collapsed;
-        FlowRibbonTab.Visibility = editors.Flow && !game ? Visibility.Visible : Visibility.Collapsed;
+        FlowTab.Visibility = Show(layout.Flow);
+        FlowRibbonTab.Visibility = Show(layout.Flow);
         if (RibbonTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
         {
             RibbonTabs.SelectedIndex = 0;
         }
 
-        if (game != _gameMode)
-        {
-            // The property inspector only serves the designer; the left pane keeps the project explorer.
-            _gameMode = game;
-            InspectorColumn.Width = game ? new GridLength(0) : new GridLength(240);
-        }
-
-        if (game && _hexTab is not null && _projectFilePath is { } mapProject &&
-            GameWorkspace.FindData(Path.GetDirectoryName(mapProject)!, _platform.SourceFolderName, "watershed.cmhex") is null)
-        {
-            _hexTab.Visibility = Visibility.Collapsed;
-        }
-
+        var game = ProjectFolder is { } folder && GameWorkspace.IsGameProject(folder, _platform.SourceFolderName);
+        _gameMode = game;
+        InspectorColumn.Width = layout.Designer ? new GridLength(240) : new GridLength(0);
         if (game)
         {
-            var projectFolder = Path.GetDirectoryName(_projectFilePath!)!;
-            var main = Path.Combine(projectFolder, _platform.SourceFolderName, "main.c");
+            var main = Path.Combine(ProjectFolder!, _platform.SourceFolderName, "main.c");
             if (File.Exists(main) &&
-                (_openCodeFilePath is null || !_openCodeFilePath.StartsWith(projectFolder, StringComparison.OrdinalIgnoreCase)))
+                (_openCodeFilePath is null || !_openCodeFilePath.StartsWith(ProjectFolder!, StringComparison.OrdinalIgnoreCase)))
             {
                 OpenCodeFile(main);
             }
         }
 
-        if (game && WorkspaceTabs.SelectedItem is not TabItem { Visibility: Visibility.Visible, Header: "Code" })
+        if (WorkspaceTabs.SelectedItem is not TabItem { Visibility: Visibility.Visible })
         {
             WorkspaceTabs.SelectedItem = WorkspaceTabs.Items.OfType<TabItem>().First(item => item.Header as string == "Code");
         }
 
-        if (WorkspaceTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
-        {
-            WorkspaceTabs.SelectedIndex = 0;
-        }
+        RefreshEditorsMenu();
     }
+
+    private static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>False for source platforms (C64, Amiga, ...) that have no widget designer.</summary>
     internal bool HasWidgetDesigner => _widgetRegistry.Definitions.Any(definition => definition.Id == "button");
@@ -368,12 +387,13 @@ public partial class MainWindow
     {
         var original = _platform;
         var originalTab = WorkspaceTabs.SelectedItem;
+        _editorsShowAll = true;
         try
         {
             foreach (var id in new[] { "c64", "amiga", "apple2", "dos-x86", "cpm-z80", "mac" })
             {
                 ApplyPlatform(DesignerPlatforms.For(id));
-                var set = PlatformEditors.For(id);
+                var set = EditorLayouts.Capabilities(id);
                 if ((_spritesTab!.Visibility == Visibility.Visible) != set.Sprites || (_tilesTab!.Visibility == Visibility.Visible) != set.Tiles)
                 {
                     return $"{id}: wrong editor tabs visible.";
@@ -426,6 +446,7 @@ public partial class MainWindow
         }
         finally
         {
+            _editorsShowAll = false;
             ApplyPlatform(original);
             WorkspaceTabs.SelectedItem = originalTab;
         }

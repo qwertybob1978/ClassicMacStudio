@@ -1,6 +1,7 @@
 # MacStudio IDE Documentation
 
 - [Setup and build](../README.md)
+- [User manual](userManual.md)
 - [Developer manual](developerManual.md)
 - [Classic C and Retro68 reference](classic-c-language.md)
 - [Toolchain and emulator setup](toolchain-and-emulators.md)

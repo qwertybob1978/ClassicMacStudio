@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Assets;
 
 namespace ClassicMacIde.App;
@@ -186,7 +187,7 @@ public partial class MainWindow
         }
 
         Directory.CreateDirectory(directory);
-        path = Path.Combine(directory, "palette" + extension);
+        path = GameWorkspace.ResolveAssetPath(directory, "palette" + extension);
         return true;
     }
 

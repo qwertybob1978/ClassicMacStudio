@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using ClassicMacIde.Core.Platforms;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -383,7 +384,7 @@ public partial class MainWindow
         _animCanvas.InvalidateVisual();
     }
 
-    private string AnimationFilePath(string extension) => Path.Combine(AssetsDirectory!, AnimCharacter.Name + extension);
+    private string AnimationFilePath(string extension) => GameWorkspace.ResolveAssetPath(AssetsDirectory!, AnimCharacter.Name + extension);
 
     private bool AnimationAssetsReady()
     {
@@ -433,7 +434,7 @@ public partial class MainWindow
             }
 
             _animSet = set;
-            var spritePath = Path.Combine(AssetsDirectory!, set.SpriteDataset);
+            var spritePath = GameWorkspace.ResolveAssetPath(AssetsDirectory!, set.SpriteDataset);
             if (set.SpriteDataset.Length > 0 && File.Exists(spritePath))
             {
                 _animSprites = SpriteDataset.FromJson(File.ReadAllText(spritePath));

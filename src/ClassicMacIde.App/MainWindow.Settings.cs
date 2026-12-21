@@ -41,7 +41,6 @@ public partial class MainWindow
         ApplyWindowPlacement(_settings.Window);
         UpdateBuildRunAvailability();
         RefreshRecentProjectsMenu();
-        BuildExampleGamesMenu();
     }
 
     private void SaveSettings()

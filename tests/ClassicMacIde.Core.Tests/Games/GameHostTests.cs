@@ -161,10 +161,11 @@ public sealed class GameHostTests
         Assert.DoesNotContain("retro_gfx.h", text.Keys);
         Assert.Throws<ArgumentException>(() => PortableGameTemplate.ReadSourceFiles("retro_game_mac.c", PortableGameTemplate.DepotId + PortableGameTemplate.GraphicsSuffix));
 
-        Assert.Equal("retro_gfx_vga13h.c", PortableGameTemplate.GraphicsBackend("dos-x86", "dos-80386-vga"));
-        Assert.Equal("retro_gfx_cga320.c", PortableGameTemplate.GraphicsBackend("dos-x86", "dos-8088-cga-320-palette1"));
-        Assert.Equal("retro_gfx_cga640.c", PortableGameTemplate.GraphicsBackend("dos-x86", "dos-8088-cga-640"));
-        Assert.Equal("retro_gfx_hercules.c", PortableGameTemplate.GraphicsBackend("dos-x86", "dos-8088-hercules"));
+        // One DOS backend source covers every card; the build picks the card with -DGFX_VGA/CGA4/CGA2/HERC.
+        foreach (var card in new[] { "dos-80386-vga", "dos-8088-cga-320-palette1", "dos-8088-cga-640", "dos-8088-hercules" })
+        {
+            Assert.Equal("retro_gfx_dos.c", PortableGameTemplate.GraphicsBackend("dos-x86", card));
+        }
         Assert.Null(PortableGameTemplate.GraphicsBackend("cpm-z80"));
         Assert.True(PortableGameTemplate.IsGame("cellar-chase+gfx"));
         Assert.False(PortableGameTemplate.IsGame("cellar-chase"));

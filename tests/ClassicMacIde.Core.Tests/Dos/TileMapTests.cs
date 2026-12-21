@@ -80,7 +80,7 @@ public sealed class PlatformEditorTests
     [InlineData("apple2", true, true)]
     [InlineData("dos-x86", true, false)]
     [InlineData("cpm-z80", false, false)]
-    [InlineData("mac", false, false)]
+    [InlineData("mac", true, false)]
     public void EachPlatformHasItsOwnEditors(string platform, bool sprites, bool tiles)
     {
         var set = ClassicMacIde.Core.Platforms.PlatformEditors.For(platform);

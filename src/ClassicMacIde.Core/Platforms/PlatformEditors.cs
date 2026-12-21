@@ -18,6 +18,7 @@ public static class PlatformEditors
         "apple2" => new(Sprites: true, Tiles: true, Flow: true),
         "dos-x86" => new(Sprites: true, Tiles: false, Flow: true),
         "cpm-z80" => new(Sprites: false, Tiles: false, Flow: true),
+        "mac" => new(Sprites: true, Tiles: false, Flow: true),
         _ => new(Sprites: false, Tiles: false, Flow: true),
     };
 }

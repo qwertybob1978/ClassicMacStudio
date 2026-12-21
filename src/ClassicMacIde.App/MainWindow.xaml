@@ -86,8 +86,6 @@
                           Click="NewProject_Click" />
                 <MenuItem Header="Open Project..."
                           Click="OpenProject_Click" />
-                <MenuItem x:Name="ExampleGamesMenuItem"
-                          Header="Open Example Game" />
                 <MenuItem x:Name="RecentProjectsMenuItem"
                           Header="Recent Projects"
                           IsEnabled="False" />
@@ -165,6 +163,7 @@
                           IsCheckable="True"
                           IsChecked="True"
                           Click="InspectorPaneMenuItem_Click" />
+                <MenuItem x:Name="EditorsMenuItem" Header="_Editors" />
                 <MenuItem Header="_Assistant" Click="AssistantPane_Click" />
                 <MenuItem x:Name="BuildOutputMenuItem"
                           Header="_Build Output"

@@ -168,6 +168,7 @@ public partial class MainWindow
     internal string? SelfTestWidgetGallery()
     {
         var original = _platform;
+        var originalTab = WorkspaceTabs.SelectedItem;
         try
         {
             var seen = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -191,6 +192,7 @@ public partial class MainWindow
         finally
         {
             ApplyPlatform(original);
+            WorkspaceTabs.SelectedItem = originalTab;
         }
     }
 }

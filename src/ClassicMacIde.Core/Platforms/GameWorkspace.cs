@@ -12,34 +12,49 @@ public static class GameWorkspace
     public const string AssetsFolder = "assets";
     public const string DataFolder = "assets/data";
 
-    /// <summary>The asset folders for a platform (relative to the project directory).</summary>
-    public static IReadOnlyList<string> AssetFolders(string platformId)
+    /// <summary>The asset folders a game workspace gets: one per editor the game's platform and profile use.</summary>
+    public static IReadOnlyList<string> AssetFolders(string platformId, GameProfile? profile = null)
     {
-        var editors = PlatformEditors.For(platformId);
-        var folders = new List<string> { "assets/data", "assets/levels", "assets/entities", "assets/animations", "assets/sound" };
-        if (editors.Sprites) folders.Add("assets/sprites");
-        if (editors.Tiles) folders.Add("assets/tiles");
-        if (platformId is "c64" or "apple2" or "amiga") folders.Add("assets/charsets");
-        if (editors.Palette) folders.Add("assets/palettes");
+        var layout = EditorLayouts.Defaults(platformId, ProjectKind.Game, profile);
+        var folders = new List<string> { "assets/data" };
+        if (layout.Sprites) folders.Add("assets/sprites");
+        if (layout.Tiles)
+        {
+            folders.Add("assets/tiles");
+            if (platformId is "c64" or "apple2" or "amiga") folders.Add("assets/charsets");
+        }
+
+        if (layout.Palette) folders.Add("assets/palettes");
+        if (layout.Animation) folders.Add("assets/animations");
+        if (layout.Entities) folders.Add("assets/entities");
+        if (layout.Sound) folders.Add("assets/sound");
+        if (layout.Hex) folders.Add("assets/maps");
         return folders;
     }
 
+    /// <summary>The assets folder an asset file belongs in, or null when it is code.</summary>
+    public static string? AssetFolderFor(string fileName) => Path.GetExtension(fileName).ToLowerInvariant() switch
+    {
+        ".cmdata" or ".cmhex" => DataFolder,
+        ".cmsprites" => "assets/sprites",
+        ".cmanim" => "assets/animations",
+        ".cments" => "assets/entities",
+        ".cmsound" => "assets/sound",
+        ".cmspal" => "assets/palettes",
+        _ => null,
+    };
+
+    public static bool IsDataFile(string fileName) => AssetFolderFor(fileName) is not null;
+
     public static bool IsGameTemplate(string templateId) => Source.PortableGameTemplate.IsGame(templateId);
 
-    /// <summary>True when the project folder holds a game (the portable game layer is in its source folder).</summary>
-    public static bool IsGameProject(string projectDirectory, string sourceFolder) =>
-        File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_game.h")) ||
-        File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_gfx.h"));
-
-    /// <summary>Where a game data file lives inside the workspace (data tables and strategy maps go to assets/data).</summary>
-    public static bool IsDataFile(string fileName) =>
-        Path.GetExtension(fileName).ToLowerInvariant() is ".cmdata" or ".cmhex";
-
-    /// <summary>Creates the folders and the README/.gitignore, and moves data files out of the source folder.</summary>
+    /// <summary>Creates the folders and the README/.gitignore, and moves asset files out of the source folder.</summary>
     public static void Scaffold(string projectDirectory, string platformId, string sourceFolder, string projectName)
     {
         ArgumentException.ThrowIfNullOrEmpty(projectDirectory);
-        foreach (var folder in AssetFolders(platformId).Concat(["docs", "build", sourceFolder]))
+        var profile = GameProfile.Detect(projectDirectory, sourceFolder);
+        var assetFolders = AssetFolders(platformId, profile);
+        foreach (var folder in assetFolders.Concat(["docs", "build", sourceFolder]))
         {
             var path = Path.Combine(projectDirectory, folder);
             Directory.CreateDirectory(path);
@@ -51,27 +66,56 @@ public static class GameWorkspace
         }
 
         var source = Path.Combine(projectDirectory, sourceFolder);
-        var data = Path.Combine(projectDirectory, DataFolder);
         if (Directory.Exists(source))
         {
-            foreach (var file in Directory.GetFiles(source).Where(file => IsDataFile(file)))
+            foreach (var file in Directory.GetFiles(source).Where(IsDataFile))
             {
-                var target = Path.Combine(data, Path.GetFileName(file));
+                var folder = Path.Combine(projectDirectory, AssetFolderFor(file)!.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(folder);
+                var target = Path.Combine(folder, Path.GetFileName(file));
                 if (!File.Exists(target)) File.Move(file, target);
                 else File.Delete(file);
             }
         }
 
         WriteIfMissing(Path.Combine(projectDirectory, ".gitignore"), "build/\n*.o\n*.obj\n*.exe\n");
-        WriteIfMissing(Path.Combine(projectDirectory, "README.md"), Readme(projectName, sourceFolder, AssetFolders(platformId)));
+        WriteIfMissing(Path.Combine(projectDirectory, "README.md"), Readme(projectName, sourceFolder, assetFolders));
     }
 
-    /// <summary>Finds an asset file by name: assets/data first, then the source folder (older projects).</summary>
+    /// <summary>True when the project folder holds a game (the portable game layer is in its source folder).</summary>
+    public static bool IsGameProject(string projectDirectory, string sourceFolder) =>
+        File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_game.h")) ||
+        File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_gfx.h"));
+
+    /// <summary>
+    /// The path of an asset file under the assets folder: inside its kind's subfolder when the workspace has one,
+    /// otherwise (older projects) flat in the assets folder.
+    /// </summary>
+    public static string ResolveAssetPath(string assetsDirectory, string fileName)
+    {
+        var flat = Path.Combine(assetsDirectory, fileName);
+        if (AssetFolderFor(fileName) is not { } folder)
+        {
+            return flat;
+        }
+
+        var subfolder = Path.Combine(assetsDirectory, folder[(AssetsFolder.Length + 1)..]);
+        if (!Directory.Exists(subfolder))
+        {
+            return flat;
+        }
+
+        var inside = Path.Combine(subfolder, fileName);
+        return !File.Exists(inside) && File.Exists(flat) ? flat : inside;
+    }
+
+    /// <summary>Finds an asset file by name: its assets folder first, then the source folder (older projects).</summary>
     public static string? FindData(string projectDirectory, string sourceFolder, string fileName)
     {
+        var folder = (AssetFolderFor(fileName) ?? DataFolder).Replace('/', Path.DirectorySeparatorChar);
         var candidates = new[]
         {
-            Path.Combine(projectDirectory, "assets", "data", fileName),
+            Path.Combine(projectDirectory, folder, fileName),
             Path.Combine(projectDirectory, sourceFolder, fileName),
         };
         return candidates.FirstOrDefault(File.Exists);

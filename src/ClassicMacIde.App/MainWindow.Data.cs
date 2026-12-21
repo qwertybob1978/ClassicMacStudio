@@ -494,7 +494,7 @@ public sealed partial class MainWindow
             else
             {
                 Directory.CreateDirectory(directory);
-                path = Path.Combine(directory, (name ?? "data") + extension);
+                path = GameWorkspace.ResolveAssetPath(directory, (name ?? "data") + extension);
             }
             SetDataStatus(action(path));
         }

@@ -232,7 +232,7 @@ public partial class MainWindow
 
         var name = System.Text.RegularExpressions.Regex.IsMatch(_entityNameBox!.Text, "^[A-Za-z_][A-Za-z0-9_]*$") ? _entityNameBox.Text : "level1";
         Directory.CreateDirectory(directory);
-        path = Path.Combine(directory, name + extension);
+        path = GameWorkspace.ResolveAssetPath(directory, name + extension);
         return true;
     }
 

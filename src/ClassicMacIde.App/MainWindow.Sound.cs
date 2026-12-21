@@ -453,7 +453,7 @@ public partial class MainWindow
         }
 
         Directory.CreateDirectory(directory);
-        path = Path.Combine(directory, _sound.Name + extension);
+        path = GameWorkspace.ResolveAssetPath(directory, _sound.Name + extension);
         return true;
     }
 
@@ -544,6 +544,8 @@ public partial class MainWindow
     internal string? SelfTestSound()
     {
         var original = _platform;
+        var originalTab = WorkspaceTabs.SelectedItem;
+        _editorsShowAll = true;
         try
         {
             foreach (var id in new[] { "c64", "amiga", "apple2", "dos-x86", "cpm-z80", "mac" })
@@ -570,7 +572,9 @@ public partial class MainWindow
         }
         finally
         {
+            _editorsShowAll = false;
             ApplyPlatform(original);
+            WorkspaceTabs.SelectedItem = originalTab;
         }
     }
 }

@@ -1,3 +1,4 @@
+using ClassicMacIde.Core.Platforms;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -615,7 +616,7 @@ public partial class MainWindow
         }
 
         Directory.CreateDirectory(directory);
-        return Path.Combine(directory, _hexMap.Name + extension);
+        return GameWorkspace.ResolveAssetPath(directory, _hexMap.Name + extension);
     }
 
     private void SaveHex_Click(object sender, RoutedEventArgs e)
@@ -637,7 +638,7 @@ public partial class MainWindow
             return;
         }
 
-        var path = _openStrategyMapPath ?? Path.Combine(directory, name + HexMap.FileExtension);
+        var path = _openStrategyMapPath ?? GameWorkspace.ResolveAssetPath(directory, name + HexMap.FileExtension);
         if (!File.Exists(path))
         {
             _hexStatus!.Text = "No saved map with that name.";

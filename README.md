@@ -296,6 +296,44 @@ the ZMODEM implementation supports CRC-16/CRC-32 negotiated transfers and
 bounded memory-buffer receive. See the in-IDE help and
 [developer manual](docs/developerManual.md) for APIs, limits, and protocol notes.
 
+## One IDE, many machines: the same game on every platform
+
+ClassicMacStudio started as a classic Macintosh IDE and now builds for several retro platforms from one workspace
+format: Macintosh (Retro68), MS-DOS (Open Watcom, FreeRTOS + LVGL), Amiga (amiga-gcc), Commodore 64/128 and Apple II
+(cc65) and CP/M (Z88DK). Each platform has its own editors, target profiles, emulator runner and widget set (LVGL on
+DOS and Amiga, a PETSCII window toolkit on the C64/C128, System 7 controls on the Mac).
+
+The pictures below are the same game, *Depot Shift* (a Sokoban-style puzzle), created from the same wizard template and
+built and run through the IDE's own pipeline in an emulator for each machine. The game logic and the 8x8 art are shared;
+only a small graphics backend per machine differs.
+
+| | |
+|---|---|
+| ![Depot Shift on an Amiga 1200](docs/images/games/depot-amiga-1200.png)<br>Amiga 1200 (WinUAE) | ![Depot Shift on a Commodore 64](docs/images/games/depot-c64.png)<br>Commodore 64 (VICE) |
+| ![Depot Shift on an Apple IIe](docs/images/games/depot-apple2.png)<br>Apple IIe (AppleWin) | ![Depot Shift on a Macintosh Plus](docs/images/games/depot-mac-plus.png)<br>Macintosh Plus, 1-bit (Mini vMac) |
+| ![Depot Shift on DOS VGA](docs/images/games/depot-dos-vga.png)<br>MS-DOS, VGA (DOSBox-X) | ![Depot Shift on DOS Hercules](docs/images/games/depot-dos-hercules.png)<br>MS-DOS, Hercules (DOSBox-X) |
+
+Colours differ because each machine has its own palette and graphics hardware (the C64 uses multicolour bitmap mode,
+the Apple II mixes two Hi-Res colours, the Mac and Hercules dither to black and white).
+
+### Projects are complete workspaces
+
+**File > New** walks through platform, version, hardware, software type and template. The example games are templates in
+the last step: choosing one copies a complete, working workspace into the folder you picked:
+
+```
+MyGame/
+  MyGame.cmideproj     project file (platform, target profile)
+  src/                 code and generated headers
+  assets/              data/ sprites/ tiles/ palettes/ animations/ entities/ sound/ maps/  (only what the game uses)
+  docs/  build/  README.md  .gitignore
+```
+
+The editors only show what applies: an application shows the widget designer, a game shows the asset editors that fit its
+kind (a Sokoban shows sprites, tiles, data and sound; only a real-time game shows the entity and animation editors) and
+never an editor the platform cannot use. **Window > Editors** lets you add the widget designer to a game (menus, dialogs)
+or sprite, data and sound editors to an application. See the [user manual](docs/userManual.md).
+
 ## Development and validation
 
 ```powershell
