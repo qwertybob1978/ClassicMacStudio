@@ -11,6 +11,15 @@ internal static class PortableGameTemplate
     internal const string TouchlineId = "touchline-football";
     internal const string DepotId = "depot-shift";
 
+    /// <summary>
+    /// Appended to a game's template id for its graphical variant, for example <c>depot-shift+gfx</c>. The wizard
+    /// offers it as a separate template (Graphics or Text), so no wizard page had to change.
+    /// </summary>
+    internal const string GraphicsSuffix = "+gfx";
+
+    /// <summary>Cellar Chase needs real-time graphics, so it only exists as a graphical template.</summary>
+    internal const string MazeId = "cellar-chase" + GraphicsSuffix;
+
     internal static RetroProjectTemplate Harbor { get; } = new(
         HarborId, "Breakwater Ledger", "Trade cargo and run a coastal shipping business.", RetroSoftwareType.Game);
 
@@ -23,31 +32,100 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate Depot { get; } = new(
         DepotId, "Depot Shift", "Push crates onto marked spaces in a warehouse puzzle.", RetroSoftwareType.Game);
 
-    internal static bool IsGame(string templateId) => templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId;
+    internal static RetroProjectTemplate Maze { get; } = new(
+        MazeId, "Cellar Chase (graphics)", "Collect every dot while two ghosts hunt you: a real-time maze chase with sprites on the portable graphics layer.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate HarborGraphics { get; } = ToGraphics(Harbor);
+
+    internal static RetroProjectTemplate WatershedGraphics { get; } = ToGraphics(Watershed);
+
+    internal static RetroProjectTemplate TouchlineGraphics { get; } = ToGraphics(Touchline);
+
+    internal static RetroProjectTemplate DepotGraphics { get; } = ToGraphics(Depot);
+
+    /// <summary>Every graphical template, in wizard order. They are listed only where a backend exists.</summary>
+    internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
+        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze];
+
+    private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
+        text.Id + GraphicsSuffix, text.DisplayName + " (graphics)",
+        text.Description + " Graphical version on the portable graphics layer: tiles and sprites instead of characters.",
+        RetroSoftwareType.Game);
+
+    internal static bool IsGraphics(string templateId) => templateId.EndsWith(GraphicsSuffix, StringComparison.Ordinal);
+
+    internal static string BaseId(string templateId) => IsGraphics(templateId) ? templateId[..^GraphicsSuffix.Length] : templateId;
+
+    internal static bool IsGame(string templateId) => IsGraphics(templateId)
+        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase"
+        : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId;
+
+    /// <summary>
+    /// The graphics backend source of a platform, or null when the platform is text only. DOS picks it from the
+    /// selected hardware profile (VGA mode 13h, CGA 320 or 640, Hercules); the other platforms have one.
+    /// </summary>
+    internal static string? GraphicsBackend(string platformId, string? hardwareId = null) => platformId switch
+    {
+        "mac" => "retro_gfx_mac.c",
+        "amiga" => "retro_gfx_amiga.c",
+        "c64" => "retro_gfx_c64.c",
+        "apple2" => "retro_gfx_apple2.c",
+        "dos-x86" => hardwareId switch
+        {
+            "dos-8088-hercules" => "retro_gfx_hercules.c",
+            "dos-8088-cga-640" => "retro_gfx_cga640.c",
+            "dos-8088-cga-320-palette0" or "dos-8088-cga-320-palette1" => "retro_gfx_cga320.c",
+            "dos-80386-vga" => "retro_gfx_vga13h.c",
+            _ => null,
+        },
+        _ => null,
+    };
+
+    /// <summary>True when the backend file for this platform and hardware has been written (it is an embedded resource).</summary>
+    internal static bool GraphicsAvailable(string platformId, string? hardwareId = null) =>
+        GraphicsBackend(platformId, hardwareId) is { } backend &&
+        typeof(PortableGameTemplate).Assembly.GetManifestResourceInfo($"ClassicMacIde.Games.{backend}") is not null;
+
+    /// <summary>The graphical templates offered for a platform and hardware; empty while its backend is missing.</summary>
+    internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplatesFor(string platformId, string? hardwareId = null) =>
+        GraphicsAvailable(platformId, hardwareId) ? GraphicsTemplates : [];
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId)
     {
         var assembly = typeof(PortableGameTemplate).Assembly;
         var sources = new Dictionary<string, string>();
+        var graphics = IsGraphics(templateId);
+        if (graphics && !backend.StartsWith("retro_gfx_", StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"'{templateId}' needs a retro_gfx_<platform>.c backend, not '{backend}'.", nameof(backend));
+        }
+
         var drawing = backend is "retro_game_cc65.c" or "retro_game_cpm.c"
             ? "retro_text_cells.h"
             : "retro_bitmap.h";
-        string[] gameFiles = templateId switch
+        var baseId = BaseId(templateId);
+        string[] gameFiles = baseId switch
         {
             HarborId => ["harbor_main.c", "management_engine.h", "harbor.cmdata"],
             WatershedId => ["watershed_main.c", "strategy_engine.h", "watershed.cmhex"],
             TouchlineId => ["touchline_main.c", "football_engine.h", "touchline.cmdata"],
             DepotId => ["depot_main.c", "depot_engine.h", "depot.cmdata"],
+            "cellar-chase" => ["maze_main.c", "maze_engine.h"],
             _ => ["main.c", "puzzle_level.h"],
         };
-        foreach (var fileName in gameFiles.Concat(["retro_game.h", backend, drawing]))
+        // The graphical variant swaps the character backend for retro_gfx_<platform>.c and adds the shared art,
+        // the game's presentation header and its sprite dataset (opens in the Sprites editor).
+        string[] common = graphics
+            ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", "retro_art.h", backend, .. GraphicsFiles(baseId)]
+            : ["retro_game.h", backend, drawing];
+        foreach (var fileName in gameFiles.Concat(common))
         {
             using var stream = assembly.GetManifestResourceStream($"ClassicMacIde.Games.{fileName}")
                 ?? throw new InvalidOperationException($"Missing game template resource '{fileName}'.");
             using var reader = new StreamReader(stream);
             sources.Add(fileName.EndsWith("_main.c", StringComparison.Ordinal) ? "main.c" : fileName, reader.ReadToEnd());
         }
-        var dataName = templateId switch
+        var dataName = baseId switch
         {
             HarborId => "harbor",
             TouchlineId => "touchline",
@@ -57,14 +135,23 @@ internal static class PortableGameTemplate
         {
             sources[dataName + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[dataName + ".cmdata"]));
         }
-        if (templateId == DepotId)
+        if (baseId == DepotId)
         {
             sources["depot_data.h"] = DepotLevelPack.Export(DataSet.FromJson(sources["depot.cmdata"]));
         }
-        if (templateId == WatershedId)
+        if (baseId == WatershedId)
         {
             sources["watershed_map.h"] = HexMapExporters.ToC(HexMap.FromJson(sources["watershed.cmhex"]), "mac");
         }
         return sources;
     }
+
+    private static string[] GraphicsFiles(string baseId) => baseId switch
+    {
+        HarborId => ["harbor_gfx.h", "harbor.cmsprites"],
+        WatershedId => ["watershed_gfx.h", "watershed.cmsprites"],
+        TouchlineId => ["football_gfx.h", "touchline.cmsprites"],
+        DepotId => ["depot_gfx.h", "depot.cmsprites"],
+        _ => ["maze_gfx.h", "maze.cmsprites"],
+    };
 }

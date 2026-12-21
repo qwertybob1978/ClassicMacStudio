@@ -21,6 +21,15 @@ public static class MacProjectTemplates
 
     public static IReadOnlyList<MacProjectTemplate> All { get; } =
     [
+        // Graphical variants appear once retro_gfx_mac.c exists; until then the text templates are all there is.
+        .. Platforms.Source.PortableGameTemplate.GraphicsTemplatesFor("mac").Select(graphics => new MacProjectTemplate(
+            graphics.Id,
+            graphics.DisplayName,
+            graphics.Description,
+            (name, profile) => new MacTemplateOutput(
+                new ClassicMacProject(name, profile.Id, name, []),
+                Platforms.Source.PortableGameTemplate.ReadSourceFiles(
+                    MacProjectSourceWriter.GraphicsGameBackend, graphics.Id)))),
         new(
             Platforms.Source.PortableGameTemplate.DepotId,
             "Depot Shift",
@@ -341,7 +350,8 @@ public static class MacProjectTemplates
             }
         }
 
-        if (!output.SourceFiles.ContainsKey(MacProjectSourceWriter.StandaloneGameBackend))
+        if (!output.SourceFiles.ContainsKey(MacProjectSourceWriter.StandaloneGameBackend) &&
+            !output.SourceFiles.ContainsKey(MacProjectSourceWriter.GraphicsGameBackend))
         {
             MacProjectSourceWriter.EnsureUserSourceFiles(source);
         }

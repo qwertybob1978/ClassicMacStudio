@@ -72,7 +72,9 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         };
         var project = new ClassicMacProject(
             projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
-        var gameBackend = Id switch
+        var gameBackend = PortableGameTemplate.IsGraphics(templateId)
+            ? PortableGameTemplate.GraphicsBackend(Id)
+            : Id switch
         {
             "c64" or "apple2" => "retro_game_cc65.c",
             "cpm-z80" => "retro_game_cpm.c",

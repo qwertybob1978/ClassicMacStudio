@@ -23,6 +23,9 @@ if not exist "%WATCOM%\binnt64\wcl.exe" (
     echo Open Watcom 16-bit compiler not found at "%WATCOM%\binnt64\wcl.exe".
     exit /b 2
 )
+set "GFX_SOURCE="
+for %%F in ("%PROJECT%\generated\retro_gfx_*.c") do set "GFX_SOURCE=%%~fF"
+if defined GFX_SOURCE goto :BuildRetroGraphics
 if exist "%PROJECT%\generated\retro_game_dos.c" goto :BuildRetroGame
 if not exist "%KERNEL%\tasks.c" (
     echo FreeRTOS kernel not found at "%KERNEL%".
@@ -191,6 +194,33 @@ wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% %USER_APP_DEFINE% %DISPLAY
     -fo=%USER_OBJECT% "%~1"
 if errorlevel 1 exit /b 1
 echo file %USER_OBJECT%>>user_objects.rsp
+exit /b 0
+
+:BuildRetroGraphics
+rem Graphical portable game: main.c plus the retro_gfx_<card>.c backend of the selected display, built with RETRO_GRAPHICS=1.
+if /I "%~2"=="SMOKE" (
+    echo Use Build and Run for the standalone game. This standalone game has no LVGL smoke mailbox.
+    exit /b 2
+)
+if not exist "%OUTPUT%" mkdir "%OUTPUT%"
+if errorlevel 1 exit /b 2
+call "%WATCOM%\owsetenv.bat" >nul
+if errorlevel 1 exit /b 2
+pushd "%OUTPUT%"
+if errorlevel 1 exit /b 2
+set "GFX_EXTRA="
+for %%F in ("%GFX_SOURCE%") do set "GFX_NAME=%%~nxF"
+if /I "%GFX_NAME%"=="retro_gfx_hercules.c" (
+    wasm -q -0 -fo=hgc.obj "%~dp0hgc.asm"
+    if errorlevel 1 goto :BuildFailed
+    set "GFX_EXTRA=hgc.obj"
+)
+if /I "%GFX_NAME%"=="retro_gfx_cga640.c" set "GFX_EXTRA=%~dp0cga640.c"
+wcl -q -za99 -bt=dos -0 -ml -os -dRETRO_GRAPHICS=1 -i="%~dp0." -i="%PROJECT%\generated" -fe=FRTOSGUI.EXE ^
+    "%PROJECT%\generated\main.c" "%GFX_SOURCE%" %GFX_EXTRA%
+if errorlevel 1 goto :BuildFailed
+popd
+echo Built "%OUTPUT%\FRTOSGUI.EXE" with the graphics backend %GFX_NAME%.
 exit /b 0
 
 :BuildRetroGame

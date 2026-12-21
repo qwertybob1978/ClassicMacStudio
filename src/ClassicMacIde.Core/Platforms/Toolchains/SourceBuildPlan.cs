@@ -43,6 +43,9 @@ public sealed record SourceBuildPlan(
         var sources = Directory.Exists(sourceDirectory)
             ? Directory.EnumerateFiles(sourceDirectory, "*.c").OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray()
             : [];
+        // A graphical portable game carries a retro_gfx_<platform>.c backend; it is built with -DRETRO_GRAPHICS=1.
+        var graphics = sources.Any(path => Path.GetFileName(path).StartsWith("retro_gfx_", StringComparison.OrdinalIgnoreCase) &&
+                                           !Path.GetFileName(path).Equals("retro_gfx_host.c", StringComparison.OrdinalIgnoreCase));
         var name = new string(projectName.Where(char.IsAsciiLetterOrDigit).ToArray());
         if (name.Length == 0)
         {
@@ -65,7 +68,7 @@ public sealed record SourceBuildPlan(
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".prg");
                 if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
                 {
-                    steps.Add(cc65.CreateBuild("c64", sources, program, projectDirectory));
+                    steps.Add(cc65.CreateBuild("c64", sources, program, projectDirectory, graphics));
                 }
                 else
                 {
@@ -82,7 +85,7 @@ public sealed record SourceBuildPlan(
                 var template = AppleCommanderTool.LocateProDosTemplate(repositoryRoot);
                 if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
                 {
-                    steps.Add(cc65.CreateBuild("apple2", sources, binary, projectDirectory));
+                    steps.Add(cc65.CreateBuild("apple2", sources, binary, projectDirectory, graphics));
                 }
                 else
                 {
@@ -117,7 +120,7 @@ public sealed record SourceBuildPlan(
                 runner = null;
                 if (Z88dkToolchain.Locate(repositoryRoot, environment) is { } z88dk)
                 {
-                    steps.Add(z88dk.CreateBuild("cpm", sources, program, projectDirectory));
+                    steps.Add(z88dk.CreateBuild("cpm", sources, program, projectDirectory, graphics));
 
                     // The C128 boots the owner's CP/M 3 system disk (never shipped) in drive A and the program sits on a
                     // generated 1581 data disk in drive B: run it with  B:  then the program name.
@@ -144,7 +147,7 @@ public sealed record SourceBuildPlan(
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant());
                 if (AmigaGccToolchain.Locate(environment) is { } gcc)
                 {
-                    steps.Add(gcc.CreateBuild(sources, program, projectDirectory));
+                    steps.Add(gcc.CreateBuild(sources, program, projectDirectory, graphics));
                 }
                 else
                 {
