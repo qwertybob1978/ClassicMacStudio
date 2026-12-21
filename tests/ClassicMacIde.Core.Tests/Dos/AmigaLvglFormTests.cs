@@ -21,8 +21,9 @@ public sealed class AmigaLvglFormTests : IDisposable
             Assert.Contains(registry.Definitions, definition => definition.Id == id);
         }
 
-        // Other source platforms keep having no widget designer.
-        Assert.Empty(DesignerPlatforms.For("c64").CreateWidgetRegistry().Definitions);
+        // C64 has the PETSCII window toolkit, never the LVGL catalogue; Apple II has no widget designer.
+        Assert.DoesNotContain(DesignerPlatforms.For("c64").CreateWidgetRegistry().Definitions, definition => definition.Id.StartsWith("lvgl-", StringComparison.Ordinal));
+        Assert.Empty(DesignerPlatforms.For("apple2").CreateWidgetRegistry().Definitions);
     }
 
     [Fact]
