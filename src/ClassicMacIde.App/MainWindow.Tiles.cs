@@ -287,6 +287,7 @@ public partial class MainWindow
         _tilesTab.Visibility = editors.Tiles ? Visibility.Visible : Visibility.Collapsed;
         ApplyPaletteEditor(editors.Palette);
         ApplyDataEditor();
+        ApplyAnimationEditorVisibility();
         FlowTab.Visibility = editors.Flow ? Visibility.Visible : Visibility.Collapsed;
         FlowRibbonTab.Visibility = editors.Flow ? Visibility.Visible : Visibility.Collapsed;
         if (WorkspaceTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
