@@ -1,0 +1,30 @@
+# Retro toolchains (local installs)
+
+Nothing here is bundled in the repository. The IDE looks for each tool in `.local-tools/` (git-ignored) or via an environment variable.
+
+| Platform | Compiler | Emulator / test | Lookup |
+|---|---|---|---|
+| Commodore 64 / 128 | [cc65](https://cc65.github.io) | [VICE](https://vice-emu.sourceforge.io) (`x64sc`, `x128`) | `CC65_HOME`, `.local-tools/cc65`; `VICE_HOME`, `.local-tools/vice/*` |
+| Z80 / CP/M (C128 Z80 mode) | [Z88DK](https://github.com/z88dk/z88dk) | `z88dk-ticks` (headless), VICE `x128` with a CP/M disk you supply | `Z88DK_HOME`, `.local-tools/z88dk/z88dk` |
+| Apple II / IIe | cc65 (`-t apple2`) | [AppleCommander](https://applecommander.sourceforge.net) builds a ProDOS disk, [AppleWin](https://github.com/AppleWin/AppleWin) runs it | `APPLECOMMANDER`, `APPLEWIN`, `.local-tools/applecommander`, `.local-tools/applewin` |
+| Amiga | [amiga-gcc](https://github.com/erique/amiga-gcc) built in WSL (`~/amiga/opt`) | WinUAE from your own Cloanto Amiga Forever installation (ROMs and Workbench are never copied into the repository) | `.local-tools/amiga-build.sh` builds it |
+
+Verified on this machine: amiga-gcc build of both Amiga templates; the A1200 program runs in WinUAE (Kickstart 3.1 from the Cloanto files, booting from the build folder). cc65 C64 build + VICE screenshot (output appears on the emulated screen), Z88DK CP/M build + `z88dk-ticks` run, AppleCommander ProDOS disk image with the cc65 program on it. AppleWin starts with the disk, its window cannot be screenshotted here.
+
+AppleWin shows a GPL notice on its first start that has to be accepted by the person using it; the IDE does not click it for you.
+
+## C128 CP/M status
+
+Z88DK builds the CP/M `.com` and `z88dk-ticks` runs it headless. When the owner's CP/M 3 system disk is available (`CPM128_SYSTEM_DISK`, or any `.d71` in `.local-tools/cpm128`; it is never shipped), Build & Run also writes the program onto a generated 1581 data disk (`build/<name>.d81`) and starts VICE `x128` in 80 columns at normal speed with the system disk in drive A (true 1571) and the data disk in drive B. At the `A>` prompt type `B:` and then the program name; Hello World was verified this way. The 1581 CP/M layout (found by letting CP/M write a file onto a blank disk and diffing the image) is: 1 KB records, 5 per CP/M track, 2 KB blocks, 128 directory entries, 8-bit block pointers, and the CP/M area starts 4 tracks (20,480 bytes) into the image even though `SHOW` reports 0 reserved tracks. `Cpm1581DataDisk` writes exactly that. Writing onto the system `.d71` itself is not supported: its zoned GCR layout uses a CP/M-specific interleave that was not reproduced.
+
+## Graphics hardware catalogs
+
+Every platform lists all regular graphics hardware, taken from the emulator that is authoritative for it:
+
+- **x86 / DOS (PCem):** all 47 graphics adapters PCem emulates (MDA, Hercules, InColor, CGA variants, EGA, VGA, ISA SVGA, VLB/PCI accelerators, 3dfx), with the display modes each family can do. Each card and mode is a selectable profile (`dos-pcem-<card>-<w>x<h>x<bpp>`). Cards without a FreeRTOS display driver are design-only. Build & Run writes `build/pcem.cfg` with the card and a suitable machine (XT, AT or Pentium PCI board) unless the project has its own `pcem.cfg`. The list is checked against PCem's own `video.c` in the tests.
+- **Amiga (WinUAE / Cloanto):** native chipsets per machine (A500 OCS, A500 Plus, A600, A2000 and A3000 ECS, A1200 and A4000 AGA) with Lores, Hires, interlaced, EHB, HAM6/HAM8, Super-Hires and Productivity modes, plus every RTG board WinUAE lists (Zorro II/III, PCI, DraCo, Ateo, GVP, UAE graphics). RTG profiles are design-only: they need Picasso96 or CyberGraphX in the guest system. The board ids are checked against the installed WinUAE.
+- A500 (Kickstart 1.3) boots Workbench 1.3 from the Cloanto floppy; type `Project:amidemo` at the CLI to run the program. Kickstart 2.0 and newer machines run it from the mounted project folder automatically (verified on the A4000 profile).
+- **Commodore 64 (VICE):** all seven VIC-II revisions VICE emulates (6569, 6569R1, 8565, 6567, 6567R56A, 8562, 6572: C64, C64C, old PAL/NTSC and the PAL-N Drean) in standard text, multicolor text, extended-color text, hires bitmap and multicolor bitmap modes. Build & Run starts `x64sc -VICIImodel <model>`; the model ids are checked against the installed VICE.
+- **Apple II (AppleWin):** every machine type AppleWin lists (Apple ][, ][+, ][ J-Plus, //e original and enhanced, TK3000 //e, Base64A, Pravets 82/8M/8A) in the modes it can do: text, Lo-Res, Hi-Res, 80-column text, Double Lo-Res, Double Hi-Res (//e) and the VidHD card's Super Hi-Res. The five machines with a `-model` command-line value run directly; the clones are design-only until selected in AppleWin's own configuration.
+- **Commodore 128 (VICE x128, CP/M profile):** the C128 and C128 DCR, each with a 16 KB or 64 KB VDC, PAL or NTSC, in the VDC 80-column text, monochrome bitmap, 16-color bitmap and interlaced 640 x 400 bitmap modes (colors need 64 KB of VDC memory) and the 40-column VIC-IIe display. Build & Run starts `x128 -model <c128|c128dcr> -pal|-ntsc -VDC16KB|-VDC64KB`.
+

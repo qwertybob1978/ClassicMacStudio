@@ -318,4 +318,109 @@ public class MacTargetProfileTests
                 @"C:\workspace\bridge\telemetry.txt",
                 MacEmulator.BasiliskII));
     }
+
+    // The capability table is the single source of truth for the IDE's
+    // emulator and Build & Test availability. Changing it must be deliberate.
+    [Theory]
+    [InlineData("mac-se-68k", "MiniVmac", true)]
+    [InlineData("mac-color-classic-68k", "BasiliskII", false)]
+    [InlineData("mac-powerbook-165c-68k", "BasiliskII", false)]
+    [InlineData("mac-lc-iii-68k", "", false)]
+    [InlineData("mac-plus-68k", "MiniVmac", true)]
+    [InlineData("mac-ii-68k", "", false)]
+    [InlineData("mac-ii-16in-68k", "", false)]
+    [InlineData("power-mac-6100-ppc", "", false)]
+    public void ProfileCapabilityTableIsPinned(
+        string id, string emulators, bool buildAndTest)
+    {
+        var profile = Assert.Single(MacTargetProfiles.All, p => p.Id == id);
+
+        Assert.Equal(
+            emulators.Length == 0
+                ? []
+                : emulators.Split(',').Select(Enum.Parse<MacEmulator>).ToArray(),
+            profile.SupportedEmulators);
+        Assert.Equal(buildAndTest, profile.SupportsBuildAndTest);
+    }
+
+    [Fact]
+    public void EveryEmulatorAndProfileCombinationMatchesTheTable()
+    {
+        foreach (var profile in MacTargetProfiles.All)
+        {
+            foreach (var emulator in Enum.GetValues<MacEmulator>())
+            {
+                Assert.Equal(
+                    profile.CanBuild && profile.Supports(emulator),
+                    MacBuildRunCommand.IsSupportedCombination(profile, emulator));
+            }
+        }
+    }
+
+    [Fact]
+    public void PowerPcProfilesCannotBuildYet()
+    {
+        var profile = Assert.Single(
+            MacTargetProfiles.All, p => p.Architecture == MacArchitecture.PowerPC);
+
+        Assert.False(profile.CanBuild);
+        Assert.False(MacBuildRunCommand.IsSupportedCombination(
+            profile, MacEmulator.BasiliskII));
+    }
+
+    [Fact]
+    public void BuildAndTestRequiresTheMailboxEmulator() =>
+        Assert.Throws<ArgumentException>(() => new MacTargetProfile(
+            "x", "X", MacArchitecture.M68k, 512, 342,
+            DisplayColorMode.Monochrome, 1, TargetVerificationState.Candidate,
+            [MacEmulator.BasiliskII], supportsBuildAndTest: true));
+
+    [Fact]
+    public void DescriptionsMatchWhatTheIdeShowedBefore()
+    {
+        var se = Assert.Single(MacTargetProfiles.All, p => p.Id == "mac-se-68k");
+
+        Assert.Equal("Monochrome (1-bit), M68k", se.ModeDescription);
+        Assert.Equal(
+            "System 7.5.5 guest boot observed; application launch is not verified.",
+            se.VerificationDescription);
+        Assert.False(se.IsColor);
+    }
+
+    [Theory]
+    [InlineData("mac-ii-68k", 640, 480, DisplayColorMode.Color)]
+    [InlineData("mac-ii-16in-68k", 832, 624, DisplayColorMode.Color)]
+    public void AdditionalScreenProfilesAreCandidatesOnly(
+        string id, int width, int height, DisplayColorMode mode)
+    {
+        var profile = Assert.Single(MacTargetProfiles.All, p => p.Id == id);
+
+        Assert.Equal((width, height, mode), (profile.ScreenWidth, profile.ScreenHeight, profile.ColorMode));
+        Assert.Equal(TargetVerificationState.Candidate, profile.VerificationState);
+        Assert.False(profile.CanClaimApplicationCompatibility);
+        Assert.Empty(profile.SupportedEmulators);
+    }
+
+    [Fact]
+    public void MacPlusIsVerifiedAndRunsInMiniVmac()
+    {
+        var profile = Assert.Single(MacTargetProfiles.All, p => p.Id == "mac-plus-68k");
+
+        Assert.Equal((512, 342, DisplayColorMode.Monochrome), (profile.ScreenWidth, profile.ScreenHeight, profile.ColorMode));
+        Assert.Equal(TargetVerificationState.GuestBootVerified, profile.VerificationState);
+        Assert.Equal([MacEmulator.MiniVmac], profile.SupportedEmulators);
+        Assert.True(profile.SupportsBuildAndTest);
+    }
+
+    [Fact]
+    public void EveryProfileFitsAFormAndTheDefaultFormIsInsideTheScreen()
+    {
+        foreach (var profile in MacTargetProfiles.All)
+        {
+            new MacFormProperties().ValidateFor(profile);
+            Assert.True(
+                new MacFormProperties().GetClientWidth(profile) <= profile.ScreenWidth - 50,
+                profile.Id);
+        }
+    }
 }

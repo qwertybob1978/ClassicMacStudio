@@ -34,6 +34,63 @@ public static class ClassicMacNonVisualComponentCatalog
                 ],
                 [Event("OnClick")]),
             Define(
+                "standard-menus",
+                "Standard Menus",
+                DesignerNonVisualComponentCategory.Menu,
+                [
+                    Text("aboutName", "Application name (About)", "this application"),
+                    Text("aboutMessage", "About message", "Created with ClassicMacStudio."),
+                    new(
+                        "fileMenu",
+                        "File menu with Quit",
+                        DesignerWidgetPropertyEditorKind.Boolean,
+                        "true"),
+                    new(
+                        "editMenu",
+                        "Edit menu (Cut, Copy, Paste)",
+                        DesignerWidgetPropertyEditorKind.Boolean,
+                        "true"),
+                ],
+                []),            new DesignerNonVisualComponentDefinition(
+                "preferences",
+                "Preferences",
+                DesignerNonVisualComponentCategory.File,
+                [
+                    Text("fileName", "File name", "Application Prefs"),
+                    Text("settings", "Settings (name:type:default;...)", "launches:int:0;userName:string:Guest;sound:bool:true"),
+                ],
+                [],
+                new MacPreferencesComponentCodeGenerator()),            new DesignerNonVisualComponentDefinition(
+                "timer",
+                "Timer",
+                DesignerNonVisualComponentCategory.Timing,
+                [
+                    new(
+                        "intervalMs",
+                        "Interval (ms)",
+                        DesignerWidgetPropertyEditorKind.Integer,
+                        "1000",
+                        MinimumValue: 17,
+                        MaximumValue: 3_600_000),
+                    new(
+                        "enabled",
+                        "Enabled at start",
+                        DesignerWidgetPropertyEditorKind.Boolean,
+                        "true"),
+                ],
+                [Event("OnTimer")],
+                new MacTimerComponentCodeGenerator()),
+            Define(
+                "alert",
+                "Alert",
+                DesignerNonVisualComponentCategory.Dialogs,
+                [
+                    Choice("kind", "Icon", "Note", "Note", "Caution", "Stop"),
+                    Text("message", "Message", "Something happened."),
+                    Choice("buttons", "Buttons", "Ok", "Ok", "OkCancel"),
+                ],
+                []),
+            Define(
                 "serial-port",
                 "Serial Port",
                 DesignerNonVisualComponentCategory.Communications,

@@ -49,6 +49,19 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw ".NET unit tests failed with exit code $LASTEXITCODE."
     }
+
+    # Startup check: builds every window off-screen, opens each tutorial
+    # project and runs the undo/redo self-test. Exit code 0 means success.
+    $appExe = Join-Path $repositoryRoot "src\ClassicMacIde.App\bin\Release\net10.0-windows\ClassicMacStudio.exe"
+    $smokeProjects = @($null) + @(Get-ChildItem -Path (Join-Path $repositoryRoot "tutorial\samples") -Filter *.cmideproj -Recurse | ForEach-Object { $_.FullName })
+    foreach ($project in $smokeProjects) {
+        $smokeArgs = @("--smoke-test")
+        if ($project) { $smokeArgs += $project }
+        $process = Start-Process -FilePath $appExe -ArgumentList $smokeArgs -Wait -PassThru
+        if ($process.ExitCode -ne 0) {
+            throw "IDE smoke test failed (exit $($process.ExitCode)) for '$project'. See smoke-test.log in the newest %TEMP%\cms-smoke-* directory."
+        }
+    }
 }
 finally {
     Pop-Location

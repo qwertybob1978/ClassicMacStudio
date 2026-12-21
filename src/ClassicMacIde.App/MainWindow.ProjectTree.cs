@@ -1,0 +1,207 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using ClassicMacIde.Core;
+using Path = System.IO.Path;
+
+namespace ClassicMacIde.App;
+
+/// <summary>
+/// Structured project tree: project root, form with its components, source files,
+/// generated (read-only) files and resources (assets), instead of a raw folder listing.
+/// </summary>
+public partial class MainWindow
+{
+    private readonly HashSet<string> _expandedProjectNodes = new(StringComparer.Ordinal) { "root", "form" };
+
+    private sealed record ProjectTreeTarget(string Kind, string Id);
+
+    private static readonly string[] ProjectTreeSourceExtensions =
+        [".c", ".h", ".cc", ".cpp", ".hpp", ".r", ".rsrc", ".txt", ".md", ".asm", ".s", ".inc", ".bat", ".ps1"];
+
+    private void RefreshProjectTree()
+    {
+        if (ProjectFilesTree is null || _syncingTree)
+        {
+            return;
+        }
+
+        _syncingTree = true;
+        try
+        {
+            BuildProjectTree();
+        }
+        finally
+        {
+            _syncingTree = false;
+        }
+    }
+
+    private void BuildProjectTree()
+    {
+
+        ProjectFilesTree.Items.Clear();
+        if (_projectFilePath is null)
+        {
+            ProjectNameText.Text = "No project open";
+            return;
+        }
+
+        var rootPath = Path.GetDirectoryName(_projectFilePath);
+        if (rootPath is null || !Directory.Exists(rootPath))
+        {
+            StatusText.Text = "The project folder no longer exists.";
+            return;
+        }
+
+        var name = Path.GetFileNameWithoutExtension(_projectFilePath);
+        ProjectNameText.Text = name;
+        var profile = (TargetProfileSelector.SelectedItem as MacTargetProfile)?.DisplayName;
+        var root = ProjectNode(profile is null ? name : $"{name} ({profile})", "root");
+        root.Tag = new ProjectTreeTarget("project", _projectFilePath);
+
+        var form = ProjectNode($"Form [{_controls.Count} widgets]", "form");
+        foreach (var control in _controls)
+        {
+            var node = new TreeViewItem
+            {
+                Header = $"{control.Model.Id} ({control.Model.WidgetTypeId})",
+                Tag = new ProjectTreeTarget("control", control.Model.Id),
+                IsSelected = _selectedControlIds.Contains(control.Model.Id),
+            };
+            form.Items.Add(node);
+        }
+
+        foreach (var component in _nonVisualComponents)
+        {
+            form.Items.Add(new TreeViewItem
+            {
+                Header = $"{component.Id} ({component.ComponentTypeId}) [component]",
+                Tag = new ProjectTreeTarget("component", component.Id),
+                IsSelected = component.Id == _selectedNonVisualComponentId,
+            });
+        }
+
+        var source = ProjectNode("Source Files", "source");
+        var generated = ProjectNode("Generated (read-only)", "generated");
+        var resources = ProjectNode("Resources", "resources");
+        var images = ProjectNode("Images and sprites", "resources-images");
+        var other = ProjectNode("Other assets", "resources-other");
+        try
+        {
+            foreach (var path in EnumerateProjectFiles(rootPath))
+            {
+                var relative = Path.GetRelativePath(rootPath, path);
+                var parts = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                var extension = Path.GetExtension(path).ToLowerInvariant();
+                var file = new TreeViewItem { Header = relative, Tag = path };
+                if (extension is ".cmideproj" or ".x86gui")
+                {
+                    continue;
+                }
+
+                if (IsGeneratedProjectFile(parts))
+                {
+                    generated.Items.Add(file);
+                }
+                else if (parts.Contains("assets", StringComparer.OrdinalIgnoreCase))
+                {
+                    var target = extension is ".png" or ".bmp" or ".gif" or ".jpg" or ".json" or ".h" ? images : other;
+                    target.Items.Add(file);
+                }
+                else if (ProjectTreeSourceExtensions.Contains(extension))
+                {
+                    source.Items.Add(file);
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            source.Items.Add(new TreeViewItem { Header = $"Could not read folder: {error.Message}", IsEnabled = false });
+        }
+
+        resources.Items.Add(images);
+        resources.Items.Add(other);
+        root.Items.Add(form);
+        root.Items.Add(source);
+        root.Items.Add(generated);
+        root.Items.Add(resources);
+        ProjectFilesTree.Items.Add(root);
+    }
+
+    private TreeViewItem ProjectNode(string header, string key)
+    {
+        var node = new TreeViewItem
+        {
+            Header = header,
+            IsExpanded = _expandedProjectNodes.Contains(key),
+            FontWeight = FontWeights.SemiBold,
+        };
+        node.Expanded += (s, e) =>
+        {
+            if (ReferenceEquals(e.OriginalSource, node))
+            {
+                _expandedProjectNodes.Add(key);
+            }
+        };
+        node.Collapsed += (s, e) =>
+        {
+            if (ReferenceEquals(e.OriginalSource, node))
+            {
+                _expandedProjectNodes.Remove(key);
+            }
+        };
+        return node;
+    }
+
+    private static IEnumerable<string> EnumerateProjectFiles(string root)
+    {
+        var pending = new Stack<string>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var directory = new DirectoryInfo(pending.Pop());
+            foreach (var child in directory.EnumerateDirectories()
+                         .Where(child => !ShouldSkipProjectDirectory(child) &&
+                                         !child.Name.Equals("build", StringComparison.OrdinalIgnoreCase)))
+            {
+                pending.Push(child.FullName);
+            }
+
+            foreach (var file in directory.EnumerateFiles().OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                yield return file.FullName;
+            }
+        }
+    }
+
+    private static bool IsGeneratedProjectFile(string[] relativeParts)
+    {
+        var fileName = relativeParts[^1];
+        return relativeParts.Take(relativeParts.Length - 1)
+                   .Contains("generated", StringComparer.OrdinalIgnoreCase) ||
+               fileName.StartsWith("designer_form", StringComparison.OrdinalIgnoreCase) ||
+               fileName.Equals("CMakeLists.txt", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ProjectFilesTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        if (_syncingTree || e.NewValue is not TreeViewItem { Tag: ProjectTreeTarget target })
+        {
+            return;
+        }
+
+        switch (target.Kind)
+        {
+            case "control":
+                WorkspaceTabs.SelectedIndex = 0;
+                _selectedControlIds.Clear();
+                _selectedControlId = null;
+                SelectControl(target.Id);
+                break;
+            case "component":
+                NonVisualComponentTray.SelectedItem = _nonVisualComponents.FirstOrDefault(item => item.Id == target.Id);
+                break;
+        }
+    }
+}
