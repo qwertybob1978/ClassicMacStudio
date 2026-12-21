@@ -136,6 +136,7 @@ public partial class MainWindow : Window
         InitializeCodeEditorFeatures();
         WireFlowEditor();
         InitializeSpriteEditor();
+        InitializeTileEditor();
         LoadSettings();
     }
 

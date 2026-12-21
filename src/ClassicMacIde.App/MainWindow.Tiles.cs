@@ -1,0 +1,255 @@
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using ClassicMacIde.Core;
+using ClassicMacIde.Core.Assets;
+
+namespace ClassicMacIde.App;
+
+/// <summary>
+/// The Tiles tab: a character/tile set editor plus a map painter (text screens, maps and scrolling levels)
+/// for the C64, Apple II and Amiga. Assets live in <c>assets</c> beside the project and export as C arrays.
+/// </summary>
+public partial class MainWindow
+{
+    private sealed record TileFormat(string Name, int TileWidth, int TileHeight, int Colors, int Columns, int Rows, RetroPalette Palette)
+    {
+        public override string ToString() => Name;
+    }
+
+    private static readonly TileFormat[] TileFormats =
+    [
+        new("C64 characters 8x8 (hires)", 8, 8, 2, 40, 25, RetroPalette.Commodore64),
+        new("C64 characters 4x8 (multicolor)", 4, 8, 4, 40, 25, RetroPalette.Commodore64),
+        new("Apple II Hi-Res tiles 7x8", 7, 8, 2, 40, 24, RetroPalette.GrayRamp(2)),
+        new("Amiga tiles 16x16 (4 colors)", 16, 16, 4, 20, 16, RetroPalette.GrayRamp(4)),
+    ];
+
+    private TileSet _tileSet = new(8, 8, 2, 64);
+    private TileMap _tileMap = new(40, 25);
+    private TileStripControl? _tileStrip;
+    private TileMapControl? _tileMapView;
+    private PixelEditorControl? _tileEditor;
+    private ComboBox? _tileFormatBox;
+    private TextBox? _tileNameBox;
+    private TextBlock? _tileStatus;
+    private WrapPanel? _tileSwatches;
+    private CheckBox? _tileLevelBox;
+
+    private void InitializeTileEditor()
+    {
+        _tileStrip = new TileStripControl();
+        _tileMapView = new TileMapControl();
+        _tileEditor = new PixelEditorControl { CellSize = 14 };
+        _tileFormatBox = new ComboBox { ItemsSource = TileFormats, SelectedIndex = 0, MinWidth = 230, Margin = new Thickness(4) };
+        _tileNameBox = new TextBox { Text = "tiles1", Width = 120, Margin = new Thickness(4) };
+        _tileStatus = new TextBlock { Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        _tileStatus.SetResourceReference(TextBlock.ForegroundProperty, "Theme.MutedText");
+        _tileSwatches = new WrapPanel { Margin = new Thickness(4) };
+        _tileLevelBox = new CheckBox { Content = "Scrolling level (3 screens wide)", Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        _tileLevelBox.Checked += (_, _) => ApplyTileFormat();
+        _tileLevelBox.Unchecked += (_, _) => ApplyTileFormat();
+
+        Button Make(string text, RoutedEventHandler handler)
+        {
+            var button = new Button { Content = text, Margin = new Thickness(2), Padding = new Thickness(8, 2, 8, 2) };
+            button.Click += handler;
+            return button;
+        }
+
+        var fill = new CheckBox { Content = "Fill map", Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        fill.Checked += (_, _) => _tileMapView.FillMode = true;
+        fill.Unchecked += (_, _) => _tileMapView.FillMode = false;
+        var toolbar = new WrapPanel { Margin = new Thickness(4) };
+        foreach (UIElement element in new UIElement[]
+        {
+            _tileFormatBox, _tileNameBox, _tileLevelBox, fill,
+            Make("Add tile", (_, _) => { _tileSet.Add(); _tileStrip.Tiles = _tileSet; _tileMapView.Tiles = _tileSet; _tileStrip.Select(_tileSet.Count - 1); }),
+            Make("Clear tile", (_, _) => { _tileEditor.Bitmap.Fill(0); _tileEditor.InvalidateVisual(); RefreshTileViews(); }),
+            Make("Clear map", (_, _) => { _tileMap.Fill(0); _tileMapView.InvalidateVisual(); }),
+            Make("Save", SaveTiles_Click),
+            Make("Load", LoadTiles_Click),
+            Make("Export C", ExportTiles_Click),
+            _tileStatus,
+        })
+        {
+            toolbar.Children.Add(element);
+        }
+
+        _tileFormatBox.SelectionChanged += (_, _) => ApplyTileFormat();
+        _tileStrip.SelectionChanged += (_, _) =>
+        {
+            _tileEditor.Bitmap = _tileSet[_tileStrip.Selected];
+            _tileMapView.SelectedTile = _tileStrip.Selected;
+        };
+        _tileEditor.BitmapChanged += (_, _) => RefreshTileViews();
+
+        var left = new DockPanel { Margin = new Thickness(8), Width = 280 };
+        DockPanel.SetDock(_tileSwatches, Dock.Top);
+        left.Children.Add(_tileSwatches);
+        var editorHost = new Border { Margin = new Thickness(0, 4, 0, 8), HorizontalAlignment = HorizontalAlignment.Left, Child = _tileEditor };
+        DockPanel.SetDock(editorHost, Dock.Top);
+        left.Children.Add(editorHost);
+        left.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _tileStrip });
+
+        var layout = new DockPanel();
+        DockPanel.SetDock(toolbar, Dock.Top);
+        layout.Children.Add(toolbar);
+        DockPanel.SetDock(left, Dock.Left);
+        layout.Children.Add(left);
+        layout.Children.Add(new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = new Border { Margin = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Child = _tileMapView },
+        });
+
+        WorkspaceTabs.Items.Add(new TabItem { Header = "Tiles", Content = layout });
+        ApplyTileFormat();
+    }
+
+    private TileFormat CurrentTileFormat => (TileFormat)_tileFormatBox!.SelectedItem;
+
+    private string TileName => System.Text.RegularExpressions.Regex.IsMatch(_tileNameBox!.Text, "^[A-Za-z_][A-Za-z0-9_]*$") ? _tileNameBox.Text : "tiles1";
+
+    private void RefreshTileViews()
+    {
+        _tileStrip!.InvalidateVisual();
+        _tileMapView!.InvalidateVisual();
+    }
+
+    private void ApplyTileFormat()
+    {
+        var format = CurrentTileFormat;
+        _tileSet = new TileSet(format.TileWidth, format.TileHeight, format.Colors, 64);
+        _tileMap = new TileMap(format.Columns * (_tileLevelBox!.IsChecked == true ? 3 : 1), format.Rows);
+        BindTileModel();
+        _tileSwatches!.Children.Clear();
+        for (var index = 0; index < Math.Min(format.Colors, format.Palette.Colors.Count); index++)
+        {
+            var color = format.Palette.Colors[index];
+            var swatch = new Button
+            {
+                Width = 24,
+                Height = 24,
+                Margin = new Thickness(2),
+                Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(color.Red, color.Green, color.Blue)),
+                ToolTip = $"Color {index}",
+                Tag = index,
+            };
+            swatch.Click += (_, _) => _tileEditor!.CurrentColor = (int)swatch.Tag;
+            _tileSwatches.Children.Add(swatch);
+        }
+
+        _tileStatus!.Text = "Pick a tile, draw it, then paint it into the map. Right button erases.";
+    }
+
+    private void BindTileModel()
+    {
+        var format = CurrentTileFormat;
+        _tileStrip!.Palette = format.Palette;
+        _tileStrip.Columns = Math.Max(4, 280 / (int)(TileDrawing.TileDrawWidth(_tileSet, _tileStrip.Scale) + 2));
+        _tileStrip.Tiles = _tileSet;
+        _tileMapView!.Palette = format.Palette;
+        _tileMapView.Tiles = _tileSet;
+        _tileMapView.Map = _tileMap;
+        _tileEditor!.Palette = format.Palette;
+        _tileEditor.CurrentColor = 1;
+        _tileStrip.Select(0);
+    }
+
+    private bool TryGetTilePath(string extension, out string path)
+    {
+        path = string.Empty;
+        if (AssetsDirectory is not { } directory)
+        {
+            _tileStatus!.Text = "Open or save a project first; assets are stored beside it.";
+            return false;
+        }
+
+        Directory.CreateDirectory(directory);
+        path = Path.Combine(directory, TileName + extension);
+        return true;
+    }
+
+    private void SaveTiles_Click(object sender, RoutedEventArgs e)
+    {
+        if (TryGetTilePath(".tiles.json", out var path))
+        {
+            var document = System.Text.Json.JsonSerializer.Serialize(new { Format = CurrentTileFormat.Name, Tiles = _tileSet.ToJson(), Map = _tileMap.ToJson() });
+            File.WriteAllText(path, document);
+            _tileStatus!.Text = "Saved " + Path.GetFileName(path);
+            RefreshProjectTree();
+        }
+    }
+
+    private void LoadTiles_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetTilePath(".tiles.json", out var path))
+        {
+            return;
+        }
+
+        if (!File.Exists(path))
+        {
+            _tileStatus!.Text = "No saved tile set with that name.";
+            return;
+        }
+
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+            var formatName = document.RootElement.GetProperty("Format").GetString();
+            var index = Array.FindIndex(TileFormats, item => item.Name == formatName);
+            if (index < 0)
+            {
+                throw new InvalidDataException("Unknown tile format.");
+            }
+
+            var tiles = TileSet.FromJson(document.RootElement.GetProperty("Tiles").GetString()!);
+            var map = TileMap.FromJson(document.RootElement.GetProperty("Map").GetString()!);
+            _tileFormatBox!.SelectedIndex = index;      // resets to a blank set (ApplyTileFormat), replaced below
+            _tileSet = tiles;
+            _tileMap = map;
+            BindTileModel();
+            _tileStatus!.Text = "Loaded " + Path.GetFileName(path);
+        }
+        catch (Exception error) when (error is InvalidDataException or System.Text.Json.JsonException or FormatException or KeyNotFoundException or InvalidOperationException)
+        {
+            _tileStatus!.Text = "Could not load: " + error.Message;
+        }
+    }
+
+    private void ExportTiles_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetTilePath(".tiles.h", out var path))
+        {
+            return;
+        }
+
+        try
+        {
+            var name = TileName;
+            var format = CurrentTileFormat.Name;
+            var characters = format.StartsWith("C64", StringComparison.Ordinal) ? TileExporters.ToCommodore64Charset(_tileSet)
+                : format.StartsWith("Apple", StringComparison.Ordinal) ? TileExporters.ToAppleHiResShapes(_tileSet)
+                : TileExporters.ToAmigaInterleavedTiles(_tileSet, 2);
+            var text = new StringBuilder();
+            text.AppendLine($"/* {format}: {_tileSet.Count} tiles, map {_tileMap.Columns}x{_tileMap.Rows} (generated by the Tiles editor) */");
+            text.AppendLine($"#define {name.ToUpperInvariant()}_TILES {_tileSet.Count}");
+            text.AppendLine($"#define {name.ToUpperInvariant()}_COLUMNS {_tileMap.Columns}");
+            text.AppendLine($"#define {name.ToUpperInvariant()}_ROWS {_tileMap.Rows}");
+            text.Append(AssetExporters.ToCArray(name + "_chars", characters, 8));
+            text.Append(AssetExporters.ToCArray(name + "_map", TileExporters.ToScreenBytes(_tileMap), _tileMap.Columns));
+            text.Append(AssetExporters.ToCArray(name + "_map_columns", TileExporters.ToColumnMajorBytes(_tileMap), _tileMap.Rows));
+            File.WriteAllText(path, text.ToString());
+            _tileStatus!.Text = "Exported " + Path.GetFileName(path);
+            RefreshProjectTree();
+        }
+        catch (ArgumentException error)
+        {
+            _tileStatus!.Text = error.Message;
+        }
+    }
+}
