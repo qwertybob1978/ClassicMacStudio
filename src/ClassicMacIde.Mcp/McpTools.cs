@@ -15,7 +15,7 @@ public static class McpTools
     public static IReadOnlyList<McpTool> Create(string? toolboxIndexPath = null, bool includeEditing = true)
     {
         var tools = CreateReadOnly(toolboxIndexPath);
-        return includeEditing ? [.. tools, .. McpEditTools.Create()] : tools;
+        return includeEditing ? [.. tools, .. McpEditTools.Create(), .. McpBridgeTools.Create()] : tools;
     }
 
     private static IReadOnlyList<McpTool> CreateReadOnly(string? toolboxIndexPath)

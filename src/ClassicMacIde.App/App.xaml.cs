@@ -26,6 +26,7 @@ public partial class App : Application
         var window = new MainWindow();
         MainWindow = window;
         window.Show();
+        window.StartBridge();
         if (commandLine.Error is not null)
         {
             window.ReportStartupMessage(commandLine.Error);
