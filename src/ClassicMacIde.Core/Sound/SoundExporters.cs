@@ -3,7 +3,7 @@ using System.Text;
 
 namespace ClassicMacIde.Core.Sound;
 
-public enum SoundExportFormat { Sid, Paula, PcSpeaker, AdLib, AppleSpeaker, MacSndNotes, MacSndSampled, Psg }
+public enum SoundExportFormat { Sid, Paula, PcSpeaker, AdLib, AppleSpeaker, MacSndNotes, MacSndSampled, Psg, SidPlayer, OplStream }
 
 public sealed record SoundExportFile(string FileName, byte[] Data);
 
@@ -57,8 +57,8 @@ public static class SoundTables
     /// <summary>AY-3-8910 tone period: clock / (16 * f), 12 bits.</summary>
     public static int PsgPeriod(double hz, double clock = PsgClock) => (int)Math.Clamp(Math.Round(clock / (16 * hz)), 1, 4095);
 
-    private static readonly int[] SidAttackMs = [2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000];
-    private static readonly int[] SidDecayMs = [6, 24, 48, 72, 114, 168, 204, 240, 300, 750, 1500, 2400, 3000, 9000, 15000, 24000];
+    public static readonly int[] SidAttackMs = [2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000];
+    public static readonly int[] SidDecayMs = [6, 24, 48, 72, 114, 168, 204, 240, 300, 750, 1500, 2400, 3000, 9000, 15000, 24000];
 
     public static int SidAttackNibble(int ms) => Nearest(SidAttackMs, ms);
     public static int SidDecayNibble(int ms) => Nearest(SidDecayMs, ms);
@@ -146,6 +146,8 @@ public static class SoundExporters
             SoundExportFormat.MacSndNotes => ExportMacNotes(project),
             SoundExportFormat.MacSndSampled => ExportMacSampled(project),
             SoundExportFormat.Psg => ExportPsg(project),
+            SoundExportFormat.SidPlayer => SoundTrackerExporters.ExportSidPlayer(project, string.IsNullOrEmpty(project.ChipId) ? "sid6581" : project.ChipId),
+            SoundExportFormat.OplStream => SoundTrackerExporters.ExportOplStream(project, project.ChipId == "opl3" ? "opl3" : "opl2"),
             _ => throw new ArgumentOutOfRangeException(nameof(format)),
         };
     }
@@ -334,7 +336,7 @@ public static class SoundExporters
         }
 
         files.Add(Text(id + "_paula.h", sb));
-        if (Flatten(project).Count > 0) { files.Add(new SoundExportFile(id + ".mod", BuildMod(project))); }
+        if (Flatten(project).Count > 0) { files.Add(new SoundExportFile(id + ".mod", SoundTrackerExporters.NeedsTrackerMod(project) ? SoundTrackerExporters.BuildTrackerMod(project) : BuildMod(project))); }
         return files;
     }
 

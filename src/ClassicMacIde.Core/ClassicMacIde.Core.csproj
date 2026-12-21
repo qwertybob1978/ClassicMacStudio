@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Sound\Players\*.s;Sound\Players\*.c" LogicalName="ClassicMacIde.Players.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

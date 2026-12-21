@@ -7,6 +7,21 @@ public static class SoundSynth
 
     public static double MidiToHz(int midi) => 440.0 * Math.Pow(2, (midi - 69) / 12.0);
 
+    public static double MidiToHz(double midi) => 440.0 * Math.Pow(2, (midi - 69) / 12.0);
+
+    /// <summary>Stateless single-cycle waveform lookup (phase 0..1 to -1..1).</summary>
+    public sealed class WaveShape
+    {
+        public double At(SoundWaveform wave, double phase, double width) => wave switch
+        {
+            SoundWaveform.Pulse => phase < width ? 1 : -1,
+            SoundWaveform.Triangle => phase < 0.5 ? 4 * phase - 1 : 3 - 4 * phase,
+            SoundWaveform.Saw => 2 * phase - 1,
+            SoundWaveform.Sine => Math.Sin(2 * Math.PI * phase),
+            _ => (Math.Sin(phase * 12345.678) * 43758.5453 % 1.0) * 2 - 1 is var n && double.IsFinite(n) ? n : 0,
+        };
+    }
+
     private sealed class Voice
     {
         public double Phase;
