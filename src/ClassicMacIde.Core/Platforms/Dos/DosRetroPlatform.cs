@@ -39,7 +39,9 @@ public sealed class DosRetroPlatform : IDesignerPlatform
     public IReadOnlyList<RetroSoftwareType> GetSoftwareTypes(RetroHardwareSpec hardware)
     {
         ArgumentNullException.ThrowIfNull(hardware);
-        return [RetroSoftwareType.Desktop];
+        return hardware.CanBuildAndRun
+            ? [RetroSoftwareType.Desktop, RetroSoftwareType.Game]
+            : [RetroSoftwareType.Desktop];
     }
 
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
@@ -47,6 +49,12 @@ public sealed class DosRetroPlatform : IDesignerPlatform
     {
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(hardware);
+        if (softwareType == RetroSoftwareType.Game && hardware.CanBuildAndRun)
+        {
+            return [new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle",
+                "A turn-based grid puzzle with native Hercules or CGA graphics.", RetroSoftwareType.Game),
+                Source.PortableGameTemplate.Harbor, Source.PortableGameTemplate.Watershed, Source.PortableGameTemplate.Touchline, Source.PortableGameTemplate.Depot];
+        }
         return softwareType == RetroSoftwareType.Desktop
             ? [
                 new RetroProjectTemplate(
@@ -88,14 +96,16 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             controls.Add(widgets.CreateControl("GoButton", "button", 24, 64, "GO")
                 .WithEvent("OnClick", "OnGoClick"));
         }
-        else if (templateId != "blank")
+        else if (templateId != "blank" && (!Source.PortableGameTemplate.IsGame(templateId) || !profile.BuildSupported))
         {
             throw new ArgumentException($"Unknown template '{templateId}'.", nameof(templateId));
         }
 
         var project = new ClassicMacProject(
             projectName, profile.Id, projectName, controls, "MainForm", null, form, null, PlatformId);
-        return new MacTemplateOutput(project, new Dictionary<string, string>());
+        return new MacTemplateOutput(project, Source.PortableGameTemplate.IsGame(templateId)
+            ? Source.PortableGameTemplate.ReadSourceFiles("retro_game_dos.c", templateId)
+            : new Dictionary<string, string>());
     }
 
     public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)

@@ -46,6 +46,11 @@ internal static class SmokeTest
                 }
             }
 
+            if (!main.GameDataLoaded)
+            {
+                throw new InvalidOperationException("The project's game data did not load.");
+            }
+
             // Optional: CLASSICMACSTUDIO_SMOKE_SHOT=<file.png> saves the main window.
             var shot = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_SHOT");
             if (!string.IsNullOrWhiteSpace(shot))
@@ -94,7 +99,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
             }
 
-            var editorsProblem = main.SelfTestEditors() ?? main.SelfTestSound();
+            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound();
             Pump();
             if (editorsProblem is not null)
             {

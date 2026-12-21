@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -119,8 +119,9 @@ public partial class MainWindow
 
     private void RefreshTileViews()
     {
-        _tileStrip!.InvalidateVisual();
-        _tileMapView!.InvalidateVisual();
+        var index = _tileStrip!.Selected;
+        _tileStrip.InvalidateTile(index);
+        _tileMapView!.InvalidateTile(index);
     }
 
     private void ApplyTileFormat()
@@ -206,25 +207,36 @@ public partial class MainWindow
             return;
         }
 
+        LoadTiles(path);
+    }
+
+    private void LoadTiles(string path)
+    {
         try
         {
             using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
             var formatName = document.RootElement.GetProperty("Format").GetString();
-            var index = Array.FindIndex(TileFormats, item => item.Name == formatName);
-            if (index < 0)
+            var format = _tileFormatBox!.Items.OfType<TileFormat>().FirstOrDefault(item => item.Name == formatName);
+            if (format is null)
             {
-                throw new InvalidDataException("Unknown tile format.");
+                throw new InvalidDataException("This tile format is unavailable on the active platform.");
             }
 
             var tiles = TileSet.FromJson(document.RootElement.GetProperty("Tiles").GetString()!);
             var map = TileMap.FromJson(document.RootElement.GetProperty("Map").GetString()!);
-            _tileFormatBox!.SelectedIndex = index;      // resets to a blank set (ApplyTileFormat), replaced below
+            if (tiles.TileWidth != format.TileWidth || tiles.TileHeight != format.TileHeight ||
+                tiles.ColorCount != format.Colors)
+            {
+                throw new InvalidDataException("Saved tiles do not match the specified format.");
+            }
+
+            _tileFormatBox.SelectedItem = format;
             _tileSet = tiles;
             _tileMap = map;
             BindTileModel();
             _tileStatus!.Text = "Loaded " + Path.GetFileName(path);
         }
-        catch (Exception error) when (error is InvalidDataException or System.Text.Json.JsonException or FormatException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or FormatException or KeyNotFoundException or InvalidOperationException or ArgumentException or OverflowException)
         {
             _tileStatus!.Text = "Could not load: " + error.Message;
         }
@@ -303,9 +315,10 @@ public partial class MainWindow
     internal bool HasWidgetDesigner => _widgetRegistry.Definitions.Any(definition => definition.Id == "button");
 
     /// <summary>Smoke-test check: every platform shows only its own editors and formats.</summary>
-    internal string? SelfTestEditors()
+    internal string? SelfTestEditors(string dataDirectory)
     {
         var original = _platform;
+        var originalTab = WorkspaceTabs.SelectedItem;
         try
         {
             foreach (var id in new[] { "c64", "amiga", "apple2", "dos-x86", "cpm-z80", "mac" })
@@ -327,6 +340,37 @@ public partial class MainWindow
                 {
                     return $"{id}: an editor has no formats.";
                 }
+
+                if (set.Tiles)
+                {
+                    WorkspaceTabs.SelectedItem = _tilesTab;
+                    UpdateLayout();
+                    if (!_tileMapView!.IsVisible || _tileMapView.ActualWidth <= 0)
+                    {
+                        return $"{id}: the Tiles tab did not lay out its map.";
+                    }
+
+                    var before = RenderTileMapPixel(_tileMapView);
+                    _tileSet[0].Set(0, 0, 1);
+                    RefreshTileViews();
+                    if (RenderTileMapPixel(_tileMapView) == before)
+                    {
+                        return $"{id}: the Tiles tab did not redraw an edited tile.";
+                    }
+
+                    var path = Path.Combine(dataDirectory, $"{id}.tiles.json");
+                    var map = new TileMap(3, 2);
+                    map.Set(2, 1, 1);
+                    File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        Format = CurrentTileFormat.Name, Tiles = _tileSet.ToJson(), Map = map.ToJson(),
+                    }));
+                    LoadTiles(path);
+                    if (_tileMap.Columns != 3 || _tileMap.Get(2, 1) != 1)
+                    {
+                        return $"{id}: loading the saved tile map failed.";
+                    }
+                }
             }
 
             return null;
@@ -334,6 +378,18 @@ public partial class MainWindow
         finally
         {
             ApplyPlatform(original);
+            WorkspaceTabs.SelectedItem = originalTab;
         }
+    }
+
+    private static int RenderTileMapPixel(TileMapControl view)
+    {
+        view.UpdateLayout();
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            4, 4, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        bitmap.Render(view);
+        var pixel = new int[1];
+        bitmap.CopyPixels(new Int32Rect(1, 1, 1, 1), pixel, sizeof(int), 0);
+        return pixel[0];
     }
 }

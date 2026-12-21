@@ -23,6 +23,7 @@ if not exist "%WATCOM%\binnt64\wcl.exe" (
     echo Open Watcom 16-bit compiler not found at "%WATCOM%\binnt64\wcl.exe".
     exit /b 2
 )
+if exist "%PROJECT%\generated\retro_game_dos.c" goto :BuildRetroGame
 if not exist "%KERNEL%\tasks.c" (
     echo FreeRTOS kernel not found at "%KERNEL%".
     echo Clone FreeRTOS-LTS tag 202604-LTS into .local-tools\FreeRTOS-LTS or set FREERTOS_KERNEL.
@@ -190,4 +191,34 @@ wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% %USER_APP_DEFINE% %DISPLAY
     -fo=%USER_OBJECT% "%~1"
 if errorlevel 1 exit /b 1
 echo file %USER_OBJECT%>>user_objects.rsp
+exit /b 0
+
+:BuildRetroGame
+if /I "%~2"=="SMOKE" (
+    echo Use Build and Run for the standalone game. This standalone game has no LVGL smoke mailbox.
+    exit /b 2
+)
+if not exist "%OUTPUT%" mkdir "%OUTPUT%"
+if errorlevel 1 exit /b 2
+call "%WATCOM%\owsetenv.bat" >nul
+if errorlevel 1 exit /b 2
+pushd "%OUTPUT%"
+if errorlevel 1 exit /b 2
+if /I "%FREERTOSX86_DISPLAY%"=="cga640" (
+    set "GAME_DISPLAY=cga640.c"
+) else (
+    wasm -q -0 -fo=hgc.obj "%~dp0hgc.asm"
+    if errorlevel 1 goto :BuildFailed
+    set "GAME_DISPLAY=hgc.obj"
+)
+if /I "%GAME_DISPLAY%"=="cga640.c" (
+    wcl -q -za99 -bt=dos -0 -ml -os -i="%~dp0." -fe=FRTOSGUI.EXE ^
+        "%PROJECT%\generated\main.c" "%PROJECT%\generated\retro_game_dos.c" "%~dp0cga640.c"
+) else (
+    wcl -q -za99 -bt=dos -0 -ml -os -i="%~dp0." -fe=FRTOSGUI.EXE ^
+        "%PROJECT%\generated\main.c" "%PROJECT%\generated\retro_game_dos.c" hgc.obj
+)
+if errorlevel 1 goto :BuildFailed
+popd
+echo Built "%OUTPUT%\FRTOSGUI.EXE" for 8086-compatible DOS.
 exit /b 0

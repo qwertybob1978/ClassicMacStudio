@@ -61,12 +61,18 @@ public partial class MainWindow
                 : "Basilisk II is configured for the Color Classic and PowerBook 165c profiles.";
             return;
         }
+        var standaloneGame = CurrentProjectHasSource(MacProjectSourceWriter.StandaloneGameBackend);
+        if (runTests && standaloneGame)
+        {
+            StatusText.Text = "Use Build & Run for the standalone game.";
+            return;
+        }
         if (runTests && _selectedEmulator != MacEmulator.MiniVmac)
         {
             StatusText.Text = "Build & Test is supported only with Mini vMac.";
             return;
         }
-        if (_controls.Count == 0)
+        if (_controls.Count == 0 && !standaloneGame)
         {
             StatusText.Text = "Add at least one widget to the form before building it.";
             return;
@@ -109,7 +115,7 @@ public partial class MainWindow
             var buildDirectory = projectRoot is null
                 ? Path.Combine(temporaryProjectDirectory, "build")
                 : Path.Combine(projectRoot, ".build");
-            var generatedForm = MacFormCodeGenerator.Generate(
+            var generatedForm = standaloneGame ? null : MacFormCodeGenerator.Generate(
                 profile,
                 "DesignerForm",
                 FormTitle.Text,
@@ -140,7 +146,9 @@ public partial class MainWindow
                     Encoding.ASCII);
             }
 
-            var rewritten = MacProjectSourceWriter.WriteGeneratedFiles(generatedForm, sourceDirectory);
+            var rewritten = generatedForm is null
+                ? MacProjectSourceWriter.WriteStandaloneGameBuild(sourceDirectory, "DesignerForm")
+                : MacProjectSourceWriter.WriteGeneratedFiles(generatedForm, sourceDirectory);
             AppendBuildOutput(
                 rewritten.Count == 0
                     ? "Generated sources are unchanged."
@@ -476,9 +484,10 @@ public partial class MainWindow
         }
 
         var tools = Core.Platforms.Dos.DosToolchain.Locate([AppContext.BaseDirectory, Environment.CurrentDirectory]);
-        if (!tools.CanBuild)
+        var missingTools = tools.GetMissing(requiresKernel: !CurrentProjectHasSource("retro_game_dos.c"));
+        if (missingTools.Count != 0)
         {
-            AppendBuildOutput("Cannot build, missing: " + string.Join("; ", tools.Missing));
+            AppendBuildOutput("Cannot build, missing: " + string.Join("; ", missingTools));
             StatusText.Text = "Sources generated; the DOS toolchain is incomplete (see Output).";
             return;
         }
@@ -506,7 +515,10 @@ public partial class MainWindow
         }
 
         start.Environment["WATCOM"] = tools.WatcomDirectory!;
-        start.Environment["FREERTOS_KERNEL"] = tools.KernelDirectory!;
+        if (tools.KernelDirectory is not null)
+        {
+            start.Environment["FREERTOS_KERNEL"] = tools.KernelDirectory;
+        }
         start.Environment["FREERTOSX86_DISPLAY"] =
             buildProfile.Id == "dos-8088-cga-640" ? "cga640" : "hercules";
         if (tools.DosboxPath is not null)
@@ -551,22 +563,28 @@ public partial class MainWindow
         }
     }
 
+    private bool CurrentProjectHasSource(string name) =>
+        _projectFilePath is not null &&
+        File.Exists(Path.Combine(Path.GetDirectoryName(_projectFilePath)!, _platform.SourceFolderName, name));
+
     private void UpdateBuildRunAvailability()
     {
         if (_platform.Id != "mac")
         {
-            BuildRunButton.IsEnabled = (IsSourcePlatform || _controls.Count > 0) && _projectFilePath is not null;
+            BuildRunButton.IsEnabled = _projectFilePath is not null &&
+                (IsSourcePlatform || _controls.Count > 0 || CurrentProjectHasSource("retro_game_dos.c"));
             BuildTestButton.IsEnabled = false; // DOS smoke test is not reliable yet (see platforms/dos/README.md)
             return;
         }
 
+        var standaloneGame = CurrentProjectHasSource(MacProjectSourceWriter.StandaloneGameBackend);
         var isAvailable =
-            _controls.Count > 0 &&
+            (standaloneGame || _controls.Count > 0) &&
             TargetProfileSelector.SelectedItem is MacTargetProfile selected &&
             MacBuildRunCommand.IsSupportedCombination(selected, _selectedEmulator);
         BuildRunButton.IsEnabled = isAvailable;
         BuildTestButton.IsEnabled =
-            _controls.Count > 0 &&
+            !standaloneGame && _controls.Count > 0 &&
             _selectedEmulator == MacEmulator.MiniVmac &&
             TargetProfileSelector.SelectedItem is MacTargetProfile { SupportsBuildAndTest: true };
     }

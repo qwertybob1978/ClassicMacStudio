@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -23,6 +23,7 @@ public sealed partial class MainWindow
     }
 
     private DataSet _dataSet = DataSet.CreateSample();
+    private string? _loadedGameDataPath;
     private TabItem? _dataTab;
     private ComboBox? _dataTableBox;
     private DataGrid? _dataGrid;
@@ -66,13 +67,13 @@ public sealed partial class MainWindow
             Make("Delete row", (_, _) => DataRowOp((t, i) => t.RemoveRow(i), keep: false)),
             Make("Row up", (_, _) => DataRowOp((t, i) => t.MoveRow(i, i - 1), -1)),
             Make("Row down", (_, _) => DataRowOp((t, i) => t.MoveRow(i, i + 1), 1)),
-            Make("Validate", (_, _) => ShowDataIssues()),
-            Make("Save", (_, _) => DataFile(".cmdata", path => { _dataSet.Save(path); return "Saved " + Path.GetFileName(path); })),
-            Make("Load", (_, _) => DataFile(".cmdata", path => { _dataSet = DataSet.Load(path); BindDataSet(null); return "Loaded " + Path.GetFileName(path); })),
-            Make("Sample", (_, _) => { _dataSet = DataSet.CreateSample(); BindDataSet(null); }),
+            Make("Validate", async (sender, _) => await ValidateDataAsync((Button)sender)),
+            Make("Save", (_, _) => DataFile(".cmdata", path => { _dataSet.Save(path); return "Saved " + Path.GetFileName(path); }, useGameSource: true)),
+            Make("Load", (_, _) => LoadData()),
+            Make("Sample", (_, _) => { _loadedGameDataPath = null; _dataSet = DataSet.CreateSample(); BindDataSet(null); }),
             Make("Import CSV", (_, _) => DataFile(".csv", path => { DataTableExporters.ImportCsv(_dataSet, CurrentDataTable!, File.ReadAllText(path)); RebindGrid(); return "Imported " + Path.GetFileName(path); }, CurrentDataTable?.Name)),
             Make("Export CSV", (_, _) => DataFile(".csv", path => { File.WriteAllText(path, DataTableExporters.ToCsv(CurrentDataTable!)); return "Wrote " + Path.GetFileName(path); }, CurrentDataTable?.Name)),
-            Make("Export C", (_, _) => DataFile(".data.h", path => { File.WriteAllText(path, DataTableExporters.ToC(_dataSet, DataCExportOptions.For(_platform.Id))); return "Wrote " + Path.GetFileName(path); }, "data")),
+            Make("Export C", (_, _) => DataFile(".data.h", path => { File.WriteAllText(path, IsDepotData ? DepotLevelPack.Export(_dataSet) : DataTableExporters.ToC(_dataSet, DataCExportOptions.For(_platform.Id))); return "Wrote " + Path.GetFileName(path); }, "data", useGameSource: true)),
             Make("Export binary", (_, _) => DataFile(".bin", path => { File.WriteAllBytes(path, DataTableExporters.ToBinary(_dataSet, CurrentDataTable!.Name, bigEndian: _platform.Id is "mac" or "amiga")); return "Wrote " + Path.GetFileName(path) + (_platform.Id is "mac" or "amiga" ? " (big endian)" : " (little endian)"); }, CurrentDataTable?.Name)),
             Make("Export Mac resource", (_, _) => DataFile(".r", path => { var n = CurrentDataTable!.Name; File.WriteAllText(path, DataTableExporters.ToMacTemplate(_dataSet, n, 128) + "\r\n" + DataTableExporters.ToMacResourceData(_dataSet, n, "DATA", 128)); return "Wrote " + Path.GetFileName(path); }, CurrentDataTable?.Name)),
         })
@@ -375,6 +376,49 @@ public sealed partial class MainWindow
         BindTable(_dataColumnList!.SelectedIndex);
     }
 
+    private bool IsDepotData =>
+        string.Equals(Path.GetFileName(_loadedGameDataPath), "depot.cmdata", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(_loadedGameDataPath, GameDataPath, StringComparison.OrdinalIgnoreCase);
+
+    private async Task ValidateDataAsync(Button button)
+    {
+        if (!IsDepotData)
+        {
+            ShowDataIssues();
+            return;
+        }
+
+        _dataGrid!.CommitEdit(DataGridEditingUnit.Row, true);
+        var source = _loadedGameDataPath;
+        var snapshot = _dataSet.ToJson();
+        button.IsEnabled = false;
+        SetDataStatus("Checking puzzle levels...");
+        try
+        {
+            var results = await Task.Run(() => DepotLevelPack.Check(DataSet.FromJson(snapshot)).ToArray());
+            if (!string.Equals(source, _loadedGameDataPath, StringComparison.OrdinalIgnoreCase)) return;
+
+            if (!string.Equals(snapshot, _dataSet.ToJson(), StringComparison.Ordinal))
+            {
+                SetDataStatus("Levels changed during the check. Validate again.");
+                return;
+            }
+
+            var issue = results.FirstOrDefault(level => level.ShortestMoves is null);
+            SetDataStatus(issue is null ? $"{results.Length} levels solved." :
+                issue.LimitReached ? $"{issue.Name}: search limit reached." : $"{issue.Name}: no solution.");
+        }
+        catch (InvalidDataException error)
+        {
+            if (string.Equals(source, _loadedGameDataPath, StringComparison.OrdinalIgnoreCase))
+                SetDataStatus(error.Message);
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
+    }
+
     private void ShowDataIssues()
     {
         _dataGrid!.CommitEdit(DataGridEditingUnit.Row, true);
@@ -383,7 +427,47 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Runs a file action for the project's assets folder, reporting problems in the status line.</summary>
-    private void DataFile(string extension, Func<string, string> action, string? name = null)
+    private string? GameDataPath
+    {
+        get
+        {
+            if (_projectFilePath is null)
+            {
+                return null;
+            }
+
+            var source = Path.Combine(Path.GetDirectoryName(_projectFilePath)!, _platform.SourceFolderName);
+            return new[] { "depot.cmdata", "touchline.cmdata", "harbor.cmdata" }
+                .Select(name => Path.Combine(source, name))
+                .FirstOrDefault(File.Exists);
+        }
+    }
+
+    internal bool GameDataLoaded => GameDataPath is not { } path ||
+        string.Equals(path, _loadedGameDataPath, StringComparison.OrdinalIgnoreCase);
+
+    private void LoadProjectGameData()
+    {
+        _loadedGameDataPath = null;
+        if (GameDataPath is not null)
+        {
+            LoadData();
+        }
+    }
+
+    private void LoadData()
+    {
+        var source = GameDataPath;
+        DataFile(".cmdata", path =>
+        {
+            _dataSet = DataSet.Load(path);
+            _loadedGameDataPath = source;
+            BindDataSet(null);
+            return "Loaded " + Path.GetFileName(path);
+        }, loadPath: source);
+    }
+
+    private void DataFile(string extension, Func<string, string> action, string? name = null, bool useGameSource = false, string? loadPath = null)
     {
         if (AssetsDirectory is not { } directory)
         {
@@ -394,8 +478,24 @@ public sealed partial class MainWindow
         try
         {
             _dataGrid!.CommitEdit(DataGridEditingUnit.Row, true);
-            Directory.CreateDirectory(directory);
-            SetDataStatus(action(Path.Combine(directory, (name ?? "data") + extension)));
+            string path;
+            if (loadPath is not null)
+            {
+                path = loadPath;
+            }
+            else if (useGameSource && GameDataPath is { } source &&
+                     string.Equals(source, _loadedGameDataPath, StringComparison.OrdinalIgnoreCase))
+            {
+                path = extension == ".cmdata"
+                    ? source
+                    : Path.Combine(Path.GetDirectoryName(source)!, Path.GetFileNameWithoutExtension(source) + "_data.h");
+            }
+            else
+            {
+                Directory.CreateDirectory(directory);
+                path = Path.Combine(directory, (name ?? "data") + extension);
+            }
+            SetDataStatus(action(path));
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException or NullReferenceException or UnauthorizedAccessException)
         {

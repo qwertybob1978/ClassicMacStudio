@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "gameType": "educational/educational/logic-games",
+  "archetype": "PUZZLE_GRID",
+  "platform": "cpm",
+  "files": ["puzzle_level.h"]
+}

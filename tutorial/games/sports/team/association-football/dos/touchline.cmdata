@@ -1,0 +1,130 @@
+{
+  "Format": "cmdata",
+  "Version": 1,
+  "Tables": [
+    {
+      "Name": "clubs",
+      "Columns": [
+        {
+          "Name": "name",
+          "Type": "String",
+          "StringLength": 10
+        }
+      ],
+      "Rows": [
+        [
+          "WHARF FC"
+        ],
+        [
+          "ORCHARD"
+        ]
+      ]
+    },
+    {
+      "Name": "roster",
+      "Columns": [
+        {
+          "Name": "name",
+          "Type": "String",
+          "StringLength": 10
+        },
+        {
+          "Name": "shot",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 12
+        },
+        {
+          "Name": "tackle",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 12
+        },
+        {
+          "Name": "control",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 12
+        },
+        {
+          "Name": "keeping",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 12
+        },
+        {
+          "Name": "shoot_range",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 6
+        }
+      ],
+      "Rows": [
+        [
+          "FEN",
+          "7",
+          "5",
+          "6",
+          "2",
+          "4"
+        ],
+        [
+          "VALE",
+          "6",
+          "7",
+          "5",
+          "2",
+          "3"
+        ],
+        [
+          "KITE",
+          "2",
+          "3",
+          "7",
+          "7",
+          "2"
+        ],
+        [
+          "REED",
+          "7",
+          "5",
+          "5",
+          "2",
+          "4"
+        ],
+        [
+          "BIRCH",
+          "6",
+          "6",
+          "6",
+          "2",
+          "3"
+        ],
+        [
+          "LOAM",
+          "2",
+          "3",
+          "7",
+          "6",
+          "2"
+        ]
+      ]
+    },
+    {
+      "Name": "matches",
+      "Columns": [
+        {
+          "Name": "turns",
+          "Type": "UInt8",
+          "Min": 6,
+          "Max": 99
+        }
+      ],
+      "Rows": [
+        [
+          "24"
+        ]
+      ]
+    }
+  ]
+}

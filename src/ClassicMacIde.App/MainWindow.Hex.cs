@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -486,7 +486,7 @@ public partial class MainWindow
         _hexUpdating = true;
         try
         {
-            _hexMap = map;
+            _openStrategyMapPath = null;
             if (_hexMap.Scenarios.Count == 0)
             {
                 _hexMap.Scenarios.Add(new Scenario { Name = "Scenario 1" });
@@ -583,6 +583,29 @@ public partial class MainWindow
         }
     }
 
+    private string? _openStrategyMapPath;
+
+    private void OpenStrategyMap(string path)
+    {
+        WorkspaceTabs.SelectedItem = _hexTab;
+        try
+        {
+            var map = HexMap.Load(path);
+            var problems = map.Validate();
+            if (problems.Count != 0)
+            {
+                throw new InvalidDataException(problems[0]);
+            }
+            LoadHexMap(map);
+            _openStrategyMapPath = path;
+            _hexStatus!.Text = "Loaded " + Path.GetFileName(path);
+        }
+        catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            _hexStatus!.Text = "Could not load: " + error.Message;
+        }
+    }
+
     private string? HexPath(string extension)
     {
         if (AssetsDirectory is not { } directory)
@@ -597,7 +620,7 @@ public partial class MainWindow
 
     private void SaveHex_Click(object sender, RoutedEventArgs e)
     {
-        if (HexPath(HexMap.FileExtension) is { } path)
+        if ((_openStrategyMapPath ?? HexPath(HexMap.FileExtension)) is { } path)
         {
             _hexMap.Save(path);
             _hexStatus!.Text = "Saved " + Path.GetFileName(path);
@@ -614,27 +637,24 @@ public partial class MainWindow
             return;
         }
 
-        var path = Path.Combine(directory, name + HexMap.FileExtension);
+        var path = _openStrategyMapPath ?? Path.Combine(directory, name + HexMap.FileExtension);
         if (!File.Exists(path))
         {
             _hexStatus!.Text = "No saved map with that name.";
             return;
         }
 
-        try
-        {
-            LoadHexMap(HexMap.Load(path));
-            _hexStatus!.Text = "Loaded " + Path.GetFileName(path);
-        }
-        catch (InvalidDataException error)
-        {
-            _hexStatus!.Text = "Could not load: " + error.Message;
-        }
+        OpenStrategyMap(path);
     }
 
     private void ExportHex_Click(object sender, RoutedEventArgs e)
     {
-        if (HexPath(".map.h") is not { } path)
+        var exportPath = _openStrategyMapPath is { } mapPath &&
+            Path.GetFileName(mapPath).Equals("watershed.cmhex", StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(Path.Combine(Path.GetDirectoryName(mapPath)!, "watershed_map.h"))
+            ? Path.Combine(Path.GetDirectoryName(mapPath)!, "watershed_map.h")
+            : HexPath(".map.h");
+        if (exportPath is not { } path)
         {
             return;
         }

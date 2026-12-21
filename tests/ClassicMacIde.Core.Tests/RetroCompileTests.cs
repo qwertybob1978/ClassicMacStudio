@@ -58,12 +58,20 @@ public class RetroCompileTests
             }
         }
 
-        MacProjectSourceWriter.Write(
-            project,
-            source,
-            "DesignerForm",
-            ClassicMacWidgetCatalog.CreateRegistry(),
-            ClassicMacNonVisualComponentCatalog.CreateRegistry());
+        if (File.Exists(Path.Combine(source, MacProjectSourceWriter.StandaloneGameBackend)))
+        {
+            // Standalone QuickDraw games carry their own sources; only the build file is generated.
+            MacProjectSourceWriter.WriteStandaloneGameBuild(source, "DesignerForm");
+        }
+        else
+        {
+            MacProjectSourceWriter.Write(
+                project,
+                source,
+                "DesignerForm",
+                ClassicMacWidgetCatalog.CreateRegistry(),
+                ClassicMacNonVisualComponentCatalog.CreateRegistry());
+        }
 
         var build = Path.Combine(work, "build");
         var (code, output) = RetroToolchain.Bash(

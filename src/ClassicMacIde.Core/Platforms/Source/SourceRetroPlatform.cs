@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 namespace ClassicMacIde.Core.Platforms.Source;
 
@@ -72,9 +72,17 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         };
         var project = new ClassicMacProject(
             projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
-        return new MacTemplateOutput(
-            project,
-            new Dictionary<string, string> { ["main.c"] = _mainSource(templateId, projectName) });
+        var gameBackend = Id switch
+        {
+            "c64" or "apple2" => "retro_game_cc65.c",
+            "cpm-z80" => "retro_game_cpm.c",
+            "amiga" => "retro_game_amiga.c",
+            _ => null,
+        };
+        var sourceFiles = PortableGameTemplate.IsGame(templateId) && gameBackend is not null
+            ? PortableGameTemplate.ReadSourceFiles(gameBackend, templateId)
+            : new Dictionary<string, string> { ["main.c"] = _mainSource(templateId, projectName) };
+        return new MacTemplateOutput(project, sourceFiles);
     }
 
     /// <summary>Source projects have no generated code; only a missing <c>main.c</c> is created.</summary>

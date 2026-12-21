@@ -74,6 +74,11 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
         [
             new RetroProjectTemplate("hello-window", "Hello, Intuition", "An Intuition window with a gadget.", RetroSoftwareType.Desktop),
             new RetroProjectTemplate("game-loop", "Game loop", "Double-buffered screen, copper list and a frame loop.", RetroSoftwareType.Game),
+            new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle", "A turn-based grid puzzle in an Intuition window.", RetroSoftwareType.Game),
+            Source.PortableGameTemplate.Harbor,
+            Source.PortableGameTemplate.Watershed,
+            Source.PortableGameTemplate.Touchline,
+            Source.PortableGameTemplate.Depot,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Sprite, RetroEditorIds.Tile, RetroEditorIds.Level, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -96,6 +101,11 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
         [
             new RetroProjectTemplate("text-screen", "Text screen program", "A character-mode program.", RetroSoftwareType.Desktop),
             new RetroProjectTemplate("sprite-game", "Sprite game", "A raster-synchronised game loop with sprites.", RetroSoftwareType.Game),
+            new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle", "A turn-based grid puzzle with portable C rules and a cc65 text backend.", RetroSoftwareType.Game),
+            Source.PortableGameTemplate.Harbor,
+            Source.PortableGameTemplate.Watershed,
+            Source.PortableGameTemplate.Touchline,
+            Source.PortableGameTemplate.Depot,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Sprite, RetroEditorIds.Tile, RetroEditorIds.Level, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -118,6 +128,11 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
         [
             new RetroProjectTemplate("text-app", "Text application", "An 80-column text program.", RetroSoftwareType.Desktop),
             new RetroProjectTemplate("hires-game", "Hi-Res game", "A Hi-Res page-flipping game loop.", RetroSoftwareType.Game),
+            new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle", "A turn-based grid puzzle with portable C rules and a cc65 text backend.", RetroSoftwareType.Game),
+            Source.PortableGameTemplate.Harbor,
+            Source.PortableGameTemplate.Watershed,
+            Source.PortableGameTemplate.Touchline,
+            Source.PortableGameTemplate.Depot,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Tile, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -130,15 +145,20 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             new RetroPlatformVersion("cpm-3", "CP/M 3.0 (Plus)", [
                 new RetroHardwareSpec(
                     "c128-cpm", "Commodore 128 (Z80, CP/M 3)", "Zilog Z80 (Z80A 4 MHz)", 128,
-                    "80-column text; runs headless in z88dk-ticks",
+                    "80-column text; ADM-31 console",
                     new GraphicsProfile(640, 200, 4, PaletteModel.Fixed),
                     CanBuildAndRun: true,
-                    Notes: "Builds with Z88DK and runs headless in z88dk-ticks; a CP/M system disk is needed for a real C128."),
+                    Notes: "Builds with Z88DK; supply a C128 CP/M system disk to run in VICE."),
             ]),
             .. Source.C128Graphics.CreateVersions(Source.C128Graphics.CreateTargetProfiles()),
         ],
         [
             new RetroProjectTemplate("hello", "Hello, CP/M", "A console program that prints to the terminal.", RetroSoftwareType.Desktop),
+            new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle", "A turn-based grid puzzle for the C128 CP/M console.", RetroSoftwareType.Game),
+            Source.PortableGameTemplate.Harbor,
+            Source.PortableGameTemplate.Watershed,
+            Source.PortableGameTemplate.Touchline,
+            Source.PortableGameTemplate.Depot,
         ],
         [RetroEditorIds.TextGameGraph]);
 }

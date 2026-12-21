@@ -22,6 +22,45 @@ public static class MacProjectTemplates
     public static IReadOnlyList<MacProjectTemplate> All { get; } =
     [
         new(
+            Platforms.Source.PortableGameTemplate.DepotId,
+            "Depot Shift",
+            "Push crates onto marked spaces in a warehouse puzzle.",
+            (name, profile) => new MacTemplateOutput(
+                new ClassicMacProject(name, profile.Id, "Depot Shift", []),
+                Platforms.Source.PortableGameTemplate.ReadSourceFiles(
+                    MacProjectSourceWriter.StandaloneGameBackend, Platforms.Source.PortableGameTemplate.DepotId))),
+        new(
+            Platforms.Source.PortableGameTemplate.TouchlineId,
+            "Touchline Cup",
+            "Play a short turn-based football match against a CPU club.",
+            (name, profile) => new MacTemplateOutput(
+                new ClassicMacProject(name, profile.Id, "Touchline Cup", []),
+                Platforms.Source.PortableGameTemplate.ReadSourceFiles(
+                    MacProjectSourceWriter.StandaloneGameBackend, Platforms.Source.PortableGameTemplate.TouchlineId))),
+        new(
+            Platforms.Source.PortableGameTemplate.WatershedId,
+            "Watershed Councils",
+            "Explore a river basin and build a realm in a turn-based strategy game.",
+            (name, profile) => new MacTemplateOutput(
+                new ClassicMacProject(name, profile.Id, "Watershed Councils", []),
+                Platforms.Source.PortableGameTemplate.ReadSourceFiles(
+                    MacProjectSourceWriter.StandaloneGameBackend, Platforms.Source.PortableGameTemplate.WatershedId))),
+        new(
+            Platforms.Source.PortableGameTemplate.HarborId,
+            "Breakwater Ledger",
+            "Trade cargo and run a coastal shipping business.",
+            (name, profile) => new MacTemplateOutput(
+                new ClassicMacProject(name, profile.Id, "Breakwater Ledger", []),
+                Platforms.Source.PortableGameTemplate.ReadSourceFiles(
+                    MacProjectSourceWriter.StandaloneGameBackend, Platforms.Source.PortableGameTemplate.HarborId))),
+        new(
+            "portable-puzzle",
+            "Switchboard puzzle",
+            "A turn-based grid puzzle in a QuickDraw window.",
+            (name, profile) => new MacTemplateOutput(
+                new ClassicMacProject(name, profile.Id, "Switchboard", []),
+                Platforms.Source.PortableGameTemplate.ReadSourceFiles(MacProjectSourceWriter.StandaloneGameBackend))),
+        new(
             "blank",
             "Blank window",
             "An empty window with the standard main.c and user_events.c. Add widgets in the designer.",
@@ -302,7 +341,10 @@ public static class MacProjectTemplates
             }
         }
 
-        MacProjectSourceWriter.EnsureUserSourceFiles(source);
+        if (!output.SourceFiles.ContainsKey(MacProjectSourceWriter.StandaloneGameBackend))
+        {
+            MacProjectSourceWriter.EnsureUserSourceFiles(source);
+        }
         ClassicMacProjectSerializer.Save(projectFilePath, output.Project);
         return projectFilePath;
     }
