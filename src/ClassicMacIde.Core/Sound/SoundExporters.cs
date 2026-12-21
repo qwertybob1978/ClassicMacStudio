@@ -3,7 +3,7 @@ using System.Text;
 
 namespace ClassicMacIde.Core.Sound;
 
-public enum SoundExportFormat { Sid, Paula, PcSpeaker, AdLib, AppleSpeaker, MacSndNotes, MacSndSampled, Psg }
+public enum SoundExportFormat { Sid, Paula, PcSpeaker, AdLib, AppleSpeaker, MacSndNotes, MacSndSampled, Psg, SidPlayer, OplStream }
 
 public sealed record SoundExportFile(string FileName, byte[] Data);
 
@@ -146,6 +146,8 @@ public static class SoundExporters
             SoundExportFormat.MacSndNotes => ExportMacNotes(project),
             SoundExportFormat.MacSndSampled => ExportMacSampled(project),
             SoundExportFormat.Psg => ExportPsg(project),
+            SoundExportFormat.SidPlayer => SoundTrackerExporters.ExportSidPlayer(project, string.IsNullOrEmpty(project.ChipId) ? "sid6581" : project.ChipId),
+            SoundExportFormat.OplStream => SoundTrackerExporters.ExportOplStream(project, project.ChipId == "opl3" ? "opl3" : "opl2"),
             _ => throw new ArgumentOutOfRangeException(nameof(format)),
         };
     }
@@ -334,7 +336,7 @@ public static class SoundExporters
         }
 
         files.Add(Text(id + "_paula.h", sb));
-        if (Flatten(project).Count > 0) { files.Add(new SoundExportFile(id + ".mod", BuildMod(project))); }
+        if (Flatten(project).Count > 0) { files.Add(new SoundExportFile(id + ".mod", SoundTrackerExporters.NeedsTrackerMod(project) ? SoundTrackerExporters.BuildTrackerMod(project) : BuildMod(project))); }
         return files;
     }
 

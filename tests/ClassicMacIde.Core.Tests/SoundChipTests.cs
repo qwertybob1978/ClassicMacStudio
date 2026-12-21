@@ -279,3 +279,68 @@ public sealed class SoundCardConfigTests
         Assert.NotEmpty(SoundCardConfig.CardsFor("c64"));
     }
 }
+
+public sealed class SoundPlayerTests
+{
+    private static string? Cc65Bin()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, ".local-tools", "cc65", "bin", "ca65.exe"))) { dir = dir.Parent; }
+        return dir is null ? null : Path.Combine(dir.FullName, ".local-tools", "cc65", "bin");
+    }
+
+    internal static SoundProject SidSong()
+    {
+        var p = new SoundProject { Name = "demo", ChannelCount = 3, Speed = 6, ChipId = "sid6581", LoopIndex = 0 };
+        p.Instruments.Add(new SoundInstrument { Name = "Lead", Sid = new SidInstrument { Waveform = 4, Attack = 0, Decay = 6, Sustain = 12, Release = 6, PulseWidth = 1024, PulseTable = [new SidPulseStep { Ticks = 1, Delta = 20 }] } });
+        p.Instruments.Add(new SoundInstrument { Name = "Bass", Sid = new SidInstrument { Waveform = 2, Attack = 0, Decay = 9, Sustain = 8, Release = 5 } });
+        var pat = SoundPattern.Create("a", 16, 3);
+        pat.Channels[0][0] = new SoundNote { Pitch = 69, Instrument = 0 };
+        pat.Channels[0][8] = new SoundNote { Pitch = 76, Instrument = 0, Effect = SoundFx.Arpeggio, Param = 0x47 };
+        pat.Channels[1][0] = new SoundNote { Pitch = 45, Instrument = 1 };
+        pat.Channels[1][8] = new SoundNote { Pitch = 52, Instrument = 1, Effect = SoundFx.PortaUp, Param = 0x04 };
+        p.Patterns.Add(pat);
+        p.Order.Add(0);
+        return p;
+    }
+
+    [Fact]
+    public void SidPlayerSourcesAssembleAndPsidHeaderIsValid()
+    {
+        var files = SoundExporters.Export(SidSong(), SoundExportFormat.SidPlayer);
+        Assert.Contains(files, f => f.FileName == "song.inc");
+        var inc = System.Text.Encoding.UTF8.GetString(files.First(f => f.FileName == "song.inc").Data);
+        Assert.Contains("SONG_SPEED = 6", inc);
+        Assert.Contains("freqlo:", inc);
+        var bin = Cc65Bin();
+        if (bin is null) { return; }
+        var (prg, sid) = SoundTrackerExporters.BuildSid(files, bin, SidSong());
+        Assert.Equal(0x01, prg[0]); Assert.Equal(0x08, prg[1]);           // load address $0801
+        Assert.Equal("PSID", System.Text.Encoding.ASCII.GetString(sid, 0, 4));
+        Assert.Equal(0x10, sid[0x0A]); Assert.Equal(0x03, sid[0x0D]);     // init $1000, play $1003
+        Assert.Equal(0x00, sid[0x7C]); Assert.Equal(0x10, sid[0x7D]);     // data load address $1000
+        var outDir = Environment.GetEnvironmentVariable("CMS_SID_OUT");
+        if (!string.IsNullOrEmpty(outDir)) { Directory.CreateDirectory(outDir); File.WriteAllBytes(Path.Combine(outDir, "demo.prg"), prg); File.WriteAllBytes(Path.Combine(outDir, "demo.sid"), sid); }
+    }
+
+    [Fact]
+    public void OplStreamAndModExportsAreWellFormed()
+    {
+        var p = SoundProject.CreateDefault();
+        p.ChipId = "opl2";
+        p.Instruments[0].Opl = OplInstrument.Presets[0].Instrument.Clone();
+        p.Patterns[0].Channels[0][0] = new SoundNote { Pitch = 60 };
+        p.Patterns[0].Channels[0][8] = new SoundNote { Pitch = SoundNote.Off };
+        var files = SoundExporters.Export(p, SoundExportFormat.OplStream);
+        var imf = files.First(f => f.FileName == "song.imf").Data;
+        var length = imf[0] | (imf[1] << 8);
+        Assert.Equal(imf.Length - 2, length);
+        Assert.Equal(0, length % 4);
+        Assert.Contains("dosopl.c", files.Select(f => f.FileName));
+        // key-on write for channel 0 exists: register B0 with bit 5 set
+        Assert.Contains(Enumerable.Range(0, length / 4).Select(i => (imf[2 + i * 4], imf[3 + i * 4])), r => r.Item1 == 0xB0 && (r.Item2 & 0x20) != 0);
+
+        var mod = SoundTrackerExporters.BuildTrackerMod(p);
+        Assert.Equal("M.K.", System.Text.Encoding.ASCII.GetString(mod, 1080, 4));
+    }
+}
