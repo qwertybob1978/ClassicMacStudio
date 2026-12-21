@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using ClassicMacIde.Core.Platforms.Source.Petwin;
 
 namespace ClassicMacIde.Core.Platforms.Source;
 
@@ -12,13 +13,16 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     private static readonly UTF8Encoding Utf8NoBom = new(false);
     private readonly DescribedRetroPlatform _meta;
     private readonly Func<string, string, string> _mainSource;
+    private readonly ISourceFormSupport? _form;
 
     public SourceRetroPlatform(
         DescribedRetroPlatform meta,
         IReadOnlyList<MacTargetProfile> profiles,
-        Func<string, string, string> mainSource)
+        Func<string, string, string> mainSource,
+        ISourceFormSupport? form = null)
     {
         _meta = meta;
+        _form = form;
         TargetProfiles = profiles;
         _mainSource = mainSource;
     }
@@ -46,7 +50,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType) =>
         _meta.GetTemplates(version, hardware, softwareType);
 
-    public DesignerWidgetRegistry CreateWidgetRegistry() => new([]);
+    public DesignerWidgetRegistry CreateWidgetRegistry() => _form?.CreateRegistry() ?? new([]);
 
     public DesignerNonVisualComponentRegistry CreateComponentRegistry() => new([]);
 
@@ -70,8 +74,9 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             Width = profile.ScreenWidth,
             Height = profile.ScreenHeight,
         };
+        var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];
         var project = new ClassicMacProject(
-            projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
+            projectName, profile.Id, projectName, controls, "MainForm", null, form, null, Id);
         var gameBackend = Id switch
         {
             "c64" or "apple2" => "retro_game_cc65.c",
@@ -81,7 +86,10 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         };
         var sourceFiles = PortableGameTemplate.IsGame(templateId) && gameBackend is not null
             ? PortableGameTemplate.ReadSourceFiles(gameBackend, templateId)
-            : new Dictionary<string, string> { ["main.c"] = _mainSource(templateId, projectName) };
+            : new Dictionary<string, string>(_form?.CreateTemplateFiles(templateId) ?? new Dictionary<string, string>())
+            {
+                ["main.c"] = _mainSource(templateId, projectName),
+            };
         return new MacTemplateOutput(project, sourceFiles);
     }
 
@@ -91,14 +99,21 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         ArgumentNullException.ThrowIfNull(project);
         var directory = Path.Combine(projectDirectory, SourceFolderName);
         Directory.CreateDirectory(directory);
-        var main = Path.Combine(directory, "main.c");
-        if (File.Exists(main))
+        var written = new List<string>();
+        if (_form is not null && _form.AppliesTo(project, directory) &&
+            TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) is { } formProfile)
         {
-            return [];
+            written.AddRange(_form.WriteSources(project, formProfile, directory));
         }
 
-        File.WriteAllText(main, _mainSource("hello", project.Name), Utf8NoBom);
-        return ["main.c"];
+        var main = Path.Combine(directory, "main.c");
+        if (!File.Exists(main))
+        {
+            File.WriteAllText(main, _mainSource("hello", project.Name), Utf8NoBom);
+            written.Add("main.c");
+        }
+
+        return written;
     }
 
     private static MacTargetProfile Profile(
@@ -118,8 +133,10 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         [
             Profile("c64-pal", "Commodore 64 (PAL) — VIC-II 320 × 200", MacArchitecture.Mos6502, 320, 200, DisplayColorMode.Color, 4, "c64"),
             .. C64Graphics.CreateTargetProfiles(),
+            .. C128Native.CreateTargetProfiles(),
         ],
-        SourceTemplates.Commodore64);
+        SourceTemplates.Commodore64,
+        new PetwinFormSupport());
 
     public static SourceRetroPlatform CreateAppleII() => new(
         DescribedRetroPlatform.CreateAppleII(),

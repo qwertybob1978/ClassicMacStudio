@@ -97,9 +97,11 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     Notes: "Builds with cc65 and runs in VICE."),
             ]),
             .. Source.C64Graphics.CreateVersions(Source.C64Graphics.CreateTargetProfiles()),
+            .. Source.Petwin.C128Native.CreateVersions(),
         ],
         [
             new RetroProjectTemplate("text-screen", "Text screen program", "A character-mode program.", RetroSoftwareType.Desktop),
+            new RetroProjectTemplate(Source.Petwin.PetwinFormSupport.FormTemplateId, "Text-mode form (petwin)", "A windowed form built in the designer from PETSCII-frame widgets: window, buttons, list, menu bar and more.", RetroSoftwareType.Desktop),
             new RetroProjectTemplate("sprite-game", "Sprite game", "A raster-synchronised game loop with sprites.", RetroSoftwareType.Game),
             new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle", "A turn-based grid puzzle with portable C rules and a cc65 text backend.", RetroSoftwareType.Game),
             Source.PortableGameTemplate.Harbor,

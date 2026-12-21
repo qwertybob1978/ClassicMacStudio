@@ -17,7 +17,9 @@ public partial class MainWindow
         // Screen surface.
         PreviewCanvas.Width = profile.ScreenWidth;
         PreviewCanvas.Height = profile.ScreenHeight;
-        PreviewCanvas.Background = profile.ColorMode == DisplayColorMode.Monochrome
+        PreviewCanvas.Background = profile.PlatformId == "c64"
+            ? PetwinDesktopBrush
+            : profile.ColorMode == DisplayColorMode.Monochrome
             ? Brushes.White
             : Brushes.LightGray;
         MenuBar.Width = profile.ScreenWidth;

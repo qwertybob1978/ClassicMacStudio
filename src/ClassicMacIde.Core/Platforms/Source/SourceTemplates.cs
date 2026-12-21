@@ -3,7 +3,19 @@ namespace ClassicMacIde.Core.Platforms.Source;
 /// <summary>Starter <c>main.c</c> programs for the source-only platforms (each compiles with its toolchain).</summary>
 public static class SourceTemplates
 {
-    public static string Commodore64(string templateId, string projectName) => templateId == "sprite-game"
+    public static string Commodore64(string templateId, string projectName) => templateId == "petwin-form"
+        ? $$"""
+            /* {{projectName}} - a petwin text-mode form. The form is drawn by the designer (petwin_form.c);
+               put your code in user_events.c. */
+            #include "petwin_form.h"
+
+            int main(void)
+            {
+                petwin_form_run();
+                return 0;
+            }
+            """
+        : templateId == "sprite-game"
         ? $$"""
             /* {{projectName}} - a sprite bouncing across the C64 screen (cc65, VIC-II). */
             #include <c64.h>

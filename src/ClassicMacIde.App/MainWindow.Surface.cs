@@ -679,8 +679,9 @@ public partial class MainWindow
     private void ReplaceWidgetView(DesignerControl model)
     {
         var index = _controls.FindIndex(control => control.Model.Id == model.Id);
-        if (index < 0)
+        if (index < 0 || _widgetRegistry.Definitions.All(definition => definition.Id != model.WidgetTypeId))
         {
+            // Unknown here: the form still holds controls of another platform while the platform is being switched.
             return;
         }
 
