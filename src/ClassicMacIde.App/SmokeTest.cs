@@ -94,7 +94,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
             }
 
-            var editorsProblem = main.SelfTestEditors();
+            var editorsProblem = main.SelfTestEditors() ?? main.SelfTestSound();
             Pump();
             if (editorsProblem is not null)
             {

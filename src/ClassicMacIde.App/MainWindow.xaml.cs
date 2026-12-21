@@ -141,6 +141,7 @@ public partial class MainWindow : Window
         InitializeDataEditor();
         InitializeAnimationEditor();
         InitializeEntityEditor();
+        InitializeSoundEditor();
         LoadSettings();
     }
 
