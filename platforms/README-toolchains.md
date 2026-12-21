@@ -1,4 +1,4 @@
-# Retro toolchains (local installs)
+﻿# Retro toolchains (local installs)
 
 Nothing here is bundled in the repository. The IDE looks for each tool in `.local-tools/` (git-ignored) or via an environment variable.
 
@@ -28,3 +28,8 @@ Every platform lists all regular graphics hardware, taken from the emulator that
 - **Apple II (AppleWin):** every machine type AppleWin lists (Apple ][, ][+, ][ J-Plus, //e original and enhanced, TK3000 //e, Base64A, Pravets 82/8M/8A) in the modes it can do: text, Lo-Res, Hi-Res, 80-column text, Double Lo-Res, Double Hi-Res (//e) and the VidHD card's Super Hi-Res. The five machines with a `-model` command-line value run directly; the clones are design-only until selected in AppleWin's own configuration.
 - **Commodore 128 (VICE x128, CP/M profile):** the C128 and C128 DCR, each with a 16 KB or 64 KB VDC, PAL or NTSC, in the VDC 80-column text, monochrome bitmap, 16-color bitmap and interlaced 640 x 400 bitmap modes (colors need 64 KB of VDC memory) and the 40-column VIC-IIe display. Build & Run starts `x128 -model <c128|c128dcr> -pal|-ntsc -VDC16KB|-VDC64KB`.
 
+## Widget kinds (ribbon gallery)
+
+The Widgets ribbon tab shows only the widgets of the current project's platform, one ribbon group per `WidgetKind` in the fixed order of `WidgetKinds.Order` (Buttons and toggles, Text and input, Selection, Values and indicators, Containers and layout, Menus and dialogs, Data and charts, Graphics, Platform-specific). Empty kinds are hidden; a platform without widgets hides the tab.
+
+To adopt it in a new widget registry (Amiga LVGL, C64/C128 PETSCII, ...) set the one property on the definition: `new DesignerWidgetDefinition(...) { Kind = WidgetKind.Selection }`. When `Kind` is not set it is inferred from the widget id (after an `lvgl-` prefix) and the toolbox category by `WidgetKinds.Infer`; ids that infer nothing land in Platform-specific. Use `WidgetKind.PlatformSpecific` for widgets that exist on one platform only. The tests (`WidgetKindTests`) require that every widget of the Mac and DOS registries has an explicit non-fallback kind; add your platform to the list there.

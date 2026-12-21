@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 namespace ClassicMacIde.Core;
 
@@ -300,6 +300,18 @@ public sealed record DesignerWidgetDefinition
 
     /// <summary>Gets the stable, extensible widget type ID.</summary>
     public string Id { get; }
+
+    /// <summary>
+    /// Gets or sets the widget kind used to group the ribbon gallery. Defaults to <c>WidgetKinds.Infer</c>
+    /// (id and category), so definitions only need to set it for non-obvious widgets.
+    /// </summary>
+    public WidgetKind Kind
+    {
+        get => _kind ?? WidgetKinds.Infer(Id, Category);
+        init => _kind = value;
+    }
+
+    private readonly WidgetKind? _kind;
 
     /// <summary>Gets the name displayed in the widget toolbox.</summary>
     public string DisplayName { get; }

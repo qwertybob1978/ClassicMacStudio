@@ -1,12 +1,13 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.App;
 
 /// <summary>
 /// Widget toolbars in the ribbon for platforms that design with a widget toolkit (DOS/LVGL):
-/// one "Widgets" ribbon tab with a group per widget family, LVGL families in their own groups.
+/// one "Widgets" ribbon tab with a group per <see cref="WidgetKind"/> (fixed order, empty kinds hidden).
 /// All widgets live here; the side palette keeps only components.
 /// </summary>
 public partial class MainWindow
@@ -49,17 +50,6 @@ public partial class MainWindow
         ["lvgl-animimg"] = "Animation",
     };
 
-    private static readonly (string Title, string[] Ids)[] LvglFamilies =
-    [
-        ("LVGL input", ["lvgl-slider", "lvgl-switch", "lvgl-arc", "lvgl-spinbox", "lvgl-dropdown",
-            "lvgl-roller", "lvgl-textarea", "lvgl-keyboard", "lvgl-button-matrix", "lvgl-color-wheel"]),
-        ("LVGL display", ["lvgl-bar", "lvgl-meter", "lvgl-chart", "lvgl-led", "lvgl-spinner",
-            "lvgl-span", "lvgl-image", "lvgl-image-button", "lvgl-animimg", "lvgl-canvas", "lvgl-table",
-            "lvgl-calendar"]),
-        ("LVGL containers", ["lvgl-list", "lvgl-menu", "lvgl-message-box", "lvgl-tabview",
-            "lvgl-tileview", "lvgl-window"]),
-    ];
-
     /// <summary>Rebuilds the widget toolbars for the current platform (Mac controls and QuickDraw included).</summary>
     private void RebuildWidgetToolbars()
     {
@@ -70,7 +60,7 @@ public partial class MainWindow
             RibbonTabs.Items.Insert(design is null ? RibbonTabs.Items.Count : RibbonTabs.Items.IndexOf(design) + 1, _widgetsRibbonTab);
         }
 
-        _widgetsRibbonTab.Visibility = Visibility.Visible;
+        _widgetsRibbonTab.Visibility = _widgetRegistry.Definitions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 2, 4, 2) };
         var definitions = _widgetRegistry.Definitions.ToArray();
         var used = new HashSet<string>(StringComparer.Ordinal);
@@ -110,16 +100,10 @@ public partial class MainWindow
             });
         }
 
-        AddGroup(
-            _platform.Id == "mac" ? "System 7 controls" : "Basic",
-            definitions.Where(d => d.Category == DesignerWidgetCategory.Controls && !d.Id.StartsWith("lvgl-", StringComparison.Ordinal)));
-        foreach (var (title, ids) in LvglFamilies)
+        foreach (var (kind, widgets) in WidgetKinds.Group(definitions))
         {
-            AddGroup(title, ids.Select(id => definitions.FirstOrDefault(d => d.Id == id)).OfType<DesignerWidgetDefinition>());
+            AddGroup(WidgetKinds.Title(kind), widgets);
         }
-
-        AddGroup("LVGL other", definitions.Where(d => d.Id.StartsWith("lvgl-", StringComparison.Ordinal) && !used.Contains(d.Id)));
-        AddGroup(_platform.Id == "mac" ? "QuickDraw" : "Graphics", definitions.Where(d => d.Category == DesignerWidgetCategory.Graphics));
 
         _widgetsRibbonTab.Content = new ScrollViewer
         {
@@ -170,5 +154,43 @@ public partial class MainWindow
     {
         WorkspaceTabs.SelectedItem = FlowTab;
         FlowAddNode_Click(sender, e);
+    }
+
+    /// <summary>Titles of the ribbon gallery groups in display order (for self-checks).</summary>
+    internal string[] WidgetGalleryGroupTitles() =>
+        _widgetsRibbonTab is { Visibility: Visibility.Visible, Content: ScrollViewer { Content: StackPanel panel } }
+            ? panel.Children.OfType<Border>()
+                .Select(border => ((border.Child as Grid)?.Children.OfType<TextBlock>().FirstOrDefault())?.Text ?? string.Empty)
+                .ToArray()
+            : [];
+
+    /// <summary>Smoke-test check: the gallery shows the current platform's widgets grouped by kind in the fixed order, and changes on platform switch.</summary>
+    internal string? SelfTestWidgetGallery()
+    {
+        var original = _platform;
+        try
+        {
+            var seen = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var id in new[] { "mac", "dos-x86", "mac" })
+            {
+                ApplyPlatform(DesignerPlatforms.For(id));
+                var expected = WidgetKinds.Group(_widgetRegistry.Definitions).Select(g => WidgetKinds.Title(g.Kind)).ToArray();
+                var actual = WidgetGalleryGroupTitles();
+                if (expected.Length == 0 || !expected.SequenceEqual(actual))
+                {
+                    return $"{id}: gallery groups [{string.Join(", ", actual)}] differ from kinds [{string.Join(", ", expected)}].";
+                }
+
+                seen[id] = string.Join('|', _widgetsRibbonTab!.Content is ScrollViewer { Content: StackPanel p }
+                    ? p.Children.OfType<Border>().SelectMany(b => ((b.Child as Grid)?.Children.OfType<WrapPanel>().FirstOrDefault()?.Children.OfType<Button>() ?? []).Select(x => (string)x.Tag))
+                    : []);
+            }
+
+            return seen["mac"] == seen["dos-x86"] ? "Widget gallery did not change with the platform." : null;
+        }
+        finally
+        {
+            ApplyPlatform(original);
+        }
     }
 }

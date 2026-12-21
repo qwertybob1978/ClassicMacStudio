@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using ClassicMacIde.Core;
@@ -99,7 +99,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
             }
 
-            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound();
+            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound() ?? main.SelfTestWidgetGallery();
             Pump();
             if (editorsProblem is not null)
             {
