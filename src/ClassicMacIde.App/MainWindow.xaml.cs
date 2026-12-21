@@ -138,6 +138,7 @@ public partial class MainWindow : Window
         InitializeSpriteEditor();
         InitializePaletteEditor();
         InitializeTileEditor();
+        InitializeAnimationEditor();
         LoadSettings();
     }
 
