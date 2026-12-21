@@ -55,13 +55,13 @@ public sealed class RetroToolchainTests : IDisposable
     }
 
     [Fact]
-    public void AppleCommanderPutsTheProgramOnTheDiskAtTheCc65LoadAddress()
+    public void AppleCommanderPutsTheProgramOnTheDiskAsAnAppleSingleFile()
     {
         Touch(".local-tools", "applecommander", "ac.exe");
         var tool = AppleCommanderTool.Locate(_root, _ => null)!;
         var steps = tool.CreateDiskSteps("d.po", "hello.apple", "HELLO", _root);
         var step = Assert.Single(steps);
-        Assert.Equal(["-p", "d.po", "HELLO", "bin", "0x803"], step.Arguments);
+        Assert.Equal(["-as", "d.po", "HELLO"], step.Arguments);
         Assert.Equal("hello.apple", step.StdinFile);
     }
 

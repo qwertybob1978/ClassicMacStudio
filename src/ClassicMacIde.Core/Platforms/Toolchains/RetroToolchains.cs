@@ -120,11 +120,11 @@ public sealed record AppleCommanderTool(string Executable)
 
     /// <summary>
     /// Copies the template to <paramref name="diskPath"/> and returns the AppleCommander steps that put the
-    /// cc65 program on it (load address $0803). Run it with <c>-HELLO</c> from BASIC.SYSTEM.
+    /// cc65 program on it (cc65 writes an AppleSingle file, which carries the load address $0803). Run it with <c>-HELLO</c> from BASIC.SYSTEM.
     /// </summary>
     public IReadOnlyList<ToolCommand> CreateDiskSteps(string diskPath, string programFile, string programName, string workingDirectory) =>
     [
-        new ToolCommand(Executable, ["-p", diskPath, programName, "bin", "0x803"], workingDirectory, StdinFile: programFile),
+        new ToolCommand(Executable, ["-as", diskPath, programName], workingDirectory, StdinFile: programFile),
     ];
 
     /// <summary>Creates the disk image: copy of the template, then the AppleCommander steps.</summary>
