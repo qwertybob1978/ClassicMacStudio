@@ -145,7 +145,16 @@ public sealed record SourceBuildPlan(
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant());
                 if (AmigaGccToolchain.Locate(environment) is { } gcc)
                 {
-                    steps.Add(gcc.CreateBuild(sources, program, projectDirectory));
+                    var runtime = AmigaGccToolchain.LvglRuntimeDirectory(repositoryRoot);
+                    if (AmigaGccToolchain.UsesLvgl(sources) && File.Exists(Path.Combine(runtime, "build.sh")))
+                    {
+                        // LVGL form: the runtime supplies main(), the display driver and LVGL itself.
+                        steps.Add(gcc.CreateLvglBuild(runtime, projectDirectory, program));
+                    }
+                    else
+                    {
+                        steps.Add(gcc.CreateBuild(sources, program, projectDirectory));
+                    }
                 }
                 else
                 {
