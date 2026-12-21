@@ -18,7 +18,8 @@ public sealed record SourceBuildPlan(
     string? RunnerPlatformId,
     IReadOnlyList<string> Missing,
     IReadOnlyList<Action>? PostSteps = null,
-    string? RunPath = null)
+    string? RunPath = null,
+    string? SystemDiskPath = null)
 {
     /// <summary>The file the emulator starts (the built program, or the disk image that holds it).</summary>
     public string EmulatorPath => RunPath ?? ProgramPath;
@@ -53,6 +54,7 @@ public sealed record SourceBuildPlan(
         var files = new List<BuildFile>();
         var post = new List<Action>();
         string? runPath = null;
+        string? systemDisk = null;
         var steps = new List<ToolCommand>();
         string program;
         string? runner = platformId;
@@ -117,6 +119,18 @@ public sealed record SourceBuildPlan(
                 {
                     steps.Add(z88dk.CreateBuild("cpm", sources, program, projectDirectory));
                     steps.Add(z88dk.CreateHeadlessRun(program, projectDirectory));
+
+                    // The C128 boots the owner's CP/M 3 system disk (never shipped) in drive A and the program sits on a
+                    // generated 1581 data disk in drive B: run it with  B:  then the program name.
+                    systemDisk = LocateCpmSystemDisk(repositoryRoot, environment);
+                    if (systemDisk is not null)
+                    {
+                        var dataDisk = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".d81");
+                        var cpmName = (name.Length > 8 ? name[..8] : name).ToUpperInvariant() + ".COM";
+                        post.Add(() => Cpm1581DataDisk.Create(dataDisk, [(cpmName, File.ReadAllBytes(program))]));
+                        runPath = dataDisk;
+                        runner = "c128";
+                    }
                 }
                 else
                 {
@@ -150,6 +164,24 @@ public sealed record SourceBuildPlan(
             missing.Add("a C source file in the src folder");
         }
 
-        return new SourceBuildPlan(copies, files, steps, program, runner, missing, post, runPath);
+        return new SourceBuildPlan(copies, files, steps, program, runner, missing, post, runPath, systemDisk);
+    }
+
+    /// <summary>
+    /// Finds the CP/M 3 system disk (a .d71 image the owner supplies) via CPM128_SYSTEM_DISK or <c>.local-tools/cpm128</c>.
+    /// </summary>
+    public static string? LocateCpmSystemDisk(string repositoryRoot, Func<string, string?>? environment = null)
+    {
+        environment ??= Environment.GetEnvironmentVariable;
+        var configured = environment("CPM128_SYSTEM_DISK");
+        if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
+        {
+            return configured;
+        }
+
+        var folder = Path.Combine(repositoryRoot, ".local-tools", "cpm128");
+        return Directory.Exists(folder)
+            ? Directory.EnumerateFiles(folder, "*.d71", SearchOption.TopDirectoryOnly).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).FirstOrDefault()
+            : null;
     }
 }

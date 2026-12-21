@@ -10,7 +10,8 @@ public sealed record EmulatorLaunch(
 public sealed record EmulatorRunRequest(
     string ProjectDirectory,
     string ProgramPath,
-    MacTargetProfile Profile);
+    MacTargetProfile Profile,
+    string? SystemDiskPath = null);
 
 /// <summary>An emulator that can run programs built for one platform (T0 runner abstraction).</summary>
 public interface IEmulatorRunner
@@ -194,11 +195,25 @@ public sealed class ViceRunner : IEmulatorRunner
     public bool Supports(MacTargetProfile profile) =>
         profile.PlatformId == _platformId || (_platformId == "c128" && profile.PlatformId == "cpm-z80");
 
-    public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request) =>
-        _platformId == "c128" && request.ProgramPath.EndsWith(".d71", StringComparison.OrdinalIgnoreCase)
+    public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
+    {
+        if (_platformId == "c128" && request.ProgramPath.EndsWith(".d71", StringComparison.OrdinalIgnoreCase))
+        {
             // CP/M needs a true 1571 drive (fast serial): attach the disk, boot in 80 columns at normal speed.
-            ? new(executable, ["-default", "-80col", "-8", request.ProgramPath, "-drive8type", "1571", "-drive8truedrive", "-keybuf", "boot\n"], request.ProjectDirectory)
-            : new(executable, ["-default", "-autostart", request.ProgramPath], request.ProjectDirectory);
+            return new(executable, ["-default", "-80col", "-8", request.ProgramPath, "-drive8type", "1571", "-drive8truedrive", "-keybuf", "boot\n"], request.ProjectDirectory);
+        }
+
+        if (_platformId == "c128" && request.ProgramPath.EndsWith(".d81", StringComparison.OrdinalIgnoreCase) && request.SystemDiskPath is { } system)
+        {
+            // CP/M system disk in drive A (1571), program data disk in drive B (1581): run it with B: and its name.
+            return new(executable,
+                ["-default", "-80col", "-8", system, "-drive8type", "1571", "-drive8truedrive",
+                    "-9", request.ProgramPath, "-drive9type", "1581", "-drive9truedrive", "-keybuf", "boot\n"],
+                request.ProjectDirectory);
+        }
+
+        return new(executable, ["-default", "-autostart", request.ProgramPath], request.ProjectDirectory);
+    }
 
     /// <summary>Arguments for an unattended run that saves a screenshot after <paramref name="cycles"/> and exits.</summary>
     public static IReadOnlyList<string> CreateHeadlessArguments(string programPath, string screenshotPath, long cycles = 30_000_000) =>

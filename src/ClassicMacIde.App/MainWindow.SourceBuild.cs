@@ -107,7 +107,7 @@ public partial class MainWindow
                 return;
             }
 
-            var launch = runner.CreateLaunch(executable, new EmulatorRunRequest(projectDirectory, plan.EmulatorPath, profile));
+            var launch = runner.CreateLaunch(executable, new EmulatorRunRequest(projectDirectory, plan.EmulatorPath, profile, plan.SystemDiskPath));
             var start = new ProcessStartInfo(launch.FileName) { WorkingDirectory = launch.WorkingDirectory, UseShellExecute = false };
             foreach (var argument in launch.Arguments)
             {
