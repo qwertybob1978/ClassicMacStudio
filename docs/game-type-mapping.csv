@@ -1,0 +1,372 @@
+Main genre,Subcategory,Game type,Representative example,Archetype,Editors,Feasibility mac/dos/amiga/c64/apple2/cpm
+Action,Arcade Action,Fixed-screen action,Donkey Kong (1981),FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Action,Arcade Action,Multi-screen action,,FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Action,Arcade Action,Scrolling action,,SCROLLER,SPR TILE PAL ENT SND,RFFFRN
+Action,Arcade Action,Arena action,,FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Action,Arcade Action,Maze action,,MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Action,Arcade Action,Chase games,,MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Action,Arcade Action,Collect-and-avoid,,FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Action,Arcade Action,Territory capture,,MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Action,Arcade Action,Reaction games,,FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Action,Arcade Action,Dodge games,,FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Action,Arcade Action,Climbing games,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Arcade Action,Falling-object games,,FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Action,Arcade Action,Whack-a-mole games,,FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Action,Arcade Action,Isometric action,,ISO,SPR TILE PAL ENT SND,FFFRRN
+Action,Platform,Single-screen platformer,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Platform,Multi-screen platformer,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Platform,Side-scrolling platformer,Super Mario Bros. (1985),PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Platform,Vertical platformer,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Platform,Precision platformer,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Platform,Cinematic platformer,Prince of Persia (1989),PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Platform,Action-platformer,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Platform,Puzzle-platformer,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Platform,Exploration platformer,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Platform,Metroidvania precursor,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Platform,Run-and-gun platformer,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Action,Beat em up,Single-plane beat em up,,BEATEMUP,SPR ANM TILE PAL ENT SND,RFFRRN
+Action,Beat em up,Belt-scrolling beat em up,Double Dragon (1987),BEATEMUP,SPR ANM TILE PAL ENT SND,RFFRRN
+Action,Beat em up,Martial arts action,,BEATEMUP,SPR ANM TILE PAL ENT SND,RFFRRN
+Action,Beat em up,Weapon-based beat em up,,BEATEMUP,SPR ANM TILE PAL ENT SND,RFFRRN
+Action,Beat em up,Cooperative beat em up,,BEATEMUP,SPR ANM TILE PAL ENT SND,RFFRRN
+Action,Beat em up,Isometric beat em up,,ISO,SPR TILE PAL ENT SND,FFFRRN
+Action,Fighting,One-on-one fighting,Karate Champ (1984),FIGHTING,SPR ANM PAL SND,RFFRRN
+Action,Fighting,Tournament fighting,,FIGHTING,SPR ANM PAL SND,RFFRRN
+Action,Fighting,Weapon fighting,,FIGHTING,SPR ANM PAL SND,RFFRRN
+Action,Fighting,Boxing fighting,,FIGHTING,SPR ANM PAL SND,RFFRRN
+Action,Fighting,Wrestling fighting,,FIGHTING,SPR ANM PAL SND,RFFRRN
+Action,Fighting,Multiplayer fighting,,FIGHTING,SPR ANM PAL SND,RFFRRN
+Shooter,Shoot em up,Fixed shooter,,FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Shooter,Shoot em up,Gallery shooter,,FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Shooter,Shoot em up,Horizontal scrolling shooter,R-Type (1987),SCROLLER,SPR TILE PAL ENT SND,RFFFRN
+Shooter,Shoot em up,Vertical scrolling shooter,1942 (1984),SCROLLER,SPR TILE PAL ENT SND,RFFFRN
+Shooter,Shoot em up,Multidirectional shooter,,ARENA_VECTOR,SPR MESH PAL ENT SND,FFFFRN
+Shooter,Shoot em up,Twin-stick shooter,Robotron: 2084 (1982),ARENA_VECTOR,SPR MESH PAL ENT SND,FFFFRN
+Shooter,Shoot em up,Rail shooter,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Shooter,Shoot em up,Isometric shooter,,ISO,SPR TILE PAL ENT SND,FFFRRN
+Shooter,Shoot em up,Run-and-gun shooter,,SCROLLER,SPR TILE PAL ENT SND,RFFFRN
+Shooter,Shoot em up,Bullet-heavy shooter,,SCROLLER,SPR TILE PAL ENT SND,RFFFRN
+Shooter,Shoot em up,Boss-focused shooter,,SCROLLER,SPR TILE PAL ENT SND,RFFFRN
+Shooter,Shoot em up,Defender-style shooter,,SCROLLER,SPR TILE PAL ENT SND,RFFFRN
+Shooter,Shoot em up,Asteroids-style shooter,,ARENA_VECTOR,SPR MESH PAL ENT SND,FFFFRN
+Shooter,First-person,First-person maze shooter,,FP_GRID,TILE TBL PAL SND MESH,RFFRRT
+Shooter,First-person,First-person dungeon combat,,FP_GRID,TILE TBL PAL SND MESH,RFFRRT
+Shooter,First-person,Tank combat simulator,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Shooter,First-person,First-person space combat,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Shooter,First-person,Early multiplayer FPS,MIDI Maze (1987),FP_GRID,TILE TBL PAL SND MESH,RFFRRT
+Strategy,Turn-based,Turn-based military strategy,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Turn-based,Turn-based tactical combat,Rebelstar (1986),TACTICS_GRID,SPR TILE TBL PAL ENT STORY SND,FFFFFT
+Strategy,Turn-based,Turn-based grand strategy,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Turn-based,Turn-based conquest,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Turn-based,Turn-based economic strategy,M.U.L.E. (1983),MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Strategy,Turn-based,Turn-based fantasy strategy,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Turn-based,Turn-based naval strategy,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Turn-based,Turn-based space strategy,Reach for the Stars (1983),STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Turn-based,Turn-based empire building,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Strategy,Turn-based,Turn-based squad tactics,,TACTICS_GRID,SPR TILE TBL PAL ENT STORY SND,FFFFFT
+Strategy,Turn-based,Turn-based artillery,,TACTICS_GRID,SPR TILE TBL PAL ENT STORY SND,FFFFFT
+Strategy,Real-time,Real-time tactical strategy,Stonkers (1983),RTS,SPR TILE TBL ENT PAL SND,FFFRNN
+Strategy,Real-time,Real-time military strategy,,RTS,SPR TILE TBL ENT PAL SND,FFFRNN
+Strategy,Real-time,Real-time resource strategy,,RTS,SPR TILE TBL ENT PAL SND,FFFRNN
+Strategy,Real-time,Real-time base-building precursor,,RTS,SPR TILE TBL ENT PAL SND,FFFRNN
+Strategy,Real-time,Real-time space strategy,Nether Earth (1987),RTS,SPR TILE TBL ENT PAL SND,FFFRNN
+Strategy,Real-time,Real-time squad strategy,,RTS,SPR TILE TBL ENT PAL SND,FFFRNN
+Strategy,Real-time,Real-time naval strategy,,RTS,SPR TILE TBL ENT PAL SND,FFFRNN
+Strategy,Real-time,Hybrid action-RTS,Herzog Zwei (1989),RTS,SPR TILE TBL ENT PAL SND,FFFRNN
+Strategy,Wargame,Hex-based wargame,Computer Bismarck (1980),WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Strategy,Wargame,Operational wargame,,WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Strategy,Wargame,Tactical wargame,,WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Strategy,Wargame,Strategic wargame,,WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Strategy,Wargame,Naval wargame,,WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Strategy,Wargame,Air warfare strategy,,WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Strategy,Wargame,Historical wargame,,WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Strategy,Wargame,Fantasy wargame,,WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Strategy,Wargame,Science-fiction wargame,,WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Strategy,Other,4X strategy precursor,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Other,Diplomacy games,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Strategy,Other,Political strategy,Balance of Power (1985),MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Strategy,Other,Geopolitical simulation,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Strategy,Other,Economic strategy,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Strategy,Other,Resource-management strategy,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Strategy,Other,Logistics strategy,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Strategy,Other,Territorial conquest,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Other,Tactical squad combat,,TACTICS_GRID,SPR TILE TBL PAL ENT STORY SND,FFFFFT
+Strategy,Other,Strategic board-game adaptation,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Other,Simultaneous-turn strategy,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Other,Asymmetric strategy,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Other,Hidden-information strategy,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Strategy,Other,Real-time tactics,,RTS,SPR TILE TBL ENT PAL SND,FFFRNN
+Strategy,Other,Turn-based tactics,,TACTICS_GRID,SPR TILE TBL PAL ENT STORY SND,FFFFFT
+Strategy,Other,Strategy/RPG hybrid,,TACTICS_GRID,SPR TILE TBL PAL ENT STORY SND,FFFFFT
+RPG,Traditional,Computer RPG,Ultima I (1981),RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+RPG,Traditional,Party-based RPG,Wizardry (1981),RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+RPG,Traditional,First-person dungeon crawler,Dungeon Master (1987),FP_GRID,TILE TBL PAL SND MESH,RFFRRT
+RPG,Traditional,Grid-based RPG,,RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+RPG,Traditional,Open-world RPG,,SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+RPG,Traditional,Story-driven RPG,,RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+RPG,Traditional,Tactical RPG precursor,,TACTICS_GRID,SPR TILE TBL PAL ENT STORY SND,FFFFFT
+RPG,Traditional,Action RPG,,RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+RPG,Traditional,Japanese RPG,Dragon Quest (1986),RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+RPG,Traditional,Western RPG,,RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+RPG,Traditional,Science-fiction RPG,,RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+RPG,Traditional,Post-apocalyptic RPG,,RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+RPG,Traditional,Fantasy RPG,,RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+RPG,Action RPG,Top-down action RPG,,ACTION_TOPDOWN,SPR TILE PAL ENT TBL STORY SND,FFFFFT
+RPG,Action RPG,Side-scrolling action RPG,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+RPG,Action RPG,Real-time dungeon crawler,,ACTION_TOPDOWN,SPR TILE PAL ENT TBL STORY SND,FFFFFT
+RPG,Action RPG,Exploration-focused action RPG,,ACTION_TOPDOWN,SPR TILE PAL ENT TBL STORY SND,FFFFFT
+RPG,Action RPG,Action-adventure RPG hybrid,,ACTION_TOPDOWN,SPR TILE PAL ENT TBL STORY SND,FFFFFT
+RPG,Roguelike,Traditional roguelike,Rogue (1980),ROGUELIKE,CHR TILE TBL GEN,FFFFFT
+RPG,Roguelike,Permadeath dungeon crawler,,ROGUELIKE,CHR TILE TBL GEN,FFFFFT
+RPG,Roguelike,ASCII dungeon crawler,,ROGUELIKE,CHR TILE TBL GEN,FFFFFT
+RPG,Roguelike,Procedural RPG,,ROGUELIKE,CHR TILE TBL GEN,FFFFFT
+RPG,Roguelike,Turn-based survival dungeon game,,ROGUELIKE,CHR TILE TBL GEN,FFFFFT
+RPG,Multiplayer,Text-based MUD,MUD1 (1978; played in 1980s),NETWORKED,TBL STORY CFG,RRRRRR
+RPG,Multiplayer,Multiplayer dungeon crawler,,NETWORKED,TBL STORY CFG,RRRRRR
+RPG,Multiplayer,Persistent online world,,NETWORKED,TBL STORY CFG,RRRRRR
+RPG,Multiplayer,Multiplayer role-playing adventure,,NETWORKED,TBL STORY CFG,RRRRRR
+RPG,Multiplayer,Social role-playing world,,NETWORKED,TBL STORY CFG,RRRRRR
+Adventure,Text,Interactive fiction,Zork I (1980),TEXT_ADV,STORY TBL CHR,FFFFFT
+Adventure,Text,Parser adventure,,TEXT_ADV,STORY TBL CHR,FFFFFT
+Adventure,Text,Puzzle adventure,,TEXT_ADV,STORY TBL CHR,FFFFFT
+Adventure,Text,Mystery adventure,,TEXT_ADV,STORY TBL CHR,FFFFFT
+Adventure,Text,Detective adventure,,TEXT_ADV,STORY TBL CHR,FFFFFT
+Adventure,Text,Horror text adventure,,TEXT_ADV,STORY TBL CHR,FFFFFT
+Adventure,Text,Fantasy text adventure,,TEXT_ADV,STORY TBL CHR,FFFFFT
+Adventure,Text,Science-fiction text adventure,,TEXT_ADV,STORY TBL CHR,FFFFFT
+Adventure,Graphic,Illustrated text adventure,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Adventure,Graphic,Graphic parser adventure,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Adventure,Graphic,Point-and-click adventure,Maniac Mansion (1987),GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Adventure,Graphic,Inventory puzzle adventure,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Adventure,Graphic,Cinematic adventure precursor,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Adventure,Graphic,Comedy adventure,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Adventure,Graphic,Horror adventure,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Adventure,Graphic,Detective graphic adventure,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Adventure,Graphic,Science-fiction adventure,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Adventure,Action adventure,Top-down action adventure,The Legend of Zelda (1986),ACTION_TOPDOWN,SPR TILE PAL ENT TBL STORY SND,FFFFFT
+Adventure,Action adventure,Isometric action adventure,,ISO,SPR TILE PAL ENT SND,FFFRRN
+Adventure,Action adventure,Exploration adventure,,ACTION_TOPDOWN,SPR TILE PAL ENT TBL STORY SND,FFFFFT
+Adventure,Action adventure,Puzzle action adventure,,ACTION_TOPDOWN,SPR TILE PAL ENT TBL STORY SND,FFFFFT
+Adventure,Action adventure,Open-world action adventure,,SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+Adventure,Action adventure,Dungeon exploration adventure,,ACTION_TOPDOWN,SPR TILE PAL ENT TBL STORY SND,FFFFFT
+Adventure,Action adventure,Platform adventure,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Simulation,Vehicles,Civilian flight simulator,Microsoft Flight Simulator (1982),VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Simulation,Vehicles,Combat flight simulator,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Simulation,Vehicles,Helicopter simulator,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Simulation,Vehicles,Tank simulator,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Simulation,Vehicles,Submarine simulator,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Simulation,Vehicles,Naval simulator,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Simulation,Vehicles,Spaceflight simulator,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Simulation,Vehicles,Racing simulator,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Simulation,Vehicles,Train simulator,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Simulation,Management,City-building,SimCity (1989),MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Simulation,Management,Business simulation,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Simulation,Management,Economic simulation,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Simulation,Management,Railway management precursor,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Simulation,Management,Airline management,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Simulation,Management,Sports management,Football Manager (1982),MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Simulation,Management,Political simulation,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Simulation,Management,Government simulation,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Simulation,Management,War economy simulation,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Simulation,Life and social,Artificial life,,LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Simulation,Life and social,Ecosystem simulation precursor,,LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Simulation,Life and social,Pet simulation precursor,,LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Simulation,Life and social,Social simulation,,LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Simulation,Life and social,Evolution simulation precursor,,LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Simulation,Life and social,Population simulation,,LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Simulation,Life and social,Relationship simulation,,LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Simulation,Life and social,Character life simulation,Little Computer People (1985),LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Sports,Team,Association football,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Team,American football,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Team,Basketball,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Team,Baseball,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Team,Ice hockey,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Team,Rugby,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Team,Volleyball,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Team,Handball,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Team,Cricket,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Tennis,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Table tennis,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Golf,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Bowling,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Boxing,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Wrestling,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Athletics,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Swimming,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Skiing,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Skateboarding,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Surfing,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Cycling,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Individual,Gymnastics,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Modes,Arcade sports,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Modes,Realistic sports simulation,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Modes,Sports management,Football Manager (1982),MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Sports,Modes,Sports strategy,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Sports,Modes,Olympic multi-event games,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Modes,Fantasy sports,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Sports,Modes,Competitive multiplayer sports,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Sports,Modes,Extreme sports,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Racing,Racing,Top-down racing,,RACING_TOPDOWN,SPR TILE TRK PAL SND,FFFFFN
+Racing,Racing,Isometric racing,,ISO,SPR TILE PAL ENT SND,FFFRRN
+Racing,Racing,Pseudo-3D racing,Out Run (1986),RACING_P3D,SPR TRK PAL SND,RFFRRN
+Racing,Racing,First-person racing,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Racing,Racing,Formula racing,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Racing,Racing,Motorcycle racing,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Racing,Racing,Off-road racing,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Racing,Racing,Combat racing,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Racing,Racing,Stunt racing,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Racing,Racing,Rally racing,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Racing,Racing,Time-trial racing,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Puzzle,Logic and spatial,Falling-block puzzle,Tetris (1984),PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Logic and spatial,Tile-matching puzzle,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Logic and spatial,Maze puzzle,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Logic and spatial,Sokoban puzzle,Sokoban (1982),PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Logic and spatial,Physics puzzle precursor,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Logic and spatial,Pattern recognition,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Logic and spatial,Word puzzle,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Logic and spatial,Number puzzle,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Logic and spatial,Sliding puzzle,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Logic and spatial,Pipe puzzle,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Action puzzle,Boulder-pushing puzzles,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Action puzzle,Maze collection puzzles,,MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Puzzle,Action puzzle,Falling-block action puzzles,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Action puzzle,Timed puzzle games,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Action puzzle,Platform puzzles,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Puzzle,Action puzzle,Object manipulation puzzles,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Puzzle,Action puzzle,Territory-capture puzzles,,MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Maze,Maze,Maze chase,Pac-Man (1980),MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Maze,Maze,Maze collection,,MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Maze,Maze,Maze combat,,MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Maze,Maze,Maze exploration,,MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Maze,Maze,First-person maze,,FP_GRID,TILE TBL PAL SND MESH,RFFRRT
+Maze,Maze,Procedural maze,,MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Maze,Maze,Cooperative maze,,MAZE,SPR TILE PAL ENT SND GEN,FFFFFT
+Maze,Maze,Maze puzzle,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Stealth,Stealth,Military stealth,Metal Gear (1987),STEALTH,SPR TILE ENT PAL SND,FFFRRN
+Stealth,Stealth,Infiltration,,STEALTH,SPR TILE ENT PAL SND,FFFRRN
+Stealth,Stealth,Espionage,,STEALTH,SPR TILE ENT PAL SND,FFFRRN
+Stealth,Stealth,Disguise-based stealth,,STEALTH,SPR TILE ENT PAL SND,FFFRRN
+Stealth,Stealth,Tactical stealth precursor,,STEALTH,SPR TILE ENT PAL SND,FFFRRN
+Stealth,Stealth,Stealth-action hybrid,,STEALTH,SPR TILE ENT PAL SND,FFFRRN
+Survival and Horror,Survival,Resource-limited survival,,SURVIVAL,SPR TILE TBL ENT STORY PAL SND,FFFRRT
+Survival and Horror,Survival,Wilderness survival,,SURVIVAL,SPR TILE TBL ENT STORY PAL SND,FFFRRT
+Survival and Horror,Survival,Exploration survival,,SURVIVAL,SPR TILE TBL ENT STORY PAL SND,FFFRRT
+Survival and Horror,Survival,Survival adventure,,ACTION_TOPDOWN,SPR TILE PAL ENT TBL STORY SND,FFFFFT
+Survival and Horror,Survival,Post-apocalyptic survival,,SURVIVAL,SPR TILE TBL ENT STORY PAL SND,FFFRRT
+Survival and Horror,Survival,Dungeon survival,,SURVIVAL,SPR TILE TBL ENT STORY PAL SND,FFFRRT
+Survival and Horror,Survival,Space survival,,SURVIVAL,SPR TILE TBL ENT STORY PAL SND,FFFRRT
+Survival and Horror,Horror,Survival horror precursor,Sweet Home (1989),SURVIVAL,SPR TILE TBL ENT STORY PAL SND,FFFRRT
+Survival and Horror,Horror,Psychological horror,,SURVIVAL,SPR TILE TBL ENT STORY PAL SND,FFFRRT
+Survival and Horror,Horror,Horror adventure,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Survival and Horror,Horror,Horror action,,SURVIVAL,SPR TILE TBL ENT STORY PAL SND,FFFRRT
+Survival and Horror,Horror,Horror RPG,,RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+Survival and Horror,Horror,Monster escape,,SURVIVAL,SPR TILE TBL ENT STORY PAL SND,FFFRRT
+Sandbox and Open World,Open world,Open-world exploration,,SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+Sandbox and Open World,Open world,Open-world RPG,,SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+Sandbox and Open World,Open world,Space trading sandbox,Elite (1984),SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+Sandbox and Open World,Open world,Construction sandbox,,SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+Sandbox and Open World,Open world,Physics sandbox,,SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+Sandbox and Open World,Open world,Economic sandbox,,SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+Sandbox and Open World,Open world,Open-world action adventure,,SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+Educational,Educational,Mathematics games,,EDU_QUIZ,TBL STORY SPR CHR,FFFFFT
+Educational,Educational,Spelling games,,EDU_QUIZ,TBL STORY SPR CHR,FFFFFT
+Educational,Educational,Reading games,,EDU_QUIZ,TBL STORY SPR CHR,FFFFFT
+Educational,Educational,Typing tutors,,EDU_QUIZ,TBL STORY SPR CHR,FFFFFT
+Educational,Educational,Geography games,Where in the World Is Carmen Sandiego? (1985),EDU_QUIZ,TBL STORY SPR CHR,FFFFFT
+Educational,Educational,History games,,EDU_QUIZ,TBL STORY SPR CHR,FFFFFT
+Educational,Educational,Science simulations,,LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Educational,Educational,Programming games,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Educational,Educational,Logic games,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Educational,Educational,Language-learning games,,EDU_QUIZ,TBL STORY SPR CHR,FFFFFT
+Educational,Educational,Educational adventures,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Educational,Educational,Educational strategy games,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Traditional,Board,Chess,,BOARD,SPR TILE RULES PAL,FFFFFT
+Traditional,Board,Checkers,,BOARD,SPR TILE RULES PAL,FFFFFT
+Traditional,Board,Backgammon,,BOARD,SPR TILE RULES PAL,FFFFFT
+Traditional,Board,Go,,BOARD,SPR TILE RULES PAL,FFFFFT
+Traditional,Board,Reversi/Othello,,BOARD,SPR TILE RULES PAL,FFFFFT
+Traditional,Board,Mahjong,,BOARD,SPR TILE RULES PAL,FFFFFT
+Traditional,Board,Monopoly adaptations,,BOARD,SPR TILE RULES PAL,FFFFFT
+Traditional,Board,Risk adaptations,,BOARD,SPR TILE RULES PAL,FFFFFT
+Traditional,Board,Battleship adaptations,,BOARD,SPR TILE RULES PAL,FFFFFT
+Traditional,Board,Scrabble adaptations,,BOARD,SPR TILE RULES PAL,FFFFFT
+Traditional,Card,Poker,,CARD,SPR TBL RULES PAL,FFFFFT
+Traditional,Card,Blackjack,,CARD,SPR TBL RULES PAL,FFFFFT
+Traditional,Card,Solitaire,,CARD,SPR TBL RULES PAL,FFFFFT
+Traditional,Card,Bridge,,CARD,SPR TBL RULES PAL,FFFFFT
+Traditional,Card,Hearts,,CARD,SPR TBL RULES PAL,FFFFFT
+Traditional,Card,Spades,,CARD,SPR TBL RULES PAL,FFFFFT
+Traditional,Card,Gin rummy,,CARD,SPR TBL RULES PAL,FFFFFT
+Traditional,Card,Cribbage,,CARD,SPR TBL RULES PAL,FFFFFT
+Traditional,Card,Tarot card games,,CARD,SPR TBL RULES PAL,FFFFFT
+Traditional,Casino,Slot machines,,CASINO,SPR TBL SND,FFFFFT
+Traditional,Casino,Video poker,,CASINO,SPR TBL SND,FFFFFT
+Traditional,Casino,Roulette,,CASINO,SPR TBL SND,FFFFFT
+Traditional,Casino,Craps,,CASINO,SPR TBL SND,FFFFFT
+Traditional,Casino,Bingo,,CASINO,SPR TBL SND,FFFFFT
+Traditional,Casino,Lottery simulations,,CASINO,SPR TBL SND,FFFFFT
+Traditional,Casino,Horse-race betting,,CASINO,SPR TBL SND,FFFFFT
+Music,Music and rhythm,Rhythm action,,MUSIC,SND SPR PAL,RRFFRN
+Music,Music and rhythm,Musical memory,,MUSIC,SND SPR PAL,RRFFRN
+Music,Music and rhythm,Music creation game,,MUSIC,SND SPR PAL,RRFFRN
+Music,Music and rhythm,Music performance,Otocky (1987),MUSIC,SND SPR PAL,RRFFRN
+Music,Music and rhythm,Dance game,,MUSIC,SND SPR PAL,RRFFRN
+Multiplayer,Local,Two-player competitive,,MULTI_LOCAL,CFG,FFFFFN
+Multiplayer,Local,Two-player cooperative,,MULTI_LOCAL,CFG,FFFFFN
+Multiplayer,Local,Four-player cooperative,Gauntlet (1985),MULTI_LOCAL,CFG,FFFFFN
+Multiplayer,Local,Hot-seat strategy,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Multiplayer,Local,Split-screen action,,MULTI_LOCAL,CFG,FFFFFN
+Multiplayer,Local,Shared-screen action,,MULTI_LOCAL,CFG,FFFFFN
+Multiplayer,Local,Simultaneous multiplayer sports,,SPORTS,SPR TILE ANM TBL SND,FFFRRN
+Multiplayer,Local,Competitive racing,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Multiplayer,Networked,Multiplayer dungeon games,,NETWORKED,TBL STORY CFG,RRRRRR
+Multiplayer,Networked,Online text adventures,,NETWORKED,TBL STORY CFG,RRRRRR
+Multiplayer,Networked,Networked strategy,,NETWORKED,TBL STORY CFG,RRRRRR
+Multiplayer,Networked,Networked shooters,,NETWORKED,TBL STORY CFG,RRRRRR
+Multiplayer,Networked,Persistent virtual worlds,Habitat (1986),NETWORKED,TBL STORY CFG,RRRRRR
+Multiplayer,Networked,Multiplayer role-playing,,NETWORKED,TBL STORY CFG,RRRRRR
+Multiplayer,Networked,Online social environments,,NETWORKED,TBL STORY CFG,RRRRRR
+Hybrid,Hybrid,Action + RPG,,ACTION_TOPDOWN,SPR TILE PAL ENT TBL STORY SND,FFFFFT
+Hybrid,Hybrid,Strategy + RPG,,TACTICS_GRID,SPR TILE TBL PAL ENT STORY SND,FFFFFT
+Hybrid,Hybrid,Action + strategy,,RTS,SPR TILE TBL ENT PAL SND,FFFRNN
+Hybrid,Hybrid,Simulation + strategy,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Hybrid,Hybrid,Adventure + RPG,,RPG_PARTY,SPR TILE TBL STORY PAL SND,FFFFFT
+Hybrid,Hybrid,Puzzle + platformer,,PLATFORM,SPR TILE PAL ANM ENT SND,FFFFRN
+Hybrid,Hybrid,Shooter + exploration,,SCROLLER,SPR TILE PAL ENT SND,RFFFRN
+Hybrid,Hybrid,Racing + combat,,RACING_P3D,SPR TRK PAL SND,RFFRRN
+Hybrid,Hybrid,Economic + multiplayer strategy,,NETWORKED,TBL STORY CFG,RRRRRR
+Hybrid,Hybrid,Space simulation + trading,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Hybrid,Hybrid,Political simulation + strategy,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Hybrid,Hybrid,Action + stealth,,STEALTH,SPR TILE ENT PAL SND,FFFRRN
+Hybrid,Hybrid,Sports + management,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Hybrid,Hybrid,Adventure + simulation,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
+Specialized,Military,Submarine command,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Specialized,Military,Naval fleet command,,WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Specialized,Military,Air traffic control,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Specialized,Military,Radar simulation,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Specialized,Military,Missile defense,,FIXED_ARCADE,SPR TILE PAL ENT SND,FFFFFT
+Specialized,Military,Nuclear war simulation,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Specialized,Military,Cold War simulation,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Specialized,Military,Espionage strategy,,STRATEGY_MAP,TILE HEX TBL UI STORY SND,FFFRRT
+Specialized,Military,Historical campaign simulation,,WARGAME_HEX,TILE HEX TBL UI PAL,FFFRRT
+Specialized,Economic,Stock market simulation,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Specialized,Economic,Commodity trading,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Specialized,Economic,Business tycoon games,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Specialized,Economic,Railway operations,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Specialized,Economic,City planning,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Specialized,Economic,Resource extraction,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Specialized,Economic,Supply-chain management precursor,,MGMT_SIM,TBL UI STORY PAL,FFFRRT
+Specialized,Scientific,Space mission simulation,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Specialized,Scientific,Physics simulation,,LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Specialized,Scientific,Ecosystem simulation,,LIFE_SIM,SPR TBL GEN UI,FFFFFT
+Specialized,Scientific,Chemistry education games,,EDU_QUIZ,TBL STORY SPR CHR,FFFFFT
+Specialized,Scientific,Electronics puzzle games,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Specialized,Scientific,Programming games,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Specialized,Scientific,Robotics programming games,,PUZZLE_GRID,SPR TILE PAL RULES SND,FFFFFT
+Specialized,Experimental,Artificial-life simulation,,SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+Specialized,Experimental,Procedural world generation,,SANDBOX,TILE GEN TBL SPR PAL,FFFRRN
+Specialized,Experimental,Interactive storytelling,,TEXT_ADV,STORY TBL CHR,FFFFFT
+Specialized,Experimental,Branching narrative,,TEXT_ADV,STORY TBL CHR,FFFFFT
+Specialized,Experimental,Experimental 3D exploration,,FP_GRID,TILE TBL PAL SND MESH,RFFRRT
+Specialized,Experimental,Virtual reality precursor,,VEHICLE_WIRE,MESH UI PAL SND TBL,RFFRRN
+Specialized,Experimental,Computer-generated interactive movie precursor,,GFX_ADV,SPR SCN STORY PAL SND,FFFRRN
