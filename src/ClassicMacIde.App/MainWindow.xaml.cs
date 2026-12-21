@@ -140,6 +140,7 @@ public partial class MainWindow : Window
         InitializeTileEditor();
         InitializeDataEditor();
         InitializeAnimationEditor();
+        InitializeEntityEditor();
         LoadSettings();
     }
 
