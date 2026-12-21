@@ -231,3 +231,51 @@ public sealed class SoundChipTests
         Assert.Equal(SoundFx.None, p.Patterns[0].Channels[0][0].Effect);
     }
 }
+
+public sealed class SoundCardConfigTests
+{
+    [Fact]
+    public void PcemLinesUseTheCardTableNames()
+    {
+        Assert.Equal(["sndcard = sb16"], SoundCardConfig.PcemLines("sb16"));
+        Assert.Equal(["sndcard = none", "gus = 1"], SoundCardConfig.PcemLines("gus"));
+        Assert.Equal(["sndcard = none", "ssi2001 = 1"], SoundCardConfig.PcemLines("ssi2001"));
+        Assert.Empty(SoundCardConfig.PcemLines("vice-6581"));
+        // every plain catalogue id must exist in PCem's own sound card table (skipped when PCem sources are not installed)
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, ".local-tools", "pcem", "src", "sound.c"))) { dir = dir.Parent; }
+        if (dir is null) { return; }
+        var table = File.ReadAllText(Path.Combine(dir.FullName, ".local-tools", "pcem", "src", "sound.c"));
+        foreach (var card in SoundCardCatalog.ForEmulator("pcem"))
+        {
+            foreach (var line in SoundCardConfig.PcemLines(card.Id).Where(l => l.StartsWith("sndcard", StringComparison.Ordinal)))
+            {
+                Assert.Contains("\"" + line[10..] + "\"", table);
+            }
+        }
+    }
+
+    [Fact]
+    public void DosboxAndViceSettings()
+    {
+        Assert.Contains("sbtype = sb16", SoundCardConfig.DosboxLines("sb16"));
+        Assert.Contains("gus = true", SoundCardConfig.DosboxLines("gus"));
+        Assert.Equal(["-sidengine", "1", "-sidmodel", "1"], SoundCardConfig.ViceArguments("vice-8580"));
+        var profile = ClassicMacIde.Core.TargetProfileCatalog.Find("dos-8088-hercules")!;
+        var conf = ClassicMacIde.Core.Platforms.Emulators.DosboxXRunner.CreateConfig(profile, "A.EXE", "sbprov2");
+        Assert.Contains("oplmode = opl3", conf);
+        Assert.Contains("[autoexec]", conf);
+        var launch = new ClassicMacIde.Core.Platforms.Emulators.ViceRunner("c64").CreateLaunch("x64sc.exe", new ClassicMacIde.Core.Platforms.Emulators.EmulatorRunRequest(@"C:\p", @"C:\p\a.prg", ClassicMacIde.Core.TargetProfileCatalog.Find("c64-pal")!, null, "vice-8580"));
+        Assert.Contains("-sidmodel", launch.Arguments);
+    }
+
+    [Fact]
+    public void CapabilitiesNameChipsAndExporters()
+    {
+        var (chips, exporters) = SoundCardConfig.Capabilities("sbprov2");
+        Assert.Contains(chips, c => c.Id == "opl3");
+        Assert.Contains(SoundExportFormat.AdLib, exporters);
+        Assert.Contains("OPL3", SoundCardConfig.Describe("sbprov2"));
+        Assert.NotEmpty(SoundCardConfig.CardsFor("c64"));
+    }
+}
