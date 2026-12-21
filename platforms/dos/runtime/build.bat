@@ -208,16 +208,13 @@ call "%WATCOM%\owsetenv.bat" >nul
 if errorlevel 1 exit /b 2
 pushd "%OUTPUT%"
 if errorlevel 1 exit /b 2
-set "GFX_EXTRA="
+set "GFX_DEFINE=-dGFX_HERC"
+if /I "%FREERTOSX86_DISPLAY%"=="cga640" set "GFX_DEFINE=-dGFX_CGA2"
+if /I "%FREERTOSX86_DISPLAY%"=="cga320" set "GFX_DEFINE=-dGFX_CGA4"
+if /I "%FREERTOSX86_DISPLAY%"=="vga" set "GFX_DEFINE=-dGFX_VGA"
 for %%F in ("%GFX_SOURCE%") do set "GFX_NAME=%%~nxF"
-if /I "%GFX_NAME%"=="retro_gfx_hercules.c" (
-    wasm -q -0 -fo=hgc.obj "%~dp0hgc.asm"
-    if errorlevel 1 goto :BuildFailed
-    set "GFX_EXTRA=hgc.obj"
-)
-if /I "%GFX_NAME%"=="retro_gfx_cga640.c" set "GFX_EXTRA=%~dp0cga640.c"
-wcl -q -za99 -bt=dos -0 -ml -os -dRETRO_GRAPHICS=1 -i="%~dp0." -i="%PROJECT%\generated" -fe=FRTOSGUI.EXE ^
-    "%PROJECT%\generated\main.c" "%GFX_SOURCE%" %GFX_EXTRA%
+wcl -q -za99 -bt=dos -0 -ml -os -dRETRO_GRAPHICS=1 %GFX_DEFINE% -i="%~dp0." -i="%PROJECT%\generated" -fe=FRTOSGUI.EXE ^
+    "%PROJECT%\generated\main.c" "%GFX_SOURCE%"
 if errorlevel 1 goto :BuildFailed
 popd
 echo Built "%OUTPUT%\FRTOSGUI.EXE" with the graphics backend %GFX_NAME%.

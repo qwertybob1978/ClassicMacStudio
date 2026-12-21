@@ -238,7 +238,7 @@
                                        FontSize="11" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource RibbonGroupStyle}">
+                    <Border x:Name="DesignerToolGroup" Style="{StaticResource RibbonGroupStyle}">
                         <StackPanel>
                             <ComboBox x:Name="DesignerToolSelector"
                                       Width="155"
@@ -254,7 +254,7 @@
                                        FontSize="11" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource RibbonGroupStyle}">
+                    <Border x:Name="DesignerAddGroup" Style="{StaticResource RibbonGroupStyle}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition />

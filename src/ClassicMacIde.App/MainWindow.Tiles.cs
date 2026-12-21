@@ -308,6 +308,8 @@ public partial class MainWindow
         var game = _projectFilePath is { } projectPath &&
             GameWorkspace.IsGameProject(Path.GetDirectoryName(projectPath)!, _platform.SourceFolderName);
         // A game project edits assets and code; the widget designer and its ribbon tabs are for applications.
+        DesignerToolGroup.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
+        DesignerAddGroup.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
         DesignerTab.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
         ComponentsRibbonTab.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
         DesignRibbonTab.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
@@ -334,6 +336,17 @@ public partial class MainWindow
             GameWorkspace.FindData(Path.GetDirectoryName(mapProject)!, _platform.SourceFolderName, "watershed.cmhex") is null)
         {
             _hexTab.Visibility = Visibility.Collapsed;
+        }
+
+        if (game)
+        {
+            var projectFolder = Path.GetDirectoryName(_projectFilePath!)!;
+            var main = Path.Combine(projectFolder, _platform.SourceFolderName, "main.c");
+            if (File.Exists(main) &&
+                (_openCodeFilePath is null || !_openCodeFilePath.StartsWith(projectFolder, StringComparison.OrdinalIgnoreCase)))
+            {
+                OpenCodeFile(main);
+            }
         }
 
         if (game && WorkspaceTabs.SelectedItem is not TabItem { Visibility: Visibility.Visible, Header: "Code" })

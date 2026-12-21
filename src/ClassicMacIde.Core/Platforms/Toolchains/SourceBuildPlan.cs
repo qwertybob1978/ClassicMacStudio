@@ -106,6 +106,19 @@ public sealed record SourceBuildPlan(
                     var startup = Path.Combine(buildDirectory, "startup.bas");
                     copies.Add(new BuildCopy(template, program));
                     files.Add(new BuildFile(startup, $"10 PRINT CHR$(4);\"-{name.ToUpperInvariant()}\"\n"));
+                    if (graphics)
+                    {
+                        // A graphics program is large; the stock template disk only has room once its utilities are removed.
+                        foreach (var utility in new[]
+                                 {
+                                     "COPYIIPLUS.8.4", "CAT.DOCTOR", "UNSHRINK", "BLOCKWARDEN", "MR.FIXIT.Y2K",
+                                     "FASTDSK", "FASTDSK.CONF", "FASTDSK.SYSTEM", "MINIBAS",
+                                 })
+                        {
+                            steps.Add(new ToolCommand(commander.Executable, ["-d", program, utility], projectDirectory));
+                        }
+                    }
+
                     steps.AddRange(commander.CreateDiskSteps(program, binary, name.ToUpperInvariant(), projectDirectory));
                     // ProDOS starts the first .SYSTEM file; QUIT.SYSTEM would show the menu instead of BASIC.SYSTEM + STARTUP.
                     steps.Add(new ToolCommand(commander.Executable, ["-d", program, "QUIT.SYSTEM"], projectDirectory));

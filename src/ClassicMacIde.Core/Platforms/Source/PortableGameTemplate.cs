@@ -72,10 +72,9 @@ internal static class PortableGameTemplate
         "apple2" => "retro_gfx_apple2.c",
         "dos-x86" => hardwareId switch
         {
-            "dos-8088-hercules" => "retro_gfx_hercules.c",
-            "dos-8088-cga-640" => "retro_gfx_cga640.c",
-            "dos-8088-cga-320-palette0" or "dos-8088-cga-320-palette1" => "retro_gfx_cga320.c",
-            "dos-80386-vga" => "retro_gfx_vga13h.c",
+            // One backend source; the build selects the card with -DGFX_HERC / GFX_CGA2 / GFX_CGA4 / GFX_VGA.
+            "dos-8088-hercules" or "dos-8088-cga-640" or "dos-8088-cga-320-palette0" or "dos-8088-cga-320-palette1"
+                or "dos-80386-vga" => "retro_gfx_dos.c",
             _ => null,
         },
         _ => null,

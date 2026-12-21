@@ -59,7 +59,9 @@ public sealed record Cc65Toolchain(string Home)
     public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false)
     {
         var compiler = Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "cl65.exe" : "cl65");
-        List<string> arguments = ["-t", target, "-O", .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources];
+        // The Apple II graphics backend owns Hi-Res page 1 ($2000-$3FFF), so the program must link above it.
+        IReadOnlyList<string> origin = graphics && target == "apple2" ? ["--start-addr", "0x4000"] : [];
+        List<string> arguments = ["-t", target, "-O", .. origin, .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources];
         return new ToolCommand(
             compiler,
             arguments,

@@ -477,12 +477,14 @@ public partial class MainWindow
         }
 
         if (_platform.Id != "dos-x86" ||
-            TargetProfileSelector.SelectedItem is not MacTargetProfile { BuildSupported: true } buildProfile)
+            TargetProfileSelector.SelectedItem is not MacTargetProfile dosProfile ||
+            !(dosProfile.BuildSupported || CurrentProjectIsStandaloneGame("retro_game_dos.c")))
         {
             StatusText.Text = "Sources generated. This target has no build toolchain yet.";
             return;
         }
 
+        var buildProfile = (MacTargetProfile)TargetProfileSelector.SelectedItem;
         var tools = Core.Platforms.Dos.DosToolchain.Locate([AppContext.BaseDirectory, Environment.CurrentDirectory]);
         var missingTools = tools.GetMissing(requiresKernel: !CurrentProjectIsStandaloneGame("retro_game_dos.c"));
         if (missingTools.Count != 0)
@@ -520,7 +522,13 @@ public partial class MainWindow
             start.Environment["FREERTOS_KERNEL"] = tools.KernelDirectory;
         }
         start.Environment["FREERTOSX86_DISPLAY"] =
-            buildProfile.Id == "dos-8088-cga-640" ? "cga640" : "hercules";
+            buildProfile.Id switch
+            {
+                "dos-8088-cga-640" => "cga640",
+                "dos-8088-cga-320-palette0" or "dos-8088-cga-320-palette1" => "cga320",
+                "dos-80386-vga" => "vga",
+                _ => "hercules",
+            };
         if (tools.DosboxPath is not null)
         {
             start.Environment["DOSBOX_X"] = tools.DosboxPath;

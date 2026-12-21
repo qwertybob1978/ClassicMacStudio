@@ -77,7 +77,7 @@ $linkSerialDevice = if ($LinkPort) {
 else {
     'dummy'
 }
-$dosboxMachine = if ($env:FREERTOSX86_DISPLAY -eq 'cga640') { 'cga' } else { 'hercules' }
+$dosboxMachine = switch ($env:FREERTOSX86_DISPLAY) { 'cga640' { 'cga' } 'cga320' { 'cga' } 'vga' { 'vgaonly' } default { 'hercules' } }
 $configuration = @(
     '[sdl]',
     'fullscreen = false',
