@@ -122,8 +122,15 @@ public sealed record SourceBuildPlan(
             case "amiga":
             {
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant());
-                var gcc = new AmigaGccToolchain(AmigaGccToolchain.DefaultWslPrefix);
-                steps.Add(gcc.CreateBuild(sources, program, projectDirectory));
+                if (AmigaGccToolchain.Locate(environment) is { } gcc)
+                {
+                    steps.Add(gcc.CreateBuild(sources, program, projectDirectory));
+                }
+                else
+                {
+                    missing.Add("amiga-gcc in WSL (run .local-tools/amiga-build.sh to build it into ~/amiga/opt)");
+                }
+
                 break;
             }
 

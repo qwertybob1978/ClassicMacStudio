@@ -141,6 +141,44 @@ public sealed record AmigaGccToolchain(string WslPrefix)
     /// <summary>Default install prefix inside the WSL home folder.</summary>
     public const string DefaultWslPrefix = "~/amiga/opt";
 
+    /// <summary>Returns the toolchain when WSL can run the compiler at the default prefix, otherwise null.</summary>
+    public static AmigaGccToolchain? Locate(Func<string, string?>? environment = null)
+    {
+        environment ??= System.Environment.GetEnvironmentVariable;
+        if (!OperatingSystem.IsWindows() && !File.Exists("/usr/bin/wsl.exe"))
+        {
+            return null;
+        }
+
+        var prefix = environment("AMIGA_GCC_PREFIX") ?? DefaultWslPrefix;
+        try
+        {
+            var start = new System.Diagnostics.ProcessStartInfo("wsl.exe")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            foreach (var argument in new[] { "-e", "bash", "-lc", $"test -x {prefix}/bin/m68k-amigaos-gcc" })
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using var process = System.Diagnostics.Process.Start(start);
+            if (process is null || !process.WaitForExit(30_000))
+            {
+                return null;
+            }
+
+            return process.ExitCode == 0 ? new AmigaGccToolchain(prefix) : null;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
     public string CompilerPath => $"{WslPrefix}/bin/m68k-amigaos-gcc";
 
     /// <summary>The WSL command line that compiles <paramref name="sources"/> into an Amiga executable.</summary>
@@ -148,7 +186,7 @@ public sealed record AmigaGccToolchain(string WslPrefix)
     {
         var script = $"export PATH={WslPrefix}/bin:$PATH && cd \"$(wslpath '{workingDirectory}')\" && " +
                      $"m68k-amigaos-gcc -O2 -noixemul -o \"$(wslpath '{outputPath}')\" " +
-                     string.Join(' ', sources.Select(source => $"\"{source}\""));
+                     string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\""));
         return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], workingDirectory);
     }
 }

@@ -58,16 +58,16 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     "amiga-500", "Amiga 500 (OCS)", "Motorola 68000 7 MHz", 512,
                     "OCS 320x256, 32 colors, 8 hardware sprites",
                     new GraphicsProfile(320, 256, 5, PaletteModel.Clut, HardwareSprites: true, TileWidth: 16, TileHeight: 16),
-                    CanBuildAndRun: false,
-                    Notes: "Build and run via vbcc/gcc and WinUAE is planned."),
+                    CanBuildAndRun: true,
+                    Notes: "Builds with amiga-gcc in WSL and runs in WinUAE (Cloanto Amiga Forever ROMs)."),
             ]),
             new RetroPlatformVersion("os-3.1", "AmigaOS 3.1", [
                 new RetroHardwareSpec(
                     "amiga-1200", "Amiga 1200 (AGA)", "Motorola 68EC020 14 MHz", 2048,
                     "AGA 320x256 up to 256 colors from 24-bit RGB, 8 hardware sprites",
                     new GraphicsProfile(320, 256, 8, PaletteModel.Clut, HardwareSprites: true, TileWidth: 16, TileHeight: 16),
-                    CanBuildAndRun: false,
-                    Notes: "Build and run via vbcc/gcc and WinUAE is planned."),
+                    CanBuildAndRun: true,
+                    Notes: "Builds with amiga-gcc in WSL and runs in WinUAE (Cloanto Amiga Forever ROMs)."),
             ]),
         ],
         [

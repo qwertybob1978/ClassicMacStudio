@@ -115,7 +115,17 @@ public sealed class SourcePlatformTests : IDisposable
 
     public SourcePlatformTests() => Directory.CreateDirectory(Path.Combine(_project, "src"));
 
-    public void Dispose() => Directory.Delete(_project, recursive: true);
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_project, recursive: true);
+        }
+        catch (IOException)
+        {
+            // WSL keeps the working folder open for a moment after the compiler exits.
+        }
+    }
 
     private static string RepositoryRoot()
     {
@@ -137,6 +147,8 @@ public sealed class SourcePlatformTests : IDisposable
     [InlineData("apple2", "apple-iie", "text-app")]
     [InlineData("apple2", "apple-iie", "hires-game")]
     [InlineData("cpm-z80", "c128-cpm", "hello")]
+    [InlineData("amiga", "amiga-1200", "hello-window")]
+    [InlineData("amiga", "amiga-500", "game-loop")]
     public void TemplatesCreateProjectsThatBuildWithTheInstalledToolchain(string platformId, string profileId, string templateId)
     {
         var platform = DesignerPlatforms.For(platformId);
