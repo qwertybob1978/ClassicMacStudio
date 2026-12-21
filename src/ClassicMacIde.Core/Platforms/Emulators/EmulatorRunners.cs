@@ -1,4 +1,4 @@
-namespace ClassicMacIde.Core.Platforms.Emulators;
+﻿namespace ClassicMacIde.Core.Platforms.Emulators;
 
 /// <summary>How to start an emulator for a project.</summary>
 public sealed record EmulatorLaunch(
@@ -11,7 +11,8 @@ public sealed record EmulatorRunRequest(
     string ProjectDirectory,
     string ProgramPath,
     MacTargetProfile Profile,
-    string? SystemDiskPath = null);
+    string? SystemDiskPath = null,
+    string? SoundCardId = null);
 
 /// <summary>An emulator that can run programs built for one platform (T0 runner abstraction).</summary>
 public interface IEmulatorRunner
@@ -65,7 +66,7 @@ public sealed class DosboxXRunner : IEmulatorRunner
     {
         var configPath = Path.Combine(request.ProjectDirectory, "build", "dosbox-run.conf");
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
-        File.WriteAllText(configPath, CreateConfig(request.Profile, Path.GetFileName(request.ProgramPath)));
+        File.WriteAllText(configPath, CreateConfig(request.Profile, Path.GetFileName(request.ProgramPath), request.SoundCardId));
         return new EmulatorLaunch(
             executable,
             ["-nopromptfolder", "-conf", configPath, "-fastlaunch", "-exit"],
@@ -73,11 +74,12 @@ public sealed class DosboxXRunner : IEmulatorRunner
     }
 
     /// <summary>The DOSBox-X configuration for a profile (machine type, slow 8086, program autostart).</summary>
-    public static string CreateConfig(MacTargetProfile profile, string programName)
+    public static string CreateConfig(MacTargetProfile profile, string programName, string? soundCardId = null)
     {
+        var sound = Sound.SoundCardConfig.DosboxLines(soundCardId);
         var machine = profile.Id.Contains("cga", StringComparison.Ordinal) ? "cga" : "hercules";
-        return string.Join(
-            "\r\n",
+        string[] head =
+        [
             "[sdl]",
             "fullscreen = false",
             "",
@@ -98,13 +100,18 @@ public sealed class DosboxXRunner : IEmulatorRunner
             "ems = false",
             "umb = false",
             "",
+        ];
+        string[] tail =
+        [
             "[autoexec]",
             "mount c .",
             "c:",
             "cd BUILD",
             programName,
             "exit",
-            "");
+            "",
+        ];
+        return string.Join("\r\n", [.. head, .. sound, .. tail]);
     }
 }
 
@@ -149,7 +156,7 @@ public sealed class PcemRunner : IEmulatorRunner
             // No hand-made configuration: start the machine that suits the profile's graphics card.
             var generated = Path.Combine(request.ProjectDirectory, "build", "pcem.cfg");
             Directory.CreateDirectory(Path.GetDirectoryName(generated)!);
-            File.WriteAllText(generated, Dos.PcemVideoCards.CreateConfig(card));
+            File.WriteAllText(generated, Dos.PcemVideoCards.CreateConfig(card) + string.Concat(Sound.SoundCardConfig.PcemLines(request.SoundCardId).Select(line => line + "\n")));
             config = generated;
         }
 
@@ -233,9 +240,10 @@ public sealed class ViceRunner : IEmulatorRunner
         }
 
         var model = _platformId == "c64" ? Source.C64Graphics.VicModelForProfile(request.Profile.Id) : null;
+        var sid = Sound.SoundCardConfig.ViceArguments(request.SoundCardId);
         return model is null
-            ? new(executable, ["-default", "-autostart", request.ProgramPath], request.ProjectDirectory)
-            : new(executable, ["-default", "-VICIImodel", model, "-autostart", request.ProgramPath], request.ProjectDirectory);
+            ? new(executable, ["-default", .. sid, "-autostart", request.ProgramPath], request.ProjectDirectory)
+            : new(executable, ["-default", "-VICIImodel", model, .. sid, "-autostart", request.ProgramPath], request.ProjectDirectory);
     }
 
     /// <summary>Arguments for an unattended run that saves a screenshot after <paramref name="cycles"/> and exits.</summary>

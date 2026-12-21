@@ -11,6 +11,24 @@ public static class MacProjectSourceWriter
 {
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
+    public const string StandaloneGameBackend = "retro_game_mac.c";
+
+    /// <summary>Writes the Retro68 build for a standalone QuickDraw game.</summary>
+    public static IReadOnlyList<string> WriteStandaloneGameBuild(string sourceDirectory, string appName)
+    {
+        const string fileName = "CMakeLists.txt";
+        var content = $"""
+            cmake_minimum_required(VERSION 3.13)
+            project({appName} C)
+            add_application({appName} main.c {StandaloneGameBackend})
+            set_target_properties({appName} PROPERTIES
+                COMPILE_OPTIONS -ffunction-sections
+                LINK_FLAGS "-Wl,-gc-sections -Wl,--mac-single"
+            )
+            """;
+        return WriteIfChanged(Path.Combine(sourceDirectory, fileName), content) ? [fileName] : [];
+    }
+
     /// <summary>The default user event source created for new projects.</summary>
     public const string DefaultUserEventsSource =
         """

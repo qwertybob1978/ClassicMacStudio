@@ -55,6 +55,133 @@ public sealed class RetroToolchainTests : IDisposable
     }
 
     [Fact]
+    public void CpmBuildPlansDoNotRunInteractiveProgramsDuringBuild()
+    {
+        Touch(".local-tools", "z88dk", "z88dk", "lib", "config", "cpm.cfg");
+        Touch(".local-tools", "z88dk", "z88dk", "bin", "zcc.exe");
+        Touch("src", "main.c");
+        var plan = SourceBuildPlan.Create("cpm-z80", "c128-cpm", "Switch", _root, _root, _ => null);
+        Assert.True(plan.CanBuild);
+        Assert.Equal("+cpm", Assert.Single(plan.Steps).Arguments[0]);
+        Assert.Null(plan.RunnerPlatformId);
+
+        Touch(".local-tools", "cpm128", "system.d71");
+        var runPlan = SourceBuildPlan.Create("cpm-z80", "c128-cpm", "Switch", _root, _root, _ => null);
+        Assert.Single(runPlan.Steps);
+        Assert.Equal("c128", runPlan.RunnerPlatformId);
+        Assert.EndsWith("switch.d81", runPlan.EmulatorPath);
+    }
+
+    [Theory]
+    [InlineData("mac", "retro_game_mac.c", "retro_bitmap.h", "portable-puzzle")]
+    [InlineData("dos-x86", "retro_game_dos.c", "retro_bitmap.h", "portable-puzzle")]
+    [InlineData("amiga", "retro_game_amiga.c", "retro_bitmap.h", "portable-puzzle")]
+    [InlineData("c64", "retro_game_cc65.c", "retro_text_cells.h", "portable-puzzle")]
+    [InlineData("apple2", "retro_game_cc65.c", "retro_text_cells.h", "portable-puzzle")]
+    [InlineData("cpm-z80", "retro_game_cpm.c", "retro_text_cells.h", "portable-puzzle")]
+    [InlineData("mac", "retro_game_mac.c", "retro_bitmap.h", "harbor-management")]
+    [InlineData("dos-x86", "retro_game_dos.c", "retro_bitmap.h", "harbor-management")]
+    [InlineData("amiga", "retro_game_amiga.c", "retro_bitmap.h", "harbor-management")]
+    [InlineData("c64", "retro_game_cc65.c", "retro_text_cells.h", "harbor-management")]
+    [InlineData("apple2", "retro_game_cc65.c", "retro_text_cells.h", "harbor-management")]
+    [InlineData("cpm-z80", "retro_game_cpm.c", "retro_text_cells.h", "harbor-management")]
+    [InlineData("mac", "retro_game_mac.c", "retro_bitmap.h", "watershed-strategy")]
+    [InlineData("dos-x86", "retro_game_dos.c", "retro_bitmap.h", "watershed-strategy")]
+    [InlineData("amiga", "retro_game_amiga.c", "retro_bitmap.h", "watershed-strategy")]
+    [InlineData("c64", "retro_game_cc65.c", "retro_text_cells.h", "watershed-strategy")]
+    [InlineData("apple2", "retro_game_cc65.c", "retro_text_cells.h", "watershed-strategy")]
+    [InlineData("cpm-z80", "retro_game_cpm.c", "retro_text_cells.h", "watershed-strategy")]
+    [InlineData("mac", "retro_game_mac.c", "retro_bitmap.h", "touchline-football")]
+    [InlineData("dos-x86", "retro_game_dos.c", "retro_bitmap.h", "touchline-football")]
+    [InlineData("amiga", "retro_game_amiga.c", "retro_bitmap.h", "touchline-football")]
+    [InlineData("c64", "retro_game_cc65.c", "retro_text_cells.h", "touchline-football")]
+    [InlineData("apple2", "retro_game_cc65.c", "retro_text_cells.h", "touchline-football")]
+    [InlineData("cpm-z80", "retro_game_cpm.c", "retro_text_cells.h", "touchline-football")]
+    [InlineData("mac", "retro_game_mac.c", "retro_bitmap.h", "depot-shift")]
+    [InlineData("dos-x86", "retro_game_dos.c", "retro_bitmap.h", "depot-shift")]
+    [InlineData("amiga", "retro_game_amiga.c", "retro_bitmap.h", "depot-shift")]
+    [InlineData("c64", "retro_game_cc65.c", "retro_text_cells.h", "depot-shift")]
+    [InlineData("apple2", "retro_game_cc65.c", "retro_text_cells.h", "depot-shift")]
+    [InlineData("cpm-z80", "retro_game_cpm.c", "retro_text_cells.h", "depot-shift")]
+    public void PortableGameWizardGeneratesTheMatchingBackend(string platformId, string backend, string drawingHeader, string templateId)
+    {
+        var platform = DesignerPlatforms.For(platformId);
+        var version = platform.Versions.First(v => v.Hardware.Any(h => h.CanBuildAndRun));
+        var hardware = version.Hardware.First(h => h.CanBuildAndRun);
+        var profile = platform.TargetProfiles.Single(p => p.Id == hardware.Id);
+        Assert.Contains(platform.GetTemplates(version, hardware, RetroSoftwareType.Game), t => t.Id == templateId);
+
+        var output = platform.CreateProject(templateId, "Switchboard", profile);
+        Assert.Equal(templateId == "portable-puzzle" ? 5 : 7, output.SourceFiles.Count);
+        if (templateId == "harbor-management")
+        {
+            var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["harbor.cmdata"]);
+            Assert.Empty(data.Validate());
+            Assert.Equal(2, data.FindTable("scenarios")!.Rows.Count);
+            Assert.Equal(ClassicMacIde.Core.Data.DataTableExporters.ToC(data), output.SourceFiles["harbor_data.h"]);
+        }
+        if (templateId == "watershed-strategy")
+        {
+            var map = ClassicMacIde.Core.Assets.HexMap.FromJson(output.SourceFiles["watershed.cmhex"]);
+            Assert.Empty(map.Validate());
+            Assert.Equal(2, map.Scenarios[0].Objectives.Count);
+            Assert.Equal(ClassicMacIde.Core.Assets.HexMapExporters.ToC(map, "mac"), output.SourceFiles["watershed_map.h"]);
+        }
+        if (templateId == "touchline-football")
+        {
+            var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["touchline.cmdata"]);
+            Assert.Empty(data.Validate());
+            Assert.Equal(6, data.FindTable("roster")!.Rows.Count);
+            Assert.Equal(ClassicMacIde.Core.Data.DataTableExporters.ToC(data), output.SourceFiles["touchline_data.h"]);
+        }
+        if (templateId == "depot-shift")
+        {
+            var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["depot.cmdata"]);
+            Assert.Equal(ClassicMacIde.Core.Data.DepotLevelPack.Export(data), output.SourceFiles["depot_data.h"]);
+        }
+        Assert.Contains(backend, output.SourceFiles.Keys);
+        Assert.Contains(drawingHeader, output.SourceFiles.Keys);
+
+        var source = Path.Combine(_root, platform.SourceFolderName);
+        Directory.CreateDirectory(source);
+        foreach (var (name, contents) in output.SourceFiles)
+        {
+            File.WriteAllText(Path.Combine(source, name), contents);
+        }
+
+        platform.WriteGeneratedSources(output.Project, _root);
+        Assert.Equal(output.SourceFiles["main.c"], File.ReadAllText(Path.Combine(source, "main.c")));
+        if (platformId == "mac")
+        {
+            var build = File.ReadAllText(Path.Combine(source, "CMakeLists.txt"));
+            Assert.Contains("add_application(DesignerForm main.c retro_game_mac.c)", build);
+        }
+    }
+
+    [Fact]
+    public void DepotLevelPackDistinguishesSolutionsDeadlocksAndSearchLimits()
+    {
+        var platform = DesignerPlatforms.For("cpm-z80");
+        var output = platform.CreateProject("depot-shift", "Depot", platform.TargetProfiles[0]);
+        var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["depot.cmdata"]);
+
+        Assert.Equal(new int?[] { 9, 35, 18 },
+            ClassicMacIde.Core.Data.DepotLevelPack.Check(data).Select(level => level.ShortestMoves));
+        Assert.True(ClassicMacIde.Core.Data.DepotLevelPack.Check(data, stateLimit: 1).First().LimitReached);
+
+        var levels = data.FindTable("levels")!;
+        levels.Rows.Clear();
+        levels.Rows.Add(["Corner", "#########", "#$@ .   #", "#       #",
+            "#       #", "#       #", "#       #", "#########"]);
+        var deadlock = Assert.Single(ClassicMacIde.Core.Data.DepotLevelPack.Check(data));
+        Assert.Null(deadlock.ShortestMoves);
+        Assert.False(deadlock.LimitReached);
+
+        levels.Rows[0][1] = "#";
+        Assert.Throws<InvalidDataException>(() => ClassicMacIde.Core.Data.DepotLevelPack.Export(data));
+    }
+
+    [Fact]
     public void AppleCommanderPutsTheProgramOnTheDiskAsAnAppleSingleFile()
     {
         Touch(".local-tools", "applecommander", "ac.exe");
@@ -146,7 +273,10 @@ public sealed class SourcePlatformTests : IDisposable
     [InlineData("c64", "c64-pal", "sprite-game")]
     [InlineData("apple2", "apple-iie", "text-app")]
     [InlineData("apple2", "apple-iie", "hires-game")]
+    [InlineData("c64", "c64-pal", "portable-puzzle")]
+    [InlineData("apple2", "apple-iie", "portable-puzzle")]
     [InlineData("cpm-z80", "c128-cpm", "hello")]
+    [InlineData("cpm-z80", "c128-cpm", "portable-puzzle")]
     [InlineData("amiga", "amiga-1200", "hello-window")]
     [InlineData("amiga", "amiga-500", "game-loop")]
     public void TemplatesCreateProjectsThatBuildWithTheInstalledToolchain(string platformId, string profileId, string templateId)
@@ -155,7 +285,10 @@ public sealed class SourcePlatformTests : IDisposable
         var profile = platform.TargetProfiles.Single(p => p.Id == profileId);
         var output = platform.CreateProject(templateId, "Demo", profile);
         Assert.Equal(platformId, output.Project.PlatformId);
-        File.WriteAllText(Path.Combine(_project, "src", "main.c"), output.SourceFiles["main.c"]);
+        foreach (var source in output.SourceFiles)
+        {
+            File.WriteAllText(Path.Combine(_project, "src", source.Key), source.Value);
+        }
 
         var plan = SourceBuildPlan.Create(platformId, profileId, "Demo", _project, RepositoryRoot());
         if (!plan.CanBuild)

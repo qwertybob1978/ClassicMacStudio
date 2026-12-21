@@ -119,7 +119,6 @@ public sealed record SourceBuildPlan(
                 if (Z88dkToolchain.Locate(repositoryRoot, environment) is { } z88dk)
                 {
                     steps.Add(z88dk.CreateBuild("cpm", sources, program, projectDirectory));
-                    steps.Add(z88dk.CreateHeadlessRun(program, projectDirectory));
 
                     // The C128 boots the owner's CP/M 3 system disk (never shipped) in drive A and the program sits on a
                     // generated 1581 data disk in drive B: run it with  B:  then the program name.

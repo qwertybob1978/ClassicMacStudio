@@ -1,0 +1,83 @@
+{
+  "Format": "cmdata",
+  "Version": 1,
+  "Tables": [
+    {
+      "Name": "levels",
+      "Columns": [
+        {
+          "Name": "name",
+          "Type": "String",
+          "StringLength": 16
+        },
+        {
+          "Name": "r0",
+          "Type": "String",
+          "StringLength": 9
+        },
+        {
+          "Name": "r1",
+          "Type": "String",
+          "StringLength": 9
+        },
+        {
+          "Name": "r2",
+          "Type": "String",
+          "StringLength": 9
+        },
+        {
+          "Name": "r3",
+          "Type": "String",
+          "StringLength": 9
+        },
+        {
+          "Name": "r4",
+          "Type": "String",
+          "StringLength": 9
+        },
+        {
+          "Name": "r5",
+          "Type": "String",
+          "StringLength": 9
+        },
+        {
+          "Name": "r6",
+          "Type": "String",
+          "StringLength": 9
+        }
+      ],
+      "Rows": [
+        [
+          "Crosswind",
+          "#########",
+          "#       #",
+          "# .   . #",
+          "# $## $ #",
+          "#   @   #",
+          "#       #",
+          "#########"
+        ],
+        [
+          "Side Door",
+          "#########",
+          "#  #    #",
+          "#  # .  #",
+          "# @$$ . #",
+          "#    #  #",
+          "#       #",
+          "#########"
+        ],
+        [
+          "Fork Lift",
+          "#########",
+          "# .   . #",
+          "#   #   #",
+          "# $$# $ #",
+          "# @   . #",
+          "#       #",
+          "#########"
+        ]
+      ]
+    }
+  ]
+}

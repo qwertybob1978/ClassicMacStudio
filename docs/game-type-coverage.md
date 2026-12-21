@@ -7,7 +7,7 @@ per-platform feasibility).
 ## 1. Method
 
 371 types cannot each get their own engine. Almost all of them are the same few mechanics with different rules, art
-and data. Every type is therefore mapped to one of **36 game archetypes** (an engine template plus a set of editors);
+and data. Every type is therefore mapped to one of **35 game archetypes** (an engine template plus a set of editors);
 a type is then a *data pack* (levels, tables, art, rules) on its archetype. Manuals and examples are made per archetype
 and per platform, and every type gets its own section and its own example data pack.
 
@@ -74,22 +74,19 @@ C64 371, Apple II 361, CP/M 221, of which most CP/M combinations are text only).
 | STORY/Flow text game graph | **exists** for text games; needs dialogue trees, variables, conditions, inventory | text and graphic adventures, RPG, education, survival |
 | UI forms/instruments (LVGL designer) | **exists** for Mac and DOS; Amiga LVGL in progress; none for C64/Apple II by decision | management, wargame, simulators, education |
 | CHR charset editor | planned (G4) | roguelike, text adventure, C64/EGA text games, education |
-| **SND sound and music editor** | **missing, not in the plan** | music (5 types) and every action game; SID, Paula, AdLib/OPL, PC speaker, Apple II speaker, Mac sound |
-| **ENT entity, wave, path and AI editor** | **missing** (tile editor only places entities) | arcade, shooters, stealth, RTS, beat em up, survival |
-| **ANM animation and hit-box editor** | **missing** (dataset has frames and timing, no hit boxes or states) | fighting, beat em up, platform, sports |
-| **TBL data table editor** (schema, export to C structs) | **missing** | RPG, strategy, management, sports, education, casino, card (about 60% of the types) |
+| **SND sound and music editor** | **exists** (Sound tracker, chip-specific instruments and native exports) | music (5 types) and every action game; SID, Paula, AdLib/OPL, PC speaker, Apple II speaker, Mac sound |
+| **ENT entity, wave, path and AI editor** | **exists** (Entities editor with waves, paths and behaviours) | arcade, shooters, stealth, RTS, beat em up, survival |
+| **ANM animation and hit-box editor** | **exists** (Animation editor with states, hit boxes and MUGEN .air import/export) | fighting, beat em up, platform, sports |
+| **TBL data table editor** (schema, export to C structs) | **exists** (Data editor with typed tables and C, binary, CSV and Mac resource export) | RPG, strategy, management, sports, education, casino, card (about 60% of the types) |
 | **SCN scene and hotspot editor** | **missing** | graphic adventures (13 types) |
 | **TRK track and road editor** | **missing** | pseudo-3D racing, top-down racing, rail shooters |
 | **MESH wireframe/vector editor** | **missing** | vehicle simulators, Asteroids-style, first-person space/tank, experimental 3D |
-| **HEX hex and grid map editor** (terrain, unit counters, scenarios, fog) | **missing** (tile editor has no hex mode or scenario layer) | wargames (11), strategy map (18), grid tactics |
+| **HEX hex and grid map editor** (terrain, unit counters, scenarios, fog) | **exists** (Map editor with hex/grid maps, scenarios and C exports) | wargames (11), strategy map (18), grid tactics |
 | **GEN procedural generator rules** (seeded maze/dungeon/world) | **missing** | roguelike, maze, sandbox, life simulation |
 | **RULES level-pack and rule editor with solver test** | **missing** | puzzle (20), board (10), card (9) |
 | CFG input and game settings | missing (small) | every game; local and networked multiplayer |
 
-Conclusion: the current editors (sprites, tiles/levels, palette, text-game flow, LVGL forms) cover the **visual
-asset** side of about a third of the archetypes. To reach every game type we need ten more editors; the three with the
-biggest reach come first: **TBL data tables, SND sound and music, ENT entities/waves/paths**. Next in value: HEX,
-ANM, RULES, SCN, then TRK, MESH, GEN, CFG, CHR.
+The roadmap still calls for the RULES, SCN, TRK, MESH, GEN, CFG and CHR editors.
 
 ## 4. Platform feasibility notes
 
@@ -104,7 +101,7 @@ ANM, RULES, SCN, then TRK, MESH, GEN, CFG, CHR.
 
 ## 5. Deliverables: manual and example for every type on every feasible platform
 
-Scale strategy: write **36 archetype engines** once in portable C over a small retro game HAL (input, sprites, tiles,
+Scale strategy: write **35 archetype engines** once in portable C over a small retro game HAL (input, sprites, tiles,
 text, sound, timing; one backend per platform), then express each of the 371 types as a **data pack** plus a short
 type page. The IDE builds the same data pack for each feasible platform through the platform exporters.
 
@@ -123,3 +120,88 @@ Order of work: GM0 and GM1 first (small, unlock everything), then editors and en
 - An example for a game type may be the archetype engine with a type-specific data pack; 371 distinct engines are not
   planned. Each type still gets its own manual section and its own example data pack with a distinct look and rules.
 - Reduced (R) and text-only (T) combinations count as feasible for the final goal.
+
+## Checking coverage
+
+Run `deno task game:coverage` for the list of missing manuals and example
+packs, or add `--summary` for totals across the project and by platform.
+Use `--json` for a report with totals and each gap's game ID, path, reason,
+and platform where applicable. Add `--check` to require complete coverage.
+The regular unit tests validate the mapping and exercise the coverage checker
+while the manuals and example packs are being developed.
+
+Each game has a path made from the main genre, subcategory and game type in the
+CSV. Convert each part to lowercase and replace runs of characters outside
+`a-z` and `0-9` with a single hyphen. Remove leading and trailing hyphens.
+For example, Fixed-screen action uses `action/arcade-action/fixed-screen-action`.
+The genre and subcategory distinguish types that share a name.
+
+- Put the type manual at `docs/games/types/<game-path>.md`. Start with a level-one heading that matches the game type in the CSV, followed by manual text.
+- Put an example manifest at `tutorial/games/<game-path>/<platform>/pack.json`
+  for each F, R or T entry. Platform directories follow the CSV order:
+  `mac`, `dos`, `amiga`, `c64`, `apple2`, `cpm`.
+
+A version 1 manifest records the CSV identity and the files consumed by the
+archetype engine. Each file path is relative to the manifest. Each listed file
+must exist and contain data. The engine defines the payload format.
+
+```json
+{
+  "version": 1,
+  "gameType": "action/arcade-action/fixed-screen-action",
+  "archetype": "FIXED_ARCADE",
+  "platform": "c64",
+  "files": ["levels/intro.bin"]
+}
+```
+
+Coverage checks file presence and manifest consistency. Emulator verification
+still requires the GM4 launch and screenshot evidence.
+
+## Switchboard template and game HAL
+
+Choose **Switchboard puzzle** under **Game** in the New Project wizard.
+Use WASD to move, Space to toggle a cell and its orthogonal neighbours, R to
+reset, and Q to quit. The [Logic games manual](games/types/educational/educational/logic-games.md)
+covers the CP/M build and its example pack. Edit `puzzle_level.h` to try a
+different puzzle.
+
+`retro_game.h` defines input and window events, text, frame pacing, one-bit
+tiles and sprites, and a short audio cue. Tiles replace an 8×8 cell. Sprite
+rows use the same format, with unset bits leaving the underlying tile
+visible. Each backend uses a 40×16 logical grid with an origin at the top
+left. Frame pacing follows the backend's native refresh or timer rate.
+
+| Target | Display | Pacing | Sound |
+|---|---|---|---|
+| Classic Macintosh | QuickDraw window | System tick | System beep |
+| DOS Hercules / CGA 640×200 | Native monochrome graphics | Vertical retrace | PC speaker |
+| Amiga | Intuition window | `WaitTOF` | `audio.device` |
+| C64 | Text with tile and sprite fallback glyphs | Vertical sync | SID |
+| Apple II | Text with tile and sprite fallback glyphs | Vertical sync | Monitor bell |
+| C128 CP/M | ADM-31 text with fallback glyphs | Turn-based polling | Console bell |
+
+Use Build & Run for the native Macintosh and DOS game templates. They run
+as standalone programs without the IDE's designer telemetry.
+
+## Breakwater Ledger template
+
+Choose **Breakwater Ledger** under **Game** to create a coastal shipping
+simulation. It ships with two charters and a Data editor pack for markets,
+routes and scenario objectives. See the [Logistics strategy manual](games/types/strategy/other/logistics-strategy.md)
+for controls, a walkthrough, and the data export workflow.
+
+## Watershed Councils template
+
+Choose **Watershed Councils** under **Game** to play a two-faction strategy
+game. Explore a basin, found settlements, research advances, and win by
+developing three towns or capturing the rival capital. Edit the included
+`watershed.cmhex` in the Map tab. See the [4X strategy manual](games/types/strategy/other/4x-strategy-precursor.md)
+for controls and the export workflow.
+
+## Touchline Cup template
+
+Choose **Touchline Cup** under **Game** to play an original three-a-side
+football match against the CPU. Team ratings and match length are available
+in the Data tab. See the [Association football manual](games/types/sports/team/association-football.md)
+for controls and the export workflow.

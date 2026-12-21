@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ClassicMacIde.Core;
@@ -68,6 +68,12 @@ public partial class MainWindow
     /// </summary>
     internal string? SelfTestProfiles()
     {
+        if (_platform.Id != "mac")
+        {
+            return null;
+        }
+
+
         var originalProfile = TargetProfileSelector.SelectedItem;
         var originalEmulator = _selectedEmulator;
         var wasDirty = _projectDirty;

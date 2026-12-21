@@ -12,16 +12,15 @@ public sealed record DosToolchain(
     string? DosboxPath)
 {
     /// <summary>Gets what is missing for a build (empty when ready).</summary>
-    public IReadOnlyList<string> Missing
+    public IReadOnlyList<string> Missing => GetMissing(requiresKernel: true);
+
+    public IReadOnlyList<string> GetMissing(bool requiresKernel)
     {
-        get
-        {
-            var missing = new List<string>();
-            if (RuntimeDirectory is null) missing.Add("the DOS runtime (platforms/dos/runtime)");
-            if (WatcomDirectory is null) missing.Add("Open Watcom (set WATCOM or install to C:\\WATCOM)");
-            if (KernelDirectory is null) missing.Add("FreeRTOS-LTS (clone into .local-tools/FreeRTOS-LTS or set FREERTOS_KERNEL)");
-            return missing;
-        }
+        var missing = new List<string>();
+        if (RuntimeDirectory is null) missing.Add("the DOS runtime (platforms/dos/runtime)");
+        if (WatcomDirectory is null) missing.Add("Open Watcom (set WATCOM or install to C:\\WATCOM)");
+        if (requiresKernel && KernelDirectory is null) missing.Add("FreeRTOS-LTS (clone into .local-tools/FreeRTOS-LTS or set FREERTOS_KERNEL)");
+        return missing;
     }
 
     /// <summary>Gets whether a build can run (DOSBox-X is only needed to run).</summary>

@@ -1,0 +1,127 @@
+{
+    "Version":  1,
+    "Name":  "watershed",
+    "Grid":  2,
+    "Columns":  12,
+    "Rows":  9,
+    "Sides":  [
+                  "River Assembly",
+                  "Highland League"
+              ],
+    "UnitClasses":  [
+                        "Land"
+                    ],
+    "Terrain":  [
+                    {
+                        "Name":  "Plain",
+                        "Glyph":  ".",
+                        "Defence":  0,
+                        "MoveCosts":  [
+                                          1
+                                      ]
+                    },
+                    {
+                        "Name":  "Wood",
+                        "Glyph":  "*",
+                        "Defence":  25,
+                        "MoveCosts":  [
+                                          2
+                                      ]
+                    },
+                    {
+                        "Name":  "Ridge",
+                        "Glyph":  "^",
+                        "Defence":  50,
+                        "MoveCosts":  [
+                                          2
+                                      ]
+                    },
+                    {
+                        "Name":  "Water",
+                        "Glyph":  "~",
+                        "Defence":  0,
+                        "MoveCosts":  [
+                                          255
+                                      ]
+                    },
+                    {
+                        "Name":  "Meadow",
+                        "Glyph":  "+",
+                        "Defence":  0,
+                        "MoveCosts":  [
+                                          1
+                                      ]
+                    }
+                ],
+    "UnitTypes":  [
+                      {
+                          "Name":  "Scout",
+                          "Glyph":  "S",
+                          "Move":  3,
+                          "Attack":  1,
+                          "Defence":  2
+                      },
+                      {
+                          "Name":  "Guard",
+                          "Glyph":  "G",
+                          "Move":  2,
+                          "Attack":  5,
+                          "Defence":  4
+                      }
+                  ],
+    "Cells":  "AwMDAAAAAQAAAAADAwAABAABAAAAAAADAwAAAAEAAAIAAAADAwAABAAAAAIAAQADAwAAAAMDAAAAAAADAwABAAADAAAEAAADAwAAAAEAAAAABAADAwAAAAAAAAAAAAADAwMDAwMDAwMDAwMD",
+    "Overlay":  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "Owner":  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "Scenarios":  [
+                      {
+                          "Name":  "Two river realms",
+                          "TurnLimit":  30,
+                          "MaxStack":  1,
+                          "FogOfWar":  true,
+                          "Units":  [
+                                        {
+                                            "Type":  0,
+                                            "Side":  0,
+                                            "Strength":  8,
+                                            "Col":  1,
+                                            "Row":  2
+                                        },
+                                        {
+                                            "Type":  1,
+                                            "Side":  0,
+                                            "Strength":  10,
+                                            "Col":  1,
+                                            "Row":  3
+                                        },
+                                        {
+                                            "Type":  0,
+                                            "Side":  1,
+                                            "Strength":  8,
+                                            "Col":  10,
+                                            "Row":  6
+                                        },
+                                        {
+                                            "Type":  1,
+                                            "Side":  1,
+                                            "Strength":  10,
+                                            "Col":  10,
+                                            "Row":  5
+                                        }
+                                    ],
+                          "Objectives":  [
+                                             {
+                                                 "Side":  0,
+                                                 "Col":  1,
+                                                 "Row":  2,
+                                                 "Points":  1
+                                             },
+                                             {
+                                                 "Side":  1,
+                                                 "Col":  10,
+                                                 "Row":  6,
+                                                 "Points":  1
+                                             }
+                                         ]
+                      }
+                  ]
+}
