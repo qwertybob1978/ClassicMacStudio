@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -389,6 +389,8 @@ public partial class MainWindow
         {
             _syncingTree = false;
         }
+
+        RefreshProjectTree();
     }
 
     private void ComponentTreeList_SelectionChanged(

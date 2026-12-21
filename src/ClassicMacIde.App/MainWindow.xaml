@@ -676,7 +676,8 @@
                                            TextTrimming="CharacterEllipsis" />
                                 <TreeView x:Name="ProjectFilesTree"
                                           Margin="2"
-                                          MouseDoubleClick="ProjectFilesTree_MouseDoubleClick" />
+                                          MouseDoubleClick="ProjectFilesTree_MouseDoubleClick"
+                                          SelectedItemChanged="ProjectFilesTree_SelectedItemChanged" />
                             </DockPanel>
                         </TabItem>
                     </TabControl>
