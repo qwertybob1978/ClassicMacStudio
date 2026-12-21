@@ -154,7 +154,7 @@ public sealed class PcemRunner : IEmulatorRunner
 /// <summary>All known runners.</summary>
 public static class EmulatorRunners
 {
-    public static IReadOnlyList<IEmulatorRunner> All { get; } = [new DosboxXRunner(), new PcemRunner(), new ViceRunner("c64"), new ViceRunner("c128"), new AppleWinRunner()];
+    public static IReadOnlyList<IEmulatorRunner> All { get; } = [new DosboxXRunner(), new PcemRunner(), new ViceRunner("c64"), new ViceRunner("c128"), new AppleWinRunner(), new WinUaeRunner()];
 
     public static IEmulatorRunner? For(MacTargetProfile profile) => All.FirstOrDefault(runner => runner.Supports(profile));
 }
@@ -234,4 +234,105 @@ public sealed class AppleWinRunner : IEmulatorRunner
     /// <summary>Runs the disk image given as <see cref="EmulatorRunRequest.ProgramPath"/> in drive 1.</summary>
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request) =>
         new(executable, ["-d1", request.ProgramPath, "-no-printscreen-dlg"], request.ProjectDirectory);
+}
+
+/// <summary>
+/// WinUAE from the owner's Cloanto Amiga Forever installation. ROMs, Workbench disks and hard files are read from the
+/// Amiga Forever files folder in place and are never copied into the repository.
+/// </summary>
+public sealed class WinUaeRunner : IEmulatorRunner
+{
+    public const string DefaultFilesFolder = @"C:\Users\Public\Documents\Amiga Files";
+
+    public string Id => "winuae";
+
+    public string DisplayName => "WinUAE (Cloanto Amiga Forever)";
+
+    public string PlatformId => "amiga";
+
+    public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
+    {
+        environment ??= Environment.GetEnvironmentVariable;
+        foreach (var candidate in new[]
+        {
+            environment("WINUAE"),
+            @"C:\Program Files (x86)\Cloanto\Amiga Forever\WinUAE\WinUAE64.exe",
+            @"C:\Program Files (x86)\Cloanto\Amiga Forever\WinUAE\WinUAE.exe",
+        })
+        {
+            if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The Amiga Forever shared files folder (ROMs, ADFs, hard files), or null when it is missing.</summary>
+    public static string? LocateFilesFolder(Func<string, string?>? environment = null)
+    {
+        environment ??= Environment.GetEnvironmentVariable;
+        foreach (var candidate in new[] { environment("AMIGA_FOREVER_FILES"), DefaultFilesFolder })
+        {
+            if (!string.IsNullOrWhiteSpace(candidate) && Directory.Exists(Path.Combine(candidate, "Shared")))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
+
+    public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
+    {
+        var files = LocateFilesFolder() ?? DefaultFilesFolder;
+        var configPath = Path.Combine(request.ProjectDirectory, "build", "winuae-run.uae");
+        Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+        var programFolder = Path.GetDirectoryName(request.ProgramPath) ?? request.ProjectDirectory;
+        File.WriteAllText(configPath, CreateConfig(request.Profile.Id, files, programFolder));
+        Directory.CreateDirectory(Path.Combine(programFolder, "s"));
+        File.WriteAllText(
+            Path.Combine(programFolder, "s", "Startup-Sequence"),
+            $"Echo \"Running {Path.GetFileName(request.ProgramPath)}\"\n:{Path.GetFileName(request.ProgramPath)}\n");
+        return new EmulatorLaunch(executable, [$"-config={configPath}"], request.ProjectDirectory);
+    }
+
+    /// <summary>
+    /// The WinUAE configuration: an A1200 (AGA, Kickstart 3.1) that boots straight from the program folder, or an A500
+    /// (OCS, Kickstart 1.3, Workbench 1.3 floppy). The folder holding the built program is mounted as DH1: (volume
+    /// "Project"); <see cref="CreateLaunch"/> writes <c>s/Startup-Sequence</c> there so the A1200 runs the program.
+    /// </summary>
+    public static string CreateConfig(string profileId, string amigaFilesFolder, string programFolder)
+    {
+        var shared = Path.Combine(amigaFilesFolder, "Shared");
+        var aga = profileId.Contains("1200", StringComparison.Ordinal);
+        var lines = new List<string>
+        {
+            "config_description=ClassicMacStudio Amiga run",
+            "use_gui=no",
+            "quickstart=0",
+            "gfx_framerate=1",
+            "sound_output=interrupts",
+            aga ? $"kickstart_rom_file={Path.Combine(shared, "rom", "amiga-os-310-a1200.rom")}"
+                : $"kickstart_rom_file={Path.Combine(shared, "rom", "amiga-os-130.rom")}",
+            aga ? "cpu_model=68020" : "cpu_model=68000",
+            "cpu_address_space_24=" + (aga ? "false" : "true"),
+            aga ? "chipset=aga" : "chipset=ocs",
+            aga ? "chipmem_size=4" : "chipmem_size=1",
+            aga ? "fastmem_size=0" : "bogomem_size=2",
+            $"filesystem2=rw,DH1:Project:{programFolder},0",
+        };
+        if (aga)
+        {
+        }
+        else
+        {
+            lines.Add($"floppy0={Path.Combine(shared, "adf", "amiga-os-134-workbench.adf")}");
+        }
+
+        return string.Join("\r\n", lines) + "\r\n";
+    }
 }

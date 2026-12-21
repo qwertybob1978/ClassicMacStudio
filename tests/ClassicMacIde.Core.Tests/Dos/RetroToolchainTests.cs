@@ -85,3 +85,25 @@ public sealed class RetroToolchainTests : IDisposable
         Assert.Null(new ViceRunner("c128").Locate(_root, _ => null));
     }
 }
+
+public sealed class WinUaeConfigTests
+{
+    [Fact]
+    public void A1200ConfigUsesAgaKickstart31AndMountsTheProject()
+    {
+        var config = ClassicMacIde.Core.Platforms.Emulators.WinUaeRunner.CreateConfig("amiga-1200", @"C:\Amiga", @"D:\p\build");
+        Assert.Contains("chipset=aga", config);
+        Assert.Contains(@"C:\Amiga\Shared\rom\amiga-os-310-a1200.rom", config);
+        Assert.Contains(@"filesystem2=rw,DH1:Project:D:\p\build,0", config);
+        Assert.Contains("cpu_address_space_24=false", config);
+    }
+
+    [Fact]
+    public void A500ConfigUsesOcsKickstart13AndAWorkbenchFloppy()
+    {
+        var config = ClassicMacIde.Core.Platforms.Emulators.WinUaeRunner.CreateConfig("amiga-500", @"C:\Amiga", @"D:\p\build");
+        Assert.Contains("chipset=ocs", config);
+        Assert.Contains("amiga-os-130.rom", config);
+        Assert.Contains("amiga-os-134-workbench.adf", config);
+    }
+}
