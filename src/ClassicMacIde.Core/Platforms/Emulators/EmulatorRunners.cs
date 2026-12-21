@@ -135,8 +135,7 @@ public sealed class PcemRunner : IEmulatorRunner
         return null;
     }
 
-    public bool Supports(MacTargetProfile profile) =>
-        profile.PlatformId == PlatformId && profile.Architecture == MacArchitecture.Intel80386;
+    public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
 
     /// <summary>
     /// Starts PCem with the machine configuration at <c>pcem.cfg</c> in the project directory when it
@@ -145,6 +144,15 @@ public sealed class PcemRunner : IEmulatorRunner
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
         var config = Path.Combine(request.ProjectDirectory, "pcem.cfg");
+        if (!File.Exists(config) && Dos.PcemVideoCards.Find(request.Profile.GraphicsBackendId) is { } card)
+        {
+            // No hand-made configuration: start the machine that suits the profile's graphics card.
+            var generated = Path.Combine(request.ProjectDirectory, "build", "pcem.cfg");
+            Directory.CreateDirectory(Path.GetDirectoryName(generated)!);
+            File.WriteAllText(generated, Dos.PcemVideoCards.CreateConfig(card));
+            config = generated;
+        }
+
         return new EmulatorLaunch(
             executable,
             File.Exists(config) ? [config] : [],

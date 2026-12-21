@@ -27,7 +27,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
 
     public IReadOnlyList<string> SupportedEditors { get; } = [RetroEditorIds.Designer];
 
-    public IReadOnlyList<MacTargetProfile> TargetProfiles => FreeRTOSx86TargetProfiles.All;
+    public IReadOnlyList<MacTargetProfile> TargetProfiles => FreeRTOSx86TargetProfiles.Hardware;
 
     public IReadOnlyList<RetroPlatformVersion> Versions { get; } = CreateVersions();
 
@@ -102,8 +102,14 @@ public sealed class DosRetroPlatform : IDesignerPlatform
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
-        var profile = FreeRTOSx86TargetProfiles.All.FirstOrDefault(item => item.Id == project.TargetProfileId) ??
+        var profile = FreeRTOSx86TargetProfiles.Hardware.FirstOrDefault(item => item.Id == project.TargetProfileId) ??
             throw new ArgumentException($"'{project.TargetProfileId}' is not a DOS target profile.", nameof(project));
+        if (!FreeRTOSx86TargetProfiles.All.Contains(profile))
+        {
+            // A PCem card/mode without a FreeRTOS display driver yet: design only, no generated code.
+            return [];
+        }
+
         var generated = FreeRTOSx86GuiCodeGenerator.Generate(profile, project.Controls.ToArray(), CreateWidgetRegistry());
         var directory = Path.Combine(projectDirectory, SourceFolderName);
         Directory.CreateDirectory(directory);
@@ -144,7 +150,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             $"{profile.ScreenWidth}x{profile.ScreenHeight}, {profile.ColorDepthBits}-bit {profile.GraphicsBackendId}",
             new GraphicsProfile(
                 profile.ScreenWidth, profile.ScreenHeight, profile.ColorDepthBits,
-                profile.ColorMode == DisplayColorMode.Monochrome ? PaletteModel.Fixed : PaletteModel.Clut,
+                profile.ColorMode == DisplayColorMode.Monochrome ? PaletteModel.Fixed : profile.ColorDepthBits >= 16 ? PaletteModel.Rgb : PaletteModel.Clut,
                 HardwareSprites: sprites),
             CanBuildAndRun: profile.BuildSupported,
             Notes: profile.BuildSupported
@@ -152,6 +158,17 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                 : "Design and code generation only; there is no runtime for this display yet.");
 
         var all = FreeRTOSx86TargetProfiles.All;
+        var cardVersions = FreeRTOSx86TargetProfiles.Hardware.Except(all)
+            .GroupBy(profile => PcemVideoCards.FamilyOf(profile.GraphicsBackendId))
+            .OrderBy(group => group.Key)
+            .Select(group => new RetroPlatformVersion(
+                "dos-pcem-" + group.Key.ToString().ToLowerInvariant(),
+                "PCem graphics cards: " + FamilyTitle(group.Key),
+                group.Select(profile => Spec(
+                    profile,
+                    profile.Architecture == MacArchitecture.Intel8088 ? "Intel 8088/8086" : "Intel 80386 or newer",
+                    profile.Architecture == MacArchitecture.Intel8088 ? 640 : 8192,
+                    false)).ToArray()));
         return
         [
             new RetroPlatformVersion(
@@ -164,6 +181,20 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                 "MS-DOS 80386 (protected mode, planned)",
                 all.Where(profile => profile.Architecture == MacArchitecture.Intel80386)
                     .Select(profile => Spec(profile, "Intel 80386", 4096, false)).ToArray()),
+            .. cardVersions,
         ];
     }
+
+    private static string FamilyTitle(PcemCardFamily family) => family switch
+    {
+        PcemCardFamily.Mda => "MDA text",
+        PcemCardFamily.Hercules => "Hercules and InColor",
+        PcemCardFamily.Cga => "CGA and compatibles",
+        PcemCardFamily.Ega => "EGA",
+        PcemCardFamily.Vga => "VGA",
+        PcemCardFamily.Svga => "SVGA (ISA)",
+        PcemCardFamily.Accelerated => "accelerated SVGA (VLB/PCI)",
+        PcemCardFamily.ThreeD => "3D accelerators",
+        _ => "professional and unusual adapters",
+    };
 }

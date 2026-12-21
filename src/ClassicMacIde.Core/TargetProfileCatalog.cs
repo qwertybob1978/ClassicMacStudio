@@ -10,7 +10,7 @@ public static class TargetProfileCatalog
 {
     public static IReadOnlyList<MacTargetProfile> All { get; } =
         Array.AsReadOnly(MacTargetProfiles.All
-            .Concat(FreeRTOSx86TargetProfiles.All)
+            .Concat(FreeRTOSx86TargetProfiles.Hardware)
             .Concat(Platforms.Source.SourceRetroPlatform.AllProfiles)
             .ToArray());
 

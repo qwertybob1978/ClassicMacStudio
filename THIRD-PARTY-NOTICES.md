@@ -25,3 +25,4 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 - AppleWin — GPLv2+, https://github.com/AppleWin/AppleWin (ProDOS 2.4.3 disk image shipped with it)
 - amiga-gcc (GCC, binutils, vbcc, vasm, vlink, libnix, NDK) — see https://github.com/erique/amiga-gcc for each component's license
 - Amiga ROMs, Workbench and WinUAE come from the owner's own Cloanto Amiga Forever licence and are never copied into this repository.
+- PCem — GPLv2, https://pcem-emulator.co.uk (used as the authoritative list of x86 graphics adapters: card names and configuration ids in `PcemVideoCards.Data.cs` come from its video card table; ROMs stay in the git-ignored `.local-tools/pcem/roms`).

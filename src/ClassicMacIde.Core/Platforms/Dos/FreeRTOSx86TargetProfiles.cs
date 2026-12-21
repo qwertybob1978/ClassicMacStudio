@@ -5,6 +5,12 @@ namespace ClassicMacIde.Core.Platforms.Dos;
 /// <summary>Display and target profiles of the FreeRTOS-on-MS-DOS platform.</summary>
 public static class FreeRTOSx86TargetProfiles
 {
+    /// <summary>The FreeRTOS profiles plus every graphics card PCem emulates (design-only until a runtime exists).</summary>
+    public static IReadOnlyList<MacTargetProfile> Hardware => _hardware ??=
+        Array.AsReadOnly(All.Concat(PcemVideoCards.CreateTargetProfiles(All)).ToArray());
+
+    private static IReadOnlyList<MacTargetProfile>? _hardware;
+
     public static IReadOnlyList<MacTargetProfile> All { get; } =
         Array.AsReadOnly(
         new MacTargetProfile[]
