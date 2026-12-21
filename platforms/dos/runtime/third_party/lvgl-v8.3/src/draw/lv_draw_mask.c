@@ -1463,7 +1463,7 @@ static void circ_calc_aa4(_lv_draw_mask_radius_circle_dsc_t * c, lv_coord_t radi
     }
 
     /*The point on the 1/8 circle is special, calculate it manually*/
-    int32_t mid = radius * 723;
+    int32_t mid = (int32_t)radius * 723;
     int32_t mid_int = mid >> 10;
     if(cir_x[cir_size - 1] != mid_int || cir_y[cir_size - 1] != mid_int) {
         int32_t tmp_val = mid - (mid_int << 10);
