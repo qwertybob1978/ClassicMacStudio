@@ -417,7 +417,7 @@ public partial class MainWindow
     }
 
     /// <summary>Non-Mac platforms: write the generated sources next to the project.</summary>
-    private bool GenerateNonMacSources()
+    private bool GenerateNonMacSources(bool quiet = false)
     {
         if (_projectFilePath is null ||
             TargetProfileSelector.SelectedItem is not MacTargetProfile profile)
@@ -438,6 +438,11 @@ public partial class MainWindow
         var written = _platform.WriteGeneratedSources(
             project,
             Path.GetDirectoryName(_projectFilePath)!);
+        if (quiet)
+        {
+            return true;
+        }
+
         AppendBuildOutput(
             written.Count == 0
                 ? "Generated sources are unchanged."

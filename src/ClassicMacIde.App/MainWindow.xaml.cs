@@ -168,6 +168,7 @@ public partial class MainWindow : Window
             RecordHistory(HistoryKey(caller));
         }
 
+        RequestLiveNativeRender();
         _projectDirty = true;
         SaveProjectMenuItem.IsEnabled = _projectFilePath is not null;
         UpdateWindowTitle();
