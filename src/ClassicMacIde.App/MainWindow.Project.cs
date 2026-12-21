@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -83,6 +83,13 @@ public partial class MainWindow
                 newPlatform.WriteGeneratedSources(
                     output.Project,
                     Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!);
+            }
+
+            if (GameWorkspace.IsGameTemplate(templateId))
+            {
+                GameWorkspace.Scaffold(
+                    Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!,
+                    newPlatform.Id, newPlatform.SourceFolderName, output.Project.Name);
             }
 
             if (newPlatform.Id != _platform.Id)
@@ -205,7 +212,7 @@ public partial class MainWindow
                 _nonVisualComponents,
                 _formProperties,
                 _applicationInfo);
-            if (_platform.Id == "mac")
+            if (_platform.Id == "mac" && !CurrentProjectHasSource(MacProjectSourceWriter.StandaloneGameBackend))
             {
                 EnsureUserSourceFiles(
                     Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "src"));
@@ -278,8 +285,11 @@ public partial class MainWindow
     private void ApplyProject(string path, ClassicMacProject project)
     {
         var fullPath = Path.GetFullPath(path);
-        EnsureUserSourceFiles(
-            Path.Combine(Path.GetDirectoryName(fullPath)!, "src"));
+        var sourceDirectory = Path.Combine(Path.GetDirectoryName(fullPath)!, _platform.SourceFolderName);
+        if (_platform.Id == "mac" && !File.Exists(Path.Combine(sourceDirectory, MacProjectSourceWriter.StandaloneGameBackend)))
+        {
+            EnsureUserSourceFiles(sourceDirectory);
+        }
         _loadingProject = true;
         try
         {
@@ -351,6 +361,13 @@ public partial class MainWindow
         RefreshProjectTree();
         UpdateWindowTitle();
         StatusText.Text = $"Opened project: {Path.GetFileName(path)}";
+        LoadProjectGameData();
+        _openStrategyMapPath = null;
+        var strategyMap = GameWorkspace.FindData(Path.GetDirectoryName(fullPath)!, _platform.SourceFolderName, "watershed.cmhex") ?? Path.Combine(sourceDirectory, "watershed.cmhex");
+        if (File.Exists(strategyMap))
+        {
+            OpenStrategyMap(strategyMap);
+        }
     }
 
     private static void EnsureUserSourceFiles(
@@ -372,6 +389,13 @@ public partial class MainWindow
             return;
         }
 
-        OpenCodeFile(path);
+        if (Path.GetExtension(path).Equals(".cmhex", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenStrategyMap(path);
+        }
+        else
+        {
+            OpenCodeFile(path);
+        }
     }
 }

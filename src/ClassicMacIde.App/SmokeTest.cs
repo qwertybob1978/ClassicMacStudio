@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using ClassicMacIde.Core;
@@ -44,6 +44,11 @@ internal static class SmokeTest
                     throw new InvalidOperationException(
                         $"Could not open project '{commandLine.ProjectPath}'.");
                 }
+            }
+
+            if (!main.GameDataLoaded)
+            {
+                throw new InvalidOperationException("The project's game data did not load.");
             }
 
             // Optional: CLASSICMACSTUDIO_SMOKE_SHOT=<file.png> saves the main window.
@@ -94,7 +99,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
             }
 
-            var editorsProblem = main.SelfTestEditors();
+            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound() ?? main.SelfTestWidgetGallery();
             Pump();
             if (editorsProblem is not null)
             {

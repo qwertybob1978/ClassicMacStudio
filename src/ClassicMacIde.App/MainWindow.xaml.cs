@@ -136,7 +136,13 @@ public partial class MainWindow : Window
         InitializeCodeEditorFeatures();
         WireFlowEditor();
         InitializeSpriteEditor();
+        InitializePaletteEditor();
         InitializeTileEditor();
+        InitializeDataEditor();
+        InitializeAnimationEditor();
+        InitializeEntityEditor();
+        InitializeSoundEditor();
+        InitializeHexEditor();
         LoadSettings();
     }
 
@@ -168,6 +174,7 @@ public partial class MainWindow : Window
             RecordHistory(HistoryKey(caller));
         }
 
+        RequestLiveNativeRender();
         _projectDirty = true;
         SaveProjectMenuItem.IsEnabled = _projectFilePath is not null;
         UpdateWindowTitle();

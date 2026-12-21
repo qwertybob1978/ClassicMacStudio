@@ -78,7 +78,9 @@ public class RetroPlatformWizardTests
         wizard.SelectVersion("system-7");
         Assert.Equal(WizardStep.Hardware, wizard.CurrentStep);
         wizard.SelectHardware("mac-plus-68k");
-        // Only Desktop exists for the Mac, so that page is skipped.
+        // The Mac offers desktop applications and games.
+        Assert.Equal(WizardStep.SoftwareType, wizard.CurrentStep);
+        wizard.SelectSoftwareType(RetroSoftwareType.Desktop);
         Assert.Equal(WizardStep.Template, wizard.CurrentStep);
         Assert.Contains(wizard.TemplateOptions, template => template.Id == "counter");
         wizard.SelectTemplate("counter");
@@ -96,6 +98,7 @@ public class RetroPlatformWizardTests
         wizard.SelectPlatform("mac");
         wizard.SelectVersion("system-7");
         wizard.SelectHardware("mac-plus-68k");
+        wizard.SelectSoftwareType(RetroSoftwareType.Desktop);
         wizard.SelectTemplate("blank");
 
         wizard.SelectVersion("system-6");
@@ -132,7 +135,8 @@ public class RetroPlatformWizardTests
         wizard.SelectVersion("system-6");
         Assert.Throws<ArgumentException>(() => wizard.SelectHardware("mac-ii-68k"));
         wizard.SelectHardware("mac-se-68k");
-        Assert.Throws<ArgumentException>(() => wizard.SelectSoftwareType(RetroSoftwareType.Game));
+        wizard.SelectSoftwareType(RetroSoftwareType.Desktop);
+        Assert.Throws<ArgumentException>(() => wizard.SelectTemplate("no-such-template"));
     }
 
     [Fact]

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "gameType": "strategy/other/4x-strategy-precursor",
+  "archetype": "STRATEGY_MAP",
+  "platform": "cpm",
+  "files": ["watershed.cmhex"]
+}

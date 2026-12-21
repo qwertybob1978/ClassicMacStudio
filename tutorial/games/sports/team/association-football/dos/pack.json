@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "gameType": "sports/team/association-football",
+  "archetype": "SPORTS",
+  "platform": "dos",
+  "files": ["touchline.cmdata"]
+}

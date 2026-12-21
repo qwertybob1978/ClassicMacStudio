@@ -69,6 +69,9 @@ public partial class MainWindow
             Make("Save", SaveSprite_Click),
             Make("Load", LoadSprite_Click),
             Make("Export C", ExportSprite_Click),
+            Make("Save dataset", SaveSpriteDataset_Click),
+            Make("Add frame", AddSpriteFrame_Click),
+            Make("Load dataset", LoadSpriteDataset_Click),
             _spriteStatus,
         })
         {
@@ -179,6 +182,96 @@ public partial class MainWindow
             _spriteStatus!.Text = "Loaded " + Path.GetFileName(path);
         }
         catch (Exception error) when (error is InvalidDataException or System.Text.Json.JsonException or FormatException)
+        {
+            _spriteStatus!.Text = "Could not load: " + error.Message;
+        }
+    }
+
+    private SpriteDataset _spriteDataset = new();
+
+    private string ColorModeLabel => CurrentSpriteFormat.Colors <= 2 ? "hires" : CurrentSpriteFormat.Name.Contains("multicolor", StringComparison.OrdinalIgnoreCase) ? "multicolor" : $"indexed-{CurrentSpriteFormat.Colors}";
+
+    private DatasetSprite UpsertDatasetSprite()
+    {
+        var bitmap = _pixelEditor!.Bitmap;
+        _spriteDataset.PlatformId = _platform.Id;
+        _spriteDataset.Palette.Clear();
+        _spriteDataset.Palette.AddRange(CurrentSpriteFormat.Palette.Colors.Take(CurrentSpriteFormat.Colors));
+        var sprite = _spriteDataset.Sprites.FirstOrDefault(item => item.Name == SpriteName && item.Width == bitmap.Width && item.Height == bitmap.Height && item.ColorCount == bitmap.ColorCount);
+        if (sprite is null)
+        {
+            _spriteDataset.Sprites.RemoveAll(item => item.Name == SpriteName);
+            sprite = new DatasetSprite(SpriteName, bitmap.Width, bitmap.Height, ColorModeLabel, bitmap.ColorCount);
+            _spriteDataset.Sprites.Add(sprite);
+        }
+
+        return sprite;
+    }
+
+    private void SaveSpriteDataset_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetAssetPath(SpriteDataset.FileExtension, out var path))
+        {
+            return;
+        }
+
+        try
+        {
+            var sprite = UpsertDatasetSprite();
+            if (sprite.Frames.Count == 0)
+            {
+                sprite.Frames.Add(_pixelEditor!.Bitmap.Clone());
+            }
+            else
+            {
+                sprite.Frames[0] = _pixelEditor!.Bitmap.Clone();
+            }
+
+            File.WriteAllText(path, _spriteDataset.ToJson());
+            _spriteStatus!.Text = $"Saved {Path.GetFileName(path)} ({_spriteDataset.Sprites.Count} sprites, {sprite.Frames.Count} frames of {sprite.Name})";
+            RefreshProjectTree();
+        }
+        catch (InvalidDataException error)
+        {
+            _spriteStatus!.Text = error.Message;
+        }
+    }
+
+    private void AddSpriteFrame_Click(object sender, RoutedEventArgs e)
+    {
+        var sprite = UpsertDatasetSprite();
+        sprite.Frames.Add(_pixelEditor!.Bitmap.Clone());
+        _spriteStatus!.Text = $"{sprite.Name} now has {sprite.Frames.Count} frames; use Save dataset to write them.";
+    }
+
+    private void LoadSpriteDataset_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetAssetPath(SpriteDataset.FileExtension, out var path))
+        {
+            return;
+        }
+
+        if (!File.Exists(path))
+        {
+            _spriteStatus!.Text = "No saved sprite dataset with that name.";
+            return;
+        }
+
+        try
+        {
+            var dataset = SpriteDataset.FromJson(File.ReadAllText(path));
+            var sprite = dataset.Sprites.FirstOrDefault(item => item.Name == SpriteName) ?? dataset.Sprites.FirstOrDefault();
+            if (sprite is null || sprite.Frames.Count == 0)
+            {
+                throw new InvalidDataException("The dataset has no sprite with frames.");
+            }
+
+            _spriteDataset = dataset;
+            _pixelEditor!.Bitmap = sprite.Frames[0].Clone();
+            _spriteNameBox!.Text = sprite.Name;
+            _spriteStatus!.Text = $"Loaded {Path.GetFileName(path)}: {dataset.Sprites.Count} sprites; showing {sprite.Name} frame 1 of {sprite.Frames.Count}.";
+        }
+        catch (Exception error) when (error is InvalidDataException or IOException)
         {
             _spriteStatus!.Text = "Could not load: " + error.Message;
         }

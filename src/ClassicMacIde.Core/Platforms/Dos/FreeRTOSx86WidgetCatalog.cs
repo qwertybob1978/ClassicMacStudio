@@ -217,11 +217,11 @@ public static class FreeRTOSx86WidgetCatalog
         new("lvgl-spinner", "Spinner", "Data", "lv_spinner",
             "extra/widgets/spinner/lv_spinner.h", ["extra/widgets/spinner/lv_spinner.c", "widgets/lv_arc.c"], ["LV_USE_SPINNER", "LV_USE_ARC"], 48, 48, "", WidgetProperty.None, IsExtra: true),
         new("lvgl-tabview", "Tab View", "Containers", "lv_tabview",
-            "extra/widgets/tabview/lv_tabview.h", ["extra/widgets/tabview/lv_tabview.c", "widgets/lv_btnmatrix.c", LabelSource], ["LV_USE_TABVIEW", "LV_USE_BTNMATRIX", "LV_USE_LABEL"], 180, 120, "Tab 1\nTab 2", WidgetProperty.Items, IsExtra: true),
+            "extra/widgets/tabview/lv_tabview.h", ["extra/widgets/tabview/lv_tabview.c", "extra/layouts/flex/lv_flex.c", "widgets/lv_btnmatrix.c", LabelSource], ["LV_USE_TABVIEW", "LV_USE_FLEX", "LV_USE_BTNMATRIX", "LV_USE_LABEL"], 180, 120, "Tab 1\nTab 2", WidgetProperty.Items, IsExtra: true),
         new("lvgl-tileview", "Tile View", "Containers", "lv_tileview",
             "extra/widgets/tileview/lv_tileview.h", ["extra/widgets/tileview/lv_tileview.c"], ["LV_USE_TILEVIEW"], 160, 100, "", WidgetProperty.None, IsExtra: true),
         new("lvgl-window", "Window", "Containers", "lv_win",
-            "extra/widgets/win/lv_win.h", ["extra/widgets/win/lv_win.c", "widgets/lv_btn.c", LabelSource], ["LV_USE_WIN", "LV_USE_BTN", "LV_USE_LABEL"], 180, 120, "Window", WidgetProperty.Text, IsExtra: true),
+            "extra/widgets/win/lv_win.h", ["extra/widgets/win/lv_win.c", "extra/layouts/flex/lv_flex.c", "widgets/lv_btn.c", "widgets/lv_img.c", LabelSource], ["LV_USE_WIN", "LV_USE_FLEX", "LV_USE_BTN", "LV_USE_IMG", "LV_USE_LABEL"], 180, 120, "Window", WidgetProperty.Text, IsExtra: true),
     ];
 
     private static FreeRTOSx86WidgetDescriptor CreateAdditionalDescriptor(

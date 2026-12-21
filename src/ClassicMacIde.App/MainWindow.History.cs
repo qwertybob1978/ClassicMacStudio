@@ -67,6 +67,7 @@ public partial class MainWindow
         }
 
         RestoreSnapshot(_history.Undo());
+        RequestLiveNativeRender();
         StatusText.Text = "Undo.";
     }
 
@@ -78,6 +79,7 @@ public partial class MainWindow
         }
 
         RestoreSnapshot(_history.Redo());
+        RequestLiveNativeRender();
         StatusText.Text = "Redo.";
     }
 

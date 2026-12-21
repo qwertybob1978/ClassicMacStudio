@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "gameType": "puzzle/logic-and-spatial/sokoban-puzzle",
+  "archetype": "PUZZLE_GRID",
+  "platform": "cpm",
+  "files": ["depot.cmdata"]
+}

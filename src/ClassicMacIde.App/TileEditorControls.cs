@@ -1,35 +1,60 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using ClassicMacIde.Core;
 using ClassicMacIde.Core.Assets;
 
 namespace ClassicMacIde.App;
 
-internal static class TileDrawing
+/// <summary>Reuses a frozen image of each tile instead of drawing each pixel for every placement.</summary>
+internal sealed class TileDrawing
 {
-    public static Brush[] Brushes(RetroPalette palette) =>
-        palette.Colors.Select(color => (Brush)new SolidColorBrush(Color.FromRgb(color.Red, color.Green, color.Blue))).ToArray();
+    private readonly Dictionary<int, BitmapSource> _images = [];
+    private RetroPalette _palette = RetroPalette.GrayRamp(2);
 
-    /// <summary>Draws one tile; multicolor tiles (4 wide) have double wide pixels like the hardware.</summary>
-    public static void Draw(DrawingContext context, TileSet tiles, int index, Brush[] brushes, double left, double top, double scale)
+    public RetroPalette Palette
+    {
+        set
+        {
+            _palette = value;
+            Clear();
+        }
+    }
+
+    public void Clear() => _images.Clear();
+
+    public void InvalidateTile(int index) => _images.Remove(index);
+
+    public void Draw(DrawingContext context, TileSet tiles, int index, double left, double top, double scale)
     {
         if (index < 0 || index >= tiles.Count)
         {
             return;
         }
 
-        var xScale = tiles.TileWidth == 4 ? 2 : 1;
-        for (var y = 0; y < tiles.TileHeight; y++)
+        if (!_images.TryGetValue(index, out var image))
         {
-            for (var x = 0; x < tiles.TileWidth; x++)
+            var tile = tiles[index];
+            var pixels = new int[tile.Width * tile.Height];
+            for (var y = 0; y < tile.Height; y++)
             {
-                var color = Math.Min(tiles[index].Get(x, y), brushes.Length - 1);
-                context.DrawRectangle(brushes[color], null, new Rect(left + (x * xScale * scale), top + (y * scale), xScale * scale, scale));
+                for (var x = 0; x < tile.Width; x++)
+                {
+                    var color = _palette.Colors[Math.Min(tile.Get(x, y), _palette.Colors.Count - 1)];
+                    pixels[(y * tile.Width) + x] = (color.Red << 16) | (color.Green << 8) | color.Blue;
+                }
             }
+
+            image = BitmapSource.Create(tile.Width, tile.Height, 96, 96, PixelFormats.Bgr32, null, pixels, tile.Width * sizeof(int));
+            image.Freeze();
+            _images.Add(index, image);
         }
+
+        context.DrawImage(image, new Rect(left, top, TileDrawWidth(tiles, scale), tiles.TileHeight * scale));
     }
 
+    /// <summary>Multicolor tiles (4 wide) have double-wide pixels.</summary>
     public static double TileDrawWidth(TileSet tiles, double scale) => tiles.TileWidth * (tiles.TileWidth == 4 ? 2 : 1) * scale;
 }
 
@@ -37,7 +62,9 @@ internal static class TileDrawing
 public sealed class TileStripControl : FrameworkElement
 {
     private TileSet _tiles = new(8, 8, 2, 1);
-    private Brush[] _brushes = TileDrawing.Brushes(RetroPalette.GrayRamp(2));
+    private readonly TileDrawing _drawing = new();
+
+    public TileStripControl() => RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
 
     public event EventHandler? SelectionChanged;
 
@@ -53,6 +80,7 @@ public sealed class TileStripControl : FrameworkElement
         set
         {
             _tiles = value;
+            _drawing.Clear();
             Selected = Math.Min(Selected, value.Count - 1);
             InvalidateMeasure();
             InvalidateVisual();
@@ -63,9 +91,15 @@ public sealed class TileStripControl : FrameworkElement
     {
         set
         {
-            _brushes = TileDrawing.Brushes(value);
+            _drawing.Palette = value;
             InvalidateVisual();
         }
+    }
+
+    internal void InvalidateTile(int index)
+    {
+        _drawing.InvalidateTile(index);
+        InvalidateVisual();
     }
 
     private double CellWidth => TileDrawing.TileDrawWidth(_tiles, Scale) + 2;
@@ -90,7 +124,7 @@ public sealed class TileStripControl : FrameworkElement
         {
             var left = (index % Columns) * CellWidth;
             var top = (index / Columns) * CellHeight;
-            TileDrawing.Draw(drawingContext, _tiles, index, _brushes, left + 1, top + 1, Scale);
+            _drawing.Draw(drawingContext, _tiles, index, left + 1, top + 1, Scale);
             if (index == Selected)
             {
                 drawingContext.DrawRectangle(null, selection, new Rect(left, top, CellWidth, CellHeight));
@@ -115,7 +149,9 @@ public sealed class TileMapControl : FrameworkElement
 {
     private TileMap _map = new(40, 25);
     private TileSet _tiles = new(8, 8, 2, 1);
-    private Brush[] _brushes = TileDrawing.Brushes(RetroPalette.GrayRamp(2));
+    private readonly TileDrawing _drawing = new();
+
+    public TileMapControl() => RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
 
     public event EventHandler? MapChanged;
 
@@ -142,6 +178,7 @@ public sealed class TileMapControl : FrameworkElement
         set
         {
             _tiles = value;
+            _drawing.Clear();
             InvalidateMeasure();
             InvalidateVisual();
         }
@@ -151,9 +188,15 @@ public sealed class TileMapControl : FrameworkElement
     {
         set
         {
-            _brushes = TileDrawing.Brushes(value);
+            _drawing.Palette = value;
             InvalidateVisual();
         }
+    }
+
+    internal void InvalidateTile(int index)
+    {
+        _drawing.InvalidateTile(index);
+        InvalidateVisual();
     }
 
     private double CellWidth => TileDrawing.TileDrawWidth(_tiles, Scale);
@@ -169,7 +212,7 @@ public sealed class TileMapControl : FrameworkElement
         {
             for (var column = 0; column < _map.Columns; column++)
             {
-                TileDrawing.Draw(drawingContext, _tiles, _map.Get(column, row), _brushes, column * CellWidth, row * CellHeight, Scale);
+                _drawing.Draw(drawingContext, _tiles, _map.Get(column, row), column * CellWidth, row * CellHeight, Scale);
             }
         }
     }

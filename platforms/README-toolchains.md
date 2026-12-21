@@ -1,4 +1,4 @@
-# Retro toolchains (local installs)
+﻿# Retro toolchains (local installs)
 
 Nothing here is bundled in the repository. The IDE looks for each tool in `.local-tools/` (git-ignored) or via an environment variable.
 
@@ -15,7 +15,7 @@ AppleWin shows a GPL notice on its first start that has to be accepted by the pe
 
 ## C128 CP/M status
 
-Z88DK builds the CP/M `.com` and `z88dk-ticks` runs it headless. When the owner's CP/M 3 system disk is available (`CPM128_SYSTEM_DISK`, or any `.d71` in `.local-tools/cpm128`; it is never shipped), Build & Run also writes the program onto a generated 1581 data disk (`build/<name>.d81`) and starts VICE `x128` in 80 columns at normal speed with the system disk in drive A (true 1571) and the data disk in drive B. At the `A>` prompt type `B:` and then the program name; Hello World was verified this way. The 1581 CP/M layout (found by letting CP/M write a file onto a blank disk and diffing the image) is: 1 KB records, 5 per CP/M track, 2 KB blocks, 128 directory entries, 8-bit block pointers, and the CP/M area starts 4 tracks (20,480 bytes) into the image even though `SHOW` reports 0 reserved tracks. `Cpm1581DataDisk` writes exactly that. Writing onto the system `.d71` itself is not supported: its zoned GCR layout uses a CP/M-specific interleave that was not reproduced.
+Z88DK builds the CP/M `.com`. Use `z88dk-ticks` as a separate headless check with scripted input for interactive programs. When the owner's CP/M 3 system disk is available (`CPM128_SYSTEM_DISK`, or any `.d71` in `.local-tools/cpm128`; it is never shipped), Build & Run also writes the program onto a generated 1581 data disk (`build/<name>.d81`) and starts VICE `x128` in 80 columns at normal speed with the system disk in drive A (true 1571) and the data disk in drive B. At the `A>` prompt type `B:` and then the program name; Hello World was verified this way. The 1581 CP/M layout (found by letting CP/M write a file onto a blank disk and diffing the image) is: 1 KB records, 5 per CP/M track, 2 KB blocks, 128 directory entries, 8-bit block pointers, and the CP/M area starts 4 tracks (20,480 bytes) into the image even though `SHOW` reports 0 reserved tracks. `Cpm1581DataDisk` writes exactly that. Writing onto the system `.d71` itself is not supported: its zoned GCR layout uses a CP/M-specific interleave that was not reproduced.
 
 ## Graphics hardware catalogs
 
@@ -40,3 +40,9 @@ Every platform lists all regular graphics hardware, taken from the emulator that
 - Examples: `examples/lvgl-form` (hand-written widget sample) and `examples/lvgl-form-generated` (output of the designer template), each with a WinUAE screenshot.
 
 Verified live in WinUAE (Cloanto Kickstart files read in place): both forms run on an A500 Plus (ECS, Kickstart 2.04, 32 colours) and on an A1200 configuration; the screenshots show the running forms. Not verified: the 256-colour AGA path. On this machine WinUAE's A1200 hardware reports Alice 0x23 / Lisa 0xF8, but Kickstart 3.1 leaves the AA bits of `ChipRevBits0` clear and refuses an 8-plane screen (OSERR_TOODEEP), so the runtime falls back to 32 colours there; the AGA branch is implemented and untested. Colours in the WinUAE window look more saturated than the palette values (blue appears cyan); the palette registers read back correctly (`GetRGB4`), so this looks like the emulator's display rather than the program, but it was not tracked down. The runtime and sample builds use `-m68000`, so they also run on an A500.
+
+## Widget kinds (ribbon gallery)
+
+The Widgets ribbon tab shows only the widgets of the current project's platform, one ribbon group per `WidgetKind` in the fixed order of `WidgetKinds.Order` (Buttons and toggles, Text and input, Selection, Values and indicators, Containers and layout, Menus and dialogs, Data and charts, Graphics, Platform-specific). Empty kinds are hidden; a platform without widgets hides the tab.
+
+To adopt it in a new widget registry (Amiga LVGL, C64/C128 PETSCII, ...) set the one property on the definition: `new DesignerWidgetDefinition(...) { Kind = WidgetKind.Selection }`. When `Kind` is not set it is inferred from the widget id (after an `lvgl-` prefix) and the toolbox category by `WidgetKinds.Infer`; ids that infer nothing land in Platform-specific. Use `WidgetKind.PlatformSpecific` for widgets that exist on one platform only. The tests (`WidgetKindTests`) require that every widget of the Mac and DOS registries has an explicit non-fallback kind; add your platform to the list there.

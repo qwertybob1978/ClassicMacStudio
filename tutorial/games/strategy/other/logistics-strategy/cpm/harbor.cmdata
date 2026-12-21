@@ -1,0 +1,263 @@
+{
+  "Format": "cmdata",
+  "Version": 1,
+  "Tables": [
+    {
+      "Name": "goods",
+      "Columns": [
+        {
+          "Name": "name",
+          "Type": "String",
+          "StringLength": 8
+        }
+      ],
+      "Rows": [
+        [
+          "GRAIN"
+        ],
+        [
+          "TIMBER"
+        ],
+        [
+          "TOOLS"
+        ]
+      ]
+    },
+    {
+      "Name": "ports",
+      "Columns": [
+        {
+          "Name": "name",
+          "Type": "String",
+          "StringLength": 14
+        },
+        {
+          "Name": "fuel_price",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 40
+        }
+      ],
+      "Rows": [
+        [
+          "MEREWICK",
+          "3"
+        ],
+        [
+          "ALDERBAY",
+          "4"
+        ],
+        [
+          "CINDER",
+          "5"
+        ],
+        [
+          "SALTREACH",
+          "3"
+        ]
+      ]
+    },
+    {
+      "Name": "market",
+      "Columns": [
+        {
+          "Name": "buy",
+          "Type": "UInt16",
+          "Min": 1,
+          "Max": 999
+        },
+        {
+          "Name": "sell",
+          "Type": "UInt16",
+          "Min": 1,
+          "Max": 999
+        }
+      ],
+      "Rows": [
+        [
+          "18",
+          "13"
+        ],
+        [
+          "38",
+          "30"
+        ],
+        [
+          "68",
+          "60"
+        ],
+        [
+          "37",
+          "32"
+        ],
+        [
+          "19",
+          "13"
+        ],
+        [
+          "75",
+          "62"
+        ],
+        [
+          "43",
+          "37"
+        ],
+        [
+          "41",
+          "35"
+        ],
+        [
+          "28",
+          "20"
+        ],
+        [
+          "51",
+          "42"
+        ],
+        [
+          "49",
+          "42"
+        ],
+        [
+          "55",
+          "49"
+        ]
+      ]
+    },
+    {
+      "Name": "routes",
+      "Columns": [
+        {
+          "Name": "days",
+          "Type": "UInt8",
+          "Min": 0,
+          "Max": 10
+        }
+      ],
+      "Rows": [
+        [
+          "0"
+        ],
+        [
+          "2"
+        ],
+        [
+          "4"
+        ],
+        [
+          "3"
+        ],
+        [
+          "2"
+        ],
+        [
+          "0"
+        ],
+        [
+          "3"
+        ],
+        [
+          "4"
+        ],
+        [
+          "4"
+        ],
+        [
+          "3"
+        ],
+        [
+          "0"
+        ],
+        [
+          "2"
+        ],
+        [
+          "3"
+        ],
+        [
+          "4"
+        ],
+        [
+          "2"
+        ],
+        [
+          "0"
+        ]
+      ]
+    },
+    {
+      "Name": "scenarios",
+      "Columns": [
+        {
+          "Name": "name",
+          "Type": "String",
+          "StringLength": 14
+        },
+        {
+          "Name": "opening_cash",
+          "Type": "UInt32",
+          "Min": 1,
+          "Max": 99999
+        },
+        {
+          "Name": "cash_goal",
+          "Type": "UInt32",
+          "Min": 1,
+          "Max": 99999
+        },
+        {
+          "Name": "deadline",
+          "Type": "UInt8",
+          "Min": 2,
+          "Max": 99
+        },
+        {
+          "Name": "contract_port",
+          "Type": "UInt8",
+          "Min": 0,
+          "Max": 3
+        },
+        {
+          "Name": "contract_good",
+          "Type": "UInt8",
+          "Min": 0,
+          "Max": 2
+        },
+        {
+          "Name": "contract_tons",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 20
+        },
+        {
+          "Name": "contract_bonus",
+          "Type": "UInt16",
+          "Min": 0,
+          "Max": 999
+        }
+      ],
+      "Rows": [
+        [
+          "SUPPLY RUN",
+          "420",
+          "610",
+          "28",
+          "1",
+          "0",
+          "8",
+          "24"
+        ],
+        [
+          "WINTER WORKS",
+          "340",
+          "540",
+          "20",
+          "3",
+          "2",
+          "6",
+          "40"
+        ]
+      ]
+    }
+  ]
+}

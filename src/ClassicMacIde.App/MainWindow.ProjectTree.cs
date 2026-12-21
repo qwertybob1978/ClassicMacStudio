@@ -100,7 +100,13 @@ public partial class MainWindow
                     continue;
                 }
 
-                if (IsGeneratedProjectFile(parts))
+                if (extension == ".cmhex")
+                {
+                    other.Items.Add(file);
+                    resources.IsExpanded = true;
+                    other.IsExpanded = true;
+                }
+                else if (IsGeneratedProjectFile(parts))
                 {
                     generated.Items.Add(file);
                 }

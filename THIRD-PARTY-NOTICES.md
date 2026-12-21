@@ -26,3 +26,9 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 - amiga-gcc (GCC, binutils, vbcc, vasm, vlink, libnix, NDK) — see https://github.com/erique/amiga-gcc for each component's license
 - Amiga ROMs, Workbench and WinUAE come from the owner's own Cloanto Amiga Forever licence and are never copied into this repository.
 - PCem — GPLv2, https://pcem-emulator.co.uk (used as the authoritative list of x86 graphics adapters: card names and configuration ids in `PcemVideoCards.Data.cs` come from its video card table; ROMs stay in the git-ignored `.local-tools/pcem/roms`).
+
+## Sound tracker references (facts only, no code copied)
+
+GoatTracker (GPL), SID-Wizard (GPL), Furnace (GPL), DefleMask, MilkyTracker/ProTracker/FastTracker format documentation, reSID (GPL),
+PCem (GPLv2; sound card names and OPL 4-op/rate facts read from its sources), DOSBox dbopl (GPL) and the PSID file specification were
+consulted for documented formats and chip behaviour only. See docs/sound-tracker-references.md.

@@ -42,12 +42,17 @@ public sealed class TileSet
     public static TileSet FromJson(string json)
     {
         var document = JsonSerializer.Deserialize<Document>(json) ?? throw new InvalidDataException("Empty tile set.");
+        if (document.Tiles is null)
+        {
+            throw new InvalidDataException("Missing tile set data.");
+        }
+
         var set = new TileSet(document.TileWidth, document.TileHeight, document.ColorCount, Math.Max(1, document.Tiles.Length));
         set._tiles.Clear();
         foreach (var tile in document.Tiles)
         {
             var bitmap = IndexedBitmap.FromJson(tile);
-            if (bitmap.Width != document.TileWidth || bitmap.Height != document.TileHeight)
+            if (bitmap.Width != document.TileWidth || bitmap.Height != document.TileHeight || bitmap.ColorCount != document.ColorCount)
             {
                 throw new InvalidDataException("A tile does not match the tile set size.");
             }

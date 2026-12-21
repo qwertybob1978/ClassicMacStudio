@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "gameType": "strategy/other/logistics-strategy",
+  "archetype": "MGMT_SIM",
+  "platform": "cpm",
+  "files": ["harbor.cmdata"]
+}

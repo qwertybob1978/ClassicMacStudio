@@ -25,6 +25,12 @@ public sealed class MacRetroPlatform : IDesignerPlatform
     public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
     {
         ArgumentNullException.ThrowIfNull(project);
+        var sourceDirectory = Path.Combine(projectDirectory, SourceFolderName);
+        if (File.Exists(Path.Combine(sourceDirectory, MacProjectSourceWriter.StandaloneGameBackend)))
+        {
+            return MacProjectSourceWriter.WriteStandaloneGameBuild(sourceDirectory, "DesignerForm");
+        }
+
         var profile = MacTargetProfiles.All.Single(item => item.Id == project.TargetProfileId);
         var generated = MacFormCodeGenerator.Generate(
             profile,
@@ -38,7 +44,7 @@ public sealed class MacRetroPlatform : IDesignerPlatform
             project.FormProperties,
             project.ApplicationInfo);
         return MacProjectSourceWriter.WriteGeneratedFiles(
-            generated, Path.Combine(projectDirectory, SourceFolderName));
+            generated, sourceDirectory);
     }
 
     public string DisplayName => "Classic Macintosh";
@@ -55,7 +61,7 @@ public sealed class MacRetroPlatform : IDesignerPlatform
     public IReadOnlyList<RetroSoftwareType> GetSoftwareTypes(RetroHardwareSpec hardware)
     {
         ArgumentNullException.ThrowIfNull(hardware);
-        return [RetroSoftwareType.Desktop];
+        return [RetroSoftwareType.Desktop, RetroSoftwareType.Game];
     }
 
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
@@ -65,10 +71,11 @@ public sealed class MacRetroPlatform : IDesignerPlatform
     {
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(hardware);
-        return softwareType == RetroSoftwareType.Desktop && hardware.CanBuildAndRun
+        return hardware.CanBuildAndRun
             ? MacProjectTemplates.All
+                .Where(template => softwareType == (Source.PortableGameTemplate.IsGame(template.Id) ? RetroSoftwareType.Game : RetroSoftwareType.Desktop))
                 .Select(template => new RetroProjectTemplate(
-                    template.Id, template.DisplayName, template.Description, RetroSoftwareType.Desktop))
+                    template.Id, template.DisplayName, template.Description, softwareType))
                 .ToArray()
             : [];
     }
