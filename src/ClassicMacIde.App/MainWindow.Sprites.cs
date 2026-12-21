@@ -211,6 +211,44 @@ public partial class MainWindow
         return sprite;
     }
 
+    /// <summary>Loads the project's own sprite dataset (assets/sprites/*.cmsprites, e.g. a game template's art) into the editor.</summary>
+    private void LoadProjectSprites()
+    {
+        if (_spritesTab is null || _spritesTab.Visibility != Visibility.Visible || AssetsDirectory is not { } assets)
+        {
+            return;
+        }
+
+        var folder = Path.Combine(assets, "sprites");
+        var file = Directory.Exists(folder) ? Directory.GetFiles(folder, "*" + SpriteDataset.FileExtension).OrderBy(path => path).FirstOrDefault() : null;
+        if (file is null || string.Equals(file, _loadedSpritesPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            var dataset = SpriteDataset.FromJson(File.ReadAllText(file));
+            var sprite = dataset.Sprites.FirstOrDefault(item => item.Frames.Count > 0);
+            if (sprite is null)
+            {
+                return;
+            }
+
+            _spriteDataset = dataset;
+            _loadedSpritesPath = file;
+            _pixelEditor!.Bitmap = sprite.Frames[0].Clone();
+            _spriteNameBox!.Text = sprite.Name;
+            _spriteStatus!.Text = $"Loaded {Path.GetFileName(file)}: {dataset.Sprites.Count} sprites from the project.";
+        }
+        catch (Exception error) when (error is InvalidDataException or IOException)
+        {
+            _spriteStatus!.Text = "Could not load the project sprites: " + error.Message;
+        }
+    }
+
+    private string? _loadedSpritesPath;
+
     private void SaveSpriteDataset_Click(object sender, RoutedEventArgs e)
     {
         if (!TryGetAssetPath(SpriteDataset.FileExtension, out var path))

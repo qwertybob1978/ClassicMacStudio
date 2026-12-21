@@ -56,7 +56,7 @@ included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game m
 ## 5. Editing assets
 
 - **Sprites**: pick a format for the machine, draw, then *Save dataset* / *Load dataset*; *Export* writes C data for the
-  platform's hardware format. Games from the wizard already contain their art in `assets/sprites`.
+  platform's hardware format. Games from the wizard already contain their art in `assets/sprites`; the Sprites tab loads it when you open the project.
 - **Data**: edit tables (levels, teams, goods) in a grid; *Validate* checks them (the Depot Shift level pack is solved
   by a search). The game's headers are generated from the table.
 - **Sound**: a tracker for the platform's sound chip (SID, Paula, OPL, speaker, Mac snd).

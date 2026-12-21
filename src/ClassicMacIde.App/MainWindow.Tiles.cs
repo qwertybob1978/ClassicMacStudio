@@ -349,6 +349,13 @@ public partial class MainWindow
             _widgetsRibbonTab.Visibility = layout.Designer && _widgetRegistry.Definitions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        PaneComponentsTab.Visibility = Show(layout.Designer);
+        if (!layout.Designer && PaletteTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
+        {
+            PaletteTabs.SelectedItem = PaletteTabs.Items.OfType<TabItem>().First(item => item.Header as string == "Project");
+        }
+
+        LoadProjectSprites();
         FlowTab.Visibility = Show(layout.Flow);
         FlowRibbonTab.Visibility = Show(layout.Flow);
         if (RibbonTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })

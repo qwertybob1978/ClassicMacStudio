@@ -631,7 +631,7 @@
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </TabItem>
-                        <TabItem Header="Components">
+                        <TabItem x:Name="PaneComponentsTab" Header="Components">
                             <StackPanel Margin="4">
                                 <TextBlock Text="Nonvisual components"
                                            FontWeight="SemiBold" />
