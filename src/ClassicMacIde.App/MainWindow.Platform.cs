@@ -50,6 +50,7 @@ public partial class MainWindow
         RibbonComponentPalette.SelectedItem = initialComponent;
         WidgetPaletteTitle.Text = platform.Id == "mac" ? "System 7 controls" : platform.DisplayName + " controls";
         RebuildWidgetToolbars();
+        ApplyPlatformEditors();
         UpdateBuildRunAvailability();
     }
 

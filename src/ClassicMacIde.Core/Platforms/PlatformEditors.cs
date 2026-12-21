@@ -1,0 +1,18 @@
+namespace ClassicMacIde.Core.Platforms;
+
+/// <summary>Which asset editors a platform offers; the IDE shows only these for a project of that platform.</summary>
+public sealed record PlatformEditorSet(bool Sprites, bool Tiles, bool Flow);
+
+/// <summary>Each platform has its own set of editors (an Amiga project never shows a C64 editor).</summary>
+public static class PlatformEditors
+{
+    public static PlatformEditorSet For(string platformId) => platformId switch
+    {
+        "c64" => new(Sprites: true, Tiles: true, Flow: true),
+        "amiga" => new(Sprites: true, Tiles: true, Flow: true),
+        "apple2" => new(Sprites: false, Tiles: true, Flow: true),
+        "dos-x86" => new(Sprites: true, Tiles: false, Flow: true),
+        "cpm-z80" => new(Sprites: false, Tiles: false, Flow: true),
+        _ => new(Sprites: false, Tiles: false, Flow: true),
+    };
+}

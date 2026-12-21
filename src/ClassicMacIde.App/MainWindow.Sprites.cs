@@ -13,20 +13,22 @@ namespace ClassicMacIde.App;
 /// </summary>
 public partial class MainWindow
 {
-    private sealed record SpriteFormat(string Name, int Width, int Height, int Colors, RetroPalette Palette)
+    private sealed record SpriteFormat(string PlatformId, string Name, int Width, int Height, int Colors, RetroPalette Palette)
     {
         public override string ToString() => Name;
     }
 
     private static readonly SpriteFormat[] SpriteFormats =
     [
-        new("C64 sprite, hires 24x21", 24, 21, 2, RetroPalette.Commodore64),
-        new("C64 sprite, multicolor 12x21", 12, 21, 4, RetroPalette.Commodore64),
-        new("Amiga sprite 16x16 (4 colors)", 16, 16, 4, RetroPalette.GrayRamp(4)),
-        new("Amiga/generic tile 16x16 (16 colors)", 16, 16, 16, RetroPalette.GrayRamp(16)),
-        new("Tile 8x8 (16 colors)", 8, 8, 16, RetroPalette.Commodore64),
+        new("c64", "C64 sprite, hires 24x21", 24, 21, 2, RetroPalette.Commodore64),
+        new("c64", "C64 sprite, multicolor 12x21", 12, 21, 4, RetroPalette.Commodore64),
+        new("amiga", "Amiga sprite 16x16 (4 colors)", 16, 16, 4, RetroPalette.GrayRamp(4)),
+        new("amiga", "Amiga tile 16x16 (16 colors)", 16, 16, 16, RetroPalette.GrayRamp(16)),
+        new("dos-x86", "VGA tile 8x8 (16 colors)", 8, 8, 16, RetroPalette.Commodore64),
+        new("dos-x86", "VGA sprite 16x16 (16 colors)", 16, 16, 16, RetroPalette.GrayRamp(16)),
     ];
 
+    private TabItem? _spritesTab;
     private PixelEditorControl? _pixelEditor;
     private ComboBox? _spriteFormatBox;
     private TextBox? _spriteNameBox;
@@ -36,7 +38,7 @@ public partial class MainWindow
     private void InitializeSpriteEditor()
     {
         _pixelEditor = new PixelEditorControl();
-        _spriteFormatBox = new ComboBox { ItemsSource = SpriteFormats, SelectedIndex = 0, MinWidth = 230, Margin = new Thickness(4) };
+        _spriteFormatBox = new ComboBox { ItemsSource = SpriteFormats.Where(f => f.PlatformId == "c64").ToArray(), SelectedIndex = 0, MinWidth = 230, Margin = new Thickness(4) };
         _spriteNameBox = new TextBox { Text = "sprite1", Width = 120, Margin = new Thickness(4) };
         _spriteStatus = new TextBlock { Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         _spriteStatus.SetResourceReference(TextBlock.ForegroundProperty, "Theme.MutedText");
@@ -80,19 +82,29 @@ public partial class MainWindow
             Content = new Border { Margin = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Child = _pixelEditor },
         });
 
-        var tab = new TabItem { Header = "Sprites", Content = layout };
-        WorkspaceTabs.Items.Add(tab);
+        _spritesTab = new TabItem { Header = "Sprites", Content = layout };
+        WorkspaceTabs.Items.Add(_spritesTab);
         ApplySpriteFormat();
     }
 
     private SpriteFormat CurrentSpriteFormat => (SpriteFormat)_spriteFormatBox!.SelectedItem;
+
+    private void ApplySpriteFormat()
+    {
+        if (_spriteFormatBox!.SelectedItem is null)
+        {
+            return;
+        }
+
+        ApplySelectedSpriteFormat();
+    }
 
     private string? AssetsDirectory =>
         _projectFilePath is null ? null : Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "assets");
 
     private string SpriteName => System.Text.RegularExpressions.Regex.IsMatch(_spriteNameBox!.Text, "^[A-Za-z_][A-Za-z0-9_]*$") ? _spriteNameBox.Text : "sprite1";
 
-    private void ApplySpriteFormat()
+    private void ApplySelectedSpriteFormat()
     {
         var format = CurrentSpriteFormat;
         _pixelEditor!.Bitmap = new IndexedBitmap(format.Width, format.Height, format.Colors);

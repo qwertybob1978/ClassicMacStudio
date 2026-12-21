@@ -71,3 +71,20 @@ public sealed class TileMapTests
         Assert.Throws<InvalidDataException>(() => TileMap.FromJson("{\"Columns\":2,\"Rows\":2,\"Cells\":\"AAA=\"}"));
     }
 }
+
+public sealed class PlatformEditorTests
+{
+    [Theory]
+    [InlineData("c64", true, true)]
+    [InlineData("amiga", true, true)]
+    [InlineData("apple2", false, true)]
+    [InlineData("dos-x86", true, false)]
+    [InlineData("cpm-z80", false, false)]
+    [InlineData("mac", false, false)]
+    public void EachPlatformHasItsOwnEditors(string platform, bool sprites, bool tiles)
+    {
+        var set = ClassicMacIde.Core.Platforms.PlatformEditors.For(platform);
+        Assert.Equal(sprites, set.Sprites);
+        Assert.Equal(tiles, set.Tiles);
+    }
+}

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using ClassicMacIde.Core;
 using ClassicMacIde.Core.Assets;
+using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.App;
 
@@ -13,21 +14,22 @@ namespace ClassicMacIde.App;
 /// </summary>
 public partial class MainWindow
 {
-    private sealed record TileFormat(string Name, int TileWidth, int TileHeight, int Colors, int Columns, int Rows, RetroPalette Palette)
+    private sealed record TileFormat(string PlatformId, string Name, int TileWidth, int TileHeight, int Colors, int Columns, int Rows, RetroPalette Palette)
     {
         public override string ToString() => Name;
     }
 
     private static readonly TileFormat[] TileFormats =
     [
-        new("C64 characters 8x8 (hires)", 8, 8, 2, 40, 25, RetroPalette.Commodore64),
-        new("C64 characters 4x8 (multicolor)", 4, 8, 4, 40, 25, RetroPalette.Commodore64),
-        new("Apple II Hi-Res tiles 7x8", 7, 8, 2, 40, 24, RetroPalette.GrayRamp(2)),
-        new("Amiga tiles 16x16 (4 colors)", 16, 16, 4, 20, 16, RetroPalette.GrayRamp(4)),
+        new("c64", "C64 characters 8x8 (hires)", 8, 8, 2, 40, 25, RetroPalette.Commodore64),
+        new("c64", "C64 characters 4x8 (multicolor)", 4, 8, 4, 40, 25, RetroPalette.Commodore64),
+        new("apple2", "Apple II Hi-Res tiles 7x8", 7, 8, 2, 40, 24, RetroPalette.GrayRamp(2)),
+        new("amiga", "Amiga tiles 16x16 (4 colors)", 16, 16, 4, 20, 16, RetroPalette.GrayRamp(4)),
     ];
 
     private TileSet _tileSet = new(8, 8, 2, 64);
     private TileMap _tileMap = new(40, 25);
+    private TabItem? _tilesTab;
     private TileStripControl? _tileStrip;
     private TileMapControl? _tileMapView;
     private PixelEditorControl? _tileEditor;
@@ -42,7 +44,7 @@ public partial class MainWindow
         _tileStrip = new TileStripControl();
         _tileMapView = new TileMapControl();
         _tileEditor = new PixelEditorControl { CellSize = 14 };
-        _tileFormatBox = new ComboBox { ItemsSource = TileFormats, SelectedIndex = 0, MinWidth = 230, Margin = new Thickness(4) };
+        _tileFormatBox = new ComboBox { ItemsSource = TileFormats.Where(f => f.PlatformId == "c64").ToArray(), SelectedIndex = 0, MinWidth = 230, Margin = new Thickness(4) };
         _tileNameBox = new TextBox { Text = "tiles1", Width = 120, Margin = new Thickness(4) };
         _tileStatus = new TextBlock { Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         _tileStatus.SetResourceReference(TextBlock.ForegroundProperty, "Theme.MutedText");
@@ -105,8 +107,10 @@ public partial class MainWindow
             Content = new Border { Margin = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Child = _tileMapView },
         });
 
-        WorkspaceTabs.Items.Add(new TabItem { Header = "Tiles", Content = layout });
+        _tilesTab = new TabItem { Header = "Tiles", Content = layout };
+        WorkspaceTabs.Items.Add(_tilesTab);
         ApplyTileFormat();
+        ApplyPlatformEditors();
     }
 
     private TileFormat CurrentTileFormat => (TileFormat)_tileFormatBox!.SelectedItem;
@@ -121,6 +125,11 @@ public partial class MainWindow
 
     private void ApplyTileFormat()
     {
+        if (_tileFormatBox!.SelectedItem is null)
+        {
+            return;
+        }
+
         var format = CurrentTileFormat;
         _tileSet = new TileSet(format.TileWidth, format.TileHeight, format.Colors, 64);
         _tileMap = new TileMap(format.Columns * (_tileLevelBox!.IsChecked == true ? 3 : 1), format.Rows);
@@ -250,6 +259,65 @@ public partial class MainWindow
         catch (ArgumentException error)
         {
             _tileStatus!.Text = error.Message;
+        }
+    }
+
+    /// <summary>Shows only the editors the project's platform has, with that platform's formats.</summary>
+    private void ApplyPlatformEditors()
+    {
+        if (_spritesTab is null || _tilesTab is null)
+        {
+            return;
+        }
+
+        var editors = PlatformEditors.For(_platform.Id);
+        var platformId = _platform.Id;
+        _spriteFormatBox!.ItemsSource = SpriteFormats.Where(format => format.PlatformId == platformId).ToArray();
+        _spriteFormatBox.SelectedIndex = _spriteFormatBox.Items.Count > 0 ? 0 : -1;
+        _tileFormatBox!.ItemsSource = TileFormats.Where(format => format.PlatformId == platformId).ToArray();
+        _tileFormatBox.SelectedIndex = _tileFormatBox.Items.Count > 0 ? 0 : -1;
+        _spritesTab.Visibility = editors.Sprites ? Visibility.Visible : Visibility.Collapsed;
+        _tilesTab.Visibility = editors.Tiles ? Visibility.Visible : Visibility.Collapsed;
+        FlowTab.Visibility = editors.Flow ? Visibility.Visible : Visibility.Collapsed;
+        FlowRibbonTab.Visibility = editors.Flow ? Visibility.Visible : Visibility.Collapsed;
+        if (WorkspaceTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
+        {
+            WorkspaceTabs.SelectedIndex = 0;
+        }
+    }
+
+    /// <summary>Smoke-test check: every platform shows only its own editors and formats.</summary>
+    internal string? SelfTestEditors()
+    {
+        var original = _platform;
+        try
+        {
+            foreach (var id in new[] { "c64", "amiga", "apple2", "dos-x86", "cpm-z80", "mac" })
+            {
+                ApplyPlatform(DesignerPlatforms.For(id));
+                var set = PlatformEditors.For(id);
+                if ((_spritesTab!.Visibility == Visibility.Visible) != set.Sprites || (_tilesTab!.Visibility == Visibility.Visible) != set.Tiles)
+                {
+                    return $"{id}: wrong editor tabs visible.";
+                }
+
+                if (_spriteFormatBox!.Items.Cast<SpriteFormat>().Any(format => format.PlatformId != id)
+                    || _tileFormatBox!.Items.Cast<TileFormat>().Any(format => format.PlatformId != id))
+                {
+                    return $"{id}: formats of another platform are offered.";
+                }
+
+                if (set.Sprites && _spriteFormatBox.Items.Count == 0 || set.Tiles && _tileFormatBox.Items.Count == 0)
+                {
+                    return $"{id}: an editor has no formats.";
+                }
+            }
+
+            return null;
+        }
+        finally
+        {
+            ApplyPlatform(original);
         }
     }
 }
