@@ -2,7 +2,7 @@
   "tasks": {
     "test": "deno test --allow-read --allow-run --allow-write tests",
     "check": "deno check scripts/lib/feasibility.ts scripts/windows/verify-toolchain.ts scripts/windows/build-and-launch-hello-mac.ts tests/unit/feasibility.test.ts scripts/game-coverage.ts tests/unit/game-coverage.test.ts",
-    "game:coverage": "deno run --allow-read=docs,tutorial scripts/game-coverage.ts",
+    "game:coverage": "deno run --allow-read=docs,tutorial,src/ClassicMacIde.Core/Platforms/Source/Games scripts/game-coverage.ts",
     "test:all": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/test-all.ps1"
   }
 }

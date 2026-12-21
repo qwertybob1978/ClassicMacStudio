@@ -37,5 +37,18 @@ if (args.has("--json")) {
   for (const item of report.platforms) {
     console.log(`  ${item.platform}: ${item.complete}/${item.expected}`);
   }
+  console.log(
+    `Graphical engines: ${report.graphics.engines.join(", ") || "none"}`,
+  );
+  console.log(
+    "Text vs graphics (types with a graphical variant / feasible types):",
+  );
+  for (const item of report.graphics.platforms) {
+    console.log(
+      `  ${item.platform}: text ${item.text}, graphics ${item.graphics} (${item.status}${
+        item.backends.length ? `: ${item.backends.join(", ")}` : ""
+      })`,
+    );
+  }
 }
 if (args.has("--check") && report.gaps.length) Deno.exit(1);

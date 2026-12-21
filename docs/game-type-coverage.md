@@ -205,3 +205,77 @@ Choose **Touchline Cup** under **Game** to play an original three-a-side
 football match against the CPU. Team ratings and match length are available
 in the Data tab. See the [Association football manual](games/types/sports/team/association-football.md)
 for controls and the export workflow.
+
+## Graphical variants (retro_gfx.h)
+
+The character layer (`retro_game.h`, 40×16 cells with 8×8 tiles and sprites that fall back to glyphs) stays the
+portable baseline: it is the only layer on CP/M and the reference for every archetype. Where the hardware allows it,
+an archetype also gets a **graphical variant** on `retro_gfx.h`: a 256×192 logical screen of 32×24 tiles, 16 logical
+colours (mapped to the nearest hardware colour and dithered or hatched on mono and few-colour screens), 8×8 indexed
+tiles, sprites of 1 to 4 tiles, the 8×8 text font, `retro_gfx_present()` for frame pacing and `retro_gfx_poll_key()`.
+
+### Choosing Graphics or Text
+
+The New Project wizard keeps its pages. After **Game** it offers each portable game twice: the text template and the
+same title with ` (graphics)` in its name (template id suffix `+gfx`, for example `depot-shift+gfx`). The graphical
+template copies the engine, the game's `<game>_gfx.h` presentation, the shared art `retro_art.h`, the sprite
+dataset `<game>.cmsprites` and the platform backend `retro_gfx_<platform>.c` instead of `retro_game_<platform>.c` and
+the bitmap header; the build adds `-DRETRO_GRAPHICS=1` (Retro68 CMake, cc65, amiga-gcc, Open Watcom). The same
+`main.c` serves both: it selects the text or graphics drawing at compile time.
+
+| Platform | Backend file | Notes |
+|---|---|---|
+| Mac | `retro_gfx_mac.c` | QuickDraw window, integer scale |
+| DOS | `retro_gfx_vga13h.c`, `retro_gfx_cga320.c`, `retro_gfx_cga640.c`, `retro_gfx_hercules.c` | chosen from the selected display profile |
+| Amiga | `retro_gfx_amiga.c` | |
+| C64 | `retro_gfx_c64.c` | |
+| Apple II | `retro_gfx_apple2.c` | |
+| CP/M | none | text only: no graphics hardware in the target |
+
+A graphical template is listed for a platform only when its backend file exists in the IDE, so a missing backend
+never breaks the text builds; `deno task game:coverage` reports per platform how many feasible types have a text
+version and how many have a graphical variant, and whether the backend is ready or pending.
+
+### Art that survives dithering
+
+The original 8×8 art of all games is defined once in `retro_art.h` and shipped as `<game>.cmsprites` (17 colours: the
+16 logical colours and a magenta transparent key), so the **Sprites** editor opens it; a test keeps header and
+dataset identical. Rules used for the colours: every shape has a black or white outline or a light and dark
+fill side by side, text is always light on black, and two mid tones that dither to the same grey are never adjacent
+(brown walls against light grey floors, dark blue water against light green land, pale shirts against dark ones).
+
+### Host backend and tests
+
+`retro_gfx_host.c` implements `retro_gfx.h` in portable C: a 256×192 frame buffer, the 8×8 font, tiles and sprites,
+scripted key input (`RETRO_HOST_KEYS`) and 4-bit indexed PNG output (`RETRO_HOST_OUT`, `RETRO_HOST_SCALE`). The
+Core tests compile each graphical game with gcc against it, play a key script (for example the solution of Depot
+Shift level 1, a football match, a harbor voyage, 150 frames of Cellar Chase) and check a deterministic, non-blank
+frame and the resulting game state. Set `UPDATE_GAME_SCREENSHOTS=1` to regenerate the screenshots in the example
+folders (`tutorial/games/**/host/*.png`).
+
+### Which archetypes are graphical
+
+| Archetype (example engine) | Text | Graphics | Reason |
+|---|---|---|---|
+| `PUZZLE_GRID` (Depot Shift) | yes | yes | grid of tiles, redrawn per move |
+| `SPORTS` (Touchline Cup) | yes | yes | pitch, player and ball sprites; turn-based, so no timing demands |
+| `STRATEGY_MAP` (Watershed Councils) | yes | yes | terrain tiles, towns, unit sprites, fog |
+| `MGMT_SIM` (Breakwater Ledger) | yes | yes | icons, bars and a moving ship over the same panels; the tables stay text |
+| `MAZE` (Cellar Chase) | no | **yes only** | real-time sprite movement needs the frame loop; a character version would be a different game |
+| `WARGAME_HEX`, `TACTICS_GRID`, `BOARD`, `CARD`, `ROGUELIKE`, `RPG_PARTY` | yes | next | tile or card art on the same grid engines |
+| `TEXT_ADV`, `EDU_QUIZ`, `NETWORKED` | yes | stay text | the content is text; graphics add only an illustration area |
+
+### Order of the next graphical engines
+
+Real-time archetypes need a fixed frame loop, sprite collision and input held across frames, which Cellar Chase now
+proves on the host backend. Proposed order, each reusing `retro_gfx.h`, `retro_art.h` and the key-script test:
+
+1. `FIXED_ARCADE` (single screen, waves; reuses the maze actor stepper and sprite slots)
+2. `ARENA_VECTOR` (wrap-around arena; needs `retro_gfx_line` and rotated sprite frames)
+3. `PLATFORM` (tile map with gravity; adds scrolling by redrawing tile columns, the first engine that exercises
+   the `RetroGfxInfo.hardware_sprites` split)
+4. `SCROLLER` and `BEATEMUP` (horizontal scrolling plus spawn waves from the Entity editor)
+5. `ACTION_TOPDOWN`, `STEALTH`, `SURVIVAL` (room maps, vision cones, shared with the TILE and ENT editors)
+6. `ISO`, `RACING_TOPDOWN`, then `RACING_P3D`, `FP_GRID` and `VEHICLE_WIRE` (need the planned TRK and MESH editors)
+
+On 8-bit targets the real-time engines are reduced: fewer sprites, whole-tile scrolling, one animation frame.

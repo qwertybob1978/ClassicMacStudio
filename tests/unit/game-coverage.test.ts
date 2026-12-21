@@ -1,5 +1,6 @@
 import {
   buildGameCoverageReport,
+  buildGraphicsReport,
   findGameCoverageGaps,
   readArchetypes,
   readGameTypes,
@@ -136,4 +137,42 @@ Deno.test("repository report recognizes the playable game examples", async () =>
       false,
     );
   }
+});
+
+Deno.test("graphics report counts text and graphical variants per platform", () => {
+  const games = readGameTypes(
+    header +
+      "\nAction,Arcade,Run,,MAZE,SPR,FFFFFT\nSimulation,Business,Shop,,MGMT_SIM,TBL,FFFRRT\nAction,Arcade,Jump,,PLATFORM,SPR,FFFFRN",
+    archetypes,
+  );
+  const files = new Set([
+    "maze_gfx.h",
+    "harbor_gfx.h",
+    "retro_gfx_c64.c",
+    "retro_gfx_hercules.c",
+  ]);
+  const report = buildGraphicsReport(games, files);
+  equal(report.engines, ["harbor-management", "cellar-chase"]);
+  equal(report.archetypes, ["MAZE", "MGMT_SIM"]);
+  equal(
+    report.platforms.map((
+      item,
+    ) => [item.platform, item.text, item.graphics, item.status]),
+    [
+      ["mac", 3, 2, "backend pending"],
+      ["dos", 3, 2, "ready"],
+      ["amiga", 3, 2, "backend pending"],
+      ["c64", 3, 2, "ready"],
+      ["apple2", 3, 2, "backend pending"],
+      ["cpm", 2, 0, "text only"],
+    ],
+  );
+});
+
+Deno.test("repository has graphical engines and the text layer stays complete", async () => {
+  const games = readGameTypes(mapping, archetypes);
+  const report = await buildGameCoverageReport(root, games);
+  equal(report.graphics.engines.length, 5);
+  equal(report.graphics.platforms.at(-1)?.status, "text only");
+  equal(report.graphics.platforms.every((item) => item.text > 0), true);
 });
