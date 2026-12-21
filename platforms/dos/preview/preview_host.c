@@ -4,8 +4,11 @@
    target's colour depth and size.
 
    Usage: preview_host <width> <height> <output file>
-   Output: "CMSP", u16 width, u16 height, u16 depth bits, width*height bytes
-   (one byte per pixel; at depth 1 a non-zero byte is a lit pixel). */
+   Output: "CMSP", u16 width, u16 height, u16 depth bits (the LV_COLOR_DEPTH
+   the host was built with: 1, 8, 16 or 32), then the pixels:
+   - depth 1: width*height bytes, a non-zero byte is a lit pixel;
+   - depth 8/16/32: width*height*4 bytes, R,G,B,A per pixel (LVGL's own colour
+     converted to 32 bit, so RGB332/RGB565 quantisation is preserved). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +24,12 @@ static unsigned short usWidth = 720U;
 static unsigned short usHeight = 348U;
 static const char * pcOutput = "preview.raw";
 static unsigned char * pucFrame;
+
+#if LV_COLOR_DEPTH == 1
+#define FRAME_BYTES 1U
+#else
+#define FRAME_BYTES 4U
+#endif
 static lv_disp_draw_buf_t xDrawBuffer;
 static lv_color_t * pxLines;
 static lv_disp_drv_t xDriver;
@@ -39,7 +48,16 @@ static void prvFlush(lv_disp_drv_t * driver, const lv_area_t * area, lv_color_t 
 #if LV_COLOR_DEPTH == 1
                 pucFrame[(size_t)y * usWidth + (size_t)x] = (unsigned char)(colors->full != 0);
 #else
-                pucFrame[(size_t)y * usWidth + (size_t)x] = (unsigned char)(lv_color_brightness(*colors));
+                {
+                    lv_color32_t c32;
+                    unsigned char * p = pucFrame + ((size_t)y * usWidth + (size_t)x) * 4U;
+
+                    c32.full = lv_color_to32(*colors);
+                    p[0] = c32.ch.red;
+                    p[1] = c32.ch.green;
+                    p[2] = c32.ch.blue;
+                    p[3] = 255U;
+                }
 #endif
             }
         }
@@ -74,10 +92,17 @@ void gui_process(void)
 void gui_mark_form_drawn(void) { }
 unsigned short gui_form_was_drawn(void) { return 1U; }
 void gui_shutdown(void) { }
-void gui_clear(void) { memset(pucFrame, 0, (size_t)usWidth * usHeight); }
+void gui_clear(void) { memset(pucFrame, 0, (size_t)usWidth * usHeight * FRAME_BYTES); }
 void gui_pixel(unsigned short x, unsigned short y, unsigned char color)
 {
-    if ((x < usWidth) && (y < usHeight)) { pucFrame[(size_t)y * usWidth + x] = (unsigned char)(color != 0U); }
+    if ((x < usWidth) && (y < usHeight))
+    {
+#if LV_COLOR_DEPTH == 1
+        pucFrame[(size_t)y * usWidth + x] = (unsigned char)(color != 0U);
+#else
+        memset(pucFrame + ((size_t)y * usWidth + x) * 4U, color != 0U ? 255 : 0, 4U);
+#endif
+    }
 }
 void gui_line(unsigned short x1, unsigned short y1, unsigned short x2, unsigned short y2)
 {
@@ -153,7 +178,7 @@ void vTaskDelay(TickType_t ticks)
     header[2] = LV_COLOR_DEPTH;
     fwrite("CMSP", 1, 4, out);
     fwrite(header, sizeof(header[0]), 3, out);
-    fwrite(pucFrame, 1, (size_t)usWidth * usHeight, out);
+    fwrite(pucFrame, 1, (size_t)usWidth * usHeight * FRAME_BYTES, out);
     fclose(out);
     exit(0);
 }
@@ -168,7 +193,7 @@ int main(int argc, char ** argv)
     usWidth = (unsigned short)atoi(argv[1]);
     usHeight = (unsigned short)atoi(argv[2]);
     pcOutput = argv[3];
-    pucFrame = (unsigned char *)calloc((size_t)usWidth * usHeight, 1);
+    pucFrame = (unsigned char *)calloc((size_t)usWidth * usHeight, FRAME_BYTES);
     if (pucFrame == NULL)
     {
         return 3;

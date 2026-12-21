@@ -4,7 +4,10 @@ using System.Text;
 
 namespace ClassicMacIde.Core.Platforms.Dos;
 
-/// <summary>Pixels of a native LVGL preview: one byte per pixel (depth 1: non-zero is lit).</summary>
+/// <summary>
+/// Pixels of a native LVGL preview. Depth 1: one byte per pixel (non-zero is lit). Depth 8, 16 and 32: four bytes per
+/// pixel in R,G,B,A order, already converted from the LVGL colour format (so RGB332/RGB565 quantisation is visible).
+/// </summary>
 public sealed record NativePreviewImage(int Width, int Height, int DepthBits, byte[] Pixels);
 
 /// <summary>What the native preview needs: the project, the runtime sources and a cache folder.</summary>
@@ -15,7 +18,8 @@ public sealed record NativePreviewRequest(
     string CacheDirectory,
     int Width,
     int Height,
-    string GccPath);
+    string GccPath,
+    int ColorDepth = 1);
 
 /// <summary>
 /// Designer preview drawn by the real LVGL: the project's generated GUI code and LVGL are built with a host C
@@ -63,13 +67,43 @@ public static class DosNativePreview
         var width = BitConverter.ToUInt16(data, 4);
         var height = BitConverter.ToUInt16(data, 6);
         var depth = BitConverter.ToUInt16(data, 8);
-        var count = width * height;
+        var count = width * height * (depth == 1 ? 1 : 4);
         if (data.Length < 10 + count)
         {
             throw new InvalidDataException("Native preview file is truncated.");
         }
 
         return new NativePreviewImage(width, height, depth, data.AsSpan(10, count).ToArray());
+    }
+
+    /// <summary>Converts a preview to BGRA32 bytes for WPF (Bgra32). Depth 1 maps lit pixels to white and the rest to black.</summary>
+    public static byte[] ToBgra32(NativePreviewImage image)
+    {
+        var count = image.Width * image.Height;
+        var result = new byte[count * 4];
+        if (image.DepthBits == 1)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var value = image.Pixels[i] != 0 ? (byte)255 : (byte)0;
+                result[i * 4] = value;
+                result[i * 4 + 1] = value;
+                result[i * 4 + 2] = value;
+                result[i * 4 + 3] = 255;
+            }
+
+            return result;
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            result[i * 4] = image.Pixels[i * 4 + 2];
+            result[i * 4 + 1] = image.Pixels[i * 4 + 1];
+            result[i * 4 + 2] = image.Pixels[i * 4];
+            result[i * 4 + 3] = image.Pixels[i * 4 + 3];
+        }
+
+        return result;
     }
 
     public static async Task<NativePreviewImage> RenderAsync(NativePreviewRequest request, CancellationToken cancellationToken = default)
@@ -92,17 +126,31 @@ public static class DosNativePreview
         var hostHeaders = Path.Combine(request.PreviewDirectory, "host");
         var gccDirectory = Path.GetDirectoryName(request.GccPath)!;
 
+        var depth = request.ColorDepth;
+        if (depth is not (1 or 8 or 16 or 32))
+        {
+            throw new ArgumentOutOfRangeException(nameof(request), depth, "Colour depth must be 1, 8, 16 or 32.");
+        }
+
         var configHash = Hash(
+            "depth" + depth + "-shim1",
             File.ReadAllText(widgetConfig),
             File.ReadAllText(Path.Combine(lvglConfigDirectory, "lv_conf.h")),
             File.ReadAllText(manifest));
         var objectDirectory = Path.Combine(request.CacheDirectory, "lvgl-" + configHash, "obj");
         Directory.CreateDirectory(objectDirectory);
 
+        // The generated widget config fixes LV_COLOR_DEPTH; the preview shadows it with a copy that leaves the depth to -D.
+        var shimDirectory = Path.Combine(request.CacheDirectory, "lvgl-" + configHash, "shim");
+        Directory.CreateDirectory(shimDirectory);
+        var shimLines = File.ReadAllLines(widgetConfig)
+            .Where(line => !line.TrimStart().StartsWith("#define LV_COLOR_DEPTH", StringComparison.Ordinal));
+        File.WriteAllLines(Path.Combine(shimDirectory, "lvgl_widget_config.h"), shimLines);
+
         var flags = new[]
         {
-            "-std=gnu99", "-O1", "-w", "-DLV_CONF_INCLUDE_SIMPLE",
-            "-I" + hostHeaders, "-I" + lvglConfigDirectory, "-I" + generated, "-I" + request.RuntimeDirectory,
+            "-std=gnu99", "-O1", "-w", "-DLV_CONF_INCLUDE_SIMPLE", "-DLV_COLOR_DEPTH=" + depth,
+            "-I" + shimDirectory, "-I" + hostHeaders, "-I" + lvglConfigDirectory, "-I" + generated, "-I" + request.RuntimeDirectory,
             "-I" + lvgl, "-I" + Path.Combine(lvgl, "src"),
         };
 
