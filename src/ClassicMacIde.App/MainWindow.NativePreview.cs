@@ -86,15 +86,7 @@ public partial class MainWindow
 
     private void ShowNativePreview(NativePreviewImage image, MacTargetProfile profile)
     {
-        var pixels = new byte[image.Pixels.Length];
-        for (var i = 0; i < pixels.Length; i++)
-        {
-            pixels[i] = image.DepthBits == 1 ? (byte)(image.Pixels[i] != 0 ? 255 : 0) : image.Pixels[i];
-        }
-
-        var bitmap = BitmapSource.Create(
-            image.Width, image.Height, 96, 96, PixelFormats.Gray8, null, pixels, image.Width);
-        bitmap.Freeze();
+        var bitmap = NativeBitmap(image);
         if (_nativePreviewWindow is null || !_nativePreviewWindow.IsLoaded)
         {
             _nativePreviewImage = new Image { Stretch = Stretch.Fill };

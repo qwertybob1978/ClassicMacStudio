@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -266,6 +266,12 @@ public partial class MainWindow
     private void ApplyPlatformEditors()
     {
         NativePreviewButton.Visibility = _platform.Id == "dos-x86" ? Visibility.Visible : Visibility.Collapsed;
+        LiveNativeToggle.Visibility = NativePreviewButton.Visibility;
+        if (LiveNativeToggle.Visibility != Visibility.Visible)
+        {
+            LiveNativeToggle.IsChecked = false;
+        }
+
         if (_spritesTab is null || _tilesTab is null)
         {
             return;
