@@ -91,6 +91,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     CanBuildAndRun: true,
                     Notes: "Builds with cc65 and runs in VICE."),
             ]),
+            .. Source.C64Graphics.CreateVersions(Source.C64Graphics.CreateTargetProfiles()),
         ],
         [
             new RetroProjectTemplate("text-screen", "Text screen program", "A character-mode program.", RetroSoftwareType.Desktop),
@@ -112,6 +113,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     CanBuildAndRun: true,
                     Notes: "Builds with cc65, makes a ProDOS disk with AppleCommander and runs in AppleWin."),
             ]),
+            .. Source.AppleGraphics.CreateVersions(Source.AppleGraphics.CreateTargetProfiles()),
         ],
         [
             new RetroProjectTemplate("text-app", "Text application", "An 80-column text program.", RetroSoftwareType.Desktop),

@@ -220,7 +220,10 @@ public sealed class ViceRunner : IEmulatorRunner
                 request.ProjectDirectory);
         }
 
-        return new(executable, ["-default", "-autostart", request.ProgramPath], request.ProjectDirectory);
+        var model = _platformId == "c64" ? Source.C64Graphics.VicModelForProfile(request.Profile.Id) : null;
+        return model is null
+            ? new(executable, ["-default", "-autostart", request.ProgramPath], request.ProjectDirectory)
+            : new(executable, ["-default", "-VICIImodel", model, "-autostart", request.ProgramPath], request.ProjectDirectory);
     }
 
     /// <summary>Arguments for an unattended run that saves a screenshot after <paramref name="cycles"/> and exits.</summary>
@@ -259,8 +262,13 @@ public sealed class AppleWinRunner : IEmulatorRunner
     public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
 
     /// <summary>Runs the disk image given as <see cref="EmulatorRunRequest.ProgramPath"/> in drive 1.</summary>
-    public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request) =>
-        new(executable, ["-d1", request.ProgramPath, "-no-printscreen-dlg"], request.ProjectDirectory);
+    public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
+    {
+        var model = Source.AppleGraphics.MachineForProfile(request.Profile.Id).CommandLineModel;
+        List<string> arguments = model is null ? [] : ["-model", model];
+        arguments.AddRange(["-d1", request.ProgramPath, "-no-printscreen-dlg"]);
+        return new(executable, arguments, request.ProjectDirectory);
+    }
 }
 
 /// <summary>

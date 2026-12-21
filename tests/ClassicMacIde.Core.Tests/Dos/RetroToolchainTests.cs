@@ -80,7 +80,7 @@ public sealed class RetroToolchainTests : IDisposable
         Assert.Contains(EmulatorRunners.All, runner => runner is ViceRunner { PlatformId: "c128" });
         Assert.Contains(EmulatorRunners.All, runner => runner is AppleWinRunner);
         var launch = new AppleWinRunner().CreateLaunch("AppleWin.exe", new EmulatorRunRequest(_root, "d.po", TargetProfileCatalog.All[0]));
-        Assert.Equal(["-d1", "d.po", "-no-printscreen-dlg"], launch.Arguments);
+        Assert.Equal(["-model", "apple2ee", "-d1", "d.po", "-no-printscreen-dlg"], launch.Arguments);
         Touch(".local-tools", "vice", "SDL2VICE-x", "x64sc.exe");
         Assert.NotNull(new ViceRunner("c64").Locate(_root, _ => null));
         Assert.Null(new ViceRunner("c128").Locate(_root, _ => null));

@@ -107,12 +107,18 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
 
     public static SourceRetroPlatform CreateCommodore64() => new(
         DescribedRetroPlatform.CreateCommodore64(),
-        [Profile("c64-pal", "Commodore 64 (PAL) — VIC-II 320 × 200", MacArchitecture.Mos6502, 320, 200, DisplayColorMode.Color, 4, "c64")],
+        [
+            Profile("c64-pal", "Commodore 64 (PAL) — VIC-II 320 × 200", MacArchitecture.Mos6502, 320, 200, DisplayColorMode.Color, 4, "c64"),
+            .. C64Graphics.CreateTargetProfiles(),
+        ],
         SourceTemplates.Commodore64);
 
     public static SourceRetroPlatform CreateAppleII() => new(
         DescribedRetroPlatform.CreateAppleII(),
-        [Profile("apple-iie", "Apple IIe (enhanced) — Hi-Res 280 × 192", MacArchitecture.Mos6502, 280, 192, DisplayColorMode.Color, 3, "apple2")],
+        [
+            Profile("apple-iie", "Apple IIe (enhanced) — Hi-Res 280 × 192", MacArchitecture.Mos6502, 280, 192, DisplayColorMode.Color, 3, "apple2"),
+            .. AppleGraphics.CreateTargetProfiles(),
+        ],
         SourceTemplates.AppleII);
 
     public static SourceRetroPlatform CreateAmiga() => new(
