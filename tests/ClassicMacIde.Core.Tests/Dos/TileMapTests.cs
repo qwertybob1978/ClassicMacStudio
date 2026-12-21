@@ -77,7 +77,7 @@ public sealed class PlatformEditorTests
     [Theory]
     [InlineData("c64", true, true)]
     [InlineData("amiga", true, true)]
-    [InlineData("apple2", false, true)]
+    [InlineData("apple2", true, true)]
     [InlineData("dos-x86", true, false)]
     [InlineData("cpm-z80", false, false)]
     [InlineData("mac", false, false)]

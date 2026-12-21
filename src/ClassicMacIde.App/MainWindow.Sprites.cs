@@ -23,7 +23,13 @@ public partial class MainWindow
         new("c64", "C64 sprite, hires 24x21", 24, 21, 2, RetroPalette.Commodore64),
         new("c64", "C64 sprite, multicolor 12x21", 12, 21, 4, RetroPalette.Commodore64),
         new("amiga", "Amiga sprite 16x16 (4 colors)", 16, 16, 4, RetroPalette.GrayRamp(4)),
+        new("amiga", "Amiga attached sprite 16x16 (15 colors)", 16, 16, 16, RetroPalette.GrayRamp(16)),
+        new("amiga", "Amiga BOB 32x32 interleaved + mask (16 colors)", 32, 32, 16, RetroPalette.GrayRamp(16)),
+        new("amiga", "Amiga BOB 32x32 planar + mask (16 colors)", 32, 32, 16, RetroPalette.GrayRamp(16)),
         new("amiga", "Amiga tile 16x16 (16 colors)", 16, 16, 16, RetroPalette.GrayRamp(16)),
+        new("apple2", "Apple II Hi-Res shape table 16x16 (mono)", 16, 16, 2, RetroPalette.GrayRamp(2)),
+        new("apple2", "Apple II Hi-Res shifted sprite + mask 14x16 (mono)", 14, 16, 2, RetroPalette.GrayRamp(2)),
+        new("apple2", "Apple II Double Hi-Res sprite 14x16 (16 colors)", 14, 16, 16, RetroPalette.Commodore64),
         new("dos-x86", "VGA tile 8x8 (16 colors)", 8, 8, 16, RetroPalette.Commodore64),
         new("dos-x86", "VGA sprite 16x16 (16 colors)", 16, 16, 16, RetroPalette.GrayRamp(16)),
     ];
@@ -193,6 +199,26 @@ public partial class MainWindow
             if (CurrentSpriteFormat.Name.StartsWith("C64", StringComparison.Ordinal))
             {
                 text = AssetExporters.ToCArray(name, AssetExporters.ToCommodore64Sprite(bitmap), 3);
+            }
+            else if (CurrentSpriteFormat.Name.StartsWith("Amiga attached", StringComparison.Ordinal))
+            {
+                text = RetroSpriteExporters.AmigaSpriteC(name, bitmap, 0x2C, 0x80, attached: true);
+            }
+            else if (CurrentSpriteFormat.Name.StartsWith("Amiga BOB", StringComparison.Ordinal))
+            {
+                text = RetroSpriteExporters.AmigaBobC(name, bitmap, 4, CurrentSpriteFormat.Name.Contains("interleaved", StringComparison.Ordinal), withMask: true, shiftWord: true);
+            }
+            else if (CurrentSpriteFormat.Name.Contains("shape table", StringComparison.Ordinal))
+            {
+                text = RetroSpriteExporters.AppleHiResShapeTableC(name, [bitmap]);
+            }
+            else if (CurrentSpriteFormat.Name.Contains("shifted", StringComparison.Ordinal))
+            {
+                text = RetroSpriteExporters.AppleHiResShiftedC(name, bitmap);
+            }
+            else if (CurrentSpriteFormat.Name.Contains("Double Hi-Res", StringComparison.Ordinal))
+            {
+                text = RetroSpriteExporters.AppleDoubleHiResC(name, bitmap);
             }
             else if (CurrentSpriteFormat.Name.StartsWith("Amiga sprite", StringComparison.Ordinal))
             {
