@@ -14,6 +14,24 @@ public partial class MainWindow
     private Window? _nativePreviewWindow;
     private Image? _nativePreviewImage;
     private TextBlock? _nativePreviewStatus;
+    private Viewbox? _nativePreviewBox;
+    private CheckBox? _nativeSquareBox;
+    private DisplayGeometry _nativeGeometry = new(1, 1);
+    private (int Width, int Height) _nativeImageSize;
+
+    /// <summary>Stretches the picture to the shape the real monitor gave it (non-square pixels).</summary>
+    private void ApplyNativePreviewShape()
+    {
+        if (_nativePreviewImage is null)
+        {
+            return;
+        }
+
+        var square = _nativeSquareBox?.IsChecked == true;
+        var aspect = square ? (double)_nativeImageSize.Width / _nativeImageSize.Height : _nativeGeometry.DisplayAspect;
+        _nativePreviewImage.Width = _nativeImageSize.Width;
+        _nativePreviewImage.Height = _nativeImageSize.Width / aspect;
+    }
 
     private async void NativePreviewButton_Click(object sender, RoutedEventArgs e)
     {
@@ -79,14 +97,24 @@ public partial class MainWindow
         bitmap.Freeze();
         if (_nativePreviewWindow is null || !_nativePreviewWindow.IsLoaded)
         {
-            _nativePreviewImage = new Image { Stretch = Stretch.Uniform };
+            _nativePreviewImage = new Image { Stretch = Stretch.Fill };
             RenderOptions.SetBitmapScalingMode(_nativePreviewImage, BitmapScalingMode.NearestNeighbor);
+            _nativePreviewBox = new Viewbox { Stretch = Stretch.Uniform, Child = _nativePreviewImage };
+            _nativeSquareBox = new CheckBox
+            {
+                Content = "Square pixels (ignore the monitor shape)",
+                Margin = new Thickness(8, 4, 8, 4),
+                Foreground = Brushes.Gainsboro,
+            };
+            _nativeSquareBox.Click += (_, _) => ApplyNativePreviewShape();
             _nativePreviewStatus = new TextBlock { Margin = new Thickness(8, 4, 8, 4) };
             var layout = new DockPanel { Background = Brushes.Black };
             DockPanel.SetDock(_nativePreviewStatus, Dock.Bottom);
+            DockPanel.SetDock(_nativeSquareBox, Dock.Bottom);
             _nativePreviewStatus.Foreground = Brushes.Gainsboro;
             layout.Children.Add(_nativePreviewStatus);
-            layout.Children.Add(_nativePreviewImage);
+            layout.Children.Add(_nativeSquareBox);
+            layout.Children.Add(_nativePreviewBox);
             _nativePreviewWindow = new Window
             {
                 Title = "Native preview",
@@ -99,7 +127,11 @@ public partial class MainWindow
         }
 
         _nativePreviewImage!.Source = bitmap;
-        _nativePreviewStatus!.Text = $"{profile.DisplayName} - real LVGL render";
+        _nativeGeometry = DisplayGeometry.For(profile);
+        _nativeImageSize = (image.Width, image.Height);
+        ApplyNativePreviewShape();
+        _nativePreviewStatus!.Text =
+            $"{profile.DisplayName} - real LVGL render, shown as on a {(_nativeGeometry.PixelAspect is > 0.99 and < 1.01 ? "monitor with square pixels" : $"4:3 monitor (pixel aspect {_nativeGeometry.PixelAspect:0.00}:1)")}";
         _nativePreviewWindow.Activate();
     }
 }
