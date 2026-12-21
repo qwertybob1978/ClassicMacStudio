@@ -85,6 +85,13 @@ public partial class MainWindow
                     Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!);
             }
 
+            if (GameWorkspace.IsGameTemplate(templateId))
+            {
+                GameWorkspace.Scaffold(
+                    Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!,
+                    newPlatform.Id, newPlatform.SourceFolderName, output.Project.Name);
+            }
+
             if (newPlatform.Id != _platform.Id)
             {
                 ApplyPlatform(newPlatform);
@@ -356,7 +363,7 @@ public partial class MainWindow
         StatusText.Text = $"Opened project: {Path.GetFileName(path)}";
         LoadProjectGameData();
         _openStrategyMapPath = null;
-        var strategyMap = Path.Combine(sourceDirectory, "watershed.cmhex");
+        var strategyMap = GameWorkspace.FindData(Path.GetDirectoryName(fullPath)!, _platform.SourceFolderName, "watershed.cmhex") ?? Path.Combine(sourceDirectory, "watershed.cmhex");
         if (File.Exists(strategyMap))
         {
             OpenStrategyMap(strategyMap);

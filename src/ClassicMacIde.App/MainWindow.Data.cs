@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using ClassicMacIde.Core.Data;
+using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.App;
 
@@ -436,10 +437,10 @@ public sealed partial class MainWindow
                 return null;
             }
 
-            var source = Path.Combine(Path.GetDirectoryName(_projectFilePath)!, _platform.SourceFolderName);
+            var directory = Path.GetDirectoryName(_projectFilePath)!;
             return new[] { "depot.cmdata", "touchline.cmdata", "harbor.cmdata" }
-                .Select(name => Path.Combine(source, name))
-                .FirstOrDefault(File.Exists);
+                .Select(name => GameWorkspace.FindData(directory, _platform.SourceFolderName, name))
+                .FirstOrDefault(path => path is not null);
         }
     }
 
