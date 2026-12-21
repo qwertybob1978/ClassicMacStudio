@@ -58,7 +58,7 @@ public class RetroCompileTests
             }
         }
 
-        if (File.Exists(Path.Combine(source, MacProjectSourceWriter.StandaloneGameBackend)))
+        if (MacProjectSourceWriter.FindStandaloneBackend(source) is not null)
         {
             // Standalone QuickDraw games carry their own sources; only the build file is generated.
             MacProjectSourceWriter.WriteStandaloneGameBuild(source, "DesignerForm");

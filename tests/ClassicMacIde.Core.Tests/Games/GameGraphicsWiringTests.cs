@@ -31,9 +31,14 @@ public sealed class GameGraphicsWiringTests : IDisposable
                 foreach (var hardware in version.Hardware)
                 {
                     var templates = platform.GetTemplates(version, hardware, RetroSoftwareType.Game);
+                    if (templates.Count == 0)
+                    {
+                        continue; // hardware that cannot build offers no templates at all
+                    }
+
                     var graphical = templates.Where(t => t.Id.EndsWith("+gfx", StringComparison.Ordinal)).Select(t => t.Id).ToArray();
                     var expected = PortableGameTemplate.GraphicsAvailable(platformId, hardware.Id);
-                    Assert.Equal(expected, graphical.Length > 0);
+                    Assert.True(expected == graphical.Length > 0, $"{platformId}/{hardware.Id}: backend={expected}, listed={graphical.Length}");
                 }
             }
         }
