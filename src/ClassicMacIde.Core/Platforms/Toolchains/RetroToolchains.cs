@@ -189,4 +189,23 @@ public sealed record AmigaGccToolchain(string WslPrefix)
                      string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\""));
         return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], workingDirectory);
     }
+
+    /// <summary>The runtime folder (LVGL display driver, chunky-to-planar code, build script) inside a checkout.</summary>
+    public static string LvglRuntimeDirectory(string repositoryRoot) => Path.Combine(repositoryRoot, "platforms", "amiga", "runtime");
+
+    /// <summary>True when a project source includes LVGL, so it is built with the Amiga LVGL runtime.</summary>
+    public static bool UsesLvgl(IEnumerable<string> sources) =>
+        sources.Any(source => File.Exists(source) && File.ReadAllText(source).Contains("lvgl.h", StringComparison.Ordinal));
+
+    /// <summary>
+    /// The WSL command that builds an LVGL project: <c>runtime/build.sh</c> compiles LVGL (cached in the project's
+    /// build folder), the runtime and the project's src/*.c into one Amiga executable. <paramref name="cpu"/> is 68000 or 68020.
+    /// </summary>
+    public ToolCommand CreateLvglBuild(string runtimeDirectory, string projectDirectory, string outputPath, string cpu = "68000")
+    {
+        var script = $"export PATH={WslPrefix}/bin:$PATH && export AMIGA_GCC_PREFIX={WslPrefix} && export CPU={cpu} && " +
+                     $"bash \"$(wslpath '{runtimeDirectory}/build.sh')\" \"$(wslpath '{runtimeDirectory}')\" " +
+                     $"\"$(wslpath '{projectDirectory}')\" \"$(wslpath '{outputPath}')\"";
+        return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], projectDirectory);
+    }
 }

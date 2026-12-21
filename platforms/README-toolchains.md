@@ -28,6 +28,19 @@ Every platform lists all regular graphics hardware, taken from the emulator that
 - **Apple II (AppleWin):** every machine type AppleWin lists (Apple ][, ][+, ][ J-Plus, //e original and enhanced, TK3000 //e, Base64A, Pravets 82/8M/8A) in the modes it can do: text, Lo-Res, Hi-Res, 80-column text, Double Lo-Res, Double Hi-Res (//e) and the VidHD card's Super Hi-Res. The five machines with a `-model` command-line value run directly; the clones are design-only until selected in AppleWin's own configuration.
 - **Commodore 128 (VICE x128, CP/M profile):** the C128 and C128 DCR, each with a 16 KB or 64 KB VDC, PAL or NTSC, in the VDC 80-column text, monochrome bitmap, 16-color bitmap and interlaced 640 x 400 bitmap modes (colors need 64 KB of VDC memory) and the 40-column VIC-IIe display. Build & Run starts `x128 -model <c128|c128dcr> -pal|-ntsc -VDC16KB|-VDC64KB`.
 
+
+## Amiga LVGL runtime
+
+`platforms/amiga/runtime` brings LVGL v8.3 (the copy under `platforms/dos/runtime/third_party/lvgl-v8.3` is used by reference, not duplicated) to the Amiga:
+
+- `amiga_gui.c`: opens an Intuition custom screen (320x256 PAL lores) with a borderless backdrop window for input. LVGL renders 8-bit RGB332 into a full-frame chunky buffer (direct mode); the flush callback converts the dirty rows to bitplanes (`c2p.c`) straight into the screen bitmap. Mouse and keyboard come from IDCMP (Esc quits), the tick comes from `DateStamp`, and LVGL's heap is `AllocMem` (`amiga_mem.c`). The program asks for a 256-colour (8 bitplane) screen only when Kickstart 3.0+ reports the AGA chip set, otherwise 5 bitplanes / 32 colours (OCS/ECS), where every RGB332 value is mapped to the nearest entry of a fixed 32-colour palette.
+- `c2p.c`/`c2p.h`: plain C chunky-to-planar, palette and RGB332 helpers; unit-tested on the host with gcc (`AmigaC2pTests`, skipped when gcc is missing).
+- `build.sh`: builds LVGL (objects cached in the project's `build` folder), the runtime and the project's `src/*.c` with amiga-gcc in WSL (`CPU=68000` default, `CPU=68020` optional). `SourceBuildPlan` uses it automatically for Amiga projects whose sources include `lvgl.h`; Build & Run then starts the existing WinUAE profile.
+- A project provides `void form_create(lv_obj_t *screen)`. The "LVGL form" template of the Amiga platform designs it in the IDE: the Amiga designer has the same LVGL widget catalogue and ribbon groups as DOS (shared code in `FreeRTOSx86WidgetCatalog` / `FreeRTOSx86GuiCodeGenerator.GenerateFormFunction`) and writes `src/form.c` on build.
+- Examples: `examples/lvgl-form` (hand-written widget sample) and `examples/lvgl-form-generated` (output of the designer template), each with a WinUAE screenshot.
+
+Verified live in WinUAE (Cloanto Kickstart files read in place): both forms run on an A500 Plus (ECS, Kickstart 2.04, 32 colours) and on an A1200 configuration; the screenshots show the running forms. Not verified: the 256-colour AGA path. On this machine WinUAE's A1200 hardware reports Alice 0x23 / Lisa 0xF8, but Kickstart 3.1 leaves the AA bits of `ChipRevBits0` clear and refuses an 8-plane screen (OSERR_TOODEEP), so the runtime falls back to 32 colours there; the AGA branch is implemented and untested. Colours in the WinUAE window look more saturated than the palette values (blue appears cyan); the palette registers read back correctly (`GetRGB4`), so this looks like the emulator's display rather than the program, but it was not tracked down. The runtime and sample builds use `-m68000`, so they also run on an A500.
+
 ## Widget kinds (ribbon gallery)
 
 The Widgets ribbon tab shows only the widgets of the current project's platform, one ribbon group per `WidgetKind` in the fixed order of `WidgetKinds.Order` (Buttons and toggles, Text and input, Selection, Values and indicators, Containers and layout, Menus and dialogs, Data and charts, Graphics, Platform-specific). Empty kinds are hidden; a platform without widgets hides the tab.

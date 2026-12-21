@@ -201,6 +201,37 @@ public sealed class RetroToolchainTests : IDisposable
     }
 
     [Fact]
+    public void AmigaLvglBuildUsesTheRuntimeBuildScript()
+    {
+        var command = new AmigaGccToolchain("~/amiga/opt").CreateLvglBuild("d:/r/platforms/amiga/runtime", "d:/p", "d:/p/build/out", "68020");
+        Assert.Equal("wsl.exe", command.FileName);
+        var script = command.Arguments[^1];
+        Assert.Contains("runtime/build.sh", script);
+        Assert.Contains("CPU=68020", script);
+        Assert.Contains("d:/p/build/out", script);
+    }
+
+    [Fact]
+    public void AmigaProjectsThatIncludeLvglAreDetected()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "lv-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var plain = Path.Combine(folder, "plain.c");
+            var form = Path.Combine(folder, "form.c");
+            File.WriteAllText(plain, "int main(void){return 0;}\n");
+            File.WriteAllText(form, "#include \"lvgl.h\"\nvoid form_create(lv_obj_t *s){}\n");
+            Assert.False(AmigaGccToolchain.UsesLvgl([plain]));
+            Assert.True(AmigaGccToolchain.UsesLvgl([plain, form]));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void ViceAndAppleWinRunnersAreRegisteredAndLaunchTheProgram()
     {
         Assert.Contains(EmulatorRunners.All, runner => runner is ViceRunner { PlatformId: "c64" });

@@ -14,17 +14,20 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     private readonly DescribedRetroPlatform _meta;
     private readonly Func<string, string, string> _mainSource;
     private readonly ISourceFormSupport? _form;
+    private readonly bool _lvgl;
 
     public SourceRetroPlatform(
         DescribedRetroPlatform meta,
         IReadOnlyList<MacTargetProfile> profiles,
         Func<string, string, string> mainSource,
-        ISourceFormSupport? form = null)
+        ISourceFormSupport? form = null,
+        bool lvgl = false)
     {
         _meta = meta;
         _form = form;
         TargetProfiles = profiles;
         _mainSource = mainSource;
+        _lvgl = lvgl;
     }
 
     public string Id => _meta.Id;
@@ -47,10 +50,18 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         _meta.GetSoftwareTypes(hardware);
 
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
-        RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType) =>
-        _meta.GetTemplates(version, hardware, softwareType);
+        RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
+    {
+        var templates = _meta.GetTemplates(version, hardware, softwareType);
+        return _lvgl && softwareType == RetroSoftwareType.Desktop
+            ? [.. templates, new RetroProjectTemplate(
+                AmigaLvglForm.TemplateId, "LVGL form",
+                "An LVGL window designed with the widget toolbar (OCS/ECS 32 colours, AGA 256 colours).", RetroSoftwareType.Desktop)]
+            : templates;
+    }
 
-    public DesignerWidgetRegistry CreateWidgetRegistry() => _form?.CreateRegistry() ?? new([]);
+    public DesignerWidgetRegistry CreateWidgetRegistry() =>
+        _lvgl ? AmigaLvglForm.CreateRegistry() : _form?.CreateRegistry() ?? new([]);
 
     public DesignerNonVisualComponentRegistry CreateComponentRegistry() => new([]);
 
@@ -75,6 +86,15 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             Height = profile.ScreenHeight,
         };
         var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];
+        if (_lvgl && templateId == AmigaLvglForm.TemplateId)
+        {
+            // The form is generated into src/form.c and the runtime supplies main(): no main.c.
+            var registry = AmigaLvglForm.CreateRegistry();
+            var formProject = new ClassicMacProject(
+                projectName, profile.Id, projectName, AmigaLvglForm.CreateSampleControls(registry).ToList(), "MainForm", null, form, null, Id);
+            return new MacTemplateOutput(formProject, new Dictionary<string, string>());
+        }
+
         var project = new ClassicMacProject(
             projectName, profile.Id, projectName, controls, "MainForm", null, form, null, Id);
         var gameBackend = Id switch
@@ -99,6 +119,13 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         ArgumentNullException.ThrowIfNull(project);
         var directory = Path.Combine(projectDirectory, SourceFolderName);
         Directory.CreateDirectory(directory);
+        if (_lvgl && project.Controls.Count > 0)
+        {
+            var lvglProfile = TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) ?? TargetProfiles[0];
+            var lvglForm = AmigaLvglForm.GenerateForm(lvglProfile, project.Controls.ToArray(), CreateWidgetRegistry());
+            return MacProjectSourceWriter.WriteIfChanged(Path.Combine(directory, "form.c"), lvglForm) ? ["form.c"] : [];
+        }
+
         var written = new List<string>();
         if (_form is not null && _form.AppliesTo(project, directory) &&
             TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) is { } formProfile)
@@ -153,7 +180,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             Profile("amiga-1200", "Amiga 1200 (AGA) — 320 × 256", MacArchitecture.M68k, 320, 256, DisplayColorMode.Color, 8, "amiga"),
             .. AmigaGraphics.CreateTargetProfiles(),
         ],
-        SourceTemplates.Amiga);
+        SourceTemplates.Amiga,
+        lvgl: true);
 
     public static SourceRetroPlatform CreateCpmZ80() => new(
         DescribedRetroPlatform.CreateCpmZ80(),

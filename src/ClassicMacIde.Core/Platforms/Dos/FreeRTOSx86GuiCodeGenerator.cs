@@ -30,32 +30,7 @@ public static class FreeRTOSx86GuiCodeGenerator
                 $"DOS graphics backend '{profile.GraphicsBackendId}' is not supported.");
         }
 
-        var controlIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var control in controls)
-        {
-            ArgumentNullException.ThrowIfNull(control);
-            widgetRegistry.ValidateControl(control);
-            if (!ClassicMacCIdentifier.IsValid(control.Id))
-            {
-                throw new ArgumentException(
-                    $"Control ID '{control.Id}' must be a C identifier.",
-                    nameof(controls));
-            }
-            if (!controlIds.Add(control.Id))
-            {
-                throw new ArgumentException(
-                    $"Control ID '{control.Id}' is duplicated.",
-                    nameof(controls));
-            }
-            if (!control.FitsWithin(profile.ScreenWidth, profile.ScreenHeight))
-            {
-                throw new ArgumentException(
-                    $"Control '{control.Id}' lies outside the target display.",
-                    nameof(controls));
-            }
-            ValidateText(control.Text, nameof(controls));
-            ValidateSupportedWidget(control);
-        }
+        ValidateControls(controls, widgetRegistry, profile.ScreenWidth, profile.ScreenHeight);
 
         var widgetTypeIds = controls
             .Select(control => control.WidgetTypeId)
@@ -84,77 +59,7 @@ public static class FreeRTOSx86GuiCodeGenerator
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        var clickControls = controls
-            .Select((control, index) => (control, index))
-            .Where(item => !string.IsNullOrWhiteSpace(
-                item.control.Events.GetValueOrDefault("OnClick")))
-            .ToArray();
-        foreach (var item in controls.Select((control, index) => (control, index))
-                     .Where(item => item.control.WidgetTypeId == "graphic-line"))
-        {
-            source.AppendLine($"static lv_point_t xLinePoints{item.index}[2];");
-        }
-        foreach (var item in controls.Select((control, index) => (control, index))
-                     .Where(item => item.control.WidgetTypeId == "lvgl-button-matrix"))
-        {
-            source.AppendLine($"static const char * xButtonMap{item.index}[] =");
-            source.AppendLine("{");
-            foreach (var option in ReadOptions(item.control, "items", "One\nTwo\nThree"))
-            {
-                source.AppendLine($"    \"{EscapeCString(option)}\",");
-            }
-            source.AppendLine("    \"\"");
-            source.AppendLine("};");
-        }
-        foreach (var item in controls.Select((control, index) => (control, index))
-                     .Where(item => item.control.WidgetTypeId == "lvgl-message-box"))
-        {
-            source.AppendLine($"static const char * xMessageButtons{item.index}[] = {{ \"OK\", \"\" }};");
-        }
-        foreach (var item in controls.Select((control, index) => (control, index))
-                     .Where(item => item.control.WidgetTypeId == "lvgl-canvas"))
-        {
-            var bufferSize = checked(
-                ToPixel(item.control.Width) * ToPixel(item.control.Height));
-            source.AppendLine($"static lv_color_t xCanvasBuffer{item.index}[{bufferSize}];");
-        }
-        if (controls.Any(control => control.WidgetTypeId == "graphic-line"))
-        {
-            source.AppendLine();
-        }
-
-        foreach (var (control, index) in clickControls)
-        {
-            var handler = control.Events["OnClick"];
-            source.AppendLine($"static void prvEvent{index}(lv_event_t * event)");
-            source.AppendLine("{");
-            source.AppendLine("    (void)event;");
-            source.Append("    dos_agent_log(1U, \"LVGL event: ")
-                .Append(EscapeCString(control.Id))
-                .AppendLine("\");");
-            source.AppendLine($"    {handler}();");
-            source.AppendLine("}");
-            source.AppendLine();
-        }
-
-        source.AppendLine("static void prvDrawForm(void)");
-        source.AppendLine("{");
-        source.AppendLine("    lv_obj_t * obj;");
-        source.AppendLine("    lv_obj_t * label;");
-        source.AppendLine("    lv_obj_t * child;");
-        source.AppendLine();
-        source.AppendLine("    lv_obj_set_style_bg_color(lv_scr_act(), lv_color_black(), LV_PART_MAIN);");
-        source.AppendLine("    lv_obj_set_style_bg_opa(lv_scr_act(), LV_OPA_COVER, LV_PART_MAIN);");
-        foreach (var (control, index) in controls.Select((control, index) => (control, index)))
-        {
-            AppendDrawCall(
-                source,
-                control,
-                index,
-                clickControls.Any(item => item.index == index));
-        }
-        source.AppendLine("}");
-        source.AppendLine();
+        source.Append(GenerateFormFunction(controls, "prvDrawForm", true, "lv_color_black()"));
 
         foreach (var handler in handlers)
         {
@@ -200,6 +105,135 @@ public static class FreeRTOSx86GuiCodeGenerator
             FreeRTOSx86WidgetCatalog.GenerateConfigurationHeader(
                 widgetTypeIds,
                 profile.ColorDepthBits == 1 ? 1 : 8));
+    }
+
+    /// <summary>The names of the OnClick handlers of the controls, sorted and without duplicates.</summary>
+    public static IReadOnlyList<string> GetClickHandlers(IReadOnlyList<DesignerControl> controls) =>
+        controls
+            .Select(control => control.Events.GetValueOrDefault("OnClick"))
+            .Where(handler => !string.IsNullOrWhiteSpace(handler))
+            .Cast<string>()
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+    /// <summary>
+    /// The LVGL code that builds the form: static data of some widgets, one event function per OnClick handler and the
+    /// draw function itself. Shared by every LVGL platform (DOS, Amiga).
+    /// </summary>
+    public static string GenerateFormFunction(
+        IReadOnlyList<DesignerControl> controls, string functionName, bool logEvents, string backgroundColor)
+    {
+        var source = new StringBuilder();
+        var clickControls = controls
+            .Select((control, index) => (control, index))
+            .Where(item => !string.IsNullOrWhiteSpace(
+                item.control.Events.GetValueOrDefault("OnClick")))
+            .ToArray();
+        foreach (var item in controls.Select((control, index) => (control, index))
+                     .Where(item => item.control.WidgetTypeId == "graphic-line"))
+        {
+            source.AppendLine($"static lv_point_t xLinePoints{item.index}[2];");
+        }
+        foreach (var item in controls.Select((control, index) => (control, index))
+                     .Where(item => item.control.WidgetTypeId == "lvgl-button-matrix"))
+        {
+            source.AppendLine($"static const char * xButtonMap{item.index}[] =");
+            source.AppendLine("{");
+            foreach (var option in ReadOptions(item.control, "items", "One\nTwo\nThree"))
+            {
+                source.AppendLine($"    \"{EscapeCString(option)}\",");
+            }
+            source.AppendLine("    \"\"");
+            source.AppendLine("};");
+        }
+        foreach (var item in controls.Select((control, index) => (control, index))
+                     .Where(item => item.control.WidgetTypeId == "lvgl-message-box"))
+        {
+            source.AppendLine($"static const char * xMessageButtons{item.index}[] = {{ \"OK\", \"\" }};");
+        }
+        foreach (var item in controls.Select((control, index) => (control, index))
+                     .Where(item => item.control.WidgetTypeId == "lvgl-canvas"))
+        {
+            var bufferSize = checked(
+                ToPixel(item.control.Width) * ToPixel(item.control.Height));
+            source.AppendLine($"static lv_color_t xCanvasBuffer{item.index}[{bufferSize}];");
+        }
+        if (controls.Any(control => control.WidgetTypeId == "graphic-line"))
+        {
+            source.AppendLine();
+        }
+
+        foreach (var (control, index) in clickControls)
+        {
+            var handler = control.Events["OnClick"];
+            source.AppendLine($"static void prvEvent{index}(lv_event_t * event)");
+            source.AppendLine("{");
+            source.AppendLine("    (void)event;");
+            if (logEvents)
+            {
+                source.Append("    dos_agent_log(1U, \"LVGL event: ")
+                    .Append(EscapeCString(control.Id))
+                    .AppendLine("\");");
+            }
+            source.AppendLine($"    {handler}();");
+            source.AppendLine("}");
+            source.AppendLine();
+        }
+
+        source.Append("static void ").Append(functionName).AppendLine("(void)");
+        source.AppendLine("{");
+        source.AppendLine("    lv_obj_t * obj;");
+        source.AppendLine("    lv_obj_t * label;");
+        source.AppendLine("    lv_obj_t * child;");
+        source.AppendLine();
+        source.Append("    lv_obj_set_style_bg_color(lv_scr_act(), ").Append(backgroundColor).AppendLine(", LV_PART_MAIN);");
+        source.AppendLine("    lv_obj_set_style_bg_opa(lv_scr_act(), LV_OPA_COVER, LV_PART_MAIN);");
+        foreach (var (control, index) in controls.Select((control, index) => (control, index)))
+        {
+            AppendDrawCall(
+                source,
+                control,
+                index,
+                clickControls.Any(item => item.index == index));
+        }
+        source.AppendLine("}");
+        source.AppendLine();
+
+        return source.ToString();
+    }
+
+    /// <summary>Checks ids, widget properties, text and that every control fits the display; throws when something is wrong.</summary>
+    public static void ValidateControls(
+        IReadOnlyList<DesignerControl> controls, DesignerWidgetRegistry widgetRegistry, int screenWidth, int screenHeight)
+    {
+        var controlIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var control in controls)
+        {
+            ArgumentNullException.ThrowIfNull(control);
+            widgetRegistry.ValidateControl(control);
+            if (!ClassicMacCIdentifier.IsValid(control.Id))
+            {
+                throw new ArgumentException(
+                    $"Control ID '{control.Id}' must be a C identifier.",
+                    nameof(controls));
+            }
+            if (!controlIds.Add(control.Id))
+            {
+                throw new ArgumentException(
+                    $"Control ID '{control.Id}' is duplicated.",
+                    nameof(controls));
+            }
+            if (!control.FitsWithin(screenWidth, screenHeight))
+            {
+                throw new ArgumentException(
+                    $"Control '{control.Id}' lies outside the target display.",
+                    nameof(controls));
+            }
+            ValidateText(control.Text, nameof(controls));
+            ValidateSupportedWidget(control);
+        }
+
     }
 
     private static void AppendDrawCall(
