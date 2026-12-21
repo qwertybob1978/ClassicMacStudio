@@ -290,6 +290,7 @@ public partial class MainWindow
         ApplyAnimationEditorVisibility();
         ApplyEntityEditor();
         ApplySoundEditor();
+        ApplyHexEditor(platformId);
         FlowTab.Visibility = editors.Flow ? Visibility.Visible : Visibility.Collapsed;
         FlowRibbonTab.Visibility = editors.Flow ? Visibility.Visible : Visibility.Collapsed;
         if (WorkspaceTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
