@@ -465,7 +465,7 @@ public static class FreeRTOSx86GuiCodeGenerator
                 break;
             case "lvgl-span":
                 source.AppendLine("    obj = lv_spangroup_create(lv_scr_act());");
-                source.AppendLine($"    lv_span_set_text(lv_spangroup_add_span(obj), \"{text}\");");
+                source.AppendLine($"    lv_span_set_text(lv_spangroup_new_span(obj), \"{text}\");");
                 break;
             case "lvgl-spinbox":
                 source.AppendLine("    obj = lv_spinbox_create(lv_scr_act());");
