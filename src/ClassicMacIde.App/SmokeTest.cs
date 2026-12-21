@@ -53,41 +53,41 @@ internal static class SmokeTest
                 SaveScreenshot(main, shot);
             }
 
-            var historyProblem = main.SelfTestHistory();
+            var historyProblem = main.HasWidgetDesigner ? main.SelfTestHistory() : null;
             Pump();
             if (historyProblem is not null)
             {
                 throw new InvalidOperationException("Undo self-test: " + historyProblem);
             }
 
-            var editingProblem = main.SelfTestEditing();
+            var editingProblem = main.HasWidgetDesigner ? main.SelfTestEditing() : null;
             Pump();
             if (editingProblem is not null)
             {
                 throw new InvalidOperationException("Editing self-test: " + editingProblem);
             }
 
-            var profileProblem = main.SelfTestProfiles();
+            var profileProblem = main.HasWidgetDesigner ? main.SelfTestProfiles() : null;
             Pump();
             if (profileProblem is not null)
             {
                 throw new InvalidOperationException("Profile self-test: " + profileProblem);
             }
 
-            var memoryProblem = main.SelfTestMemoryReport();
+            var memoryProblem = main.HasWidgetDesigner ? main.SelfTestMemoryReport() : null;
             if (memoryProblem is not null)
             {
                 throw new InvalidOperationException("Memory report self-test: " + memoryProblem);
             }
 
-            var problemsProblem = main.SelfTestProblems();
+            var problemsProblem = main.HasWidgetDesigner ? main.SelfTestProblems() : null;
             Pump();
             if (problemsProblem is not null)
             {
                 throw new InvalidOperationException("Problems self-test: " + problemsProblem);
             }
 
-            var appInfoProblem = main.SelfTestApplicationInfo();
+            var appInfoProblem = main.HasWidgetDesigner ? main.SelfTestApplicationInfo() : null;
             Pump();
             if (appInfoProblem is not null)
             {
@@ -101,7 +101,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Editors self-test: " + editorsProblem);
             }
 
-            var zoomProblem = main.SelfTestZoom();
+            var zoomProblem = main.HasWidgetDesigner ? main.SelfTestZoom() : null;
             Pump();
             if (zoomProblem is not null)
             {

@@ -286,6 +286,9 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>False for source platforms (C64, Amiga, ...) that have no widget designer.</summary>
+    internal bool HasWidgetDesigner => _widgetRegistry.Definitions.Any(definition => definition.Id == "button");
+
     /// <summary>Smoke-test check: every platform shows only its own editors and formats.</summary>
     internal string? SelfTestEditors()
     {
