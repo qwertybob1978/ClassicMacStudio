@@ -106,6 +106,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeDock();
         _previewRenderers =
             new Dictionary<string, Func<DesignerControl, FrameworkElement>>(
                 StringComparer.Ordinal)
@@ -144,6 +145,7 @@ public partial class MainWindow : Window
         InitializeSoundEditor();
         InitializeHexEditor();
         LoadSettings();
+        ApplyPlatformEditors(); // every editor exists now: hide the ones the open (empty) project does not use
     }
 
     private void UpdateWindowTitle()
@@ -220,6 +222,7 @@ public partial class MainWindow : Window
             e.Cancel = true;
             return;
         }
+        SaveProjectDockLayout();
         SaveSettings();
         _serialTerminalWindow?.Close();
     }

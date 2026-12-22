@@ -72,17 +72,17 @@ separately and is not required to build or run the IDE.
 
 ## Screenshots
 
-The PixelClock example below is shown in the running IDE's form designer and
-syntax-highlighted C editor. The guest screenshot shows a built application
-running in Mini vMac with the Mac SE / System 7.5.5 setup.
+The IDE is a docking workspace (AvalonDock): the editors are documents grouped into panels, and Project, Components,
+Inspector and Output are tool panes you can move, float, auto-hide and save as named layouts. The guest screenshot
+shows a built application running in Mini vMac with the Mac SE / System 7.5.5 setup.
 
-### WYSIWYG form designer
+### Docking workspace: application project (form designer)
 
-![PixelClock resource monitor form in the ClassicMacStudio designer](docs/images/ide-designer.png)
+![An application project: Design panel with the widget designer, Project and Components on the left, Inspector on the right](docs/images/ide-designer.png)
 
-### C source editor
+### Docking workspace: game project (code and asset panels)
 
-![Syntax-highlighted user event handlers in ClassicMacStudio](docs/images/ide-code-editor.png)
+![A game project: Code, Art, World and Behaviour panels side by side with the Project pane](docs/images/ide-code-editor.png)
 
 ### Mini vMac guest application
 
@@ -332,7 +332,9 @@ MyGame/
 The editors only show what applies: an application shows the widget designer, a game shows the asset editors that fit its
 kind (a Sokoban shows sprites, tiles, data and sound; only a real-time game shows the entity and animation editors) and
 never an editor the platform cannot use. **Window > Editors** lets you add the widget designer to a game (menus, dialogs)
-or sprite, data and sound editors to an application. See the [user manual](docs/userManual.md).
+or sprite, data and sound editors to an application. The editors sit in docking panels (Code, Design, Art, World,
+Behaviour) and **Window > Layout** resets, saves and loads the arrangement; each project remembers its own. See the
+[user manual](docs/userManual.md).
 
 ## Development and validation
 

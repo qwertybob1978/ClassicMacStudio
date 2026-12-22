@@ -358,7 +358,6 @@ public partial class MainWindow
 
         var game = ProjectFolder is { } folder && GameWorkspace.IsGameProject(folder, _platform.SourceFolderName);
         _gameMode = game;
-        InspectorColumn.Width = layout.Designer ? new GridLength(240) : new GridLength(0);
         if (game)
         {
             var main = Path.Combine(ProjectFolder!, _platform.SourceFolderName, "main.c");
@@ -369,6 +368,7 @@ public partial class MainWindow
             }
         }
 
+        ApplyDockLayout();
         if (WorkspaceTabs.SelectedItem is not TabItem { Visibility: Visibility.Visible })
         {
             WorkspaceTabs.SelectedItem = WorkspaceTabs.Items.OfType<TabItem>().First(item => item.Header as string == "Code");

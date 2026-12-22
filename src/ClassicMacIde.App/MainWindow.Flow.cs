@@ -28,9 +28,9 @@ public partial class MainWindow
 
         _flowWired = true;
         FlowEditor.GraphChanged += (_, graph) => SaveFlow(graph);
-        WorkspaceTabs.SelectionChanged += (_, e) =>
+        WorkspaceTabs.SelectionChanged += (_, _) =>
         {
-            if (ReferenceEquals(e.OriginalSource, WorkspaceTabs) && ReferenceEquals(WorkspaceTabs.SelectedItem, FlowTab))
+            if (ReferenceEquals(WorkspaceTabs.SelectedItem, FlowTab))
             {
                 LoadFlow();
             }

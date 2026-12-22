@@ -16,6 +16,12 @@ preview code were merged from the owner's x86Studio project (GPLv3).
 Icon paths added for the widget toolbars come from Pictogrammers Material Design Icons 7.4.47
 (see `LICENSES/PictogrammersFreeLicense.txt`).
 
+## Docking workspace
+
+- [AvalonDock](https://github.com/Dirkster99/AvalonDock) (`Dirkster.AvalonDock` 4.72.1 and `Dirkster.AvalonDock.Themes.VS2013`,
+  NuGet) — Microsoft Public License (Ms-PL; permissive, binary redistribution allowed with the license text). Used for the main window's docking
+  panels and layout save/load. Restored from NuGet; not copied into this repository.
+
 ## Retro toolchains (installed locally, not distributed)
 
 - cc65 — zlib license, https://cc65.github.io

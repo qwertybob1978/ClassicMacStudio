@@ -27,9 +27,6 @@ public partial class MainWindow
 
         _basiliskSerialA = _settings.BasiliskSerialA;
         _basiliskSerialB = _settings.BasiliskSerialB;
-        SetToolboxPaneVisible(_settings.ToolboxPaneVisible);
-        SetInspectorPaneVisible(_settings.InspectorPaneVisible);
-        SetBuildOutputVisible(_settings.BuildOutputVisible);
         GridSpacingSelector.Text = _settings.GridSpacing.ToString(
             System.Globalization.CultureInfo.InvariantCulture);
         SnapToGridToggle.IsChecked = _settings.SnapToGrid;
