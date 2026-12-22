@@ -18,6 +18,9 @@
 #include "user_events.h"
 #include "wp_config.h"
 #include "wp_core.h"
+#ifdef WP_SELFTEST
+#include "wp_selftest.h"
+#endif
 
 #define TEXT_TOP 3
 #define TEXT_ROWS 21
@@ -393,6 +396,9 @@ void user_app_init(void)
         unsigned int i;
         for (i = 0; i < doc.len; ++i) doc.text[i] = (char)to_ascii((unsigned char)doc.text[i]);   /* the literal is PETSCII */
     }
+#ifdef WP_SELFTEST
+    say(wp_selftest(&doc, "WPTEST"));
+#endif
     pw_fill(0, 2, pw_cols, 1, 0x40, PW_R_FRAME);
     redraw();
 }

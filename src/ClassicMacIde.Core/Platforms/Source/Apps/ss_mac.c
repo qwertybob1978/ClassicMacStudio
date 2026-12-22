@@ -20,6 +20,10 @@
 #include <Windows.h>
 #include <string.h>
 #include "sheet.h"
+#include "ss_config.h"
+#ifdef SS_SELFTEST
+#include "ss_selftest.h"
+#endif
 
 /* The Toolbox prototypes take a plain Ptr; the strings here are const. */
 #define DrawText(t, a, b) DrawText((Ptr)(t), (a), (b))
@@ -862,6 +866,9 @@ int main(void)
     GetFNum("\pGeneva", &fnum);
     font_grid = fnum;
     seed_example();
+#ifdef SS_SELFTEST
+    say(ss_selftest());
+#endif
     build_menus();
     SetRect(&bounds, 4, 42, qd.screenBits.bounds.right - 4, qd.screenBits.bounds.bottom - 4);
     win = NewWindow(0, &bounds, "\pSheet", true, 8, (WindowPtr)-1, true, 0);

@@ -72,6 +72,7 @@ The same game built through the IDE's own pipeline on different machines, and de
 
 ![HCM running on a Commodore 64](docs/images/games/hcm-c64-gallery.png)
 ![Spreadsheet on the Amiga 1200](docs/images/apps/spreadsheet-amiga-1200.png)
+![Spreadsheet on the Amiga 1200 in 640 x 512 high resolution](docs/images/apps/spreadsheet-amiga-1200-hires.png)
 ![Word processor on a Mac Plus](docs/images/apps/word-processor-mac-plus.png)
 ![Graphical form on a Commodore 64](docs/images/gfxwin-c64-form.png)
 

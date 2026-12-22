@@ -968,6 +968,17 @@ the public pseudo-3D road technique, character-cell bitmaps); no third-party cod
 
 ## Word processor examples (portable core and platform interfaces)
 
+*Amiga high resolution and the self-test.* On a profile 640 pixels wide and at least 480 high
+(`SpreadsheetApp.IsAmigaHighResolution`) the Amiga template writes `WP_HIRES` into `wp_config.h` and a `gui_config.h`
+(`GUI_WIDTH 640`, `GUI_HEIGHT`, `GUI_INTERLACE`); `platforms/amiga/runtime/amiga_gui.c` includes `gui_config.h` when the project
+has one and opens a `HIRESLACE` PAL screen (`0x00029004`), and `wp_amiga.c` then uses Montserrat 16 / 18 with 64 x 17 rows
+and a one-row 30 pixel toolbar. `amiga_gui.c` now calls `SetChipRev(SETCHIPREV_BEST)` before opening the screen: on an AGA
+machine graphics.library starts in ECS compatible mode and refuses 8 bitplanes (and 5 bitplanes in hires) with
+`OSERR_TOODEEP`, which made every LVGL program on the A1200 silently fall back to 32 colours. The runtime also returns
+21, 22 or 23 when the screen, window or frame buffer cannot be created. `WP_SELFTEST` (`wp_config.h`) runs
+`wp_selftest.h` (all platforms) or the equivalent code in `wp_amiga.c`; both save, clear, load and compare, and load the
+file of an earlier run when it exists.
+
 `Platforms/Source/Apps/WordProcessorTemplate.cs` registers the `word-processor` (and DOS `word-processor-text`) desktop
 templates for every platform (`For`, `Describe`, `Create`, `CreateWorkspace`). `MacRetroPlatform`, `DosRetroPlatform`
 and `SourceRetroPlatform` call it with one line each. The C sources are embedded resources
@@ -1066,6 +1077,22 @@ the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by
   toolbar fits the screen. The cc65 and Z88DK builds are in `SourcePlatformTests` style theory
   `TemplatesCreateProjectsThatBuildWithTheInstalledToolchain`.
 * The file format and formula language are documented in [spreadsheet-formulas.md](spreadsheet-formulas.md).
+* **Amiga variants.** `SpreadsheetApp.IsAmigaHighResolution(profile)` is true for a profile 640 pixels wide and at least 480
+  high. The template then writes `ss_config.h` with `SS_HIRES_LACE` and `SS_SCREEN_H`; `ss_amiga.c` selects the geometry
+  from those defines (640 x 512 `HIRES | LACE`, 14 pixel cells, 30 pixel toolbar, 28 rows, status line of 16 pixels),
+  otherwise the 640 x 256 layout. Every other platform gets an `ss_config.h` that only holds the self-test switch.
+  The toolbar widths are checked by `ToolbarLabelsFitTheirButtons` for both variants.
+* **File tests.** `sheet_selftest.c` runs `test_save_load_full` (every cell, format, width and value of a 26 x 100 sheet,
+  and byte-stable re-saving) in three builds: double, `-DSS_FIXED` and `-DSS_FIXED -DSS_FORCE_RAWIO`, the last one
+  compiling the `open` / `read` / `write` file code of the cc65 machines on the host. That test found a real fault: the
+  shared 64 byte buffer was not reset when a file was opened for writing, so an Open followed by a Save wrote stale bytes.
+* **Live self-test.** `ss_selftest.h` (header only, used by `ss_text.c`, `ss_dos.c`, `ss_mac.c`; `ss_amiga.c` has the same
+  test inline with a full snapshot) saves the sheet to `SS_TEST_FILE`, clears it, loads it and compares a checksum of all
+  cells. It runs when `ss_config.h` defines `SS_SELFTEST`. If the file already exists it is loaded instead of written
+  (a restart check). The word processors do the same through `wp_selftest.h` (`WP_SELFTEST` in `wp_config.h`).
+* **Apple II memory.** cc65's ProDOS `open()` takes a 1 KB page-aligned buffer from the heap. The spreadsheet program is
+  linked below HIMEM ($9600) with a 768 byte C stack, so `sheet.h` keeps the Apple II grid at 8 x 16 and the pool at 512
+  bytes (about 1.3 KB of heap stay free); a larger grid made Save fail with ENOMEM (`errno` 2, `_oserror` 0).
 
 ## gfxwin: graphical forms on the C64 and C128
 

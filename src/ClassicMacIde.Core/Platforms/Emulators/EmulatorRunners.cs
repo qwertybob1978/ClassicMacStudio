@@ -359,6 +359,8 @@ public sealed class WinUaeRunner : IEmulatorRunner
         var machine = Source.AmigaGraphics.MachineForProfile(request.Profile.Id);
         var bootDisk = Path.Combine(programFolder, "amiga-run-boot.adf");
         File.WriteAllText(configPath, CreateConfig(request.Profile.Id, files, programFolder, machine.BootsFromFolder ? null : bootDisk, playsMusic));
+        // DH2: is mounted by CreateConfig on every machine that boots from a folder (Kickstart 2.0+); the startup script must use exactly the same rule, or a
+        // 68000 machine waits on a "Please insert volume DH2" requester.
         var startup = (machine.BootsFromFolder && SystemLibraries(files) is not null ? "DH2:C/Assign LIBS: DH2:Libs ADD\n" : "") + AmigaBootMedia.StartupSequence(programName);
         Directory.CreateDirectory(Path.Combine(programFolder, "s"));
         File.WriteAllText(Path.Combine(programFolder, "s", "Startup-Sequence"), startup);
@@ -401,7 +403,7 @@ public sealed class WinUaeRunner : IEmulatorRunner
             bigCpu ? "fastmem_size=0" : "bogomem_size=2",
             $"filesystem2=rw,DH1:Project:{programFolder},0",
         };
-        if (bigCpu && SystemLibraries(amigaFilesFolder) is { } libraries)
+        if (machine.BootsFromFolder && SystemLibraries(amigaFilesFolder) is { } libraries)
         {
             // The owner's Workbench folder, read in place (never copied): programs using the IEEE math libraries need its Libs.
             lines.Add($"filesystem2=ro,DH2:Workbench:{libraries},-128");

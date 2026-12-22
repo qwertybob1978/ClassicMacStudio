@@ -57,10 +57,12 @@ public static class SpreadsheetApp
         {
             result["ss_config.h"] = AmigaConfig(profile);
         }
-        else if (platformId is "c64" or "apple2" or "cpm-z80")
+        else
         {
             result["ss_config.h"] = TextConfig();
         }
+
+        result["ss_selftest.h"] = Read("ss_selftest.h");
 
         return result;
     }

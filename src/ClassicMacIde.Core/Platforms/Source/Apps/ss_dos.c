@@ -17,6 +17,10 @@
 #include <stdio.h>
 #include <string.h>
 #include "sheet.h"
+#include "ss_config.h"
+#ifdef SS_SELFTEST
+#include "ss_selftest.h"
+#endif
 
 #define SCREEN_W 640
 #define SCREEN_H 480
@@ -785,6 +789,9 @@ int main(void)
     }
     set_mode(0x12);
     load_font();
+#ifdef SS_SELFTEST
+    say(ss_selftest());
+#endif
     draw_all();
     while (!quit_flag) {
         if (key_ready()) {

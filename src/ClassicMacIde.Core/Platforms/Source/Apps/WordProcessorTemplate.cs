@@ -84,6 +84,7 @@ public static class WordProcessorTemplate
         {
             ["wp_core.c"] = Read("wp_core.c"),
             ["wp_core.h"] = Read("wp_core.h"),
+            ["wp_selftest.h"] = Read("wp_selftest.h"),
             ["welcome.wps"] = SampleDocument,
         };
         IReadOnlyList<DesignerControl> controls = [];
@@ -116,8 +117,7 @@ public static class WordProcessorTemplate
                 files["wp_amiga.c"] = Read("wp_amiga.c");
                 var amigaHires = SpreadsheetApp.IsAmigaHighResolution(profile);
                 files["wp_config.h"] = Config("#define WP_CAPACITY " + (amigaHires ? "32000" : "24000") +
-                    (amigaHires ? "\r\n/* 640 x " + profile.ScreenHeight + " interlaced page; remove for the compact 320 x 256 page (and delete gui_config.h). */\r\n#define WP_HIRES" : "") +
-                    "\r\n/* Uncomment to type, save, clear, reload and compare a styled text at start-up and show PASS or FAIL. */\r\n/* #define WP_SELFTEST */");
+                    (amigaHires ? "\r\n/* 640 x " + profile.ScreenHeight + " interlaced page; remove for the compact 320 x 256 page (and delete gui_config.h). */\r\n#define WP_HIRES" : ""));
                 if (amigaHires)
                 {
                     files["gui_config.h"] = "/* Screen of the LVGL runtime for this project (read by amiga_gui.c). */\r\n" +
@@ -139,7 +139,9 @@ public static class WordProcessorTemplate
 
             case "apple2":
                 files["main.c"] = Read("wp_apple2_main.c");
-                files["wp_config.h"] = Config("#define WP_CAPACITY 8000");
+                // The ProDOS open() of cc65 needs a 1 KB page-aligned buffer from the heap; with the 8000 byte buffer nothing
+                // was left below HIMEM and Save and Open failed with ENOMEM, so the document holds 6000 bytes.
+                files["wp_config.h"] = Config("#define WP_CAPACITY 6000");
                 break;
             case "cpm-z80":
                 files["main.c"] = Read("wp_cpm_main.c");
@@ -210,7 +212,9 @@ public static class WordProcessorTemplate
 
     private static string Config(string body) =>
         "/* Per-target settings of the word processor, written by the New Project wizard. */\r\n" +
-        "#ifndef WP_CONFIG_H\r\n#define WP_CONFIG_H\r\n" + body + "\r\n#endif\r\n";
+        "#ifndef WP_CONFIG_H\r\n#define WP_CONFIG_H\r\n" + body + "\r\n" +
+        "/* Uncomment to type, save, clear, reload and compare a styled text at start-up and show SELFTEST PASS or FAIL. */\r\n" +
+        "/* #define WP_SELFTEST */\r\n#endif\r\n";
 
     private static string Read(string fileName)
     {

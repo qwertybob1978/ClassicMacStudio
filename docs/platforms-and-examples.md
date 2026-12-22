@@ -39,11 +39,43 @@ The Amiga spreadsheet and word processor come in two sizes, chosen from the prof
 Every spreadsheet and word processor saves and opens real files (`ss_save` / `ss_load` in `sheet.c`, `wp_save` /
 `wp_load` in `wp_core.c`). The portable cores are unit-tested on the host (a whole 26 x 100 sheet and a filled
 document are written, read back and compared cell by cell, in the double, fixed point and cc65 low-level file builds).
-Each program also has a **self-test** build define (`SS_SELFTEST`, `WP_SELFTEST`): at start-up it saves, clears,
-reloads and compares, then shows PASS or FAIL; if the file is already there from an earlier run it loads that one
-instead, which proves the data outlives the program. Amiga A1200 (WinUAE) result, both programs, both runs:
+Each program also has a **self-test** build define (`SS_SELFTEST` in `ss_config.h`, `WP_SELFTEST` in `wp_config.h`): at
+start-up it saves, clears, reloads and compares, then shows SELFTEST PASS or FAIL; if the file is already there from an
+earlier run it loads that one instead, which proves the data outlives the program ("restart").
 
-![Spreadsheet self-test: PASS after a restart](images/apps/spreadsheet-amiga-1200-hires-selftest.png)
+| Program | Host unit test | Live self-test (emulator) | Restart check |
+|---|---|---|---|
+| Amiga spreadsheet, A1200 640 x 512 | yes | PASS (WinUAE) | PASS |
+| Amiga word processor, A1200 640 x 512 | yes | PASS (WinUAE) | PASS |
+| Amiga word processor, compact (A1200 320 x 256 profile) | yes | PASS (WinUAE) | not run |
+| Amiga spreadsheet, compact 640 x 256 (A500+, Kickstart 2.04) | yes | PASS (WinUAE) | PASS |
+| Amiga spreadsheet, A500 (Kickstart 1.3) | yes | not run: needs the IEEE math library, which Kickstart 1.3 lacks | |
+| Commodore 64 spreadsheet | yes (cc65 file code) | PASS (VICE) | not possible: the autostart disk is temporary |
+| Commodore 64 word processor | yes | PASS (VICE) | not possible: the autostart disk is temporary |
+| Commodore 128 (native 80 column) | yes | not run: the self-test build does not fit the 35 KB bank | |
+| Apple IIe spreadsheet | yes | PASS (AppleWin) | PASS |
+| Apple IIe word processor | yes | PASS (AppleWin) | PASS |
+| MS-DOS spreadsheet, VGA | yes | PASS (DOSBox-X) | PASS |
+| MS-DOS word processor, text mode | yes | PASS (DOSBox-X) | not run |
+| MS-DOS word processor, LVGL Hercules | yes | PASS (DOSBox-X) | not run |
+| Macintosh Plus spreadsheet | yes | PASS (Mini vMac) | not possible: the run volume is disposable |
+| Macintosh word processor | yes (document format) | not run (Standard File dialogs) | |
+| CP/M spreadsheet and word processor | yes | not run (the C128 CP/M session needs typed commands after the boot) | |
+| Color Classic, PowerBook | - | skipped (needs BasiliskII) | |
+
+Self-test results, restarted programs where the table says PASS:
+
+![Spreadsheet on the Amiga 1200 after a restart](images/apps/selftest/spreadsheet-amiga-1200-hires-restart.png)
+![Word processor on the Amiga 1200 after a restart](images/apps/selftest/word-processor-amiga-1200-hires-restart.png)
+![Spreadsheet on the Apple IIe after a restart](images/apps/selftest/spreadsheet-apple2-restart.png)
+![Spreadsheet on MS-DOS after a restart](images/apps/selftest/spreadsheet-dos-restart.png)
+![Spreadsheet on a Macintosh Plus](images/apps/selftest/spreadsheet-mac-plus.png)
+![Word processor on a Commodore 64](images/apps/selftest/word-processor-c64.png)
+
+The self-test found two real faults that are fixed: on the Apple II the ProDOS `open()` of cc65 needs a 1 KB buffer from
+the heap and the spreadsheet (and the 8000 byte word processor) left none, so Save and Open failed with ENOMEM (the grid
+is now 8 x 16 with a 512 byte text pool, the document 6000 bytes); and on the cc65 machines the shared file buffer kept
+bytes left over from a previous Open and wrote them into the next saved file.
 
 ## One IDE, many machines: the same game on every platform
 
