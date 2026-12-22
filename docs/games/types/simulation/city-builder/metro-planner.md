@@ -1,0 +1,58 @@
+# Metro Planner
+
+Zone, build and run a small city on a 32 x 18 tile map. Roads, power, taxes, services and disasters follow a
+monthly, integer-only simulation driven by a seeded generator, so every run with the same seed and the same
+inputs plays out identically. The names, art and rules are original.
+
+Targets: Mac, DOS and Amiga. Commodore 64/128 and Apple II are not offered because the code and tables do not fit
+the C64 graphics memory limit ($8800) or the 128 KB Apple IIe layout; CP/M has no graphics.
+
+| Mac Plus | DOS | Amiga 1200 |
+|---|---|---|
+| ![Mac](../../../../images/games/metro-planner-mac.png) | ![DOS](../../../../images/games/metro-planner-dos.png) | ![Amiga](../../../../images/games/metro-planner-amiga.png) |
+
+## Create and play
+
+1. Choose **New > Game > Metro Planner (graphics)** and a Mac, DOS or Amiga graphics profile, then **Build & Run**.
+2. Move the cursor with W A S D. Space uses the selected tool, E bulldozes, keys 1 to 9 and 0 pick a tool
+   (house, shop, factory, road, power line, power plant, park, police, fire station, bulldozer).
+3. N advances one month, P runs or pauses the clock, + and - change the tax rate, V cycles the overlays
+   (power, pollution, crime, land value), M toggles music, Q quits. After an ending, R restarts and C loads the next city.
+4. On DOS the mouse works too: hover moves the cursor, the left button uses the tool, the right button clears, and the
+   toolbar and the help row are clickable.
+
+## Rules
+
+Each month: power and road connection are recomputed (flood fill from plants, limited by plant capacity), pollution, crime
+and land-value maps are updated, R/C/I demand is computed from jobs, housing and tax, zones grow or burn, a disaster may
+strike (fire 70 %, flood 30 %), then taxes come in and upkeep is paid. Zones need power and a road within one tile;
+higher levels need land value (`need2`, `need3`), low pollution and low crime.
+
+Approval is `100 - tax * 4 - (pollution + crime) / 8 - traffic jam - unemployment / 4`.
+
+| Ending | Condition |
+|---|---|
+| Win | Population reaches the scenario goal with positive funds |
+| Bankrupt | Funds fall below minus `debt_limit` |
+| Dismissed | Approval stays below `approval_floor` for `dismiss_months` months |
+| Quit | Q or Esc |
+
+## Edit the rules
+
+Open `assets/data/metro.cmdata` in the Data editor. Tables: `tools` (cost, upkeep, radius), `tuning` (one row of
+26 values: power capacity, zone sizes, tax model, land-value gates, debt limit, approval floor, month length),
+`scenarios` (name, start funds, goal, disaster rate, seed, growth) and `terrain` (18 text rows of 32 characters:
+`.` grass, `~` water, `T` forest). Export C to regenerate `metro_data.h`. Art is `assets/sprites/metro.cmsprites`
+(33 tiles) and sound is `assets/sound/metro.cmsound` (click, build, alarm, error and a looping tune).
+
+## Sound
+
+The tune and effects use the PC speaker on DOS and Paula on Amiga; the Mac backend
+only beep for build and alarm events. Only the Mac and DOS builds were run in an emulator for this manual; the Amiga build
+runs but its audio was not heard.
+
+## Tests
+
+In **Window > Tests** run the generated scripts: win (45 months of a built-up city, population 400), bankrupt (13 power
+plants), dismissed (tax raised to 20 %) and quit. The engine exposes `test_endings[]`, `test_ending()` and `test_dump()`
+under `RETRO_TEST_HOOKS`.

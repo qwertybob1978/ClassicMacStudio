@@ -28,6 +28,7 @@ public sealed class GameArtDatasetTests
         { "CANYON", "canyon" },
         { "CRYPT", "crypt" },
         { "RACE", "race" },
+        { "PINBALL", "pinball" },
     };
 
     internal static string GamesDirectory

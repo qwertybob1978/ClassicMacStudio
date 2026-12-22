@@ -18,6 +18,11 @@ internal static class GameStarterAssets
             return new Dictionary<string, string> { ["race.cmsound"] = engine.ToJson() };
         }
 
+        if (PortableGameTemplate.BaseId(templateId) == PortableGameTemplate.PinballBaseId)
+        {
+            return new Dictionary<string, string> { ["pinball.cmsound"] = PinballStarterAssets.CreateSound().ToJson() };
+        }
+
         if (PortableGameTemplate.BaseId(templateId) != "cellar-chase")
         {
             return new Dictionary<string, string>();

@@ -45,7 +45,7 @@ disabled with a tooltip that says why.
 4. Pick a **template**. Games come as a text version and as a graphical version ("(graphics)"). The example games
    (Depot Shift, Touchline Cup, Breakwater Ledger, Watershed Councils, the portable puzzle) come as text and graphics; the
    real-time games (Cellar Chase maze chase, Starfall Guard fixed shooter, Ember Ledges platformer, Canyon Strike scrolling
-   shooter, Torchlight Crypt top-down adventure, Sunset Circuit pseudo-3D racing) only as graphics, because they need the frame loop. On the Apple II, Watershed Councils, Canyon Strike and Torchlight Crypt are
+   shooter, Torchlight Crypt top-down adventure, Orbit Pinball scrolling pinball, Sunset Circuit pseudo-3D racing) only as graphics, because they need the frame loop. On the Apple II, Watershed Councils, Canyon Strike and Torchlight Crypt are
    offered only for the **Apple IIe (enhanced), 128 KB + Language Card** hardware profile (pick it in the wizard's hardware step;
    the plain Apple II profiles do not have the program memory). The build then adds a second disk file, `GAME.LCX`, that the
    program loads into the language card at start; keep it on the disk next to the game. All of them are
@@ -84,7 +84,7 @@ The wizard offers working examples, copied whole into your project so you can ch
 
 - **Example games**: Depot Shift (Sokoban puzzle), Touchline Cup (turn-based football), Breakwater Ledger (trade
   management), Watershed Councils (turn-based strategy), the Switchboard puzzle, and the real-time games Cellar Chase,
-  Starfall Guard, Ember Ledges, Canyon Strike, Torchlight Crypt and Sunset Circuit (pseudo-3D racing). Each has a manual under *Game manuals* in this help.
+  Starfall Guard, Ember Ledges, Canyon Strike, Torchlight Crypt, Orbit Pinball and Sunset Circuit (pseudo-3D racing). Each has a manual under *Game manuals* in this help.
 - **Example applications**: Blank window, Click counter, Alert demo, Stopwatch (timer demo), Launch counter
   (preferences demo), the serial terminal and, on the C64, a petwin text-mode form; the other platforms offer a hello
   program. Larger example applications are the **Word processor** (every platform; see *Word processor examples* below), the
@@ -120,6 +120,9 @@ sprite editor; only C64, Amiga and Apple II have a charset editor) and what the 
 | Board or card game | Rules, Sprites, Palette, Data, Sound |
 | Graphic adventure | Scenes, Sprites, Palette, Data, Sound |
 | Racing game | Track, Sprites, Palette, Data, Sound |
+| Vector arena | Mesh, Palette, Sound |
+| City simulation (Metro Planner) | Sprites, Palette, Data, Sound |
+| Roguelike | Generator, Tiles, Charset, Palette, Sound |
 | Text or character game (C64, Apple II, Amiga) | Charset, Tiles, Palette, Data, Sound |
 | Turn-based sports, management game | Sprites, Palette, Data, Sound |
 | Map strategy game | Sprites, Palette, Data, Sound, Map strategy |
@@ -443,6 +446,61 @@ For the C64, C128, Apple II and Amiga: the sheet of characters on the left, the 
 ![Track editor](images/editors/track.png)
 ![Charset editor](images/editors/charset.png)
 
+### Metro Planner (city simulation)
+
+1. Create **New > Game > Metro Planner (graphics)** for Mac, DOS or Amiga and use **Build & Run**.
+2. Pick tools with 1 to 0, move with W A S D, press Space to build, N for a month, P to run, V for overlays. On DOS the mouse also places tiles.
+3. Build a road, a power plant and power lines first, then zone houses, shops and factories next to the road. Watch the demand bars and the approval figure; keep tax near 7 %.
+4. To change the rules open `assets/data/metro.cmdata` in **Data** (tools, tuning, scenarios, terrain), then **Export C** and rebuild.
+5. In **Window > Tests** run the win, bankrupt, dismissed and quit scripts.
+
+### Mesh
+
+1. Create a **Vector Arena** project, or enable **Window > Editors > Mesh** in a compatible game project.
+2. Click **New** for a ship or **Import OBJ** to bring in vertices, lines and faces. The **Parts** pane adds primitives.
+3. Use **Add vertex**, **Connect** and **Face** in the front, top or side view. Select face vertices in order, then click
+   **Finish face**. Ctrl-click adds to the selection. **Move** drags a vertex on the selected snap grid.
+4. Edit coordinates, edges, faces, scene instances and camera planes in **Mesh inspector**. Use **Scale**, **Rotate Y**
+   and **Mirror** to transform selected vertices. Choose a palette index for new geometry and check the perspective view
+   and lines-per-frame counter. Reduced targets draw wireframes.
+5. Click **Save** for `assets/meshes/name.cmmesh`. Double-click the file in Project to reopen it. **Export C** writes
+   `mesh_name.c/.h` and the renderer to `src/`. A graphical game can include the header and draw the mesh. Use **Build & Run**
+   to see the result in the target emulator.
+
+![Mesh editor](images/editors/mesh.png)
+
+### Generator
+
+1. Create **Crypt Delve**, or enable **Window > Editors > Generator**. Choose a kind, dimensions, tile roles and seed
+   in **Generator inspector**. The preview uses the active tile set where a matching tile exists.
+2. Add ordered operations in **Steps**. Drag a step to change its order, or use **Up** and **Down**. Select a step to edit
+   its parameters. Add **connected**, **reachable**, **minFloor** or **maxAttempts** checks in the inspector.
+3. Try **Next seed**, **Previous seed** or **Random seed**. **Step through** shows each intermediate grid. **Run 100 seeds**
+   reports the pass count, shortest and longest stair paths, and floor-fill distribution.
+4. **Save** keeps the recipe in `assets/generators/name.cmgen`. **Export levels** writes seeded `.cmmap` files to
+   `assets/tiles/`. Double-click a map to open it in Tiles. **Export C** writes a runtime recipe to `src/`, or prompts
+   for pre-generated maps when recommended for the target.
+5. **Build & Run** Crypt Delve to play levels produced by the exported rules. A game built around pre-generated maps
+   loads the map data in its own level-loading code.
+
+![Generator editor](images/editors/gen.png)
+
+### Config
+
+1. Create **Pong Duel**, or open **Config** in an Arcade, Sports or Board game. **Window > Editors** also lets you enable
+   Config in another game. Set the player limits and mode in **Config inspector**. On Mac the inspector also exposes serial
+   setup for games that supply a link protocol.
+2. Add an action by ID. Click its player and device cell, then press a key or move an XInput stick. Right-click a
+   controller cell to choose a direction or button directly. **Test input** displays the actions received from the Windows
+   keyboard or controller. Red borders mark duplicate key assignments. **Validate** lists conflicts and missing actions.
+3. Add choice, number and Boolean settings, and watch the options preview. Choice labels in the settings grid are
+   separated by `|`. Choice defaults are zero-based, and Boolean defaults use 0 or 1. Presets can be exchanged as JSON.
+4. **Save** writes `assets/config/name.cmcfg`. **Export C** writes the input map, defaults and options runtime to `src/`.
+   **Build & Run** Pong Duel, then press **O** to open its guest options. Change values with A/D, move with W/S, and press
+   Enter to apply and save. Esc cancels the options dialog.
+
+![Config editor](images/editors/cfg.png)
+
 An editor that is not in your game's list (for example Scenes in a puzzle) can be added with **Window > Editors**; its
 folder is created in the workspace the first time you save.
 
@@ -632,12 +690,30 @@ Each real-time game opens the editors that fit it (Window > Editors changes that
 | Canyon Strike (scrolling shooter) | yes | yes | yes | yes | art; tuning, `terrain` and `spawns` tables in Data |
 | Torchlight Crypt (top-down adventure) | yes | yes | yes | yes | art; tuning table in Data; rooms in `src/crypt_engine.h` |
 | Sunset Circuit (pseudo-3D racing) | yes | no | yes | no | the road in Track (plus Sound); art; tuning table in Data |
+| Orbit Pinball (scrolling pinball) | yes | yes | yes | no | art; the whole table (`rows` tile map, `segs`, `bumpers`, `lanes`, `flippers`, tuning, scores, bonus) in Data; sound effects and tune in Sound |
 
 Edit a table in the Data editor, save, and **Build and Run**: the table is exported to `<game>_data.h` and the game reads
 it. The Entities editor opens a starter file (`assets/entities/*.cments`) with the game's monster or enemy types and
 waves, which you can extend as a design aid. Each game has a manual under `docs/games/types/` with its controls.
 
  
+### Orbit Pinball: create, edit the table, run and test
+
+1. **File > New > Game**, pick Macintosh, MS-DOS or the Amiga (Orbit Pinball is not offered on the C64, Apple II or CP/M: it does
+   not fit their memory), then the template *Orbit Pinball (graphics)*. The workspace has `assets/data/pinball.cmdata`,
+   `assets/sprites/pinball.cmsprites`, `assets/sound/pinball.cmsound` and the test scripts in `assets/tests`.
+2. **Build and Run.** Hold **Space** to charge the plunger and let go to launch; **A**/**D** (or the left and right cursor keys)
+   are the flippers, **W** nudges, **P** pauses, **R** restarts, **Q** quits. The view scrolls with the ball.
+3. **Edit the table.** Open `pinball.cmdata` (Window > Editors > Data). Change `tuning` (gravity, kicks, balls, goal score), the
+   `scores` and `bonus` tables, move a bumper (`bumpers`: centre and radius), or edit the line segments in `segs`. The picture of
+   the table is the `rows` table (one 24 character string per row); when you move a wall change the cells there too. Save and
+   Build and Run again. The *Orbit Pinball* manual lists every table and column.
+4. **Sound.** Open `pinball.cmsound` in the Sound editor: ten effects (flipper, bumper, sling, target, lane, launch, drain, bonus,
+   tilt, skill) and a looping chip tune.
+5. **Test.** Open the Tests pane (Window > Editors > Tests): three scripts play the game headless to its endings *win* (a
+   score at or above the goal), *lose* (below the goal) and *quit*. If you make the table much harder or change the goal a
+   script can stop reaching its ending; the pane shows which step differed.
+
 ## Word processor examples
 
 Every platform offers a word processor as a desktop template: **File > New**, choose the platform, version and hardware,

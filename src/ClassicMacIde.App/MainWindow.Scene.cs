@@ -269,7 +269,7 @@ public partial class MainWindow
         {
             if (_sceneDocument.Name == "hcm_rooms" && _projectFilePath is not null)
             {
-                var source = Path.Combine(Path.GetDirectoryName(_projectFilePath)!, _platform.SourceFolderName);
+                var source = Path.Combine(Path.GetDirectoryName(_projectFilePath)!, ProjectSourceFolder);
                 if (File.Exists(Path.Combine(source, "hcm_engine.h"))) path = Path.Combine(source, "hcm_rooms.scene.h");
             }
             File.WriteAllText(path, _sceneDocument.ToC(_platform.Id));

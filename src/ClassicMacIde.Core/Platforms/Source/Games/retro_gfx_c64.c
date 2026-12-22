@@ -814,6 +814,29 @@ void retro_gfx_beep(void)
 /* ---------- input ---------- */
 static unsigned char joy_prev, joy_hold;
 
+int retro_gfx_input_key(void)
+{
+    int key;
+    if (!kbhit()) return 0;
+    key = cgetc();
+    switch (key) {
+    case 0x91: return 272;
+    case 0x11: return 273;
+    case 0x9d: return 274;
+    case 0x1d: return 275;
+    case 0x85: return 276;
+    case 0x89: return 277;
+    case 0x86: return 278;
+    case 0x8a: return 279;
+    case 0x87: return 280;
+    case 0x8b: return 281;
+    case 0x88: return 282;
+    case 0x8c: return 283;
+    case 3: return RETRO_QUIT;
+    default: return key;
+    }
+}
+
 int retro_gfx_poll_key(void)
 {
     unsigned char joy, bits;

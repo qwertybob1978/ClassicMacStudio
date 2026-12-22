@@ -56,7 +56,7 @@ public partial class MainWindow
     internal void SelectThemeById(string id) => SelectTheme(IdeThemeCatalog.Find(_themes, id));
 
     private ProjectKind CurrentProjectKind =>
-        ProjectFolder is { } folder ? EditorLayouts.KindOf(folder, _platform.SourceFolderName) : ProjectKind.Application;
+        ProjectFolder is { } folder ? EditorLayouts.KindOf(folder, ProjectSourceFolder) : ProjectKind.Application;
 
     /// <summary>
     /// Called after every editor layout change. A new project, platform or game profile gets its remembered layout (or
@@ -70,7 +70,7 @@ public partial class MainWindow
         }
 
         var kind = CurrentProjectKind;
-        var profile = ProjectFolder is { } folder ? GameProfile.Detect(folder, _platform.SourceFolderName)?.Id : null;
+        var profile = ProjectFolder is { } folder ? GameProfile.Detect(folder, ProjectSourceFolder)?.Id : null;
         var key = $"{(_editorsShowAll ? "*" : ProjectFolder)}|{_platform.Id}|{kind}|{profile}";
         if (key != _dockKey)
         {
@@ -408,10 +408,12 @@ public partial class MainWindow
         return $"at {at}: expected ...{Around(expected)}... got ...{Around(actual)}...";
     }
 
-    private static string EditorTabId(TabItem tab) => tab.Header as string switch
+    private static string EditorTabId(TabItem tab) => (tab.Header as string) switch
     {
         "Map strategy" => EditorIds.Hex,
         "Scenes" => EditorIds.Scene,
+        "Generator" => EditorIds.Generator,
+        "Config" => EditorIds.Config,
         { } header => header.ToLowerInvariant(),
         _ => "",
     };

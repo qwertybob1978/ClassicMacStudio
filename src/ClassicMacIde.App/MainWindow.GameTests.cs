@@ -27,7 +27,7 @@ public partial class MainWindow
         }
 
         _gameTestsTab.Visibility = layout.Tests && ProjectFolder is not null ? Visibility.Visible : Visibility.Collapsed;
-        _gameTests.SetProject(layout.Tests ? ProjectFolder : null, _platform.SourceFolderName);
+        _gameTests.SetProject(layout.Tests ? ProjectFolder : null, ProjectSourceFolder);
         if (!layout.Tests && BuildPane.SelectedItem == _gameTestsTab)
         {
             BuildPane.SelectedIndex = 0;

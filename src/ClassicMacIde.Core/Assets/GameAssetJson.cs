@@ -14,12 +14,20 @@ internal static class GameAssetJson
         Converters = { new JsonStringEnumConverter() },
     };
 
+    // Older asset writers used PascalCase. Keep their output stable and accept either spelling in both formats.
+    public static readonly JsonSerializerOptions CamelCaseOptions = new(Options)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
     public static T Read<T>(string json, string what, Func<T, int> version, int current)
         where T : class
     {
         try
         {
-            var document = JsonSerializer.Deserialize<T>(json, Options) ?? throw new InvalidDataException($"Empty {what} document.");
+            var document = JsonSerializer.Deserialize<T>(json, CamelCaseOptions) ?? throw new InvalidDataException($"Empty {what} document.");
             var v = version(document);
             if (v < 1 || v > current)
             {
@@ -47,6 +55,7 @@ internal static class GameAssetJson
             {
                 '"' => "\\\"",
                 '\\' => "\\\\",
+                '?' => "\\?",
                 '\n' => "\\n",
                 '\r' => string.Empty,
                 _ when c < 32 || c > 126 => "?",
