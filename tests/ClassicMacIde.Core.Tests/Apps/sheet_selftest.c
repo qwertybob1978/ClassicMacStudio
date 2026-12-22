@@ -301,6 +301,77 @@ static void test_save_load(void)
     remove("sheet_selftest.tmp");
 }
 
+/* A whole sheet written and read back: every column width, format, kind and source string must survive, and so
+   must the calculated values; this is the file path every platform's Save and Open uses (ss_fopen / ss_save / ss_load). */
+static void test_save_load_full(void)
+{
+    static char before[SS_COLS * SS_ROWS][SS_MAX_INPUT + 8], after[SS_MAX_INPUT + 8];
+    static ss_num values[SS_COLS * SS_ROWS];
+    static int formats[SS_COLS * SS_ROWS];
+    static int widths[SS_COLS];
+    ss_file f;
+    int c, r, n, loaded = 0, expect = 0;
+    char text[SS_MAX_INPUT + 8];
+    ss_init();
+    for (c = 0; c < SS_COLS; c++) {
+        for (r = 0; r < SS_ROWS && r < 12; r++) {
+            sprintf(text, "%d.%d", c * 100 + r, (r % 4) * 25);
+            if ((c + r) % 5 == 0) { sprintf(text, "Row %d, col %d: \"quoted\"; it's ok", r, c); }
+            if ((c + r) % 7 == 0) { sprintf(text, "=%c1+%d*2", 'A' + (c + 1) % SS_COLS, r); }
+            if ((c + r) % 11 == 0) { sprintf(text, "'%d", r * 7); }
+            if (ss_set(c, r, text) == 0) { expect++; }
+            ss_set_format(c, r, (c + r) % 4 == 0 ? SS_FMT_GENERAL : (c + r) % 7);
+        }
+        ss_set_col_width(c, SS_DEFAULT_WIDTH + c % 5);
+    }
+    ss_recalc();
+    for (r = 0; r < SS_ROWS; r++) { for (c = 0; c < SS_COLS; c++) {
+        n = r * SS_COLS + c;
+        ss_source(c, r, before[n], (int)sizeof(before[n]));
+        values[n] = ss_value(c, r);
+        formats[n] = ss_get_format(c, r);
+    } }
+    for (c = 0; c < SS_COLS; c++) { widths[c] = ss_col_width(c); }
+    f = ss_fopen("sheet_full.tmp", 1);
+    CHECK(ss_fvalid(f) && ss_save(f) == 0);
+    CHECK(ss_fclose(f) == 0);
+    ss_init();
+    f = ss_fopen("sheet_full.tmp", 0);
+    CHECK(ss_fvalid(f));
+    loaded = ss_load(f);
+    ss_fclose(f);
+    CHECK(loaded > 0 && loaded <= expect);
+    for (c = 0; c < SS_COLS; c++) { CHECK(ss_col_width(c) == widths[c]); }
+    for (r = 0; r < SS_ROWS; r++) { for (c = 0; c < SS_COLS; c++) {
+        n = r * SS_COLS + c;
+        ss_source(c, r, after, (int)sizeof(after));
+        CHECK(strcmp(after, before[n]) == 0);
+        CHECK(ss_get_format(c, r) == formats[n]);
+        CHECK(ss_value(c, r) == values[n]);
+    } }
+    /* saving the reloaded sheet again gives the same bytes: the format is stable */
+    f = ss_fopen("sheet_full2.tmp", 1);
+    CHECK(ss_save(f) == 0);
+    ss_fclose(f);
+    {
+        FILE *a = fopen("sheet_full.tmp", "rb"), *b = fopen("sheet_full2.tmp", "rb");
+        int same = a != NULL && b != NULL;
+        while (same) {
+            int x = fgetc(a), y = fgetc(b);
+            if (x != y) { same = 0; }
+            if (x == EOF || y == EOF) { break; }
+        }
+        CHECK(same);
+        if (a) { fclose(a); }
+        if (b) { fclose(b); }
+    }
+    remove("sheet_full.tmp");
+    remove("sheet_full2.tmp");
+    /* a missing file is reported, not a crash */
+    f = ss_fopen("no_such_dir/no_such_file.txt", 0);
+    CHECK(!ss_fvalid(f));
+}
+
 static void test_pool(void)
 {
     int i;
@@ -334,6 +405,7 @@ int main(void)
     test_display();
     test_number_fit();
     test_save_load();
+    test_save_load_full();
     test_pool();
     printf("%d checks, %d failures\n", checks, failures);
     if (failures == 0) { printf("ALL PASS\n"); }

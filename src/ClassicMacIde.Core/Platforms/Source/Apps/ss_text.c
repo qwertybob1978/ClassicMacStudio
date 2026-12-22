@@ -11,11 +11,19 @@
  *   last two rows  messages, prompts and the command menu
  *
  * Keys: cursor keys move; typing starts an entry; RETURN stores it; ESC cancels; "/" opens the command menu.
+ *
+ * SS_SELFTEST (ss_config.h) saves the example sheet to the file SSTEST, clears it, loads it back and compares a
+ * checksum of every cell (source text, format, column width), then shows SELFTEST PASS or FAIL on the message line.
+ * When SSTEST already exists (an earlier run of the program wrote it) that file is loaded instead of saved.
  */
 #include <string.h>
 #include <stdio.h>
 #include "sheet.h"
 #include "ss_term.h"
+#include "ss_config.h"
+#ifdef __CC65__
+#include <errno.h>
+#endif
 
 #define MAXW 82
 #define PRINTABLE(k) (((k) >= ' ' && (k) < 0x80) || ((k) >= 0xA0 && (k) < 0x100))
@@ -488,6 +496,70 @@ static void seed_example(void)
     ss_recalc();
 }
 
+#ifdef SS_SELFTEST
+#ifndef SS_TEST_FILE
+#define SS_TEST_FILE "SSTEST"
+#endif
+static unsigned long sheet_hash(void)
+{
+    char text[SS_MAX_INPUT + 8];
+    unsigned long h = 17;
+    int c, r, i;
+    for (r = 0; r < SS_ROWS; r++) {
+        for (c = 0; c < SS_COLS; c++) {
+            ss_source(c, r, text, (int)sizeof(text));
+            for (i = 0; text[i] != 0; i++) { h = h * 31 + (unsigned char)text[i]; }
+            h = h * 31 + (unsigned long)(ss_get_format(c, r) + 3);
+        }
+    }
+    for (c = 0; c < SS_COLS; c++) { h = h * 31 + (unsigned long)ss_col_width(c); }
+    return h;
+}
+
+static void selftest(void)
+{
+    ss_file file;
+    unsigned long before, after;
+    int previous = 0, n;
+    ss_set(5, 9, "'Selftest, text");
+    ss_set(6, 9, "=D2*2+1");
+    ss_set_format(6, 9, 2);
+    ss_set_col_width(5, 14);
+    ss_recalc();
+    before = sheet_hash();
+    file = ss_fopen(SS_TEST_FILE, 0);
+    if (ss_fvalid(file)) { ss_fclose(file); previous = 1; }
+    else {
+        file = ss_fopen(SS_TEST_FILE, 1);
+        if (!ss_fvalid(file)) {
+#ifdef __CC65__
+            char msg[40];
+            strcpy(msg, "SELFTEST FAIL: CANNOT CREATE, ERR ");
+            put_int(msg + strlen(msg), (int)_oserror);
+            strcat(msg, "/");
+            put_int(msg + strlen(msg), errno);
+            say(msg);
+#else
+            say("SELFTEST FAIL: CANNOT CREATE FILE");
+#endif
+            return;
+        }
+        n = ss_save(file);
+        if (ss_fclose(file) != 0 || n != 0) { say("SELFTEST FAIL: WRITE ERROR"); return; }
+    }
+    ss_clear_all();
+    ss_recalc();
+    if (sheet_hash() == before) { say("SELFTEST FAIL: CLEAR"); return; }
+    file = ss_fopen(SS_TEST_FILE, 0);
+    if (!ss_fvalid(file)) { say("SELFTEST FAIL: CANNOT REOPEN"); return; }
+    n = ss_load(file);
+    ss_fclose(file);
+    after = sheet_hash();
+    if (n < 0 || after != before) { say("SELFTEST FAIL: DATA DIFFERS"); return; }
+    say(previous ? "SELFTEST PASS: LOADED OLD FILE" : "SELFTEST PASS: SAVED+LOADED");
+}
+#endif
+
 void ss_text_main(void)
 {
     int key, quit = 0;
@@ -499,6 +571,9 @@ void ss_text_main(void)
     ss_init();
     seed_example();
     say("WELCOME - TYPE A NUMBER, TEXT OR =FORMULA; / OPENS THE COMMAND MENU");
+#ifdef SS_SELFTEST
+    selftest();
+#endif
     while (!quit) {
         draw_all();
         key = term_key();

@@ -17,6 +17,34 @@ See [the formula language and file format](spreadsheet-formulas.md) and the scre
 ![Spreadsheet on the Amiga 1200](images/apps/spreadsheet-amiga-1200.png)
 ![Spreadsheet on the Commodore 64](images/apps/spreadsheet-c64.png)
 
+### Amiga high-resolution variant (A1200 and other 640 x 480+ profiles)
+
+The Amiga spreadsheet and word processor come in two sizes, chosen from the profile when the project is created:
+
+* **Compact** (Amiga 500, 500 Plus, 600, 2000, the plain "Amiga 1200 - 320 x 256" profile and every Kickstart 1.3
+  machine): a 640 x 256 spreadsheet screen with 16 colours, the 320 x 256 LVGL word processor.
+* **High resolution** (profiles whose screen is 640 wide and at least 480 high, for example
+  *Amiga 1200 (AGA) - 640 x 512, Hires interlaced 256 colors*, the A4000 and the interlaced and productivity profiles of
+  the ECS machines): a 640 x 512 interlaced screen. The spreadsheet has taller cells and a taller toolbar and shows
+  28 rows at a time instead of 18; the word processor uses Montserrat 16 / 18, a single-row toolbar, 64 columns by 17
+  rows and, on an AGA machine, a true 256-colour screen. The low end never limits the high end: the choice is a
+  compile-time define (`SS_HIRES_LACE` in `ss_config.h`, `WP_HIRES` in `wp_config.h` and `GUI_WIDTH/GUI_HEIGHT` in
+  `gui_config.h`) written by the New Project wizard for the profile.
+
+![Spreadsheet on an Amiga 1200, 640 x 512 interlaced](images/apps/spreadsheet-amiga-1200-hires.png)
+![Word processor on an Amiga 1200, 640 x 512 interlaced](images/apps/word-processor-amiga-1200-hires.png)
+
+### Save and open are tested
+
+Every spreadsheet and word processor saves and opens real files (`ss_save` / `ss_load` in `sheet.c`, `wp_save` /
+`wp_load` in `wp_core.c`). The portable cores are unit-tested on the host (a whole 26 x 100 sheet and a filled
+document are written, read back and compared cell by cell, in the double, fixed point and cc65 low-level file builds).
+Each program also has a **self-test** build define (`SS_SELFTEST`, `WP_SELFTEST`): at start-up it saves, clears,
+reloads and compares, then shows PASS or FAIL; if the file is already there from an earlier run it loads that one
+instead, which proves the data outlives the program. Amiga A1200 (WinUAE) result, both programs, both runs:
+
+![Spreadsheet self-test: PASS after a restart](images/apps/spreadsheet-amiga-1200-hires-selftest.png)
+
 ## One IDE, many machines: the same game on every platform
 
 **HCM · Where in the Museum is my Home Computer?** Search three eras for the clues that identify

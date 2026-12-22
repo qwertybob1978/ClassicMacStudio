@@ -1272,12 +1272,17 @@ static int io_len, io_pos;
 
 ss_file ss_fopen(const char *name, int write)
 {
+    io_len = 0;     /* the buffer is shared: bytes left over from reading a file must not be written into the next one */
+    io_pos = 0;
     if (write) {
         remove(name);
-        return open(name, O_WRONLY | O_CREAT | O_TRUNC);
+#ifdef SS_FORCE_RAWIO
+        return open(name, O_WRONLY | O_CREAT | O_TRUNC, 0644);   /* the host's open() needs the permission bits */
+#else
+        /* The old file is already gone (remove above); the cc65 ProDOS open() refuses O_TRUNC. */
+        return open(name, O_WRONLY | O_CREAT);
+#endif
     }
-    io_len = 0;
-    io_pos = 0;
     return open(name, O_RDONLY);
 }
 

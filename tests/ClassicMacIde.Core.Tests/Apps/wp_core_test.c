@@ -158,6 +158,32 @@ int main(void)
     remove("wp_core_test.tmp");
     CHECK(wp_load(&e, "no/such/file") == 0);
 
+    /* a document filled to its capacity with every style and alignment survives a file round trip */
+    wp_init(&d, text, style, 300);
+    {
+        unsigned int i;
+        for (i = 0; i < 200; i++) {
+            if (i % 13 == 0) { wp_toggle_style(&d, (unsigned char)(1 << (i % 3))); }
+            wp_insert(&d, i % 29 == 28 ? '\n' : (char)('a' + i % 26));
+        }
+        wp_set_align(&d, WP_RIGHT);
+    }
+    CHECK(wp_save(&d, "wp_core_full.tmp"));
+    CHECK(d.dirty == 0);
+    wp_init(&e, other_text, other_style, 300);
+    CHECK(wp_load(&e, "wp_core_full.tmp"));
+    CHECK(e.len == d.len && memcmp(e.text, d.text, d.len) == 0 && memcmp(e.style, d.style, d.len) == 0);
+    CHECK(e.align == WP_RIGHT && e.dirty == 0);
+    /* the saved file loaded into a document that is too small is refused or truncated, never overruns */
+    wp_init(&e, other_text, other_style, 50);
+    wp_load(&e, "wp_core_full.tmp");
+    CHECK(e.len <= 50);
+    /* loading twice into the same document replaces the text */
+    wp_init(&e, other_text, other_style, 300);
+    CHECK(wp_load(&e, "wp_core_full.tmp") && wp_load(&e, "wp_core_full.tmp"));
+    CHECK(e.len == d.len);
+    remove("wp_core_full.tmp");
+
     /* without style storage everything still works */
     wp_init(&e, other_text, 0, 300);
     type(&e, "no styles");

@@ -114,7 +114,17 @@ public static class WordProcessorTemplate
                 break;
             case "amiga":
                 files["wp_amiga.c"] = Read("wp_amiga.c");
-                files["wp_config.h"] = Config("#define WP_CAPACITY 24000");
+                var amigaHires = SpreadsheetApp.IsAmigaHighResolution(profile);
+                files["wp_config.h"] = Config("#define WP_CAPACITY " + (amigaHires ? "32000" : "24000") +
+                    (amigaHires ? "\r\n/* 640 x " + profile.ScreenHeight + " interlaced page; remove for the compact 320 x 256 page (and delete gui_config.h). */\r\n#define WP_HIRES" : "") +
+                    "\r\n/* Uncomment to type, save, clear, reload and compare a styled text at start-up and show PASS or FAIL. */\r\n/* #define WP_SELFTEST */");
+                if (amigaHires)
+                {
+                    files["gui_config.h"] = "/* Screen of the LVGL runtime for this project (read by amiga_gui.c). */\r\n" +
+                        "#ifndef GUI_CONFIG_H\r\n#define GUI_CONFIG_H\r\n#define GUI_WIDTH 640\r\n#define GUI_HEIGHT " + profile.ScreenHeight +
+                        "\r\n#define GUI_INTERLACE\r\n#endif\r\n";
+                }
+
                 controls = AmigaControls(profile);
                 break;
             case "c64":
@@ -250,6 +260,25 @@ public static class WordProcessorTemplate
     {
         var registry = AmigaLvglForm.CreateRegistry();
         var list = new List<DesignerControl>();
+        if (SpreadsheetApp.IsAmigaHighResolution(profile))
+        {
+            // 640 pixels hold the whole toolbar in one row of 30 pixel buttons; the page takes the rest of the screen.
+            var x = 4;
+            foreach (var tool in Tools)
+            {
+                var width = Math.Max(48, tool.Text.Length * 9 + 14);
+                list.Add(registry.CreateControl(tool.Id, "button", x, 4, tool.Text)
+                    .WithGeometry(x, 4, width, 30).WithEvent("OnClick", tool.Handler));
+                x += width + (tool.Id is "SaveButton" or "UnderButton" or "RightButton" ? 14 : 4);
+            }
+
+            list.Add(registry.CreateControl("Page", "lvgl-span", 4, 40, "Loading...")
+                .WithGeometry(4, 40, profile.ScreenWidth - 8, profile.ScreenHeight - 40 - 34));
+            list.Add(registry.CreateControl("Status", "static-text", 4, profile.ScreenHeight - 30, "Ready")
+                .WithGeometry(4, profile.ScreenHeight - 30, profile.ScreenWidth - 8, 26));
+            return list;
+        }
+
         // The button widget is at least 48 x 20 pixels, so the 320 pixel screen gets a toolbar of two rows.
         var index = 0;
         var amigaX = 2;

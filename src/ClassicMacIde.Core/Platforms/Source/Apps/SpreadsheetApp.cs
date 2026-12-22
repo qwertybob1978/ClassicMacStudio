@@ -36,7 +36,7 @@ public static class SpreadsheetApp
         platformId is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "cpm-z80";
 
     /// <summary>The editable source files of the template for a platform, by project-relative name inside the source folder.</summary>
-    public static Dictionary<string, string> SourceFiles(string platformId)
+    public static Dictionary<string, string> SourceFiles(string platformId, MacTargetProfile? profile = null)
     {
         (string Resource, string Name)[] files = platformId switch
         {
@@ -53,7 +53,46 @@ public static class SpreadsheetApp
             result[name] = Read(resource);
         }
 
+        if (platformId == "amiga")
+        {
+            result["ss_config.h"] = AmigaConfig(profile);
+        }
+        else if (platformId is "c64" or "apple2" or "cpm-z80")
+        {
+            result["ss_config.h"] = TextConfig();
+        }
+
         return result;
+    }
+
+    /// <summary>
+    /// True when the Amiga profile is a high-resolution one (640 pixels wide, at least 480 high: the interlaced and
+    /// productivity modes of the OCS, ECS and AGA machines). Those get the larger spreadsheet and word processor;
+    /// the 320 x 256 and 640 x 256 profiles (A500, A600, A2000, Kickstart 1.3) keep the compact one.
+    /// </summary>
+    public static bool IsAmigaHighResolution(MacTargetProfile? profile) =>
+        profile is { ScreenWidth: >= 640, ScreenHeight: >= 480 };
+
+    /// <summary>The settings header of the character-cell spreadsheet (ss_config.h): only the self-test switch.</summary>
+    public static string TextConfig() =>
+        "/* Settings of the spreadsheet, written by the New Project wizard. */\r\n#ifndef SS_CONFIG_H\r\n#define SS_CONFIG_H\r\n" +
+        "/* Uncomment to save, reload and compare the example sheet at start-up and show SELFTEST PASS or FAIL. */\r\n" +
+        "/* #define SS_SELFTEST */\r\n#endif\r\n";
+
+    /// <summary>The per-profile settings header of the Amiga spreadsheet (ss_config.h).</summary>
+    public static string AmigaConfig(MacTargetProfile? profile)
+    {
+        var text = "/* Per-profile settings of the Amiga spreadsheet, written by the New Project wizard. */\r\n" +
+                   "#ifndef SS_CONFIG_H\r\n#define SS_CONFIG_H\r\n";
+        if (IsAmigaHighResolution(profile))
+        {
+            text += "/* 640 x " + profile!.ScreenHeight + " interlaced: taller cells and toolbar, about twice the rows. Remove for the compact 640 x 256 screen. */\r\n" +
+                    "#define SS_HIRES_LACE\r\n#define SS_SCREEN_H " + profile.ScreenHeight + "\r\n";
+        }
+
+        text += "/* Uncomment to save, reload and compare the example sheet at start-up and show PASS or FAIL. */\r\n" +
+                "/* #define SS_SELFTEST */\r\n#endif\r\n";
+        return text;
     }
 
     private static (string, string)[] TextFiles(string terminal) =>
