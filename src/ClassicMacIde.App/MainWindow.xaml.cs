@@ -143,6 +143,7 @@ public partial class MainWindow : Window
         InitializeEntityEditor();
         InitializeSoundEditor();
         InitializeHexEditor();
+        InitializeGameEditors();
         LoadSettings();
     }
 

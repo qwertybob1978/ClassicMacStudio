@@ -35,3 +35,10 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 GoatTracker (GPL), SID-Wizard (GPL), Furnace (GPL), DefleMask, MilkyTracker/ProTracker/FastTracker format documentation, reSID (GPL),
 PCem (GPLv2; sound card names and OPL 4-op/rate facts read from its sources), DOSBox dbopl (GPL) and the PSID file specification were
 consulted for documented formats and chip behaviour only. See docs/sound-tracker-references.md.
+
+## Rules, Scene, Track and Charset editors
+
+Original code. Only open concepts and formats were used, no third-party source: Sokoban rules and push-state search, the
+sliding-tile (15-puzzle) solvability parity rule, point-and-click adventure hotspot and inventory structure, the widely
+published segment-based pseudo-3D road projection idea, and the 8x8 character cell layouts of the Commodore 64 (hires and
+multicolour), Apple II hi-res shapes and the Amiga.

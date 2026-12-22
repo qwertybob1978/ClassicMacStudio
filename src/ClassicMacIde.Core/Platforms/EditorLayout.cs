@@ -25,15 +25,20 @@ public static class EditorIds
     public const string Entities = "entities";
     public const string Sound = "sound";
     public const string Hex = "hex";
+    public const string Rules = "rules";
+    public const string Scene = "scene";
+    public const string Track = "track";
+    public const string Charset = "charset";
 
     public static IReadOnlyList<string> All { get; } =
-        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex];
+        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Charset];
 }
 
 /// <summary>The editors one project shows. Every flag is false when the platform cannot do it at all.</summary>
 public sealed record EditorLayout(
     bool Designer, bool Flow, bool Sprites, bool Tiles, bool Palette,
-    bool Data, bool Animation, bool Entities, bool Sound, bool Hex)
+    bool Data, bool Animation, bool Entities, bool Sound, bool Hex,
+    bool Rules = false, bool Scene = false, bool Track = false, bool Charset = false)
 {
     public bool Has(string editorId) => editorId switch
     {
@@ -47,6 +52,10 @@ public sealed record EditorLayout(
         EditorIds.Entities => Entities,
         EditorIds.Sound => Sound,
         EditorIds.Hex => Hex,
+        EditorIds.Rules => Rules,
+        EditorIds.Scene => Scene,
+        EditorIds.Track => Track,
+        EditorIds.Charset => Charset,
         _ => false,
     };
 
@@ -59,7 +68,8 @@ public sealed record EditorLayout(
             set.Contains(EditorIds.Designer), set.Contains(EditorIds.Flow), set.Contains(EditorIds.Sprites),
             set.Contains(EditorIds.Tiles), set.Contains(EditorIds.Palette), set.Contains(EditorIds.Data),
             set.Contains(EditorIds.Animation), set.Contains(EditorIds.Entities), set.Contains(EditorIds.Sound),
-            set.Contains(EditorIds.Hex));
+            set.Contains(EditorIds.Hex), set.Contains(EditorIds.Rules), set.Contains(EditorIds.Scene),
+            set.Contains(EditorIds.Track), set.Contains(EditorIds.Charset));
     }
 }
 
@@ -67,7 +77,19 @@ public sealed record EditorLayout(
 public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> Editors)
 {
     public static GameProfile Puzzle { get; } = new("puzzle-grid", "Grid puzzle",
-        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+        [EditorIds.Rules, EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+
+    public static GameProfile Board { get; } = new("board-cards", "Board and card game",
+        [EditorIds.Rules, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+
+    public static GameProfile Adventure { get; } = new("adventure-scene", "Graphic adventure",
+        [EditorIds.Scene, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+
+    public static GameProfile Racing { get; } = new("racing-track", "Racing",
+        [EditorIds.Track, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+
+    public static GameProfile TextGame { get; } = new("text-charset", "Text and character game",
+        [EditorIds.Charset, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
     public static GameProfile Sports { get; } = new("sports-turn", "Turn-based sports",
         [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
@@ -81,7 +103,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile RealTime { get; } = new("realtime-maze", "Real-time action",
         [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Animation, EditorIds.Entities, EditorIds.Sound]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime];
+    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Board, Adventure, Racing, TextGame];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
@@ -96,7 +118,32 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Has("touchline.cmdata")) return Sports;
         if (Has("harbor.cmdata")) return Management;
         if (File.Exists(Path.Combine(projectDirectory, sourceFolder, "maze_engine.h"))) return RealTime;
+        if (HasAsset(projectDirectory, sourceFolder, SceneDocument.FileExtension)) return Adventure;
+        if (HasAsset(projectDirectory, sourceFolder, TrackDocument.FileExtension)) return Racing;
+        if (HasAsset(projectDirectory, sourceFolder, CharsetDocument.FileExtension) && !HasAsset(projectDirectory, sourceFolder, RulesPack.FileExtension)) return TextGame;
+        if (HasAsset(projectDirectory, sourceFolder, RulesPack.FileExtension) && ProjectRulesKind(projectDirectory, sourceFolder) is RulesKind.Board or RulesKind.Cards) return Board;
         return Puzzle;
+    }
+
+    private static bool HasAsset(string projectDirectory, string sourceFolder, string extension) =>
+        new[] { GameWorkspace.AssetsFolder, sourceFolder }.Any(folder =>
+            Directory.Exists(Path.Combine(projectDirectory, folder)) &&
+            Directory.EnumerateFiles(Path.Combine(projectDirectory, folder), "*" + extension, SearchOption.AllDirectories).Any());
+
+    private static RulesKind? ProjectRulesKind(string projectDirectory, string sourceFolder)
+    {
+        foreach (var folder in new[] { GameWorkspace.AssetsFolder, sourceFolder })
+        {
+            var path = Path.Combine(projectDirectory, folder);
+            if (!Directory.Exists(path)) continue;
+            foreach (var file in Directory.EnumerateFiles(path, "*" + RulesPack.FileExtension, SearchOption.AllDirectories))
+            {
+                try { return RulesPack.Load(file).Kind; }
+                catch (Exception error) when (error is InvalidDataException or IOException) { }
+            }
+        }
+
+        return null;
     }
 }
 
@@ -171,7 +218,11 @@ public static class EditorLayouts
             Animation: AnimationEditorAvailability.IsAvailable(platformId),
             Entities: EntityEditorVisibility.IsVisible(platformId),
             Sound: SoundEditorAvailability.IsVisible(platformId),
-            Hex: HexEditorPlatforms.IsVisible(platformId));
+            Hex: HexEditorPlatforms.IsVisible(platformId),
+            Rules: DataEditorVisibility.IsVisible(platformId),
+            Scene: platform.Sprites,
+            Track: platform.Sprites,
+            Charset: CharsetPlatforms.Supports(platformId));
     }
 
     /// <summary>What a project of this kind shows before the user customises it.</summary>

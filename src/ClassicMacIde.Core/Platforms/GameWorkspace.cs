@@ -1,4 +1,5 @@
 using System.Text;
+using ClassicMacIde.Core.Assets;
 
 namespace ClassicMacIde.Core.Platforms;
 
@@ -21,8 +22,12 @@ public static class GameWorkspace
         if (layout.Tiles)
         {
             folders.Add("assets/tiles");
-            if (platformId is "c64" or "apple2" or "amiga") folders.Add("assets/charsets");
         }
+
+        if (layout.Charset || (layout.Tiles && CharsetPlatforms.Supports(platformId))) folders.Add("assets/charsets");
+        if (layout.Rules) folders.Add("assets/rules");
+        if (layout.Scene) folders.Add("assets/scenes");
+        if (layout.Track) folders.Add("assets/tracks");
 
         if (layout.Palette) folders.Add("assets/palettes");
         if (layout.Animation) folders.Add("assets/animations");
@@ -41,6 +46,10 @@ public static class GameWorkspace
         ".cments" => "assets/entities",
         ".cmsound" => "assets/sound",
         ".cmspal" => "assets/palettes",
+        ".cmrules" => "assets/rules",
+        ".cmscene" => "assets/scenes",
+        ".cmtrack" => "assets/tracks",
+        ".cmchars" => "assets/charsets",
         _ => null,
     };
 
@@ -107,6 +116,20 @@ public static class GameWorkspace
 
         var inside = Path.Combine(subfolder, fileName);
         return !File.Exists(inside) && File.Exists(flat) ? flat : inside;
+    }
+
+    /// <summary>
+    /// The path to save an asset file to: like <see cref="ResolveAssetPath"/>, but a scaffolded workspace (one that has
+    /// the data folder) gets the asset kind's folder created on demand, so an editor added later still files its assets properly.
+    /// </summary>
+    public static string EnsureAssetPath(string assetsDirectory, string fileName)
+    {
+        if (AssetFolderFor(fileName) is { } folder && Directory.Exists(Path.Combine(assetsDirectory, DataFolder[(AssetsFolder.Length + 1)..])))
+        {
+            Directory.CreateDirectory(Path.Combine(assetsDirectory, folder[(AssetsFolder.Length + 1)..]));
+        }
+
+        return ResolveAssetPath(assetsDirectory, fileName);
     }
 
     /// <summary>Finds an asset file by name: its assets folder first, then the source folder (older projects).</summary>

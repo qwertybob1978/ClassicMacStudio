@@ -18,6 +18,10 @@ public partial class MainWindow
         (EditorIds.Entities, "Entities (real-time actors)"),
         (EditorIds.Sound, "Sound"),
         (EditorIds.Hex, "Map strategy"),
+        (EditorIds.Rules, "Rules (puzzle, board, cards)"),
+        (EditorIds.Scene, "Scenes (adventure)"),
+        (EditorIds.Track, "Track (racing)"),
+        (EditorIds.Charset, "Charset (character graphics)"),
     ];
 
     /// <summary>
