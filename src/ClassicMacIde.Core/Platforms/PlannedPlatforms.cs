@@ -128,6 +128,13 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     new GraphicsProfile(280, 192, 3, PaletteModel.Fixed),
                     CanBuildAndRun: true,
                     Notes: "Builds with cc65, makes a ProDOS disk with AppleCommander and runs in AppleWin."),
+                new RetroHardwareSpec(
+                    Source.AppleGraphics.Enhanced128Id, "Apple IIe (enhanced), 128 KB + Language Card", "WDC 65C02 1.02 MHz", 128,
+                    "Hi-Res 280x192, 6 fixed colors; Language Card code, auxiliary-memory data",
+                    new GraphicsProfile(280, 192, 3, PaletteModel.Fixed),
+                    CanBuildAndRun: true,
+                    Notes: "Links the 65C02 cc65 target with a custom configuration: part of the program runs from Language Card bank 2 (GAME.LCX on the disk) " +
+                           "and the auxiliary 64 KB is a data store, so Canyon Strike, Torchlight Crypt and graphical Watershed Councils fit. Runs in AppleWin."),
             ]),
             .. Source.AppleGraphics.CreateVersions(Source.AppleGraphics.CreateTargetProfiles()),
         ],

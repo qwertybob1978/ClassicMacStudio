@@ -63,3 +63,7 @@ MilkyTracker, libmodplug, midi2mod or similar) was copied. The built-in test tun
 ## gfxwin (Commodore 64 / 128 graphical windowing toolkit)
 
 `platforms/c64/gfxwin` is original code for this project (MIT); no third-party source was copied. The window, widget, focus ring and clip-rectangle repaint design are the common concepts of GUI toolkits and of the GEOS look. VIC-II, CIA, SID POT and VDC register use follows the published hardware documentation. The bitmap font uses the classic public-domain 5 x 7 dot-matrix glyph shapes, keyed in again for this project; the icons are original ASCII art.
+
+## Apple IIe enhanced 128 KB profile
+
+Original code. Written from public documentation only, no third-party source copied: the cc65 documentation (linker configuration, segments, `apple2enh` target, extended memory drivers; zlib licence) and the stock `cfg/apple2enh.cfg` as the structural basis of `apple2enh-128k.cfg`; the ProDOS 8 Technical Reference (MLI call codes and parameter lists, memory map, language card soft switches `$C080-$C08B`); the Apple IIe auxiliary memory soft switches (RAMRD/RAMWRT, `$C002-$C005`); AppleWin (GPL) used only as the emulator to run the result.

@@ -114,17 +114,20 @@ internal static class PortableGameTemplate
     /// <summary>The graphical templates offered for a platform and hardware; empty while its backend is missing.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplatesFor(string platformId, string? hardwareId = null) =>
         GraphicsAvailable(platformId, hardwareId)
-            ? [.. GraphicsTemplates.Where(template => Fits(template.Id, platformId) &&
+            ? [.. GraphicsTemplates.Where(template => Fits(template.Id, platformId, hardwareId) &&
                 (BaseId(template.Id) != HcmId || hardwareId is null || !Petwin.C128Native.IsNative(hardwareId)))]
             : [];
 
     /// <summary>
     /// False for the games whose code and tables do not fit a platform. The Apple II has about 21 KB for the program
     /// between the Hi-Res page and HIMEM; the graphics backend alone takes 16 KB, so the three biggest games (checked
-    /// with cc65: Watershed Councils, Canyon Strike, Torchlight Crypt) are not offered there.
+    /// with cc65: Watershed Councils, Canyon Strike, Torchlight Crypt) are not offered on the 64 KB machines. The
+    /// enhanced IIe with 128 KB (<see cref="AppleGraphics.Enhanced128Id"/>) moves part of the backend into the
+    /// Language Card and keeps its data in auxiliary memory, so every game fits there.
     /// </summary>
-    internal static bool Fits(string templateId, string platformId) =>
-        platformId != "apple2" || BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId);
+    internal static bool Fits(string templateId, string platformId, string? hardwareId = null) =>
+        platformId != "apple2" || AppleGraphics.Is128K(hardwareId) ||
+        BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId);
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {

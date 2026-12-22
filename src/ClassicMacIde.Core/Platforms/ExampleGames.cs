@@ -18,10 +18,10 @@ public static class ExampleGames
     ];
 
     /// <summary>The examples a platform offers: every text game, plus the graphical variants whose backend exists.</summary>
-    public static IReadOnlyList<Example> For(string platformId)
+    public static IReadOnlyList<Example> For(string platformId, string? profileId = null)
     {
         var platform = DesignerPlatforms.For(platformId);
-        var profile = ProfileFor(platform);
+        var profile = ProfileFor(platform, profileId);
         var graphics = PortableGameTemplate.GraphicsTemplatesFor(platformId, profile.Id)
             .Select(template => new Example(template.Id, template.DisplayName));
         return [.. List, .. graphics];
@@ -30,7 +30,8 @@ public static class ExampleGames
     /// <summary>The target profile the examples of a platform are created for.</summary>
     public static MacTargetProfile ProfileOf(string platformId) => ProfileFor(DesignerPlatforms.For(platformId));
 
-    private static MacTargetProfile ProfileFor(IDesignerPlatform platform) =>
+    private static MacTargetProfile ProfileFor(IDesignerPlatform platform, string? profileId = null) =>
+        platform.TargetProfiles.FirstOrDefault(item => item.Id == profileId) ??
         platform.TargetProfiles.FirstOrDefault(item => PortableGameTemplate.GraphicsAvailable(platform.Id, item.Id))
         ?? platform.TargetProfiles[0];
 
@@ -41,7 +42,7 @@ public static class ExampleGames
     public static string Create(string platformId, string templateId, string directory, string? profileId = null)
     {
         var platform = DesignerPlatforms.For(platformId);
-        var profile = (profileId is null ? null : platform.TargetProfiles.FirstOrDefault(item => item.Id == profileId)) ?? ProfileFor(platform);
+        var profile = ProfileFor(platform, profileId);
         var name = platformId + "-" + templateId;
         var output = platform.CreateProject(templateId, name, profile);
         Directory.CreateDirectory(directory);
