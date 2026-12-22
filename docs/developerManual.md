@@ -767,10 +767,12 @@ bootable SCSI image. The integration test is `MameDebugTests`.
 `EditorLayouts` decides which editors a project shows:
 
 - `Capabilities(platform)`: what the platform can do (designer, flow, sprites, tiles, palette, data, animation,
-  entities, sound, hex map). Nothing beyond it is ever shown.
+  entities, sound, hex map, rules, scene, track, charset). Nothing beyond it is ever shown. Rules is on every platform,
+  Scene and Track need sprites, Charset is C64, C128, Apple II and Amiga (`CharsetPlatforms`).
 - `Defaults(platform, kind, GameProfile?)`: applications get designer + flow; games get the editors of their
-  `GameProfile` (`Puzzle`, `Sports`, `Management`, `Strategy`, `RealTime`). `GameProfile.Detect` recognises the game
-  from workspace files (`watershed.cmhex`, `touchline.cmdata`, `harbor.cmdata`, `maze_engine.h`).
+  `GameProfile` (`Puzzle`, `Sports`, `Management`, `Strategy`, `RealTime`, `Board`, `Adventure`, `Racing`, `TextGame`). `GameProfile.Detect` recognises the game
+  from workspace files (`watershed.cmhex`, `touchline.cmdata`, `harbor.cmdata`, `maze_engine.h`, or any `.cmscene`,
+  `.cmtrack`, `.cmchars` or board/card `.cmrules` file under `assets/`).
 - `Resolve(...)`: defaults adjusted by `EditorPrefs` (`editors.cmprefs`, written by Window > Editors).
 
 To add an editor, add its ID to `EditorIds`, its capability to `EditorLayouts.Capabilities`, its default to the game
@@ -781,6 +783,25 @@ Graphical game variants use the logical 256x192 `retro_gfx.h` API. One backend s
 (`retro_gfx_mac.c`, `_dos.c` with `-DGFX_VGA|CGA4|CGA2|HERC`, `_amiga.c`, `_c64.c`, `_apple2.c`, `_host.c` for tests);
 `retro_gfx_text` replaces whole 8x8 cells (glyph on black). The Apple II build links at `0x4000` (Hi-Res page 1 is
 `$2000-$3FFF`) and trims the ProDOS template disk.
+
+### Rules, Scene, Track and Charset editors
+
+Each has a Core model with versioned JSON, validation and C export (`Core/Assets`), and a tab built in code in its own
+`MainWindow.<Name>.cs`; `ApplyGameEditorTabs` (`MainWindow.GameAssets.cs`) is the single visibility hook and
+`InitializeGameEditors` the single init. Shared helpers (`GameButton`, `GameAssetPath`, `OpenGameAsset`) are in
+`MainWindow.GameAssets.cs`; the canvases are in `GameEditorControls.cs`. Files save through `GameWorkspace.EnsureAssetPath`,
+which creates the asset kind's folder on demand in a scaffolded workspace.
+
+| Editor | Model | File | Folder | Check |
+|---|---|---|---|---|
+| Rules | `RulesPack`, `RulesChecker` | `.cmrules` | `assets/rules` | breadth-first solvers for Sokoban (bitboards) and sliding tiles (with a parity test); board and card packs validate only |
+| Scene | `SceneDocument` | `.cmscene` | `assets/scenes` | `Playthrough()` searches (scene, inventory) states: unreachable rooms, unobtainable items, dead hotspots |
+| Track | `TrackDocument` | `.cmtrack` | `assets/tracks` | `Project()` gives the scanline road (segment-based pseudo-3D: depth falls off as 1/y, curves accumulate sideways offset) |
+| Charset | `CharsetDocument` | `.cmchars` | `assets/charsets` | `ToBinary()` adapts bit order (Apple II hi-res: leftmost pixel in bit 0, 7 pixels) |
+
+The designs use open concepts only (Sokoban rules, the 15-puzzle parity rule, point-and-click hotspot/inventory graphs,
+the public pseudo-3D road technique, character-cell bitmaps); no third-party code is included. Tests are in
+`GameEditorsTests` and `EditorLayoutTests`.
 
 ## Adding a widget
 

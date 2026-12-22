@@ -23,6 +23,7 @@ MyGame/
   assets/data/         tables (.cmdata) and strategy maps (.cmhex)
   assets/sprites/      sprite datasets (.cmsprites)
   assets/tiles/ charsets/ palettes/ animations/ entities/ sound/ maps/   (only the kinds the game can use)
+  assets/rules/ scenes/ tracks/                                           (puzzle/board/card rules, adventure scenes, racing tracks)
   docs/  build/  README.md  .gitignore
 ```
 
@@ -37,7 +38,11 @@ sprite editor; only C64, Amiga and Apple II have a charset editor) and what the 
 | Project | Editors shown by default |
 |---|---|
 | Application | Widget designer, Flow |
-| Grid puzzle game | Sprites, Tiles, Palette, Data, Sound |
+| Grid puzzle game | Rules, Sprites, Tiles, Palette, Data, Sound |
+| Board or card game | Rules, Sprites, Palette, Data, Sound |
+| Graphic adventure | Scenes, Sprites, Palette, Data, Sound |
+| Racing game | Track, Sprites, Palette, Data, Sound |
+| Text or character game (C64, Apple II, Amiga) | Charset, Tiles, Palette, Data, Sound |
 | Turn-based sports, management game | Sprites, Palette, Data, Sound |
 | Map strategy game | Sprites, Palette, Data, Sound, Map strategy |
 | Real-time action game | Sprites, Tiles, Palette, Data, Animation, Entities, Sound |
@@ -61,3 +66,26 @@ included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game m
   by a search). The game's headers are generated from the table.
 - **Sound**: a tracker for the platform's sound chip (SID, Paula, OPL, speaker, Mac snd).
 - **Map strategy**: hex or province maps for the strategy game.
+- **Rules**: a pack of puzzle levels, board set-ups or a card deal. Pick the kind (Sokoban, Sliding tiles, Board, Cards),
+  draw the levels as text and press *Check with solver*: every Sokoban and sliding-tile level is searched, an
+  impossible level is reported and the shortest solution becomes the level's par. *Export C* writes the tables
+  (`name.rules.h`); *Save* writes `assets/rules/name.cmrules`.
+- **Scenes**: the rooms of a graphic adventure. Drag on the screen to draw a hotspot; set what Look and Use say, which
+  item it Takes, which item it Needs and which scene it leads to (Goto). *Playthrough check* plays every room with every
+  item you can get and lists rooms never reached, items never obtainable and hotspots that can never be used. Items and
+  the screen size are in the JSON panel. Saves `assets/scenes/name.cmscene`; *Export C* writes `name.scene.h`.
+- **Track**: a pseudo-3D racing circuit as a list of segments (length, curve, hill). The view shows the road ahead of
+  the position slider and a plan of the lap. Roadside objects, checkpoints, rival cars, laps and road width are in the
+  JSON panel. Saves `assets/tracks/name.cmtrack`; *Export C* writes `name.track.h`.
+- **Charset** (C64, C128, Apple II, Amiga): the sheet of characters on the left, the selected character as a pixel grid
+  on the right. Left click paints, right click erases; Commodore machines also have multicolour characters (choose the
+  ink). The Apple II character is 7 pixels wide. *Export C* writes `name.charset.h` and a raw `name.chr` in the
+  platform's bit order; *Save* writes `assets/charsets/name.cmchars`.
+
+![Rules editor](images/editors/rules.png)
+![Scenes editor](images/editors/scenes.png)
+![Track editor](images/editors/track.png)
+![Charset editor](images/editors/charset.png)
+
+An editor that is not in your game's list (for example Scenes in a puzzle) can be added with **Window > Editors**; its
+folder is created in the workspace the first time you save.

@@ -51,6 +51,13 @@ internal static class SmokeTest
                 throw new InvalidOperationException("The project's game data did not load.");
             }
 
+            // Optional: CLASSICMACSTUDIO_SMOKE_TAB=<tab header> selects an editor tab before the screenshot.
+            if (Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_TAB") is { Length: > 0 } tabName)
+            {
+                main.SelectWorkspaceTab(tabName);
+                Pump();
+            }
+
             // Optional: CLASSICMACSTUDIO_SMOKE_SHOT=<file.png> saves the main window.
             var shot = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_SHOT");
             if (!string.IsNullOrWhiteSpace(shot))

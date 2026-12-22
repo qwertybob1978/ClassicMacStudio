@@ -73,20 +73,20 @@ C64 371, Apple II 361, CP/M 221, of which most CP/M combinations are text only).
 | PAL palette editor | **exists** (capabilities per GPU, hidden on fixed-palette GPUs) | all with custom colours |
 | STORY/Flow text game graph | **exists** for text games; needs dialogue trees, variables, conditions, inventory | text and graphic adventures, RPG, education, survival |
 | UI forms/instruments (LVGL designer) | **exists** for Mac and DOS; Amiga LVGL in progress; none for C64/Apple II by decision | management, wargame, simulators, education |
-| CHR charset editor | planned (G4) | roguelike, text adventure, C64/EGA text games, education |
+| CHR charset editor | **exists** (Charset editor for C64/C128, Apple II and Amiga: 8x8 glyphs, multicolour on Commodore, native bit order exports; .cmchars) | roguelike, text adventure, C64/EGA text games, education |
 | **SND sound and music editor** | **exists** (Sound tracker, chip-specific instruments and native exports) | music (5 types) and every action game; SID, Paula, AdLib/OPL, PC speaker, Apple II speaker, Mac sound |
 | **ENT entity, wave, path and AI editor** | **exists** (Entities editor with waves, paths and behaviours) | arcade, shooters, stealth, RTS, beat em up, survival |
 | **ANM animation and hit-box editor** | **exists** (Animation editor with states, hit boxes and MUGEN .air import/export) | fighting, beat em up, platform, sports |
 | **TBL data table editor** (schema, export to C structs) | **exists** (Data editor with typed tables and C, binary, CSV and Mac resource export) | RPG, strategy, management, sports, education, casino, card (about 60% of the types) |
-| **SCN scene and hotspot editor** | **missing** | graphic adventures (13 types) |
-| **TRK track and road editor** | **missing** | pseudo-3D racing, top-down racing, rail shooters |
+| **SCN scene and hotspot editor** | **exists** (Scenes editor: rooms, drawn hotspots, inventory, exits, playthrough check, C tables; .cmscene) | graphic adventures (13 types) |
+| **TRK track and road editor** | **exists** (Track editor: segments with curve and hill, projected road preview, checkpoints, rival cars, C tables; .cmtrack) | pseudo-3D racing, top-down racing, rail shooters |
 | **MESH wireframe/vector editor** | **missing** | vehicle simulators, Asteroids-style, first-person space/tank, experimental 3D |
 | **HEX hex and grid map editor** (terrain, unit counters, scenarios, fog) | **exists** (Map editor with hex/grid maps, scenarios and C exports) | wargames (11), strategy map (18), grid tactics |
 | **GEN procedural generator rules** (seeded maze/dungeon/world) | **missing** | roguelike, maze, sandbox, life simulation |
-| **RULES level-pack and rule editor with solver test** | **missing** | puzzle (20), board (10), card (9) |
+| **RULES level-pack and rule editor with solver test** | **exists** (Rules editor: Sokoban and sliding-tile packs proven by search, board and card rule sets validated; .cmrules) | puzzle (20), board (10), card (9) |
 | CFG input and game settings | missing (small) | every game; local and networked multiplayer |
 
-The roadmap still calls for the RULES, SCN, TRK, MESH, GEN, CFG and CHR editors.
+The roadmap still calls for the MESH, GEN and CFG editors. RULES, SCN, TRK and CHR now exist.
 
 ## 4. Platform feasibility notes
 

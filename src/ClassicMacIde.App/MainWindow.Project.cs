@@ -392,7 +392,7 @@ public partial class MainWindow
         {
             OpenStrategyMap(path);
         }
-        else
+        else if (!OpenGameAsset(path))
         {
             OpenCodeFile(path);
         }

@@ -335,6 +335,7 @@ public partial class MainWindow
         if (_entitiesTab is not null) _entitiesTab.Visibility = Show(layout.Entities);
         if (_soundTab is not null) _soundTab.Visibility = Show(layout.Sound);
         if (_hexTab is not null) _hexTab.Visibility = Show(layout.Hex);
+        ApplyGameEditorTabs(layout);
         if (!layout.Animation) _animTimer?.Stop();
         if (!layout.Entities && _entityPlay is not null) _entityPlay.IsChecked = false;
 

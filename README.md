@@ -334,6 +334,10 @@ kind (a Sokoban shows sprites, tiles, data and sound; only a real-time game show
 never an editor the platform cannot use. **Window > Editors** lets you add the widget designer to a game (menus, dialogs)
 or sprite, data and sound editors to an application. See the [user manual](docs/userManual.md).
 
+Puzzle, board, adventure, racing and character-graphics games have their own editors: **Rules** (level packs checked by
+a solver), **Scenes** (rooms, hotspots, inventory and a playthrough check), **Track** (pseudo-3D road segments with a live
+road view) and **Charset** (8x8 character sets for C64, Apple II and Amiga).
+
 ## Development and validation
 
 ```powershell
