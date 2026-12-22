@@ -166,8 +166,11 @@ fail:
     return 1;
 }
 
+static void amiga_sound_close(void);
+
 void retro_gfx_close(void)
 {
+    amiga_sound_close();
     if (font) { CloseFont(font); font = 0; }
     if (window) { CloseWindow(window); window = 0; }
     if (screen) { CloseScreen(screen); screen = 0; }
@@ -438,6 +441,99 @@ void retro_gfx_beep(void)
     play_note(428, 35);
 }
 
+/* Background tones (retro_sound.h): each voice keeps one audio.device channel and loops a tiny waveform in chip RAM
+ * (8 bytes of square wave, 32 bytes of noise) until the next note stops it; the sound plays by DMA, so the program is
+ * not held up. amiga_period holds the Paula period of the notes C..B of octave 7 in MIDI numbering (MIDI 84..95) for the
+ * 8 byte wave; lower octaves double it. A voice that cannot be opened (no free channel) stays silent. */
+typedef struct AmigaVoice
+{
+    struct MsgPort port;
+    struct IOAudio audio;
+    BYTE signal;
+    unsigned char state;   /* 0 = not tried, 1 = open, 2 = failed */
+    unsigned char busy;
+} AmigaVoice;
+
+static AmigaVoice amiga_voice[2];
+static BYTE *amiga_wave;
+static const unsigned short amiga_period[12] = { 424, 400, 377, 356, 336, 317, 300, 283, 267, 252, 238, 224 };
+
+static void amiga_voice_open(AmigaVoice *v)
+{
+    static UBYTE channels[] = {1, 2, 4, 8};
+    unsigned char i;
+    v->state = 2;
+    if (!amiga_wave) {
+        unsigned short seed = 4321;
+        amiga_wave = AllocMem(40, MEMF_CHIP);
+        if (!amiga_wave) return;
+        for (i = 0; i < 8; ++i) amiga_wave[i] = i < 4 ? 64 : -64;
+        for (i = 0; i < 32; ++i) {
+            seed = (unsigned short)(seed * 25173u + 13849u);
+            amiga_wave[8 + i] = (BYTE)((seed >> 8) & 127) - 64;
+        }
+    }
+    v->signal = AllocSignal(-1);
+    if (v->signal < 0) return;
+    v->port.mp_Node.ln_Type = NT_MSGPORT;
+    v->port.mp_SigBit = v->signal;
+    v->port.mp_SigTask = FindTask(0);
+    v->port.mp_MsgList.lh_Head = (struct Node *)&v->port.mp_MsgList.lh_Tail;
+    v->port.mp_MsgList.lh_TailPred = (struct Node *)&v->port.mp_MsgList.lh_Head;
+    v->audio.ioa_Request.io_Message.mn_ReplyPort = &v->port;
+    v->audio.ioa_Request.io_Message.mn_Length = sizeof v->audio;
+    v->audio.ioa_Request.io_Command = ADCMD_ALLOCATE;
+    v->audio.ioa_Request.io_Flags = ADIOF_NOWAIT;
+    v->audio.ioa_Data = channels;
+    v->audio.ioa_Length = sizeof channels;
+    if (OpenDevice((CONST_STRPTR)"audio.device", 0, (struct IORequest *)&v->audio, 0) == 0) v->state = 1;
+}
+
+static void amiga_voice_stop(AmigaVoice *v)
+{
+    if (!v->busy) return;
+    AbortIO((struct IORequest *)&v->audio);
+    WaitIO((struct IORequest *)&v->audio);
+    v->busy = 0;
+}
+
+static void amiga_sound_close(void)
+{
+    unsigned char i;
+    for (i = 0; i < 2; ++i) {
+        amiga_voice_stop(&amiga_voice[i]);
+        if (amiga_voice[i].state == 1) CloseDevice((struct IORequest *)&amiga_voice[i].audio);
+        if (amiga_voice[i].state && amiga_voice[i].signal >= 0) FreeSignal(amiga_voice[i].signal);
+        amiga_voice[i].state = 0;
+    }
+    if (amiga_wave) { FreeMem(amiga_wave, 40); amiga_wave = 0; }
+}
+
+void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise)
+{
+    AmigaVoice *v = &amiga_voice[voice ? 1 : 0];
+    unsigned long period;
+    unsigned char octave;
+    if (!v->state) amiga_voice_open(v);
+    if (v->state != 1) return;
+    amiga_voice_stop(v);
+    if (!note) return;
+    octave = (unsigned char)(note / 12);
+    period = amiga_period[note % 12];
+    period = octave <= 7 ? period << (7 - octave) : period >> (octave - 7);
+    if (period < 124) period = 124;
+    if (period > 65535UL) period = 65535UL;
+    v->audio.ioa_Request.io_Command = CMD_WRITE;
+    v->audio.ioa_Request.io_Flags = ADIOF_PERVOL;
+    v->audio.ioa_Data = (UBYTE *)(noise ? amiga_wave + 8 : amiga_wave);
+    v->audio.ioa_Length = noise ? 32 : 8;
+    v->audio.ioa_Period = (UWORD)period;
+    v->audio.ioa_Volume = voice ? 40 : 28;
+    v->audio.ioa_Cycles = 0;
+    SendIO((struct IORequest *)&v->audio);
+    v->busy = 1;
+}
+
 #ifdef RETRO_HCM
 #ifdef RETRO_HCM
 /* Loads the 32 colours of a picture (2 bytes per pen: red, then green and blue nybbles). The interface pens stay the same. */
@@ -447,12 +543,6 @@ void retro_gfx_amiga_palette(const unsigned char *rgb4)
     for (i = 0; i < 32; ++i) SetRGB4(&screen->ViewPort, i, rgb4[i * 2], rgb4[i * 2 + 1] >> 4, rgb4[i * 2 + 1] & 15);
 }
 #endif
-
-void retro_gfx_amiga_note(unsigned short period, unsigned short frames)
-{
-    /* A 16-byte waveform repeats at the requested pitch. Paula's PAL clock is 3.55 MHz. */
-    play_note(period, (unsigned short)(4434UL * frames / period));
-}
 #endif
 
 /* Raw key code (US layout) to ASCII for the keys games use. */

@@ -281,6 +281,27 @@ void retro_gfx_beep(void)
 {
 }
 
+static unsigned long tone_starts;
+static unsigned char tone_last[2];
+
+void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise)
+{
+    (void)noise;
+    if (voice > 1) voice = 1;
+    tone_last[voice] = note;
+    if (note) ++tone_starts;
+}
+
+unsigned long retro_gfx_host_tones(void)
+{
+    return tone_starts;
+}
+
+unsigned char retro_gfx_host_tone(unsigned char voice)
+{
+    return tone_last[voice & 1];
+}
+
 int retro_gfx_poll_key(void)
 {
     char key;

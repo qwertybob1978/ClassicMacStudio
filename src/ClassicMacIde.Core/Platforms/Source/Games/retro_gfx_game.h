@@ -18,6 +18,17 @@
 #define retro_wait_frame() retro_gfx_present()
 #define retro_beep() retro_gfx_beep()
 
+/* A game with sound (its game_sound.h defines RETRO_SOUND and includes retro_sound.h before this header) advances the tune
+ * on every presented frame, wherever the frame is presented, and lets the M key mute the sound. A macro does not expand
+ * itself again, so the call inside still reaches the real function. */
+#ifdef RETRO_SOUND
+#undef retro_poll_key
+#define retro_poll_key() retro_sound_key(retro_gfx_poll_key())
+#if RETRO_GFX_VOICES
+#define retro_gfx_present() (retro_gfx_present(), retro_sound_tick())
+#endif
+#endif
+
 /* Text on the 32 x 24 grid, padded with spaces to width so the previous line is overwritten.
  *
  * The Apple II backend draws text pixel by pixel (6 colours dithered from two) and a text draw also lifts the software

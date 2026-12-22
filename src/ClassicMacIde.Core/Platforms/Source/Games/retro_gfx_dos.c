@@ -763,6 +763,32 @@ void retro_gfx_beep(void)
     nosound();
 }
 
+#ifndef RETRO_NO_SOUND
+/* Background tones (retro_sound.h) on the PC speaker, one voice for tune and effects. dos_hz holds the frequency of the
+ * notes C..B of octave 8 in MIDI numbering (MIDI 96..107); other octaves shift it. Noise is a rattle: the pitch
+ * jumps about by a pseudo-random amount on every call. */
+static const unsigned short dos_hz[12] = { 2093, 2217, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951 };
+
+void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise)
+{
+    static unsigned short seed = 12345;
+    unsigned long hz;
+    unsigned char octave;
+    (void)voice;
+    if (!note) { nosound(); return; }
+    octave = (unsigned char)(note / 12);
+    hz = dos_hz[note % 12];
+    hz = octave >= 8 ? hz << (octave - 8) : hz >> (8 - octave);
+    if (noise) {
+        seed = (unsigned short)(seed * 25173u + 13849u);
+        hz = hz / 2 + (seed >> 7);
+    }
+    if (hz < 40) hz = 40;
+    if (hz > 12000) hz = 12000;
+    sound((unsigned)hz);
+}
+#endif
+
 int retro_gfx_poll_key(void)
 {
     unsigned key, ascii, scan;
