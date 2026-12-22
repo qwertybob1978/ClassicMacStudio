@@ -1,0 +1,46 @@
+# Blackjack-style card game
+
+**Twenty-One Table** is an original blackjack-style card game (the public-domain Twenty-One). Get closer to 21 than the dealer
+without going over. Number cards count their value, J, Q and K count 10, an ace counts 11 or 1. You start with a bankroll of
+chips, bet before every hand and try to reach the goal bankroll before you go broke.
+
+Choose **Game > Twenty-One Table** (or **Twenty-One Table (graphics)**) in New Project, then **Build & Run**.
+
+- Betting: **A** lowers and **D** raises the bet by `bet_step`; **space** deals.
+- Playing: **H** hit, **S** stand, **D** double down (one more card, double bet, then the dealer plays).
+- After a hand **space** deals the next one. When the session is over (goal reached or bankrupt) **R** starts a new game.
+  **Q** quits at any time.
+- A natural (21 on the first two cards) pays `natural_num / natural_den` (3:2). The dealer draws to 17 and stands.
+  Ties push (the bet is returned).
+
+## Shuffling
+
+The deck is shuffled with a small 32-bit linear congruential generator (`table_rng.h`). The seed is the number of idle frames
+counted on the title screen before the first key plus the rules-pack `seed`, so every session differs, while a fixed
+`seed` with a scripted key sequence is fully reproducible (the tests rely on it). The deck is reshuffled when fewer than
+`reshuffle_below` cards are left.
+
+## Edit the rules
+
+`twentyone.cmrules` (a Cards rules pack) holds the 52-card deck and the values `start_chips`, `min_bet`, `max_bet`,
+`bet_step`, `target_chips`, `natural_num`, `natural_den`, `dealer_stands`, `double_down`, `reshuffle_below` and `seed`.
+Validate, save and **Export C** to refresh `twentyone_rules.h`. Card art is `twentyone.cmsprites` (the four suits and the card
+back); ranks are drawn as text.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Twenty-One Table on a Commodore 64](../../../../images/games/twentyone-table-c64.png)<br>Commodore 64 (VICE) | ![Twenty-One Table on an Amiga 1200](../../../../images/games/twentyone-table-amiga.png)<br>Amiga 1200 (WinUAE) |
+| ![Twenty-One Table on an Apple IIe](../../../../images/games/twentyone-table-apple2.png)<br>Apple IIe (AppleWin) | ![Twenty-One Table on a Macintosh Plus](../../../../images/games/twentyone-table-mac-plus.png)<br>Macintosh Plus (Mini vMac) |
+| ![Twenty-One Table on DOS VGA](../../../../images/games/twentyone-table-dos-vga.png)<br>MS-DOS, VGA (DOSBox-X) | |
+
+Text targets show cards as `10H` (`??` for the dealer's hole card).
+
+## Endings and test scripts
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` | A recorded sequence under a fixed seed that grows the bankroll to the goal. |
+| `lose` | A recorded sequence under a fixed seed that loses all chips. |
+| `quit` | Deal a hand, then `Q`. |

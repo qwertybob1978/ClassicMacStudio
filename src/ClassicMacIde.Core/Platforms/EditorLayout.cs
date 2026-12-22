@@ -179,6 +179,8 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Engine("ledge_engine.h")) return Platform;
         if (Engine("canyon_engine.h")) return Scroller;
         if (Engine("crypt_engine.h")) return TopDown;
+        // The slot machine keeps its pay table in the Data editor: same editors as a management game, no Rules pack.
+        if (Engine("reels_engine.h")) return Management;
         if (Engine("pong_duel_engine.h")) return Sports;
         if (Engine("pinball_engine.h")) return Pinball;
         if (HasAsset(projectDirectory, sourceFolder, SceneDocument.FileExtension)) return Adventure;

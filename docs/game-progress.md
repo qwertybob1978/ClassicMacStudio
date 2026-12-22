@@ -27,6 +27,9 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Roguelike and dungeon crawler | Partly | Crypt Delve | [Crypt Delve](games/types/role-playing/dungeon/crypt-delve.md) |
 | Local multiplayer modes | Partly | Pong Duel | [Pong Duel](games/types/sports/local-multiplayer/pong-duel.md) |
 | Graphic adventure / investigation | Partly | HCM | [HCM](games/types/adventure/investigation/hcm.md) |
+| Board games | Partly | Flip Fields (Reversi-style, computer player) | [Flip Fields](games/types/board/reversi/flip-fields.md) |
+| Card games | Partly | Twenty-One Table (blackjack-style) | [Twenty-One Table](games/types/cards/blackjack/twentyone-table.md) |
+| Casino and gambling | Partly | Lucky Reels (slot machine) | [Lucky Reels](games/types/casino/slot-machine/lucky-reels.md) |
 | Educational and quiz | Partly | Logic games | [Logic games](games/types/educational/educational/logic-games.md) |
 | Text adventure | Partly | Text adventure sample | tutorials |
 
@@ -45,10 +48,7 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Hex wargames | 11 | hex-map editor with units and scenarios |
 | Real-time strategy | 10 | real-time units, resources, fog of war |
 | Survival and horror | 10 | resources and hazards on tile maps |
-| Board games | 10 | rules editor with level packs and AI |
-| Card games | 9 | deck art, rules, AI |
 | Grid tactics and squad combat | 8 | turn-based units on a grid |
-| Casino and gambling | 7 | reels, pay tables, odds |
 | Stealth | 7 | vision cones, patrol paths |
 | Fighting | 6 | move sets, hit and hurt boxes |
 | First-person grid dungeon / raycaster | 6 | Open: Mesh supplies wall geometry. Needs a first-person engine. |

@@ -1280,6 +1280,26 @@ overlap or leaving the screen), and compile tests per toolchain that skip when i
 `MacWorkspaceCompilesWithRetro68`, `DosWorkspaceCompilesWithOpenWatcom`, `DosTextModeWorkspaceCompilesWithOpenWatcom`).
 `LiveAppBuildTests` (with `CMS_LIVE_APPS=<platform>:<profile>`, `CMS_REPO_ROOT`, `CMS_LIVE_OUT`) builds the workspaces
 through `SourceBuildPlan` and writes `launch.txt` for a manual run.
+## Table games (board, cards, casino)
+
+`Flip Fields`, `Twenty-One Table` and `Lucky Reels` live in `Platforms/Source/Games` (`flip_*`, `twentyone_*`, `reels_*`,
+registered in `PortableGameTemplate.TableGames`). Shared helpers: `table_ui.h` is a 32 x 24 (graphics) or 40 x 16 (text)
+line layer with a per-row hash cache so unchanged lines are not redrawn (important on the 6502 machines), and `table_rng.h`
+is a 32-bit LCG masked to `0xFFFFFFFF` so it behaves the same on 32- and 64-bit `long`. The seed is the number of idle
+frames on the title screen plus the rules `seed`; tests fix it by sending a scripted key sequence.
+
+- Flip Fields reads `flip.cmrules` (a `RulesKind.Board` pack): `RulesPack.ToC` writes `flip_rules.h` (board, start
+  positions, tuning). The AI is a negamax with alpha-beta over a static weight table, integer-only, depth capped at 2 when
+  `__CC65__`, `__Z80`, `__SDCC` or `__Z88DK` is defined. Easy is a greedy flip count.
+- Twenty-One Table reads `twentyone.cmrules` (`RulesKind.Cards`, 52-card deck) via `twentyone_rules.h`.
+- Lucky Reels reads `reels.cmdata` via `DataTableExporters.ToC` into `reels_data.h` (tables `symbols`, `strips`, `pays`,
+  `tuning`); `TableGamesTests` checks the return to player stays within 85 to 98 percent. It uses the Management editor
+  profile (no Rules tab); Flip Fields and Twenty-One use the `board-cards` profile.
+- Test hooks (`RETRO_TEST_HOOKS`): each engine defines `test_endings[]`, `test_ending()` and `test_dump()`; the catalog entries in
+  `GameTestGames` and the recorded scripts in `GameScriptCatalog` must match them (`TheEndingTableOfEveryEngineMatchesTheCatalog`).
+- The graphics tiles must use at most two colours per 8 x 8 cell (C64 bitmap and CGA); `flip_art.h`, `cards_art.h` and
+  `reels_art.h` are generated and checked against the `.cmsprites` files by `TableGameArtTests` (`UPDATE_GAME_ART=1` regenerates).
+
 ## Licence headers
 
 `LicenseHeader` (Core) is the one place that knows the notice text. `LicenseHeader.Apply(fileName, content)` puts a comment

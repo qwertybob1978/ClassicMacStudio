@@ -712,6 +712,24 @@ it. The Entities editor opens a starter file (`assets/entities/*.cments`) with t
 waves, which you can extend as a design aid. Each game has a manual under `docs/games/types/` with its controls.
 
  
+## Table games: board, cards and casino
+
+Three examples use the Rules and Data editors instead of a level map. Pick the template in New Project (each also has a
+graphics variant), then **Build and Run**.
+
+1. **Flip Fields** (board). Press 1, 2 or 3 for easy, medium or hard against the computer, or P for two players. Move the cursor
+   with W A S D and play with space; H shows legal moves. Open the **Rules** tab (`flip.cmrules`) to change the board
+   start positions and the AI weights and search depth, **Validate**, **Save**, **Export C**, rebuild.
+2. **Twenty-One Table** (cards). Set the bet with A and D, deal with space, then H (hit), S (stand) or D (double down). Reach the
+   goal bankroll to win, run out of chips to lose. Change chips, bets, the natural payout and the dealer rule in the **Rules**
+   tab (`twentyone.cmrules`).
+3. **Lucky Reels** (casino). W and S set the bet, space spins, 1 2 3 hold a reel, P shows the pay table. Edit the reel strips,
+   pay table and tuning in the **Data** tab (`reels.cmdata`), then **Export C** and rebuild.
+
+Each has a Tests pane entry with a script per ending (win, lose, quit; draw for Flip Fields). Manuals:
+[Flip Fields](games/types/board/reversi/flip-fields.md), [Twenty-One Table](games/types/cards/blackjack/twentyone-table.md),
+[Lucky Reels](games/types/casino/slot-machine/lucky-reels.md).
+
 ### Orbit Pinball: create, edit the table, run and test
 
 1. **File > New > Game**, pick Macintosh, MS-DOS or the Amiga (Orbit Pinball is not offered on the C64, Apple II or CP/M: it does

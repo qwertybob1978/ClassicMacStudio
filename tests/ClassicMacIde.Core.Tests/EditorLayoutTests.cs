@@ -213,6 +213,8 @@ public sealed class EditorLayoutTests
                         "pong-duel" => GameProfile.Sports,
                         "orbit-pinball" => GameProfile.Pinball,
                         "hcm" => GameProfile.MuseumMystery,
+                        "flip-fields" or "twentyone-table" => GameProfile.Board,
+                        "lucky-reels" => GameProfile.Management,
                         _ => GameProfile.Puzzle,
                     };
                     Assert.Equal(expected.Id, profile!.Id);

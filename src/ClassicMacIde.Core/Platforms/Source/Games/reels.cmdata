@@ -1,0 +1,390 @@
+{
+  "Format": "cmdata",
+  "Version": 1,
+  "Enums": [],
+  "Tables": [
+    {
+      "Name": "symbols",
+      "KeyColumn": "name",
+      "Columns": [
+        {
+          "Name": "name",
+          "Type": "String",
+          "Min": null,
+          "Max": null,
+          "StringLength": 8,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": false,
+          "TypeRange": {}
+        },
+        {
+          "Name": "letter",
+          "Type": "String",
+          "Min": null,
+          "Max": null,
+          "StringLength": 1,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": false,
+          "TypeRange": {}
+        }
+      ],
+      "Rows": [
+        [
+          "CHERRY",
+          "C"
+        ],
+        [
+          "LEMON",
+          "L"
+        ],
+        [
+          "GRAPE",
+          "G"
+        ],
+        [
+          "BELL",
+          "B"
+        ],
+        [
+          "BAR",
+          "="
+        ],
+        [
+          "SEVEN",
+          "7"
+        ],
+        [
+          "STAR",
+          "*"
+        ]
+      ]
+    },
+    {
+      "Name": "strips",
+      "KeyColumn": null,
+      "Columns": [
+        {
+          "Name": "reel1",
+          "Type": "Reference",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": "symbols",
+          "FlagNames": [],
+          "IsInteger": false,
+          "TypeRange": {}
+        },
+        {
+          "Name": "reel2",
+          "Type": "Reference",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": "symbols",
+          "FlagNames": [],
+          "IsInteger": false,
+          "TypeRange": {}
+        },
+        {
+          "Name": "reel3",
+          "Type": "Reference",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": "symbols",
+          "FlagNames": [],
+          "IsInteger": false,
+          "TypeRange": {}
+        }
+      ],
+      "Rows": [
+        [
+          "CHERRY",
+          "LEMON",
+          "GRAPE"
+        ],
+        [
+          "LEMON",
+          "CHERRY",
+          "LEMON"
+        ],
+        [
+          "GRAPE",
+          "GRAPE",
+          "CHERRY"
+        ],
+        [
+          "CHERRY",
+          "BELL",
+          "BAR"
+        ],
+        [
+          "BELL",
+          "CHERRY",
+          "LEMON"
+        ],
+        [
+          "LEMON",
+          "LEMON",
+          "CHERRY"
+        ],
+        [
+          "CHERRY",
+          "BAR",
+          "BELL"
+        ],
+        [
+          "BAR",
+          "CHERRY",
+          "GRAPE"
+        ],
+        [
+          "GRAPE",
+          "GRAPE",
+          "CHERRY"
+        ],
+        [
+          "CHERRY",
+          "LEMON",
+          "SEVEN"
+        ],
+        [
+          "LEMON",
+          "CHERRY",
+          "LEMON"
+        ],
+        [
+          "SEVEN",
+          "STAR",
+          "CHERRY"
+        ],
+        [
+          "GRAPE",
+          "BELL",
+          "GRAPE"
+        ],
+        [
+          "BAR",
+          "BAR",
+          "BELL"
+        ],
+        [
+          "BELL",
+          "GRAPE",
+          "BAR"
+        ],
+        [
+          "STAR",
+          "SEVEN",
+          "STAR"
+        ]
+      ]
+    },
+    {
+      "Name": "pays",
+      "KeyColumn": null,
+      "Columns": [
+        {
+          "Name": "symbol",
+          "Type": "Reference",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": "symbols",
+          "FlagNames": [],
+          "IsInteger": false,
+          "TypeRange": {}
+        },
+        {
+          "Name": "three",
+          "Type": "UInt16",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": true,
+          "TypeRange": {}
+        },
+        {
+          "Name": "two",
+          "Type": "UInt8",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": true,
+          "TypeRange": {}
+        },
+        {
+          "Name": "one",
+          "Type": "UInt8",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": true,
+          "TypeRange": {}
+        }
+      ],
+      "Rows": [
+        [
+          "CHERRY",
+          "6",
+          "4",
+          "2"
+        ],
+        [
+          "LEMON",
+          "8",
+          "0",
+          "0"
+        ],
+        [
+          "GRAPE",
+          "10",
+          "0",
+          "0"
+        ],
+        [
+          "BELL",
+          "20",
+          "0",
+          "0"
+        ],
+        [
+          "BAR",
+          "30",
+          "0",
+          "0"
+        ],
+        [
+          "SEVEN",
+          "150",
+          "0",
+          "0"
+        ],
+        [
+          "STAR",
+          "60",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "Name": "tuning",
+      "KeyColumn": null,
+      "Columns": [
+        {
+          "Name": "start_credits",
+          "Type": "UInt16",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": true,
+          "TypeRange": {}
+        },
+        {
+          "Name": "bet_min",
+          "Type": "UInt16",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": true,
+          "TypeRange": {}
+        },
+        {
+          "Name": "bet_max",
+          "Type": "UInt16",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": true,
+          "TypeRange": {}
+        },
+        {
+          "Name": "target",
+          "Type": "UInt16",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": true,
+          "TypeRange": {}
+        },
+        {
+          "Name": "seed",
+          "Type": "UInt16",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": true,
+          "TypeRange": {}
+        },
+        {
+          "Name": "hold_enabled",
+          "Type": "UInt16",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": true,
+          "TypeRange": {}
+        },
+        {
+          "Name": "spin_frames",
+          "Type": "UInt16",
+          "Min": null,
+          "Max": null,
+          "StringLength": 0,
+          "EnumName": null,
+          "TargetTable": null,
+          "FlagNames": [],
+          "IsInteger": true,
+          "TypeRange": {}
+        }
+      ],
+      "Rows": [
+        [
+          "50",
+          "1",
+          "5",
+          "300",
+          "0",
+          "1",
+          "18"
+        ]
+      ]
+    }
+  ]
+}
