@@ -42,6 +42,14 @@ GoatTracker (GPL), SID-Wizard (GPL), Furnace (GPL), DefleMask, MilkyTracker/ProT
 PCem (GPLv2; sound card names and OPL 4-op/rate facts read from its sources), DOSBox dbopl (GPL) and the PSID file specification were
 consulted for documented formats and chip behaviour only. See the sound-chip reference notes (kept out of the repository).
 
+## HCM · Where in the Museum is my Home Computer?
+
+HCM is an independent game and a homage to the HomeComputerMuseum in Helmond. The English collection
+pages supplied exhibit facts and photo references for reduced pixel artwork. The museum's header
+mark is the source of the stripe motif on the title screen. The museum's marks and source photos
+remain credited to their respective owners. See the [museum website](https://www.homecomputermuseum.nl/en/#intro)
+and the [HCM sources note](docs/games/types/adventure/investigation/SOURCES.md).
+
 ## Rules, Scene, Track and Charset editors
 
 Original code. Only open concepts and formats were used, no third-party source: Sokoban rules and push-state search, the

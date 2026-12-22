@@ -45,7 +45,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType) =>
         [.. _templates.Where(template => template.SoftwareType == softwareType),
-         .. softwareType == RetroSoftwareType.Game ? Source.PortableGameTemplate.GraphicsTemplatesFor(Id) : []];
+         .. softwareType == RetroSoftwareType.Game ? Source.PortableGameTemplate.GraphicsTemplatesFor(Id, hardware.Id) : []];
 
     /// <summary>Commodore Amiga: OCS/ECS A500 and AGA A1200 under AmigaOS (Cloanto's Amiga Forever licence for ROMs).</summary>
     public static DescribedRetroPlatform CreateAmiga() => new(
@@ -80,6 +80,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Watershed,
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
+            Source.PortableGameTemplate.Hcm,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Sprite, RetroEditorIds.Tile, RetroEditorIds.Level, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -110,6 +111,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Watershed,
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
+            Source.PortableGameTemplate.Hcm,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Sprite, RetroEditorIds.Tile, RetroEditorIds.Level, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -137,6 +139,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Watershed,
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
+            Source.PortableGameTemplate.Hcm,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Tile, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -163,6 +166,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Watershed,
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
+            Source.PortableGameTemplate.Hcm,
         ],
         [RetroEditorIds.TextGameGraph]);
 }

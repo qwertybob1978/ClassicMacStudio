@@ -35,6 +35,14 @@ public static class MacProjectTemplates
                 Platforms.Source.PortableGameTemplate.ReadSourceFiles(
                     MacProjectSourceWriter.GraphicsGameBackend, graphics.Id)))),
         new(
+            Platforms.Source.PortableGameTemplate.HcmId,
+            Platforms.Source.PortableGameTemplate.Hcm.DisplayName,
+            Platforms.Source.PortableGameTemplate.Hcm.Description,
+            (name, profile) => new MacTemplateOutput(
+                new ClassicMacProject(name, profile.Id, "HCM", []),
+                Platforms.Source.PortableGameTemplate.ReadSourceFiles(
+                    MacProjectSourceWriter.StandaloneGameBackend, Platforms.Source.PortableGameTemplate.HcmId))),
+        new(
             Platforms.Source.PortableGameTemplate.DepotId,
             "Depot Shift",
             "Push crates onto marked spaces in a warehouse puzzle.",

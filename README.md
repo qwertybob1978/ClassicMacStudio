@@ -363,6 +363,14 @@ bounded memory-buffer receive. See the in-IDE help and
 
 ## One IDE, many machines: the same game on every platform
 
+**HCM · Where in the Museum is my Home Computer?** Search three eras for the clues that identify
+Qwertybob's mystery media and the computer that can read it. Examining exhibits, interviewing visitors
+and travelling between galleries all spend time before closing. HCM is a homage to the HomeComputerMuseum
+in Helmond, the source of the exhibit facts and the inspiration for the pixel artwork.
+[Play HCM](docs/games/types/adventure/investigation/hcm.md) · [HomeComputerMuseum](https://www.homecomputermuseum.nl/en/#intro)
+
+![HCM's 1970s gallery running in VICE](docs/images/games/hcm-c64-gallery.png)
+
 ClassicStudio started as a classic Macintosh IDE and now builds for several retro platforms from one workspace
 format: Macintosh (Retro68), MS-DOS (Open Watcom, FreeRTOS + LVGL), Amiga (amiga-gcc), Commodore 64/128 and Apple II
 (cc65) and CP/M (Z88DK). Each platform has its own editors, target profiles, emulator runner and widget set (LVGL on

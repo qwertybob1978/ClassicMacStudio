@@ -14,6 +14,7 @@ public static class ExampleGames
         new(PortableGameTemplate.TouchlineId, PortableGameTemplate.Touchline.DisplayName),
         new(PortableGameTemplate.HarborId, PortableGameTemplate.Harbor.DisplayName),
         new(PortableGameTemplate.WatershedId, PortableGameTemplate.Watershed.DisplayName),
+        new(PortableGameTemplate.HcmId, PortableGameTemplate.Hcm.DisplayName),
     ];
 
     /// <summary>The examples a platform offers: every text game, plus the graphical variants whose backend exists.</summary>

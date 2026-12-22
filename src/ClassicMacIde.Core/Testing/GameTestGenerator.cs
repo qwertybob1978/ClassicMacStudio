@@ -110,6 +110,10 @@ public static class GameTestGenerator
         var win = ending.Kind == EndingKind.Win;
         switch (game)
         {
+            case "hcm":
+                yield return GameTestAssertion.State("minutes", ending.Id == "closed" ? "==" : ">", "0");
+                if (win) yield return GameTestAssertion.State("seen", "==", "9");
+                break;
             case "depot-shift":
                 yield return GameTestAssertion.State("solved", "==", "1");
                 break;

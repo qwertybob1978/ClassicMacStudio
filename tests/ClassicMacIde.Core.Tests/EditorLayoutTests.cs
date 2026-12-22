@@ -135,6 +135,7 @@ public sealed class EditorLayoutTests
                         "ember-ledges" => GameProfile.Platform,
                         "canyon-strike" => GameProfile.Scroller,
                         "torchlight-crypt" => GameProfile.TopDown,
+                        "hcm" => GameProfile.MuseumMystery,
                         _ => GameProfile.Puzzle,
                     };
                     Assert.Equal(expected.Id, profile!.Id);
@@ -142,6 +143,16 @@ public sealed class EditorLayoutTests
                     var layout = EditorLayouts.Resolve(platform, ProjectKind.Game, profile, EditorPrefs.Empty);
                     Assert.False(layout.Designer, label);
                     Assert.Equal(expected.Editors.Contains(EditorIds.Entities) && EditorLayouts.Capabilities(platform).Entities, layout.Entities);
+                    if (expected == GameProfile.MuseumMystery)
+                    {
+                        Assert.True(layout.Rules && layout.Data && layout.Tests);
+                        Assert.Equal(EditorLayouts.Capabilities(platform).Scene, layout.Scene);
+                        Assert.False(layout.Hex || layout.Entities || layout.Track || layout.Animation);
+                        foreach (var asset in new[] { "hcm.cmdata", "hcm_rules.cmrules", "hcm_rooms.cmscene", "hcm.cmsound", "hcm-win.cmtest", "hcm-wrong-pair.cmtest", "hcm-closed.cmtest" })
+                        {
+                            Assert.True(File.Exists(GameWorkspace.FindData(directory, source, asset)), label + " " + asset);
+                        }
+                    }
                     // Every visible asset editor has a folder in the workspace.
                     foreach (var folder in GameWorkspace.AssetFolders(platform, profile))
                     {

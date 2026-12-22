@@ -127,7 +127,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             _ => null,
         };
         var sourceFiles = PortableGameTemplate.IsGame(templateId) && gameBackend is not null
-            ? PortableGameTemplate.ReadSourceFiles(gameBackend, templateId)
+            ? PortableGameTemplate.ReadSourceFiles(gameBackend, templateId, profile.Id)
             : new Dictionary<string, string>(_form?.CreateTemplateFiles(templateId) ?? new Dictionary<string, string>())
             {
                 ["main.c"] = _mainSource(templateId, projectName),
