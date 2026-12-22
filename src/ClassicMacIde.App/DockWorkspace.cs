@@ -42,6 +42,10 @@ internal sealed class DockWorkspace
         ["Entities"] = EditorIds.Entities,
         ["Sound"] = EditorIds.Sound,
         ["Map strategy"] = EditorIds.Hex,
+        ["Rules"] = EditorIds.Rules,
+        ["Scenes"] = EditorIds.Scene,
+        ["Track"] = EditorIds.Track,
+        ["Charset"] = EditorIds.Charset,
     };
 
     private static readonly string[] CanonicalOrder =

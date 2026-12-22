@@ -52,12 +52,6 @@ internal static class SmokeTest
             }
 
             // Optional: CLASSICMACSTUDIO_SMOKE_TAB=<tab header> selects an editor tab before the screenshot.
-            if (Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_TAB") is { Length: > 0 } tabName)
-            {
-                main.SelectWorkspaceTab(tabName);
-                Pump();
-            }
-
             // Optional: CLASSICMACSTUDIO_SMOKE_SHOT=<file.png> saves the main window.
             var themeId = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_THEME");
             if (!string.IsNullOrWhiteSpace(themeId))
