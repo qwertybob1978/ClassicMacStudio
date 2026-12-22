@@ -887,6 +887,21 @@ The designs use open concepts only (Sokoban rules, the 15-puzzle parity rule, po
 the public pseudo-3D road technique, character-cell bitmaps); no third-party code is included. Tests are in
 `GameEditorsTests` and `EditorLayoutTests`.
 
+## Licence headers
+
+`LicenseHeader` (Core) is the one place that knows the notice text. `LicenseHeader.Apply(fileName, content)` puts a comment
+header on top of a source file in the syntax of its extension (`/* */` for `.c .h .cpp .r`, `;` for `.s .asm .inc`, `#` for
+`CMakeLists.txt .cmake .mk`); data and JSON assets (`.cmdata`, `.cmsprites`, ...) are left alone. It keeps a leading BOM and
+a `#!` line first, follows the file's line endings and does nothing when the marker text is already near the top, so it is
+idempotent. It is applied at the funnels, so a new template cannot forget it: the `MacTemplateOutput` constructor (every
+platform's `CreateProject`, including the portable game sources and their generated data headers),
+`MacProjectSourceWriter.WriteIfChanged` and `EnsureUserSourceFiles` (all generated form code, runtimes, CMake files, which
+stay unchanged on rewrite), and the platform writers of `user_events.c` and `main.c`. `GameWorkspace.Scaffold`,
+`MacProjectTemplates.WriteProject` and `ExampleGames.Create` write `LICENSE-NOTICE.md` (`LicenseHeader.WriteNotice`); each
+tutorial sample folder and `tutorial/games` carry one, and the sample sources carry the header in the repository. Tests
+(`LicenseHeaderTests`) check every platform's template sources, the regeneration idempotency, the tutorial samples and the
+scaffold.
+
 ## Docking workspace (AvalonDock)
 
 The main window hosts a `Dirkster.AvalonDock` `DockingManager` (`DockHost`; Ms-PL, see THIRD-PARTY-NOTICES.md) with the

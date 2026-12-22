@@ -165,7 +165,7 @@ public sealed class PetwinFormSupport : ISourceFormSupport
         var userEvents = Path.Combine(directory, "user_events.c");
         if (!File.Exists(userEvents))
         {
-            File.WriteAllText(userEvents, generated.UserEventsSource, new System.Text.UTF8Encoding(false));
+            File.WriteAllText(userEvents, LicenseHeader.Apply(userEvents, generated.UserEventsSource), new System.Text.UTF8Encoding(false));
             written.Add("user_events.c");
         }
         else

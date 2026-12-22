@@ -138,7 +138,8 @@ PowerBook 165c ROM run is also captured in the
 
 ## License
 
-This repository is licensed under GNU GPLv3; see [LICENSE](LICENSE).
+This repository is licensed under GNU GPLv3; see [LICENSE](LICENSE). Projects, templates, examples and tutorial samples
+created with the IDE carry a GPLv3 header comment in each source file and a `LICENSE-NOTICE.md` in the project root.
 
 ## Requirements
 
