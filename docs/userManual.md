@@ -268,3 +268,7 @@ style markers, so a `.wps` file can be read by any editor.
 The document capacity differs per target (30,000 characters on the Mac, 24,000 on the Amiga, 20,000 in DOS text mode, 10,000
 on CP/M, 8,000 on the Apple II, 6,000 on the C64 and in LVGL DOS, 3,000 on the C128 native build because cc65 limits the
 program to one 35 KB bank). Raise or lower `WP_CAPACITY` in `src/wp_config.h`.
+
+## About box and support
+
+**Help > About** shows the version, the author, a summary of the GPLv3 licence and a **Support by buying me a coffee** button that opens the donation page in your browser. The IDE stays free; the button is optional.
