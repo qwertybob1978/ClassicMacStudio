@@ -649,7 +649,7 @@ static void do_command(int cmd)
         redraw();
         break;
     case CMD_ABOUT:
-        say("Spreadsheet - ClassicMacStudio example");
+        say("Spreadsheet - ClassicStudio example");
         redraw();
         break;
     default: break;

@@ -12,7 +12,7 @@ internal sealed class AboutWindow : Window
 
     public AboutWindow(string version)
     {
-        Title = "About ClassicMacStudio";
+        Title = "About ClassicStudio";
         Width = 460;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
@@ -21,7 +21,7 @@ internal sealed class AboutWindow : Window
         SetResourceReference(ForegroundProperty, "Theme.WindowText");
 
         var panel = new StackPanel { Margin = new Thickness(20) };
-        panel.Children.Add(new TextBlock { Text = $"ClassicMacStudio {version}", FontSize = 20, FontWeight = FontWeights.SemiBold });
+        panel.Children.Add(new TextBlock { Text = $"ClassicStudio {version}", FontSize = 20, FontWeight = FontWeights.SemiBold });
         panel.Children.Add(new TextBlock
         {
             Text = "An IDE for classic computers: Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II and CP/M.",

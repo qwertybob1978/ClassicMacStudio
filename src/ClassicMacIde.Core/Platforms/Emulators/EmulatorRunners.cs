@@ -376,7 +376,7 @@ public sealed class WinUaeRunner : IEmulatorRunner
         var bigCpu = machine.CpuModel != "68000";
         var lines = new List<string>
         {
-            "config_description=ClassicMacStudio Amiga run",
+            "config_description=ClassicStudio Amiga run",
             "use_gui=no",
             "quickstart=0",
             "gfx_framerate=1",

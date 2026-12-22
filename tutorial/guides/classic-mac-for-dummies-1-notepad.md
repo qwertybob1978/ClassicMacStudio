@@ -12,7 +12,7 @@ bytes, matching classic Pascal strings.
 
 ## 1. Start a project
 
-1. Start ClassicMacStudio.
+1. Start ClassicStudio.
 2. Select **File → New Project...** and save a working copy as
    `Notepad.cmideproj`. Keep the checked-in sample unchanged if you are
    following along.

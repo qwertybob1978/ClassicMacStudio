@@ -11,7 +11,7 @@ namespace ClassicMacIde.Core;
 public static partial class DesignerClipboard
 {
     /// <summary>Custom clipboard data format name.</summary>
-    public const string Format = "ClassicMacStudio.Controls";
+    public const string Format = "ClassicStudio.Controls";
 
     private const int PayloadVersion = 1;
 

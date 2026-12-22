@@ -1,5 +1,5 @@
 /*
- * wp_core - the portable text-buffer and editing core of the ClassicMacStudio word processor examples.
+ * wp_core - the portable text-buffer and editing core of the ClassicStudio word processor examples.
  *
  * Plain C89: it builds with Retro68, Open Watcom, cc65, Z88DK and m68k-amigaos-gcc, and with gcc on the host
  * (the unit tests in tests/ClassicMacIde.Core.Tests/Apps run it there). It owns no screen: every platform draws

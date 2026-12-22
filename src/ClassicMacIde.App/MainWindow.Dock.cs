@@ -291,7 +291,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Smoke-test and screenshot helper: selects an editor by title (for CLASSICMACSTUDIO_SMOKE_TAB). The editor is
+    /// Smoke-test and screenshot helper: selects an editor by title (for CLASSICSTUDIO_SMOKE_TAB). The editor is
     /// shown first when the project's layout hides it.
     /// </summary>
     internal bool SelectEditorByName(string name)

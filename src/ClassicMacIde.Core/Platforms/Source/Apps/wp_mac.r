@@ -43,7 +43,7 @@ resource 'DITL' (129) {
     {
         {96, 130, 116, 210}, Button { enabled, "OK" },
         {10, 70, 90, 330}, StaticText { disabled,
-            "Word Processor\nA ClassicMacStudio example.\nTextEdit styles, Standard File, find and replace." }
+            "Word Processor\nA ClassicStudio example.\nTextEdit styles, Standard File, find and replace." }
     }
 };
 

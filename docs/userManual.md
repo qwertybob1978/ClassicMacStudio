@@ -1,4 +1,4 @@
-# ClassicMacStudio User Manual
+# ClassicStudio User Manual
 
 This manual explains how to do things in the IDE. For architecture, file formats and extension points see the
 [developer manual](developerManual.md). The [README](../README.md) shows the same game running on every platform.
@@ -99,7 +99,7 @@ editor and pane the platform supports; **Reset layout** does the same as **Windo
 - **Reset to default** rebuilds the arrangement for the project's kind (an application opens the designer with
   Components and Inspector; a game opens Code and its asset panels) and forgets the remembered layout of the project.
 - **Save layout as...** stores the current arrangement under a name in your settings folder
-  (`%LOCALAPPDATA%\ClassicMacStudio\layouts\<name>.cmlayout`).
+  (`%LOCALAPPDATA%\ClassicStudio\layouts\<name>.cmlayout`).
 - **Load layout** applies a saved arrangement; **Delete saved layout** removes one.
 
 Each project also remembers the layout you left it with (`docking.cmlayout` next to `editors.cmprefs`) and comes back
@@ -172,7 +172,7 @@ ROM and disk image folder.
 - The dot shows the result: green = the folder holds the tool, red = the folder you typed is not valid (a red setting is
   skipped so a working environment variable still applies), grey = nothing found, blue = a path inside WSL that Windows
   cannot check.
-- The folders are saved per user in `%LOCALAPPDATA%\ClassicMacStudio\settings.json`, never in a project, so a project
+- The folders are saved per user in `%LOCALAPPDATA%\ClassicStudio\settings.json`, never in a project, so a project
   can be shared without your machine paths.
 
 ![Tools > Options](images/tool-options.png)

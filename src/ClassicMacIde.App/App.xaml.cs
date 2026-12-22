@@ -6,7 +6,7 @@ namespace ClassicMacIde.App;
 
 /// <summary>
 /// Interaction logic for App.xaml. Handles the command line:
-/// <c>ClassicMacStudio.exe [--smoke-test] [project.cmideproj]</c>.
+/// <c>ClassicStudio.exe [--smoke-test] [project.cmideproj]</c>.
 /// </summary>
 public partial class App : Application
 {

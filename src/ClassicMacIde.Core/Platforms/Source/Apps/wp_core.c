@@ -452,7 +452,7 @@ void wp_set_align(wp_doc *d, unsigned char align)
 
 const char wp_welcome[] =
     "\001AWord Processor\001@\n"
-    "A ClassicMacStudio example with \001Abold\001@, \001Bitalic\001@ and \001Dunderlined\001@ text, "
+    "A ClassicStudio example with \001Abold\001@, \001Bitalic\001@ and \001Dunderlined\001@ text, "
     "find and replace and a word count.\n"
     "Type to edit, then save the document under a new name.\n";
 

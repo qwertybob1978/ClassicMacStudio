@@ -39,7 +39,7 @@ public static class ClassicMacNonVisualComponentCatalog
                 DesignerNonVisualComponentCategory.Menu,
                 [
                     Text("aboutName", "Application name (About)", "this application"),
-                    Text("aboutMessage", "About message", "Created with ClassicMacStudio."),
+                    Text("aboutMessage", "About message", "Created with ClassicStudio."),
                     new(
                         "fileMenu",
                         "File menu with Quit",

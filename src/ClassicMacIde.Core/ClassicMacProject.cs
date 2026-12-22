@@ -368,7 +368,7 @@ public static class ClassicMacProjectSerializer
         if (version > CurrentSchemaVersion)
         {
             throw new NotSupportedException(
-                $"Project schema version {version} was written by a newer ClassicMacStudio " +
+                $"Project schema version {version} was written by a newer ClassicStudio " +
                 $"(this version reads up to {CurrentSchemaVersion}).");
         }
 
@@ -409,7 +409,7 @@ public static class ClassicMacProjectSerializer
     }
 
     private static string IdeStamp() =>
-        "ClassicMacStudio " +
+        "ClassicStudio " +
         (typeof(ClassicMacProjectSerializer).Assembly.GetName().Version?.ToString(3) ?? "0");
 
     /// <summary>

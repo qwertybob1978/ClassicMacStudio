@@ -6,7 +6,7 @@ uses three short text fields and four buttons to teach stable control IDs,
 is deterministic: take the key before opening the chest, then start over to
 repeat the story.
 
-Open the project in ClassicMacStudio and choose **Build & Test** with
+Open the project in ClassicStudio and choose **Build & Test** with
 **Mini vMac (Mac SE)**. The generated test checks widget interaction and
 dispatches each bound button handler. Use **Build & Run** to play the intended
 sequence and check the visible story and inventory changes. Interactive

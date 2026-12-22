@@ -41,7 +41,7 @@ public static class MacGuestTestRunner
     }
 
     /// <summary>Runs a scenario against a project.</summary>
-    /// <param name="workspaceRoot">The ClassicMacStudio workspace (scripts, emulators, ROMs).</param>
+    /// <param name="workspaceRoot">The ClassicStudio workspace (scripts, emulators, ROMs).</param>
     /// <param name="project">The project to test.</param>
     /// <param name="userSourceDirectory">The project's <c>src</c> folder with the user's C files.</param>
     /// <param name="workDirectory">A scratch folder; it is recreated.</param>

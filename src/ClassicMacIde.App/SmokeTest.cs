@@ -51,22 +51,22 @@ internal static class SmokeTest
                 throw new InvalidOperationException("The project's game data did not load.");
             }
 
-            // Optional: CLASSICMACSTUDIO_SMOKE_TAB=<tab header> selects an editor tab before the screenshot.
-            // Optional: CLASSICMACSTUDIO_SMOKE_SHOT=<file.png> saves the main window.
-            var themeId = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_THEME");
+            // Optional: CLASSICSTUDIO_SMOKE_TAB=<tab header> selects an editor tab before the screenshot.
+            // Optional: CLASSICSTUDIO_SMOKE_SHOT=<file.png> saves the main window.
+            var themeId = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_THEME");
             if (!string.IsNullOrWhiteSpace(themeId))
             {
                 main.SelectThemeById(themeId);
                 Pump();
             }
 
-            var tabName = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_TAB");
+            var tabName = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TAB");
             if (!string.IsNullOrWhiteSpace(tabName) && !main.SelectEditorByName(tabName))
             {
                 throw new InvalidOperationException($"The editor '{tabName}' is not shown in this project.");
             }
 
-            var shot = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_SHOT");
+            var shot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SHOT");
             if (!string.IsNullOrWhiteSpace(shot))
             {
                 SaveScreenshot(main, shot);
@@ -79,7 +79,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Docking self-test: " + dockProblem);
             }
 
-            var windowProblem = main.SelfTestWindowDropDown(Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_WINDOW_SHOT"));
+            var windowProblem = main.SelfTestWindowDropDown(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_WINDOW_SHOT"));
             Pump();
             if (windowProblem is not null)
             {
@@ -127,7 +127,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
             }
 
-            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound(Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_SOUND_SHOT")) ?? main.SelfTestWidgetGallery() ?? main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_TESTS_SHOT"));
+            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SOUND_SHOT")) ?? main.SelfTestWidgetGallery() ?? main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TESTS_SHOT"));
             Pump();
             if (editorsProblem is not null)
             {
@@ -166,7 +166,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("New Project wizard has no default selection.");
             }
 
-            var optionsShot = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_OPTIONS_SHOT");
+            var optionsShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_OPTIONS_SHOT");
             var options = Track(new ToolOptionsWindow(new Dictionary<string, string>(), null), windows);
             options.Show();
             Pump();

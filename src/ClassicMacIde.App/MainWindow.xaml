@@ -4,7 +4,7 @@
         xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
         xmlns:local="clr-namespace:ClassicMacIde.App"
         xmlns:ad="https://github.com/Dirkster99/AvalonDock"
-        Title="ClassicMacStudio 0.1"
+        Title="ClassicStudio 0.1"
         Width="1200"
         Height="760"
         MinWidth="900"

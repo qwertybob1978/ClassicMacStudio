@@ -1,6 +1,6 @@
 # Toolchain inventory
 
-What ClassicMacStudio needs to build, test and deploy Macintosh applications,
+What ClassicStudio needs to build, test and deploy Macintosh applications,
 as checked on the development machine (Windows 11, WSL 2 Ubuntu) on
 2026-12-20. This is the starting point for a future installer; no installer
 exists yet.
@@ -15,7 +15,7 @@ exists yet.
 | Retro68 68k toolchain | Compiles C, Rez resources, links, makes disk images | WSL, `~/retro68-build/toolchain` | `scripts/wsl/build-retro68.sh` builds it (GCC 16.1.0 on this machine) |
 | Retro68 binutils | `m68k-apple-macos-size` for the Memory tab | Same folder, `bin` | |
 | Retro68 HFS tools | `hformat`, `hmount`, `hcopy`, `hls`, `hdel`, `humount` for Deploy to Disk Image | Same folder, `bin` | Bundled with Retro68; `apt install hfsutils` is not needed |
-| Retro68 headers | Source of the Toolbox index for code completion | `.../m68k-apple-macos/include/Multiverse.h` | Parsed on first use and cached in `%LOCALAPPDATA%\ClassicMacStudio\toolbox-index.json` |
+| Retro68 headers | Source of the Toolbox index for code completion | `.../m68k-apple-macos/include/Multiverse.h` | Parsed on first use and cached in `%LOCALAPPDATA%\ClassicStudio\toolbox-index.json` |
 | Git for Windows | Source Control window | Windows | 2.45.2 on this machine |
 | Deno | Optional repository validation (`deno task test:all`) | Windows | Not needed to run the IDE |
 
@@ -38,5 +38,5 @@ nothing can be installed with `apt` without the owner. These block the debugger
 - `dotnet test tests/ClassicMacIde.Core.Tests -c Release` runs the unit tests and,
   when the Retro68 toolchain is present, compiles every shipped sample and
   template (about a minute). Without the toolchain those tests are skipped.
-- `ClassicMacStudio.exe --smoke-test [project.cmideproj]` starts every window
+- `ClassicStudio.exe --smoke-test [project.cmideproj]` starts every window
   off-screen and runs the built-in self-checks.

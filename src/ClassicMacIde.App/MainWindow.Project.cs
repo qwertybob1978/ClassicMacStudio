@@ -48,10 +48,10 @@ public partial class MainWindow
         {
             AddExtension = true,
             DefaultExt = ".cmideproj",
-            FileName = "ClassicMacStudioProject.cmideproj",
-            Filter = "ClassicMacStudio Project (*.cmideproj)|*.cmideproj",
+            FileName = "ClassicStudioProject.cmideproj",
+            Filter = "ClassicStudio Project (*.cmideproj)|*.cmideproj",
             OverwritePrompt = true,
-            Title = "Create a ClassicMacStudio project",
+            Title = "Create a ClassicStudio project",
         };
         if (dialog.ShowDialog(this) != true)
         {
@@ -118,8 +118,8 @@ public partial class MainWindow
         var dialog = new OpenFileDialog
         {
             CheckFileExists = true,
-            Filter = "ClassicMacStudio Project (*.cmideproj;*.x86gui)|*.cmideproj;*.x86gui",
-            Title = "Open a ClassicMacStudio project",
+            Filter = "ClassicStudio Project (*.cmideproj;*.x86gui)|*.cmideproj;*.x86gui",
+            Title = "Open a ClassicStudio project",
         };
         if (dialog.ShowDialog(this) != true || !ConfirmDiscardChanges())
         {
@@ -184,11 +184,11 @@ public partial class MainWindow
             AddExtension = true,
             DefaultExt = ".cmideproj",
             FileName = _projectFilePath is null
-                ? "ClassicMacStudioProject.cmideproj"
+                ? "ClassicStudioProject.cmideproj"
                 : Path.GetFileName(_projectFilePath),
-            Filter = "ClassicMacStudio Project (*.cmideproj)|*.cmideproj",
+            Filter = "ClassicStudio Project (*.cmideproj)|*.cmideproj",
             OverwritePrompt = true,
-            Title = "Save ClassicMacStudio project",
+            Title = "Save ClassicStudio project",
         };
         if (dialog.ShowDialog(this) != true)
         {

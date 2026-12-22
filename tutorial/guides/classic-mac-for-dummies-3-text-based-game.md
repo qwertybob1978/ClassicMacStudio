@@ -13,7 +13,7 @@ classic controls.
 
 ## 1. Create a monochrome project
 
-1. Start ClassicMacStudio and choose **File → New Project...**.
+1. Start ClassicStudio and choose **File → New Project...**.
 2. Save a working copy as `TextAdventure.cmideproj`.
 3. Choose **Macintosh SE** in the target profile selector.
 4. Set the form title to `Treasure Cave`. Set **Center on screen** off and the

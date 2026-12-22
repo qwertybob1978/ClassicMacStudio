@@ -1,10 +1,10 @@
 # Classic Mac for Dummies 4: Build RetroTerm from Scratch
 
-This guide starts with a new ClassicMacStudio project, builds RetroTerm's
+This guide starts with a new ClassicStudio project, builds RetroTerm's
 one-bit Macintosh interface, explains how its native C code works, and shows
 how to put the finished application on a BlueSCSI-compatible hard-disk image.
 It assumes Windows, the repository checkout, and the prerequisites in the
-[ClassicMacStudio setup guide](../../README.md).
+[ClassicStudio setup guide](../../README.md).
 
 Keep the Windows IDE at **1920 × 1080** while following this guide. That is
 the host display resolution; the application form itself is designed for the
@@ -17,7 +17,7 @@ Macintosh SE's 512 × 342 one-bit screen.
 
 ## 1. Create a new Macintosh SE project
 
-1. Start ClassicMacStudio and choose **File → New Project...**.
+1. Start ClassicStudio and choose **File → New Project...**.
 2. Save the project in a new working folder as `RetroTerm.cmideproj`. Do not
    edit the checked-in sample in place.
 3. In **Target profile**, choose **Macintosh SE** (`mac-se-68k`). Confirm the
@@ -41,7 +41,7 @@ The positions in this guide are target pixels relative to the form's content
 area, not Windows screen coordinates. The native window has a close box and
 RetroTerm also has an in-window **Quit** button.
 
-![ClassicMacStudio Designer reference from the earlier Serial Terminal tutorial](../evidence/tutorial-serial-terminal-designer.png)
+![ClassicStudio Designer reference from the earlier Serial Terminal tutorial](../evidence/tutorial-serial-terminal-designer.png)
 
 *This image is an IDE navigation reference only; it does not show the
 RetroTerm form.*
@@ -113,7 +113,7 @@ RetroTerm project's exact form.*
 
 ## 4. Add the native C application
 
-ClassicMacStudio creates a `src` folder for the project. Open `src/main.c` in
+ClassicStudio creates a `src` folder for the project. Open `src/main.c` in
 the IDE's code editor and replace its starter code with the documented
 [RetroTerm `main.c`](../../feasibility/samples/retroterm/src/main.c). The
 complete application includes startup diagnostics, serial-driver cleanup,
@@ -179,7 +179,7 @@ well. It is not the application entry point in this project: the custom
 
 ## 5. Understand the generated Macintosh resources
 
-When you build an IDE project, ClassicMacStudio generates
+When you build an IDE project, ClassicStudio generates
 `src/designer_form.c`, `src/designer_form.h`, `src/designer_form.r`, and a
 `src/CMakeLists.txt` from the form. It preserves your editable `main.c` and
 `user_events.c`. The generated Rez file creates the DLOG/DITL dialog, controls,
@@ -196,7 +196,7 @@ the equivalent native dialog resources for its standalone Retro68 CMake
 build. When maintaining both paths, keep the control order, text, bounds, and
 menu contents in that file and the IDE project consistent.
 
-## 6. Build and run from ClassicMacStudio
+## 6. Build and run from ClassicStudio
 
 1. Save the project and both C files.
 2. Select **Run → Mini vMac (Mac SE)**.

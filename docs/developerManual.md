@@ -1,4 +1,4 @@
-# ClassicMacStudio Developer Manual
+# ClassicStudio Developer Manual
 
 ## Scope and compatibility
 
@@ -546,8 +546,8 @@ show form-content pixels (zero at the form's top-left, matching control
 coordinates), with a marker that follows the mouse.
 
 **Settings.** Per-user settings are stored in
-`%LOCALAPPDATA%\ClassicMacStudio\settings.json` (override the directory with the
-`CLASSICMACSTUDIO_DATA_DIR` environment variable). They hold recent projects
+`%LOCALAPPDATA%\ClassicStudio\settings.json` (override the directory with the
+`CLASSICSTUDIO_DATA_DIR` environment variable). They hold recent projects
 (**File → Recent Projects**), the selected emulator, the Basilisk II COM
 endpoints, pane visibility, grid, zoom, rulers, and window placement. A corrupt
 file is kept as `settings.json.bad` and defaults are used. The `toolPaths`
@@ -591,12 +591,12 @@ in `MacTargetProfiles` (`SupportedEmulators`, `SupportsBuildAndTest`, `CanBuild`
 `ApplyTargetProfile()` pushes the selected profile into the UI. Add a profile or
 capability there, not in the window code.
 
-**Command line.** `ClassicMacStudio.exe [project.cmideproj]` opens a project at
-startup. `ClassicMacStudio.exe --smoke-test [project.cmideproj]` builds every
+**Command line.** `ClassicStudio.exe [project.cmideproj]` opens a project at
+startup. `ClassicStudio.exe --smoke-test [project.cmideproj]` builds every
 window off-screen against a throwaway data directory, runs self-checks (undo and
 redo, copy/delete/reorder, profile and emulator availability, zoom), and exits 0
 or 1. On failure the reason is written to `smoke-test.log` in the newest
-`%TEMP%\cms-smoke-*` directory. Setting `CLASSICMACSTUDIO_SMOKE_SHOT=<file.png>`
+`%TEMP%\cms-smoke-*` directory. Setting `CLASSICSTUDIO_SMOKE_SHOT=<file.png>`
 also saves a screenshot of the main window.
 
 **Source layout.** The main window is a partial class split by topic:
@@ -666,7 +666,7 @@ Notes for WSL calls: `wsl.exe` expands `$VARIABLES` in an outer shell, so spell
 
 ## MCP server for AI assistants
 
-`ClassicMacStudio.Mcp` (project `src/ClassicMacIde.Mcp`) is a small Model Context
+`ClassicStudio.Mcp` (project `src/ClassicMacIde.Mcp`) is a small Model Context
 Protocol server that speaks JSON-RPC over stdio (one message per line). The
 catalog and analysis tools are read-only. The editing tools (below) change the
 project file or write generated sources; they are marked `readOnlyHint: false`
@@ -693,9 +693,9 @@ The IDE watches the open project file: after an outside edit it reloads when the
 and otherwise tells you in the status bar and keeps your edits.
 
 Build it with `dotnet build src/ClassicMacIde.Mcp -c Release` and register
-`dotnet <repo>\src\ClassicMacIde.Mcp\bin\Release\net10.0\ClassicMacStudio.Mcp.dll`
+`dotnet <repo>\src\ClassicMacIde.Mcp\bin\Release\net10.0\ClassicStudio.Mcp.dll`
 as a stdio server in your client. For Claude Code:
-`claude mcp add classicmacstudio -- dotnet <path-to-dll>`. For VS Code, add a
+`claude mcp add classicstudio -- dotnet <path-to-dll>`. For VS Code, add a
 server with `"type": "stdio"`, `"command": "dotnet"` and the DLL as its argument
 to `.vscode/mcp.json`. The protocol is covered by tests that drive the server in
 process and through a real `dotnet` process; it has not been tried with a
@@ -713,7 +713,7 @@ unsaved project is saved before the chat starts. Providers (Settings... in the p
 | `anthropic` | Claude through the Messages API; default model `claude-sonnet-5-5` |
 | `openai` | OpenAI chat-completions or any compatible service (Ollama, LM Studio, OpenRouter...): set the base URL and a model name; a local server needs no key |
 
-The API key is stored in the Windows Credential Manager (target `ClassicMacStudio/ai-key`), never in the
+The API key is stored in the Windows Credential Manager (target `ClassicStudio/ai-key`), never in the
 settings file. The code lives in `ClassicMacIde.Core/Ai` (message types, the two providers, `AiAgent` with a
 bounded tool-calling loop and an approval callback) and is tested with fake HTTP handlers and a scripted
 provider. It was also run end to end in the IDE against a local fake OpenAI-compatible server; it has not been
@@ -950,8 +950,8 @@ App:
   the remembered layout on project switch and on exit (only when it differs from the default), and implements
   Window > Layout. `SelfTestDockLayout` is part of the smoke test.
 - The XAML keeps the pane controls in a collapsed `DockStaging` grid; `InitializeDock` moves them into the dock.
-- Screenshots and tests: `CLASSICMACSTUDIO_SMOKE_SHOT=<png>`, `CLASSICMACSTUDIO_SMOKE_TAB=<editor title>` and
-  `CLASSICMACSTUDIO_SMOKE_THEME=<theme id>` with `ClassicMacStudio.exe --smoke-test <project>` save a screenshot of a
+- Screenshots and tests: `CLASSICSTUDIO_SMOKE_SHOT=<png>`, `CLASSICSTUDIO_SMOKE_TAB=<editor title>` and
+  `CLASSICSTUDIO_SMOKE_THEME=<theme id>` with `ClassicStudio.exe --smoke-test <project>` save a screenshot of a
   given editor and theme.
 
 To add an editor: give it a `PanelGroup` in `EditorPanels.GroupOf` and `Editors`, create its `TabItem` (header listed in
@@ -1077,7 +1077,7 @@ restart, diagnostics, and exit are deferred while a package transfer is
 active. After a successful handshake, the Agent log also includes a compact
 host OS/runtime/COM-port snapshot. The Windows host separately records
 connection, COM-open, handshake, transfer, and error events under
-`%LOCALAPPDATA%\\ClassicMacStudio\\Logs\\SerialAgentHost.log`, which can be
+`%LOCALAPPDATA%\\ClassicStudio\\Logs\\SerialAgentHost.log`, which can be
 exported with **Save Host Log...**.
 
 The port probe can confirm driver open/status results, not cable continuity,
@@ -1115,7 +1115,7 @@ dotnet test tests\ClassicMacIde.Core.Tests\ClassicMacIde.Core.Tests.csproj --con
 Run the IDE startup check after any change to the WPF project:
 
 ```powershell
-src\ClassicMacIde.App\bin\Release\net10.0-windows\ClassicMacStudio.exe --smoke-test
+src\ClassicMacIde.App\bin\Release\net10.0-windows\ClassicStudio.exe --smoke-test
 ```
 
 Run the repository's full validation with:

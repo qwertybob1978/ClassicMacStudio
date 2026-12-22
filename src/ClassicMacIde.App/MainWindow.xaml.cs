@@ -155,14 +155,14 @@ public partial class MainWindow : Window
         var projectName = _projectFilePath is null
             ? "No project"
             : Path.GetFileNameWithoutExtension(_projectFilePath);
-        Title = $"ClassicMacStudio {ApplicationVersion} — {projectName}" +
+        Title = $"ClassicStudio {ApplicationVersion} — {projectName}" +
             (_projectDirty || _codeFileDirty ? "*" : string.Empty);
     }
 
     private static string ApplicationVersion =>
         typeof(MainWindow).Assembly.GetName().Version?.ToString(2)
         ?? throw new InvalidOperationException(
-            "The ClassicMacStudio assembly version is unavailable.");
+            "The ClassicStudio assembly version is unavailable.");
 
     private void MarkProjectDirty(
         bool record = true,
@@ -197,7 +197,7 @@ public partial class MainWindow : Window
             MessageBox.Show(
                 this,
                 $"Could not open IDE help: {error.Message}",
-                "ClassicMacStudio",
+                "ClassicStudio",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

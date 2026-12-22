@@ -19,8 +19,8 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <AssemblyName>ClassicMacStudio</AssemblyName>
-    <Product>ClassicMacStudio</Product>
+    <AssemblyName>ClassicStudio</AssemblyName>
+    <Product>ClassicStudio</Product>
     <Version>0.1</Version>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>

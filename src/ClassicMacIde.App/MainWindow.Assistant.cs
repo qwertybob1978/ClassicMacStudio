@@ -16,7 +16,10 @@ namespace ClassicMacIde.App;
 /// </summary>
 public partial class MainWindow
 {
-    private const string AiKeyTarget = "ClassicMacStudio/ai-key";
+    private const string AiKeyTarget = "ClassicStudio/ai-key";
+    private const string LegacyAiKeyTarget = "ClassicMacStudio/ai-key"; // before the rename
+
+    private static string? ReadAiKey() => CredentialStore.Read(AiKeyTarget) ?? CredentialStore.Read(LegacyAiKeyTarget);
 
     private static readonly HttpClient AiHttp = new() { Timeout = TimeSpan.FromMinutes(3) };
     private AiAgent? _aiAgent;
@@ -34,7 +37,7 @@ public partial class MainWindow
     {
         var dialog = new AssistantSettingsWindow(
             _settings.AiProvider, _settings.AiModel, _settings.AiBaseUrl,
-            !string.IsNullOrEmpty(CredentialStore.Read(AiKeyTarget)))
+            !string.IsNullOrEmpty(ReadAiKey()))
         {
             Owner = this,
         };
@@ -149,7 +152,7 @@ public partial class MainWindow
         string? key;
         try
         {
-            key = CredentialStore.Read(AiKeyTarget);
+            key = ReadAiKey();
         }
         catch (Exception error) when (error is System.Runtime.InteropServices.COMException or System.ComponentModel.Win32Exception)
         {
@@ -182,7 +185,7 @@ public partial class MainWindow
             tool.Name, tool.Description, tool.InputSchema, tool.Run, tool.Mutates));
 
     private static string BuildAssistantPrompt(string projectPath) =>
-        "You are the assistant inside ClassicMacStudio, an IDE for classic Macintosh (68k) apps built with Retro68.\n" +
+        "You are the assistant inside ClassicStudio, an IDE for classic Macintosh (68k) apps built with Retro68.\n" +
         $"The open project file is: {projectPath}\n" +
         "Use this exact path in every tool call. Read the project first, make changes with the edit tools (the user approves each one), " +
         "and keep answers short. The designer reloads the project after each edit.\n\n" + McpTools.Guidelines;

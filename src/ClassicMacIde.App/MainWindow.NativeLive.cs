@@ -155,7 +155,7 @@ public partial class MainWindow
             Path.Combine(Path.GetDirectoryName(tools.RuntimeDirectory)!, "preview"),
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "ClassicMacStudio",
+                "ClassicStudio",
                 "native-preview"),
             profile.ScreenWidth,
             profile.ScreenHeight,

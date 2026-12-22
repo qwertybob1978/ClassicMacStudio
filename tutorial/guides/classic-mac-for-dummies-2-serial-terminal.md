@@ -15,7 +15,7 @@ not a claim of exact hardware certification).
 
 ## 1. Create the visual project
 
-1. Start ClassicMacStudio and select **File → New Project...**.
+1. Start ClassicStudio and select **File → New Project...**.
 2. Save your working copy as `SerialTerminal.cmideproj`.
 3. Select **Macintosh Color Classic** in the target profile selector. The
    design surface is 512 × 384 pixels and 8-bit color.

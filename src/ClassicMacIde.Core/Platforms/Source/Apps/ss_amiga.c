@@ -531,7 +531,7 @@ static void handle_key(int key, int raw, int shift)
             break;
         case 0x54: start_prompt(3, ""); break;           /* F5 */
         case 0x58: do_command(CMD_CHART); break;         /* F9 */
-        case 0x5F: say("Spreadsheet example - ClassicMacStudio"); break;  /* Help */
+        case 0x5F: say("Spreadsheet example - ClassicStudio"); break;  /* Help */
         default: break;
         }
         return;
