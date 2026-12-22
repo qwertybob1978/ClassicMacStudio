@@ -5,6 +5,7 @@ The same IDE builds for the Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II
 | Example | Authoring asset | Targets |
 |---|---|---|
 | [Vector Arena](games/types/action/arena/vector-arena.md) | Mesh and scene poses | Mac, DOS, Amiga, C64/C128, enhanced 128 KB Apple IIe |
+| [Metro Planner](games/types/simulation/city-builder/metro-planner.md) | Rule tables, tile art, sound sheet | Mac, DOS, Amiga |
 | [Crypt Delve](games/types/role-playing/dungeon/crypt-delve.md) | Seeded generator recipes | All six platforms. Graphics available on compatible display profiles. |
 | [Pong Duel](games/types/sports/local-multiplayer/pong-duel.md) | Input bindings and settings | All six platforms. Device support follows the selected platform. |
 

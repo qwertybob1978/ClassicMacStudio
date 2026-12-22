@@ -145,9 +145,10 @@ internal static class PortableGameTemplate
     /// rooms, 25 topics and the computer sub-screens; the Apple II plays its text edition.
     /// </summary>
     internal static bool Fits(string templateId, string platformId, string? hardwareId = null) =>
-        platformId != "apple2" ||
+        (platformId is not ("c64" or "apple2") || BaseId(templateId) is not MetroId) && // code and tables exceed the C64 ($8800) and Apple II (128K profile) memory
+        (platformId != "apple2" ||
         (AppleGraphics.Is128K(hardwareId) ? BaseId(templateId) is not HcmId
-            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId or MetroId));
+            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId)));
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {

@@ -84,6 +84,8 @@ public sealed class MetroPlannerTests
         Assert.False(PortableGameTemplate.IsGame("metro-planner"));
         Assert.Contains(PortableGameTemplate.GraphicsTemplatesFor("amiga"), template => template.Id == "metro-planner+gfx");
         Assert.DoesNotContain(PortableGameTemplate.GraphicsTemplatesFor("apple2", "apple-iie-hires"), template => template.Id == "metro-planner+gfx");
+        Assert.DoesNotContain(PortableGameTemplate.GraphicsTemplatesFor("c64"), template => template.Id == "metro-planner+gfx");
+        Assert.DoesNotContain(PortableGameTemplate.GraphicsTemplatesFor("apple2", "apple-iiee-128k"), template => template.Id == "metro-planner+gfx");
         Assert.DoesNotContain(ExampleGames.For("cpm-z80"), example => example.TemplateId.StartsWith("metro-planner", StringComparison.Ordinal));
     }
 

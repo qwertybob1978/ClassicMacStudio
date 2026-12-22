@@ -121,6 +121,7 @@ sprite editor; only C64, Amiga and Apple II have a charset editor) and what the 
 | Graphic adventure | Scenes, Sprites, Palette, Data, Sound |
 | Racing game | Track, Sprites, Palette, Data, Sound |
 | Vector arena | Mesh, Palette, Sound |
+| City simulation (Metro Planner) | Sprites, Palette, Data, Sound |
 | Roguelike | Generator, Tiles, Charset, Palette, Sound |
 | Text or character game (C64, Apple II, Amiga) | Charset, Tiles, Palette, Data, Sound |
 | Turn-based sports, management game | Sprites, Palette, Data, Sound |
@@ -443,6 +444,14 @@ For the C64, C128, Apple II and Amiga: the sheet of characters on the left, the 
 ![Scenes editor](images/editors/scenes.png)
 ![Track editor](images/editors/track.png)
 ![Charset editor](images/editors/charset.png)
+
+### Metro Planner (city simulation)
+
+1. Create **New > Game > Metro Planner (graphics)** for Mac, DOS or Amiga and use **Build & Run**.
+2. Pick tools with 1 to 0, move with W A S D, press Space to build, N for a month, P to run, V for overlays. On DOS the mouse also places tiles.
+3. Build a road, a power plant and power lines first, then zone houses, shops and factories next to the road. Watch the demand bars and the approval figure; keep tax near 7 %.
+4. To change the rules open `assets/data/metro.cmdata` in **Data** (tools, tuning, scenarios, terrain), then **Export C** and rebuild.
+5. In **Window > Tests** run the win, bankrupt, dismissed and quit scripts.
 
 ### Mesh
 

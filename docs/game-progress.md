@@ -15,6 +15,7 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Grid and falling-block puzzles | Done | Depot Shift (Sokoban), portable puzzle | [Sokoban puzzle](games/types/puzzle/logic-and-spatial/sokoban-puzzle.md) |
 | Sports | Partly | Touchline (football) | [Association football](games/types/sports/team/association-football.md) |
 | Management and economic simulation | Partly | Harbor Ledger | [Logistics strategy](games/types/strategy/other/logistics-strategy.md) |
+| City-building simulation | Partly | Metro Planner (Mac, DOS, Amiga) | [Metro Planner](games/types/simulation/city-builder/metro-planner.md) |
 | Map strategy | Partly | Watershed Councils | [4X strategy precursor](games/types/strategy/other/4x-strategy-precursor.md) |
 | Maze and grid chase | Done | Cellar Chase | [Maze chase](games/types/maze/maze/maze-chase.md) |
 | Fixed-screen arcade | Done | Starfall Guard | [Fixed shooter](games/types/shooter/shoot-em-up/fixed-shooter.md) |
