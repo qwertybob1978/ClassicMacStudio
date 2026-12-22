@@ -57,7 +57,9 @@
 #ifdef RETRO_HCM
 #define SAVE_POOL 4 /* HCM draws no sprites: keep the BSS under $8800 */
 #else
+#ifndef SAVE_POOL
 #define SAVE_POOL 96
+#endif
 #endif
 
 #if defined(RETRO_HCM) && !defined(RETRO_C64_MAX_TILES)
