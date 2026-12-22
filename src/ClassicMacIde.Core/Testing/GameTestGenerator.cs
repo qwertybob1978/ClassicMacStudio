@@ -133,6 +133,11 @@ public static class GameTestGenerator
             case PortableGameTemplate.PongDuelId:
                 if (win) yield return GameTestAssertion.State(ending.Id, ">=", "1");
                 break;
+            case PortableGameTemplate.MetroId:
+                if (win) yield return GameTestAssertion.State("pop", ">=", "400");
+                if (ending.Id == "bankrupt") yield return GameTestAssertion.State("funds", "<", "0");
+                if (ending.Id == "dismissed") yield return GameTestAssertion.State("approval", "<", "25");
+                break;
             case "hcm":
                 yield return GameTestAssertion.State("minutes", ending.Id == "closed" ? "==" : ">", "0");
                 if (win) yield return GameTestAssertion.State("clues", ">=", "6");

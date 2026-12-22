@@ -167,7 +167,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         bool Has(string file) => GameWorkspace.FindData(projectDirectory, sourceFolder, file) is not null;
         if (Has("watershed.cmhex")) return Strategy;
         if (Has("touchline.cmdata")) return Sports;
-        if (Has("harbor.cmdata")) return Management;
+        if (Has("harbor.cmdata") || Has("metro.cmdata")) return Management;
         bool Engine(string file) => File.Exists(Path.Combine(projectDirectory, sourceFolder, file));
         if (Engine("hcm_engine.h")) return MuseumMystery;
         if (Engine("maze_engine.h")) return RealTime;

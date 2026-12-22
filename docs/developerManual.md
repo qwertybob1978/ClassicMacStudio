@@ -1078,6 +1078,8 @@ target build changes: `test_endings[]` (the ending ids), `test_ending()` (index 
 C tables; a new engine must add its hooks, a `GameTestGames` entry and scripts. The host backend also records the text
 drawn by `retro_gfx_text` (`retro_gfx_host_text(row)`) for text assertions.
 
+**Metro Planner simulation model.** `metro_engine.h` holds the whole model with integer arithmetic and an LCG (`*25173+13849`). `tick_month` order: `refresh_net` (power flood fill limited by `plants * power_cap`, road access), `update_maps` (pollution, land value), `compute_demand`, `grow`, `burn_step`, `disaster`, `finance`, `judge`. Rule values come from `metro.cmdata` through `DataTableExporters.ToC` into `metro_data.h` (`tools`, `tuning`, `scenarios`, `terrain`); art is `metro.cmsprites` exported to `metro_art.h` and the sound sheet `metro.cmsound` to `metro_snd.h`. Single-voice audio in `metro_sound.h` (SID, PC speaker, Paula). Sources: `MetroTemplateAssets.cs`, `MetroScripts.cs`. The template is excluded from C64 and Apple II by `PortableGameTemplate.Fits` (memory) and reuses the Management profile (`metro.cmdata` marker).
+
 **Generators** (`GameTestGenerator`): `ForGame`/`ForTemplate`/`ForProject` give one script per ending. Depot Shift's win
 script comes from `DepotLevelPack.Solutions` (breadth-first with parent links); the other engines use known play-throughs in
 `GameScriptCatalog` (compact `GameKeyScript` text), found by beam search over the engines' own state with the hooks. They

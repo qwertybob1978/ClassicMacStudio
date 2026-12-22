@@ -44,6 +44,8 @@ public static class GameTestGames
             [Win("win", "Fifth floor cleared"), Lose("death", "Out of hit points"), Quit()]),
         new(PortableGameTemplate.PongDuelId, "Pong Duel", "pong_duel_engine.h",
             [Win("player1", "Player 1 wins"), Win("player2", "Player 2 wins"), Quit()]),
+        new(PortableGameTemplate.MetroId, "Metro Planner", "metro_engine.h",
+            [Win("win", "Target population reached"), Lose("bankrupt", "Bankrupt"), Lose("dismissed", "Dismissed by the council"), Quit()]),
         new("hcm", "HCM", "hcm_engine.h",
         [
             Win("win", "Wallet recovered"),
