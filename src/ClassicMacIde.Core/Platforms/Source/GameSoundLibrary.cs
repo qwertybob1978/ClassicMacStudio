@@ -28,7 +28,7 @@ internal static class GameSoundLibrary
         "cellar-chase", PortableGameTemplate.ArcadeBaseId, PortableGameTemplate.LedgeBaseId, PortableGameTemplate.CanyonBaseId,
         PortableGameTemplate.CryptBaseId, PortableGameTemplate.HcmId, PortableGameTemplate.VectorArenaId, PortableGameTemplate.CryptDelveId,
         PortableGameTemplate.PongDuelId, PortableGameTemplate.MetroId, PortableGameTemplate.PinballBaseId,
-        PortableGameTemplate.FlipId, PortableGameTemplate.TwentyOneId, PortableGameTemplate.ReelsId,
+        PortableGameTemplate.FlipId, PortableGameTemplate.TwentyOneId, PortableGameTemplate.ReelsId, PortableGameTemplate.RaceBaseId,
     ];
 
     /// <summary>
@@ -64,6 +64,7 @@ internal static class GameSoundLibrary
         PortableGameTemplate.FlipId => "flip",
         PortableGameTemplate.TwentyOneId => "twentyone",
         PortableGameTemplate.ReelsId => "reels",
+        PortableGameTemplate.RaceBaseId => "race",
         _ => "hcm",
     };
 
@@ -89,6 +90,7 @@ internal static class GameSoundLibrary
             PortableGameTemplate.FlipId => Flip(),
             PortableGameTemplate.TwentyOneId => TwentyOne(),
             PortableGameTemplate.ReelsId => Reels(),
+            PortableGameTemplate.RaceBaseId => Race(),
             _ => throw new ArgumentException("No sound document for " + baseId, nameof(baseId)),
         };
         project.Name = Stem(baseId);
@@ -464,6 +466,27 @@ internal static class GameSoundLibrary
         Jingle(p, "Big win", "C5:2 E5:2 G5:2 C5:2 E5:2 G5:2 B5:10");
         Jingle(p, "Jackpot", "G4:2 C5:2 E5:2 G5:2 E5:2 G5:2 C5:2 E5:2 B5:12");
         Jingle(p, "Out of credits", "E4:4 C4:4 A3:4 E3:8");
+        return p;
+    }
+
+    /// <summary>Racing: a driving minor synth tune, a rev, a start, a checkpoint, a bump, a crash, a brake and three jingles.</summary>
+    private static SoundProject Race()
+    {
+        var p = Project(150, Voice("Drive pulse", SoundWaveform.Pulse, 80, 10, 50, 0.25));
+        Song(p,
+        [
+            "A3:2 E4:2 A4:2 E4:2 C5:2 A4:2 E4:2 A3:2 | F3:2 C4:2 F4:2 C4:2 A4:2 F4:2 C4:2 F3:2 | G3:2 D4:2 G4:2 D4:2 B4:2 G4:2 D4:2 G3:2 | E3:2 B3:2 E4:2 B3:2 G#4:2 E4:2 B3:2 E3:2",
+            "E5:4 D5:2 C5:2 A4:4 C5:4 | D5:4 C5:2 A4:2 F4:4 A4:4 | B4:4 D5:2 G5:2 D5:4 B4:4 | E5:6 D5:2 B4:8",
+        ], [0, 1]);
+        p.Effects.Add(Fx("Rev", SoundWaveform.Saw, 100, 300, 300));
+        p.Effects.Add(Fx("Go", SoundWaveform.Pulse, 440, 880, 150));
+        p.Effects.Add(Fx("Checkpoint", SoundWaveform.Pulse, 988, 1319, 100));
+        p.Effects.Add(Fx("Bump", SoundWaveform.Noise, 200, 100, 60));
+        p.Effects.Add(Fx("Crash", SoundWaveform.Noise, 400, 60, 400));
+        p.Effects.Add(Fx("Brake", SoundWaveform.Noise, 900, 500, 120));
+        Jingle(p, "Lap", "A4:2 C5:2 E5:2 A5:8");
+        Jingle(p, "Finish", "A4:2 C5:2 E5:2 A5:2 E5:2 A5:2 C5:2 A5:12");
+        Jingle(p, "Race over", "E4:4 C4:4 A3:4 E3:8");
         return p;
     }
 }

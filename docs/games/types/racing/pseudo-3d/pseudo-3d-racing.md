@@ -59,10 +59,14 @@ it, and they bump when they touch. Checkpoints sit at the end of the segments yo
 | Track | `assets/tracks/race.cmtrack`: 14 segments (length, curve, hill), roadside objects (palm, sign, billboard), checkpoints, laps, rival cars with speed and lane. Exported to `src/race_track.h` at build time (see the developer manual) |
 | Sprites | `assets/sprites/race.cmsprites`: road stripe tiles, the player car, rival cars in two liveries and three sizes, roadside objects, crash spark |
 | Data | `assets/data/race.cmdata`: table `tuning` (`start_time`, `bonus_time`, `top_speed`, `accel`, `drift`, `podium`, `crashes`) exported to `race_data.h` |
-| Palette, Sound | colours and sound effects (`assets/sound/race.cmsound` starts with an engine effect) |
+| Palette, Sound | colours and sound effects (`assets/sound/race.cmsound`: tune, effects and jingles, see Sound) |
 
 Object names that contain `sign` or `board` are drawn as signs and billboards, every other name as a palm. A track can
 have up to 4095 slices, 200 objects (12 per segment), and its cars are listed in the order of the starting grid.
+
+## Sound
+
+A driving minor synth tune, an engine rev when you press the throttle, a start sound, a checkpoint chime, a thud for a bump, a crash, a brake screech, and jingles for a finished lap, the finish on the podium and a lost race. Sound is on in the Mac, Amiga, DOS and Commodore 64 builds; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/race.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host. The tempo is counted in screen frames (written for 50 Hz). The sound code costs about 1.2 KB on the Commodore 64 (about 1.1 KB of room is left below the graphics memory). No audio was heard when this was written: the data were checked by rendering tests and the code by compiling, not by listening.
 
 ## Endings and test scripts
 
