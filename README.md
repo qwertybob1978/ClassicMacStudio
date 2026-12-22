@@ -403,6 +403,31 @@ IDE pipeline:
 On the Apple II Canyon Strike and Torchlight Crypt are not offered (they do not fit the memory next to the graphics
 backend).
 
+### Desktop application examples: a word processor on every platform
+
+**File > New > Desktop application > Word processor** creates a complete word processor for the platform you picked. All
+platforms share one small portable C core (`wp_core.c`: insert and delete, cursor and selection, word wrap, find and
+replace, character styles, alignment, word count, load and save) and each platform gets the interface that suits it best,
+so the example shows what the machine is good at instead of what the weakest machine can do:
+
+| Platform | Interface |
+|---|---|
+| Macintosh (System 7, Retro68) | menu bar, icon toolbar (open, save, bold, italic, underline, alignment, font size), scroll bar, proportional fonts and real styles through TextEdit, Standard File open and save |
+| MS-DOS (FreeRTOS + LVGL, Open Watcom) | LVGL toolbar and status bar on Hercules and CGA; a text-mode variant with menu bar, mouse and attribute styles for every PC display |
+| Amiga (LVGL on Intuition) | two toolbar rows, proportional fonts in two sizes, colour for italic, underline and selection |
+| Commodore 64 and 128 (cc65, petwin) | PETSCII menu bar and toolbar row; the C128 80-column mode adds replace and word count |
+| Apple II (cc65, `apple2enh`) | 80-column text with a MouseText menu bar and Open-Apple shortcuts |
+| CP/M (Z88DK) | ANSI / VT100 terminal with WordStar-style commands (the C128 CP/M console uses its ADM-31 codes) |
+
+![Word processor on a Mac Plus](docs/images/apps/word-processor-mac-plus.png)
+![Word processor on an Amiga 1200](docs/images/apps/word-processor-amiga-1200.png)
+![Word processor on MS-DOS (Hercules)](docs/images/apps/word-processor-dos-hercules.png)
+![Word processor on a Commodore 64](docs/images/apps/word-processor-c64.png)
+
+The toolbar labels are sized from the platform font and checked by a test, so no label is clipped. See the
+[user manual](docs/userManual.md#word-processor-examples) and the
+[developer manual](docs/developerManual.md#word-processor-examples-portable-core-and-platform-interfaces).
+
 ### Projects are complete workspaces
 
 **File > New** walks through platform, version, hardware, software type and template. The example games are templates in
