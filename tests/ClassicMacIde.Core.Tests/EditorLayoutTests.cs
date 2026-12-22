@@ -188,6 +188,7 @@ public sealed class EditorLayoutTests
                     {
                         "touchline-football" => GameProfile.Sports,
                         "harbor-management" => GameProfile.Management,
+                        "metro-planner" => GameProfile.Management,
                         "watershed-strategy" => GameProfile.Strategy,
                         "cellar-chase" => GameProfile.RealTime,
                         "starfall-guard" => GameProfile.Arcade,

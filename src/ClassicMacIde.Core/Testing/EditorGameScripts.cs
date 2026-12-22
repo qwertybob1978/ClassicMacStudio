@@ -12,6 +12,7 @@ internal static class EditorGameScripts
         return game switch
         {
             PortableGameTemplate.VectorArenaId => ending switch { "win" => new string(' ', 160), "lose" => new string('.', 480), "quit" => "q", _ => null },
+            PortableGameTemplate.MetroId => MetroScripts.Keys(ending),
             PortableGameTemplate.PongDuelId => ending switch
             {
                 "player1" => "osaaaasd\r" + new string('.', 18),

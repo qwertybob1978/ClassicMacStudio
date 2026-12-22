@@ -29,6 +29,7 @@ internal static class PortableGameTemplate
     internal const string VectorArenaId = "vector-arena";
     internal const string CryptDelveId = "crypt-delve";
     internal const string PongDuelId = "pong-duel";
+    internal const string MetroId = "metro-planner";
     internal const string ArcadeId = ArcadeBaseId + GraphicsSuffix;
     internal const string LedgeId = LedgeBaseId + GraphicsSuffix;
     internal const string CanyonId = CanyonBaseId + GraphicsSuffix;
@@ -73,6 +74,9 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate PongDuel { get; } = new(
         PongDuelId, "Pong Duel", "Play a shared-screen match against a friend or the computer.", RetroSoftwareType.Game);
 
+    internal static RetroProjectTemplate Metro { get; } = new(
+        MetroId + GraphicsSuffix, "Metro Planner (graphics)", "Zone, build and run a small city: roads, power, taxes, services and disasters on a tile map.", RetroSoftwareType.Game);
+
     internal static RetroProjectTemplate HarborGraphics { get; } = ToGraphics(Harbor);
 
     internal static RetroProjectTemplate WatershedGraphics { get; } = ToGraphics(Watershed);
@@ -84,7 +88,7 @@ internal static class PortableGameTemplate
     /// <summary>Every graphical template, in wizard order. They are listed only where a backend exists.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
         [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, ToGraphics(Hcm),
-         VectorArena, ToGraphics(CryptDelve), ToGraphics(PongDuel)];
+         VectorArena, ToGraphics(CryptDelve), ToGraphics(PongDuel), Metro];
 
     private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
         text.Id + GraphicsSuffix, text.DisplayName + " (graphics)",
@@ -97,7 +101,7 @@ internal static class PortableGameTemplate
 
     internal static bool IsGame(string templateId) => IsGraphics(templateId)
         ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or HcmId
-            or VectorArenaId or CryptDelveId or PongDuelId
+            or VectorArenaId or CryptDelveId or PongDuelId or MetroId
         : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId or CryptDelveId or PongDuelId;
 
     /// <summary>
@@ -143,7 +147,7 @@ internal static class PortableGameTemplate
     internal static bool Fits(string templateId, string platformId, string? hardwareId = null) =>
         platformId != "apple2" ||
         (AppleGraphics.Is128K(hardwareId) ? BaseId(templateId) is not HcmId
-            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId));
+            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId or MetroId));
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {
@@ -173,6 +177,7 @@ internal static class PortableGameTemplate
             VectorArenaId => ["vector_arena_main.c", "vector_arena_engine.h", "retro_mesh.h", "retro_mesh.c"],
             CryptDelveId => ["crypt_delve_main.c", "crypt_delve_engine.h", "retro_gen.h", "retro_gen.c"],
             PongDuelId => ["pong_duel_main.c", "pong_duel_engine.h", "retro_input.h", "retro_input.c", "retro_options.c"],
+            MetroId => ["metro_main.c", "metro_engine.h", "metro_gfx.h", "metro_sound.h"],
             HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",
                 .. graphics ? [] : new[] { "hcm_terminal.h", "hcm_art.cmsprites" }],
             _ => ["main.c", "puzzle_level.h"],
@@ -226,6 +231,7 @@ internal static class PortableGameTemplate
         {
             HcmTemplateAssets.Add(sources, backend, graphics, hardwareId);
         }
+        if (baseId == MetroId) MetroTemplateAssets.Add(sources, backend);
         EditorGameAssets.Add(sources, baseId, backend, hardwareId);
         foreach (var (name, content) in GameStarterAssets.For(templateId))
         {
@@ -245,7 +251,7 @@ internal static class PortableGameTemplate
         LedgeBaseId => ["ledge_gfx.h", "ledge.cmsprites"],
         CanyonBaseId => ["canyon_gfx.h", "canyon.cmsprites"],
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
-        VectorArenaId or CryptDelveId or PongDuelId => [],
+        VectorArenaId or CryptDelveId or PongDuelId or MetroId => [],
         HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm_art.cmsprites"],
         _ => ["maze_gfx.h", "maze.cmsprites"],
     };
