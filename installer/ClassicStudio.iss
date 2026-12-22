@@ -18,6 +18,7 @@ MinVersion=10.0
 WizardStyle=modern
 ChangesAssociations=yes
 UninstallDisplayIcon={app}\ClassicStudio.exe
+SetupIconFile=..\src\ClassicMacIde.App\Assets\ClassicStudio.ico
 SourceDir=..\build\installer
 OutputDir=compiled
 LicenseFile=License.txt
