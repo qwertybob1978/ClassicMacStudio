@@ -52,7 +52,7 @@ files, Mini vMac, Basilisk II, Mac ROMs and disk images) with a green/red indica
   pixel-graphics windows), then bind events to C handlers.
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure and
   more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
-- **Compose** music in a Music designer with its own ribbon, inspector, instrument and mixer panes, MIDI/MOD import and MIDI keyboard recording. Preview has play/pause/rewind, a selectable output device with an intended-device warning, and bundled MOD/MIDI examples (licences in `MUSIC-EXAMPLES-LICENSES.md`).
+- **Compose** music in a Music designer with its own ribbon, inspector, instrument and mixer panes, MIDI/MOD import and MIDI keyboard recording. Preview has play/pause/rewind, a selectable output device with an intended-device warning, and bundled MOD/MIDI examples (the MODs are by CityXen, used with credit; licences in `MUSIC-EXAMPLES-LICENSES.md`).
 - **Test** every ending of a game with generated control scripts, and **run** the result in an emulator for the machine.
 - **Work your way**: docking layouts you can save and reset, light and dark themes, built-in help (F1), an MCP server for AI
   assistants, and one directory setting per third-party tool under **Tools > Options**.
