@@ -6,18 +6,6 @@ right to grant separate commercial licenses under different terms.
 
 # ClassicMacStudio
 
-<<<<<<< HEAD
-ClassicMacStudio is a Windows WPF IDE for building software and games for classic
-computers. It started with the Macintosh (a visual System 7 form designer and a Retro68
-C toolchain) and now targets several retro platforms from one project model, one set of
-editors and one build-and-run loop: classic Macintosh (68k, Retro68), MS-DOS PCs
-(Open Watcom, DOSBox-X and PCem), Commodore Amiga (amiga-gcc, WinUAE), Commodore 64 and
-128 (cc65, VICE), Apple II (cc65, AppleWin) and CP/M Z80 machines (Z88DK). Each platform
-only shows the editors that apply to it. The design goal is a Delphi/C++Builder-style loop:
-edit a form or a game asset, bind events to C handlers, build, and run in an emulator. The
-complete Build & Run path is verified on the monochrome Mac SE and has generated color
-QuickDraw smoke apps running in Basilisk II with Color Classic and PowerBook ROMs.
-=======
 ClassicMacStudio is a Windows WPF IDE for writing C programs and games for classic computers, and it is no longer
 only for the Macintosh. One workspace format, one set of editors (form/widget designer, sprites, tiles, data, sound
 tracker, map and entity editors) and one Build & Run loop serve these platforms: the classic **Macintosh** (Retro68,
@@ -31,7 +19,6 @@ other platforms are shown further down.
 Third-party tools, ROMs and disk images are never shipped: **Tools > Options** holds one directory per tool (Retro68
 in WSL, Open Watcom, DOSBox-X, PCem and its ROMs, VICE, cc65, AppleWin/AppleCommander, Z88DK, WinUAE and the Amiga
 files, Mini vMac, Basilisk II, Mac ROMs and disk images) with a green/red indicator for each.
->>>>>>> worktree-agent-a21105acd7c860599
 
 Why? Because I am a retro computer collector and having those machines makes me
 wonder if I can actually do something useful with them, such as writing a game 
