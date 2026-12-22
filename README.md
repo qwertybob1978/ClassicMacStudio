@@ -94,6 +94,7 @@ The same game built through the IDE's own pipeline on different machines, and de
 
 ## Learn more
 
+- [Game archetype progress](docs/game-progress.md): which game types have examples and manuals, and what is still open.
 - [Installing tools](docs/installing-tools.md) for your target platform after setup.
 - [Getting started](docs/getting-started.md): requirements, WSL and Retro68, emulators, building the IDE, first-run checks.
 - [User manual](docs/userManual.md): step-by-step tasks for every editor, platform and example.
