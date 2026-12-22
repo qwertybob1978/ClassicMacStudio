@@ -75,10 +75,10 @@ public static class EditorPanels
     };
 
     /// <summary>
-    /// The document pane a group docks into by default. Code and Design share the main pane (the place you author in);
-    /// Art, World and Behaviour each get a pane of their own, so they sit side by side.
+    /// The document pane a group docks into by default: every editor is a tab of the one big central area (the panel
+    /// groups only fix the tab order). A user can drag a tab out to split the area or to float it.
     /// </summary>
-    public static PanelGroup PaneOf(PanelGroup group) => group == PanelGroup.Design ? PanelGroup.Source : group;
+    public static PanelGroup PaneOf(PanelGroup group) => PanelGroup.Source;
 }
 
 public enum DockSide
@@ -105,55 +105,59 @@ public sealed record DockPlan(IReadOnlyList<ToolPaneSpec> Tools, IReadOnlyList<D
 public static class DockLayouts
 {
     /// <summary>
-    /// The default arrangement: the editors of <paramref name="editors"/> grouped into panels, tool panes by project kind
-    /// (an application shows Components and the Inspector, a game does not unless it opted into the designer).
+    /// Version of the saved arrangement format. A saved layout of an older version is ignored and the default is used
+    /// (version 1 had a document pane per panel group; version 2 has one central area and zoned side panes).
+    /// </summary>
+    public const int LayoutVersion = 2;
+
+    /// <summary>
+    /// The default arrangement: all editors of <paramref name="editors"/> as tabs of one central area, tool panes in the
+    /// zone their content calls for (see <see cref="PanelPlacement"/>) and shown when the front editor uses them.
     /// </summary>
     public static DockPlan DefaultPlan(ProjectKind kind, EditorLayout editors)
     {
+        var ids = EditorPanels.Groups
+            .SelectMany(EditorPanels.Editors)
+            .Where(id => id == DockIds.Code || editors.Has(id))
+            .ToList();
+
+        // A project kind decides which tab fronts the area: an application designer fronts it, a game keeps code first.
+        if (kind == ProjectKind.Application && ids.Remove(EditorIds.Designer))
+        {
+            ids.Insert(0, EditorIds.Designer);
+        }
+
+        var front = ids[0];
+        ToolPaneSpec ToolSpec(string id, bool visible)
+        {
+            var info = PanelPlacement.Info(id);
+            var side = info.Zone switch { DockZone.Left => DockSide.Left, DockZone.Right => DockSide.Right, _ => DockSide.Bottom };
+            return new ToolPaneSpec(id, info.Title, side, info.Size, visible);
+        }
+
         var designer = editors.Designer;
         ToolPaneSpec[] tools =
         [
-            new(DockIds.Project, "Project", DockSide.Left, 230, true),
-            new(DockIds.Components, "Components", DockSide.Left, 230, designer),
-            new(DockIds.Inspector, "Inspector", DockSide.Right, 270, designer),
-            new(DockIds.Output, "Output", DockSide.Bottom, 170, false),
-            // The Music designer panes show while the Sound document is the active one (see MainWindow.SoundDesigner).
-            new(DockIds.Instruments, "Instruments", DockSide.Left, 230, false),
-            new(DockIds.MusicInspector, "Music Inspector", DockSide.Right, 300, false),
-            new(DockIds.Mixer, "Mixer", DockSide.Bottom, 170, false),
+            ToolSpec(DockIds.Project, true),
+            ToolSpec(DockIds.Components, designer && PanelPlacement.Relevant(front, DockIds.Components)),
+            ToolSpec(DockIds.Inspector, designer && PanelPlacement.Relevant(front, DockIds.Inspector)),
+            ToolSpec(DockIds.Output, kind == ProjectKind.Game && editors.Tests),
+            // The Music designer panes show while the Sound document is in front (see PanelPlacement.Relevant).
+            ToolSpec(DockIds.Instruments, false),
+            ToolSpec(DockIds.MusicInspector, false),
+            ToolSpec(DockIds.Mixer, false),
         ];
 
-        var panes = new List<DocumentPaneSpec>();
-        foreach (var group in EditorPanels.Groups.Where(group => EditorPanels.PaneOf(group) == group))
-        {
-            var ids = EditorPanels.Groups
-                .Where(member => EditorPanels.PaneOf(member) == group)
-                .SelectMany(EditorPanels.Editors)
-                .Where(id => id == DockIds.Code || editors.Has(id))
-                .ToArray();
-            if (ids.Length > 0)
-            {
-                // The code document is the main pane: an application designer fronts it, a game keeps code first.
-                var weight = group == PanelGroup.Source ? 2.0 : 1.0;
-                panes.Add(new DocumentPaneSpec(group, ids, weight));
-            }
-        }
-
-        // A project kind decides which tab fronts the main pane.
-        if (kind == ProjectKind.Application && panes[0].Editors.Contains(EditorIds.Designer))
-        {
-            var main = panes[0];
-            var ordered = new[] { EditorIds.Designer }.Concat(main.Editors.Where(id => id != EditorIds.Designer)).ToArray();
-            panes[0] = main with { Editors = ordered };
-        }
-
-        return new DockPlan(tools, panes);
+        return new DockPlan(tools, [new DocumentPaneSpec(PanelGroup.Source, ids, 1.0)]);
     }
 }
 
 /// <summary>A saved arrangement: the docking library's layout XML plus a name and the project kind it was made for.</summary>
-public sealed record DockLayoutFile(string Name, string Kind, string Xml)
+public sealed record DockLayoutFile(string Name, string Kind, string Xml, int Version = 0)
 {
+    /// <summary>False for a layout saved by an older arrangement format: it is not applied.</summary>
+    public bool IsCurrent => Version >= DockLayouts.LayoutVersion;
+
     public string ToJson() => JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
 
     public static DockLayoutFile? FromJson(string json)
@@ -201,7 +205,7 @@ public sealed class DockLayoutStore(string folder)
     public void Save(string name, string kind, string xml)
     {
         Directory.CreateDirectory(Folder);
-        File.WriteAllText(PathOf(name), new DockLayoutFile(name.Trim(), kind, xml).ToJson());
+        File.WriteAllText(PathOf(name), new DockLayoutFile(name.Trim(), kind, xml, DockLayouts.LayoutVersion).ToJson());
     }
 
     public DockLayoutFile? Load(string name)
@@ -237,7 +241,7 @@ public static class ProjectDockLayout
     }
 
     public static void Save(string projectDirectory, DockLayoutFile file) =>
-        File.WriteAllText(Path.Combine(projectDirectory, FileName), file.ToJson());
+        File.WriteAllText(Path.Combine(projectDirectory, FileName), (file with { Version = DockLayouts.LayoutVersion }).ToJson());
 
     public static void Delete(string projectDirectory)
     {

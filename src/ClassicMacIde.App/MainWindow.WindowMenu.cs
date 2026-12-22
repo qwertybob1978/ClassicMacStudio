@@ -184,7 +184,8 @@ public partial class MainWindow
         }
 
         MenuItem Entry(ContextMenu from, string id) => from.Items.OfType<MenuItem>().First(item => (item.Tag as string) == id);
-        if (Entry(menu, DockIds.Output).IsChecked || WorkspaceTabs.IsShown(DockIds.Output))
+        WorkspaceTabs.SetToolVisible(DockIds.Output, false); // games show it by default
+        if (Entry(BuildWindowDropDown(), DockIds.Output).IsChecked || WorkspaceTabs.IsShown(DockIds.Output))
         {
             return "the Output pane is shown by default (the test needs it hidden).";
         }

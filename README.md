@@ -54,10 +54,10 @@ files, Mini vMac, Basilisk II, Mac ROMs and disk images) with a green/red indica
   more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
 - **Compose** music in a Music designer with its own ribbon, inspector, instrument and mixer panes, MIDI/MOD import and MIDI keyboard recording. Preview has play/pause/rewind, a selectable output device with an intended-device warning, and bundled MOD/MIDI examples (the MODs are by CityXen, used with credit; licences in `MUSIC-EXAMPLES-LICENSES.md`).
 - **Test** every ending of a game with generated control scripts, and **run** the result in an emulator for the machine.
-- **Work your way**: docking layouts you can save and reset, light and dark themes, built-in help (F1), an MCP server for AI
+- **Work your way**: a docking workspace with one big central editor area (all editors as tabs), Project and Components on the left, the Inspector on the right and Output along the bottom; side panes appear only for the editor in front (a form shows its toolbox and inspector, the Music designer its instruments, inspector and mixer) and every pane stays reachable from the Window drop-down; tabs and panes can be dragged, floated, auto-hidden, saved and reset as layouts, light and dark themes, built-in help (F1), an MCP server for AI
   assistants, and one directory setting per third-party tool under **Tools > Options**.
 
-![A game project in the docking workspace](docs/images/ide-code-editor.png)
+![A game project: all editors as tabs of the central area, Project on the left, Output along the bottom](docs/images/ide-code-editor.png)
 
 ![An application project with the widget designer](docs/images/ide-designer.png)
 

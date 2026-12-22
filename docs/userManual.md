@@ -100,25 +100,31 @@ on or off for the open project; your choice is saved in `editors.cmprefs` next t
 
 ### The docking workspace
 
-The main window is a docking workspace (AvalonDock). Editors are documents; they are grouped into panels by purpose:
+The main window is a docking workspace (AvalonDock) with one big **central area** and tool panes around it:
 
-| Panel | Editors |
+| Area | Contents |
 |---|---|
-| Code | the source file you opened from the Project pane |
-| Design | Widget designer, Flow (share the Code pane, as the place you author in) |
-| Art | Sprites, Tiles, Palette |
-| World | Entities |
-| Behaviour | Animation, Sound, Data tables, Map strategy |
+| Centre | every editor as a tab: Code, Widget designer, Flow, Sprites, Tiles, Palette, Entities, Animation, Sound, Data, Map strategy |
+| Left | **Project** (target profile, project files), **Components** (the form's component tree) and, with Sound, **Instruments**, tabbed together |
+| Right | **Inspector** (properties of the selected component) or, with Sound, the **Music inspector** |
+| Bottom | **Output** (build output, memory, problems, assistant, game Tests; it opens by itself on a build) and, with Sound, the **Mixer** |
 
-Code and Design share the main pane; Art, World and Behaviour each get a pane of their own next to it, so a game shows
-for example Code, Art and Behaviour side by side. Only the editors that fit the platform and project (see the table
-above) appear. The tool panes are **Project** (target profile, component tree, project files), **Components** and
-**Inspector** (both only with the widget designer) and **Output** (build output, memory, problems, assistant; it opens
-by itself on a build). The **Tests** pane (games only) sits with them; see section 7.
+Panes are placed by the shape of their content: tall narrow trees and lists go left, property grids go right, wide
+short logs and the mixer go along the bottom; the centre keeps more than half of the window width. Only the editors
+that fit the platform and project (see the table above) appear.
 
-Drag a tab or a pane header to rearrange, drop it on another pane to tab it, drag it out to float it on another monitor,
-or use the pin icon to auto-hide a tool pane. **Window > Project / Components / Inspector / Output** and
-**Window > Editors** show and hide panes.
+The side panes follow the editor in front: with the widget designer you see Components and Inspector and no music
+panes; with Sound you see Instruments, Music inspector and Mixer and no form panes; with Code or Sprites only Project
+and Output. A pane you close while its editor is in front stays closed; a pane you open from the **Window**
+drop-down or menu stays open until you close it, whichever editor is in front. A hidden pane keeps its size and place
+for when its editor returns, and a floating pane is never hidden automatically. Every pane and every editor is listed
+under **Window**, so nothing is reachable only through one editor.
+
+![The Music designer in the central area with Instruments (left), Music inspector (right) and Mixer (bottom) tabs](images/dock-music.png)
+
+Drag a tab or a pane header to rearrange, drop it on another pane to tab it, drag it out (or choose Float) to put it on
+another monitor, or use the pin icon to auto-hide a tool pane to the edge bar. **Window > Project / Components /
+Inspector / Output** and **Window > Editors** show and hide panes.
 
 **Window drop-down (Home ribbon).** The **Window** button next to **New / Open / Save** lists every window of the IDE:
 the editors (Code, Designer, Flow, Sprites, Tiles, Palette, Charset, Data, Animation, Entities, Rules, Scenes, Track,
@@ -132,14 +138,14 @@ editor and pane the platform supports; **Reset layout** does the same as **Windo
 **Window > Layout**
 
 - **Reset to default** rebuilds the arrangement for the project's kind (an application opens the designer with
-  Components and Inspector; a game opens Code and its asset panels) and forgets the remembered layout of the project.
+  Components and Inspector; a game opens Code with Project on the left and Output below) and forgets the remembered layout of the project.
 - **Save layout as...** stores the current arrangement under a name in your settings folder
   (`%LOCALAPPDATA%\ClassicStudio\layouts\<name>.cmlayout`).
 - **Load layout** applies a saved arrangement; **Delete saved layout** removes one.
 
 Each project also remembers the layout you left it with (`docking.cmlayout` next to `editors.cmprefs`) and comes back
 to it; a project you never rearranged writes no file. Editors your project does not use stay hidden whatever a loaded
-layout says.
+layout says. A layout saved by an older version of the IDE is ignored and the default is used.
 
 ### Licence header and notice
 

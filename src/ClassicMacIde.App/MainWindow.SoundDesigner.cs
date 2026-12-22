@@ -558,12 +558,12 @@ public partial class MainWindow
         var wasActive = _musicActive;
         _musicActive = active;
         _musicRibbonTab.Visibility = Show(active);
-        foreach (var id in DockIds.MusicPanes) { WorkspaceTabs.SetToolVisible(id, active); }
+        foreach (var id in DockIds.MusicPanes) { WorkspaceTabs.SetToolVisible(id, active || WorkspaceTabs.IsPinned(id)); }
         WorkspaceTabs.SetDocumentEmphasis(EditorIds.Sound, active);
         if (active)
         {
             if (!wasActive) { RibbonTabs.SelectedItem = _musicRibbonTab; }
-            WorkspaceTabs.ActivateTool(DockIds.Instruments);
+            WorkspaceTabs.ActivateTool(DockIds.Instruments, byUser: false);
             OpenMidi();
             UpdateEnvelopePreview();
         }
@@ -587,13 +587,13 @@ public partial class MainWindow
     }
 
     private void MusicInspectorPaneMenuItem_Click(object sender, RoutedEventArgs e) =>
-        WorkspaceTabs.SetToolVisible(DockIds.MusicInspector, MusicInspectorPaneMenuItem.IsChecked);
+        WorkspaceTabs.SetToolVisible(DockIds.MusicInspector, MusicInspectorPaneMenuItem.IsChecked, byUser: true);
 
     private void InstrumentsPaneMenuItem_Click(object sender, RoutedEventArgs e) =>
-        WorkspaceTabs.SetToolVisible(DockIds.Instruments, InstrumentsPaneMenuItem.IsChecked);
+        WorkspaceTabs.SetToolVisible(DockIds.Instruments, InstrumentsPaneMenuItem.IsChecked, byUser: true);
 
     private void MixerPaneMenuItem_Click(object sender, RoutedEventArgs e) =>
-        WorkspaceTabs.SetToolVisible(DockIds.Mixer, MixerPaneMenuItem.IsChecked);
+        WorkspaceTabs.SetToolVisible(DockIds.Mixer, MixerPaneMenuItem.IsChecked, byUser: true);
 
     // ---------------------------------------------------------------- mixer
 
