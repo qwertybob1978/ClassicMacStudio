@@ -46,3 +46,14 @@ and two enemy shots.
 | Palette, Sound | colours and sound effects |
 
 Edit `terrain` to reshape the canyon (keep `ground` minus `ceiling` at least 7 rows) and `spawns` to place enemies.
+
+## Endings and test scripts
+
+The Tests pane (Window > Editors > Tests) generates one control script per ending of this game and runs it headless on
+the host backend (`canyon-strike`). Each script is a `.cmtest` file in `assets/tests` with the key steps and an assertion that the
+game ended with that ending id.
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` | Fly through the canyon shooting drones and gunners, then destroy the boss. |
+| `lose` | Fly into the rock until the lives are gone. |

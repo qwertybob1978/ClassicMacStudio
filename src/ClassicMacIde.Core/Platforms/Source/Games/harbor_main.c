@@ -100,6 +100,23 @@ static void choose_scenario(unsigned char index)
     notice = "TRADE AND FULFIL YOUR CONTRACT";
 }
 
+#ifdef RETRO_TEST_HOOKS
+/* Test hooks of the Tests pane (never compiled into a real build). Each engine exposes the same three things:
+ * test_endings, the table of its endings (id strings); test_ending(), the index of the ending reached or -1 while
+ * the game goes on; and test_dump(), its observable state as key=value lines that script assertions read. */
+#include <stdio.h>
+static const char *const test_endings[] = {"win", "deadline"};
+static int test_ending(void)
+{
+    int status = finished(&company);
+    return status > 0 ? 0 : status < 0 ? 1 : -1;
+}
+static void test_dump(void)
+{
+    printf("day=%u\ncash=%ld\nport=%u\nhold=%u\ndelivered=%u\n", (unsigned)company.day, company.cash, (unsigned)company.port, (unsigned)cargo_used(&company), (unsigned)company.delivered);
+}
+#endif
+
 int main(void)
 {
     int key, before;

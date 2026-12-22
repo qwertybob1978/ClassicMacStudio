@@ -44,3 +44,15 @@ keys and the Data tab are identical to the text version. The 8×8 art lives in
 
 ![Touchline Cup, kick-off](../../../../../tutorial/games/tutorial/games/sports/team/association-football/host/touchline-football_1.png)
 ![Touchline Cup, after a pass](../../../../../tutorial/games/tutorial/games/sports/team/association-football/host/touchline-football_2.png)
+
+## Endings and test scripts
+
+The Tests pane (Window > Editors > Tests) generates one control script per ending of this game and runs it headless on
+the host backend (`touchline-football`). Each script is a `.cmtest` file in `assets/tests` with the key steps and an assertion that the
+game ended with that ending id.
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` | Step to the right, aim low (`k`), shoot (space) for a goal, then wait out the 24 turns with `e`. |
+| `draw` | Wait out the clock without touching the ball (0:0). |
+| `lose` | Step up the pitch (`w`) and wait: the rival scores. |

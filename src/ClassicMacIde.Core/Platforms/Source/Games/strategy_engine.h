@@ -357,5 +357,31 @@ static void end_turn(void)
     refresh_sight();
 }
 
+#ifdef RETRO_TEST_HOOKS
+/* Test hooks of the Tests pane (never compiled into a real build). Each engine exposes the same three things:
+ * test_endings, the table of its endings (id strings); test_ending(), the index of the ending reached or -1 while
+ * the game goes on; and test_dump(), its observable state as key=value lines that script assertions read. */
+#include <stdio.h>
+static const char *const test_endings[] = {"conquest", "prosperity", "capital-lost", "year-limit"};
+static int test_ending(void)
+{
+    if (!outcome) return -1;
+    if (towns[PLAYER].side == RIVAL) return 2;
+    if (towns[RIVAL].side == PLAYER) return 0;
+    if (controlled(PLAYER) >= 3 && factions[PLAYER].tech == ALL_TECH) return 1;
+    return 3;
+}
+static void test_dump(void)
+{
+    printf("year=%u\ngold=%u\ntowns=%u\ntech=%u\noutcome=%d\n", year, factions[PLAYER].treasury, (unsigned)controlled(PLAYER), (unsigned)factions[PLAYER].tech, outcome);
+    {
+        unsigned char i;
+        printf("units=");
+        for (i = 0; i < UNIT_LIMIT; ++i)
+            if (units[i].cell != NO_CELL) printf("%u:%u:%u:%u;", (unsigned)i, (unsigned)units[i].side, (unsigned)units[i].cell, (unsigned)units[i].strength);
+        printf("\n");
+    }
+}
+#endif
 #endif
 

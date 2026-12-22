@@ -45,3 +45,14 @@ ship sprite that sails along the quay as the deadline nears. The icons are in
 
 ![Breakwater Ledger, opening day](../../../../../tutorial/games/tutorial/games/strategy/other/logistics-strategy/host/harbor-management_1.png)
 ![Breakwater Ledger, after a delivery](../../../../../tutorial/games/tutorial/games/strategy/other/logistics-strategy/host/harbor-management_2.png)
+
+## Endings and test scripts
+
+The Tests pane (Window > Editors > Tests) generates one control script per ending of this game and runs it headless on
+the host backend (`harbor-management`). Each script is a `.cmtest` file in `assets/tests` with the key steps and an assertion that the
+game ended with that ending id.
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` | Supply Run: buy 12 grain (`b`), sail to Alderbay (`v`) and deliver 8 tons (`l`) for the contract bonus and the cash goal. |
+| `deadline` | Winter Works (`2`): keep sailing and refuelling without trading until the day passes the deadline. |

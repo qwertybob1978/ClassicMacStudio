@@ -190,5 +190,21 @@ static void advance_match(int goal)
     }
 }
 
+#ifdef RETRO_TEST_HOOKS
+/* Test hooks of the Tests pane (never compiled into a real build). Each engine exposes the same three things:
+ * test_endings, the table of its endings (id strings); test_ending(), the index of the ending reached or -1 while
+ * the game goes on; and test_dump(), its observable state as key=value lines that script assertions read. */
+#include <stdio.h>
+static const char *const test_endings[] = {"win", "draw", "lose"};
+static int test_ending(void)
+{
+    if (elapsed < matches[0].turns) return -1;
+    return score[0] > score[1] ? 0 : score[0] == score[1] ? 1 : 2;
+}
+static void test_dump(void)
+{
+    printf("home=%u\naway=%u\nelapsed=%u\n", (unsigned)score[0], (unsigned)score[1], (unsigned)elapsed);
+}
+#endif
 #endif
 

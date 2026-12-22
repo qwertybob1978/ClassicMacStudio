@@ -44,3 +44,16 @@ into `retro_art.h`.
 The graphical template is offered on Mac, DOS (VGA mode 13h, CGA 320, CGA 640
 and Hercules), Amiga, C64 and Apple II once the platform has its
 `retro_gfx_<platform>.c` backend; CP/M stays text only.
+
+## Endings and test scripts
+
+The Tests pane (Window > Editors > Tests) generates one control script per ending of this game and runs it headless on
+the host backend (`depot-shift`). Each script is a `.cmtest` file in `assets/tests` with the key steps and an assertion that the
+game ended with that ending id.
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` (all levels cleared) | The level-pack solver's shortest solution for every level, with `n` between levels. |
+
+The script is rebuilt from `assets/data/depot.cmdata` each time, so it follows your own levels. A level with no
+solution makes the generator skip the script, which is also how you notice it.

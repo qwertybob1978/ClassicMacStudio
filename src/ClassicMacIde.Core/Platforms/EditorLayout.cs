@@ -30,15 +30,18 @@ public static class EditorIds
     public const string Track = "track";
     public const string Charset = "charset";
 
+    /// <summary>The Tests pane: generated control scripts that play a game to each of its endings. Games only.</summary>
+    public const string Tests = "tests";
+
     public static IReadOnlyList<string> All { get; } =
-        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Charset];
+        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Charset, Tests];
 }
 
 /// <summary>The editors one project shows. Every flag is false when the platform cannot do it at all.</summary>
 public sealed record EditorLayout(
     bool Designer, bool Flow, bool Sprites, bool Tiles, bool Palette,
     bool Data, bool Animation, bool Entities, bool Sound, bool Hex,
-    bool Rules = false, bool Scene = false, bool Track = false, bool Charset = false)
+    bool Rules = false, bool Scene = false, bool Track = false, bool Charset = false, bool Tests = false)
 {
     public bool Has(string editorId) => editorId switch
     {
@@ -56,6 +59,7 @@ public sealed record EditorLayout(
         EditorIds.Scene => Scene,
         EditorIds.Track => Track,
         EditorIds.Charset => Charset,
+        EditorIds.Tests => Tests,
         _ => false,
     };
 
@@ -69,7 +73,7 @@ public sealed record EditorLayout(
             set.Contains(EditorIds.Tiles), set.Contains(EditorIds.Palette), set.Contains(EditorIds.Data),
             set.Contains(EditorIds.Animation), set.Contains(EditorIds.Entities), set.Contains(EditorIds.Sound),
             set.Contains(EditorIds.Hex), set.Contains(EditorIds.Rules), set.Contains(EditorIds.Scene),
-            set.Contains(EditorIds.Track), set.Contains(EditorIds.Charset));
+            set.Contains(EditorIds.Track), set.Contains(EditorIds.Charset), set.Contains(EditorIds.Tests));
     }
 }
 
@@ -243,7 +247,8 @@ public static class EditorLayouts
             Rules: DataEditorVisibility.IsVisible(platformId),
             Scene: platform.Sprites,
             Track: platform.Sprites,
-            Charset: CharsetPlatforms.Supports(platformId));
+            Charset: CharsetPlatforms.Supports(platformId),
+            Tests: true);
     }
 
     /// <summary>What a project of this kind shows before the user customises it.</summary>
@@ -252,7 +257,7 @@ public static class EditorLayouts
         var capable = Capabilities(platformId);
         IEnumerable<string> wanted = kind == ProjectKind.Application
             ? [EditorIds.Designer, EditorIds.Flow]
-            : (game ?? GameProfile.Puzzle).Editors;
+            : [.. (game ?? GameProfile.Puzzle).Editors, EditorIds.Tests];
         return EditorLayout.From(wanted.Where(capable.Has));
     }
 

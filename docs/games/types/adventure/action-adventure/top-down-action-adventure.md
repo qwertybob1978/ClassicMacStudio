@@ -44,3 +44,14 @@ slimes wander; the sword is a sprite in front of the adventurer for a few frames
 | Data | `assets/data/crypt.cmdata`: `tuning` (hearts, sword time, monster hit points, hurt pause) exported to `crypt_data.h` |
 | Entities | `assets/entities/crypt.cments`: monster types and a patrol route (a design aid for new rooms and variants) |
 | Palette, Sound | colours and sound effects |
+
+## Endings and test scripts
+
+The Tests pane (Window > Editors > Tests) generates one control script per ending of this game and runs it headless on
+the host backend (`torchlight-crypt`). Each script is a `.cmtest` file in `assets/tests` with the key steps and an assertion that the
+game ended with that ending id.
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` | Down to the key room, take the key, carry it through the east door to the vault gate and fetch the treasure. |
+| `lose` | Wait in the first rooms until the bats wear down all hit points. |

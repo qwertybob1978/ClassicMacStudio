@@ -43,3 +43,14 @@ slots are used, so the Commodore 64 keeps every sprite in hardware.
 | Palette, Sound | colours and sound effects |
 
 Change `tuning` in the Data editor and rebuild to make the game easier or harder.
+
+## Endings and test scripts
+
+The Tests pane (Window > Editors > Tests) generates one control script per ending of this game and runs it headless on
+the host backend (`starfall-guard`). Each script is a `.cmtest` file in `assets/tests` with the key steps and an assertion that the
+game ended with that ending id.
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` | Sweep and fire in a pattern that clears all five waves while dodging bombs. |
+| `lose` | Do nothing: the formation lands. |

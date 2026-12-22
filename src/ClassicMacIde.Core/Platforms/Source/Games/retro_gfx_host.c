@@ -30,6 +30,7 @@ static const char *script;
 static unsigned long script_at, frames_presented;
 static int shots, opened;
 static char out_path[260];
+static char text_grid[RETRO_GFX_ROWS][RETRO_GFX_COLS + 1];
 
 static const unsigned char palette[16][3] = {
     {0x00, 0x00, 0x00}, {0xff, 0xff, 0xff}, {0x68, 0x37, 0x2b}, {0x70, 0xa4, 0xb2},
@@ -150,6 +151,7 @@ int retro_gfx_open(const char *title)
     if (keys && !script) script = keys;
     if (out) { strncpy(out_path, out, sizeof out_path - 1); out_path[sizeof out_path - 1] = 0; }
     memset(frame, 0, sizeof frame);
+    memset(text_grid, ' ', sizeof text_grid);
     memset(sprites, 0, sizeof sprites);
     { int i; for (i = 0; i < RETRO_GFX_MAX_SPRITES; ++i) sprites[i].id = 255; }
     opened = 1;
@@ -180,6 +182,7 @@ void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 
 void retro_gfx_clear(unsigned char color)
 {
+    memset(text_grid, ' ', sizeof text_grid);
     memset(frame, color & 15, sizeof frame);
 }
 
@@ -227,6 +230,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
     while (*text && col < RETRO_GFX_COLS) {
         glyph = (unsigned char)*text++;
         if (glyph < 32 || glyph > 126) glyph = '?';
+        if (row < RETRO_GFX_ROWS) text_grid[row][col] = (char)glyph;
         for (y = 0; y < 8; ++y)
             for (x = 0; x < 8; ++x)
                 plot(col * 8 + x, row * 8 + y, (font[glyph - 32][y] & (0x80 >> x)) ? color : RETRO_BLACK);
@@ -296,6 +300,17 @@ int retro_gfx_poll_key(void)
         }
         return key == '.' ? 0 : (unsigned char)key;
     }
+}
+
+const char *retro_gfx_host_text(unsigned char row)
+{
+    unsigned char end;
+    static char line[RETRO_GFX_COLS + 1];
+    if (row >= RETRO_GFX_ROWS) return "";
+    memcpy(line, text_grid[row], RETRO_GFX_COLS);
+    for (end = RETRO_GFX_COLS; end > 0 && line[end - 1] == ' '; --end) {}
+    line[end] = 0;
+    return line;
 }
 
 void retro_gfx_host_script(const char *keys)

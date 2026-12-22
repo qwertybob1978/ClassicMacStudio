@@ -145,6 +145,7 @@ public partial class MainWindow : Window
         InitializeSoundEditor();
         InitializeHexEditor();
         InitializeGameEditors();
+        InitializeGameTests();
         LoadSettings();
         ApplyPlatformEditors(); // every editor exists now: hide the ones the open (empty) project does not use
     }

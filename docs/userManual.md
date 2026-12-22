@@ -32,6 +32,7 @@ MyGame/
   assets/sprites/      sprite datasets (.cmsprites)
   assets/tiles/ charsets/ palettes/ animations/ entities/ sound/ maps/   (only the kinds the game can use)
   assets/rules/ scenes/ tracks/                                           (puzzle/board/card rules, adventure scenes, racing tracks)
+  assets/tests/        game control scripts (.cmtest) made by the Tests pane
   docs/  build/  README.md  .gitignore
 ```
 
@@ -54,6 +55,8 @@ sprite editor; only C64, Amiga and Apple II have a charset editor) and what the 
 | Turn-based sports, management game | Sprites, Palette, Data, Sound |
 | Map strategy game | Sprites, Palette, Data, Sound, Map strategy |
 | Real-time action game | Sprites, Tiles, Palette, Data, Animation, Entities, Sound |
+
+Every game also shows the **Tests** pane (below the editors, see section 7); applications do not.
 
 Palette appears only on machines with programmable colours. **Window > Editors** turns any editor the platform supports
 on or off for the open project; your choice is saved in `editors.cmprefs` next to the project file. Use it to
@@ -164,6 +167,35 @@ ROM and disk image folder.
   can be shared without your machine paths.
 
 ![Tools > Options](images/tool-options.png)
+
+## 7. Game tests (Tests pane)
+
+The Tests pane plays your game by script and tells you whether each ending can still be reached. Use it after you change
+art, data tables, levels or code.
+
+1. Open a game project and choose **Window > Editors > Tests** (it is on by default for games). The bottom pane opens on
+   the **Tests** tab.
+2. Click **Generate all**. The list fills with one script per ending of the game: for example `cellar-chase-win` and
+   `cellar-chase-lose`, `touchline-football-win`, `-draw` and `-lose`, or the four `watershed-strategy-` endings
+   (`conquest`, `prosperity`, `capital-lost`, `year-limit`). A Depot Shift script solves every level with the shortest
+   solution the level solver finds. Projects with a rules pack (Sokoban or sliding tiles) get a win script from the same
+   solver, and a scene adventure gets one script per room that has no exit.
+3. Click **Run all** (or select rows and **Run selected**). Each script is played headless: the IDE builds the game with
+   gcc for the host (MinGW-w64 or any gcc on the path), feeds the keys frame by frame and checks the assertions. A row
+   shows PASS, FAIL (with the failing assertion and the step it was checked after), SKIP (the host cannot play the
+   script, for instance a mouse script or a scene adventure) or ERROR (the game did not build). Select a row to read its
+   steps and assertion results on the right.
+4. **Export to project** saves the scripts as `.cmtest` files in `assets/tests`; **Open script** opens a script's JSON in the
+   code editor so you can edit steps and assertions. Saved scripts are listed again the next time you open the project,
+   and **Run all** checks them without generating.
+
+A script has steps (`Key` with the keys to press, one frame each; `Wait` idle frames; `Joystick`; `Mouse`; `Repeat`) and
+assertions: a state value (`score >= 100`), the ending (`ending is win`) or text on the screen. Edit tuning data and the
+scripts may fail on purpose: a win script for Canyon Strike stops winning when you make the boss tougher. That is the
+signal to adjust the script, or the game.
+
+Game tests need gcc. Without it the pane still generates and exports scripts; running them is skipped with a message.
+The text variants of a game are tested through the graphical build of the same engine.
 
 ## Real-time game templates and their editors
 

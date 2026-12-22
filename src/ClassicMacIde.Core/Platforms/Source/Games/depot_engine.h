@@ -118,5 +118,20 @@ static int undo_move(void)
     return 1;
 }
 
+#ifdef RETRO_TEST_HOOKS
+/* Test hooks of the Tests pane (never compiled into a real build). Each engine exposes the same three things:
+ * test_endings, the table of its endings (id strings); test_ending(), the index of the ending reached or -1 while
+ * the game goes on; and test_dump(), its observable state as key=value lines that script assertions read. */
+#include <stdio.h>
+static const char *const test_endings[] = {"win"};
+static int test_ending(void)
+{
+    return solved() && level_index + 1 == LEVELS_COUNT ? 0 : -1;
+}
+static void test_dump(void)
+{
+    printf("level=%u\nmoves=%lu\npushes=%lu\nsolved=%d\n", (unsigned)level_index, moves, pushes, solved());
+}
+#endif
 #endif
 
