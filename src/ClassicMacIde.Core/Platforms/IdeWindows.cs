@@ -45,6 +45,9 @@ public static class IdeWindows
         (DockIds.Components, "Components"),
         (DockIds.Inspector, "Inspector (Properties / Events)"),
         (DockIds.Output, "Output"),
+        (DockIds.MusicInspector, "Music inspector"),
+        (DockIds.Instruments, "Instruments"),
+        (DockIds.Mixer, "Mixer and piano"),
         (EditorIds.Tests, "Tests (game control scripts)"),
     ];
 
@@ -73,9 +76,10 @@ public static class IdeWindows
             var applies = id switch
             {
                 DockIds.Components or DockIds.Inspector => capable.Designer,
+                DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer => capable.Sound,
                 _ => true,
             };
-            var needsProject = id is EditorIds.Tests or DockIds.Components or DockIds.Inspector;
+            var needsProject = id is EditorIds.Tests or DockIds.Components or DockIds.Inspector or DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer;
             items.Add(needsProject
                 ? Describe(id, title, IdeWindowKind.Tool, projectOpen, applies)
                 : new(id, title, IdeWindowKind.Tool, true, null));
@@ -87,7 +91,9 @@ public static class IdeWindows
     private static IdeWindowItem Describe(string id, string title, IdeWindowKind kind, bool projectOpen, bool capable) =>
         !projectOpen ? new(id, title, kind, false, "Open or create a project first.")
         : !capable ? new(id, title, kind, false,
-            kind == IdeWindowKind.Tool && id != EditorIds.Tests
+            id is DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer
+                ? "Needs the music designer, which this platform does not have."
+            : kind == IdeWindowKind.Tool && id != EditorIds.Tests
                 ? "Needs the widget designer, which this platform does not have."
                 : "This platform cannot do this: its hardware has no use for it.")
         : new(id, title, kind, true, null);

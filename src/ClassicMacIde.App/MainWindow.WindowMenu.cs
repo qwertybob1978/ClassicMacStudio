@@ -60,7 +60,8 @@ public partial class MainWindow
     {
         EditorIds.Tests => _editorLayout.Tests && WorkspaceTabs.IsShown(DockIds.Output) &&
                            ReferenceEquals(BuildPane.SelectedItem, _gameTestsTab),
-        DockIds.Code or DockIds.Project or DockIds.Output or DockIds.Components or DockIds.Inspector => WorkspaceTabs.IsShown(id),
+        DockIds.Code or DockIds.Project or DockIds.Output or DockIds.Components or DockIds.Inspector
+            or DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer => WorkspaceTabs.IsShown(id),
         _ => _editorLayout.Has(id) && WorkspaceTabs.IsShown(id),
     };
 
@@ -88,6 +89,22 @@ public partial class MainWindow
                 if (!_editorLayout.Designer)
                 {
                     SetEditorsVisible([EditorIds.Designer], true);
+                }
+
+                WorkspaceTabs.ActivateTool(id);
+                break;
+            case DockIds.MusicInspector:
+            case DockIds.Instruments:
+            case DockIds.Mixer:
+                // The music panes belong to the Music designer: bring the Sound document up first, then the pane.
+                if (!_editorLayout.Has(EditorIds.Sound))
+                {
+                    SetEditorsVisible([EditorIds.Sound], true);
+                }
+
+                if (WorkspaceTabs.TabById(EditorIds.Sound) is { Visibility: Visibility.Visible } soundTab)
+                {
+                    WorkspaceTabs.SelectedItem = soundTab;
                 }
 
                 WorkspaceTabs.ActivateTool(id);

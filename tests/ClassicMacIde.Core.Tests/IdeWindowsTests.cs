@@ -29,6 +29,7 @@ public sealed class IdeWindowsTests
                 {
                     DockIds.Code or DockIds.Project or DockIds.Output => true,
                     DockIds.Components or DockIds.Inspector => capable.Designer,
+                    DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer => capable.Sound,
                     var id => capable.Has(id),
                 };
                 Assert.True(expected == item.Enabled, $"{platform}/{item.Id}");
