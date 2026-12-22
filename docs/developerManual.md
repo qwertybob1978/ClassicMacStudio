@@ -1003,7 +1003,7 @@ bootable SCSI image. The integration test is `MameDebugTests`.
   `.cmtrack`, `.cmchars` or board/card `.cmrules` file under `assets/`).
   `GameProfile` (`Puzzle`, `Sports`, `Management`, `Strategy`, `RealTime`, `Arcade`, `Platform`, `Scroller`, `TopDown`).
   `GameProfile.Detect` recognises the game from workspace files (`watershed.cmhex`, `touchline.cmdata`, `harbor.cmdata`,
-  `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`, `pinball_engine.h`).
+  `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`, `pinball_engine.h`, `comet_engine.h`).
 - `Resolve(...)`: defaults adjusted by `EditorPrefs` (`editors.cmprefs`, written by Window > Editors).
 
 `IdeWindows.For(platformId, projectOpen)` (Core, `Platforms/IdeWindows.cs`) lists every editor and tool pane with whether the
@@ -1027,7 +1027,7 @@ template disk.
 
 ### Real-time archetype engines
 
-`starfall-guard` (`FIXED_ARCADE`), `ember-ledges` (`PLATFORM`), `canyon-strike` (`SCROLLER`) and `torchlight-crypt`
+`starfall-guard` (`FIXED_ARCADE`), `ember-ledges` (`PLATFORM`), `comet-courier` (profile `Scroller`, detected by `comet_engine.h`), `canyon-strike` (`SCROLLER`) and `torchlight-crypt`
 (`ACTION_TOPDOWN`) follow Cellar Chase: `<name>_engine.h` is a pure frame stepper (`arc_tick`, `ledge_tick`, `can_tick`,
 `td_tick`), `<name>_gfx.h` draws (opaque tiles through a screen shadow so only changed cells are written, sprites in slot
 order), `<name>_main.c` is the loop. They are graphical only (`PortableGameTemplate.ArcadeId` etc., listed in
@@ -1038,6 +1038,17 @@ profile shows the Entity editor. Memory: all four build with cc65 for the C64 (B
 Starfall Guard and Ember Ledges fit, Canyon Strike, Torchlight Crypt and graphical Watershed Councils do not, so
 `PortableGameTemplate.Fits(templateId, platformId, hardwareId)` hides them there unless the hardware is the
 `apple-iiee-128k` profile (`AppleGraphics.Enhanced128Id`, machine iiee, AppleWin `-model apple2ee`).
+
+#### Comet Courier engine
+
+`comet_engine.h` keeps all state in one struct `cm` (hero in pixels, vertical speed in 1/16 px per frame; foes, shots and the
+`taken` bit set of collected items), so `comet_tick` is deterministic and tools such as the play-through solver can snapshot
+it by copying. The 96x24 world is the `level` Data table (21 rows of 96 characters, lower rows repeat the last one); the
+camera moves one tile per frame outside a dead zone (`cmt_camera`) and `comet_gfx.h` redraws changed cells via a shadow.
+Tuning (`tuning`, `foes`) comes from `comet_data.h`. Memory: C64 builds define `RETRO_C64_MAX_TILES 40` (prepended in
+`ReadSourceFiles`) so BSS ends below `$8800`; the Apple II 128K build wraps `cmt_key` and `cmt_pickup` in
+`#pragma code-name (push,"LCX")` (Language Card segment, `RETRO_A2_LCX`) and uses `register` locals and hand-formatted HUD
+text to fit. The `win`, `perfect` and `lose` routes in `GameScriptCatalog` were found with a beam search over `comet_tick`.
 
 #### Sunset Circuit (`RACING_P3D`, `race_engine.h`)
 

@@ -129,7 +129,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile Platform { get; } = new("platform", "Platformer",
         [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
-    /// <summary>Scrolling shooter: terrain and spawn tables are Data, spawn waves are Entity data.</summary>
+    /// <summary>Scrolling shooter (and the side-scrolling platformer Comet Courier): terrain or level and spawn tables are Data, enemies are Entity data.</summary>
     public static GameProfile Scroller { get; } = new("scroller", "Scrolling shooter",
         [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
 
@@ -179,6 +179,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Engine("ledge_engine.h")) return Platform;
         if (Engine("canyon_engine.h")) return Scroller;
         if (Engine("crypt_engine.h")) return TopDown;
+        if (Engine("comet_engine.h")) return Scroller;
         if (Engine("race_engine.h")) return Racing;
         // The slot machine keeps its pay table in the Data editor: same editors as a management game, no Rules pack.
         if (Engine("reels_engine.h")) return Management;

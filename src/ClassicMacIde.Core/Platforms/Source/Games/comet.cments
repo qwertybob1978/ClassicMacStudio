@@ -1,0 +1,52 @@
+{
+  "Version": 1,
+  "Name": "comet",
+  "LevelWidth": 768,
+  "LevelHeight": 192,
+  "ScrollSpeed": 0,
+  "Types": [
+    {
+      "Name": "crawler",
+      "Sprite": "crawl0",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 2,
+      "Speed": 0.5,
+      "Behaviour": "PatrolPath",
+      "Direction": 180,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 0
+    },
+    {
+      "Name": "drone",
+      "Sprite": "drone0",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 1,
+      "Speed": 1,
+      "Behaviour": "Chase",
+      "Direction": 180,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 0
+    },
+    {
+      "Name": "turret",
+      "Sprite": "turret_t",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 4,
+      "Speed": 0,
+      "Behaviour": "Turret",
+      "Direction": 180,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 70
+    }
+  ],
+  "Paths": [],
+  "Waves": [],
+  "BossPhases": [],
+  "Patrols": []
+}

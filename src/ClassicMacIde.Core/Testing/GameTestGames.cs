@@ -40,6 +40,8 @@ public static class GameTestGames
         new("ember-ledges", "Ember Ledges", "ledge_engine.h", [Win("win", "Last door reached"), Lose("lose", "Out of lives")]),
         new("canyon-strike", "Canyon Strike", "canyon_engine.h", [Win("win", "Boss destroyed"), Lose("lose", "Out of lives")]),
         new("torchlight-crypt", "Torchlight Crypt", "crypt_engine.h", [Win("win", "Vault opened"), Lose("lose", "Out of hit points")]),
+        new("comet-courier", "Comet Courier", "comet_engine.h",
+            [Win("win", "Exit reached"), Win("perfect", "Exit reached with every gem"), Lose("lose", "Out of lives")]),
         new("sunset-circuit", "Sunset Circuit", "race_engine.h",
         [
             Win("win", "Finished on the podium"),

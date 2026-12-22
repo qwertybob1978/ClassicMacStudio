@@ -208,6 +208,7 @@ public sealed class EditorLayoutTests
                         "ember-ledges" => GameProfile.Platform,
                         "canyon-strike" => GameProfile.Scroller,
                         "torchlight-crypt" => GameProfile.TopDown,
+                        "comet-courier" => GameProfile.Scroller,
                         "sunset-circuit" => GameProfile.Racing,
                         "vector-arena" => GameProfile.Vector,
                         "crypt-delve" => GameProfile.Roguelike,

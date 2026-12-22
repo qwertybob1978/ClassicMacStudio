@@ -30,6 +30,7 @@ internal static class PortableGameTemplate
     internal const string LedgeBaseId = "ember-ledges";
     internal const string CanyonBaseId = "canyon-strike";
     internal const string CryptBaseId = "torchlight-crypt";
+    internal const string CometBaseId = "comet-courier";
     internal const string RaceBaseId = "sunset-circuit";
     internal const string VectorArenaId = "vector-arena";
     internal const string CryptDelveId = "crypt-delve";
@@ -41,6 +42,7 @@ internal static class PortableGameTemplate
     internal const string LedgeId = LedgeBaseId + GraphicsSuffix;
     internal const string CanyonId = CanyonBaseId + GraphicsSuffix;
     internal const string CryptId = CryptBaseId + GraphicsSuffix;
+    internal const string CometId = CometBaseId + GraphicsSuffix;
     internal const string RaceId = RaceBaseId + GraphicsSuffix;
 
     internal static RetroProjectTemplate Harbor { get; } = new(
@@ -85,6 +87,8 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate Crypt { get; } = new(
         CryptId, "Torchlight Crypt (graphics)", "Explore four crypt rooms with a sword, find the key and open the vault: a top-down action adventure.", RetroSoftwareType.Game);
 
+    internal static RetroProjectTemplate Comet { get; } = new(
+        CometId, "Comet Courier (graphics)", "Run, jump and spring through a side-scrolling world three screens wide: collect gems and a keycard, shoot crawlers, drones and turrets with a limited blaster and reach the exit.", RetroSoftwareType.Game);
     internal static RetroProjectTemplate Race { get; } = new(
         RaceId, "Sunset Circuit (graphics)", "Race three laps against four rivals on a pseudo-3D coast road with curves, hills and checkpoints: a scanline racing game built from a Track editor file.", RetroSoftwareType.Game);
     internal static RetroProjectTemplate VectorArena { get; } = new(
@@ -111,7 +115,7 @@ internal static class PortableGameTemplate
 
     /// <summary>Every graphical template, in wizard order. They are listed only where a backend exists.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
-        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, Race, Pinball, ToGraphics(Hcm),
+        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, Comet, Race, Pinball, ToGraphics(Hcm),
          VectorArena, ToGraphics(CryptDelve), ToGraphics(PongDuel), Metro, .. TableGames.Select(ToGraphics)];
 
     private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
@@ -124,7 +128,7 @@ internal static class PortableGameTemplate
     internal static string BaseId(string templateId) => IsGraphics(templateId) ? templateId[..^GraphicsSuffix.Length] : templateId;
 
     internal static bool IsGame(string templateId) => IsGraphics(templateId)
-        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or RaceBaseId or PinballBaseId or HcmId or FlipId or TwentyOneId or ReelsId
+        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or CometBaseId or RaceBaseId or PinballBaseId or HcmId or FlipId or TwentyOneId or ReelsId
             or VectorArenaId or CryptDelveId or PongDuelId or MetroId
         : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId or CryptDelveId or PongDuelId or FlipId or TwentyOneId or ReelsId;
 
@@ -176,7 +180,7 @@ internal static class PortableGameTemplate
         (platformId != "apple2" || BaseId(templateId) != RaceBaseId) && // the racing game needs about 1.7 KB more than the 128 KB profile's program memory holds
         (platformId != "apple2" ||
         (AppleGraphics.Is128K(hardwareId) ? BaseId(templateId) is not HcmId
-            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or PinballBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId)));
+            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or CometBaseId or PinballBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId)));
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {
@@ -203,6 +207,7 @@ internal static class PortableGameTemplate
             LedgeBaseId => ["ledge_main.c", "ledge_engine.h", "ledge.cmdata"],
             CanyonBaseId => ["canyon_main.c", "canyon_engine.h", "canyon.cmdata", "canyon.cments"],
             CryptBaseId => ["crypt_main.c", "crypt_engine.h", "crypt.cmdata", "crypt.cments"],
+            CometBaseId => ["comet_main.c", "comet_engine.h", "comet.cmdata", "comet.cments"],
             RaceBaseId => ["race_main.c", "race_engine.h", "race.cmdata", "race.cmtrack"],
             FlipId => ["flip_main.c", "flip_engine.h", "flip.cmrules", "table_ui.h", "table_rng.h"],
             TwentyOneId => ["twentyone_main.c", "twentyone_engine.h", "twentyone.cmrules", "table_ui.h", "table_rng.h"],
@@ -244,12 +249,12 @@ internal static class PortableGameTemplate
         {
             sources[dataName + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[dataName + ".cmdata"]));
         }
-        foreach (var realTime in new[] { ArcadeBaseId, LedgeBaseId, CanyonBaseId, CryptBaseId })
+        foreach (var realTime in new[] { ArcadeBaseId, LedgeBaseId, CanyonBaseId, CryptBaseId, CometBaseId })
         {
             // The real-time games read their tuning (and terrain, spawns) from <game>.cmdata through <game>_data.h.
             if (baseId == realTime)
             {
-                var stem = realTime switch { ArcadeBaseId => "arcade", LedgeBaseId => "ledge", CanyonBaseId => "canyon", _ => "crypt" };
+                var stem = realTime switch { ArcadeBaseId => "arcade", LedgeBaseId => "ledge", CanyonBaseId => "canyon", CometBaseId => "comet", _ => "crypt" };
                 sources[stem + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[stem + ".cmdata"]));
             }
         }
@@ -299,6 +304,12 @@ internal static class PortableGameTemplate
         {
             sources["watershed_map.h"] = HexMapExporters.ToC(HexMap.FromJson(sources["watershed.cmhex"]), "mac");
         }
+        if (baseId == CometBaseId && backend == "retro_gfx_c64.c")
+        {
+            // The C64 backend reserves 51 bytes of BSS per tile it may hold (128 by default); the courier uses 37, and the
+            // program, its BSS and the tile tables must all end below the VIC data at $8800.
+            sources[backend] = "#define RETRO_C64_MAX_TILES 40\n" + sources[backend];
+        }
         if (baseId == HcmId)
         {
             HcmTemplateAssets.Add(sources, backend, graphics, hardwareId);
@@ -341,6 +352,7 @@ internal static class PortableGameTemplate
         LedgeBaseId => ["ledge_gfx.h", "ledge.cmsprites"],
         CanyonBaseId => ["canyon_gfx.h", "canyon.cmsprites"],
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
+        CometBaseId => ["comet_gfx.h", "comet.cmsprites"],
         RaceBaseId => ["race_gfx.h", "race.cmsprites"],
         VectorArenaId or CryptDelveId or PongDuelId or MetroId => [],
         PinballBaseId => ["pinball_gfx.h", "pinball.cmsprites"],

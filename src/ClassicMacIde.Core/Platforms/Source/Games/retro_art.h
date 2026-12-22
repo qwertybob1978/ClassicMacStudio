@@ -376,6 +376,49 @@ static const char *const art_crypt[CRYPT_ART_COUNT][8] = {
 };
 #endif
 
+#ifdef RETRO_ART_COMET
+/* Comet Courier. Level tiles are opaque 8 x 8 cells that scroll with the camera; the courier is a 8 x 16 sprite (two tiles,
+ * top then bottom) in four frames facing right (stand, two walk, jump); the game mirrors them for facing left,
+ * and mirrors the crawler and the drone for their second animation frame. The turret and the two kinds of bolt are
+ * 8 x 8 sprites. */
+enum {
+       CMT_SKY, CMT_GRASS, CMT_DIRT, CMT_PLAT, CMT_SPIKE, CMT_GEM,
+       CMT_CARD, CMT_AMMO, CMT_HEART, CMT_SPRING, CMT_FLAG0, CMT_FLAG1,
+       CMT_LOCK, CMT_EXIT, CMT_HERO_R0_T, CMT_HERO_R0_B, CMT_HERO_R1_T, CMT_HERO_R1_B,
+       CMT_HERO_R2_T, CMT_HERO_R2_B, CMT_HERO_RJ_T, CMT_HERO_RJ_B, CMT_CRAWL0, CMT_DRONE0,
+       CMT_TURRET_T, CMT_SHOT, CMT_BOLT,
+       CMT_ART_COUNT };
+static const char *const art_comet[CMT_ART_COUNT][8] = {
+    /* SKY */ {"00000000", "00000000", "00000000", "00000000", "00000000", "00000000", "00000000", "00000000"},
+    /* GRASS */ {"d5d5d5d5", "55555555", "99999999", "99b99999", "99999999", "999999b9", "99999999", "9b999999"},
+    /* DIRT */ {"99999999", "99b99999", "99999999", "999999b9", "99999999", "9b999999", "99999999", "999b9999"},
+    /* PLAT */ {"cccccccc", "c111111b", "cccccccc", "bbbbbbbb", "b0bb0bb0", "bbbbbbbb", "bbbbbbbb", "00000000"},
+    /* SPIKE */ {"00000000", "00000000", "00c000c0", "0cfc0cfc", "0cfc0cfc", "cffccfff", "cffccfff", "bbbbbbbb"},
+    /* GEM */ {"00000000", "00033000", "00311300", "03311330", "03333330", "00333300", "00033000", "00000000"},
+    /* CARD */ {"00000000", "07777770", "07722770", "07777770", "07000770", "07777770", "07777770", "00000000"},
+    /* AMMO */ {"00000000", "0cccccc0", "0c7777c0", "0c7bb7c0", "0c7777c0", "0c7bb7c0", "0cccccc0", "00000000"},
+    /* HEART */ {"00000000", "02200220", "22222222", "22122222", "22222222", "02222220", "00222200", "00022000"},
+    /* SPRING */ {"00000000", "00000000", "0cccccc0", "00c00c00", "0cccccc0", "00c00c00", "0cccccc0", "bbbbbbbb"},
+    /* FLAG0 */ {"01cccc00", "01cccc00", "01cccc00", "01000000", "01000000", "01000000", "01000000", "bbbbbbbb"},
+    /* FLAG1 */ {"01dddd00", "01dddd00", "01dddd00", "01000000", "01000000", "01000000", "01000000", "bbbbbbbb"},
+    /* LOCK */ {"bbbbbbbb", "b222222b", "b222222b", "b222722b", "b222222b", "b222222b", "b222222b", "bbbbbbbb"},
+    /* EXIT */ {"33333333", "31111113", "31333313", "31311313", "31333313", "31311313", "31111113", "33333333"},
+    /* HERO_R0_T */ {"..0000..", ".088880.", "088eee80", "08e11e80", "08eeee80", ".088880.", "08888cc.", "08888880"},
+    /* HERO_R0_B */ {"08888880", ".088880.", ".08..80.", ".08..80.", ".09..90.", ".09..90.", ".00..00.", "........"},
+    /* HERO_R1_T */ {"..0000..", ".088880.", "088eee80", "08e11e80", "08eeee80", ".088880.", "08888cc.", "08888880"},
+    /* HERO_R1_B */ {"08888880", ".088880.", "..0880..", ".08..80.", ".09..090", "09....90", "00....00", "........"},
+    /* HERO_R2_T */ {"..0000..", ".088880.", "088eee80", "08e11e80", "08eeee80", ".088880.", "08888cc.", "08888880"},
+    /* HERO_R2_B */ {"08888880", ".088880.", "..0880..", "..0880..", "..0990..", "..0990..", "..0000..", "........"},
+    /* HERO_RJ_T */ {"..0000..", ".088880.", "088eee80", "08e11e80", "08eeee80", ".088880.", "08888cc.", "08888880"},
+    /* HERO_RJ_B */ {"08888880", ".088880.", ".08..80.", "09....90", "00....00", "........", "........", "........"},
+    /* CRAWL0 */ {"........", "........", "..4444..", ".444444.", "44444144", "44444444", ".4.44.4.", "4......4"},
+    /* DRONE0 */ {"........", "c......c", "cc.22.cc", ".cc22cc.", "..cccc..", "...cc...", "........", "........"},
+    /* TURRET_T */ {"...cc...", "..cccc..", ".cc22cc.", "cccccccc", "bbbbbbbb", "b.bbbb.b", "bbbbbbbb", "bbbbbbbb"},
+    /* SHOT */ {"........", "........", "........", "..3333..", "..1111..", "........", "........", "........"},
+    /* BOLT */ {"........", "........", "........", ".aaaa...", ".aaaa...", "........", "........", "........"}
+};
+#endif
+
 #ifdef RETRO_ART_RACE
 /* Sunset Circuit. The road is drawn from the four opaque 8 x 8 stripe pairs (grass, rumble strip, tarmac, tarmac with the
  * centre line) on the reduced editions; the player's car (24 x 16, six tiles), the rival cars in two liveries and three

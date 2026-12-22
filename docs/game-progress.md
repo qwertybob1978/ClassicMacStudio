@@ -21,7 +21,7 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Map strategy | Partly | Watershed Councils | [4X strategy precursor](games/types/strategy/other/4x-strategy-precursor.md) |
 | Maze and grid chase | Done | Cellar Chase | [Maze chase](games/types/maze/maze/maze-chase.md) |
 | Fixed-screen arcade | Done | Starfall Guard | [Fixed shooter](games/types/shooter/shoot-em-up/fixed-shooter.md) |
-| Platformer | Done | Ember Ledges | [Single-screen platformer](games/types/action/platform/single-screen-platformer.md) |
+| Platformer | Done | Ember Ledges (single screen); Comet Courier (side-scrolling, Mac, DOS, Amiga, C64, Apple IIe 128K) | [Single-screen platformer](games/types/action/platform/single-screen-platformer.md), [Side-scrolling platformer](games/types/action/platform/side-scrolling-platformer.md) |
 | Scrolling shooter | Done | Canyon Strike | [Horizontal scrolling shooter](games/types/shooter/shoot-em-up/horizontal-scrolling-shooter.md) |
 | Top-down action-adventure | Done | Torchlight Crypt | [Top-down action-adventure](games/types/adventure/action-adventure/top-down-action-adventure.md) |
 | Arena and vector space | Partly | Vector Arena | [Vector Arena](games/types/action/arena/vector-arena.md) |

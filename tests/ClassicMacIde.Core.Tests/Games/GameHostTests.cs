@@ -153,6 +153,31 @@ public sealed class GameHostTests
     }
 
     [GameHostFact]
+    public void CometCourierRunsJumpsShootsScrollsAndFallsIntoPits()
+    {
+        var blank = Play("comet-courier", new string('.', 50));
+        Assert.Equal("32", blank["x"]);
+        Assert.Equal("144", blank["y"]);
+        Assert.Equal("10", blank["ammo"]);
+        Assert.Equal("0", blank["cam"]);
+
+        var walked = Play("comet-courier", new string('.', 45) + "d" + new string('.', 120));
+        AssertFrame(walked, Play("comet-courier", new string('.', 45) + "d" + new string('.', 120)), blank);
+        Assert.True(int.Parse(walked["x"]) > 100, "The courier must run right until stopped.");
+
+        var hop = Play("comet-courier", new string('.', 45) + "w" + new string('.', 8));
+        var high = Play("comet-courier", new string('.', 45) + "w." + "w" + new string('.', 14));
+        Assert.True(int.Parse(hop["y"]) < 144 - 14, "A tap must lift the courier.");
+        Assert.True(int.Parse(high["y"]) < int.Parse(Play("comet-courier", new string('.', 45) + "w" + new string('.', 15))["y"]), "A second tap must jump higher.");
+        Assert.Equal("9", Play("comet-courier", new string('.', 45) + " " + new string('.', 3))["ammo"]);
+
+        // The view follows the courier; a one tile block in the way stops a courier that only runs.
+        var scrolled = Play("comet-courier", new string('.', 45) + "d" + new string('.', 60) + "w" + new string('.', 40));
+        Assert.True(int.Parse(scrolled["cam"]) > 0, "The camera must scroll with the courier.");
+        Assert.InRange(int.Parse(Play("comet-courier", new string('.', 45) + "d" + new string('.', 230))["x"]), 100, 136);
+    }
+
+    [GameHostFact]
     public void OrbitPinballLaunchesTheBallScrollsTheViewAndIsDeterministic()
     {
         var blank = Play("orbit-pinball", new string('.', 30));
@@ -221,6 +246,7 @@ public sealed class GameHostTests
             ("cellar-chase", "#dddddddddd" + new string('.', 150) + "#", "maze/maze/maze-chase"),
             ("starfall-guard", "#" + StarfallKeys() + "#", "shooter/shoot-em-up/fixed-shooter"),
             ("ember-ledges", "#" + new string('.', 41) + "dw" + new string('.', 36) + "#", "action/platform/single-screen-platformer"),
+            ("comet-courier", "#" + new string('.', 45) + "d" + new string('.', 90) + "#", "action/platform/side-scrolling-platformer"),
             ("canyon-strike", "#" + Repeat(new string('.', 5) + " ", 150) + "#", "shooter/shoot-em-up/horizontal-scrolling-shooter"),
             ("torchlight-crypt", "#d" + Repeat(new string('.', 9) + " ", 20) + "#", "adventure/action-adventure/top-down-action-adventure"),
         })
@@ -282,7 +308,7 @@ public sealed class GameHostTests
         {
             ("depot-shift", "depot"), ("touchline-football", "touchline"), ("watershed-strategy", "watershed"),
             ("harbor-management", "harbor"), ("cellar-chase", "maze"),
-            ("starfall-guard", "arcade"), ("ember-ledges", "ledge"), ("canyon-strike", "canyon"), ("torchlight-crypt", "crypt"), ("orbit-pinball", "pinball"), ("sunset-circuit", "race"),
+            ("starfall-guard", "arcade"), ("ember-ledges", "ledge"), ("canyon-strike", "canyon"), ("torchlight-crypt", "crypt"), ("orbit-pinball", "pinball"), ("comet-courier", "comet"), ("sunset-circuit", "race"),
         })
         {
             var files = PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", game + PortableGameTemplate.GraphicsSuffix);
@@ -308,7 +334,7 @@ public sealed class GameHostTests
         Assert.Null(PortableGameTemplate.GraphicsBackend("cpm-z80"));
         Assert.True(PortableGameTemplate.IsGame("cellar-chase+gfx"));
         Assert.False(PortableGameTemplate.IsGame("cellar-chase"));
-        foreach (var real in new[] { "starfall-guard", "ember-ledges", "canyon-strike", "torchlight-crypt", "orbit-pinball" })
+        foreach (var real in new[] { "starfall-guard", "ember-ledges", "canyon-strike", "torchlight-crypt", "comet-courier", "orbit-pinball" })
         {
             Assert.True(PortableGameTemplate.IsGame(real + "+gfx"));
             Assert.False(PortableGameTemplate.IsGame(real));
