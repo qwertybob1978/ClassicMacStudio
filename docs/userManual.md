@@ -103,6 +103,13 @@ layout says.
 **Build & Run** compiles with the platform's toolchain and starts the emulator. The toolchains and emulators are not
 included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game manuals are under `docs/games/`.
 
+**Amiga.** Build & Run starts the program by itself on every Amiga profile: you land in the running program, not in
+Workbench. The `build` folder is mounted in WinUAE as the volume `Project` (DH1:) and contains the program, a generated
+Workbench icon (`<program>.info`) and `s/Startup-Sequence`. Machines with Kickstart 2.0 or newer boot from that folder;
+the Amiga 500/2000 class with Kickstart 1.3 boot a small floppy the IDE generates (`amiga-run-boot.adf`) that runs
+`DH1:<program>`, and the program is linked for Kickstart 1.3. Your own Amiga Forever ROMs are read in place; nothing from
+them is copied into the project.
+
 ## 5. Editing assets
 
 - **Sprites**: pick a format for the machine, draw, then *Save dataset* / *Load dataset*; *Export* writes C data for the

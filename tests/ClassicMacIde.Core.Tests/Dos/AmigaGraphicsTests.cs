@@ -46,7 +46,7 @@ public sealed class AmigaGraphicsTests
         var rtg = WinUaeRunner.CreateConfig("amiga-rtg-picassoivz3-1024x768x16", @"C:\Files", @"C:\proj\build");
         Assert.Contains("gfxcard_type=PicassoIV_Z3", rtg);
         Assert.Contains("chipset=aga", rtg);
-        var a500 = WinUaeRunner.CreateConfig("amiga-500", @"C:\Files", @"C:\proj\build");
+        var a500 = WinUaeRunner.CreateConfig("amiga-500", @"C:\Files", @"C:\proj\build", @"C:\proj\build\boot.adf");
         Assert.Contains("floppy0=", a500);
         Assert.DoesNotContain("floppy0=", WinUaeRunner.CreateConfig("amiga-a600-hires", @"C:\Files", @"C:\proj\build"));
     }

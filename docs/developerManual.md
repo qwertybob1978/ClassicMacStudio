@@ -272,6 +272,15 @@ serial IPC. Source: [Mini vMac FAQ](https://www.gryphel.com/c/minivmac/faq.html)
 
 ### Emulator selection and run support
 
+**Amiga runs (`WinUaeRunner`).** `CreateLaunch` writes `build/winuae-run.uae`, `s/Startup-Sequence` (`DH1:<program>`,
+`AmigaBootMedia.StartupSequence`) and `<program>.info` (`AmigaBootMedia.CreateToolIcon`, an original WBTOOL DiskObject)
+next to the program, which is mounted as `DH1:Project`. Kickstart 2.0+ machines (A500+, A600, A1200, A3000, A4000) autoboot
+that folder (bootpri 0). `AmigaMachine.BootsFromFolder` is false for Kickstart 1.3 (A500): `AmigaBootMedia.CreateBootDisk`
+generates an original 880 KB OFS floppy (boot block that only starts dos.library, root/bitmap blocks, `s/Startup-Sequence`)
+attached as `floppy0`, and `SourceBuildPlan` links those builds with `-mcrt=nix13` because the default libnix startup
+needs utility.library (not in 1.3). Config keys: `cpu_24bit_addressing` (false from the 68020 up) and
+`chipset_compatible=A3000` for the A3000 ROM. No Cloanto disk is referenced or copied. Tests: `AmigaBootMediaTests`.
+
 The **Run** menu selects an emulator independently of the designer target:
 
 - **Mini vMac (Mac SE)** runs the 512 × 342, 1-bit Mac SE profile and supports

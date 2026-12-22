@@ -169,7 +169,7 @@ public sealed record SourceBuildPlan(
                     }
                     else
                     {
-                        steps.Add(gcc.CreateBuild(sources, program, projectDirectory, graphics));
+                        steps.Add(gcc.CreateBuild(sources, program, projectDirectory, graphics, !Source.AmigaGraphics.MachineForProfile(profileId).BootsFromFolder));
                     }
                 }
                 else

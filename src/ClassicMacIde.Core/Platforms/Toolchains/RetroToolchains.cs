@@ -194,10 +194,11 @@ public sealed record AmigaGccToolchain(string WslPrefix)
     public string CompilerPath => $"{WslPrefix}/bin/m68k-amigaos-gcc";
 
     /// <summary>The WSL command line that compiles <paramref name="sources"/> into an Amiga executable.</summary>
-    public ToolCommand CreateBuild(IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false)
+    public ToolCommand CreateBuild(IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false, bool kickstart13 = false)
     {
+        // Kickstart 1.3 has no utility.library, which the default libnix startup opens: link the 1.3 runtime instead.
         var script = $"export PATH={WslPrefix}/bin:$PATH && cd \"$(wslpath '{workingDirectory}')\" && " +
-                     $"m68k-amigaos-gcc -O2 -noixemul {(graphics ? "-DRETRO_GRAPHICS=1 " : "")}-o \"$(wslpath '{outputPath}')\" " +
+                     $"m68k-amigaos-gcc -O2 {(kickstart13 ? "-mcrt=nix13" : "-noixemul")} {(graphics ? "-DRETRO_GRAPHICS=1 " : "")}-o \"$(wslpath '{outputPath}')\" " +
                      string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\""));
         return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], workingDirectory);
     }
