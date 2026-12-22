@@ -112,6 +112,7 @@ public sealed class DosboxXRunner : IEmulatorRunner
         [
             "[autoexec]",
             "mount c .",
+            "set CSEMU=1",   // tells the programs they run in an emulator (mouse position workarounds, see dos_mouse.h)
             .. mouseStart,
             "c:",
             "cd BUILD",

@@ -18,6 +18,7 @@ static short sMouseY = (short)(GUI_HEIGHT / 2U);
 static unsigned short usMouseAvailable;
 static unsigned short usMouseRawX = GUI_WIDTH - 1U;
 static unsigned short usMouseRawY = GUI_HEIGHT - 1U;
+static unsigned char ucMouseEmulator;
 static unsigned short usMouseLastX;
 static unsigned short usMouseLastY;
 static unsigned short usFormDrawn;
@@ -223,10 +224,13 @@ static unsigned short prvInitializeMouse(void)
         return 0U;
     }
 
-    /* The driver takes the Hercules/CGA page for text mode and reports whole cells: keep the range for drivers that
-     * clip, and follow the motion counters (1 mickey = 1 pixel) for the position, see gui_mouse_poll(). */
-    dosmouse_set_range(&xMouse, GUI_WIDTH - 1U, GUI_HEIGHT - 1U);
-    dosmouse_set_ratio(&xMouse, 8U, 8U);
+    /* Real hardware: the driver takes the Hercules page for text mode and reports its 640 x 200 text space, which is
+     * mapped by the fixed table (dos_mouse.h). Only in an emulator (CSEMU=1) are the motion counters followed. */
+    ucMouseEmulator = (unsigned char)dosmouse_emulator();
+    if (ucMouseEmulator != 0U)
+    {
+        dosmouse_set_ratio(&xMouse, 8U, 8U);
+    }
 #if !defined(FREERTOSX86_CGA640)
     usMouseRawX = 639U;   /* Hercules graphics is text mode to the driver: it keeps its 640 x 200 text space */
     usMouseRawY = 199U;
@@ -529,10 +533,18 @@ unsigned short gui_mouse_poll(GuiMouseState * state)
     short dy;
 
     dosmouse_poll(&xMouse);
-    dosmouse_motion(&xMouse, &dx, &dy);
-    dosmouse_follow(&sMouseX, &sMouseY, dx, dy, dosmouse_scale(xMouse.x, usMouseRawX, GUI_WIDTH - 1U),
-                    dosmouse_scale(xMouse.y, usMouseRawY, GUI_HEIGHT - 1U), &usMouseLastX, &usMouseLastY,
-                    (short)(GUI_WIDTH - 1U), (short)(GUI_HEIGHT - 1U));
+    if (ucMouseEmulator != 0U)
+    {
+        dosmouse_motion(&xMouse, &dx, &dy);
+        dosmouse_follow(&sMouseX, &sMouseY, dx, dy, dosmouse_scale(xMouse.x, usMouseRawX, GUI_WIDTH - 1U),
+                        dosmouse_scale(xMouse.y, usMouseRawY, GUI_HEIGHT - 1U), &usMouseLastX, &usMouseLastY,
+                        (short)(GUI_WIDTH - 1U), (short)(GUI_HEIGHT - 1U));
+    }
+    else
+    {
+        sMouseX = (short)dosmouse_scale(xMouse.x, usMouseRawX, GUI_WIDTH - 1U);
+        sMouseY = (short)dosmouse_scale(xMouse.y, usMouseRawY, GUI_HEIGHT - 1U);
+    }
     state->x = (unsigned short)sMouseX;
     state->y = (unsigned short)sMouseY;
     state->buttons = (unsigned char)(xMouse.state & 0x03U);

@@ -785,15 +785,17 @@ mickey ratio (0Fh), text cursor (0Ah). Without a driver `dosmouse_reset` returns
 a no-op.
 
 Users of the module: `retro_gfx_dos.c` (pointer arrow with save-under drawn in the frame, `retro_gfx_mouse()`,
-`retro_gfx_mouse_hotspots()` with `RETRO_GFX_HOT`, click to key mapping in `retro_gfx_poll_key()`, F9 Hercules calibration
-stored in `MOUSE.CAL`), `retro_game_dos.c` (XOR pointer on the Hercules page, `retro_mouse_click()`), and
+`retro_gfx_mouse_hotspots()` with `RETRO_GFX_HOT`, click to key mapping in `retro_gfx_poll_key()`, emulator-only F9 Hercules
+calibration stored in `MOUSE.CAL`), `retro_game_dos.c` (XOR pointer on the Hercules page, `retro_mouse_click()`), and
 `platforms/dos/runtime/gui.c` (LVGL pointer input device and a cursor object). The header is embedded in the Core assembly
 (`ClassicMacIde.Games.dos_mouse.h`) and `PortableGameTemplate.ReadSourceFiles` adds it to DOS game projects.
 
 Hercules graphics is programmed directly, so the BIOS (and therefore the driver) still sees text mode: AX=3 returns the
-640 x 200 text space in whole cells, and DOSBox-X in integration mode reports no mickeys. The programs therefore track the
-position with the motion counters and fall back to the scaled absolute position (`dosmouse_follow`); F9 replaces the
-scaling by a measured one.
+640 x 200 text space in whole cells, and DOSBox-X in integration mode reports no mickeys. The programs map it with the fixed table
+(`dosmouse_modes`, "text80x25" to "herc720x348"), which real hardware needs too. Workarounds are **emulator-only**,
+selected by `dosmouse_emulator()` (DOS variable `CSEMU=1`, which `DosboxXRunner` sets in the AUTOEXEC, or a `MOUSE.CAL`
+file; PCem is treated like real hardware): `dosmouse_follow` (motion counters with scaled absolute fallback),
+`dosmouse_set_ratio`, `MOUSE.CAL` loading and the F9 calibration. Real hardware never calls `AX=7/8` or calibrates.
 
 The **user-supplied driver** is `DosMouseDriver` (`ClassicMacIde.Core/Platforms/Dos/DosMouseDriver.cs`): found through the
 `dos-mouse` tool directory (setting, `CLASSICSTUDIO_DOS_MOUSE`, `.local-tools/dos-mouse[/driver]`). `DosboxXRunner.CreateConfig`
@@ -801,6 +803,12 @@ adds `mount d`, `int33 = false`, `serial1 = serialmouse` and the start line when
 one. `PcemRunner.CreateLaunch` calls `PrepareForPcem`, which writes `build/pcem-mouse/` (driver copy, `mouse.img` as a
 FAT12 floppy built by `Fat12Floppy`, `AUTOEXEC.ADD`). Nothing is written to the sources, so the driver cannot end up in git
 (`build/` and `.local-tools/` are ignored).
+
+The DOS desktop apps (`Platforms/Source/Apps/ss_dos.c`, `wp_dos_text.c`) use the same module: hit testing goes through
+`dosmouse_span_index` (toolbar buttons), `dosmouse_col_at`/`dosmouse_row_at` (spreadsheet cells) and `wp_pos_at` in the
+portable `wp_core.c` (click to caret, tested in `wp_core_test.c`). Their `build.bat` lines add the runtime folder to the
+include path (`-i="%~dp0."`) for `dos_mouse.h`. `scripts/windows/dos-app-mouse-live-test.ps1 -App sheet|wp` builds and
+clicks them in DOSBox-X.
 
 Tests: `tests/dos-mouse/dosmouse_logic_test.c` (table of scaling per video mode including Hercules, hit testing, hotspots,
 calibration) is compiled with Open Watcom for the host and run by `DosMouseTests`; the same file checks the driver

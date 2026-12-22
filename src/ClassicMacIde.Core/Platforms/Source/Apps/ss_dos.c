@@ -3,7 +3,7 @@
  *
  * VGA mode 12h: 640 x 480 in 16 colours. The grid is 26 columns by 100 rows of double precision numbers.
  * Everything is drawn straight into video memory (the BIOS 8x16 font is used for text), the mouse comes
- * from the INT 33h driver and the keyboard from the BIOS. The toolbar, the formula bar, the grid and the
+ * from the INT 33h driver (dos_mouse.h; without a driver the keyboard does everything) and the keyboard from the BIOS. The toolbar, the formula bar, the grid and the
  * bar chart are all on screen at once.
  *
  *   mouse        click a cell, drag to select a range, click a toolbar button
@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "sheet.h"
+#include "dos_mouse.h"
 
 #define SCREEN_W 640
 #define SCREEN_H 480
@@ -80,7 +81,7 @@ static const Tool tools[] = {
 
 static unsigned char far *vram;
 static unsigned char far *font;       /* BIOS 8x16 font, 256 glyphs */
-static int mouse_ok;
+static DosMouse mouse;
 static int cur_c, cur_r, anchor_c, anchor_r;
 static int top_r, left_c;
 static int show_chart = 1;
@@ -235,28 +236,17 @@ static void put_field(int x, int y, const char *text, int len, int fg, int bg, i
 
 /* ------------------------------------------------------------------ mouse and keyboard */
 
-static void mouse_call(int function, int *a, int *b, int *c)
-{
-    union REGS regs;
-    regs.x.ax = (unsigned)function;
-    int86(0x33, &regs, &regs);
-    if (a) { *a = (int)regs.x.ax; }
-    if (b) { *b = (int)regs.x.bx; }
-    if (c) { *c = (int)regs.x.cx; }
-}
+static void mouse_show(void) { dosmouse_show(&mouse); }
+static void mouse_hide(void) { dosmouse_hide(&mouse); }
 
-static void mouse_show(void) { if (mouse_ok) { mouse_call(1, 0, 0, 0); } }
-static void mouse_hide(void) { if (mouse_ok) { mouse_call(2, 0, 0, 0); } }
-
+/* VGA mode 12h is a BIOS mode: the driver reports real pixels (640 x 480). Returns 1 while the left button is down. */
 static int mouse_state(int *x, int *y)
 {
-    union REGS regs;
-    if (!mouse_ok) { return 0; }
-    regs.x.ax = 3;
-    int86(0x33, &regs, &regs);
-    *x = (int)regs.x.cx;
-    *y = (int)regs.x.dx;
-    return (int)(regs.x.bx & 1);
+    if (!mouse.present) { return 0; }
+    dosmouse_poll(&mouse);
+    *x = (int)mouse.x;
+    *y = (int)mouse.y;
+    return (int)(mouse.state & DOSMOUSE_LEFT);
 }
 
 #define K_UP 0x148
@@ -661,30 +651,42 @@ static void do_command(int cmd)
 
 static int hit_cell(int px, int py, int *col, int *row)
 {
-    int x = ROWHDR_W, c;
-    if (py < GRID_Y || py >= grid_bottom() || px < ROWHDR_W) { return 0; }
-    *row = top_r + (py - GRID_Y) / ROW_H;
-    if (*row >= SS_ROWS) { return 0; }
-    for (c = left_c; c < SS_COLS; c++) {
-        if (px < x + col_px(c)) { *col = c; return 1; }
-        x += col_px(c);
+    short widths[SS_COLS];
+    short c, r;
+    if (py >= grid_bottom()) { return 0; }
+    r = dosmouse_row_at((short)py, GRID_Y, ROW_H, (short)(SS_ROWS - top_r));
+    if (r < 0) { return 0; }
+    for (c = left_c; c < SS_COLS; c++) { widths[c - left_c] = (short)col_px(c); }
+    c = dosmouse_col_at((short)px, ROWHDR_W, widths, (short)(SS_COLS - left_c));
+    if (c < 0) { return 0; }
+    *row = top_r + r;
+    *col = left_c + c;
+    return 1;
+}
+
+/* The toolbar button under x, or -1 (a separator or the gap past the last button). Buttons start at x = 6 and are
+ * `width` wide with 4 pixels between them; separators take their own width. */
+static int hit_tool(int px)
+{
+    short starts[TOOL_COUNT];
+    short x = 6, i, index;
+    for (i = 0; i < TOOL_COUNT; i++) {
+        starts[i] = x;
+        x = (short)(x + tools[i].width + (tools[i].label ? 4 : 0));
     }
-    return 0;
+    index = dosmouse_span_index((short)px, starts, TOOL_COUNT, x);
+    return index >= 0 && tools[index].label ? index : -1;
 }
 
 static void click(int px, int py, int shift)
 {
-    int c, r, x = 6, i;
+    int c, r, i;
     if (py >= TOOL_Y && py < TOOL_Y + TOOL_H) {
-        for (i = 0; i < TOOL_COUNT; i++) {
-            if (tools[i].label == 0) { x += tools[i].width; continue; }
-            if (px >= x && px < x + tools[i].width) {
-                int mx, my;
-                while (mouse_state(&mx, &my)) { }
-                do_command(tools[i].command);
-                return;
-            }
-            x += tools[i].width + 4;
+        i = hit_tool(px);
+        if (i >= 0) {
+            int mx, my;
+            while (mouse_state(&mx, &my)) { }
+            do_command(tools[i].command);
         }
         return;
     }
@@ -777,12 +779,7 @@ int main(void)
     int was_down = 0;
     vram = (unsigned char far *)MK_FP(0xA000, 0);
     seed_example();
-    {
-        union REGS regs;
-        regs.x.ax = 0;
-        int86(0x33, &regs, &regs);
-        mouse_ok = regs.x.ax != 0;
-    }
+    dosmouse_reset(&mouse);   /* no driver: mouse.present stays 0 and the keyboard does everything */
     set_mode(0x12);
     load_font();
     draw_all();

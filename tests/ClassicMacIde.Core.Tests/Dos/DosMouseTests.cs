@@ -147,6 +147,50 @@ public sealed class DosMouseTests : IDisposable
     }
 
     [Fact]
+    public void CalibrationIsEmulatorOnlyAndOffWithoutTheEmulatorFlag()
+    {
+        var profile = TargetProfileCatalog.Find("dos-8088-hercules")!;
+        Assert.Contains("set CSEMU=1", DosboxXRunner.CreateConfig(profile, "GAME.EXE", null, null));
+
+        var root = RepoRoot();
+        var header = File.ReadAllText(Path.Combine(root, "platforms", "dos", "runtime", "dos_mouse.h"));
+        Assert.Contains("getenv(\"CSEMU\")", header);
+        var games = Path.Combine(root, "src", "ClassicMacIde.Core", "Platforms", "Source", "Games");
+        var gfx = File.ReadAllText(Path.Combine(games, "retro_gfx_dos.c"));
+        Assert.Contains("gfx_emulator = (unsigned char)dosmouse_emulator();", gfx);
+        Assert.Contains("!gfx_emulator) return 0;", gfx);          // no calibration without the flag
+        Assert.Contains("if (gfx_emulator && gfx_mouse.present)", gfx);   // F9 ignored without the flag
+        Assert.DoesNotContain("dosmouse_set_range(&gfx_mouse, 719", gfx); // real hardware keeps the driver's range
+        Assert.Contains("game_emulator", File.ReadAllText(Path.Combine(games, "retro_game_dos.c")));
+        Assert.Contains("ucMouseEmulator", File.ReadAllText(Path.Combine(root, "platforms", "dos", "runtime", "gui.c")));
+    }
+
+    [Fact]
+    public void DesktopAppsUseTheSharedModuleAndTheirButtonsFitTheLabels()
+    {
+        var apps = Path.Combine(RepoRoot(), "src", "ClassicMacIde.Core", "Platforms", "Source", "Apps");
+        foreach (var file in new[] { "ss_dos.c", "wp_dos_text.c" })
+        {
+            var source = File.ReadAllText(Path.Combine(apps, file));
+            Assert.Contains("#include \"dos_mouse.h\"", source);
+            Assert.Contains("dosmouse_reset", source);                 // no driver: detected, keyboard only
+            Assert.DoesNotContain("int86(0x33", source);               // never call INT 33h without the presence check
+        }
+
+        // Spreadsheet toolbar: every label (8 pixels per character) plus a 4 pixel margin fits its button width.
+        var sheet = File.ReadAllText(Path.Combine(apps, "ss_dos.c"));
+        var buttons = System.Text.RegularExpressions.Regex.Matches(sheet, "\\{ \"([^\"]+)\", (\\d+), CMD_");
+        Assert.True(buttons.Count >= 14);
+        foreach (System.Text.RegularExpressions.Match button in buttons)
+        {
+            Assert.True(button.Groups[1].Value.Length * 8 + 4 <= int.Parse(button.Groups[2].Value), button.Groups[1].Value);
+        }
+
+        // The word processor click placement is in the portable core and has a host test (wp_core_test.c).
+        Assert.Contains("wp_pos_at", File.ReadAllText(Path.Combine(apps, "wp_dos_text.c")));
+    }
+
+    [Fact]
     public void GraphicsGamesGetClickableHotspotsOnDos()
     {
         var harbor = PortableGameTemplate.ReadSourceFiles("retro_gfx_dos.c", PortableGameTemplate.HarborId + PortableGameTemplate.GraphicsSuffix);

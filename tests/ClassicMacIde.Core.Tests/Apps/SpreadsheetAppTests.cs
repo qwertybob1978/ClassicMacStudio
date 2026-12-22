@@ -171,7 +171,7 @@ public sealed class SpreadsheetAppTests
             UseShellExecute = false,
             CreateNoWindow = true,
         };
-        foreach (var argument in new[] { "-q", "-bt=dos", "-0", "-ml", "-os", "-fe=sheet.exe", "sheet.c", "ss_dos.c" })
+        foreach (var argument in new[] { "-q", "-bt=dos", "-0", "-ml", "-os", "-i=" + Path.Combine(RepoRoot(), "platforms", "dos", "runtime"), "-fe=sheet.exe", "sheet.c", "ss_dos.c" })
         {
             info.ArgumentList.Add(argument);
         }

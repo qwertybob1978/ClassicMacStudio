@@ -12,8 +12,10 @@
  * The mouse (INT 33h through dos_mouse.h, when a driver is present) draws a pointer in the frame, gives ' ' (left
  * button) and 'e' (right button), or the key of the click hotspot under the pointer (retro_gfx_mouse_hotspots), and
  * can be read directly with retro_gfx_mouse(). Without a driver everything stays keyboard only.
- * Hercules: the driver does not know the mode, so the position is calibrated; F9 starts a corner calibration
- * (retro_gfx_mouse_calibrate), stored in MOUSE.CAL beside the program.
+ * Hercules: the driver takes the mode for text mode, so it reports the 640 x 200 text space; the position is the
+ * fixed mapping of that space onto 720 x 348 (dos_mouse.h, "text80x25" -> "herc720x348"), which is what the driver
+ * defines on real hardware. Only in an emulator (DOS variable CSEMU=1 or a MOUSE.CAL file; see dosmouse_emulator) the
+ * motion counters refine it and F9 starts a corner calibration (retro_gfx_mouse_calibrate, stored in MOUSE.CAL).
  */
 #include <bios.h>
 #include <conio.h>
@@ -379,6 +381,7 @@ static unsigned char gfx_cursor_under[64];
 #if defined(GFX_HERC)
 /* Corner calibration of drivers that do not report real Hercules pixels: raw readings at two marks. */
 static unsigned char gfx_cal_valid;
+static unsigned char gfx_emulator;   /* emulator workarounds on (see dosmouse_emulator) */
 static unsigned short gfx_cal_raw[4];   /* x0, y0, x1, y1 */
 #define GFX_CAL_X0 116   /* native position of the marks: logical (6, 6) and (249, 185) */
 #define GFX_CAL_Y0 39
@@ -419,13 +422,20 @@ static void gfx_mouse_update(void)
     dosmouse_poll(&gfx_mouse);
     gfx_mouse_pending |= gfx_mouse.pressed;
 #if defined(GFX_HERC)
+    if (gfx_emulator)
     {
-        /* The driver takes the Hercules graphics page for text mode and reports whole cells: follow the motion. */
+        /* Emulator only: follow the motion counters (host mouse integration reports none, then the scaled position). */
         short dx, dy;
         dosmouse_motion(&gfx_mouse, &dx, &dy);
         dosmouse_follow(&gfx_mouse_px, &gfx_mouse_py, dx, dy,
                         gfx_herc_x(gfx_mouse.x), gfx_herc_y(gfx_mouse.y),
                         &gfx_mouse_last_x, &gfx_mouse_last_y, 719, 347);
+    }
+    else
+    {
+        /* Real hardware: the driver's own 640 x 200 space, mapped by the fixed table. */
+        gfx_mouse_px = (short)gfx_herc_x(gfx_mouse.x);
+        gfx_mouse_py = (short)gfx_herc_y(gfx_mouse.y);
     }
 #else
     gfx_mouse_px = (short)dosmouse_native_x(gfx_mouse.x, GFX_NATIVE_WIDTH);
@@ -488,7 +498,7 @@ int retro_gfx_mouse_calibrate(void)
     unsigned short raw[4];
     unsigned char step;
     FILE *file;
-    if (!gfx_mouse.present) return 0;
+    if (!gfx_mouse.present || !gfx_emulator) return 0;   /* calibration exists for emulators only */
     gfx_cal_valid = 0;
     for (step = 0; step < 2; ++step)
     {
@@ -693,19 +703,21 @@ int retro_gfx_open(const char *title)
     if (dosmouse_reset(&gfx_mouse))
     {
 #if defined(GFX_HERC)
-        /* The driver takes this for text mode: set the range and learn what it reports at the far corner. */
-        dosmouse_set_range(&gfx_mouse, 719, 347);
-        dosmouse_set_ratio(&gfx_mouse, 8, 8);
-        /* BIOS still says text mode: drivers keep reporting the 640 x 200 text space (dos_mouse.h, "text80x25")
-         * whatever range was asked for, so the absolute position is scaled from it. F9 calibrates exactly. */
+        /* The BIOS still says text mode: the driver reports its 640 x 200 text space (dos_mouse.h, "text80x25"). The
+         * range is left alone; the fixed mapping onto the screen is all real hardware needs. */
         gfx_mouse_raw_x = dosmouse_find_mode("text80x25")->virtual_w - 1;
         gfx_mouse_raw_y = dosmouse_find_mode("text80x25")->virtual_h - 1;
         gfx_mouse_px = 360;
         gfx_mouse_py = 174;
-        dosmouse_poll(&gfx_mouse);
-        gfx_mouse_last_x = gfx_mouse.x;
-        gfx_mouse_last_y = gfx_mouse.y;
-        gfx_cal_load();
+        gfx_emulator = (unsigned char)dosmouse_emulator();
+        if (gfx_emulator)
+        {
+            dosmouse_set_ratio(&gfx_mouse, 8, 8);
+            dosmouse_poll(&gfx_mouse);
+            gfx_mouse_last_x = gfx_mouse.x;
+            gfx_mouse_last_y = gfx_mouse.y;
+            gfx_cal_load();
+        }
 #endif
         gfx_mouse_update();
     }
@@ -765,7 +777,9 @@ int retro_gfx_poll_key(void)
             switch (scan)
             {
 #if defined(GFX_HERC)
-            case 0x43: (void)retro_gfx_mouse_calibrate(); return RETRO_REDRAW;   /* F9 */
+            case 0x43:   /* F9: calibration, emulators only (not offered on real hardware) */
+                if (gfx_emulator && gfx_mouse.present) { (void)retro_gfx_mouse_calibrate(); return RETRO_REDRAW; }
+                return 0;
 #endif
             case 0x48: return 'w';
             case 0x4B: return 'a';

@@ -158,6 +158,18 @@ int main(void)
     remove("wp_core_test.tmp");
     CHECK(wp_load(&e, "no/such/file") == 0);
 
+    /* click placement: a visual row and column map to a position, clamped to the row and to the text */
+    wp_init(&e, other_text, other_style, 300);
+    wp_deserialize(&e, "abcdef\nxy\nlast line", 20);
+    CHECK(wp_pos_at(&e, 40, 0, 0) == 0);
+    CHECK(wp_pos_at(&e, 40, 0, 3) == 3);
+    CHECK(wp_pos_at(&e, 40, 0, 30) == 6);      /* past the end of row 0: its last position */
+    CHECK(wp_pos_at(&e, 40, 1, 1) == 8);
+    CHECK(wp_pos_at(&e, 40, 1, 9) == 9);
+    CHECK(wp_pos_at(&e, 40, 2, 4) == 14);
+    CHECK(wp_pos_at(&e, 40, 20, 0) == e.len);  /* below the text: the end */
+    CHECK(wp_pos_at(&e, 3, 1, 0) == 3);        /* wrapped rows */
+
     /* without style storage everything still works */
     wp_init(&e, other_text, 0, 300);
     type(&e, "no styles");

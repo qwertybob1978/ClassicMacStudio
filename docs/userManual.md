@@ -446,9 +446,16 @@ standard **INT 33h** driver interface, so any mouse driver works. A pointer arro
   the bottom are clickable (click `B BUY`, `U UNDO`, ...). Games that read the pointer directly use `retro_gfx_mouse()`.
 - **Character games** (`retro_game`): a pointer arrow is drawn on the Hercules page; in **Switchboard** a click on a
   lamp moves the cursor there and toggles it.
-- **Hercules calibration.** Hercules graphics is a mode the driver does not know, so the position is mapped from the
-  driver's 640 x 200 text space. If the pointer lands off the click, press **F9** in a Hercules graphics program and
-  click the two `+` marks; the result is stored in `MOUSE.CAL` beside the program and used from then on.
+- **Spreadsheet** (VGA 640 x 480): click a cell or drag to select a range, click a toolbar button (New, Open, Save,
+  Sum, Clear, number formats, Down/Right fill, column width, Chart, Quit).
+- **Word processor** (80-column text mode, any PC display): click a menu title and then an item, click a toolbar
+  button (Open, Save, B, I, U, alignment, Find, Repl, Count), or click in the text to put the caret there.
+- **Hercules and calibration.** On real hardware nothing needs calibrating: the programs trust the driver and only apply
+  the fixed mapping INT 33h defines (the driver sees Hercules graphics as text mode and reports a 640 x 200 space, which
+  is mapped onto 720 x 348). Calibration exists for **emulators only**, where host mouse integration can report positions
+  the real driver never would. Runs started from the IDE in DOSBox-X set `CSEMU=1` for the program; then **F9** in a
+  Hercules graphics program starts a two-click calibration (click the two `+` marks), stored in `MOUSE.CAL` beside the
+  program. Without `CSEMU=1` or a `MOUSE.CAL` file, F9 does nothing and is not shown.
 
 **DOSBox-X** has a built-in driver, so the mouse works without any setup (click in the window to capture the pointer, or
 use `mouse_emulation = integration` in DOSBox-X's own settings). If you supply a driver (below), the IDE mounts its folder

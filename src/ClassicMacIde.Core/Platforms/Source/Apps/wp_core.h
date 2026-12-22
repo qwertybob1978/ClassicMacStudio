@@ -59,6 +59,7 @@ unsigned int wp_next_line(const wp_doc *d, unsigned int start, unsigned int widt
 unsigned int wp_row_start(const wp_doc *d, unsigned int width, unsigned int row);     /* WP_NONE past the last row */
 unsigned int wp_row_count(const wp_doc *d, unsigned int width);
 unsigned int wp_row_of(const wp_doc *d, unsigned int width, unsigned int pos, unsigned int *col);
+unsigned int wp_pos_at(const wp_doc *d, unsigned int width, unsigned int row, unsigned int col);   /* position under a click at visual row/column (clamped) */
 unsigned int wp_row_end(const wp_doc *d, unsigned int start, unsigned int width);     /* last position the cursor may take on the row */
 
 /* ---- cursor ---- */

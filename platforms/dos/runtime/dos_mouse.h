@@ -192,6 +192,39 @@ static int dosmouse_hit(short x, short y, short rx, short ry, short rw, short rh
     return x >= rx && y >= ry && x < rx + rw && y < ry + rh;
 }
 
+/* Index of the span x falls in, for spans that start at starts[0..count-1] and run to the next start (the last one to
+ * end); -1 when x is outside. Toolbars of buttons use it: starts are the button positions. */
+static short dosmouse_span_index(short x, const short *starts, short count, short end)
+{
+    short i;
+    if (count <= 0 || x < starts[0] || x >= end) return -1;
+    for (i = count - 1; i > 0; --i)
+        if (x >= starts[i]) return i;
+    return 0;
+}
+
+/* Index of the column at x for columns of the given pixel widths laid out from x0; -1 when x is outside them. */
+static short dosmouse_col_at(short x, short x0, const short *widths, short count)
+{
+    short i;
+    if (x < x0) return -1;
+    for (i = 0; i < count; ++i)
+    {
+        if (x < x0 + widths[i]) return i;
+        x0 = (short)(x0 + widths[i]);
+    }
+    return -1;
+}
+
+/* Index of the row at y for count rows of row_h pixels from y0; -1 when y is outside them. */
+static short dosmouse_row_at(short y, short y0, short row_h, short count)
+{
+    short row;
+    if (y < y0 || row_h <= 0) return -1;
+    row = (short)((y - y0) / row_h);
+    return row < count ? row : (short)-1;
+}
+
 /* Buttons that went down between two samples. */
 static unsigned char dosmouse_edges(unsigned char before, unsigned char now)
 {
@@ -212,6 +245,8 @@ static int dosmouse_find_hotspot(const DosMouseHotspot *list, unsigned char coun
 #ifndef DOSMOUSE_NO_HW
 #include <dos.h>
 #include <i86.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 static void dosmouse_call(union REGS *regs)
 {
@@ -241,6 +276,20 @@ static int dosmouse_reset(DosMouse *mouse)
     mouse->present = 1;
     mouse->buttons = regs.x.bx == 0xFFFF || regs.x.bx == 0 ? 2 : (unsigned char)regs.x.bx;
     return 1;
+}
+
+/* 1 when the program runs in an emulator that needs the position workarounds (host mouse integration, a driver that
+ * ignores the range): the IDE's emulator run sets the DOS variable CSEMU=1, and a MOUSE.CAL file beside the program
+ * (written by the F9 calibration) also counts. On real hardware this is 0: the program then trusts the driver and
+ * applies only the fixed virtual-to-pixel mapping that INT 33h itself defines (dosmouse_modes). */
+static int dosmouse_emulator(void)
+{
+    FILE *file;
+    const char *flag = getenv("CSEMU");
+    if (flag && flag[0] == '1') return 1;
+    file = fopen("MOUSE.CAL", "r");
+    if (file) { fclose(file); return 1; }
+    return 0;
 }
 
 /* AX = 0001h / 0002h: show or hide the driver's cursor (text modes and the BIOS graphics modes it knows). */

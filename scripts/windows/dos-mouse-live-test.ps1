@@ -71,6 +71,7 @@ $conf = @(
     '[serial]', ('serial1 = ' + $(if ($UserDriver) { 'serialmouse' } else { 'dummy' })), '',
     '[autoexec]', "mount c `"$work`"")
 if ($UserDriver) { $conf += "mount d `"$UserDriver`"" }
+$conf += 'set CSEMU=1'
 $conf += 'c:'
 if ($UserDriver) { $conf += 'd:\mouse.exe' }
 $conf += 'c:\MTEST.EXE'

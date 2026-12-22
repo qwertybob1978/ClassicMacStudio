@@ -13,6 +13,7 @@ static short game_mouse_x = 160, game_mouse_y = 64;   /* Hercules pixels, tracke
 static unsigned short game_mouse_raw_x = 639, game_mouse_raw_y = 199;
 static unsigned short game_mouse_last_x, game_mouse_last_y;
 static unsigned char game_mouse_pending;
+static unsigned char game_emulator;
 static short game_cursor_x, game_cursor_y;
 static unsigned char game_cursor_on;
 static const unsigned char game_cursor_mask[8] = { 0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xDC, 0x0C, 0x06 };
@@ -55,10 +56,17 @@ static void game_mouse_update(void)
     if (!game_mouse.present) return;
     dosmouse_poll(&game_mouse);
     game_mouse_pending |= game_mouse.pressed;
-    dosmouse_motion(&game_mouse, &dx, &dy);
-    dosmouse_follow(&game_mouse_x, &game_mouse_y, dx, dy,
-                    dosmouse_scale(game_mouse.x, game_mouse_raw_x, 719), dosmouse_scale(game_mouse.y, game_mouse_raw_y, 347),
-                    &game_mouse_last_x, &game_mouse_last_y, 719, 347);
+    if (game_emulator) {
+        /* Emulator only: the motion counters refine the position (host mouse integration reports none). */
+        dosmouse_motion(&game_mouse, &dx, &dy);
+        dosmouse_follow(&game_mouse_x, &game_mouse_y, dx, dy,
+                        dosmouse_scale(game_mouse.x, game_mouse_raw_x, 719), dosmouse_scale(game_mouse.y, game_mouse_raw_y, 347),
+                        &game_mouse_last_x, &game_mouse_last_y, 719, 347);
+    } else {
+        /* Real hardware: the driver's 640 x 200 text space (Hercules graphics is text mode to it), fixed mapping. */
+        game_mouse_x = (short)dosmouse_scale(game_mouse.x, game_mouse_raw_x, 719);
+        game_mouse_y = (short)dosmouse_scale(game_mouse.y, game_mouse_raw_y, 347);
+    }
     if (game_cursor_on && (game_mouse_x != game_cursor_x || game_mouse_y != game_cursor_y)) game_cursor_hide();
     game_cursor_show();
 }
@@ -85,15 +93,17 @@ int retro_open(const char *title)
     game_cursor_on = 0;
     game_mouse_pending = 0;
     if (dosmouse_reset(&game_mouse)) {
-        dosmouse_set_range(&game_mouse, 719, 347);
-        dosmouse_set_ratio(&game_mouse, 8, 8);
         game_mouse_raw_x = 639;   /* the driver keeps its 640 x 200 text space: Hercules graphics is text mode to it */
         game_mouse_raw_y = 199;
         game_mouse_x = 160;
         game_mouse_y = 64;
-        dosmouse_poll(&game_mouse);
-        game_mouse_last_x = game_mouse.x;
-        game_mouse_last_y = game_mouse.y;
+        game_emulator = (unsigned char)dosmouse_emulator();
+        if (game_emulator) {
+            dosmouse_set_ratio(&game_mouse, 8, 8);
+            dosmouse_poll(&game_mouse);
+            game_mouse_last_x = game_mouse.x;
+            game_mouse_last_y = game_mouse.y;
+        }
         game_mouse_update();
     }
     return 1;

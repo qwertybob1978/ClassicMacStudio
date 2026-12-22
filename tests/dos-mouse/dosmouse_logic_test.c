@@ -78,6 +78,32 @@ int main(void)
     CHECK(!dosmouse_hit(4, 5, 5, 5, 3, 3));
     CHECK(!dosmouse_hit(5, 8, 5, 5, 3, 3));
 
+    /* toolbars: button starts 6, 44, 90; the strip ends at 130 */
+    {
+        static const short starts[] = { 6, 44, 90 };
+        static const short widths[] = { 80, 16, 40 };   /* three columns from x 40 */
+        CHECK(dosmouse_span_index(5, starts, 3, 130) == -1);
+        CHECK(dosmouse_span_index(6, starts, 3, 130) == 0);
+        CHECK(dosmouse_span_index(43, starts, 3, 130) == 0);
+        CHECK(dosmouse_span_index(44, starts, 3, 130) == 1);
+        CHECK(dosmouse_span_index(129, starts, 3, 130) == 2);
+        CHECK(dosmouse_span_index(130, starts, 3, 130) == -1);
+        CHECK(dosmouse_span_index(50, starts, 0, 130) == -1);
+        /* spreadsheet columns and rows */
+        CHECK(dosmouse_col_at(39, 40, widths, 3) == -1);
+        CHECK(dosmouse_col_at(40, 40, widths, 3) == 0);
+        CHECK(dosmouse_col_at(119, 40, widths, 3) == 0);
+        CHECK(dosmouse_col_at(120, 40, widths, 3) == 1);
+        CHECK(dosmouse_col_at(136, 40, widths, 3) == 2);
+        CHECK(dosmouse_col_at(176, 40, widths, 3) == -1);
+        CHECK(dosmouse_row_at(79, 80, 16, 10) == -1);
+        CHECK(dosmouse_row_at(80, 80, 16, 10) == 0);
+        CHECK(dosmouse_row_at(95, 80, 16, 10) == 0);
+        CHECK(dosmouse_row_at(96, 80, 16, 10) == 1);
+        CHECK(dosmouse_row_at(239, 80, 16, 10) == 9);
+        CHECK(dosmouse_row_at(240, 80, 16, 10) == -1);
+    }
+
     /* button edges */
     CHECK(dosmouse_edges(0, DOSMOUSE_LEFT) == DOSMOUSE_LEFT);
     CHECK(dosmouse_edges(DOSMOUSE_LEFT, DOSMOUSE_LEFT) == 0);

@@ -204,6 +204,17 @@ unsigned int wp_row_end(const wp_doc *d, unsigned int start, unsigned int width)
     return (unsigned int)(n - 1);
 }
 
+/* The document position for a click at visual row `row`, column `col`: past the last row it is the end of the text, past
+ * the end of a row it is that row's last position. */
+unsigned int wp_pos_at(const wp_doc *d, unsigned int width, unsigned int row, unsigned int col)
+{
+    unsigned int start = wp_row_start(d, width, row);
+    unsigned int end;
+    if (start == WP_NONE) return d->len;
+    end = wp_row_end(d, start, width);
+    return (unsigned int)(start + col) > end ? end : (unsigned int)(start + col);
+}
+
 /* ---- cursor ---- */
 
 /* The typing style follows the character before the cursor, as in other word processors. */

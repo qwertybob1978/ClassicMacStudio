@@ -101,8 +101,9 @@ typedef struct RetroGfxHotspot
 #define RETRO_GFX_HOT(col, row, w, key) { (col), (row), (w), 1, (key) }
 
 #if defined(GFX_HERC)
-/* Hercules only: two-click corner calibration of the pointer position (also on F9 in retro_gfx_poll_key(), which then
- * returns RETRO_REDRAW). The result is kept in MOUSE.CAL. Returns 1 when stored. */
+/* Hercules, emulators only (DOS variable CSEMU=1 or a MOUSE.CAL file): two-click corner calibration of the pointer
+ * position (also on F9 in retro_gfx_poll_key(), which then returns RETRO_REDRAW). Kept in MOUSE.CAL. Returns 1 when
+ * stored; 0 on real hardware, where the driver's coordinates are trusted. */
 extern int retro_gfx_mouse_calibrate(void);
 #endif
 extern int retro_gfx_mouse(RetroGfxMouse *mouse);                 /* returns 1 when a mouse is present */
