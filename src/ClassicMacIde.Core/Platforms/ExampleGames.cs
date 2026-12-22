@@ -26,6 +26,9 @@ public static class ExampleGames
         return [.. List, .. graphics];
     }
 
+    /// <summary>The target profile the examples of a platform are created for.</summary>
+    public static MacTargetProfile ProfileOf(string platformId) => ProfileFor(DesignerPlatforms.For(platformId));
+
     private static MacTargetProfile ProfileFor(IDesignerPlatform platform) =>
         platform.TargetProfiles.FirstOrDefault(item => PortableGameTemplate.GraphicsAvailable(platform.Id, item.Id))
         ?? platform.TargetProfiles[0];
@@ -57,6 +60,7 @@ public static class ExampleGames
             }
 
             platform.WriteGeneratedSources(output.Project, directory);
+            LicenseHeader.WriteNotice(directory);
         }
 
         GameWorkspace.Scaffold(directory, platformId, platform.SourceFolderName, name);

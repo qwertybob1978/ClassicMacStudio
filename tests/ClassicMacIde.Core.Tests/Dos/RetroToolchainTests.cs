@@ -118,26 +118,26 @@ public sealed class RetroToolchainTests : IDisposable
             var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["harbor.cmdata"]);
             Assert.Empty(data.Validate());
             Assert.Equal(2, data.FindTable("scenarios")!.Rows.Count);
-            Assert.Equal(ClassicMacIde.Core.Data.DataTableExporters.ToC(data), output.SourceFiles["harbor_data.h"]);
+            Assert.Equal(LicenseHeader.Apply("harbor_data.h", ClassicMacIde.Core.Data.DataTableExporters.ToC(data)), output.SourceFiles["harbor_data.h"]);
         }
         if (templateId == "watershed-strategy")
         {
             var map = ClassicMacIde.Core.Assets.HexMap.FromJson(output.SourceFiles["watershed.cmhex"]);
             Assert.Empty(map.Validate());
             Assert.Equal(2, map.Scenarios[0].Objectives.Count);
-            Assert.Equal(ClassicMacIde.Core.Assets.HexMapExporters.ToC(map, "mac"), output.SourceFiles["watershed_map.h"]);
+            Assert.Equal(LicenseHeader.Apply("watershed_map.h", ClassicMacIde.Core.Assets.HexMapExporters.ToC(map, "mac")), output.SourceFiles["watershed_map.h"]);
         }
         if (templateId == "touchline-football")
         {
             var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["touchline.cmdata"]);
             Assert.Empty(data.Validate());
             Assert.Equal(6, data.FindTable("roster")!.Rows.Count);
-            Assert.Equal(ClassicMacIde.Core.Data.DataTableExporters.ToC(data), output.SourceFiles["touchline_data.h"]);
+            Assert.Equal(LicenseHeader.Apply("touchline_data.h", ClassicMacIde.Core.Data.DataTableExporters.ToC(data)), output.SourceFiles["touchline_data.h"]);
         }
         if (templateId == "depot-shift")
         {
             var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["depot.cmdata"]);
-            Assert.Equal(ClassicMacIde.Core.Data.DepotLevelPack.Export(data), output.SourceFiles["depot_data.h"]);
+            Assert.Equal(LicenseHeader.Apply("depot_data.h", ClassicMacIde.Core.Data.DepotLevelPack.Export(data)), output.SourceFiles["depot_data.h"]);
         }
         Assert.Contains(backend, output.SourceFiles.Keys);
         Assert.Contains(drawingHeader, output.SourceFiles.Keys);

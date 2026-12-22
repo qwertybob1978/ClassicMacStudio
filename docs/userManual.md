@@ -106,6 +106,15 @@ Each project also remembers the layout you left it with (`docking.cmlayout` next
 to it; a project you never rearranged writes no file. Editors your project does not use stay hidden whatever a loaded
 layout says.
 
+### Licence header and notice
+
+Every project the IDE creates (wizard templates, example games, form projects, the tutorial samples) starts each C,
+header, Rez, assembler and CMake file with a short comment: "Built using ClassicStudio ... Licensed under the GNU General
+Public License v3 (GPLv3)". The project root also gets a `LICENSE-NOTICE.md` that points to the main project and the
+GPLv3; it covers the data files (`.cmdata`, `.cmsprites` and similar), which carry no header of their own. Generated
+files get the header again after every regeneration, and a file that already has it is never changed. Leave the header
+in place when you share your game under the same terms; it is plain comment text and does not affect the build.
+
 ## 4. Build and run
 
 **Run** selects the emulator for the platform (WinUAE, VICE, AppleWin, DOSBox-X or PCem, Mini vMac or Basilisk II).

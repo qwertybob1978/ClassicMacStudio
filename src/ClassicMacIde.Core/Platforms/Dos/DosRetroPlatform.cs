@@ -179,7 +179,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         var userEvents = Path.Combine(directory, "user_events.c");
         if (!File.Exists(userEvents))
         {
-            File.WriteAllText(userEvents, generated.UserEventsSource, Utf8NoBom);
+            File.WriteAllText(userEvents, LicenseHeader.Apply(userEvents, generated.UserEventsSource), Utf8NoBom);
             written.Add("user_events.c");
         }
 

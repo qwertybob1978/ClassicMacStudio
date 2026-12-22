@@ -158,7 +158,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         var main = Path.Combine(directory, "main.c");
         if (!File.Exists(main))
         {
-            File.WriteAllText(main, _mainSource("hello", project.Name), Utf8NoBom);
+            File.WriteAllText(main, LicenseHeader.Apply(main, _mainSource("hello", project.Name)), Utf8NoBom);
             written.Add("main.c");
         }
 

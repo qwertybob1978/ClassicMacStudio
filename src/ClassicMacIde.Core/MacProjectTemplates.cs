@@ -3,7 +3,11 @@ namespace ClassicMacIde.Core;
 /// <summary>A new project: its model plus the editable C files to create next to it.</summary>
 public sealed record MacTemplateOutput(
     ClassicMacProject Project,
-    IReadOnlyDictionary<string, string> SourceFiles);
+    IReadOnlyDictionary<string, string> SourceFiles)
+{
+    /// <summary>The template's files, each with the licence header (<see cref="LicenseHeader"/>) on top.</summary>
+    public IReadOnlyDictionary<string, string> SourceFiles { get; init; } = LicenseHeader.ApplyAll(SourceFiles);
+}
 
 /// <summary>A starting point offered by the New Project wizard.</summary>
 public sealed record MacProjectTemplate(
@@ -349,6 +353,8 @@ public static class MacProjectTemplates
                 File.WriteAllText(target, content, new System.Text.UTF8Encoding(false));
             }
         }
+
+        LicenseHeader.WriteNotice(directory);
 
         if (Platforms.Source.MacLvglForm.IsLvglProject(output.Project))
         {

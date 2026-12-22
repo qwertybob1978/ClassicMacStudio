@@ -144,7 +144,7 @@ public static class MacProjectSourceWriter
     /// <summary>Writes <paramref name="content"/> unless the file already holds exactly it.</summary>
     public static bool WriteIfChanged(string path, string content)
     {
-        var bytes = Utf8NoBom.GetBytes(content);
+        var bytes = Utf8NoBom.GetBytes(LicenseHeader.Apply(path, content));
         if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
         {
             return false;
@@ -162,13 +162,13 @@ public static class MacProjectSourceWriter
         if (!File.Exists(mainPath))
         {
             File.WriteAllText(
-                mainPath, mainSource ?? MacFormCodeGenerator.CreateMainSource(), Utf8NoBom);
+                mainPath, LicenseHeader.Apply(mainPath, mainSource ?? MacFormCodeGenerator.CreateMainSource()), Utf8NoBom);
         }
 
         var userEventsPath = Path.Combine(sourceDirectory, "user_events.c");
         if (!File.Exists(userEventsPath))
         {
-            File.WriteAllText(userEventsPath, DefaultUserEventsSource, Utf8NoBom);
+            File.WriteAllText(userEventsPath, LicenseHeader.Apply(userEventsPath, DefaultUserEventsSource), Utf8NoBom);
         }
     }
 }
