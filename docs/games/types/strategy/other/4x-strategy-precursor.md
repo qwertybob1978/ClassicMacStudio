@@ -53,8 +53,8 @@ town tiles and 16×16 unit sprites; the selected unit gets a yellow frame. The
 map still comes from `watershed.cmhex`, so Map-tab edits carry over. The art is
 in `retro_art.h` and `watershed.cmsprites`.
 
-![Watershed Councils, opening turn](../../../../../tutorial/games/tutorial/games/strategy/other/4x-strategy-precursor/host/watershed-strategy_1.png)
-![Watershed Councils, scouting](../../../../../tutorial/games/tutorial/games/strategy/other/4x-strategy-precursor/host/watershed-strategy_2.png)
+![Watershed Councils, opening turn](../../../../../tutorial/games/strategy/other/4x-strategy-precursor/host/watershed-strategy_1.png)
+![Watershed Councils, scouting](../../../../../tutorial/games/strategy/other/4x-strategy-precursor/host/watershed-strategy_2.png)
 
 ## Endings and test scripts
 

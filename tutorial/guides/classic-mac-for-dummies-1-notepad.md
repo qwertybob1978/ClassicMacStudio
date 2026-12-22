@@ -13,27 +13,50 @@ bytes, matching classic Pascal strings.
 ## 1. Start a project
 
 1. Start ClassicStudio.
-2. Select **File → New Project...** and save a working copy as
-   `Notepad.cmideproj`. Keep the checked-in sample unchanged if you are
-   following along.
-3. In the **Target profile** selector, choose **Macintosh SE**. The profile
-   shows the screen resolution and one-bit monochrome mode on the left.
-4. In the Properties inspector, set the form title to `Tiny Notepad`. Keep
-   the title bar on and set the initial position to left `24`, top `32`, with
-   **Center on screen** turned off. This keeps the test marker inside the
-   predictable Mac SE window bounds.
+2. Select **File → New Project...** (or **New** on the Home ribbon). The New
+   Project wizard asks five questions: **Platform** (Classic Macintosh),
+   the **System version** (System 7), the **hardware** (Macintosh SE), the
+   **Type of software** (Desktop) and the **Starting template** (Blank
+   window). Choose **Next...** after the last step and give the project the
+   name `Notepad`. The IDE creates a complete workspace: `Notepad.cmideproj`
+   plus the folders `src/`, `assets/`, `docs/` and `build/`. Keep the
+   checked-in sample unchanged if you are following along; you can open it
+   any time with **File → Open Project...**.
+
+   ![The wizard asks for the type of software](../evidence/tutorial-wizard-software-type.png)
+
+   ![The Desktop templates on the Macintosh SE](../evidence/tutorial-wizard-template.png)
+
+3. The wizard has already chosen the **Target profile**; the **Target
+   profile** selector on the Home ribbon and the Project pane on the left
+   show **Macintosh SE**, 512 × 342 pixels, one-bit monochrome.
+4. In the **Inspector** on the right (the **Properties** tab), set the form
+   title to `Tiny Notepad`. Keep the title bar on and set the initial
+   position to left `24`, top `32`, with **Center on screen** turned off.
+   This keeps the test marker inside the predictable Mac SE window bounds.
 5. Save with **File → Save Project**.
+
+The IDE is a docking workspace. The **Designer** and **Code** documents share
+the middle pane, the **Project** pane (a **Tree** of the form's controls and a
+**Project** tab with the files) is on the left and the **Inspector** is on the
+right. The **Window** button on the Home ribbon lists every pane and editor,
+so you can bring back anything you closed. Drag a tab to rearrange the
+panes; **Window → Layout → Reset to default** restores the standard layout.
 
 The form uses target pixels, not Windows display pixels. A control at `(12,36)`
 means 12 pixels from the left and 36 pixels below the form's content origin.
 
 ## 2. Draw the notepad form
 
-Choose **Widgets** in the left Toolbox / Project Explorer pane. Select a widget,
-click **Place on form**, then position it on the canvas. Select a placed widget
-to edit its stable ID, text, and bounds in **Properties / Events** on the
-right. Keep every control within the form; the sample leaves room for the
+Open the **Widgets** ribbon tab. It groups the System 7 controls (buttons and
+toggles, text and input, selection, values and indicators, graphics). Click a
+widget to place it on the form, then drag it into position. Select a placed
+widget (on the canvas, or by its name in the **Tree** tab of the Project
+pane) to edit its stable ID, text and bounds in the **Inspector → Properties**
+tab. Keep every control within the form; the sample leaves room for the
 title bar on the small Mac SE display.
+
+![The Widgets ribbon](../evidence/tutorial-widgets-ribbon.png)
 
 Add these controls:
 
@@ -57,8 +80,10 @@ the controls.
 For each button:
 
 1. Select the button on the canvas.
-2. Open **Events** in the right inspector.
-3. Set **OnClick** to the function shown below. Use a valid C identifier.
+2. Open the **Events** tab of the Inspector.
+3. Type the function name shown below into **OnClick**. Use a valid C
+   identifier. **Go** (or a double-click on the value) creates the handler
+   in `user_events.c` and opens it in the Code editor.
 4. Repeat for the other buttons, then save the project.
 
 | Control | OnClick handler |
@@ -75,9 +100,10 @@ files such as `designer_form.c` are recreated when you build.
 
 ## 4. Write the application code
 
-Open the Project tab on the left and double-click `src/main.c`. The entry
-point starts the generated form; the IDE calls the form-load hook after
-initializing controls.
+Open the **Project** tab of the Project pane, expand **Source Files** and
+double-click `src\main.c`. It opens in the **Code** document next to the
+Designer. The entry point starts the generated form; the IDE calls the
+form-load hook after initializing controls.
 
 ```c
 #include "designer_form.h"
@@ -128,14 +154,27 @@ null-terminated or Unicode string. The sample reports file errors in
 
 ## 5. Build and run
 
-1. Save all project and C files.
-2. Select **Run → Mini vMac (Mac SE)**.
-3. Choose **Build & Test**. The IDE generates the form resources, builds the
-   68k application with Retro68, launches a disposable System 7.5.5 guest, and
-   checks form metadata and dispatches each interactive widget.
-4. Choose **Build & Run** for an interactive session. Type a short note, click
-   **Save**, click **Clear**, then **Load**. The text should return and the
-   status should say `Loaded Note.txt.`.
+1. Save all project and C files (**File → Save Project**, **File → Save
+   File**).
+2. Select **Run → Mini vMac (Mac SE)**. The toolchain (Retro68 in WSL),
+   Mini vMac and the Mac ROM and System disk are not shipped with the IDE;
+   point **Tools → Options** at them first (see the
+   [setup guide](../../README.md) and the
+   [user manual](../../docs/userManual.md#6-tool-directories-tools--options)).
+3. Choose **Build & Test** on the Home ribbon. The IDE generates the form
+   resources, builds the 68k application with Retro68, launches a disposable
+   System 7.5.5 guest, and checks form metadata and dispatches each
+   interactive widget. The **Output** pane opens by itself and shows the
+   build log.
+4. Choose **Build & Run** for an interactive session. Before it starts the
+   emulator, the IDE picks a System disk that works for the target from the
+   Mac images folder (**Tools → Options → Mac ROMs and disk images**):
+   `OS_755_2GB.dsk` (System 7.5.5) is preferred, and the minimal
+   `System7_0_1.img` is used only for the Mac Plus. If no suitable disk or
+   ROM is found, the build stops and the Output pane names the missing file.
+   Type a short note, click **Save**, click **Clear**, then **Load**. The text
+   should return and the status should say `Loaded Note.txt.`. **Stop
+   Emulator** ends the session.
 
 The generated application disk is written under the project `.build` folder.
 The IDE currently names its generated executable `DesignerForm`; the form
@@ -144,7 +183,9 @@ window title remains `Tiny Notepad`.
 ![Notepad running in Mini vMac](../evidence/tutorial-notepad-running.png)
 
 The following captures show a real Mini vMac run: the sample saved `HELLO MAC`,
-cleared the field, then loaded the same text from `Note.txt`.
+cleared the field, then loaded the same text from `Note.txt`. They are cropped
+to the application window; the emulator's desktop and the Macintosh System
+software are not part of this repository's images.
 
 ![Notepad after saving a note](../evidence/tutorial-notepad-saved.png)
 
@@ -188,19 +229,20 @@ physical hardware compatibility has not been certified.
 1. Back up the target HFS disk and confirm the Mac boots System 7.
 2. Build the application in the IDE. If the Mac runs System 7.5.5 and has the
    MacStudio Agent installed, open PowerShell at the repository root and
-   export the app disk as MacBinary II:
+   export the app disk (in the project's `.build` folder) as MacBinary II:
 
    ```powershell
    $repoWindows = (Get-Location).Path
    $repoWsl = (wsl.exe --distribution Ubuntu -- bash -lc "wslpath -a '$repoWindows'").Trim()
-   $command = "cd '$repoWsl' && scripts/wsl/mac-test-bridge.sh export-macbinary feasibility/samples/notepad/.build/DesignerForm.dsk DesignerForm feasibility/samples/notepad/.build/Notepad.bin"
+   $command = "cd '$repoWsl' && scripts/wsl/mac-test-bridge.sh export-macbinary tutorial/samples/notepad/.build/DesignerForm.dsk DesignerForm tutorial/samples/notepad/.build/Notepad.bin"
    wsl.exe --distribution Ubuntu -- bash -lc $command
    ```
 
 3. In **Window → Serial Agent Connection**, connect at the same baud rate as
    the Agent, choose **Send MacBinary Package...**, and transfer the generated
    `Notepad.bin`. See the [Serial Agent connection
-   manual](../serial-agent-manual.md) before wiring a physical serial link.
+   manual](../../docs/serial-agent-manual.md) before wiring a physical serial
+   link.
 4. On the Mac, launch the transferred app. Save a note, quit, relaunch, and
    load it. Confirm `Note.txt` is created beside the application on the HFS
    volume.
