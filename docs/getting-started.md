@@ -2,6 +2,12 @@
 
 How to prepare a Windows machine for ClassicStudio: the requirements, the WSL/Retro68 toolchain, local emulator assets, building the IDE and the first-run checks. Third-party tools can also be located in **Tools > Options**; see the [user manual](userManual.md).
 
+## Install ClassicStudio
+
+Run the Windows x64 setup executable, then start ClassicStudio from the Start menu and press **F1** to open Help.
+Follow [Installing tools](installing-tools.md) for the .NET Desktop Runtime, platform tools and source checkout
+needed by Build & Run. The steps below cover building and running the IDE from source.
+
 ## Requirements
 
 - 64-bit Windows 10/11 with Visual Studio Code or Visual Studio (for editing

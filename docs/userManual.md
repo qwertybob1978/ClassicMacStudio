@@ -3,6 +3,15 @@
 This manual explains how to do things in the IDE. For architecture, file formats and extension points see the
 [developer manual](developerManual.md). The [README](../README.md) shows the same game running on every platform.
 
+## Install and start
+
+Run the Windows x64 setup executable and open **ClassicStudio** from the Start menu. To open a `.cmideproj` file from
+Explorer, choose **Open with > ClassicStudio**. Windows lets you make that choice the default. To uninstall, select
+**ClassicStudio** in **Settings > Apps > Installed apps**.
+
+Press **F1** and open [Installing tools](installing-tools.md) for per-platform tools, download links and tool
+directories. Bring your own legal copies of any required ROMs or system media.
+
 ## 1. Create a project
 
 1. **File > New**. Pick a **platform** (Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II, CP/M).

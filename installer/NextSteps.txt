@@ -1,0 +1,48 @@
+Open ClassicStudio from the Start menu and press F1. Choose Installing tools
+for download links, tool directory names and source checkout instructions.
+You can also read docs\installing-tools.md in the installation folder.
+
+If you installed the framework-dependent build, install the x64 .NET 10
+Desktop Runtime before launching ClassicStudio:
+https://dotnet.microsoft.com/download/dotnet/10.0
+
+In ClassicStudio, open Tools > Options > Tool directories and select each
+installed tool's folder. You can also use the documented environment
+variables or the .local-tools folder in a ClassicStudio source checkout.
+Build & Run workflows that use platform sources and scripts need that
+checkout as the working directory.
+
+Supply any ROMs, system software and boot disks from your own legal copies.
+ClassicStudio setup provides no retro compilers, emulators, ROMs or disks.
+
+Macintosh
+  Retro68 in WSL (RETRO68_TOOLCHAIN) - https://github.com/autc04/Retro68
+  Mini vMac (MINIVMAC_DIR) - https://www.gryphel.com/c/minivmac/download.html
+  Basilisk II (BASILISK_DIR) - https://basilisk.cebix.net/
+  Set MAC_IMAGES_DIR to the folder containing your ROMs and System disks.
+
+Commodore 64/128
+  cc65 (CC65_HOME) - https://cc65.github.io/
+  VICE (VICE_HOME) - https://vice-emu.sourceforge.io/
+
+Apple II
+  cc65 (CC65_HOME) - https://cc65.github.io/
+  AppleWin (APPLEWIN) - https://github.com/AppleWin/AppleWin/releases
+  AppleCommander CLI (APPLECOMMANDER) - https://github.com/AppleCommander/AppleCommander/releases
+  Put the ProDOS template in .local-tools\applewin in the checkout.
+
+CP/M on the Commodore 128
+  Z88DK (Z88DK_HOME) - https://github.com/z88dk/z88dk/releases
+  VICE (VICE_HOME) - https://vice-emu.sourceforge.io/
+  Set CPM128_SYSTEM_DISK to your CP/M 3 .d71 disk image.
+
+Amiga
+  amiga-gcc in WSL (AMIGA_GCC_PREFIX) - https://github.com/erique/amiga-gcc
+  WinUAE (WINUAE) - https://www.winuae.net/download/
+  Set AMIGA_FOREVER_FILES to the folder with your licensed Amiga files.
+
+MS-DOS
+  Open Watcom 2 (WATCOM) - https://github.com/open-watcom/open-watcom-v2/releases
+  DOSBox-X (DOSBOX_X) - https://github.com/joncampbell123/dosbox-x/releases
+  PCem (PCEM) - https://pcem-emulator.github.io/downloads.html
+  For PCem, keep your ROMs in the roms folder next to PCem.exe (PCEM_ROMS).
