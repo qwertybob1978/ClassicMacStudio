@@ -308,7 +308,7 @@ static void draw_chart(void)
 {
     static const int pens[] = { P_RED, P_GREEN, P_SKY, P_PURPLE, P_ORANGE, P_TEAL, P_YELLOW, P_PINK };
     int c0, r0, c1, r1, r, c, n = 0, count = 0, bottom, topy, slot, plot_h;
-    double top = 0;
+    ss_num top = 0;
     char title[24], label[12], value[20];
     if (!show_chart) { return; }
     rect(CHART_X - 1, HEAD_Y, SCREEN_W, SCREEN_H, P_BG);
@@ -332,7 +332,7 @@ static void draw_chart(void)
     text_at(CHART_X + 6, HEAD_Y + 4, "Chart ", 6, P_BLACK);
     text_at(CHART_X + 6 + 48, HEAD_Y + 4, title, (int)strlen(title), P_BLUE);
     for (r = r0; r <= r1; r++) { for (c = c0; c <= c1; c++) {
-        if (is_number(c, r)) { count++; if ((double)ss_value(c, r) > top) { top = (double)ss_value(c, r); } }
+        if (is_number(c, r)) { count++; if (ss_value(c, r) > top) { top = ss_value(c, r); } }
     } }
     if (count == 0) { text_at(CHART_X + 6, HEAD_Y + 24, "No numbers.", 11, P_SHADOW); return; }
     topy = HEAD_Y + 12 + CELL_H + TEXT_DY * 2;
@@ -346,10 +346,15 @@ static void draw_chart(void)
     for (r = r0; r <= r1; r++) {
         for (c = c0; c <= c1; c++) {
             int height, bx;
-            double v;
+            ss_num v;
             if (!is_number(c, r) || n >= count) { continue; }
-            v = (double)ss_value(c, r);
+            v = ss_value(c, r);
+#ifdef SS_FIXED
+            /* fixed-point numbers: scale down first so the product stays inside 32 bits (no floating point on Kickstart 1.3) */
+            height = top > 0 && v > 0 ? (int)(((v >> 6) * plot_h) / ((top >> 6) > 0 ? (top >> 6) : 1)) : 0;
+#else
             height = top > 0 && v > 0 ? (int)(v * plot_h / top) : 0;
+#endif
             bx = CHART_X + 14 + n * slot;
             if (bx + slot > SCREEN_W - 6) { break; }
             rect(bx, bottom - height, bx + slot - 4, bottom, pens[n % 8]);
@@ -631,7 +636,7 @@ static void seed_example(void)
 static void selftest(void)
 {
     static char saved[10 * 8][SS_MAX_INPUT + 8], now[SS_MAX_INPUT + 8];
-    static double values[10 * 8];
+    static ss_num values[10 * 8];
     static int formats[10 * 8];
     char msg[80];
     int c, r, n = 0, bad = 0, width, previous = 0;
@@ -645,7 +650,7 @@ static void selftest(void)
     width = ss_col_width(7);
     for (r = 0; r < 14 && n < 80; r++) { for (c = 0; c < 8 && n < 80; c++) {
         ss_source(c, r, saved[n], (int)sizeof(saved[n]));
-        values[n] = (double)ss_value(c, r);
+        values[n] = ss_value(c, r);
         formats[n] = ss_get_format(c, r);
         n++;
     } }
@@ -669,10 +674,15 @@ static void selftest(void)
     if (r < 0) { say("SELFTEST FAIL: not a sheet file"); return; }
     n = 0;
     for (r = 0; r < 14 && n < 80; r++) { for (c = 0; c < 8 && n < 80; c++) {
-        double v;
+        ss_num v, diff;
         ss_source(c, r, now, (int)sizeof(now));
-        v = (double)ss_value(c, r);
-        if (strcmp(now, saved[n]) != 0 || ss_get_format(c, r) != formats[n] || (v - values[n] > 0.0001 || values[n] - v > 0.0001)) { bad++; }
+        v = ss_value(c, r);
+        diff = v > values[n] ? v - values[n] : values[n] - v;
+#ifdef SS_FIXED
+        if (strcmp(now, saved[n]) != 0 || ss_get_format(c, r) != formats[n] || diff > 1) { bad++; }
+#else
+        if (strcmp(now, saved[n]) != 0 || ss_get_format(c, r) != formats[n] || diff > 0.0001) { bad++; }
+#endif
         n++;
     } }
     if (ss_col_width(7) != width) { bad++; }

@@ -219,9 +219,12 @@ public sealed record AmigaGccToolchain(string WslPrefix)
     public ToolCommand CreateBuild(IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false, bool kickstart13 = false)
     {
         // Kickstart 1.3 has no utility.library, which the default libnix startup opens: link the 1.3 runtime instead.
+        // The generated 1.3 boot floppy has no mathieeedoubbas.library (floating point), so
+        // the spreadsheet core uses its fixed-point numbers.
+        var fixedPoint = kickstart13 && sources.Any(source => Path.GetFileName(source) == "sheet.c");
         var script = $"export PATH={WslPrefix}/bin:$PATH && cd \"$(wslpath '{workingDirectory}')\" && " +
-                     $"m68k-amigaos-gcc -O2 {(kickstart13 ? "-mcrt=nix13" : "-noixemul")} {(graphics ? "-DRETRO_GRAPHICS=1 " : "")}-o \"$(wslpath '{outputPath}')\" " +
-                     string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\"")) + " -lm";
+                     $"m68k-amigaos-gcc -O2 {(kickstart13 ? "-mcrt=nix13" : "-noixemul")} {(fixedPoint ? "-DSS_FIXED=1 " : "")}{(graphics ? "-DRETRO_GRAPHICS=1 " : "")}-o \"$(wslpath '{outputPath}')\" " +
+                     string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\"")) + (fixedPoint ? "" : " -lm");
         return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], workingDirectory);
     }
 
