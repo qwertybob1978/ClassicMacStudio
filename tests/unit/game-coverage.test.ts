@@ -172,7 +172,7 @@ Deno.test("graphics report counts text and graphical variants per platform", () 
 Deno.test("repository has graphical engines and the text layer stays complete", async () => {
   const games = readGameTypes(mapping, archetypes);
   const report = await buildGameCoverageReport(root, games);
-  equal(report.graphics.engines.length, 5);
+  equal(report.graphics.engines.length, 9);
   equal(report.graphics.platforms.at(-1)?.status, "text only");
   equal(report.graphics.platforms.every((item) => item.text > 0), true);
 });

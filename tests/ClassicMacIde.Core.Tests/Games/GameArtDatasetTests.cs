@@ -23,6 +23,10 @@ public sealed class GameArtDatasetTests
         { "WATERSHED", "watershed" },
         { "HARBOR", "harbor" },
         { "MAZE", "maze" },
+        { "ARCADE", "arcade" },
+        { "LEDGE", "ledge" },
+        { "CANYON", "canyon" },
+        { "CRYPT", "crypt" },
     };
 
     internal static string GamesDirectory

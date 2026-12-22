@@ -1,0 +1,46 @@
+# Top-down action adventure
+
+**Torchlight Crypt** is an original top-down action adventure (the `ACTION_TOPDOWN` archetype). Four connected rooms
+hold slimes and bats, hearts, a key and a locked vault. Walk, swing your sword, take the key to the gate and fetch
+the treasure.
+
+- **W A S D** walk (until **X**), **Space** swings the sword in the direction you face, **P** pauses, **R** restarts, **Q** quits.
+- Monsters cost a heart on contact (three to start, up to five with hearts), then you are safe for a second. Slimes
+  take two hits, bats one. A slain monster, a taken item and an opened gate stay that way when you come back.
+- Rooms are laid out 2x2; leave through a gap in the wall to enter the next one. The key lies in the lower left room
+  and the vault in the lower right.
+
+![torchlight-crypt on the host backend](../../../../../tutorial/games/adventure/action-adventure/top-down-action-adventure/host/torchlight-crypt_1.png)
+![torchlight-crypt on the host backend](../../../../../tutorial/games/adventure/action-adventure/top-down-action-adventure/host/torchlight-crypt_2.png)
+
+| Amiga 1200 (WinUAE) | Commodore 64 (VICE) |
+|---|---|
+| ![torchlight-crypt on an Amiga 1200](../../../../../docs/images/games/torchlight-crypt-amiga-1200.png) | ![torchlight-crypt on a Commodore 64](../../../../../docs/images/games/torchlight-crypt-c64.png) |
+
+
+## Platforms
+
+This game exists only as a graphical template (`+gfx`): real-time movement needs the frame loop of `retro_gfx.h`.
+It is offered on every platform whose `retro_gfx_<platform>.c` backend exists: Macintosh, DOS (VGA, CGA, Hercules),
+Amiga, Commodore 64. Start it with **File -> New -> Game**, choose the template on the last wizard page,
+then **Build and Run**. The wizard copies the complete workspace (`src/`, `assets/`, `docs/`, `build/`) into your project, so every
+asset editor listed below edits the game you now own.
+
+The Apple II is not offered: the game does not fit the program memory left beside the 16 KB graphics backend.
+
+## How it is built
+
+Only one room is in memory: `td_load_room()` copies it from the `td_rooms` strings (`#` wall, `o` torch, `G` gate, `k` key,
+`h` heart, `T` treasure, `e` slime, `b` bat, `P` start) and applies the few bits per room that remember what you took or
+slew. Movement is pixel based against the 8x8 cells with a smaller collision box than the sprite. Bats chase with jitter,
+slimes wander; the sword is a sprite in front of the adventurer for a few frames.
+
+## Editors for this game
+
+| Editor | What it holds |
+|---|---|
+| Sprites | `assets/sprites/crypt.cmsprites`: room tiles, adventurer (four directions), sword, slime, bat |
+| Tiles | room tile art |
+| Data | `assets/data/crypt.cmdata`: `tuning` (hearts, sword time, monster hit points, hurt pause) exported to `crypt_data.h` |
+| Entities | `assets/entities/crypt.cments`: monster types and a patrol route (a design aid for new rooms and variants) |
+| Palette, Sound | colours and sound effects |

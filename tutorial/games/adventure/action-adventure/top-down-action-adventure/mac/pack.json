@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "gameType": "adventure/action-adventure/top-down-action-adventure",
+  "archetype": "ACTION_TOPDOWN",
+  "platform": "mac",
+  "files": [
+    "crypt.cmsprites",
+    "crypt.cmdata",
+    "crypt.cments"
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "Version": 1,
+  "Name": "level1",
+  "LevelWidth": 1536,
+  "LevelHeight": 160,
+  "ScrollSpeed": 1.33,
+  "Types": [
+    {
+      "Name": "drone",
+      "Sprite": "drone0",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 1,
+      "Speed": 1,
+      "Behaviour": "Sine",
+      "Direction": 180,
+      "Amplitude": 14,
+      "Period": 32,
+      "FireInterval": 0
+    },
+    {
+      "Name": "gunner",
+      "Sprite": "gunner",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 2,
+      "Speed": 1,
+      "Behaviour": "Linear",
+      "Direction": 180,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 64
+    },
+    {
+      "Name": "boss",
+      "Sprite": "boss_tl",
+      "HitBoxWidth": 16,
+      "HitBoxHeight": 16,
+      "HitPoints": 16,
+      "Speed": 1,
+      "Behaviour": "Sine",
+      "Direction": 180,
+      "Amplitude": 48,
+      "Period": 128,
+      "FireInterval": 32
+    }
+  ],
+  "Paths": [],
+  "Waves": [
+    {
+      "Name": "drones",
+      "Trigger": "Scroll",
+      "At": 272,
+      "Repeat": 0,
+      "RepeatInterval": 120,
+      "Spawns": [
+        {
+          "Type": "drone",
+          "X": 256,
+          "Y": 64,
+          "Path": "",
+          "Count": 3,
+          "Spacing": 12,
+          "Formation": "Line",
+          "FormationSpacing": 24
+        }
+      ]
+    },
+    {
+      "Name": "gunners",
+      "Trigger": "Scroll",
+      "At": 600,
+      "Repeat": 0,
+      "RepeatInterval": 120,
+      "Spawns": [
+        {
+          "Type": "gunner",
+          "X": 256,
+          "Y": 96,
+          "Path": "",
+          "Count": 2,
+          "Spacing": 24,
+          "Formation": "Column",
+          "FormationSpacing": 24
+        }
+      ]
+    },
+    {
+      "Name": "boss",
+      "Trigger": "Scroll",
+      "At": 1280,
+      "Repeat": 0,
+      "RepeatInterval": 120,
+      "Spawns": [
+        {
+          "Type": "boss",
+          "X": 256,
+          "Y": 64,
+          "Path": "",
+          "Count": 1,
+          "Spacing": 8,
+          "Formation": "Single",
+          "FormationSpacing": 24
+        }
+      ]
+    }
+  ],
+  "BossPhases": [],
+  "Patrols": []
+}

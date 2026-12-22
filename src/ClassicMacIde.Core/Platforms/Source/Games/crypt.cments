@@ -1,0 +1,101 @@
+{
+  "Version": 1,
+  "Name": "crypt",
+  "LevelWidth": 1024,
+  "LevelHeight": 640,
+  "ScrollSpeed": 0,
+  "Types": [
+    {
+      "Name": "slime",
+      "Sprite": "slime0",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 2,
+      "Speed": 0.5,
+      "Behaviour": "Chase",
+      "Direction": 0,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 0
+    },
+    {
+      "Name": "bat",
+      "Sprite": "bat0",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 1,
+      "Speed": 1,
+      "Behaviour": "Homing",
+      "Direction": 0,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 0
+    }
+  ],
+  "Paths": [
+    {
+      "Name": "loop",
+      "Kind": "Polyline",
+      "Closed": true,
+      "Points": [
+        {
+          "X": 40,
+          "Y": 40
+        },
+        {
+          "X": 200,
+          "Y": 40
+        },
+        {
+          "X": 200,
+          "Y": 120
+        },
+        {
+          "X": 40,
+          "Y": 120
+        }
+      ]
+    }
+  ],
+  "Waves": [
+    {
+      "Name": "room0",
+      "Trigger": "Time",
+      "At": 0,
+      "Repeat": 0,
+      "RepeatInterval": 120,
+      "Spawns": [
+        {
+          "Type": "slime",
+          "X": 112,
+          "Y": 32,
+          "Path": "",
+          "Count": 1,
+          "Spacing": 8,
+          "Formation": "Single",
+          "FormationSpacing": 24
+        },
+        {
+          "Type": "slime",
+          "X": 192,
+          "Y": 72,
+          "Path": "",
+          "Count": 1,
+          "Spacing": 8,
+          "Formation": "Single",
+          "FormationSpacing": 24
+        }
+      ]
+    }
+  ],
+  "BossPhases": [],
+  "Patrols": [
+    {
+      "Name": "slime_guard",
+      "Type": "slime",
+      "Path": "loop",
+      "VisionRange": 48,
+      "VisionHalfAngle": 40
+    }
+  ]
+}

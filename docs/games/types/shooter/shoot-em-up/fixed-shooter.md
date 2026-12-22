@@ -1,0 +1,45 @@
+# Fixed shooter
+
+**Starfall Guard** is an original fixed-screen shooter (the `FIXED_ARCADE` archetype). A formation of 32 invaders marches
+across the screen one cell per step, drops a row at each edge and speeds up as it thins out. Slide your cannon along the
+bottom, fire one shot at a time and shelter behind four crumbling shields. A saucer crosses the top now and then.
+Clear five waves to win.
+
+- **A** / **D** move the cannon (it keeps moving until you press **S**), **Space** (or **W**) fires, **P** pauses,
+  **R** restarts, **Q** quits.
+- Squids score 30, crabs 20, grunts 10; the saucer 50 to 200. Bombs that hit a shield wear it down; bombs that hit
+  the cannon cost a life (three to start). Invaders that reach the cannon row end the game.
+
+![starfall-guard on the host backend](../../../../../tutorial/games/shooter/shoot-em-up/fixed-shooter/host/starfall-guard_1.png)
+![starfall-guard on the host backend](../../../../../tutorial/games/shooter/shoot-em-up/fixed-shooter/host/starfall-guard_2.png)
+
+| Amiga 1200 (WinUAE) | Commodore 64 (VICE) |
+|---|---|
+| ![starfall-guard on an Amiga 1200](../../../../../docs/images/games/starfall-guard-amiga-1200.png) | ![starfall-guard on a Commodore 64](../../../../../docs/images/games/starfall-guard-c64.png) |
+
+
+## Platforms
+
+This game exists only as a graphical template (`+gfx`): real-time movement needs the frame loop of `retro_gfx.h`.
+It is offered on every platform whose `retro_gfx_<platform>.c` backend exists: Macintosh, DOS (VGA, CGA, Hercules),
+Amiga, Commodore 64, Apple II. Start it with **File -> New -> Game**, choose the template on the last wizard page,
+then **Build and Run**. The wizard copies the complete workspace (`src/`, `assets/`, `docs/`, `build/`) into your project, so every
+asset editor listed below edits the game you now own.
+
+## How it is built
+
+`arcade_engine.h` is a pure frame stepper: `arc_tick()` advances one frame and `arcade_gfx.h` reads the state. Invaders and
+shields are opaque 8x8 tiles on the text grid, redrawn only where the formation moved (a shadow of the screen avoids
+unchanged cells); the cannon, shot, three bombs, the saucer (two tiles wide) and a burst are sprites. Only six sprite
+slots are used, so the Commodore 64 keeps every sprite in hardware.
+
+## Editors for this game
+
+| Editor | What it holds |
+|---|---|
+| Sprites | `assets/sprites/arcade.cmsprites`: all tiles and sprites (same art as `retro_art.h`) |
+| Data | `assets/data/arcade.cmdata`: the `tuning` table (lives, cannon, shot and bomb speed, bomb limit, step delay) exported to `arcade_data.h` |
+| Entities | `assets/entities/arcade.cments`: the invader types and the formation wave, as a design aid for variants |
+| Palette, Sound | colours and sound effects |
+
+Change `tuning` in the Data editor and rebuild to make the game easier or harder.

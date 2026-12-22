@@ -10,7 +10,10 @@ This manual explains how to do things in the IDE. For architecture, file formats
    VGA, CGA 320 or 640, Hercules. Steps with a single choice are skipped.
 3. Pick the **software type**: *Desktop* (an application with forms and widgets) or *Game*.
 4. Pick a **template**. Games come as a text version and as a graphical version ("(graphics)"). The example games
-   (Depot Shift, Touchline Cup, Breakwater Ledger, Watershed Councils, Cellar Chase, the portable puzzle) are
+   (Depot Shift, Touchline Cup, Breakwater Ledger, Watershed Councils, the portable puzzle) come as text and graphics; the
+   real-time games (Cellar Chase maze chase, Starfall Guard fixed shooter, Ember Ledges platformer, Canyon Strike scrolling
+   shooter, Torchlight Crypt top-down adventure) only as graphics, because they need the frame loop. The Apple II does not
+   offer Watershed Councils, Canyon Strike or Torchlight Crypt (they do not fit its program memory). All of them are
    templates: the whole example workspace is copied into your project, including its assets, so you can change it.
    On the Macintosh, desktop applications offer two templates families: System 7 controls (native dialogs) and
    **LVGL form**, a window built from LVGL widgets. The **Widgets** ribbon of an LVGL form lists the same groups as on
@@ -127,3 +130,19 @@ ROM and disk image folder.
   can be shared without your machine paths.
 
 ![Tools > Options](images/tool-options.png)
+
+## Real-time game templates and their editors
+
+Each real-time game opens the editors that fit it (Window > Editors changes that):
+
+| Template | Sprites | Tiles | Data | Entities | What you can change |
+|---|---|---|---|---|---|
+| Cellar Chase (maze) | yes | yes | yes | yes | art; the cellar is `maze_rows` in `src/maze_engine.h` |
+| Starfall Guard (fixed shooter) | yes | no | yes | yes | art; tuning table (lives, speeds, bombs) in Data |
+| Ember Ledges (platformer) | yes | yes | yes | no | art; tuning table (jump, gravity, speed) in Data; levels in `src/ledge_engine.h` |
+| Canyon Strike (scrolling shooter) | yes | yes | yes | yes | art; tuning, `terrain` and `spawns` tables in Data |
+| Torchlight Crypt (top-down adventure) | yes | yes | yes | yes | art; tuning table in Data; rooms in `src/crypt_engine.h` |
+
+Edit a table in the Data editor, save, and **Build and Run**: the table is exported to `<game>_data.h` and the game reads
+it. The Entities editor opens a starter file (`assets/entities/*.cments`) with the game's monster or enemy types and
+waves, which you can extend as a design aid. Each game has a manual under `docs/games/types/` with its controls.

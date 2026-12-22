@@ -91,6 +91,85 @@ public sealed class GameHostTests
         Assert.Equal("0", paused["score"]);
     }
 
+    private static string Repeat(string unit, int count) => string.Concat(Enumerable.Repeat(unit, count));
+
+    /// <summary>Sweeps the cannon left and right while firing, one shot every 11 frames.</summary>
+    private static string StarfallKeys() =>
+        string.Concat(Enumerable.Range(0, 60).Select(i => (i % 12 < 6 ? "d" : "a") + " " + new string('.', 10)));
+
+    [GameHostFact]
+    public void StarfallGuardShootsInvadersAndLosesWhenNothingIsDone()
+    {
+        var blank = Play("starfall-guard", "");
+        var played = Play("starfall-guard", StarfallKeys());
+        AssertFrame(played, Play("starfall-guard", StarfallKeys()), blank);
+        Assert.True(long.Parse(played["score"]) > 0);
+        Assert.True(int.Parse(played["alive"]) < 32);
+        Assert.Equal("3", played["lives"]);
+
+        var idle = Play("starfall-guard", new string('.', 3000));
+        Assert.Equal("-1", idle["outcome"]);
+        Assert.Equal("0", Play("starfall-guard", "p" + new string('.', 200))["score"]);
+    }
+
+    [GameHostFact]
+    public void EmberLedgesJumpsCollectsGemsAndLosesLivesOnSpikes()
+    {
+        var blank = Play("ember-ledges", new string('.', 50));
+        Assert.Equal("1", blank["ground"]);
+        Assert.Equal("7", blank["gems"]);
+
+        var jumping = Play("ember-ledges", new string('.', 50) + "w" + new string('.', 8));
+        Assert.Equal("0", jumping["ground"]);
+        Assert.True(int.Parse(jumping["py"]) < int.Parse(blank["py"]) - 20, "The jump must rise more than two tiles.");
+        Assert.Equal("1", Play("ember-ledges", new string('.', 50) + "w" + new string('.', 60))["ground"]);
+
+        // Jump onto the first ledge and walk along it: two gems are collected and the hero stands on the ledge.
+        var keys = new string('.', 41) + "dw" + new string('.', 36);
+        var onLedge = Play("ember-ledges", keys);
+        AssertFrame(onLedge, Play("ember-ledges", keys), blank);
+        Assert.Equal("5", onLedge["gems"]);
+        Assert.Equal("128", onLedge["py"]);
+        Assert.True(long.Parse(onLedge["score"]) >= 20);
+
+        // Walking right along the floor runs into the spikes or a cinder.
+        Assert.Equal("2", Play("ember-ledges", new string('.', 45) + "d" + new string('.', 130))["lives"]);
+    }
+
+    [GameHostFact]
+    public void CanyonStrikeScrollsShootsAndCrashesIntoRock()
+    {
+        var blank = Play("canyon-strike", new string('.', 30));
+        var keys = Repeat(new string('.', 5) + " ", 150);
+        var fired = Play("canyon-strike", keys);
+        AssertFrame(fired, Play("canyon-strike", keys), blank);
+        Assert.True(int.Parse(fired["scroll"]) > 100, "The canyon must scroll one cell every few frames.");
+        Assert.True(long.Parse(fired["score"]) > 0);
+        Assert.Equal("3", fired["lives"]);
+
+        // Flying down into the floor costs a life; doing nothing for long ends the game.
+        Assert.Equal("2", Play("canyon-strike", new string('.', 100) + "s" + new string('.', 60))["lives"]);
+        Assert.Equal("-1", Play("canyon-strike", new string('.', 1500))["outcome"]);
+    }
+
+    [GameHostFact]
+    public void TorchlightCryptChangesRoomsAndTheSwordSlaysMonsters()
+    {
+        var blank = Play("torchlight-crypt", new string('.', 30));
+        var moved = Play("torchlight-crypt", "d" + new string('.', 150));
+        Assert.Equal("1", moved["room"]);
+        Assert.Equal("0", blank["room"]);
+
+        var keys = "d" + Repeat(new string('.', 9) + " ", 20);
+        var slain = Play("torchlight-crypt", keys);
+        AssertFrame(slain, Play("torchlight-crypt", keys), blank);
+        Assert.True(long.Parse(slain["score"]) >= 60, "The sword must slay at least one monster.");
+        Assert.Equal("3", slain["hp"]);
+
+        // Left alone, the bats of the second room win.
+        Assert.Equal("-1", Play("torchlight-crypt", "d" + new string('.', 300))["outcome"]);
+    }
+
     /// <summary>
     /// With UPDATE_GAME_SCREENSHOTS=1 this rewrites the documentation screenshots under tutorial/games/**/host/.
     /// Each entry is a game, its key script ('#' takes a screenshot) and the folder (below tutorial/games) that shows it.
@@ -111,6 +190,10 @@ public sealed class GameHostTests
             ("watershed-strategy", "#dddwwdgdd#", "strategy/other/4x-strategy-precursor"),
             ("harbor-management", "#bbbsvl#", "strategy/other/logistics-strategy"),
             ("cellar-chase", "#dddddddddd" + new string('.', 150) + "#", "maze/maze/maze-chase"),
+            ("starfall-guard", "#" + StarfallKeys() + "#", "shooter/shoot-em-up/fixed-shooter"),
+            ("ember-ledges", "#" + new string('.', 41) + "dw" + new string('.', 36) + "#", "action/platform/single-screen-platformer"),
+            ("canyon-strike", "#" + Repeat(new string('.', 5) + " ", 150) + "#", "shooter/shoot-em-up/horizontal-scrolling-shooter"),
+            ("torchlight-crypt", "#d" + Repeat(new string('.', 9) + " ", 20) + "#", "adventure/action-adventure/top-down-action-adventure"),
         })
         {
             var directory = Path.Combine(tutorial, folder.Replace('/', Path.DirectorySeparatorChar), "host");
@@ -118,6 +201,32 @@ public sealed class GameHostTests
             var stem = Path.Combine(directory, game + ".png");
             GameHost.Play(Exe(game), keys, stem);
             File.Delete(stem);
+        }
+    }
+
+    /// <summary>
+    /// With CMS_EXPORT_GAME_SOURCES=&lt;directory&gt; this writes every graphical template for every graphics backend to
+    /// &lt;directory&gt;/&lt;platform&gt;/&lt;template&gt;/, so the real cross compilers can be run by hand (cc65 size checks).
+    /// </summary>
+    [Fact]
+    public void GameSourcesCanBeExportedForCrossCompilers()
+    {
+        if (Environment.GetEnvironmentVariable("CMS_EXPORT_GAME_SOURCES") is not { Length: > 0 } root)
+        {
+            return;
+        }
+
+        foreach (var (platform, backend) in new[] { ("c64", "retro_gfx_c64.c"), ("apple2", "retro_gfx_apple2.c"), ("amiga", "retro_gfx_amiga.c"), ("mac", "retro_gfx_mac.c"), ("dos", "retro_gfx_dos.c") })
+        {
+            foreach (var template in PortableGameTemplate.GraphicsTemplates)
+            {
+                var directory = Path.Combine(root, platform, template.Id.Replace("+gfx", ""));
+                Directory.CreateDirectory(directory);
+                foreach (var (name, text) in PortableGameTemplate.ReadSourceFiles(backend, template.Id))
+                {
+                    File.WriteAllText(Path.Combine(directory, name), text);
+                }
+            }
         }
     }
 
@@ -144,6 +253,7 @@ public sealed class GameHostTests
         {
             ("depot-shift", "depot"), ("touchline-football", "touchline"), ("watershed-strategy", "watershed"),
             ("harbor-management", "harbor"), ("cellar-chase", "maze"),
+            ("starfall-guard", "arcade"), ("ember-ledges", "ledge"), ("canyon-strike", "canyon"), ("torchlight-crypt", "crypt"),
         })
         {
             var files = PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", game + PortableGameTemplate.GraphicsSuffix);
@@ -169,5 +279,10 @@ public sealed class GameHostTests
         Assert.Null(PortableGameTemplate.GraphicsBackend("cpm-z80"));
         Assert.True(PortableGameTemplate.IsGame("cellar-chase+gfx"));
         Assert.False(PortableGameTemplate.IsGame("cellar-chase"));
+        foreach (var real in new[] { "starfall-guard", "ember-ledges", "canyon-strike", "torchlight-crypt" })
+        {
+            Assert.True(PortableGameTemplate.IsGame(real + "+gfx"));
+            Assert.False(PortableGameTemplate.IsGame(real));
+        }
     }
 }

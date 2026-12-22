@@ -20,6 +20,16 @@ internal static class PortableGameTemplate
     /// <summary>Cellar Chase needs real-time graphics, so it only exists as a graphical template.</summary>
     internal const string MazeId = "cellar-chase" + GraphicsSuffix;
 
+    /// <summary>The other real-time archetypes are graphical only for the same reason as Cellar Chase.</summary>
+    internal const string ArcadeBaseId = "starfall-guard";
+    internal const string LedgeBaseId = "ember-ledges";
+    internal const string CanyonBaseId = "canyon-strike";
+    internal const string CryptBaseId = "torchlight-crypt";
+    internal const string ArcadeId = ArcadeBaseId + GraphicsSuffix;
+    internal const string LedgeId = LedgeBaseId + GraphicsSuffix;
+    internal const string CanyonId = CanyonBaseId + GraphicsSuffix;
+    internal const string CryptId = CryptBaseId + GraphicsSuffix;
+
     internal static RetroProjectTemplate Harbor { get; } = new(
         HarborId, "Breakwater Ledger", "Trade cargo and run a coastal shipping business.", RetroSoftwareType.Game);
 
@@ -35,6 +45,18 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate Maze { get; } = new(
         MazeId, "Cellar Chase (graphics)", "Collect every dot while two ghosts hunt you: a real-time maze chase with sprites on the portable graphics layer.", RetroSoftwareType.Game);
 
+    internal static RetroProjectTemplate Arcade { get; } = new(
+        ArcadeId, "Starfall Guard (graphics)", "Defend the ground against a marching invader formation: a fixed-screen arcade shooter with shields, a saucer and five waves.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate Ledge { get; } = new(
+        LedgeId, "Ember Ledges (graphics)", "Jump between ledges, collect every gem and reach the door: a single-screen platformer with gravity, spikes and walking cinders.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate Canyon { get; } = new(
+        CanyonId, "Canyon Strike (graphics)", "Fly a ship through a scrolling canyon, shoot drones and gunners and beat the boss: a horizontal shooter on a scrolling tile map.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate Crypt { get; } = new(
+        CryptId, "Torchlight Crypt (graphics)", "Explore four crypt rooms with a sword, find the key and open the vault: a top-down action adventure.", RetroSoftwareType.Game);
+
     internal static RetroProjectTemplate HarborGraphics { get; } = ToGraphics(Harbor);
 
     internal static RetroProjectTemplate WatershedGraphics { get; } = ToGraphics(Watershed);
@@ -45,7 +67,7 @@ internal static class PortableGameTemplate
 
     /// <summary>Every graphical template, in wizard order. They are listed only where a backend exists.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
-        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze];
+        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt];
 
     private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
         text.Id + GraphicsSuffix, text.DisplayName + " (graphics)",
@@ -57,7 +79,7 @@ internal static class PortableGameTemplate
     internal static string BaseId(string templateId) => IsGraphics(templateId) ? templateId[..^GraphicsSuffix.Length] : templateId;
 
     internal static bool IsGame(string templateId) => IsGraphics(templateId)
-        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase"
+        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId
         : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId;
 
     /// <summary>
@@ -87,7 +109,15 @@ internal static class PortableGameTemplate
 
     /// <summary>The graphical templates offered for a platform and hardware; empty while its backend is missing.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplatesFor(string platformId, string? hardwareId = null) =>
-        GraphicsAvailable(platformId, hardwareId) ? GraphicsTemplates : [];
+        GraphicsAvailable(platformId, hardwareId) ? [.. GraphicsTemplates.Where(template => Fits(template.Id, platformId))] : [];
+
+    /// <summary>
+    /// False for the games whose code and tables do not fit a platform. The Apple II has about 21 KB for the program
+    /// between the Hi-Res page and HIMEM; the graphics backend alone takes 16 KB, so the three biggest games (checked
+    /// with cc65: Watershed Councils, Canyon Strike, Torchlight Crypt) are not offered there.
+    /// </summary>
+    internal static bool Fits(string templateId, string platformId) =>
+        platformId != "apple2" || BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId);
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId)
     {
@@ -110,6 +140,10 @@ internal static class PortableGameTemplate
             TouchlineId => ["touchline_main.c", "football_engine.h", "touchline.cmdata"],
             DepotId => ["depot_main.c", "depot_engine.h", "depot.cmdata"],
             "cellar-chase" => ["maze_main.c", "maze_engine.h"],
+            ArcadeBaseId => ["arcade_main.c", "arcade_engine.h", "arcade.cmdata", "arcade.cments"],
+            LedgeBaseId => ["ledge_main.c", "ledge_engine.h", "ledge.cmdata"],
+            CanyonBaseId => ["canyon_main.c", "canyon_engine.h", "canyon.cmdata", "canyon.cments"],
+            CryptBaseId => ["crypt_main.c", "crypt_engine.h", "crypt.cmdata", "crypt.cments"],
             _ => ["main.c", "puzzle_level.h"],
         };
         // The graphical variant swaps the character backend for retro_gfx_<platform>.c and adds the shared art,
@@ -134,6 +168,15 @@ internal static class PortableGameTemplate
         {
             sources[dataName + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[dataName + ".cmdata"]));
         }
+        foreach (var realTime in new[] { ArcadeBaseId, LedgeBaseId, CanyonBaseId, CryptBaseId })
+        {
+            // The real-time games read their tuning (and terrain, spawns) from <game>.cmdata through <game>_data.h.
+            if (baseId == realTime)
+            {
+                var stem = realTime switch { ArcadeBaseId => "arcade", LedgeBaseId => "ledge", CanyonBaseId => "canyon", _ => "crypt" };
+                sources[stem + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[stem + ".cmdata"]));
+            }
+        }
         if (baseId == DepotId)
         {
             sources["depot_data.h"] = DepotLevelPack.Export(DataSet.FromJson(sources["depot.cmdata"]));
@@ -156,6 +199,10 @@ internal static class PortableGameTemplate
         WatershedId => ["watershed_gfx.h", "watershed.cmsprites"],
         TouchlineId => ["football_gfx.h", "touchline.cmsprites"],
         DepotId => ["depot_gfx.h", "depot.cmsprites"],
+        ArcadeBaseId => ["arcade_gfx.h", "arcade.cmsprites"],
+        LedgeBaseId => ["ledge_gfx.h", "ledge.cmsprites"],
+        CanyonBaseId => ["canyon_gfx.h", "canyon.cmsprites"],
+        CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
         _ => ["maze_gfx.h", "maze.cmsprites"],
     };
 }

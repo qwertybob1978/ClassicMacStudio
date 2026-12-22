@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "platformId": "generic",
+  "palette": [
+    "#000000",
+    "#FFFFFF",
+    "#68372B",
+    "#70A4B2",
+    "#6F3D86",
+    "#588D43",
+    "#352879",
+    "#B8C76F",
+    "#6F4F25",
+    "#433900",
+    "#9A6759",
+    "#444444",
+    "#6C6C6C",
+    "#9AD284",
+    "#6C5EB5",
+    "#959595",
+    "#FF00FF"
+  ],
+  "sprites": [
+    {
+      "name": "floor",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "CwsLCwsLCwsLAAAAAAAAAAsAAAAAAAAACwAAAAAAAAALAAAAAAAAAAsAAAAAAAAACwAAAAAAAAALAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "wall",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "DAwMDAwMDAwMCQkJCQkJAAwJCQkJCQkADAkJCQkJCQAMDAwMDAwMDAkJCQkACQkJCQkJCQAJCQkJCQkJAAkJCQ=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "torch",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "DAwMDAwMDAwMCQkHBwkMAAwJBwgIBwwADAkJBwcJDAAMDAwMCQwMDAkJCQkACQkJCQkJCQAJCQkJCQkJAAkJCQ=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "gate",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AQEBAQEBAQEBDAwBAQwMAQEMDAEBDAwBAQwMAQEMDAEBDAwHDAwMAQEMDAEBDAwBAQwMAQEMDAEBAQEBAQEBAQ=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "key",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAAAAcHBwAAAAAHBwAHBwAAAAAHBwcAAAAAAAAHAAAAAAAAAAcHAAAAAAAABwAAAAAAAAAHBwAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "heart",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAAAgIAAAICAAICAgICAgICAgIBAgICAgICAgICAgICAgACAgICAgIAAAACAgICAAAAAAACAgAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "treasure",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAAAAcHBwcAAAAHBwcHBwcAAAcHCAcHBwAABwcHBwcHAAkJCQkJCQkJCQgICQkICAkJCQkJCQkJCQ=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "down0",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAoKCgoAEBAACgEKAQAQEBAACgoAEBAQAAUFBQUAEAAKBQUFBQoAEAAFEBAFABAQAAAQEAAAEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "down1",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAoKCgoAEBAACgEKAQAQEBAACgoAEBAQAAUFBQUAEAAKBQUFBQoAEBAABQUAEBAQEAAAAAAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "up0",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAcHBwcAEBAABwcHBwAQEBAABwcAEBAQAAUFBQUAEAAKBQUFBQoAEAAFEBAFABAQAAAQEAAAEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "up1",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAcHBwcAEBAABwcHBwAQEBAABwcAEBAQAAUFBQUAEAAKBQUFBQoAEBAABQUAEBAQEAAAAAAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "left0",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAoKCgoAEBAAAQoACgAQEBAACgoAEBAQAAUFBQUAEBAQBQUFBQoAEAAFEBAFABAQAAAQEAAAEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "left1",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAoKCgoAEBAAAQoACgAQEBAACgoAEBAQAAUFBQUAEBAQBQUFBQoAEBAABQUAEBAQEAAAAAAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "right0",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAoKCgoAEBAACgAKAQAQEBAACgoAEBAQAAUFBQUAEAAKBQUFBRAQEAAFEBAFABAQAAAQEAAAEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "right1",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAoKCgoAEBAACgAKAQAQEBAACgoAEBAQAAUFBQUAEAAKBQUFBRAQEBAABQUAEBAQEAAAAAAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "sword_u",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQAQEQEBAQEBABARAQEBAQEAwMEBAQEBAQDAwQEBAQEBAMDBAQEBAQBwcHBxAQEBAQCQkQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "sword_d",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEBAJCRAQEBAQBwcHBxAQEBAQDAwQEBAQEBAMDBAQEBAQEAwMEBAQEBAQAQEQEBAQEBABARAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "sword_l",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEBAQEBAQEBAQEAwQEBAQAQEMDAcHCQkBAQwMBwcJCRAQEAwQEBAQEBAQEBAQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "sword_r",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEBAQEBAQEBAQEBAMEBAQCQkHBwwMAQEJCQcHDAwBARAQEBAMEBAQEBAQEBAQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "slime0",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEBAQEBAQEBAQDQ0NDRAQEA0NDQ0NDRANAQ0NDQ0BDQ0NDQ0NDQ0NDQ0NDQ0NDQ0QDRANDRANEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "slime1",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEA0NDQ0QEBANDQ0NDQ0QDQENDQ0NAQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDRAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "bat0",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAJEBAQEBAQCQkJEAkJEAkJCQkJCQkJCQkJCQIJCQIJEBAJCQkJCQkQEBAJCQkJEBAQEBAJCRAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "bat1",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQCRAJCQkJEAkJCQkJCQkJCQkJAgkJAgkQEAkJCQkJCRAQEAkQEAkQEA=="
+      ],
+      "animations": []
+    }
+  ]
+}

@@ -97,6 +97,14 @@ export const graphicsEngines = [
   },
   { header: "harbor_gfx.h", game: "harbor-management", archetype: "MGMT_SIM" },
   { header: "maze_gfx.h", game: "cellar-chase", archetype: "MAZE" },
+  { header: "arcade_gfx.h", game: "starfall-guard", archetype: "FIXED_ARCADE" },
+  { header: "ledge_gfx.h", game: "ember-ledges", archetype: "PLATFORM" },
+  { header: "canyon_gfx.h", game: "canyon-strike", archetype: "SCROLLER" },
+  {
+    header: "crypt_gfx.h",
+    game: "torchlight-crypt",
+    archetype: "ACTION_TOPDOWN",
+  },
 ] as const;
 
 /** The retro_gfx_<platform>.c backends per platform; DOS has one per display (any one makes DOS ready). */

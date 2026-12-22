@@ -1,0 +1,57 @@
+{
+  "Format": "cmdata",
+  "Version": 1,
+  "Tables": [
+    {
+      "Name": "tuning",
+      "Columns": [
+        {
+          "Name": "lives",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 9
+        },
+        {
+          "Name": "cannon_speed",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 4
+        },
+        {
+          "Name": "shot_speed",
+          "Type": "UInt8",
+          "Min": 2,
+          "Max": 7
+        },
+        {
+          "Name": "bomb_speed",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 4
+        },
+        {
+          "Name": "bomb_limit",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 3
+        },
+        {
+          "Name": "step_base",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 20
+        }
+      ],
+      "Rows": [
+        [
+          "3",
+          "2",
+          "4",
+          "2",
+          "3",
+          "3"
+        ]
+      ]
+    }
+  ]
+}

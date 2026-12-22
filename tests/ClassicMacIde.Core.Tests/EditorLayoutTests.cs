@@ -52,15 +52,22 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
-    public void OnlyTheRealTimeGameShowsTheEntityEditor()
+    public void EntityAndAnimationEditorsOnlyAppearForGamesThatUseThem()
     {
-        foreach (var game in GameProfile.All.Where(profile => profile.Id != GameProfile.RealTime.Id))
+        GameProfile[] withEntities = [GameProfile.RealTime, GameProfile.Arcade, GameProfile.Scroller, GameProfile.TopDown];
+        foreach (var game in GameProfile.All)
         {
-            Assert.DoesNotContain(EditorIds.Entities, game.Editors);
-            Assert.DoesNotContain(EditorIds.Animation, game.Editors);
+            Assert.Equal(withEntities.Contains(game), game.Editors.Contains(EditorIds.Entities));
+            Assert.Equal(game == GameProfile.RealTime, game.Editors.Contains(EditorIds.Animation));
         }
 
-        Assert.Contains(EditorIds.Entities, GameProfile.RealTime.Editors);
+        // The tile editor belongs to the games whose levels or rooms are tile maps.
+        foreach (var game in new[] { GameProfile.Platform, GameProfile.Scroller, GameProfile.TopDown })
+        {
+            Assert.Contains(EditorIds.Tiles, game.Editors);
+        }
+
+        Assert.DoesNotContain(EditorIds.Tiles, GameProfile.Arcade.Editors);
     }
 
     [Fact]
@@ -124,13 +131,17 @@ public sealed class EditorLayoutTests
                         "harbor-management" => GameProfile.Management,
                         "watershed-strategy" => GameProfile.Strategy,
                         "cellar-chase" => GameProfile.RealTime,
+                        "starfall-guard" => GameProfile.Arcade,
+                        "ember-ledges" => GameProfile.Platform,
+                        "canyon-strike" => GameProfile.Scroller,
+                        "torchlight-crypt" => GameProfile.TopDown,
                         _ => GameProfile.Puzzle,
                     };
                     Assert.Equal(expected.Id, profile!.Id);
 
                     var layout = EditorLayouts.Resolve(platform, ProjectKind.Game, profile, EditorPrefs.Empty);
                     Assert.False(layout.Designer, label);
-                    Assert.Equal(expected.Id == GameProfile.RealTime.Id && EditorLayouts.Capabilities(platform).Entities, layout.Entities);
+                    Assert.Equal(expected.Editors.Contains(EditorIds.Entities) && EditorLayouts.Capabilities(platform).Entities, layout.Entities);
                     // Every visible asset editor has a folder in the workspace.
                     foreach (var folder in GameWorkspace.AssetFolders(platform, profile))
                     {
@@ -140,6 +151,13 @@ public sealed class EditorLayoutTests
                     if (layout.Sprites)
                     {
                         Assert.True(Directory.Exists(Path.Combine(directory, "assets", "sprites")), label);
+                    }
+
+                    // Every game that shows the Entity editor ships a starter file in its entities folder, and every
+                    // data-driven real-time game a .cmdata with its tuning.
+                    if (layout.Entities && expected.Editors.Contains(EditorIds.Entities) && expected.Id != GameProfile.RealTime.Id)
+                    {
+                        Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "entities"), "*.cments"));
                     }
 
                     if (example.TemplateId.EndsWith("+gfx", StringComparison.Ordinal))

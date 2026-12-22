@@ -103,7 +103,23 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile RealTime { get; } = new("realtime-maze", "Real-time action",
         [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Animation, EditorIds.Entities, EditorIds.Sound]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Board, Adventure, Racing, TextGame];
+    /// <summary>Fixed-screen shooter: formation waves are Entity data, tuning is Data.</summary>
+    public static GameProfile Arcade { get; } = new("fixed-arcade", "Fixed-screen arcade",
+        [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
+
+    /// <summary>Single-screen platformer: level tiles and physics tuning, no waves.</summary>
+    public static GameProfile Platform { get; } = new("platform", "Platformer",
+        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+
+    /// <summary>Scrolling shooter: terrain and spawn tables are Data, spawn waves are Entity data.</summary>
+    public static GameProfile Scroller { get; } = new("scroller", "Scrolling shooter",
+        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
+
+    /// <summary>Top-down action adventure: room tiles, monsters and patrol routes.</summary>
+    public static GameProfile TopDown { get; } = new("action-topdown", "Top-down action",
+        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
+
+    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Board, Adventure, Racing, TextGame];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
@@ -117,7 +133,12 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Has("watershed.cmhex")) return Strategy;
         if (Has("touchline.cmdata")) return Sports;
         if (Has("harbor.cmdata")) return Management;
-        if (File.Exists(Path.Combine(projectDirectory, sourceFolder, "maze_engine.h"))) return RealTime;
+        bool Engine(string file) => File.Exists(Path.Combine(projectDirectory, sourceFolder, file));
+        if (Engine("maze_engine.h")) return RealTime;
+        if (Engine("arcade_engine.h")) return Arcade;
+        if (Engine("ledge_engine.h")) return Platform;
+        if (Engine("canyon_engine.h")) return Scroller;
+        if (Engine("crypt_engine.h")) return TopDown;
         if (HasAsset(projectDirectory, sourceFolder, SceneDocument.FileExtension)) return Adventure;
         if (HasAsset(projectDirectory, sourceFolder, TrackDocument.FileExtension)) return Racing;
         if (HasAsset(projectDirectory, sourceFolder, CharsetDocument.FileExtension) && !HasAsset(projectDirectory, sourceFolder, RulesPack.FileExtension)) return TextGame;
