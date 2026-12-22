@@ -137,6 +137,19 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void APinballWorkspaceShowsTheTableAndArtEditorsOnly()
+    {
+        string[] wanted = [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Tests];
+        foreach (var platform in Platforms)
+        {
+            var capable = EditorLayouts.Capabilities(platform);
+            var layout = EditorLayouts.Resolve(platform, ProjectKind.Game, GameProfile.Pinball, EditorPrefs.Empty);
+            Assert.Equal(EditorIds.All.Where(id => wanted.Contains(id) && capable.Has(id)), EditorIds.All.Where(layout.Has));
+            Assert.False(layout.Rules || layout.Scene || layout.Hex || layout.Entities || layout.Track || layout.Charset || layout.Animation || layout.Flow || layout.Designer, platform);
+        }
+    }
+
+    [Fact]
     public void OnlyLevelPackGamesShowTheRulesEditor()
     {
         foreach (var game in GameProfile.All)

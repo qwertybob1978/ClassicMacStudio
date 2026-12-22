@@ -132,9 +132,12 @@ internal static class PortableGameTemplate
     /// rooms, 25 topics and the computer sub-screens; the Apple II plays its text edition.
     /// </summary>
     internal static bool Fits(string templateId, string platformId, string? hardwareId = null) =>
-        platformId != "apple2" ||
+        // Orbit Pinball keeps 32-bit fixed point physics and a 24 x 72 tile map: its code and tables alone are about 27 KB, so it
+        // overflows the C64 (program and tables must end below $8800) and the Apple II 128 KB layout (checked with cc65).
+        (BaseId(templateId) != PinballBaseId || platformId is not ("apple2" or "c64")) &&
+        (platformId != "apple2" ||
         (AppleGraphics.Is128K(hardwareId) ? BaseId(templateId) is not HcmId
-            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or PinballBaseId or HcmId));
+            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or PinballBaseId or HcmId)));
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {

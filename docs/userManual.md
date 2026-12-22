@@ -45,7 +45,7 @@ disabled with a tooltip that says why.
 4. Pick a **template**. Games come as a text version and as a graphical version ("(graphics)"). The example games
    (Depot Shift, Touchline Cup, Breakwater Ledger, Watershed Councils, the portable puzzle) come as text and graphics; the
    real-time games (Cellar Chase maze chase, Starfall Guard fixed shooter, Ember Ledges platformer, Canyon Strike scrolling
-   shooter, Torchlight Crypt top-down adventure) only as graphics, because they need the frame loop. On the Apple II, Watershed Councils, Canyon Strike and Torchlight Crypt are
+   shooter, Torchlight Crypt top-down adventure, Orbit Pinball scrolling pinball) only as graphics, because they need the frame loop. On the Apple II, Watershed Councils, Canyon Strike and Torchlight Crypt are
    offered only for the **Apple IIe (enhanced), 128 KB + Language Card** hardware profile (pick it in the wizard's hardware step;
    the plain Apple II profiles do not have the program memory). The build then adds a second disk file, `GAME.LCX`, that the
    program loads into the language card at start; keep it on the disk next to the game. All of them are
@@ -84,7 +84,7 @@ The wizard offers working examples, copied whole into your project so you can ch
 
 - **Example games**: Depot Shift (Sokoban puzzle), Touchline Cup (turn-based football), Breakwater Ledger (trade
   management), Watershed Councils (turn-based strategy), the Switchboard puzzle, and the real-time games Cellar Chase,
-  Starfall Guard, Ember Ledges, Canyon Strike and Torchlight Crypt. Each has a manual under *Game manuals* in this help.
+  Starfall Guard, Ember Ledges, Canyon Strike, Torchlight Crypt and Orbit Pinball. Each has a manual under *Game manuals* in this help.
 - **Example applications**: Blank window, Click counter, Alert demo, Stopwatch (timer demo), Launch counter
   (preferences demo), the serial terminal and, on the C64, a petwin text-mode form; the other platforms offer a hello
   program. Larger example applications are the **Word processor** (every platform; see *Word processor examples* below), the
@@ -630,12 +630,30 @@ Each real-time game opens the editors that fit it (Window > Editors changes that
 | Ember Ledges (platformer) | yes | yes | yes | no | art; tuning table (jump, gravity, speed) in Data; levels in `src/ledge_engine.h` |
 | Canyon Strike (scrolling shooter) | yes | yes | yes | yes | art; tuning, `terrain` and `spawns` tables in Data |
 | Torchlight Crypt (top-down adventure) | yes | yes | yes | yes | art; tuning table in Data; rooms in `src/crypt_engine.h` |
+| Orbit Pinball (scrolling pinball) | yes | yes | yes | no | art; the whole table (`rows` tile map, `segs`, `bumpers`, `lanes`, `flippers`, tuning, scores, bonus) in Data; sound effects and tune in Sound |
 
 Edit a table in the Data editor, save, and **Build and Run**: the table is exported to `<game>_data.h` and the game reads
 it. The Entities editor opens a starter file (`assets/entities/*.cments`) with the game's monster or enemy types and
 waves, which you can extend as a design aid. Each game has a manual under `docs/games/types/` with its controls.
 
  
+### Orbit Pinball: create, edit the table, run and test
+
+1. **File > New > Game**, pick Macintosh, MS-DOS or the Amiga (Orbit Pinball is not offered on the C64, Apple II or CP/M: it does
+   not fit their memory), then the template *Orbit Pinball (graphics)*. The workspace has `assets/data/pinball.cmdata`,
+   `assets/sprites/pinball.cmsprites`, `assets/sound/pinball.cmsound` and the test scripts in `assets/tests`.
+2. **Build and Run.** Hold **Space** to charge the plunger and let go to launch; **A**/**D** (or the left and right cursor keys)
+   are the flippers, **W** nudges, **P** pauses, **R** restarts, **Q** quits. The view scrolls with the ball.
+3. **Edit the table.** Open `pinball.cmdata` (Window > Editors > Data). Change `tuning` (gravity, kicks, balls, goal score), the
+   `scores` and `bonus` tables, move a bumper (`bumpers`: centre and radius), or edit the line segments in `segs`. The picture of
+   the table is the `rows` table (one 24 character string per row); when you move a wall change the cells there too. Save and
+   Build and Run again. The *Orbit Pinball* manual lists every table and column.
+4. **Sound.** Open `pinball.cmsound` in the Sound editor: ten effects (flipper, bumper, sling, target, lane, launch, drain, bonus,
+   tilt, skill) and a looping chip tune.
+5. **Test.** Open the Tests pane (Window > Editors > Tests): three scripts play the game headless to its endings *win* (a
+   score at or above the goal), *lose* (below the goal) and *quit*. If you make the table much harder or change the goal a
+   script can stop reaching its ending; the pane shows which step differed.
+
 ## Word processor examples
 
 Every platform offers a word processor as a desktop template: **File > New**, choose the platform, version and hardware,

@@ -57,14 +57,17 @@ public sealed class OrbitPinballTests
     [Fact]
     public void ThePinballTemplateIsOfferedWhereTheGraphicsBackendAndMemoryAllow()
     {
-        foreach (var platform in new[] { "mac", "dos-x86", "amiga", "c64" })
+        foreach (var platform in new[] { "mac", "dos-x86", "amiga" })
         {
             Assert.Contains(ExampleGames.For(platform), example => example.TemplateId == PortableGameTemplate.PinballId);
         }
 
-        Assert.DoesNotContain(ExampleGames.For("apple2"), example => example.TemplateId == PortableGameTemplate.PinballId);
-        Assert.DoesNotContain(ExampleGames.For("cpm-z80"), example => example.TemplateId == PortableGameTemplate.PinballId);
-        Assert.Contains(ExampleGames.For("apple2", AppleGraphics.Enhanced128Id), example => example.TemplateId == PortableGameTemplate.PinballId);
+        foreach (var platform in new[] { "apple2", "c64", "cpm-z80" })
+        {
+            Assert.DoesNotContain(ExampleGames.For(platform), example => example.TemplateId == PortableGameTemplate.PinballId);
+        }
+
+        Assert.DoesNotContain(ExampleGames.For("apple2", AppleGraphics.Enhanced128Id), example => example.TemplateId == PortableGameTemplate.PinballId);
         Assert.True(PortableGameTemplate.IsGame(PortableGameTemplate.PinballId));
     }
 

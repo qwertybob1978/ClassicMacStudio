@@ -139,6 +139,14 @@ IDE pipeline:
 On the Apple II Canyon Strike and Torchlight Crypt are not offered (they do not fit the memory next to the graphics
 backend).
 
+**Orbit Pinball** (scrolling pinball, [manual](games/types/action/pinball/scrolling-pinball.md)) is built for the Macintosh, MS-DOS
+and the Amiga. It is not offered on the Commodore 64 (code and tables overflow the `$8800` limit), the Apple II (overflows
+the 128 KB layout too) or CP/M (no graphics backend):
+
+| Amiga 1200 (WinUAE) | MS-DOS VGA (DOSBox-X) | Macintosh Plus (Mini vMac) |
+|---|---|---|
+| ![Orbit Pinball on an Amiga](images/games/orbit-pinball-amiga-1200.png) | ![Orbit Pinball on DOS VGA](images/games/orbit-pinball-dos-vga.png) | ![Orbit Pinball on a Mac Plus](images/games/orbit-pinball-mac-plus.png) |
+
 ### Desktop application examples: a word processor on every platform
 
 **File > New > Desktop application > Word processor** creates a complete word processor for the platform you picked. All

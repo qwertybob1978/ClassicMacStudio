@@ -98,6 +98,7 @@ The same game built through the IDE's own pipeline on different machines, and de
 - [Installing tools](docs/installing-tools.md) for your target platform after setup.
 - [Getting started](docs/getting-started.md): requirements, WSL and Retro68, emulators, building the IDE, first-run checks.
 - [User manual](docs/userManual.md): step-by-step tasks for every editor, platform and example.
+- **Orbit Pinball**: an original scrolling pinball table with integer physics, bumpers, lanes, drop targets, tilt and three balls, edited in the Data editor, with sound and ending tests (Macintosh, MS-DOS, Amiga); see its [manual](docs/games/types/action/pinball/scrolling-pinball.md).
 - [Platforms, examples and tests](docs/platforms-and-examples.md): the example games and applications on every platform,
   workspaces, editor layouts and the game test panel.
 - [Developer manual](docs/developerManual.md): architecture, file formats and extension points.
