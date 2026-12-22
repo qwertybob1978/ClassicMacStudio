@@ -18,6 +18,9 @@ public interface ISourceFormSupport
 
     /// <summary>Whether the project should get generated form sources (it has controls, or already has a generated form).</summary>
     bool AppliesTo(ClassicMacProject project, string directory);
+
+    /// <summary>Whether a template is offered for a hardware profile (a text form is not offered on a bitmap profile).</summary>
+    bool OffersTemplate(string templateId, string profileId) => true;
 }
 
 /// <summary>The petwin runtime library shipped inside the IDE (single source: <c>platforms/c64/petwin</c>).</summary>
@@ -225,5 +228,5 @@ public static class C128Native
 
     /// <summary>x128 options for a native profile: the 80-column VDC display or the 40-column VIC-IIe display.</summary>
     public static IReadOnlyList<string> OptionsForProfile(string profileId) =>
-        profileId == Vdc80 ? ["-80col"] : ["+80col"];
+        profileId == Vdc80 ? ["-80col"] : ["-40col"];
 }

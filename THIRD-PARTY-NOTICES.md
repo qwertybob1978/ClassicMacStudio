@@ -51,3 +51,7 @@ multicolour), Apple II hi-res shapes and the Amiga.
 The MIDI and MOD importers (`SoundImport.cs`) were written from the published Standard MIDI Files specification (MIDI
 Manufacturers Association) and the ProTracker/MOD format descriptions only; no GPL tracker or converter code (for example
 MilkyTracker, libmodplug, midi2mod or similar) was copied. The built-in test tune is original to this project.
+
+## gfxwin (Commodore 64 / 128 graphical windowing toolkit)
+
+`platforms/c64/gfxwin` is original code for this project (MIT); no third-party source was copied. The window, widget, focus ring and clip-rectangle repaint design are the common concepts of GUI toolkits and of the GEOS look. VIC-II, CIA, SID POT and VDC register use follows the published hardware documentation. The bitmap font uses the classic public-domain 5 x 7 dot-matrix glyph shapes, keyed in again for this project; the icons are original ASCII art.
