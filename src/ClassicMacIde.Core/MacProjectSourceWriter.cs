@@ -16,10 +16,13 @@ public static class MacProjectSourceWriter
     /// <summary>The backend of a graphical portable game (built with RETRO_GRAPHICS=1).</summary>
     public const string GraphicsGameBackend = "retro_gfx_mac.c";
 
+    /// <summary>The user interface of the word processor example, a complete application with its own main().</summary>
+    public const string WordProcessorBackend = "wp_mac.c";
+
     /// <summary>The standalone-game backend present in a project's source folder, or null for a form project.</summary>
     public static string? FindStandaloneBackend(string sourceDirectory)
     {
-        foreach (var backend in new[] { StandaloneGameBackend, GraphicsGameBackend })
+        foreach (var backend in new[] { StandaloneGameBackend, GraphicsGameBackend, WordProcessorBackend })
         {
             if (File.Exists(Path.Combine(sourceDirectory, backend)))
             {
@@ -35,7 +38,9 @@ public static class MacProjectSourceWriter
     {
         const string fileName = "CMakeLists.txt";
         var backend = FindStandaloneBackend(sourceDirectory) ?? StandaloneGameBackend;
-        var application = $"add_application({appName} main.c {backend})" +
+        var application = backend == WordProcessorBackend
+            ? $"add_application({appName} CREATOR \"MWPR\" wp_mac.c wp_core.c wp_mac.r)"
+            : $"add_application({appName} main.c {backend})" +
             (backend == GraphicsGameBackend ? $"\ntarget_compile_definitions({appName} PRIVATE RETRO_GRAPHICS=1)" : "");
         var content = $"""
             cmake_minimum_required(VERSION 3.13)

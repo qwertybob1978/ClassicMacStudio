@@ -599,7 +599,8 @@ public partial class MainWindow
     /// </summary>
     private bool CurrentProjectIsStandaloneGame(string textBackend)
     {
-        if (CurrentProjectHasSource(textBackend))
+        if (CurrentProjectHasSource(textBackend) || CurrentProjectHasSource(MacProjectSourceWriter.WordProcessorBackend) ||
+            CurrentProjectHasSource("wp_dos_text.c"))
         {
             return true;
         }

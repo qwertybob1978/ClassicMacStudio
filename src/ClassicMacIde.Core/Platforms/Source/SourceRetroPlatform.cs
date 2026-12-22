@@ -52,7 +52,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
     {
-        var templates = _meta.GetTemplates(version, hardware, softwareType);
+        var templates = _meta.GetTemplates(version, hardware, softwareType)
+            .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType)).ToArray();
         return _lvgl && softwareType == RetroSoftwareType.Desktop
             ? [.. templates, new RetroProjectTemplate(
                 AmigaLvglForm.TemplateId, "LVGL form",
@@ -72,6 +73,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         if (profile.PlatformId != Id)
         {
             throw new ArgumentException($"Profile '{profile.Id}' does not belong to platform '{Id}'.", nameof(profile));
+        }
+
+        if (Apps.WordProcessorTemplate.Handles(templateId))
+        {
+            return Apps.WordProcessorTemplate.Create(Id, templateId, projectName, profile);
         }
 
         var form = new MacFormProperties

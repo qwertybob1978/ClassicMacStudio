@@ -20,7 +20,9 @@ public sealed class MacRetroPlatform : IDesignerPlatform
         ClassicMacNonVisualComponentCatalog.CreateRegistry();
 
     public MacTemplateOutput CreateProject(string templateId, string projectName, MacTargetProfile profile) =>
-        templateId == Source.MacLvglForm.TemplateId
+        Source.Apps.WordProcessorTemplate.Handles(templateId)
+            ? Source.Apps.WordProcessorTemplate.Create(Id, templateId, projectName, profile)
+            : templateId == Source.MacLvglForm.TemplateId
             ? Source.MacLvglForm.CreateProject(projectName, profile)
             : MacProjectTemplates.Get(templateId).Create(projectName, profile);
 
@@ -91,6 +93,7 @@ public sealed class MacRetroPlatform : IDesignerPlatform
                 .Select(template => new RetroProjectTemplate(
                     template.Id, template.DisplayName, template.Description, softwareType))
                 .Concat(lvgl)
+                .Concat(Source.Apps.WordProcessorTemplate.For(Id, hardware, softwareType))
                 .ToArray()
             : [];
     }

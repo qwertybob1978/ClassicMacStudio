@@ -212,3 +212,30 @@ Each real-time game opens the editors that fit it (Window > Editors changes that
 Edit a table in the Data editor, save, and **Build and Run**: the table is exported to `<game>_data.h` and the game reads
 it. The Entities editor opens a starter file (`assets/entities/*.cments`) with the game's monster or enemy types and
 waves, which you can extend as a design aid. Each game has a manual under `docs/games/types/` with its controls.
+
+ 
+## Word processor examples
+
+Every platform offers a word processor as a desktop template: **File > New**, choose the platform, version and hardware,
+software type **Desktop application**, template **Word processor**. The new workspace holds `src/` (the portable core
+`wp_core.c/.h`, the platform program and `wp_config.h` with the document capacity of the target), a `welcome.wps`
+sample, `assets/`, `docs/` and `build/`. **Build and run** compiles it with the toolchain of the platform and starts the
+emulator. The program opens with a short styled welcome page.
+
+Common to all platforms: type to insert, Backspace and Delete, cursor keys, Home and End, find, find again, replace all,
+word count, bold, italic, underline, left / centre / right alignment, open and save. The document format is text with
+style markers, so a `.wps` file can be read by any editor.
+
+| Platform | Use |
+|---|---|
+| Macintosh | Use the menus or the toolbar (open, save, bold, italic, underline, left, centre, right, smaller, larger, find, count). Edit > Find... opens the find and replace dialog. Fonts and sizes are in the Font and Size menus. Files are saved as TEXT files with the creator code MWPR. |
+| MS-DOS (LVGL) | Click the toolbar buttons or use the keys: Ctrl+B, Ctrl+T, Ctrl+U, Ctrl+F find, Ctrl+G find again, Ctrl+R replace, Ctrl+S save, Ctrl+O open, Ctrl+K marks a block. Esc leaves. Hercules (720x348) and CGA 640x200 build; other DOS profiles are design-only. |
+| MS-DOS (text mode) | Template "Word processor (text mode)". F10 or a mouse click opens the menu bar, the toolbar line is clickable, styles use the text attributes (bright, cyan, underline). Runs on every PC display. |
+| Amiga | Toolbar buttons or Ctrl+B, Ctrl+E (italic), Ctrl+U, Ctrl+N, Ctrl+F, Ctrl+G, Ctrl+K, Ctrl+O, Ctrl+P, Ctrl+W, Ctrl+A, Ctrl+D. Esc leaves. |
+| Commodore 64 / 128 | F1 opens the menu bar, F3 moves into the toolbar row, F2 marks a block, Commodore+B / I / U change the style. The 40-column toolbar omits replace and count (use the Edit and Tools menus). Files are written as sequential files (`@0:name,s,w`). |
+| Apple II | Esc opens the MouseText menu bar (left / right menu, up / down item, Return runs it). Open-Apple shortcuts: S save, O open, N new, Q quit, B bold, I italic, U underline, F find, G find again, R replace, W word count, 1 2 3 alignment, A select all. Styled text is shown in inverse video. Needs an enhanced //e, //c or IIgs (80-column card and MouseText). |
+| CP/M | WordStar commands: Ctrl+S D E X move the cursor, Ctrl+G delete, Ctrl+Y delete line, Ctrl+Q S / D line start / end, Ctrl+Q F find, Ctrl+Q A replace, Ctrl+L find again, Ctrl+K S save, Ctrl+K D save and exit, Ctrl+K X exit, Ctrl+K R read a file, Ctrl+K B / K mark a block, Ctrl+P B / Y / S bold / italic / underline, Ctrl+O L / C / R align, Ctrl+J help. Needs an ANSI / VT100 terminal (the C128 CP/M console uses its ADM-31 codes). |
+
+The document capacity differs per target (30,000 characters on the Mac, 24,000 on the Amiga, 20,000 in DOS text mode, 10,000
+on CP/M, 8,000 on the Apple II, 6,000 on the C64 and in LVGL DOS, 3,000 on the C128 native build because cc65 limits the
+program to one 35 KB bank). Raise or lower `WP_CAPACITY` in `src/wp_config.h`.

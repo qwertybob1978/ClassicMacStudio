@@ -84,9 +84,11 @@ public sealed record SourceBuildPlan(
                 var binary = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".apple");
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".po");
                 var template = AppleCommanderTool.LocateProDosTemplate(repositoryRoot);
+                // A program that uses the enhanced IIe features (MouseText, 80 columns) builds for apple2enh.
+                var enhanced = sources.Any(path => File.ReadAllText(path).Contains("<apple2enh.h>", StringComparison.Ordinal));
                 if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
                 {
-                    steps.Add(cc65.CreateBuild("apple2", sources, binary, projectDirectory, graphics));
+                    steps.Add(cc65.CreateBuild(Cc65Toolchain.TargetFor("apple2", enhanced), sources, binary, projectDirectory, graphics));
                 }
                 else
                 {
@@ -106,7 +108,7 @@ public sealed record SourceBuildPlan(
                     var startup = Path.Combine(buildDirectory, "startup.bas");
                     copies.Add(new BuildCopy(template, program));
                     files.Add(new BuildFile(startup, $"10 PRINT CHR$(4);\"-{name.ToUpperInvariant()}\"\n"));
-                    if (graphics)
+                    if (graphics || enhanced)
                     {
                         // A graphics program is large; the stock template disk only has room once its utilities are removed.
                         foreach (var utility in new[]

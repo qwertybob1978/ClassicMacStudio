@@ -887,6 +887,31 @@ The designs use open concepts only (Sokoban rules, the 15-puzzle parity rule, po
 the public pseudo-3D road technique, character-cell bitmaps); no third-party code is included. Tests are in
 `GameEditorsTests` and `EditorLayoutTests`.
 
+## Word processor examples (portable core and platform interfaces)
+
+`Platforms/Source/Apps/WordProcessorTemplate.cs` registers the `word-processor` (and DOS `word-processor-text`) desktop
+templates for every platform (`For`, `Describe`, `Create`, `CreateWorkspace`). `MacRetroPlatform`, `DosRetroPlatform`
+and `SourceRetroPlatform` call it with one line each. The C sources are embedded resources
+(`ClassicMacIde.Apps.<file>`, see `ClassicMacIde.Core.csproj`):
+
+| File | Role |
+|---|---|
+| `wp_core.c/.h` | portable C89 core: `wp_doc`, insert/delete, selection, row layout (`wp_next_line`, `wp_row_of`), movement, `wp_find`, `wp_replace_all`, styles, `wp_serialize/deserialize/load/save`, `wp_welcome`. `WP_NO_STDIO` removes the file functions. Format: text, `0x01` then `'@'+style` (bold 1, italic 2, underline 4), `0x02` then `'0'+align`; CR is ignored on load |
+| `wp_mac.c/.r` | Retro68 application (TextEdit with `TEStyleNew`, QuickDraw toolbar, Standard File). `MacProjectSourceWriter` detects `wp_mac.c` as a standalone backend and writes `add_application(... CREATOR "MWPR" ...)` |
+| `wp_dos_events.c` | LVGL `user_events.c` for the DOS form; `platforms/dos/runtime/gui.c` has a key ring (`gui_read_key`, `gui_set_escape_exits`) and `build.bat` compiles `user_sources.txt` entries (also from `generated\`) |
+| `wp_dos_text.c` | text-mode build, `build.bat` branch `:BuildTextProgram` when `generated\wp_dos_text.c` exists |
+| `wp_amiga.c` | LVGL application; the generated `form.c` calls the optional weak hook `form_ready()` after `form_create`. Uses `lv_snprintf` because libnix `printf` needs `mathieeedoubbas.library` |
+| `wp_c64_events.c` | petwin `user_events.c`; re-initialises petwin with the lower-case charset (resets `pwf_desktop.shown`). cc65 translates character literals to PETSCII, so the document holds ASCII and only numeric codes are used for conversion |
+| `wp_apple2_main.c` | `apple2enh` 80-column MouseText UI. `SourceBuildPlan` selects the cc65 `apple2enh` target when a source includes `<apple2enh.h>` and deletes the template utilities to make room on the ProDOS disk |
+| `wp_cpm_main.c` | terminal abstraction (ANSI, `WP_TERM_ADM31` for the C128 console); `-DWP_HOST` builds it for a host terminal |
+
+Tests (`tests/ClassicMacIde.Core.Tests/Apps`): `wp_core_test.c` (55 checks, strict C89 with gcc), template and workspace
+tests, `ToolbarLabelsFitTheirButtons` (label width from the platform font against the generated button width, and no
+overlap or leaving the screen), and compile tests per toolchain that skip when it is missing (`SourcePlatformWorkspacesCompileWithTheirToolchain`,
+`MacWorkspaceCompilesWithRetro68`, `DosWorkspaceCompilesWithOpenWatcom`, `DosTextModeWorkspaceCompilesWithOpenWatcom`).
+`LiveAppBuildTests` (with `CMS_LIVE_APPS=<platform>:<profile>`, `CMS_REPO_ROOT`, `CMS_LIVE_OUT`) builds the workspaces
+through `SourceBuildPlan` and writes `launch.txt` for a manual run.
+
 ## Docking workspace (AvalonDock)
 
 The main window hosts a `Dirkster.AvalonDock` `DockingManager` (`DockHost`; Ms-PL, see THIRD-PARTY-NOTICES.md) with the
