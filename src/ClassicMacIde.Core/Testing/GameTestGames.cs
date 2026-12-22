@@ -40,6 +40,13 @@ public static class GameTestGames
         new("ember-ledges", "Ember Ledges", "ledge_engine.h", [Win("win", "Last door reached"), Lose("lose", "Out of lives")]),
         new("canyon-strike", "Canyon Strike", "canyon_engine.h", [Win("win", "Boss destroyed"), Lose("lose", "Out of lives")]),
         new("torchlight-crypt", "Torchlight Crypt", "crypt_engine.h", [Win("win", "Vault opened"), Lose("lose", "Out of hit points")]),
+        new("sunset-circuit", "Sunset Circuit", "race_engine.h",
+        [
+            Win("win", "Finished on the podium"),
+            new GameEnding { Id = "timeup", Name = "Out of time", Kind = EndingKind.Timeout },
+            Lose("place", "Finished outside the podium"),
+            Lose("wrecked", "Wrecked too often"),
+        ]),
         new("flip-fields", "Flip Fields", "flip_engine.h",
         [
             Win("win", "Dark wins the board"),

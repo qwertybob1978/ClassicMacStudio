@@ -1,0 +1,64 @@
+{
+  "Format": "cmdata",
+  "Version": 1,
+  "Tables": [
+    {
+      "Name": "tuning",
+      "Columns": [
+        {
+          "Name": "start_time",
+          "Type": "UInt8",
+          "Min": 10,
+          "Max": 255
+        },
+        {
+          "Name": "bonus_time",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 99
+        },
+        {
+          "Name": "top_speed",
+          "Type": "UInt8",
+          "Min": 60,
+          "Max": 255
+        },
+        {
+          "Name": "accel",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 60
+        },
+        {
+          "Name": "drift",
+          "Type": "UInt8",
+          "Min": 0,
+          "Max": 16
+        },
+        {
+          "Name": "podium",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 5
+        },
+        {
+          "Name": "crashes",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 9
+        }
+      ],
+      "Rows": [
+        [
+          "45",
+          "6",
+          "235",
+          "20",
+          "4",
+          "3",
+          "4"
+        ]
+      ]
+    }
+  ]
+}
