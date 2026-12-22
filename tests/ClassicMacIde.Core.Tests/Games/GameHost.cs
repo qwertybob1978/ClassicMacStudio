@@ -64,7 +64,7 @@ internal static class GameHost
             "starfall-guard" => "    printf(\"score=%lu\\nlives=%u\\nwave=%u\\nalive=%u\\noutcome=%d\\n\", arc_score, (unsigned)arc_lives, (unsigned)arc_wave, (unsigned)arc_alive_count, (int)arc_outcome);",
             "ember-ledges" => "    printf(\"score=%lu\\nlives=%u\\nlevel=%u\\ngems=%u\\npy=%d\\nground=%d\\noutcome=%d\\n\", ledge_score, (unsigned)ledge_lives, (unsigned)ledge_level, (unsigned)ledge_gems, (int)ledge_y, (int)ledge_ground, (int)ledge_outcome);",
             "canyon-strike" => "    printf(\"score=%lu\\nlives=%u\\nscroll=%u\\nboss=%u\\noutcome=%d\\n\", can_score, (unsigned)can_lives, (unsigned)can_scroll, (unsigned)can_boss_on, (int)can_outcome);",
-            "comet-courier" => "    printf(\"score=%lu\\nlives=%u\\nhp=%u\\nammo=%u\\ngems=%u\\nkey=%u\\nx=%d\\ny=%d\\ncam=%u\\noutcome=%d\\n\", cm.score, (unsigned)cm.lives, (unsigned)cm.hp, (unsigned)cm.ammo, (unsigned)cm.gems, (unsigned)cm.key, (int)cm.x, (int)cm.y, (unsigned)cm.cam_x, (int)cm.outcome);",
+            "comet-courier" => "    printf(\"score=%u\\nlives=%u\\nhp=%u\\nammo=%u\\ngems=%u\\nkey=%u\\nx=%d\\ny=%d\\ncam=%u\\noutcome=%d\\n\", (unsigned)cm.score, (unsigned)cm.lives, (unsigned)cm.hp, (unsigned)cm.ammo, (unsigned)cm.gems, (unsigned)cm.key, (int)cm.x, (int)cm.y, (unsigned)cm.cam_x, (int)cm.outcome);",
             "torchlight-crypt" => "    printf(\"score=%lu\\nhp=%u\\nroom=%u\\nkey=%u\\noutcome=%d\\n\", td_score, (unsigned)td_hp, (unsigned)td_room, (unsigned)td_key, (int)td_outcome);",
             _ => throw new ArgumentException(game),
         } + "\n    return 0;\n}\n";

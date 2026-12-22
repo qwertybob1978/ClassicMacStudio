@@ -12,8 +12,8 @@
 int main(void)
 {
     int key, paused = 0, running = 1;
-    unsigned char lives, hp, gems, ammo;
-    unsigned long score;
+    unsigned char lives, hp, ammo;
+    unsigned short score;
     if (!retro_open("Comet Courier")) return 1;
     comet_reset();
     draw_all();
@@ -30,11 +30,10 @@ int main(void)
         if (!paused) {
             lives = cm.lives;
             hp = cm.hp;
-            gems = cm.gems;
             ammo = cm.ammo;
             score = cm.score;
             comet_tick();
-            if (cm.lives != lives || cm.hp != hp || cm.gems != gems || cm.ammo > ammo || cm.outcome || cm.score / 100 != score / 100) retro_beep();
+            if (cm.lives != lives || cm.hp != hp || cm.ammo > ammo || cm.outcome || cm.score != score) retro_beep();
         }
         draw_frame(paused);
     }

@@ -211,6 +211,12 @@ internal static class PortableGameTemplate
         {
             sources["watershed_map.h"] = HexMapExporters.ToC(HexMap.FromJson(sources["watershed.cmhex"]), "mac");
         }
+        if (baseId == CometBaseId && backend == "retro_gfx_c64.c")
+        {
+            // The C64 backend reserves 51 bytes of BSS per tile it may hold (128 by default); the courier uses 37, and the
+            // program, its BSS and the tile tables must all end below the VIC data at $8800.
+            sources[backend] = "#define RETRO_C64_MAX_TILES 40\n" + sources[backend];
+        }
         if (baseId == HcmId)
         {
             HcmTemplateAssets.Add(sources, backend, graphics, hardwareId);
