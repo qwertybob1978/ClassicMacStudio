@@ -122,6 +122,19 @@ public static class GameTestGenerator
         var win = ending.Kind == EndingKind.Win;
         switch (game)
         {
+            case PortableGameTemplate.BellrootId:
+                if (win) yield return GameTestAssertion.State("level", ">=", "2");
+                if (ending.Id == "lose") yield return GameTestAssertion.State("hp", "==", "0");
+                break;
+            case PortableGameTemplate.FloodplainId:
+                if (win) yield return GameTestAssertion.State("scenario", "==", "3");
+                break;
+            case PortableGameTemplate.KilnId:
+                if (ending.Id != "quit") yield return GameTestAssertion.State(win ? "ochre" : "basalt", "==", "2");
+                break;
+            case PortableGameTemplate.GlassId:
+                if (win) yield return GameTestAssertion.State("floor", "==", "3");
+                break;
             case PortableGameTemplate.VectorArenaId:
                 if (win) yield return GameTestAssertion.State("score", "==", "900");
                 if (ending.Id == "lose") yield return GameTestAssertion.State("lives", "==", "0");

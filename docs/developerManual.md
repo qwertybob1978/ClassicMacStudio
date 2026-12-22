@@ -1056,6 +1056,32 @@ against `retro_gfx_host.c`, using the `test_endings`, `test_ending` and `test_du
 [HCM manual](games/types/adventure/investigation/hcm.md) and the
 [sources note](games/types/adventure/investigation/SOURCES.md).
 
+### Party RPG, grid tactics, fighting and stealth
+
+The four engines sit beside their respective main files under `Platforms/Source/Games`. Their shared loop polls
+the portable input module, updates the game, presents changed frames and routes sound events. RPG, tactics and
+stealth share `expedition_grid.h`. RPG and tactics can build against `retro_game.h` for text. Mutable game state is
+statically allocated and the RPG and fighter use the same masked 16-bit LCG for enemy targeting and CPU choices.
+
+`WorkshopGameAssets` builds starter documents using existing models and exports C89 tables from those documents.
+Platform source generation and `GameTestGames.ProjectSources` read saved assets before building. Tiles are packed to
+cell bytes and 8?8 logical colour pixels. Palette entries are matched to the portable palette at generation time.
+Config exports through `ConfigExporters`, dialogue through `SceneDocument.ToC` and fighter boxes through
+`AnimationExporters`. The stealth exporter converts Entities waypoints to tile coordinates and the authored cone
+angle to a fixed-point slope. Generated tables carry the `LicenseHeader` and the pack is checked against the target's
+static asset budget.
+
+| Engine | Data and state | Decisions |
+|---|---|---|
+| `bellroot_engine.h` | Party, enemies, XP thresholds and shop rows. A quest stage gates transitions from village to moor to cistern. | Speed determines attack order. The LCG picks living party targets. |
+| `floodplain_engine.h` | Classes, deployments and scenario objectives. An 8?8 starter map can grow to 16?12. | Breadth-first movement respects walls and occupied cells. The CPU scores legal destinations by cover, distance, damage and knockout opportunities, with row-major tie order. |
+| `kiln_circuit_engine.h` | Move rows select animation states. The frame determines active boxes and attack data. | Mirrored rectangles are intersected before resolving either fighter's hit. CPU cadence and block odds come from the difficulty table. |
+| `glass_archive_engine.h` | Floor rows set starting positions, route masks, noise and alarm duration. | Guards step toward waypoints or react to noise and visible players. An integer cone test and Bresenham ray determine visibility. |
+
+`score.cmsound` has the loop and six ordered cues. The beeper adapter exports the score's onset rhythm and cue timing.
+The frame loop suppresses gameplay sound in `RETRO_TEST_HOOKS` builds. The Tests pane plays `.cmtest` scripts through
+ordinary input and checks engine state and the ending ID.
+
 ### Game test scripts and the Tests pane
 
 Namespace `ClassicMacIde.Core.Testing`; the UI is `GameTestPane` (a self-contained `UserControl` built in code) hosted by

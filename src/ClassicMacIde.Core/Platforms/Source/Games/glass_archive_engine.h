@@ -1,0 +1,179 @@
+#ifndef CMS_GLASS_ARCHIVE_ENGINE_H
+#define CMS_GLASS_ARCHIVE_ENGINE_H
+#include "expedition_grid.h"
+#include "expedition_data.h"
+#include "expedition_patrols.h"
+
+#define GAME_TITLE "Glass Archive"
+#define GUARD_LIMIT 4
+typedef struct { int x, y, facing, point, reverse; } Guard;
+static Guard guards[GUARD_LIMIT];
+static int level, x, y, card, alarm, turns;
+static const char *notice;
+
+static int sight_line(int ax, int ay, int bx, int by)
+{
+    int dx, dy, sx, sy, err, twice;
+    dx = magnitude(bx - ax);
+    dy = -magnitude(by - ay);
+    sx = ax < bx ? 1 : -1;
+    sy = ay < by ? 1 : -1;
+    err = dx + dy;
+    while (ax != bx || ay != by) {
+        twice = err * 2;
+        if (twice >= dy) { err += dy; ax += sx; }
+        if (twice <= dx) { err += dx; ay += sy; }
+        if (terrain(level, ax, ay) == 1) return 0;
+    }
+    return 1;
+}
+
+static int sees(const Guard *guard, const PatrolSpec *spec, int px, int py)
+{
+    int dx, dy, forward, sideways;
+    dx = px - guard->x;
+    dy = py - guard->y;
+    forward = dx * grid_dx[guard->facing] + dy * grid_dy[guard->facing];
+    sideways = magnitude(dx * grid_dy[guard->facing] - dy * grid_dx[guard->facing]);
+    return forward > 0 && forward <= spec->range && sideways * 16 <= forward * spec->slope &&
+        sight_line(guard->x, guard->y, px, py);
+}
+
+static void follow(Guard *guard, const PatrolSpec *spec, int noise)
+{
+    int tx, ty, step, a, b;
+    tx = spec->points[guard->point * 2];
+    ty = spec->points[guard->point * 2 + 1];
+    if (guard->x == tx && guard->y == ty) {
+        if (spec->loop) guard->point = (guard->point + 1) % spec->count;
+        else {
+            if (guard->point == spec->count - 1) guard->reverse = 1;
+            if (guard->point == 0) guard->reverse = 0;
+            guard->point += guard->reverse ? -1 : 1;
+        }
+        tx = spec->points[guard->point * 2];
+        ty = spec->points[guard->point * 2 + 1];
+    }
+    if ((alarm && sees(guard, spec, x, y) && terrain(level, x, y) != 4) ||
+        (noise && magnitude(guard->x - x) + magnitude(guard->y - y) <= floors[level].hearing)) {
+        tx = x;
+        ty = y;
+    }
+    a = guard->x == tx ? -1 : guard->x < tx ? 3 : 2;
+    b = guard->y == ty ? -1 : guard->y < ty ? 1 : 0;
+    for (step = 0; step < 2; ++step) {
+        int d = step == 0 ? a : b;
+        if (d < 0 || terrain(level, guard->x + grid_dx[d], guard->y + grid_dy[d]) == 1) continue;
+        guard->x += grid_dx[d];
+        guard->y += grid_dy[d];
+        guard->facing = d;
+        break;
+    }
+}
+
+static void load_floor(void)
+{
+    int i;
+    const PatrolSpec *spec;
+    x = floors[level].start_x;
+    y = floors[level].start_y;
+    card = alarm = 0;
+    notice = "Find the card. Reach the lift.";
+    for (i = 0; i < PATROL_COUNT; ++i) {
+        spec = &patrols[i];
+        guards[i].x = spec->points[0];
+        guards[i].y = spec->points[1];
+        guards[i].point = 1;
+        guards[i].reverse = 0;
+        guards[i].facing = guards[i].x != spec->points[2]
+            ? (guards[i].x < spec->points[2] ? 3 : 2) : (guards[i].y < spec->points[3] ? 1 : 0);
+    }
+}
+
+static void game_init(void) { load_floor(); }
+
+static int game_step(unsigned int input)
+{
+    int i, d, id, nx, ny, found, noise, seen;
+    d = direction(input);
+    if (d < 0 && !HAS(act)) return 0;
+    noise = 0;
+    if (d >= 0) {
+        nx = x + grid_dx[d];
+        ny = y + grid_dy[d];
+        id = terrain(level, nx, ny);
+        if (id == 1) return 0;
+        x = nx;
+        y = ny;
+        noise = id == 5;
+    }
+    ++turns;
+    id = terrain(level, x, y);
+    found = id == 2 && !card;
+    if (found) {
+        card = 1;
+        notice = "Card acquired. Find the lift.";
+        SFX(PICKUP);
+    }
+    seen = 0;
+    for (i = 0; i < PATROL_COUNT; ++i) {
+        if (!(floors[level].guards & (1 << i))) continue;
+        if (guards[i].x == x && guards[i].y == y) {
+            ending = GAME_LOSE;
+            SFX(HIT);
+            break;
+        }
+        follow(&guards[i], &patrols[i], noise);
+        if (guards[i].x == x && guards[i].y == y) { ending = GAME_LOSE; SFX(HIT); }
+        if (id != 4 && sees(&guards[i], &patrols[i], x, y)) seen = 1;
+    }
+    if (seen || noise) {
+        if (!alarm) SFX(ALARM);
+        alarm = greater(alarm, floors[level].alarm);
+        notice = seen ? "Spotted! Break line of sight." : "Grate rattles. Guards turn.";
+    } else if (alarm) --alarm;
+    if (ending < 0 && id == 3 && card) {
+        if (level + 1 == FLOORS_COUNT) ending = GAME_WIN;
+        else {
+            ++level;
+            load_floor();
+            SFX(UI);
+        }
+    }
+    return 1;
+}
+
+static void game_draw(void)
+{
+    int i, px, py;
+    CLEAR();
+    TEXT(1, 0, 7, GAME_TITLE);
+    TEXT(1, 1, 3, floors[level].name);
+    draw_grid(level, ".#KESH");
+    for (py = 0; py < expedition_maps[level].height; ++py)
+        for (px = 0; px < expedition_maps[level].width; ++px) {
+            if (card && terrain(level, px, py) == 2) cell(px + 1, py + 2, 0, '.');
+            if (terrain(level, px, py) != 0) continue;
+            for (i = 0; i < PATROL_COUNT; ++i)
+                if ((floors[level].guards & (1 << i)) && sees(&guards[i], &patrols[i], px, py)) {
+                    cell(px + 1, py + 2, 6, ':');
+                    break;
+                }
+        }
+    for (i = 0; i < PATROL_COUNT; ++i)
+        if (floors[level].guards & (1 << i)) cell(guards[i].x + 1, guards[i].y + 2, 9 + guards[i].facing, 'G');
+    cell(x + 1, y + 2, 8, '@');
+    TEXT(17, 3, 1, card ? "Card: held" : "Card: missing");
+    TEXT(17, 5, 2, alarm ? "ALARM" : "Quiet");
+    if (alarm) number(23, 5, alarm);
+    TEXT(1, 12, 1, "WASD move  E wait  Q quit");
+    TEXT(1, 13, 3, notice);
+    if (ending == GAME_WIN) TEXT(1, 15, 7, "Archive secured. You slip out.");
+    if (ending == GAME_LOSE) TEXT(1, 15, 2, "Caught in the gallery.");
+    if (ending == GAME_QUIT) TEXT(1, 15, 1, "The archive stays sealed.");
+}
+
+#ifdef RETRO_TEST_HOOKS
+static void test_dump(void) { printf("floor=%d\ncard=%d\nalarm=%d\nturns=%d\n", level + 1, card, alarm, turns); }
+#endif
+#endif

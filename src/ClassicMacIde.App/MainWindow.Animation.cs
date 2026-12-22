@@ -424,7 +424,11 @@ public partial class MainWindow
             return;
         }
 
-        var path = AnimationFilePath(AnimationSet.FileExtension);
+        OpenAnimationAsset(AnimationFilePath(AnimationSet.FileExtension));
+    }
+
+    private void OpenAnimationAsset(string path)
+    {
         try
         {
             var set = AnimationSet.FromJson(File.ReadAllText(path));
@@ -441,6 +445,7 @@ public partial class MainWindow
             }
 
             BindAnimationSet();
+            WorkspaceTabs.SelectedItem = _animTab;
             _animStatus!.Text = "Loaded " + Path.GetFileName(path);
         }
         catch (Exception error) when (error is InvalidDataException or IOException)

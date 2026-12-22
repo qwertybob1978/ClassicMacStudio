@@ -1,0 +1,224 @@
+#ifndef CMS_BELLROOT_ENGINE_H
+#define CMS_BELLROOT_ENGINE_H
+#include "expedition_grid.h"
+#include "expedition_data.h"
+#include "expedition_story.h"
+
+#define GAME_TITLE "Bellroot Caravan"
+#define PARTY_SIZE 3
+static int hp[PARTY_SIZE], xp, level, tonics, coins;
+static int map_id, x, y, last_x, last_y, quest, kills;
+static int foe, foe_hp, active, skill;
+static unsigned char cleared[3][96];
+static unsigned short seed = 41;
+static const char *notice;
+
+static void heal_party(void)
+{
+    int i;
+    for (i = 0; i < PARTY_SIZE; ++i)
+        hp[i] = party[i].hp + levels[level].health;
+}
+
+static void game_init(void)
+{
+    heal_party();
+    x = y = 1;
+    foe = -1;
+    coins = shop[0].purse;
+    notice = "Find the bell keeper (E).";
+}
+
+static void enemy_attack(void)
+{
+    int victim, damage, i;
+    victim = (int)(random16(&seed) % PARTY_SIZE);
+    for (i = 0; i < PARTY_SIZE && hp[victim] == 0; ++i) victim = (victim + 1) % PARTY_SIZE;
+    damage = greater(1, enemies[foe].attack - party[victim].defence - levels[level].power);
+    hp[victim] = greater(0, hp[victim] - damage);
+    if (hp[0] + hp[1] + hp[2] == 0) ending = GAME_LOSE;
+    SFX(HIT);
+}
+
+static void finish_battle(void)
+{
+    if (foe == ENEMIES_warden) {
+        ending = GAME_WIN;
+        return;
+    }
+    cleared[map_id][y * expedition_maps[map_id].width + x] = 1;
+    xp += enemies[foe].xp;
+    coins = lesser(999, coins + enemies[foe].coins);
+    ++kills;
+    foe = -1;
+    notice = "The road clears. Spoils gained.";
+    if (level + 1 < LEVELS_COUNT && xp >= levels[level + 1].xp) {
+        ++level;
+        heal_party();
+        notice = "Level up! The party recovers.";
+        SFX(PICKUP);
+    }
+    if (quest == 1 && kills >= 2) {
+        quest = 2;
+        notice = bell_story_hot_use[2];
+    }
+}
+
+static void fight(unsigned int input)
+{
+    int damage;
+    if (HAS(flee) && foe != ENEMIES_warden) {
+        x = last_x;
+        y = last_y;
+        foe = -1;
+        notice = "The caravan retreats.";
+        SFX(UI);
+        return;
+    }
+    if (HAS(flee)) {
+        enemy_attack();
+        if (ending < 0) while (!hp[active]) active = (active + 1) % PARTY_SIZE;
+        return;
+    }
+    if (HAS(item) && tonics) {
+        --tonics;
+        heal_party();
+        enemy_attack();
+        if (ending < 0) while (!hp[active]) active = (active + 1) % PARTY_SIZE;
+        return;
+    }
+    if (HAS(select)) {
+        active = (active + 1) % PARTY_SIZE;
+        SFX(UI);
+        return;
+    }
+    if ((!HAS(act) && !HAS(skill)) || !hp[active]) return;
+    if (enemies[foe].speed > party[active].speed) enemy_attack();
+    if (ending >= 0) return;
+    if (hp[active]) {
+        damage = party[active].attack + levels[level].power;
+        if (HAS(skill) && skill > 0) {
+            --skill;
+            damage += party[active].skill;
+        }
+        foe_hp -= greater(1, damage - enemies[foe].defence);
+        SFX(HIT);
+    }
+    if (foe_hp <= 0) finish_battle();
+    else if (enemies[foe].speed <= party[active].speed) enemy_attack();
+    if (foe >= 0 && ending < 0)
+        while (!hp[active]) active = (active + 1) % PARTY_SIZE;
+}
+
+static void interact(int id)
+{
+    if (id == 3) {
+        if (quest == 0) quest = 1;
+        notice = bell_story_hot_use[quest - 1];
+        SFX(UI);
+    } else if (id == 4) {
+        if (coins >= shop[0].price && tonics < 9) {
+            coins -= shop[0].price;
+            ++tonics;
+            notice = "Tonic packed. I uses one.";
+            SFX(PICKUP);
+        } else notice = "Shop: purse low or pack full.";
+    } else if (id == 5 && map_id < 2) {
+        if (quest < map_id + 1) {
+            notice = "Finish the keeper's errand.";
+            return;
+        }
+        ++map_id;
+        x = y = 1;
+        notice = map_id == 2 ? "Cistern: find the Root Warden." : "Moor: clear two briar knots.";
+        SFX(UI);
+    }
+}
+
+static int game_step(unsigned int input)
+{
+    int d, nx, ny, id;
+    if (!input) return 0;
+    if (foe >= 0) {
+        fight(input);
+        return 1;
+    }
+    if (HAS(item) && tonics) {
+        --tonics;
+        heal_party();
+        notice = "Party restored.";
+        SFX(PICKUP);
+    }
+    if (HAS(flee) && map_id && x == 1 && y == 1) {
+        --map_id;
+        x = y = 1;
+        notice = "Back along the bell road.";
+    }
+    if (HAS(act)) interact(terrain(map_id, x, y));
+    d = direction(input);
+    if (d < 0) return 1;
+    nx = x + grid_dx[d];
+    ny = y + grid_dy[d];
+    id = terrain(map_id, nx, ny);
+    if (id == 1) return 0;
+    last_x = x;
+    last_y = y;
+    x = nx;
+    y = ny;
+    if ((id == 6 || id == 7) && !cleared[map_id][y * expedition_maps[map_id].width + x]) {
+        foe = id == 7 ? ENEMIES_warden : (x + y + map_id) % 3;
+        foe_hp = enemies[foe].hp;
+        skill = 2;
+        active = 0;
+        while (!hp[active]) ++active;
+        SFX(ALARM);
+    }
+    return 1;
+}
+
+static void game_draw(void)
+{
+    int i, row;
+    CLEAR();
+    TEXT(1, 0, 7, GAME_TITLE);
+    if (foe < 0) {
+        draw_grid(map_id, ".#^?+$!B");
+        for (row = 0; row < expedition_maps[map_id].height; ++row)
+            for (i = 0; i < expedition_maps[map_id].width; ++i)
+                if (cleared[map_id][row * expedition_maps[map_id].width + i]) cell(i + 1, row + 2, 0, '.');
+        cell(x + 1, y + 2, 8, '@');
+        TEXT(1, 10, 3, notice);
+        TEXT(1, 11, 1, "WASD move  E use  F back");
+    } else {
+        TEXT(1, 2, 2, enemies[foe].name);
+        TEXT(1, 3, 1, "Foe HP");
+        number(9, 3, greater(0, foe_hp));
+        cell(12, 3, 9 + foe, '!');
+        for (i = 0; i < PARTY_SIZE; ++i) {
+            row = 5 + i;
+            TEXT(2, row, 1, party[i].name);
+            number(12, row, hp[i]);
+            if (i == active) TEXT(1, row, 7, ">");
+        }
+        TEXT(1, 9, 1, "E hit K skill I tonic F flee");
+        TEXT(1, 10, 1, "N next hero    Skill charges");
+        number(29, 10, skill);
+    }
+    TEXT(1, 13, 1, "Lv    XP      Gold      Tonic");
+    number(4, 13, level + 1);
+    number(10, 13, xp);
+    number(20, 13, coins);
+    number(30, 13, tonics);
+    if (ending == GAME_WIN) TEXT(1, 15, 7, "The bell rings over the moor.");
+    if (ending == GAME_LOSE) TEXT(1, 15, 2, "The caravan has fallen.");
+    if (ending == GAME_QUIT) TEXT(1, 15, 1, "The caravan turns back.");
+}
+
+#ifdef RETRO_TEST_HOOKS
+static void test_dump(void)
+{
+    printf("quest=%d\nlevel=%d\nxp=%d\nhp=%d\nkills=%d\n",
+        quest, level + 1, xp, hp[0] + hp[1] + hp[2], kills);
+}
+#endif
+#endif

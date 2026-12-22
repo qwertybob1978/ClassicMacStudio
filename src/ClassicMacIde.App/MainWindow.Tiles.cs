@@ -21,6 +21,7 @@ public partial class MainWindow
 
     private static readonly TileFormat[] TileFormats =
     [
+        new("portable", ClassicMacIde.Core.Platforms.Source.WorkshopGameAssets.TileFormat, 8, 8, 16, 12, 8, RetroPalette.Commodore64),
         new("c64", "C64 characters 8x8 (hires)", 8, 8, 2, 40, 25, RetroPalette.Commodore64),
         new("c64", "C64 characters 4x8 (multicolor)", 4, 8, 4, 40, 25, RetroPalette.Commodore64),
         new("apple2", "Apple II Hi-Res tiles 7x8", 7, 8, 2, 40, 24, RetroPalette.GrayRamp(2)),
@@ -179,7 +180,7 @@ public partial class MainWindow
         }
 
         Directory.CreateDirectory(directory);
-        path = GameWorkspace.ResolveAssetPath(directory, TileName + extension);
+        path = GameWorkspace.EnsureAssetPath(directory, TileName + extension);
         return true;
     }
 
@@ -230,6 +231,8 @@ public partial class MainWindow
                 throw new InvalidDataException("Saved tiles do not match the specified format.");
             }
 
+            if (path.EndsWith(".tiles.json", StringComparison.OrdinalIgnoreCase))
+                _tileNameBox!.Text = Path.GetFileName(path)[..^".tiles.json".Length];
             _tileFormatBox.SelectedItem = format;
             _tileSet = tiles;
             _tileMap = map;
@@ -253,7 +256,9 @@ public partial class MainWindow
         {
             var name = TileName;
             var format = CurrentTileFormat.Name;
-            var characters = format.StartsWith("C64", StringComparison.Ordinal) ? TileExporters.ToCommodore64Charset(_tileSet)
+            var characters = format == ClassicMacIde.Core.Platforms.Source.WorkshopGameAssets.TileFormat
+                ? Enumerable.Range(0, _tileSet.Count).SelectMany(i => AssetExporters.ToChunky(_tileSet[i])).ToArray()
+                : format.StartsWith("C64", StringComparison.Ordinal) ? TileExporters.ToCommodore64Charset(_tileSet)
                 : format.StartsWith("Apple", StringComparison.Ordinal) ? TileExporters.ToAppleHiResShapes(_tileSet)
                 : TileExporters.ToAmigaInterleavedTiles(_tileSet, 2);
             var text = new StringBuilder();
@@ -316,9 +321,11 @@ public partial class MainWindow
         var platformId = _platform.Id;
         var layout = ComputeEditorLayout();
         _editorLayout = layout;
-        _spriteFormatBox!.ItemsSource = SpriteFormats.Where(format => format.PlatformId == platformId).ToArray();
+        _spriteFormatBox!.ItemsSource = SpriteFormats.Where(format => format.PlatformId == platformId ||
+            (format.PlatformId == "portable" && layout.Sprites)).ToArray();
         _spriteFormatBox.SelectedIndex = _spriteFormatBox.Items.Count > 0 ? 0 : -1;
-        _tileFormatBox!.ItemsSource = TileFormats.Where(format => format.PlatformId == platformId).ToArray();
+        _tileFormatBox!.ItemsSource = TileFormats.Where(format => format.PlatformId == platformId ||
+            (format.PlatformId == "portable" && layout.Tiles)).ToArray();
         _tileFormatBox.SelectedIndex = _tileFormatBox.Items.Count > 0 ? 0 : -1;
         ApplyPaletteEditor(layout.Palette);
         ApplyDataEditor();

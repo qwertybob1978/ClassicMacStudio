@@ -44,6 +44,14 @@ public static class GameTestGames
             [Win("win", "Fifth floor cleared"), Lose("death", "Out of hit points"), Quit()]),
         new(PortableGameTemplate.PongDuelId, "Pong Duel", "pong_duel_engine.h",
             [Win("player1", "Player 1 wins"), Win("player2", "Player 2 wins"), Quit()]),
+        new(PortableGameTemplate.BellrootId, "Bellroot Caravan", "bellroot_engine.h",
+            [Win("win", "Root Warden defeated"), Lose("lose", "Caravan wiped out"), Quit()]),
+        new(PortableGameTemplate.FloodplainId, "Floodplain Signals", "floodplain_engine.h",
+            [Win("win", "Three signals restored"), Lose("lose", "Command lost"), Quit()]),
+        new(PortableGameTemplate.KilnId, "Kiln Circuit", "kiln_circuit_engine.h",
+            [Win("win", "Ochre wins two heats"), Lose("lose", "Basalt wins two heats"), Quit()]),
+        new(PortableGameTemplate.GlassId, "Glass Archive", "glass_archive_engine.h",
+            [Win("win", "Three galleries cleared"), Lose("lose", "Caught by a guard"), Quit()]),
         new("hcm", "HCM", "hcm_engine.h",
         [
             Win("win", "Wallet recovered"),
@@ -83,7 +91,8 @@ public static class GameTestGames
         var folder = Path.Combine(projectDirectory, GameWorkspace.ResolveSourceFolder(projectDirectory, sourceFolder));
         var engine = Path.Combine(folder, game.EngineFile);
         var graphical = File.Exists(Path.Combine(folder, "retro_gfx.h"));
-        if ((graphical || game.Id is PortableGameTemplate.HcmId or PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId) &&
+        var workshop = WorkshopGameAssets.Stem(game.Id) is not null;
+        if ((graphical || workshop || game.Id is PortableGameTemplate.HcmId or PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId) &&
             File.Exists(engine) && File.ReadAllText(engine).Contains("RETRO_TEST_HOOKS", StringComparison.Ordinal))
         {
             var files = new Dictionary<string, string>();
@@ -101,6 +110,16 @@ public static class GameTestGames
                 files.TryAdd(Path.GetFileName(data), File.ReadAllText(data));
             }
 
+            if (workshop)
+            {
+                var backend = files.Keys.First(name => name.StartsWith("retro_gfx_") && name.EndsWith(".c") ||
+                    name.StartsWith("retro_game_") && name.EndsWith(".c"));
+                var projectFile = Directory.EnumerateFiles(projectDirectory, "*.cmideproj").FirstOrDefault();
+                var hardware = projectFile is null ? null : ClassicMacProjectSerializer.Load(projectFile, ClassicMacWidgetCatalog.CreateRegistry()).TargetProfileId;
+                foreach (var (name, code) in WorkshopGameAssets.ExportProject(game.Id, projectDirectory, Path.GetFileName(folder),
+                             WorkshopGameAssets.PlatformFor(backend, hardware)))
+                    files[name] = code;
+            }
             return files;
         }
 

@@ -17,6 +17,10 @@ public static class ExampleGames
         new(PortableGameTemplate.HcmId, PortableGameTemplate.Hcm.DisplayName),
         new(PortableGameTemplate.CryptDelveId, PortableGameTemplate.CryptDelve.DisplayName),
         new(PortableGameTemplate.PongDuelId, PortableGameTemplate.PongDuel.DisplayName),
+        new(PortableGameTemplate.BellrootId, PortableGameTemplate.Bellroot.DisplayName),
+        new(PortableGameTemplate.FloodplainId, PortableGameTemplate.Floodplain.DisplayName),
+        new(PortableGameTemplate.KilnId + PortableGameTemplate.GraphicsSuffix, PortableGameTemplate.Kiln.DisplayName),
+        new(PortableGameTemplate.GlassId + PortableGameTemplate.GraphicsSuffix, PortableGameTemplate.Glass.DisplayName),
     ];
 
     /// <summary>The examples a platform offers: every text game, plus the graphical variants whose backend exists.</summary>
@@ -26,7 +30,9 @@ public static class ExampleGames
         var profile = ProfileFor(platform, profileId);
         var graphics = PortableGameTemplate.GraphicsTemplatesFor(platformId, profile.Id)
             .Select(template => new Example(template.Id, template.DisplayName));
-        var text = List.Where(example => example.TemplateId is not (PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId) ||
+        var text = List.Where(example => !PortableGameTemplate.IsGraphics(example.TemplateId))
+            .Where(example => (example.TemplateId is not (PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId) &&
+                              !WorkshopGameAssets.IsTextGame(example.TemplateId)) ||
             platformId != "dos-x86" || platform.Versions.SelectMany(version => version.Hardware)
                 .Any(hardware => hardware.Id == profile.Id && hardware.CanBuildAndRun));
         return [.. text, .. graphics];

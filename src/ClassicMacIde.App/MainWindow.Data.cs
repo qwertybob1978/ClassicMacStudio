@@ -438,7 +438,7 @@ public sealed partial class MainWindow
             }
 
             var directory = Path.GetDirectoryName(_projectFilePath)!;
-            return new[] { "hcm.cmdata", "depot.cmdata", "touchline.cmdata", "harbor.cmdata" }
+            return new[] { "hcm.cmdata", "depot.cmdata", "touchline.cmdata", "harbor.cmdata", "game.cmdata" }
                 .Select(name => GameWorkspace.FindData(directory, ProjectSourceFolder, name))
                 .FirstOrDefault(path => path is not null);
         }
@@ -454,6 +454,15 @@ public sealed partial class MainWindow
         {
             LoadData();
         }
+    }
+
+    private void OpenDataAsset(string path)
+    {
+        _dataSet = DataSet.Load(path);
+        _loadedGameDataPath = path;
+        BindDataSet(null);
+        WorkspaceTabs.SelectedItem = _dataTab;
+        SetDataStatus("Loaded " + Path.GetFileName(path));
     }
 
     private void LoadData()

@@ -198,6 +198,10 @@ public sealed class EditorLayoutTests
                         "crypt-delve" => GameProfile.Roguelike,
                         "pong-duel" => GameProfile.Sports,
                         "hcm" => GameProfile.MuseumMystery,
+                        "bellroot-caravan" => GameProfile.PartyRpg,
+                        "floodplain-signals" => GameProfile.GridTactics,
+                        "kiln-circuit" => GameProfile.Fighting,
+                        "glass-archive" => GameProfile.Stealth,
                         _ => GameProfile.Puzzle,
                     };
                     Assert.Equal(expected.Id, profile!.Id);

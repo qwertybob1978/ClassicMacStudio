@@ -473,9 +473,17 @@ public partial class MainWindow
             _nonVisualComponents,
             _formProperties,
             _applicationInfo);
-        var written = _platform.WriteGeneratedSources(
-            project,
-            Path.GetDirectoryName(_projectFilePath)!);
+        IReadOnlyList<string> written;
+        try
+        {
+            written = _platform.WriteGeneratedSources(project, Path.GetDirectoryName(_projectFilePath)!);
+        }
+        catch (Exception error) when (error is InvalidDataException or IOException or System.Text.Json.JsonException or ArgumentException)
+        {
+            StatusText.Text = error.Message;
+            AppendBuildOutput(error.Message);
+            return false;
+        }
         if (quiet)
         {
             return true;

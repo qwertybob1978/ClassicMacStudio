@@ -206,7 +206,7 @@ public partial class MainWindow
             return;
         }
 
-        foreach (var file in Directory.EnumerateFiles(directory, "*.tiles.json"))
+        foreach (var file in Directory.EnumerateFiles(directory, "*.tiles.json", SearchOption.AllDirectories))
         {
             if (EntityDocument.LevelSizeFromTilesJson(File.ReadAllText(file)) is { } size)
             {
@@ -254,9 +254,16 @@ public partial class MainWindow
             return;
         }
 
+        OpenEntityAsset(path);
+    }
+
+    private void OpenEntityAsset(string path)
+    {
         try
         {
             LoadEntityDocument(EntityDocument.Load(path));
+            _entityNameBox!.Text = Path.GetFileNameWithoutExtension(path);
+            WorkspaceTabs.SelectedItem = _entitiesTab;
             _entityStatus!.Text = "Loaded " + Path.GetFileName(path);
         }
         catch (Exception error) when (error is InvalidDataException or IOException)

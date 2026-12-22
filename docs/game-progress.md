@@ -27,6 +27,10 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Graphic adventure / investigation | Partly | HCM | [HCM](games/types/adventure/investigation/hcm.md) |
 | Educational and quiz | Partly | Logic games | [Logic games](games/types/educational/educational/logic-games.md) |
 | Text adventure | Partly | Text adventure sample | tutorials |
+| Party RPG (`RPG_PARTY`) | Done | Bellroot Caravan | [Bellroot Caravan](games/types/role-playing/party/bellroot-caravan.md) |
+| Grid tactics (`TACTICS_GRID`) | Done | Floodplain Signals | [Floodplain Signals](games/types/strategy/tactics/floodplain-signals.md) |
+| Fighting (`FIGHTING`) | Done | Kiln Circuit | [Kiln Circuit](games/types/action/fighting/kiln-circuit.md) |
+| Stealth (`STEALTH`) | Done | Glass Archive | [Glass Archive](games/types/action/stealth/glass-archive.md) |
 
 ## Open, by number of game types
 
@@ -37,7 +41,6 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Vehicle and cockpit simulators | 14 | Open: Mesh supplies models. Needs vehicle dynamics and cockpit UI. |
 | Pseudo-3D racing and rail shooters | 13 | track editor (road segments), scaled sprites |
 | Networked and online | 13 | serial/modem transport plus a base archetype |
-| Party RPG | 12 | map, party, stats and quest data |
 | Life and artificial-life simulation | 11 | Open: Generator supplies cellular rules. Needs a simulation game. |
 | Sandbox and open world | 11 | Open: Generator supplies terrain. Needs streaming and chunk persistence. |
 | Hex wargames | 11 | hex-map editor with units and scenarios |
@@ -45,10 +48,7 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Survival and horror | 10 | resources and hazards on tile maps |
 | Board games | 10 | rules editor with level packs and AI |
 | Card games | 9 | deck art, rules, AI |
-| Grid tactics and squad combat | 8 | turn-based units on a grid |
 | Casino and gambling | 7 | reels, pay tables, odds |
-| Stealth | 7 | vision cones, patrol paths |
-| Fighting | 6 | move sets, hit and hurt boxes |
 | First-person grid dungeon / raycaster | 6 | Open: Mesh supplies wall geometry. Needs a first-person engine. |
 | Beat-em-up | 5 | belt scrolling, hit boxes, enemy groups |
 | Isometric action | 5 | isometric tile map with height |

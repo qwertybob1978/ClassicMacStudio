@@ -11,6 +11,20 @@ internal static class EditorGameScripts
     {
         return game switch
         {
+            PortableGameTemplate.BellrootId => ending switch
+            {
+                "win" => BellrootBoss + "kkeeeeeeeeeeee",
+                "lose" => BellrootBoss + new string('f', 60),
+                _ => "q",
+            },
+            PortableGameTemplate.FloodplainId => ending switch { "win" => "eddddeedddenaaaedenaedeedddde", "lose" => new string('n', 30), _ => "q" },
+            PortableGameTemplate.KilnId => ending switch { "win" => KilnWin, "lose" => "e" + new string('.', 600), _ => "q" },
+            PortableGameTemplate.GlassId => ending switch
+            {
+                "win" => new string('d', 22) + "sssssdddwwwwwdd",
+                "lose" => "ssddd" + new string('e', 20),
+                _ => "q",
+            },
             PortableGameTemplate.VectorArenaId => ending switch { "win" => new string(' ', 160), "lose" => new string('.', 480), "quit" => "q", _ => null },
             PortableGameTemplate.PongDuelId => ending switch
             {
@@ -24,6 +38,11 @@ internal static class EditorGameScripts
             _ => null,
         };
     }
+
+    private static string KilnWin => "e" + string.Concat(Enumerable.Repeat(
+        new string('d', 24) + new string('e', 120) + new string('.', 36), 4));
+
+    private const string BellrootBoss = "ddesewdddddddedddkkeeeeeddkkeeeeeddkkeeeeeddesdddddddd";
 
     private static string? Delve(GeneratorDocument document, string ending)
     {

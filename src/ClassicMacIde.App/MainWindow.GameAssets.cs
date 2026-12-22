@@ -99,8 +99,20 @@ public partial class MainWindow
     {
         try
         {
+            if (path.EndsWith(".tiles.json", StringComparison.OrdinalIgnoreCase))
+            {
+                LoadTiles(path);
+                WorkspaceTabs.SelectedItem = _tilesTab;
+                return true;
+            }
             switch (Path.GetExtension(path).ToLowerInvariant())
             {
+                case ".cmdata": OpenDataAsset(path); return true;
+                case ".cmsprites": OpenSpriteDataset(path); return true;
+                case ".cmspal": OpenPaletteAsset(path); return true;
+                case ".cmanim": OpenAnimationAsset(path); return true;
+                case ".cments": OpenEntityAsset(path); return true;
+                case ".cmsound": OpenSoundAsset(path); return true;
                 case ".cmrules": OpenRulesPack(path); return true;
                 case ".cmscene": OpenSceneDocument(path); return true;
                 case ".cmtrack": OpenTrackDocument(path); return true;

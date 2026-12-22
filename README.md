@@ -64,6 +64,7 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run, or [buil
   pixel-graphics windows), then bind events to C handlers.
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure and
   more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
+- **Play four editable examples** covering party RPGs, grid tactics, fighting and stealth in Bellroot Caravan, Floodplain Signals, Kiln Circuit and Glass Archive.
 - **Model, generate and configure** with Mesh, Generator and Config. Vector Arena uses exported mesh geometry, Crypt
   Delve generates seeded floors, and Pong Duel uses configurable controls and options. Mesh supports Mac, DOS, Amiga,
   C64/C128 and enhanced 128 KB Apple IIe. Generator and Config also support 64 KB Apple II and CP/M, with target limits

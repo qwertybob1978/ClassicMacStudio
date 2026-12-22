@@ -140,7 +140,16 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile Vector { get; } = new("arena-vector", "Vector arena", [EditorIds.Mesh, EditorIds.Palette, EditorIds.Sound]);
     public static GameProfile Roguelike { get; } = new("roguelike", "Roguelike", [EditorIds.Generator, EditorIds.Tiles, EditorIds.Charset, EditorIds.Palette, EditorIds.Sound]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike];
+    public static GameProfile PartyRpg { get; } = new("RPG_PARTY", "Party RPG",
+        [EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Scene, EditorIds.Sound, EditorIds.Config]);
+    public static GameProfile GridTactics { get; } = new("TACTICS_GRID", "Grid tactics",
+        [EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Config]);
+    public static GameProfile Fighting { get; } = new("FIGHTING", "Fighting",
+        [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Animation, EditorIds.Sound, EditorIds.Config]);
+    public static GameProfile Stealth { get; } = new("STEALTH", "Stealth",
+        [EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound, EditorIds.Config]);
+
+    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
@@ -169,6 +178,10 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Has("touchline.cmdata")) return Sports;
         if (Has("harbor.cmdata")) return Management;
         bool Engine(string file) => File.Exists(Path.Combine(projectDirectory, sourceFolder, file));
+        if (Engine("bellroot_engine.h")) return PartyRpg;
+        if (Engine("floodplain_engine.h")) return GridTactics;
+        if (Engine("kiln_circuit_engine.h")) return Fighting;
+        if (Engine("glass_archive_engine.h")) return Stealth;
         if (Engine("hcm_engine.h")) return MuseumMystery;
         if (Engine("maze_engine.h")) return RealTime;
         if (Engine("arcade_engine.h")) return Arcade;
@@ -272,15 +285,15 @@ public static class EditorLayouts
             Designer: hasDesigner,
             Flow: platform.Flow,
             Sprites: platform.Sprites,
-            Tiles: platform.Tiles,
+            Tiles: platform.Tiles || platformId is "mac" or "dos-x86" or "cpm-z80",
             Palette: platform.Palette,
             Data: DataEditorVisibility.IsVisible(platformId),
             Animation: AnimationEditorAvailability.IsAvailable(platformId),
             Entities: EntityEditorVisibility.IsVisible(platformId),
-            Sound: SoundEditorAvailability.IsVisible(platformId),
+            Sound: SoundEditorAvailability.IsVisible(platformId) || platformId == "cpm-z80",
             Hex: HexEditorPlatforms.IsVisible(platformId),
             Rules: DataEditorVisibility.IsVisible(platformId),
-            Scene: platform.Sprites,
+            Scene: platform.Sprites || platformId == "cpm-z80",
             Track: platform.Sprites,
             Charset: CharsetPlatforms.Supports(platformId),
             Tests: true,

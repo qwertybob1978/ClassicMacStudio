@@ -47,6 +47,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
         [.. _templates.Where(template => template.SoftwareType == softwareType),
          .. softwareType == RetroSoftwareType.Game
             ? new[] { Source.PortableGameTemplate.CryptDelve, Source.PortableGameTemplate.PongDuel }
+                .Concat(Source.WorkshopGameAssets.TextTemplates)
                 .Concat(Source.PortableGameTemplate.GraphicsTemplatesFor(Id, hardware.Id)) : []];
 
     /// <summary>Commodore Amiga: OCS/ECS A500 and AGA A1200 under AmigaOS (Cloanto's Amiga Forever licence for ROMs).</summary>

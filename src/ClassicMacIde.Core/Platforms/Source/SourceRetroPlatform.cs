@@ -156,7 +156,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             return MacProjectSourceWriter.WriteIfChanged(Path.Combine(directory, "form.c"), lvglForm) ? ["form.c"] : [];
         }
 
-        var written = new List<string>();
+        var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, Id));
         if (_form is not null && _form.AppliesTo(project, directory) &&
             TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) is { } formProfile)
         {

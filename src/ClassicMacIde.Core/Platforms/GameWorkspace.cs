@@ -46,7 +46,9 @@ public static class GameWorkspace
     }
 
     /// <summary>The assets folder an asset file belongs in, or null when it is code.</summary>
-    public static string? AssetFolderFor(string fileName) => Path.GetExtension(fileName).ToLowerInvariant() switch
+    public static string? AssetFolderFor(string fileName) => fileName.EndsWith(".tiles.json", StringComparison.OrdinalIgnoreCase)
+        ? "assets/tiles"
+        : Path.GetExtension(fileName).ToLowerInvariant() switch
     {
         ".cmdata" or ".cmhex" => DataFolder,
         ".cmsprites" => "assets/sprites",

@@ -208,6 +208,11 @@ public partial class MainWindow
             return;
         }
 
+        OpenPaletteAsset(path);
+    }
+
+    private void OpenPaletteAsset(string path)
+    {
         if (!File.Exists(path))
         {
             _paletteStatus!.Text = "No saved palette.";
@@ -226,6 +231,7 @@ public partial class MainWindow
 
             _paletteColors = document.Colors.ToList();
             SelectPaletteEntry(0);
+            WorkspaceTabs.SelectedItem = _paletteTab;
             _paletteStatus!.Text = "Loaded " + Path.GetFileName(path);
         }
         catch (InvalidDataException error)

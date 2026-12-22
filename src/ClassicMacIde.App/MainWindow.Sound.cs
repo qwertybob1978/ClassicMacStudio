@@ -609,10 +609,17 @@ public partial class MainWindow
             return;
         }
 
+        OpenSoundAsset(path);
+    }
+
+    private void OpenSoundAsset(string path)
+    {
         try
         {
+            var sound = SoundProject.Load(path);
             PushSoundUndo();
-            _sound = SoundProject.Load(path);
+            _sound = sound;
+            WorkspaceTabs.SelectedItem = _soundTab;
             RefreshSoundLists(0);
             _soundStatus!.Text = "Loaded " + Path.GetFileName(path);
         }

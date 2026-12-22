@@ -40,6 +40,8 @@ public static class MacProjectSourceWriter
     public static IReadOnlyList<string> WriteStandaloneGameBuild(string sourceDirectory, string appName)
     {
         const string fileName = "CMakeLists.txt";
+        var assetFiles = Platforms.Source.WorkshopGameAssets.Refresh(
+            Path.GetDirectoryName(Path.GetFullPath(sourceDirectory))!, Path.GetFileName(sourceDirectory), "mac");
         var backend = FindStandaloneBackend(sourceDirectory) ?? StandaloneGameBackend;
         if (backend == SpreadsheetBackend)
         {
@@ -62,7 +64,7 @@ public static class MacProjectSourceWriter
                 LINK_FLAGS "-Wl,-gc-sections -Wl,--mac-single"
             )
             """;
-        return WriteIfChanged(Path.Combine(sourceDirectory, fileName), content) ? [fileName] : [];
+        return WriteIfChanged(Path.Combine(sourceDirectory, fileName), content) ? [.. assetFiles, fileName] : assetFiles;
     }
 
     /// <summary>The default user event source created for new projects.</summary>

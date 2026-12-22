@@ -8,6 +8,18 @@ The same IDE builds for the Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II
 | [Crypt Delve](games/types/role-playing/dungeon/crypt-delve.md) | Seeded generator recipes | All six platforms. Graphics available on compatible display profiles. |
 | [Pong Duel](games/types/sports/local-multiplayer/pong-duel.md) | Input bindings and settings | All six platforms. Device support follows the selected platform. |
 
+### Party RPG, tactics, fighting and stealth
+
+| Example | Mac | DOS | Amiga | C64 | Enhanced 128 KB IIe | Other Apple II | CP/M |
+|---|---|---|---|---|---|---|---|
+| [Bellroot Caravan](games/types/role-playing/party/bellroot-caravan.md) | Graphics or text | Graphics or text | Graphics or text | Compact graphics or text | Compact graphics or text | Text | Text |
+| [Floodplain Signals](games/types/strategy/tactics/floodplain-signals.md) | Graphics or text | Graphics or text | Graphics or text | Compact graphics or text | Compact graphics or text | Text | Text |
+| [Kiln Circuit](games/types/action/fighting/kiln-circuit.md) | Graphics | Graphics | Graphics | Graphics | Graphics | ? | ? |
+| [Glass Archive](games/types/action/stealth/glass-archive.md) | Graphics | Graphics | Graphics | Compact graphics | Compact graphics | ? | ? |
+
+The keyboard is the default on every target. Config exposes joystick or paddle bindings where the platform supports
+them. The graphics columns describe template availability. The screenshots in the linked manuals are host captures.
+
 ## Desktop application example: Spreadsheet
 
 New Project > Desktop application > **Spreadsheet** creates a working spreadsheet on every platform, built from one
