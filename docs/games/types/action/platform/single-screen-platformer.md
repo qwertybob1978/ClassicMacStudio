@@ -52,3 +52,9 @@ game ended with that ending id.
 |---|---|
 | `win` | Jump along the ledges, collect every gem on each screen and walk through the doors. |
 | `lose` | Stand still: the cinders and spikes use up the lives. |
+
+## Sound
+
+A bouncy C major tune, a jump sweep, a gem chime, a stomp, a hurt sweep and door and game-over jingles. The 64 KB Apple II edition is silent (no room).
+
+Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/ledge.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster; adjust the document's tempo to taste.

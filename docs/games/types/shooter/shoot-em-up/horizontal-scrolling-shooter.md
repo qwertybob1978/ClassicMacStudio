@@ -57,3 +57,9 @@ game ended with that ending id.
 |---|---|
 | `win` | Fly through the canyon shooting drones and gunners, then destroy the boss. |
 | `lose` | Fly into the rock until the lives are gone. |
+
+## Sound
+
+A fast D minor drive, a gun shot, a blast for each kill, a hit, a boss warning and boss-down and game-over jingles.
+
+Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/canyon.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster; adjust the document's tempo to taste.

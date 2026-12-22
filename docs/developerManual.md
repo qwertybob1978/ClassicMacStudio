@@ -643,6 +643,42 @@ song: `SoundMixer` (`Sound/SoundMixer.cs`: mute, solo, `ChannelVolumes` 0-15, `G
 Pattern edits that are independent of WPF are in `SoundPatternOps` (transpose, volume interpolation, insert/delete row, resize).
 Tests: `MusicDesignerTests`, `DockLayoutTests`; `SelfTestMusicDesigner` runs in the smoke test.
 
+
+**Game sound.** The example games share a small sound layer in `Platforms/Source/Games`: `retro_sound.h` (a frame-driven
+sequencer: `retro_sfx(id)`, `retro_music(on)`, `retro_sound_tick()`, `retro_sound_key()`), the backend call
+`retro_gfx_tone(voice, note, noise)` declared in `retro_gfx.h` and implemented by every `retro_gfx_<platform>.c`, and the
+generated `game_sound.h`. Data are byte pairs `{ note, frames }` (0 rest, 1..127 MIDI note, +128 noise, 255 end of list; the
+tune loops, an effect stops); `GameSoundExporter` (`Sound/GameSoundExporter.cs`, export format `SoundExportFormat.GameSound`
+of the Music designer, which writes `src/game_sound.h`) builds them from a `.cmsound`: the tune is channel 1 of the order list,
+the effects are `SoundProject.Effects` (stepped pitch sweeps, two frames per step) plus the patterns named `Jingle ...` outside
+the order list; `SFX_<NAME>` constants are generated from their names. `retro_gfx_game.h` redefines `retro_gfx_present()` so every
+presented frame calls the tick, and `retro_poll_key()` so the mute key (`M`, or `RETRO_SOUND_MUTE_KEY`) is swallowed. Builds with
+`RETRO_NO_SOUND` or `RETRO_TEST_HOOKS` (the Game Test host driver) and text editions get empty `retro_sfx`/`retro_music` macros, so
+nothing is linked and the engines stay deterministic. `GameSoundLibrary` (`Platforms/Source/GameSoundLibrary.cs`) holds the
+original compositions as note strings (`E4:2 r:2 ...`, C4 = middle C, a note of two rows or more is released on its last row)
+and creates each game's document with the chip of the platform; `PortableGameTemplate.ReadSourceFiles` adds `<stem>.cmsound` and
+`game_sound.h` to every graphical edition, `GameSoundLibrary.SilentBecause` writes a silent header where the program has no room
+(Watershed on the Apple II and C64, Breakwater Ledger and Ember Ledges on the 64 KB Apple II, HCM on the C64: measured with
+the cc65 link map, the sound layer costs 600 to 1000 bytes on the 6502 and these programs end within a few hundred bytes of the
+limit), and prefixes the backend with `#define RETRO_NO_SOUND 1` so the tone code is left out too. The Amiga run configuration turns WinUAE sound output on when `src/game_sound.h` exists.
+
+| Platform | `retro_gfx_tone` | Voices (`RETRO_GFX_VOICES`) | Notes |
+|---|---|---|---|
+| C64 | SID voice 1 (tune and effects; voice 2 is used when `RETRO_GFX_VOICES` is set to 2), pulse or noise, PAL frequency table of one octave shifted | 1 | the effect takes over the voice and the tune goes on after it (one voice costs less code) |
+| Amiga | audio.device, one channel per voice, an 8 byte square or 32 byte noise wave looped by DMA, Paula period table | 2 | a voice that cannot be allocated stays silent |
+| DOS | PC speaker through `sound()`/`nosound()`, noise is a rattling pitch | 1 | the effect replaces the tune while it plays; no AdLib or Sound Blaster driver |
+| Mac | Sound Manager note synthesiser channel, `freqCmd` with MIDI numbers, noise sounds as a tone | 1 | needs the Sound Manager (Gestalt checked); silent without |
+| Apple II | speaker toggling at `$C030` | 0 | blocking effects of about one frame per step, no tune; pitch is approximate |
+| CP/M, text editions | none | - | no sound code |
+
+To give a new game sound: create its `GameSoundLibrary` entry (or any `.cmsound` with a tune and effects), add `game_sound.h`
+to its template files, include it before the game's `*_gfx.h`, call `retro_music(1)` after opening and `retro_sfx(SFX_...)` at the
+game's events (compare the state before and after the engine tick, as the real-time games do), and add the game to `GameSoundTests`
+(`Games` theory data). `GameSoundTests` check each document (valid, within every chip's note range, lengths, size budget),
+render the tune and effects with `SoundSynth` and the chip synthesisers (audible, not clipped, the length of the data), compile the
+sequencer with `gcc -std=c89 -pedantic` against a recording `retro_gfx_tone` for one and two voices (note order, timing, effect
+priority, mute) and check that test-hook builds stay silent. No test can listen: a listening pass on real machines is manual.
+
 **MIDI input.** `Sound/MidiInput.cs`: `MidiMessage` (status/data bytes, `FromPacked` for the winmm callback word, a note-on
 with velocity 0 is a note-off), `IMidiInput` (devices, open, close, `MessageReceived`) and `MidiInputSettings`
 (`midi-input.json` beside the IDE settings: device name, channel filter, step entry, velocity, quantise, overdub, count-in,
