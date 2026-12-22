@@ -345,7 +345,7 @@ only a small graphics backend per machine differs.
 |---|---|
 | ![Depot Shift on an Amiga 1200](docs/images/games/depot-amiga-1200.png)<br>Amiga 1200 (WinUAE) | ![Depot Shift on a Commodore 64](docs/images/games/depot-c64.png)<br>Commodore 64 (VICE) |
 | ![Depot Shift on an Apple IIe](docs/images/games/depot-apple2.png)<br>Apple IIe (AppleWin) | ![Depot Shift on a Macintosh Plus](docs/images/games/depot-mac-plus.png)<br>Macintosh Plus, 1-bit (Mini vMac) |
-| ![Depot Shift on DOS VGA](docs/images/games/depot-dos-vga.png)<br>MS-DOS, VGA (DOSBox-X) | ![Depot Shift on DOS Hercules](docs/images/games/depot-dos-hercules.png)<br>MS-DOS, Hercules (DOSBox-X) |
+| ![Depot Shift on DOS Hercules](docs/images/games/depot-dos-hercules.png)<br>MS-DOS, Hercules (DOSBox-X) |
 
 Colours differ because each machine has its own palette and graphics hardware (the C64 uses multicolour bitmap mode,
 the Apple II mixes two Hi-Res colours, the Mac and Hercules dither to black and white).
