@@ -48,6 +48,9 @@ internal sealed class DockWorkspace
         ["Charset"] = EditorIds.Charset,
     };
 
+    /// <summary>The editor id of a tab header (the title an editor registers with), or null for an unknown title.</summary>
+    public static string? EditorIdOf(string? header) => header is not null && TabIds.TryGetValue(header, out var id) ? id : null;
+
     private static readonly string[] CanonicalOrder =
         EditorPanels.Groups.SelectMany(EditorPanels.Editors).ToArray();
 
@@ -231,6 +234,9 @@ internal sealed class DockWorkspace
             }
         };
 
+    /// <summary>Whether the user opened this pane by hand although the front editor does not use it.</summary>
+    public bool IsPinned(string id) => _manual.Contains(id);
+
     private void NoteUserChoice(string id, bool visible)
     {
         if (PanelPlacement.AlwaysVisible.Contains(id))
@@ -279,6 +285,10 @@ internal sealed class DockWorkspace
     }
 
     // --- visibility ---------------------------------------------------------------------------------------------
+
+    /// <summary>The editor tab registered under a stable editor id.</summary>
+    public TabItem? TabById(string id) =>
+        _entries.TryGetValue(id, out var entry) ? entry.Tab : null;
 
     /// <summary>Whether the document or tool pane is currently part of the arrangement.</summary>
     public bool IsShown(string id) => _entries.TryGetValue(id, out var entry) && entry.Model switch
@@ -338,10 +348,34 @@ internal sealed class DockWorkspace
         ToolVisibilityChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Brings a tool pane's tab to the front (shows it first).</summary>
-    public void ActivateTool(string id)
+    private readonly Dictionary<string, GridLength> _emphasised = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gives the document pane of an editor most of the width while it is the active one (the Music designer wants room for
+    /// the pattern grid); switching it off puts the width back.
+    /// </summary>
+    public void SetDocumentEmphasis(string id, bool on)
     {
-        SetToolVisible(id, true);
+        if (!_entries.TryGetValue(id, out var entry) || entry.Model?.Parent is not LayoutDocumentPane pane)
+        {
+            return;
+        }
+
+        if (on && !_emphasised.ContainsKey(id) && pane.Parent is ILayoutGroup { ChildrenCount: > 1 })
+        {
+            _emphasised[id] = pane.DockWidth;
+            pane.DockWidth = new GridLength(6, GridUnitType.Star);
+        }
+        else if (!on && _emphasised.Remove(id, out var original))
+        {
+            pane.DockWidth = original;
+        }
+    }
+
+    /// <summary>Brings a tool pane's tab to the front (shows it first).</summary>
+    public void ActivateTool(string id, bool byUser = true)
+    {
+        SetToolVisible(id, true, byUser);
         if (_entries.TryGetValue(id, out var entry) && entry.Model is { } model)
         {
             model.IsSelected = true;

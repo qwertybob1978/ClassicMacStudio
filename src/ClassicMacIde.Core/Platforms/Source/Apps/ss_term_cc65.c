@@ -1,0 +1,109 @@
+/* ss_term_cc65.c - terminal layer on cc65 conio: Commodore 64, Commodore 128 (40 or 80 columns) and Apple II. */
+#include <conio.h>
+#include <string.h>
+#if defined(__APPLE2ENH__)
+#include <apple2enh.h>
+#endif
+#include "ss_term.h"
+
+void term_init(void)
+{
+#if defined(__APPLE2ENH__)
+    videomode(VIDEOMODE_80COL);
+#endif
+    clrscr();
+    cursor(0);
+#if defined(__C64__) || defined(__C128__)
+    bgcolor(COLOR_BLACK);
+    bordercolor(COLOR_BLACK);
+    textcolor(COLOR_WHITE);
+#endif
+}
+
+void term_done(void)
+{
+    revers(0);
+    cursor(1);
+    clrscr();
+}
+
+int term_width(void)
+{
+    unsigned char x, y;
+    screensize(&x, &y);
+    return x;
+}
+
+int term_height(void)
+{
+    unsigned char x, y;
+    screensize(&x, &y);
+    return y;
+}
+
+void term_clear(void)
+{
+    clrscr();
+}
+
+void term_at(int x, int y, const char *text, int inverse)
+{
+    revers((unsigned char)inverse);
+    gotoxy((unsigned char)x, (unsigned char)y);
+    cputs(text);
+    revers(0);
+}
+
+int term_key(void)
+{
+    int key;
+#ifdef SS_DEMO
+    /* Test builds only: scripted keystrokes (term key codes) are returned before the real keyboard is read. */
+#include "ss_demo.h"
+    static const char *demo = SS_DEMO_KEYS;
+    if (*demo != 0) { return (unsigned char)*demo++; }
+#endif
+    key = cgetc();
+#ifdef CH_CURS_UP
+    if (key == CH_CURS_UP) { return K_UP; }
+#endif
+#ifdef CH_CURS_DOWN
+    if (key == CH_CURS_DOWN) { return K_DOWN; }
+#endif
+#ifdef CH_CURS_LEFT
+    if (key == CH_CURS_LEFT) { return K_LEFT; }
+#endif
+#ifdef CH_CURS_RIGHT
+    if (key == CH_CURS_RIGHT) { return K_RIGHT; }
+#endif
+#ifdef CH_DEL
+    if (key == CH_DEL) { return K_BS; }
+#endif
+#ifdef CH_HOME
+    if (key == CH_HOME) { return K_HOME; }
+#endif
+#ifdef CH_ESC
+    if (key == CH_ESC) { return K_ESC; }
+#endif
+#if defined(__C64__) || defined(__C128__)
+    if (key == 0x03) { return K_ESC; }          /* RUN/STOP cancels */
+#endif
+    if (key == 0x7F) { return K_BS; }
+    if (key == 0x05) { return K_UP; }            /* WordStar diamond: ^E ^X ^S ^D */
+    if (key == 0x18) { return K_DOWN; }
+    if (key == 0x04) { return K_RIGHT; }
+    return key;
+}
+
+const char *term_name(void)
+{
+#if defined(__C128__)
+    return "COMMODORE 128";
+#elif defined(__C64__)
+    return "COMMODORE 64";
+#elif defined(__APPLE2ENH__)
+    return "APPLE IIE";
+#else
+    return "APPLE II";
+#endif
+}

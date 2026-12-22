@@ -254,7 +254,7 @@ public static class McpTools
         var index = ToolboxIndexParser.Load(indexPath);
         if (index is null || index.Count == 0)
         {
-            return "The Toolbox index has not been built yet. Open ClassicMacStudio, open a C file and press " +
+            return "The Toolbox index has not been built yet. Open ClassicStudio, open a C file and press " +
                 "Ctrl+Space once; the index is then saved and this tool can use it.";
         }
 
@@ -270,7 +270,7 @@ public static class McpTools
 
     public const string Guidelines =
         """
-        Writing C for ClassicMacStudio projects (Retro68, 68k Macintosh):
+        Writing C for ClassicStudio projects (Retro68, 68k Macintosh):
 
         - Edit only src/main.c and src/user_events.c. designer_form.c/.h/.r and CMakeLists.txt are
           generated and overwritten; never edit them.

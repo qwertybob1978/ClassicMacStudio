@@ -34,7 +34,7 @@ public sealed class LiveGameBuildTests
                 ?? platform.TargetProfiles.First(candidate => PortableGameTemplate.GraphicsAvailable(platformId, candidate.Id));
             var directory = Path.Combine(output, platformId + "-" + templateId.Replace("+gfx", ""));
             if (Directory.Exists(directory)) Directory.Delete(directory, true);
-            var project = ExampleGames.Create(platformId, templateId, directory);
+            var project = ExampleGames.Create(platformId, templateId, directory, profile.Id);
             var name = Path.GetFileNameWithoutExtension(project);
             var plan = SourceBuildPlan.Create(platformId, profile.Id, name, directory, repository);
             Assert.True(plan.CanBuild, string.Join("; ", plan.Missing));
@@ -47,7 +47,7 @@ public sealed class LiveGameBuildTests
                 foreach (var argument in step.Arguments) start.ArgumentList.Add(argument);
                 foreach (var (key, value) in step.Environment ?? new Dictionary<string, string>()) start.Environment[key] = value;
                 using var process = Process.Start(start)!;
-                if (step.StdinFile is not null) { process.StandardInput.Write(File.ReadAllText(step.StdinFile)); process.StandardInput.Close(); }
+                if (step.StdinFile is not null) { using (var input = File.OpenRead(step.StdinFile)) input.CopyTo(process.StandardInput.BaseStream); process.StandardInput.Close(); }
                 var text = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
                 process.WaitForExit();
                 Assert.True(process.ExitCode == 0, Path.GetFileName(step.FileName) + " failed:\n" + text);

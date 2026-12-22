@@ -36,11 +36,24 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 ## petwin (Commodore 64 / 128 windowing toolkit)
 
 `platforms/c64/petwin` is original code for this project; no third-party source was copied. It was designed from published ideas of text-mode toolkits (Contiki CTK, Turbo Vision, newt, cc65 conio) and the concepts described in the C64 OS article on text rendering (http://services.c64os.com/post/textrendering; C64 OS is commercial, closed source: only the published concepts were used, no code, text or assets). The designer's PETSCII-style glyphs are drawn in code (lines, blocks, shades) and use the system monospaced font for letters; no Commodore character ROM or font data is included. The VIC-II colour values in the preview are a commonly published measured palette.
+## Music examples
+
+The example MOD and MIDI files under `src/ClassicMacIde.Core/Sound/Examples/` are third-party works with their own terms
+(CityXen free-use-with-credit, Public Domain, CC0). Titles, authors, sources and licences: [MUSIC-EXAMPLES-LICENSES.md](MUSIC-EXAMPLES-LICENSES.md).
+
 ## Sound tracker references (facts only, no code copied)
 
 GoatTracker (GPL), SID-Wizard (GPL), Furnace (GPL), DefleMask, MilkyTracker/ProTracker/FastTracker format documentation, reSID (GPL),
 PCem (GPLv2; sound card names and OPL 4-op/rate facts read from its sources), DOSBox dbopl (GPL) and the PSID file specification were
-consulted for documented formats and chip behaviour only. See docs/sound-tracker-references.md.
+consulted for documented formats and chip behaviour only. See the sound-chip reference notes (kept out of the repository).
+
+## HCM · Where in the Museum is my Home Computer?
+
+HCM is an independent game and a homage to the HomeComputerMuseum in Helmond. The English collection
+pages supplied exhibit facts and photo references for reduced pixel artwork. The museum's header
+mark is the source of the stripe motif on the title screen. The museum's marks and source photos
+remain credited to their respective owners. See the [museum website](https://www.homecomputermuseum.nl/en/#intro)
+and the [HCM sources note](docs/games/types/adventure/investigation/SOURCES.md).
 
 ## Rules, Scene, Track and Charset editors
 
@@ -51,3 +64,11 @@ multicolour), Apple II hi-res shapes and the Amiga.
 The MIDI and MOD importers (`SoundImport.cs`) were written from the published Standard MIDI Files specification (MIDI
 Manufacturers Association) and the ProTracker/MOD format descriptions only; no GPL tracker or converter code (for example
 MilkyTracker, libmodplug, midi2mod or similar) was copied. The built-in test tune is original to this project.
+
+## gfxwin (Commodore 64 / 128 graphical windowing toolkit)
+
+`platforms/c64/gfxwin` is original code for this project (MIT); no third-party source was copied. The window, widget, focus ring and clip-rectangle repaint design are the common concepts of GUI toolkits and of the GEOS look. VIC-II, CIA, SID POT and VDC register use follows the published hardware documentation. The bitmap font uses the classic public-domain 5 x 7 dot-matrix glyph shapes, keyed in again for this project; the icons are original ASCII art.
+
+## Apple IIe enhanced 128 KB profile
+
+Original code. Written from public documentation only, no third-party source copied: the cc65 documentation (linker configuration, segments, `apple2enh` target, extended memory drivers; zlib licence) and the stock `cfg/apple2enh.cfg` as the structural basis of `apple2enh-128k.cfg`; the ProDOS 8 Technical Reference (MLI call codes and parameter lists, memory map, language card soft switches `$C080-$C08B`); the Apple IIe auxiliary memory soft switches (RAMRD/RAMWRT, `$C002-$C005`); AppleWin (GPL) used only as the emulator to run the result.

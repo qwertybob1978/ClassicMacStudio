@@ -1,0 +1,161 @@
+{
+  "Version": 1,
+  "Name": "hcm_rooms",
+  "ScreenWidth": 256,
+  "ScreenHeight": 192,
+  "Start": "workbench",
+  "Items": [
+    {
+      "Name": "Workbench exhibit",
+      "Description": "Dossier entry"
+    },
+    {
+      "Name": "Jo's account",
+      "Description": "Dossier entry"
+    },
+    {
+      "Name": "Bedroom exhibit",
+      "Description": "Dossier entry"
+    },
+    {
+      "Name": "Sam's account",
+      "Description": "Dossier entry"
+    },
+    {
+      "Name": "Multimedia exhibit",
+      "Description": "Dossier entry"
+    },
+    {
+      "Name": "Lee's account",
+      "Description": "Dossier entry"
+    }
+  ],
+  "Scenes": [
+    {
+      "Name": "workbench",
+      "Background": "hcm.cmsprites",
+      "Hotspots": [
+        {
+          "Name": "2",
+          "X": 88,
+          "Y": 112,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "bedroom",
+          "Look": "Walk to another era."
+        },
+        {
+          "Name": "3",
+          "X": 168,
+          "Y": 112,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "multimedia",
+          "Look": "Walk to another era."
+        },
+        {
+          "Name": "e Examine",
+          "X": 8,
+          "Y": 128,
+          "Width": 144,
+          "Height": 8,
+          "Take": "Workbench exhibit",
+          "Look": "Add evidence to your dossier."
+        },
+        {
+          "Name": "v Visitor",
+          "X": 8,
+          "Y": 136,
+          "Width": 144,
+          "Height": 8,
+          "Take": "Jo's account",
+          "Look": "Add evidence to your dossier."
+        }
+      ]
+    },
+    {
+      "Name": "bedroom",
+      "Background": "hcm.cmsprites",
+      "Hotspots": [
+        {
+          "Name": "1",
+          "X": 8,
+          "Y": 112,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "workbench",
+          "Look": "Walk to another era."
+        },
+        {
+          "Name": "3",
+          "X": 168,
+          "Y": 112,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "multimedia",
+          "Look": "Walk to another era."
+        },
+        {
+          "Name": "e Examine",
+          "X": 8,
+          "Y": 128,
+          "Width": 144,
+          "Height": 8,
+          "Take": "Bedroom exhibit",
+          "Look": "Add evidence to your dossier."
+        },
+        {
+          "Name": "v Visitor",
+          "X": 8,
+          "Y": 136,
+          "Width": 144,
+          "Height": 8,
+          "Take": "Sam's account",
+          "Look": "Add evidence to your dossier."
+        }
+      ]
+    },
+    {
+      "Name": "multimedia",
+      "Background": "hcm.cmsprites",
+      "Hotspots": [
+        {
+          "Name": "1",
+          "X": 8,
+          "Y": 112,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "workbench",
+          "Look": "Walk to another era."
+        },
+        {
+          "Name": "2",
+          "X": 88,
+          "Y": 112,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "bedroom",
+          "Look": "Walk to another era."
+        },
+        {
+          "Name": "e Examine",
+          "X": 8,
+          "Y": 128,
+          "Width": 144,
+          "Height": 8,
+          "Take": "Multimedia exhibit",
+          "Look": "Add evidence to your dossier."
+        },
+        {
+          "Name": "v Visitor",
+          "X": 8,
+          "Y": 136,
+          "Width": 144,
+          "Height": 8,
+          "Take": "Lee's account",
+          "Look": "Add evidence to your dossier."
+        }
+      ]
+    }
+  ]
+}

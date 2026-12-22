@@ -1,4 +1,4 @@
-# ClassicMacStudio Developer Manual
+# ClassicStudio Developer Manual
 
 ## Scope and compatibility
 
@@ -271,6 +271,15 @@ disk-image transfer and the guest mailbox rather than assuming live TCP/IP or
 serial IPC. Source: [Mini vMac FAQ](https://www.gryphel.com/c/minivmac/faq.html).
 
 ### Emulator selection and run support
+
+**Amiga runs (`WinUaeRunner`).** `CreateLaunch` writes `build/winuae-run.uae`, `s/Startup-Sequence` (`DH1:<program>`,
+`AmigaBootMedia.StartupSequence`) and `<program>.info` (`AmigaBootMedia.CreateToolIcon`, an original WBTOOL DiskObject)
+next to the program, which is mounted as `DH1:Project`. Kickstart 2.0+ machines (A500+, A600, A1200, A3000, A4000) autoboot
+that folder (bootpri 0). `AmigaMachine.BootsFromFolder` is false for Kickstart 1.3 (A500): `AmigaBootMedia.CreateBootDisk`
+generates an original 880 KB OFS floppy (boot block that only starts dos.library, root/bitmap blocks, `s/Startup-Sequence`)
+attached as `floppy0`, and `SourceBuildPlan` links those builds with `-mcrt=nix13` because the default libnix startup
+needs utility.library (not in 1.3). Config keys: `cpu_24bit_addressing` (false from the 68020 up) and
+`chipset_compatible=A3000` for the A3000 ROM. No Cloanto disk is referenced or copied. Tests: `AmigaBootMediaTests`.
 
 The **Run** menu selects an emulator independently of the designer target:
 
@@ -546,8 +555,8 @@ show form-content pixels (zero at the form's top-left, matching control
 coordinates), with a marker that follows the mouse.
 
 **Settings.** Per-user settings are stored in
-`%LOCALAPPDATA%\ClassicMacStudio\settings.json` (override the directory with the
-`CLASSICMACSTUDIO_DATA_DIR` environment variable). They hold recent projects
+`%LOCALAPPDATA%\ClassicStudio\settings.json` (override the directory with the
+`CLASSICSTUDIO_DATA_DIR` environment variable). They hold recent projects
 (**File → Recent Projects**), the selected emulator, the Basilisk II COM
 endpoints, pane visibility, grid, zoom, rulers, and window placement. A corrupt
 file is kept as `settings.json.bad` and defaults are used. The `toolPaths`
@@ -568,6 +577,33 @@ their locator; tests pass `resolver.Environment` explicitly (`ToolDirectoryTests
 from the WSL entry. The UI is `ToolOptionsWindow` (Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
 entry is validated and shown but PCem itself is not redirected.
 
+**Music designer.** The Sound editor (id `sound`, document `MainWindow.SoundDesigner.cs`) is integrated like the Form and
+Flow designers. Core: `DockIds.MusicInspector`, `DockIds.Instruments` and `DockIds.Mixer` (`DockIds.MusicPanes`) are tool panes
+in `DockLayouts.DefaultPlan` (right, left and bottom, hidden by default); the editor still belongs to
+`PanelGroup.Behaviour`. App: `ApplyMusicDesignerState` (run on every document selection change and from
+`EnforceToolRules`) shows the contextual `Music` ribbon tab and the three panes while the Sound document is the active one,
+hides them otherwise, gives the document's pane most of the width (`DockWorkspace.SetDocumentEmphasis`) and opens or closes the
+MIDI device. The Window menu has an entry per pane; Window > Layout and the remembered project layout include the panes. The
+panes are registered with `RegisterTool` in `BuildMusicDesigner`; the old controls (`_soundChipBox`, `_soundTempoBox`, ...)
+keep their names and are only re-parented, so the playback, file and export code did not change. Views: pattern grid
+(`MainWindow.SoundTracker.cs`), piano roll and waveform (canvas drawings in `SoundDesigner.cs`). Mixer state lives in the
+song: `SoundMixer` (`Sound/SoundMixer.cs`: mute, solo, `ChannelVolumes` 0-15, `Gain`, applied by `SoundSequencer`).
+Pattern edits that are independent of WPF are in `SoundPatternOps` (transpose, volume interpolation, insert/delete row, resize).
+Tests: `MusicDesignerTests`, `DockLayoutTests`; `SelfTestMusicDesigner` runs in the smoke test.
+
+**MIDI input.** `Sound/MidiInput.cs`: `MidiMessage` (status/data bytes, `FromPacked` for the winmm callback word, a note-on
+with velocity 0 is a note-off), `IMidiInput` (devices, open, close, `MessageReceived`) and `MidiInputSettings`
+(`midi-input.json` beside the IDE settings: device name, channel filter, step entry, velocity, quantise, overdub, count-in,
+metronome, program change, mod wheel, controller mixer, latency). `Sound/MidiRecorder.cs`: `MidiRecorder` turns a timed
+message stream into pattern cells (sustain pedal, program change, mod wheel vibrato when `SoundFx.ForChip` has it, quantise to
+1/2/4 rows, `SoundVoiceAllocator` for the voice reduction, overdub or replace, patterns of the range in order and wrapping),
+`MidiStepEntry` (cursor entry with chords and note-off) and `MidiMetronome` (count-in and clicks mixed into the PCM; the
+preview player is a single `SoundPlayer`, so the click is part of the rendered audio). The Windows implementation is
+`WinmmMidiInput.cs` in the App (`midiInOpen` with a callback delegate, messages stamped on a steady clock and marshalled to the
+UI thread by `HandleMidiMessage`); a 2 s timer rescans for hot-plugged devices. Tests: `MidiRecorderTests` use synthetic
+message streams; the smoke test feeds `HandleMidiMessage` with a step entry and a recorded take and checks the undo.
+Not covered by automatic tests: the winmm device itself (it needs hardware or a virtual port).
+
 **Sound import.** `Sound/SoundImport.cs`: `SoundImporter.FromMidi` / `FromMod` reduce both formats to `NoteEvent`s
 (start/end row, pitch, volume, instrument, source), `SoundVoiceAllocator.Allocate` spreads them over the chip's voices
 (octave transposition into the chip range; preferred voice = source channel; a new note takes a free voice, steals the
@@ -578,6 +614,21 @@ SMPTE division. MOD: `M.K.`, `4CHN`, `6CHN`, `8CHN`, `FLT4/8`, `nnCH`; the order
 `Bxx` and effects other than the first `Fxx` are not imported; period 428 maps to MIDI 48 (the Paula `BaseNote`).
 `SoundDefaultTunes.Create(chipId)` builds the original eight-bar test tune through the same pipeline, so every chip
 shows the same voice reduction. Tests: `SoundImportTests` build MIDI and MOD byte arrays.
+
+**Sound preview transport and device (`Sound/SoundPlayback.cs`, `App/WaveOutPlayer.cs`).** One player serves the Sound tab:
+`WaveOutPlayer` (winmm waveOut P/Invoke, no package) plays 16-bit mono PCM on a chosen device from an offset and reports the
+device position; pause stores the position and stops, resume restarts at that offset. `SoundTransport` is the device-free
+state machine (Stopped/Playing/Paused, Rewind, Loop, `Update(position)` returns `Looped`/`Finished`, time formatting); the
+playhead row comes from `SoundSequencer` frames at `position * FrameHz`. One-shot previews (instrument, note, effect) use the
+same player through `PlaySound`. `AudioOutputDevice` and `SoundOutputSelection.Resolve` map the saved name
+(`ClassicMacIdeSettings.SoundOutputDevice`, empty = default) to a device. `SoundPlaybackAdvisor.Assess(platform, card, chip,
+engine, output, available)` returns the intended device name and the warnings behind the banner (generic synth, no chip model,
+chip not on the card, platform without sound, missing output). MIDI output is not implemented. Tests: `SoundPlaybackTests`.
+
+**Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
+`ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). A test imports each
+one through `SoundImporter` and checks that every entry is documented in `MUSIC-EXAMPLES-LICENSES.md`. Add a file only after
+reading its licence on the source page, and add it to both places.
 
 **Project schema.** Projects are schema version 2, which adds an `ide` stamp
 recording the saving version. Version 1 files open unchanged and are migrated in
@@ -591,12 +642,12 @@ in `MacTargetProfiles` (`SupportedEmulators`, `SupportsBuildAndTest`, `CanBuild`
 `ApplyTargetProfile()` pushes the selected profile into the UI. Add a profile or
 capability there, not in the window code.
 
-**Command line.** `ClassicMacStudio.exe [project.cmideproj]` opens a project at
-startup. `ClassicMacStudio.exe --smoke-test [project.cmideproj]` builds every
+**Command line.** `ClassicStudio.exe [project.cmideproj]` opens a project at
+startup. `ClassicStudio.exe --smoke-test [project.cmideproj]` builds every
 window off-screen against a throwaway data directory, runs self-checks (undo and
 redo, copy/delete/reorder, profile and emulator availability, zoom), and exits 0
 or 1. On failure the reason is written to `smoke-test.log` in the newest
-`%TEMP%\cms-smoke-*` directory. Setting `CLASSICMACSTUDIO_SMOKE_SHOT=<file.png>`
+`%TEMP%\cms-smoke-*` directory. Setting `CLASSICSTUDIO_SMOKE_SHOT=<file.png>`
 also saves a screenshot of the main window.
 
 **Source layout.** The main window is a partial class split by topic:
@@ -666,7 +717,7 @@ Notes for WSL calls: `wsl.exe` expands `$VARIABLES` in an outer shell, so spell
 
 ## MCP server for AI assistants
 
-`ClassicMacStudio.Mcp` (project `src/ClassicMacIde.Mcp`) is a small Model Context
+`ClassicStudio.Mcp` (project `src/ClassicMacIde.Mcp`) is a small Model Context
 Protocol server that speaks JSON-RPC over stdio (one message per line). The
 catalog and analysis tools are read-only. The editing tools (below) change the
 project file or write generated sources; they are marked `readOnlyHint: false`
@@ -693,9 +744,9 @@ The IDE watches the open project file: after an outside edit it reloads when the
 and otherwise tells you in the status bar and keeps your edits.
 
 Build it with `dotnet build src/ClassicMacIde.Mcp -c Release` and register
-`dotnet <repo>\src\ClassicMacIde.Mcp\bin\Release\net10.0\ClassicMacStudio.Mcp.dll`
+`dotnet <repo>\src\ClassicMacIde.Mcp\bin\Release\net10.0\ClassicStudio.Mcp.dll`
 as a stdio server in your client. For Claude Code:
-`claude mcp add classicmacstudio -- dotnet <path-to-dll>`. For VS Code, add a
+`claude mcp add classicstudio -- dotnet <path-to-dll>`. For VS Code, add a
 server with `"type": "stdio"`, `"command": "dotnet"` and the DLL as its argument
 to `.vscode/mcp.json`. The protocol is covered by tests that drive the server in
 process and through a real `dotnet` process; it has not been tried with a
@@ -713,7 +764,7 @@ unsaved project is saved before the chat starts. Providers (Settings... in the p
 | `anthropic` | Claude through the Messages API; default model `claude-sonnet-5-5` |
 | `openai` | OpenAI chat-completions or any compatible service (Ollama, LM Studio, OpenRouter...): set the base URL and a model name; a local server needs no key |
 
-The API key is stored in the Windows Credential Manager (target `ClassicMacStudio/ai-key`), never in the
+The API key is stored in the Windows Credential Manager (target `ClassicStudio/ai-key`), never in the
 settings file. The code lives in `ClassicMacIde.Core/Ai` (message types, the two providers, `AiAgent` with a
 bounded tool-calling loop and an approval callback) and is tested with fake HTTP handlers and a scripted
 provider. It was also run end to end in the IDE against a local fake OpenAI-compatible server; it has not been
@@ -731,6 +782,14 @@ Nothing here is committed. Put these in place (all paths are git-ignored):
 | Mini vMac, Plus build | `.local-tools/emulators/MiniVmac-Plus/Mini vMac.exe` |
 | Mini vMac, SE build | `.local-tools/emulators/MiniVmac-SE/Mini vMac.exe` |
 | System 7 disk | `images/OS_755_2GB.dsk` (partitioned), or `images/System7_0_1.img` (raw HFS) |
+
+`Core/MacBootDisks.cs` holds the model/disk compatibility table (`Catalog`: file name, description, compatible profile
+ids, best first; `DefaultRomRelativePath` per profile). `MacBootDisks.Select(profileId, imagesRoot)` returns a
+`MacBootSetup` (disk, ROM or an error that names the missing file and the Tools > Options folder);
+`ResolveImagesRoot` honours the `mac-roms` tool directory. `MainWindow.Build.cs` and `MacGuestTestRunner` call it
+before launching and pass the result as `-DiskImagePath` / `-RomImagePath` (`MacBuildRunCommand`); the script
+`build-and-run-mac-se.ps1` applies the same table when it is run without `-DiskImagePath`. A new System image or model
+is one catalogue entry (tests: `MacBootDisksTests`).
 
 The tested combination is the **Macintosh Plus** profile (`mac-plus-68k`): Mini vMac Plus build, the Plus v3
 ROM and a System 7.0.1 raw volume. That System 7.0.1 image is a "Minimal" install for the Plus and stops with
@@ -804,6 +863,15 @@ bootable SCSI image. The integration test is `MameDebugTests`.
   `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`).
 - `Resolve(...)`: defaults adjusted by `EditorPrefs` (`editors.cmprefs`, written by Window > Editors).
 
+`IdeWindows.For(platformId, projectOpen)` (Core, `Platforms/IdeWindows.cs`) lists every editor and tool pane with whether the
+platform supports it and the reason when not; it supplies the titles of Window > Editors and the Home ribbon's **Window**
+drop-down (`MainWindow.WindowMenu.cs`). Both go through `SetEditorsVisible` (writes `editors.cmprefs`, applies once);
+`ShowIdeWindow(id)` shows and activates one window, `ShowAllWindows()` and `ResetDockLayout()` back the last two entries.
+`C64DesktopDesignerTests` creates every desktop template of every C64 and C128-native profile (all VIC-II models and modes)
+and requires the designer; the C128 Z80 / CP/M profiles (platform `cpm-z80`) and the Apple II have no form toolkit yet, so
+their desktop projects show no designer until one is registered through `ISourceFormSupport`.
+`IdeWindowsTests` covers the per-platform enabling and the smoke test opens a hidden pane from the drop-down.
+
 To add an editor, add its ID to `EditorIds`, its capability to `EditorLayouts.Capabilities`, its default to the game
 profiles that need it, a tab in `ApplyPlatformEditors`, and a case in `EditorLayoutTests`. To add a game archetype,
 add a `GameProfile` and its detection rule.
@@ -825,9 +893,55 @@ art in `retro_art.h`, kept in step by `GameArtDatasetTests`), `<game>.cmdata` (t
 Canyon Strike), exported to `<game>_data.h` with `DataTableExporters.ToC`, and `.cments` starters for the games whose
 profile shows the Entity editor. Memory: all four build with cc65 for the C64 (BSS ends below `$8800`); on the Apple II
 Starfall Guard and Ember Ledges fit, Canyon Strike, Torchlight Crypt and graphical Watershed Councils do not, so
-`PortableGameTemplate.Fits` hides them there. Tests: the host harness plays each engine (`GameHostTests`), `LiveGameBuildTests`
+`PortableGameTemplate.Fits(templateId, platformId, hardwareId)` hides them there unless the hardware is the
+`apple-iiee-128k` profile (`AppleGraphics.Enhanced128Id`, machine iiee, AppleWin `-model apple2ee`).
+
+#### Apple IIe enhanced 128 KB profile (`Apple128k.cs`)
+
+The 64 KB link (`--start-addr 0x4000`, HIMEM `$9600`) leaves about 21 KB. The profile builds with the cc65 `apple2enh` target
+(65C02 library, smaller) and a custom linker config `apple2enh-128k.cfg` (derived from the cc65 `apple2enh.cfg`) that adds a
+segment `LCX` in its own output file `%O.lcx` at `$D400`, size `$0C00`. `SourceBuildPlan` writes the config, compiles with
+`-DRETRO_A2_LCX=1` and puts the file on the disk as `GAME.LCX` (`AppleCommanderTool.CreateBinaryStep`, `-p ... bin 0x4000`).
+`retro_gfx_apple2.c` places the cold graphics code (`cls7` to `define_tile`) and tables (recipe, rank, c0tab, font) in `LCX`
+with `#pragma code-name/rodata-name`. At start `retro_gfx_open` reads `GAME.LCX` with raw ProDOS MLI calls (a 7-byte stub at
+`$0300`; OPEN, READ, CLOSE, plus GET_PREFIX/ON_LINE/SET_PREFIX when no prefix is set; MLI buffers reuse Hi-Res page 1 before
+it is shown) and copies it to Language Card bank 2 (`$C083` twice to write, `$C080` to read RAM). Only `$D400-$DFFF` of bank 2
+is free under ProDOS 8, hence the 3072-byte limit (image is about 2.6 KB). cc65 stdio was not used: it costs about 2 KB.
+ProDOS file names are at most 15 characters and start with a letter (`SourceBuildPlan` truncates). Code cannot run from
+auxiliary memory, so `retro_aux.h` (shipped into 128K graphical projects) only offers a data API for the 64 KB auxiliary
+bank: `retro_aux_present()` (atomic RAMWRT probe, the cc65 `a2e_auxmem_emd` driver does not probe), `retro_aux_open()`,
+`retro_aux_write/read` (190 pages of 256 bytes) for large spreadsheet grids or word-processor buffers. Games may define
+`RETRO_GFX_LINE_CACHE` (Crypt and Canyon do) so unchanged HUD lines are not redrawn, which removes sprite flicker caused by
+`retro_gfx_text` lifting software sprites. Tests: `Apple128kTests` (profile, Fits, launch args, linker config, link tests
+that skip without cc65). Sources: see THIRD-PARTY-NOTICES.md. Tests: the host harness plays each engine (`GameHostTests`), `LiveGameBuildTests`
 (env `CMS_LIVE_GAMES`) builds a workspace through `SourceBuildPlan` and writes the runner's launch command, and
 `CMS_EXPORT_GAME_SOURCES` writes the sources for manual cross-compiler checks.
+
+### HCM museum mystery
+
+`PortableGameTemplate.Hcm` and its graphical variant share `hcm_engine.h` for the turn clock,
+dossier bit set, and attachment state machine. `hcm_main.c` renders to the character or graphics
+layer. The C64 renderer uses a three-pixel-wide font for multicolour mode. Native C128 80-column
+builds use the VDC for a second column of exhibit art. The CP/M C128 profile uses ADM-31 console control
+codes. Define `HCM_ANSI_TERMINAL` in the CP/M backend to use an ANSI terminal.
+
+`HcmTemplateAssets` exports the runtime headers from the workspace assets. The six scene inventory
+entries are the six dossier slots. Scene hotspots use their first character as the command key.
+`hcm.cmdata` has the indexed media, machines, cases, rooms and six clue rows per case. Rules export the
+clock budget and the four action costs. Use the Data, Scenes and Rules **Export C** commands to
+refresh the headers in the source folder. The compact templates keep one case and all three rooms.
+
+The sprite exporter writes 8×8 tiles from the reduced indexed dataset. Apple II packs dithered 1-bit
+tiles to fit above its Hi-Res page. C64 uses the VIC-II multicolour bitmap and SID. Amiga uses a
+32-pen Intuition screen and plays the title motif via Paula. DOS VGA loads a 256-entry DAC table
+and other DOS adapters remap it to their narrower palettes. Mac uses a System 7 QuickDraw window and
+the graphics backend's ordered dither in monochrome. The sound project holds the title motif and
+the template exports target pitch tables.
+
+`GameProfile.MuseumMystery` is detected by `hcm_engine.h` and enables Scenes, Data, Rules, Sprites,
+Palette and Sound where supported. The template creates one `.cmtest` per ending. Both editions use
+their own sources in the host driver. See the [HCM manual](games/types/adventure/investigation/hcm.md)
+and [sources note](games/types/adventure/investigation/SOURCES.md).
 
 ### Game test scripts and the Tests pane
 
@@ -887,6 +1001,45 @@ The designs use open concepts only (Sokoban rules, the 15-puzzle parity rule, po
 the public pseudo-3D road technique, character-cell bitmaps); no third-party code is included. Tests are in
 `GameEditorsTests` and `EditorLayoutTests`.
 
+## Word processor examples (portable core and platform interfaces)
+
+`Platforms/Source/Apps/WordProcessorTemplate.cs` registers the `word-processor` (and DOS `word-processor-text`) desktop
+templates for every platform (`For`, `Describe`, `Create`, `CreateWorkspace`). `MacRetroPlatform`, `DosRetroPlatform`
+and `SourceRetroPlatform` call it with one line each. The C sources are embedded resources
+(`ClassicMacIde.Apps.<file>`, see `ClassicMacIde.Core.csproj`):
+
+| File | Role |
+|---|---|
+| `wp_core.c/.h` | portable C89 core: `wp_doc`, insert/delete, selection, row layout (`wp_next_line`, `wp_row_of`), movement, `wp_find`, `wp_replace_all`, styles, `wp_serialize/deserialize/load/save`, `wp_welcome`. `WP_NO_STDIO` removes the file functions. Format: text, `0x01` then `'@'+style` (bold 1, italic 2, underline 4), `0x02` then `'0'+align`; CR is ignored on load |
+| `wp_mac.c/.r` | Retro68 application (TextEdit with `TEStyleNew`, QuickDraw toolbar, Standard File). `MacProjectSourceWriter` detects `wp_mac.c` as a standalone backend and writes `add_application(... CREATOR "MWPR" ...)` |
+| `wp_dos_events.c` | LVGL `user_events.c` for the DOS form; `platforms/dos/runtime/gui.c` has a key ring (`gui_read_key`, `gui_set_escape_exits`) and `build.bat` compiles `user_sources.txt` entries (also from `generated\`) |
+| `wp_dos_text.c` | text-mode build, `build.bat` branch `:BuildTextProgram` when `generated\wp_dos_text.c` exists |
+| `wp_amiga.c` | LVGL application; the generated `form.c` calls the optional weak hook `form_ready()` after `form_create`. Uses `lv_snprintf` because libnix `printf` needs `mathieeedoubbas.library` |
+| `wp_c64_events.c` | petwin `user_events.c`; re-initialises petwin with the lower-case charset (resets `pwf_desktop.shown`). cc65 translates character literals to PETSCII, so the document holds ASCII and only numeric codes are used for conversion |
+| `wp_apple2_main.c` | `apple2enh` 80-column MouseText UI. `SourceBuildPlan` selects the cc65 `apple2enh` target when a source includes `<apple2enh.h>` and deletes the template utilities to make room on the ProDOS disk |
+| `wp_cpm_main.c` | terminal abstraction (ANSI, `WP_TERM_ADM31` for the C128 console); `-DWP_HOST` builds it for a host terminal |
+
+Tests (`tests/ClassicMacIde.Core.Tests/Apps`): `wp_core_test.c` (55 checks, strict C89 with gcc), template and workspace
+tests, `ToolbarLabelsFitTheirButtons` (label width from the platform font against the generated button width, and no
+overlap or leaving the screen), and compile tests per toolchain that skip when it is missing (`SourcePlatformWorkspacesCompileWithTheirToolchain`,
+`MacWorkspaceCompilesWithRetro68`, `DosWorkspaceCompilesWithOpenWatcom`, `DosTextModeWorkspaceCompilesWithOpenWatcom`).
+`LiveAppBuildTests` (with `CMS_LIVE_APPS=<platform>:<profile>`, `CMS_REPO_ROOT`, `CMS_LIVE_OUT`) builds the workspaces
+through `SourceBuildPlan` and writes `launch.txt` for a manual run.
+## Licence headers
+
+`LicenseHeader` (Core) is the one place that knows the notice text. `LicenseHeader.Apply(fileName, content)` puts a comment
+header on top of a source file in the syntax of its extension (`/* */` for `.c .h .cpp .r`, `;` for `.s .asm .inc`, `#` for
+`CMakeLists.txt .cmake .mk`); data and JSON assets (`.cmdata`, `.cmsprites`, ...) are left alone. It keeps a leading BOM and
+a `#!` line first, follows the file's line endings and does nothing when the marker text is already near the top, so it is
+idempotent. It is applied at the funnels, so a new template cannot forget it: the `MacTemplateOutput` constructor (every
+platform's `CreateProject`, including the portable game sources and their generated data headers),
+`MacProjectSourceWriter.WriteIfChanged` and `EnsureUserSourceFiles` (all generated form code, runtimes, CMake files, which
+stay unchanged on rewrite), and the platform writers of `user_events.c` and `main.c`. `GameWorkspace.Scaffold`,
+`MacProjectTemplates.WriteProject` and `ExampleGames.Create` write `LICENSE-NOTICE.md` (`LicenseHeader.WriteNotice`); each
+tutorial sample folder and `tutorial/games` carry one, and the sample sources carry the header in the repository. Tests
+(`LicenseHeaderTests`) check every platform's template sources, the regeneration idempotency, the tutorial samples and the
+scaffold.
+
 ## Docking workspace (AvalonDock)
 
 The main window hosts a `Dirkster.AvalonDock` `DockingManager` (`DockHost`; Ms-PL, see THIRD-PARTY-NOTICES.md) with the
@@ -900,8 +1053,9 @@ Core (`Platforms/DockLayout.cs`, tested in `DockLayoutTests`/`EditorLayoutTests`
   `PaneRole` (Navigator = tall list/tree -> left, Properties -> right, Log = wide short -> bottom), a preferred width and
   height (the zone size) and a `DockZone`; editors are always `DockZone.Centre`. `Relevant(editorId, paneId)` says
   whether a pane belongs to the front editor (`AlwaysVisible`: Project, Output; Components and Inspector: the widget
-  designer). `CentreShare(width, panes)` keeps the centre >= 55% at 1280 and 1920 px. `IdeWindows.All` lists every pane
-  and editor of the Window menu; tests assert each pane is relevant to some editor (or always visible) and listed.
+  designer; Instruments, Music inspector and Mixer: Sound). The sizes follow the reference IDE (left 230, right 300,
+  bottom about 200). `CentreShare(width, panes)` keeps the centre >= 55% at 1280 and 1920 px. The Window menu stays driven by
+  `IdeWindows`; tests assert each pane is relevant to some editor (or always visible) and listed by `IdeWindows.For`.
 - `DockLayouts.LayoutVersion` (2) is stamped into every saved `DockLayoutFile`; a file with a lower `Version`
   (`IsCurrent` false) is ignored and the default plan is used. Bump it when the default arrangement changes
   incompatibly.
@@ -927,13 +1081,71 @@ App:
   the remembered layout on project switch and on exit (only when it differs from the default), and implements
   Window > Layout. `SelfTestDockLayout` is part of the smoke test.
 - The XAML keeps the pane controls in a collapsed `DockStaging` grid; `InitializeDock` moves them into the dock.
-- Screenshots and tests: `CLASSICMACSTUDIO_SMOKE_SHOT=<png>`, `CLASSICMACSTUDIO_SMOKE_TAB=<editor title>` and
-  `CLASSICMACSTUDIO_SMOKE_THEME=<theme id>` with `ClassicMacStudio.exe --smoke-test <project>` save a screenshot of a
+- Screenshots and tests: `CLASSICSTUDIO_SMOKE_SHOT=<png>`, `CLASSICSTUDIO_SMOKE_TAB=<editor title>` and
+  `CLASSICSTUDIO_SMOKE_THEME=<theme id>` with `ClassicStudio.exe --smoke-test <project>` save a screenshot of a
   given editor and theme.
 
 To add an editor: give it a `PanelGroup` in `EditorPanels.GroupOf` and `Editors`, create its `TabItem` (header listed in
 `DockWorkspace.TabIds`) and add it to `WorkspaceTabs.Items`. To add a tool pane: a `DockIds` constant, a `ToolPaneSpec` in
-`PanelPlacement.Panes` (role and size) and `DefaultPlan`, a `Relevant` rule, and `RegisterTool` in `InitializeDock`.
+`PanelPlacement.Panes` (role and size), `PanelPlacement.Relevant` and `DefaultPlan`, a `Relevant` rule, and `RegisterTool` in `InitializeDock`.
+
+## Spreadsheet example application
+
+`src/ClassicMacIde.Core/Platforms/Source/Apps/` holds the sources of the Spreadsheet template; they are embedded in
+the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by `SpreadsheetApp` (the template id is
+`spreadsheet`, registered by the Mac, DOS and Source platforms for the Desktop software type).
+
+* `sheet.h` / `sheet.c`: the portable C89 engine, no libm or printf. The grid and number type scale with
+  `SS_COLS`, `SS_ROWS`, `SS_POOL`, `SS_STACK`, `SS_FIXED` (chosen per compiler in `sheet.h`). Recalculation is an
+  iterative depth-first walk with an explicit stack; a cycle gives `#CIRC!`. `ss_display` formats numbers to fit a
+  column (fewer decimals, scientific notation, then `###`).
+* `ss_mac.c` (Toolbox, built by a generated CMake file that globs `*.c`), `ss_dos.c` (Open Watcom, VGA mode 12h, built
+  by the `:BuildSheet` branch of `platforms/dos/runtime/build.bat`), `ss_amiga.c` (installed as `main.c`, needs `-lm`),
+  and `ss_text.c` + `ss_term_cc65.c` / `ss_term_cpm.c` (shared character UI for cc65 and Z88DK targets). On Apple II the
+  cc65 build selects `apple2enh` with a 768-byte C stack when `ss_term_cc65.c` is in the sources.
+* The Amiga run configuration mounts `Shared\dir\System` of the Amiga Forever folder read-only as `DH2:` and the
+  generated startup sequence adds its `Libs` to `LIBS:` (`WinUaeRunner`).
+* `ss_term_cc65.c` can be built with `-DSS_DEMO` and an `ss_demo.h` defining `SS_DEMO_KEYS` to feed scripted keys for
+  screenshots (test builds only).
+* Tests: `tests/ClassicMacIde.Core.Tests/Apps/sheet_selftest.c` (host gcc, also run on sim65 and z88dk-ticks by hand;
+  `-DSS_FIXED` for the fixed point build) is run by `SpreadsheetAppTests`, which also checks the template registration,
+  compiles the Mac (Retro68) and DOS (Open Watcom) apps, and checks that every toolbar label fits its button and the
+  toolbar fits the screen. The cc65 and Z88DK builds are in `SourcePlatformTests` style theory
+  `TemplatesCreateProjectsThatBuildWithTheInstalledToolchain`.
+* The file format and formula language are documented in [spreadsheet-formulas.md](spreadsheet-formulas.md).
+
+## gfxwin: graphical forms on the C64 and C128
+
+`platforms/c64/gfxwin` is the C runtime (embedded in `ClassicMacIde.Core` as `gfxwin/*`; one source). The Core side is in
+`Platforms/Source/Gfxwin`:
+
+| File | Role |
+|---|---|
+| `GfxWinWidgetCatalog.cs` | the `gw-*` widgets as a `DesignerWidgetRegistry` (ribbon kinds set explicitly, events `OnClick/OnChange/OnSelect`) |
+| `GfxWinAssets.cs` | parses `gfxwin_font.h` and `gfxwin_icons.h` (the same files cc65 compiles), `TextWidth`, runtime file reader |
+| `GfxWinLayout.cs` | `RequiredWidth` / `Fits` / `FittedWidth`: text-fits-widget rules used by the generator and the tests |
+| `GfxWinCodeGenerator.cs` | `gfxwin_cfg.h`, `gfxwin_form.c/.h`, `user_events.h`, handler stubs; widens narrow widgets |
+| `GfxWinRenderer.cs` | one-bit pictures of widgets for the WPF preview (`MainWindow.GfxWinPreview.cs`) and the tests |
+| `GfxWinFormSupport.cs` | `GfxWinForm` (template id `gfxwin-form`, form type name `GfxWinForm`), `GfxWinFormSupport`, `C64FormSupport` |
+
+The C64 platform registers `C64FormSupport`, which routes petwin and gfxwin by template id and by the project's form type
+name; `ISourceFormSupport.OffersTemplate` hides the petwin template on bitmap profiles. As on the Mac LVGL form, the
+form type name decides the widget registry when a project is opened (`GfxWinForm.IsGfxWinProjectJson`,
+`MacLvglForm.RegistryForProjectJson` for the CLI and MCP server). The Designer and Flow editors appear through the usual
+`EditorLayouts` rule (the C64 platform has a widget registry).
+
+Runtime layering: `gfxwin.c` (clipped primitives, text, widgets, window stack, event loop) calls the hardware layer
+`gfxwin_hw.c`, which implements `gwb_span`, `gwb_bits`, `gwb_attr`, `gwb_pointer` for the VIC-II (bitmap `$A000`, colour
+RAM `$8C00`, sprite pointer data `$8800`) or the VDC (`GW_VDC 1`, 80 bytes per scan line, R25 bitmap bit). `gfxwin_cfg.h`
+is generated per profile and selects the backend. Damage repair is a repaint of a clip rectangle from the window stack.
+Strings are PETSCII as cc65 compiles them; `glyph_of` maps them to the ASCII font. On the C128 the KERNAL interrupt
+rewrites the VIC-II registers unless `GRAPHM ($D8)` is `$20` and `VM2 ($0A2D)` holds the screen/bitmap base; the backend
+sets both. VICE x128 runs: `-80col` for the VDC profile, `-40col` for the VIC-II profile; screenshots of the VIC-II
+screen use `-exitscreenshotvicii`.
+
+Tests: `tests/ClassicMacIde.Core.Tests/Gfxwin/GfxWinTests.cs` (registry, generator, template on every profile, fit rules,
+cc65 builds for C64/C128 VIC/C128 VDC, and `LiveBuildThroughTheIdePipeline`, which builds a sample into
+`GFXWIN_LIVE_DIR` for a VICE run). Not done: a form designer for the `cpm-z80` platform (C128 Z80 mode) and Apple II.
 
 ## Adding a widget
 
@@ -996,7 +1208,7 @@ restart, diagnostics, and exit are deferred while a package transfer is
 active. After a successful handshake, the Agent log also includes a compact
 host OS/runtime/COM-port snapshot. The Windows host separately records
 connection, COM-open, handshake, transfer, and error events under
-`%LOCALAPPDATA%\\ClassicMacStudio\\Logs\\SerialAgentHost.log`, which can be
+`%LOCALAPPDATA%\\ClassicStudio\\Logs\\SerialAgentHost.log`, which can be
 exported with **Save Host Log...**.
 
 The port probe can confirm driver open/status results, not cable continuity,
@@ -1034,7 +1246,7 @@ dotnet test tests\ClassicMacIde.Core.Tests\ClassicMacIde.Core.Tests.csproj --con
 Run the IDE startup check after any change to the WPF project:
 
 ```powershell
-src\ClassicMacIde.App\bin\Release\net10.0-windows\ClassicMacStudio.exe --smoke-test
+src\ClassicMacIde.App\bin\Release\net10.0-windows\ClassicStudio.exe --smoke-test
 ```
 
 Run the repository's full validation with:
@@ -1047,3 +1259,46 @@ The full validation also builds the WPF app and runs the Deno feasibility
 checks. Guest compatibility must be established separately by building and
 running generated applications with the intended emulator and target;
 unit tests do not prove System 7 rendering or exact-hardware behavior.
+
+## Themes
+
+`IdeTheme` (Core) is a set of colour tokens; `IdeThemeCatalog` loads the built-in Light and Dark themes and custom
+`*.theme.json` files. `ThemeManager` (App) turns a theme into `Theme.<Token>` brush resources, overrides the
+`SystemColors` keys so stock control templates follow, and sets `Application.ThemeMode` (Fluent) for dark themes.
+Rules that keep every surface in step:
+
+- `App.OnStartup` calls `ThemeManager.Install(persistedThemeId)`: the stored theme is applied before the first window
+  exists, and a class handler gives every `Window` (dialogs, Options, Help, floating panes) `Theme.Window` and
+  `Theme.WindowText` unless it sets its own. Windows therefore never flash the wrong colours and need no per-window code.
+- UI chrome built in code uses `SetResourceReference` or `DynamicResource` with a `Theme.*` key, never a fixed brush
+  (the designer ruler reads the theme on every render and repaints on `ThemeChanged`). Canvases that show game or form
+  art (sprite sheets, tile maps, the hex map, the form preview) keep neutral colours on purpose.
+- `MainWindow.Dock.cs` switches the AvalonDock `Vs2013LightTheme`/`Vs2013DarkTheme` on `ThemeChanged`.
+- `SelfTestTheme` (smoke test) switches dark, light and dark again, asserts the dock theme, the window and code editor
+  backgrounds and scans every editor tab plus the Options and Help windows for chrome surfaces whose background
+  contradicts the theme. `CLASSICSTUDIO_SMOKE_DARK_SHOT` / `CLASSICSTUDIO_SMOKE_LIGHT_SHOT` save the screenshots,
+  `CLASSICSTUDIO_SMOKE_THEME` starts a run in a theme.
+
+## Help system
+
+The help is built from the manuals, with no second copy of any text. `ClassicMacIde.Core.Help`:
+
+- `MarkdownDocument` reads the manuals (headings, paragraphs, nested lists, fenced code, tables, quotes, inline bold,
+  italic, code, link, image).
+- `HelpLibrary` lists the sources (`docs/userManual.md`, `developerManual.md`, `classic-c-language.md`, the toolchain,
+  compatibility and serial-agent manuals, the README and every `docs/games/**/*.md`); `HelpIndex.Build` turns each
+  manual's headings into topics (level 1 = the manual, levels 2 and 3 = child topics, deeper headings stay in their topic).
+  Topic ids are `source-id/heading-slug` (a leading number is dropped: `user-manual/sprites`).
+- `HelpIndex.Search` (all words must match, titles rank first), `ResolveLink` (topic, anchor, `file.md#anchor`, external,
+  image, repository file or broken) and `BrokenLinks` (used by the tests).
+- `HelpIndex.EditorTopics` maps every `EditorIds` and `DockIds` value to its topic; F1 uses it.
+
+The App embeds the manuals as `Help/<repository path>` resources (`ClassicMacIde.App.csproj`), so editing a manual
+changes the help at the next build. `HelpWindow` shows the contents tree (or the search results), Back/Forward and the
+topic, which `HelpMarkdownRenderer` converts to a themed `FlowDocument`. `MainWindow.Help.cs` opens it and implements F1:
+the pane that has the keyboard focus wins (Project, Components, Inspector, Output, Tests), otherwise the selected editor.
+
+To document a new editor: add a `### <Name>` section to `docs/userManual.md` under *Editing assets*, add the id and the
+heading's slug to `HelpIndex.EditorTopics`; `HelpIndexTests` fails until every editor and pane has a topic and every link
+in the manuals resolves. Keep links in the manuals relative (`other.md#heading`); files outside the help (licences,
+sample projects) are shown as plain text.

@@ -100,10 +100,16 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Side panes follow the editor in front: Components and the Inspector belong to the widget designer and are shown
-    /// with it, hidden with any other editor; panes opened from the Window menu stay (see <see cref="DockWorkspace.ApplyRelevance"/>).
+    /// Side panes follow the editor in front (<see cref="PanelPlacement.Relevant"/>): Components and Inspector with the
+    /// widget designer, the Music panes with Sound; panes opened from the Window menu stay (see
+    /// <see cref="DockWorkspace.ApplyRelevance"/>).
     /// </summary>
-    private void EnforceToolRules(bool force) => WorkspaceTabs.ApplyRelevance(WorkspaceTabs.SelectedId, force);
+    private void EnforceToolRules(bool force)
+    {
+        WorkspaceTabs.ApplyRelevance(WorkspaceTabs.SelectedId, force);
+        _dockDesigner = _editorLayout.Designer;
+        ApplyMusicDesignerState(force: true);
+    }
 
     /// <summary>Writes the layout beside the project's editor preferences when the user changed it.</summary>
     private void SaveProjectDockLayout()
@@ -118,7 +124,7 @@ public partial class MainWindow
             var xml = WorkspaceTabs.Serialize();
             if (xml.Length > 0 && DockWorkspace.Fingerprint(xml) != DockWorkspace.Fingerprint(_dockBaseline))
             {
-                ProjectDockLayout.Save(directory, new DockLayoutFile("project", _dockKind, xml));
+                ProjectDockLayout.Save(directory, new DockLayoutFile("project", _dockKind, xml, DockLayouts.LayoutVersion));
                 _dockBaseline = xml;
             }
         }
@@ -134,6 +140,7 @@ public partial class MainWindow
         ComponentsPaneMenuItem.IsChecked = WorkspaceTabs.IsShown(DockIds.Components);
         InspectorPaneMenuItem.IsChecked = WorkspaceTabs.IsShown(DockIds.Inspector);
         BuildOutputMenuItem.IsChecked = WorkspaceTabs.IsShown(DockIds.Output);
+        RefreshMusicPaneMenu();
     }
 
     private void RestoreDefaultLayout_Click(object sender, RoutedEventArgs e) => ResetDockLayout();
@@ -216,7 +223,7 @@ public partial class MainWindow
     internal bool LoadNamedLayout(string name)
     {
         var file = _layoutStore.Load(name);
-        if (file is null || !file.IsCurrent || !WorkspaceTabs.Deserialize(file.Xml))
+        if (file is null || !WorkspaceTabs.Deserialize(file.Xml))
         {
             StatusText.Text = $"Layout '{name}' could not be loaded.";
             return false;
@@ -278,7 +285,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Smoke-test and screenshot helper: selects an editor by title (for CLASSICMACSTUDIO_SMOKE_TAB). The editor is
+    /// Smoke-test and screenshot helper: selects an editor by title (for CLASSICSTUDIO_SMOKE_TAB). The editor is
     /// shown first when the project's layout hides it.
     /// </summary>
     internal bool SelectEditorByName(string name)
@@ -313,7 +320,7 @@ public partial class MainWindow
         var front = WorkspaceTabs.SelectedId;
         foreach (var pane in PanelPlacement.Panes.Where(pane => !PanelPlacement.AlwaysVisible.Contains(pane.Id)))
         {
-            var expectedShown = _editorLayout.Designer && PanelPlacement.Relevant(front, pane.Id);
+            var expectedShown = PanelPlacement.Relevant(front, pane.Id) && (_editorLayout.Designer || !PanelPlacement.Relevant(EditorIds.Designer, pane.Id));
             if (WorkspaceTabs.IsShown(pane.Id) != expectedShown)
             {
                 return $"the {pane.Title} pane does not follow the front editor ({front}).";
@@ -404,6 +411,7 @@ public partial class MainWindow
     private static string EditorTabId(TabItem tab) => tab.Header as string switch
     {
         "Map strategy" => EditorIds.Hex,
+        "Scenes" => EditorIds.Scene,
         { } header => header.ToLowerInvariant(),
         _ => "",
     };

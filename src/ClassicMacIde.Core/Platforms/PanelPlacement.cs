@@ -51,8 +51,12 @@ public static class PanelPlacement
     [
         new(DockIds.Project, "Project", PaneRole.Navigator, 230, 520),
         new(DockIds.Components, "Components", PaneRole.Navigator, 230, 520),
-        new(DockIds.Inspector, "Inspector", PaneRole.Properties, 280, 520),
-        new(DockIds.Output, "Output", PaneRole.Log, 720, 170),
+        new(DockIds.Inspector, "Inspector", PaneRole.Properties, 300, 520),
+        new(DockIds.Output, "Output", PaneRole.Log, 720, 200),
+        // The Music designer: instrument list (tall list), song/pattern properties, channel mixer (wide and short).
+        new(DockIds.Instruments, "Instruments", PaneRole.Navigator, 230, 520),
+        new(DockIds.MusicInspector, "Music Inspector", PaneRole.Properties, 300, 520),
+        new(DockIds.Mixer, "Mixer", PaneRole.Log, 720, 200),
     ];
 
     /// <summary>Panes that every editor offers: they show regardless of the front editor.</summary>
@@ -76,6 +80,7 @@ public static class PanelPlacement
         return paneId switch
         {
             DockIds.Components or DockIds.Inspector => editorId == EditorIds.Designer,
+            DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer => editorId == EditorIds.Sound,
             _ => false,
         };
     }
@@ -94,19 +99,4 @@ public static class PanelPlacement
                 : 0;
         return (windowWidth - Column(DockZone.Left) - Column(DockZone.Right)) / windowWidth;
     }
-}
-
-/// <summary>The Window menu: every pane and every editor, so nothing is reachable only through another editor.</summary>
-public static class IdeWindows
-{
-    public sealed record Entry(string Id, string Title, DockZone Zone);
-
-    public static IReadOnlyList<Entry> All { get; } =
-    [
-        .. PanelPlacement.Panes.Select(pane => new Entry(pane.Id, pane.Title, pane.Zone)),
-        new Entry(DockIds.Code, "Code", DockZone.Centre),
-        .. EditorIds.All.Where(id => id != EditorIds.Tests).Select(id => new Entry(id, id, DockZone.Centre)),
-    ];
-
-    public static bool Contains(string id) => All.Any(entry => entry.Id == id);
 }

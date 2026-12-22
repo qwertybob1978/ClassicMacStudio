@@ -2,7 +2,7 @@
 
 This is the finished project used by
 [Classic Mac for Dummies 2](../../guides/classic-mac-for-dummies-2-serial-terminal.md).
-Open `SerialTerminal.cmideproj` in ClassicMacStudio. The project targets
+Open `SerialTerminal.cmideproj` in ClassicStudio. The project targets
 the Color Classic profile and includes the form controls, a `SerialPort1`
 component, and the bound Send, Clear, receive, and error handlers.
 

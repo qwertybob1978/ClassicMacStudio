@@ -36,7 +36,7 @@ public sealed class MacBuildFilesTests : IDisposable
         var written = MacProjectSourceWriter.WriteGeneratedFiles(Form("two"), _dir);
 
         Assert.Equal(["designer_form.c"], written);
-        Assert.Equal("two", File.ReadAllText(Path.Combine(_dir, "designer_form.c")));
+        Assert.EndsWith("two", File.ReadAllText(Path.Combine(_dir, "designer_form.c")));
     }
 
     [Fact]

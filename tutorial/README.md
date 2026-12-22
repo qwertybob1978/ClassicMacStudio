@@ -1,8 +1,13 @@
-# MacStudio IDE Tutorials
+# ClassicStudio Tutorials
 
 Use the listed sample project as a reference and follow its guide, which
-explains when to start a new project or edit a working copy. Build and
-emulator prerequisites are in the [setup guide](../README.md).
+explains when to start a new project (**File > New Project...**, the wizard)
+or edit a working copy. Build and emulator prerequisites (Retro68, Mini vMac
+or Basilisk II, the Mac ROM and System disk, set under **Tools > Options**)
+are in the [setup guide](../README.md). The guides use the current docking
+layout: Project pane, Designer and Code documents, Inspector, Output pane and
+the **Window** drop-down; see the [user manual](../docs/userManual.md) for the
+whole IDE.
 
 | Guide | Project |
 | --- | --- |
@@ -12,4 +17,11 @@ emulator prerequisites are in the [setup guide](../README.md).
 | [RetroTerm](guides/classic-mac-for-dummies-4-retroterm.md) | [RetroTerm.cmideproj](../feasibility/samples/retroterm/RetroTerm.cmideproj) |
 
 The [hello-mac sample](samples/hello-mac/) is the minimal Retro68 toolchain
-smoke test. Tutorial screenshots are stored in [evidence](evidence/).
+smoke test. Tutorial screenshots are stored in [evidence](evidence/); they
+show the IDE itself, and Macintosh guest captures are cropped to the
+application window.
+
+The finished example games and applications that the New Project wizard
+copies into a new workspace are described in the game manuals under
+`docs/games/types/` and in the [user manual](../docs/userManual.md#example-projects);
+their data lives under [games](games/).

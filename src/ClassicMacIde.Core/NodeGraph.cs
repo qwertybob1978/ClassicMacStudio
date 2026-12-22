@@ -176,7 +176,7 @@ public sealed record NodeGraph
         if (file.Version > CurrentVersion)
         {
             throw new NotSupportedException(
-                $"Graph version {file.Version} was written by a newer ClassicMacStudio.");
+                $"Graph version {file.Version} was written by a newer ClassicStudio.");
         }
 
         return new NodeGraph { Nodes = file.Nodes ?? [], Edges = file.Edges ?? [] };

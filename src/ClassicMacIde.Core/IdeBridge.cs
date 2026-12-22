@@ -12,7 +12,7 @@ namespace ClassicMacIde.Core;
 /// </summary>
 public static class IdeBridge
 {
-    public const string DefaultPipeName = "ClassicMacStudio.Bridge";
+    public const string DefaultPipeName = "ClassicStudio.Bridge";
 
     /// <summary>Sends one request and returns the result object; throws <see cref="IdeBridgeException"/> on any failure.</summary>
     public static JsonObject Request(string op, JsonObject? args = null, string pipeName = DefaultPipeName, int timeoutMilliseconds = 600_000)

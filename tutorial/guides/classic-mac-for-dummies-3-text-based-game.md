@@ -13,20 +13,27 @@ classic controls.
 
 ## 1. Create a monochrome project
 
-1. Start ClassicMacStudio and choose **File → New Project...**.
-2. Save a working copy as `TextAdventure.cmideproj`.
-3. Choose **Macintosh SE** in the target profile selector.
-4. Set the form title to `Treasure Cave`. Set **Center on screen** off and the
-   initial position to left `24`, top `32`; keep the form within the 512 × 342
-   target display.
+1. Start ClassicStudio and choose **File → New Project...**.
+2. In the wizard pick **Classic Macintosh**, **System 7**, **Macintosh SE**,
+   the software type **Desktop** and the **Blank window** template, and name
+   the project `TextAdventure`. (The IDE also offers finished example games
+   in the wizard, under the software type **Game**; this guide builds a
+   different, very small game from a blank form. The checked-in sample can be
+   opened with **File → Open Project...**.)
+3. Check that the **Target profile** selector on the Home ribbon says
+   **Macintosh SE**.
+4. In the **Inspector → Properties** tab set the form title to `Treasure
+   Cave`. Set **Center on screen** off and the initial position to left
+   `24`, top `32`; keep the form within the 512 × 342 target display.
 5. Save the project.
 
 ## 2. Draw the story and action buttons
 
-In the left **Widgets** palette, select a widget and click **Place on form**.
-Select each placed control to set its ID, caption, and pixel bounds in the
-right inspector. Use static text for the scene, inventory, and status; use
-buttons for player actions.
+On the **Widgets** ribbon tab, click a widget to place it on the form. Select
+each placed control (on the canvas or in the **Tree** tab of the Project pane)
+to set its ID, caption, and pixel bounds in the **Inspector → Properties**
+tab. Use static text for the scene, inventory, and status; use buttons for
+player actions.
 
 | Widget | Stable ID | Initial text | Position (x, y, w, h) |
 |---|---|---|---|
@@ -42,8 +49,8 @@ buttons for player actions.
 
 ## 3. Bind each action
 
-Select each button, open **Events** in the inspector, and enter the matching
-`OnClick` handler:
+Select each button, open the **Events** tab of the Inspector, and enter the
+matching `OnClick` handler:
 
 | Control | OnClick handler |
 |---|---|
@@ -52,8 +59,9 @@ Select each button, open **Events** in the inspector, and enter the matching
 | `OpenChestButton` | `AdventureOpenChestClick` |
 | `ResetButton` | `AdventureResetClick` |
 
-Save the project. Double-click `src/user_events.c` in the Project tab to edit
-the user-owned C file. The generated `designer_form.h` declares handlers based
+Save the project. Expand **Source Files** in the **Project** tab of the Project
+pane and double-click `src\user_events.c` to edit the user-owned C file in the
+Code editor. The generated `designer_form.h` declares handlers based
 on the bindings; do not edit the generated declaration by hand.
 
 ![Game action binding in the Events inspector](../evidence/tutorial-game-events.png)
@@ -107,12 +115,18 @@ interface consistently.
 ## 5. Build, run, and play
 
 1. Save the project and source files.
-2. Select **Run → Mini vMac (Mac SE)**.
-3. Choose **Build & Test**. The IDE builds the generated form and verifies its
-   control metadata and bound click dispatch.
-4. Choose **Build & Run** for the game. Try **Open Chest** first; it should
-   report that the chest is locked. Then click **Take Key**, **Open Chest**, and
-   **Start Over**.
+2. Select **Run → Mini vMac (Mac SE)**. Retro68, Mini vMac and the Mac ROM and
+   System disk are not shipped with the IDE; set their folders under **Tools →
+   Options** first.
+3. Choose **Build & Test** on the Home ribbon. The IDE builds the generated
+   form and verifies its control metadata and bound click dispatch; the
+   **Output** pane shows the log.
+4. Choose **Build & Run** for the game. The IDE picks a System disk that
+   works for the Mac SE from the Mac images folder (it prefers
+   `OS_755_2GB.dsk`) and stops with a message naming the missing file when
+   there is none. Try **Open Chest** first; it should report that the chest
+   is locked. Then click **Take Key**, **Open Chest**, and **Start Over**.
+   **Stop Emulator** ends the session.
 
 ![Treasure Cave running in Mini vMac](../evidence/tutorial-game-running.png)
 
@@ -126,6 +140,8 @@ interface consistently.
 
 ![Start Over restores the initial game state](../evidence/tutorial-game-reset-final.png)
 
+The guest captures are cropped to the game window; the emulator's desktop and
+the Macintosh System software are not included in this repository's images.
 Interactive Mini vMac testing covered the locked-chest attempt, key pickup and
 duplicate pickup, looking with and without the key, opening and reopening the
 chest, taking the key after winning, and resetting. The moving `Demo` label in
@@ -165,7 +181,7 @@ screen. A real-hardware run has not been certified.
    ```powershell
    $repoWindows = (Get-Location).Path
    $repoWsl = (wsl.exe --distribution Ubuntu -- bash -lc "wslpath -a '$repoWindows'").Trim()
-   $command = "cd '$repoWsl' && scripts/wsl/mac-test-bridge.sh export-macbinary feasibility/samples/text-adventure/.build/DesignerForm.dsk DesignerForm feasibility/samples/text-adventure/.build/TextAdventure.bin"
+   $command = "cd '$repoWsl' && scripts/wsl/mac-test-bridge.sh export-macbinary tutorial/samples/text-adventure/.build/DesignerForm.dsk DesignerForm tutorial/samples/text-adventure/.build/TextAdventure.bin"
    wsl.exe --distribution Ubuntu -- bash -lc $command
    ```
 

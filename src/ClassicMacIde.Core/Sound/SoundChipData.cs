@@ -3,7 +3,7 @@
 // Chip-specific instrument blocks. A SoundInstrument keeps the shared fields (waveform, ADSR in ms, pulse width) so
 // every chip can play something, and optionally one block per chip with the real register-level parameters.
 // Design reference: Furnace/DefleMask keep one instrument type per chip; GoatTracker/SID-Wizard keep wave/pulse/filter
-// tables per instrument. See docs/sound-tracker-references.md.
+// tables per instrument. See the sound-chip reference notes (kept out of the repository).
 
 /// <summary>One step of a SID wave table: control-register waveform bits and a semitone offset (GoatTracker-style).</summary>
 public sealed class SidWaveStep
@@ -247,7 +247,7 @@ internal static class SoundInstrumentCloner
 /// <summary>
 /// Chip conversion. Every block can be reduced to the shared neutral description (waveform, ADSR in ms, sustain 0..15,
 /// pulse width) and rebuilt from it, so conversion is "source -> neutral -> target". Documented loss: tables, sync/ring,
-/// filter and operator detail do not survive a trip through the neutral form; see docs/sound-tracker-references.md.
+/// filter and operator detail do not survive a trip through the neutral form; see the sound-chip reference notes (kept out of the repository).
 /// </summary>
 public static class SoundInstrumentConversion
 {

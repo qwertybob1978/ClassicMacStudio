@@ -56,7 +56,7 @@ public partial class MainWindow
         var previewDirectory = Path.Combine(Path.GetDirectoryName(tools.RuntimeDirectory)!, "preview");
         var cache = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ClassicMacStudio",
+            "ClassicStudio",
             "native-preview");
         NativePreviewButton.IsEnabled = false;
         StatusText.Text = "Native preview: building with LVGL (the first run compiles LVGL and takes a while)...";

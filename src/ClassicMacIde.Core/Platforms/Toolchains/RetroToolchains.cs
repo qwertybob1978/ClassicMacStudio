@@ -56,15 +56,33 @@ public sealed record Cc65Toolchain(string Home)
         _ => throw new ArgumentException($"cc65 has no target for platform '{platformId}'.", nameof(platformId)),
     };
 
-    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false)
+    /// <param name="linkerConfig">A linker configuration file to use instead of the target's own (the 128 KB Apple IIe build).</param>
+    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false, string? linkerConfig = null)
     {
         var compiler = Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "cl65.exe" : "cl65");
+        if (linkerConfig is not null)
+        {
+            // The configuration carries the start address and the stack size; -DRETRO_A2_LCX makes the backend use the Language Card image.
+            return new ToolCommand(
+                compiler,
+                ["-t", target, "-C", linkerConfig, "-O", "-DRETRO_A2_LCX=1", .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources],
+                workingDirectory,
+                new Dictionary<string, string> { ["CC65_HOME"] = Home });
+        }
+
         // The Apple II graphics backend owns Hi-Res page 1 ($2000-$3FFF), so the program must link above it.
         // The graphical games also run with a 768-byte C stack instead of 2 KB: the memory below HIMEM ($9600, BASIC.SYSTEM
         // sits above) is the limit, and the games are shallow (no recursion).
         IReadOnlyList<string> origin = graphics && target == "apple2"
             ? ["--start-addr", "0x4000", "-Wl", "-D,__STACKSIZE__=0x0300"]
             : [];
+        if ((target is "apple2" or "apple2enh") && sources.Any(source => Path.GetFileName(source) == "ss_term_cc65.c"))
+        {
+            // The spreadsheet wants the 80-column card of the enhanced IIe and a small C stack to fit below HIMEM.
+            target = "apple2enh";
+            origin = ["-Wl", "-D,__STACKSIZE__=0x0300"];
+        }
+
         List<string> arguments = ["-t", target, "-O", .. origin, .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources];
         return new ToolCommand(
             compiler,
@@ -139,6 +157,10 @@ public sealed record AppleCommanderTool(string Executable)
         new ToolCommand(Executable, ["-as", diskPath, programName], workingDirectory, StdinFile: programFile),
     ];
 
+    /// <summary>The step that puts a raw binary file on the disk (the Language Card image of the 128 KB build).</summary>
+    public ToolCommand CreateBinaryStep(string diskPath, string file, string diskName, string workingDirectory) =>
+        new(Executable, ["-p", diskPath, diskName, "bin", "0x4000"], workingDirectory, StdinFile: file);
+
     /// <summary>Creates the disk image: copy of the template, then the AppleCommander steps.</summary>
     public static void PrepareDisk(string templatePath, string diskPath)
     {
@@ -194,11 +216,12 @@ public sealed record AmigaGccToolchain(string WslPrefix)
     public string CompilerPath => $"{WslPrefix}/bin/m68k-amigaos-gcc";
 
     /// <summary>The WSL command line that compiles <paramref name="sources"/> into an Amiga executable.</summary>
-    public ToolCommand CreateBuild(IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false)
+    public ToolCommand CreateBuild(IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false, bool kickstart13 = false)
     {
+        // Kickstart 1.3 has no utility.library, which the default libnix startup opens: link the 1.3 runtime instead.
         var script = $"export PATH={WslPrefix}/bin:$PATH && cd \"$(wslpath '{workingDirectory}')\" && " +
-                     $"m68k-amigaos-gcc -O2 -noixemul {(graphics ? "-DRETRO_GRAPHICS=1 " : "")}-o \"$(wslpath '{outputPath}')\" " +
-                     string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\""));
+                     $"m68k-amigaos-gcc -O2 {(kickstart13 ? "-mcrt=nix13" : "-noixemul")} {(graphics ? "-DRETRO_GRAPHICS=1 " : "")}-o \"$(wslpath '{outputPath}')\" " +
+                     string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\"")) + " -lm";
         return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], workingDirectory);
     }
 

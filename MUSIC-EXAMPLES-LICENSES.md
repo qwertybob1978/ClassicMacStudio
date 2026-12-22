@@ -1,0 +1,18 @@
+# Music example licences
+
+The example songs bundled with the Sound tab (`src/ClassicMacIde.Core/Sound/Examples/`, listed in `SoundExamples`) are third-party
+works. Each licence below was read from the source page or repository named here; the files are unmodified downloads and are only
+ever parsed as data by the MOD/MIDI importers.
+
+| File | Title | Author | Source | Licence |
+| --- | --- | --- | --- | --- |
+| `deadline-returns.mod` | Deadline Returns | CityXen (CXN) | https://github.com/cityxen/mods (`mod.deadline_returns.mod`) | "You may use these MODS freely, but please credit CityXen (CXN)." (stated in the repository README; no formal licence file) |
+| `helmet-guy.mod` | Helmet Guy | CityXen (CXN) | https://github.com/cityxen/mods (`mod.helmetguy3.mod`) | same grant: free use with credit to CityXen (CXN) |
+| `covid-19-sux.mod` | COVID-19 Sux! | CityXen (CXN) | https://github.com/cityxen/mods (`mod.covid19-sux.mod`) | same grant: free use with credit to CityXen (CXN) |
+| `bach-wtk1-prelude1.mid` | Prelude No. 1 in C major, BWV 846 (Das Wohltemperierte Clavier I) | J. S. Bach, edition by the Mutopia Project | https://sca.uwaterloo.ca/Mutopia/cgibin/piece-info.cgi?id=5 (file from mutopiaproject.org/ftp/BachJS/BWV846/wtk1-prelude1/) | Public Domain (page also carries the Creative Commons "No rights reserved" mark) |
+| `rhythmove.mid` | Rhythmove | northivanastan | https://opengameart.org/content/rhythmove | CC0 1.0 |
+| `melody-town-theme.mid` | Melody Town Theme | CleytonKauffman | https://opengameart.org/content/midi-town-theme-melody | CC0 1.0 |
+
+Credit line for the three CityXen modules: music by CityXen (CXN), https://github.com/cityxen/mods.
+
+Do not add a file here unless its licence can be verified on its source page; list it in `SoundExamples` and in this table.

@@ -18,15 +18,54 @@
 #define retro_wait_frame() retro_gfx_present()
 #define retro_beep() retro_gfx_beep()
 
-/* Text on the 32 x 24 grid, padded with spaces to width so the previous line is overwritten. */
+/* Text on the 32 x 24 grid, padded with spaces to width so the previous line is overwritten.
+ *
+ * The Apple II backend draws text pixel by pixel (6 colours dithered from two) and a text draw also lifts the software
+ * sprites off the screen, so a HUD line that is redrawn every frame makes the sprites flicker and the game crawl. A game
+ * whose HUD lines are never overdrawn by other graphics defines RETRO_GFX_LINE_CACHE before including this header: on the
+ * Apple II a line is then drawn only when its text, position or colour changed since the last draw (a 16-bit hash of the padded line, 8
+ * lines at most); clearing the screen forgets them. Other backends and other games draw every call, as before. */
+#if (defined(__APPLE2__) || defined(__APPLE2ENH__)) && defined(RETRO_GFX_LINE_CACHE)
+#define GFX_LINE_CACHE 8
+static unsigned gfx_line_hash[GFX_LINE_CACHE];
+static unsigned gfx_line_pos[GFX_LINE_CACHE]; /* 0 = free; else (row << 5 | col) + 1 */
+static unsigned char gfx_line_color[GFX_LINE_CACHE];
+
+static void gfx_forget(void)
+{
+    unsigned char i;
+    for (i = 0; i < GFX_LINE_CACHE; ++i) gfx_line_pos[i] = 0;
+}
+
+#define retro_gfx_clear(color) (gfx_forget(), retro_gfx_clear(color))
+#endif
+
 static void gfx_line(unsigned char col, unsigned char row, unsigned char width, unsigned char color, const char *text)
 {
     char line[33];
     unsigned char n = 0;
+#ifdef GFX_LINE_CACHE
+    unsigned char i, slot = 255;
+    unsigned pos = (unsigned)(row << 5 | col) + 1;
+    unsigned hash = width;
+#endif
     if (width > 32) width = 32;
     while (text && *text && n < width) line[n++] = *text++;
     while (n < width) line[n++] = ' ';
     line[n] = 0;
+#ifdef GFX_LINE_CACHE
+    for (i = 0; i < n; ++i) hash = hash * 31u + (unsigned char)line[i];
+    for (i = 0; i < GFX_LINE_CACHE; ++i)
+    {
+        if (gfx_line_pos[i] == pos) { slot = i; break; }
+        if (slot == 255 && gfx_line_pos[i] == 0) slot = i;
+    }
+    if (slot == 255) slot = 0;
+    if (gfx_line_pos[slot] == pos && gfx_line_hash[slot] == hash && gfx_line_color[slot] == color) return;
+    gfx_line_pos[slot] = pos;
+    gfx_line_hash[slot] = hash;
+    gfx_line_color[slot] = color;
+#endif
     retro_gfx_text(col, row, color, line);
 }
 

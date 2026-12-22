@@ -101,6 +101,8 @@ public sealed class SoundProject
     public string SoundCardId { get; set; } = string.Empty;
     public List<int> MutedChannels { get; set; } = [];
     public List<int> SoloChannels { get; set; } = [];
+    /// <summary>Mixer fader per channel, 0..15 (15 = full); channels past the end of the list play at full volume.</summary>
+    public List<int> ChannelVolumes { get; set; } = [];
     public List<SoundInstrument> Instruments { get; set; } = [];
     public List<SoundEffect> Effects { get; set; } = [];
     public List<SoundPattern> Patterns { get; set; } = [];

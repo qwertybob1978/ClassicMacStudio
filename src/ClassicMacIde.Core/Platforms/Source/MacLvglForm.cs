@@ -34,7 +34,9 @@ public static class MacLvglForm
 
     /// <summary>The widget registry of a Mac project file: LVGL for LVGL forms, the System 7 controls otherwise.</summary>
     public static DesignerWidgetRegistry RegistryForProjectJson(string json) =>
-        IsLvglProjectJson(json) ? CreateRegistry() : ClassicMacWidgetCatalog.CreateRegistry();
+        IsLvglProjectJson(json) ? CreateRegistry()
+        : Gfxwin.GfxWinForm.IsGfxWinProjectJson(json) ? Gfxwin.GfxWinForm.CreateRegistry()
+        : ClassicMacWidgetCatalog.CreateRegistry();
 
     /// <summary>The controls of the "LVGL form" template: a title, a button, a checkbox, a slider, a switch, a bar and a dropdown.</summary>
     public static IReadOnlyList<DesignerControl> CreateSampleControls(DesignerWidgetRegistry registry) =>

@@ -1,6 +1,7 @@
 /* Torchlight Crypt on the graphics layer: the room is a 32 x 20 grid of opaque 8 x 8 tiles drawn when a room is
  * entered and patched when an item is taken; the adventurer, the sword and six monsters are 8 x 8 sprites. */
 #define RETRO_ART_CRYPT
+#define RETRO_GFX_LINE_CACHE
 #include "retro_art.h"
 #include "retro_gfx_game.h"
 

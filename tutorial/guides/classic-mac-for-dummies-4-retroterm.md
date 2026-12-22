@@ -1,14 +1,17 @@
 # Classic Mac for Dummies 4: Build RetroTerm from Scratch
 
-This guide starts with a new ClassicMacStudio project, builds RetroTerm's
+This guide starts with a new ClassicStudio project, builds RetroTerm's
 one-bit Macintosh interface, explains how its native C code works, and shows
 how to put the finished application on a BlueSCSI-compatible hard-disk image.
 It assumes Windows, the repository checkout, and the prerequisites in the
-[ClassicMacStudio setup guide](../../README.md).
+[ClassicStudio setup guide](../../README.md).
 
-Keep the Windows IDE at **1920 × 1080** while following this guide. That is
-the host display resolution; the application form itself is designed for the
-Macintosh SE's 512 × 342 one-bit screen.
+The IDE is a docking workspace: the Project pane is on the left, the
+Designer and Code documents share the middle, the Inspector is on the right,
+and **Window** (Home ribbon or menu) brings back any pane or editor you
+closed. A 1920 × 1080 host display shows everything comfortably; the
+application form itself is designed for the Macintosh SE's 512 × 342
+one-bit screen.
 
 > **About the screenshots:** the screenshots below are retained IDE
 > orientation references from the older Serial Terminal walkthrough. They
@@ -17,12 +20,16 @@ Macintosh SE's 512 × 342 one-bit screen.
 
 ## 1. Create a new Macintosh SE project
 
-1. Start ClassicMacStudio and choose **File → New Project...**.
-2. Save the project in a new working folder as `RetroTerm.cmideproj`. Do not
+1. Start ClassicStudio and choose **File → New Project...**.
+2. In the New Project wizard choose **Classic Macintosh**, **System 7**,
+   **Macintosh SE**, the software type **Desktop** and the **Blank window**
+   template, and name the project `RetroTerm` in a new working folder. Do not
    edit the checked-in sample in place.
-3. In **Target profile**, choose **Macintosh SE** (`mac-se-68k`). Confirm the
-   profile shows a 512 × 342 monochrome display.
-4. Select the form, then set its properties:
+3. Confirm that the **Target profile** selector on the Home ribbon (and the
+   Project pane) shows **Macintosh SE** (`mac-se-68k`), a 512 × 342
+   monochrome display.
+4. Select the form, then set its properties in the **Inspector → Properties**
+   tab:
 
    | Property | Value |
    | --- | --- |
@@ -41,17 +48,17 @@ The positions in this guide are target pixels relative to the form's content
 area, not Windows screen coordinates. The native window has a close box and
 RetroTerm also has an in-window **Quit** button.
 
-![ClassicMacStudio Designer reference from the earlier Serial Terminal tutorial](../evidence/tutorial-serial-terminal-designer.png)
+![ClassicStudio Designer reference from the earlier Serial Terminal tutorial](../evidence/tutorial-serial-terminal-designer.png)
 
 *This image is an IDE navigation reference only; it does not show the
 RetroTerm form.*
 
 ## 2. Draw and configure the form
 
-Choose **Widgets** in the left Toolbox / Project Explorer pane. For each row,
-select the listed widget, click **Place on form**, and then select the new
-control to edit its stable ID, caption, and bounds in the right
-**Properties / Events** inspector. Keep the listed order: RetroTerm's native C
+Open the **Widgets** ribbon tab. For each row, click the listed widget to
+place it on the form, and then select the new control (on the canvas or in
+the **Tree** tab of the Project pane) to edit its stable ID, caption, and
+bounds in the **Inspector → Properties** tab. Keep the listed order: RetroTerm's native C
 code uses the generated dialog item numbers.
 
 | # | Widget | Stable ID | Text / caption | Position `(x, y, w, h)` |
@@ -85,7 +92,7 @@ Menu Manager numbers menu choices starting at one. Thus index `8` selects
 
 Serial I/O is nonvisual, so add it to the component tray rather than the form:
 
-1. Select **Components** in the left palette.
+1. Open the **Components** pane (**Window → Components**).
 2. Select **Serial Port**, then choose **Add to form**.
 3. Set the component ID to `SerialPort1` and configure:
 
@@ -113,7 +120,7 @@ RetroTerm project's exact form.*
 
 ## 4. Add the native C application
 
-ClassicMacStudio creates a `src` folder for the project. Open `src/main.c` in
+ClassicStudio creates a `src` folder for the project. Open `src/main.c` in
 the IDE's code editor and replace its starter code with the documented
 [RetroTerm `main.c`](../../feasibility/samples/retroterm/src/main.c). The
 complete application includes startup diagnostics, serial-driver cleanup,
@@ -179,7 +186,7 @@ well. It is not the application entry point in this project: the custom
 
 ## 5. Understand the generated Macintosh resources
 
-When you build an IDE project, ClassicMacStudio generates
+When you build an IDE project, ClassicStudio generates
 `src/designer_form.c`, `src/designer_form.h`, `src/designer_form.r`, and a
 `src/CMakeLists.txt` from the form. It preserves your editable `main.c` and
 `user_events.c`. The generated Rez file creates the DLOG/DITL dialog, controls,
@@ -196,13 +203,15 @@ the equivalent native dialog resources for its standalone Retro68 CMake
 build. When maintaining both paths, keep the control order, text, bounds, and
 menu contents in that file and the IDE project consistent.
 
-## 6. Build and run from ClassicMacStudio
+## 6. Build and run from ClassicStudio
 
 1. Save the project and both C files.
-2. Select **Run → Mini vMac (Mac SE)**.
-3. Choose **Build & Run**.
-4. Let the IDE generate the resources, compile with Retro68, and launch the
-   result in Mini vMac.
+2. Select **Run → Mini vMac (Mac SE)** (the folders of Retro68, Mini vMac and
+   the Mac ROM and System disk are set under **Tools → Options**).
+3. Choose **Build & Run** on the Home ribbon.
+4. Let the IDE generate the resources, compile with Retro68, pick a System
+   disk for the Mac SE (`OS_755_2GB.dsk` is preferred; the Output pane names
+   anything missing) and launch the result in Mini vMac.
 
 The IDE build normally creates
 `<project-folder>\.build\DesignerForm.dsk`, an HFS volume containing the

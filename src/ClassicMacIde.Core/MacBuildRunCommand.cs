@@ -15,7 +15,9 @@ public static class MacBuildRunCommand
         string? telemetryPath = null,
         MacEmulator emulator = MacEmulator.MiniVmac,
         string? basiliskSerialA = null,
-        string? basiliskSerialB = null)
+        string? basiliskSerialB = null,
+        string? diskImagePath = null,
+        string? romImagePath = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentException.ThrowIfNullOrWhiteSpace(scriptPath);
@@ -61,6 +63,14 @@ public static class MacBuildRunCommand
             "-GuestScreenHeight",
             profile.ScreenHeight.ToString(CultureInfo.InvariantCulture),
         };
+        if (!string.IsNullOrWhiteSpace(diskImagePath))
+        {
+            arguments.AddRange(["-DiskImagePath", diskImagePath]);
+        }
+        if (!string.IsNullOrWhiteSpace(romImagePath))
+        {
+            arguments.AddRange(["-RomImagePath", romImagePath]);
+        }
         if (basiliskSerialA is not null)
         {
             arguments.AddRange(["-BasiliskSerialA", basiliskSerialA]);

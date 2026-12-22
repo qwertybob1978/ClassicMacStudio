@@ -108,7 +108,7 @@ After connecting, the IDE sends a short host snapshot to the Agent log,
 including the host name, Windows version/architecture, .NET runtime, IDE
 version, enumerated COM-port names, and the selected COM-port configuration.
 The IDE also writes a persistent host-side log at
-`%LOCALAPPDATA%\ClassicMacStudio\Logs\SerialAgentHost.log`; use **Save Host
+`%LOCALAPPDATA%\ClassicStudio\Logs\SerialAgentHost.log`; use **Save Host
 Log...** in the connection window to export it. The host lists discovered COM
 ports but only attempts to open and handshake with the selected one. Windows
 open errors in the host log can indicate an unavailable or busy COM port.

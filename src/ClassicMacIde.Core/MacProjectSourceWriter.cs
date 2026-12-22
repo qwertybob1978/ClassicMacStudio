@@ -13,13 +13,19 @@ public static class MacProjectSourceWriter
 
     public const string StandaloneGameBackend = "retro_game_mac.c";
 
+    /// <summary>The user interface of the spreadsheet application template (a standalone app with its own main).</summary>
+    public const string SpreadsheetBackend = "ss_mac.c";
+
     /// <summary>The backend of a graphical portable game (built with RETRO_GRAPHICS=1).</summary>
     public const string GraphicsGameBackend = "retro_gfx_mac.c";
+
+    /// <summary>The user interface of the word processor example, a complete application with its own main().</summary>
+    public const string WordProcessorBackend = "wp_mac.c";
 
     /// <summary>The standalone-game backend present in a project's source folder, or null for a form project.</summary>
     public static string? FindStandaloneBackend(string sourceDirectory)
     {
-        foreach (var backend in new[] { StandaloneGameBackend, GraphicsGameBackend })
+        foreach (var backend in new[] { StandaloneGameBackend, GraphicsGameBackend, SpreadsheetBackend, WordProcessorBackend })
         {
             if (File.Exists(Path.Combine(sourceDirectory, backend)))
             {
@@ -35,7 +41,14 @@ public static class MacProjectSourceWriter
     {
         const string fileName = "CMakeLists.txt";
         var backend = FindStandaloneBackend(sourceDirectory) ?? StandaloneGameBackend;
-        var application = $"add_application({appName} main.c {backend})" +
+        if (backend == SpreadsheetBackend)
+        {
+            return WriteIfChanged(Path.Combine(sourceDirectory, fileName), Platforms.Source.Apps.SpreadsheetApp.MacCMake(appName)) ? [fileName] : [];
+        }
+
+        var application = backend == WordProcessorBackend
+            ? $"add_application({appName} CREATOR \"MWPR\" wp_mac.c wp_core.c wp_mac.r)"
+            : $"add_application({appName} main.c {backend})" +
             (backend == GraphicsGameBackend ? $"\ntarget_compile_definitions({appName} PRIVATE RETRO_GRAPHICS=1)" : "");
         var content = $"""
             cmake_minimum_required(VERSION 3.13)
@@ -131,7 +144,7 @@ public static class MacProjectSourceWriter
     /// <summary>Writes <paramref name="content"/> unless the file already holds exactly it.</summary>
     public static bool WriteIfChanged(string path, string content)
     {
-        var bytes = Utf8NoBom.GetBytes(content);
+        var bytes = Utf8NoBom.GetBytes(LicenseHeader.Apply(path, content));
         if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
         {
             return false;
@@ -149,13 +162,13 @@ public static class MacProjectSourceWriter
         if (!File.Exists(mainPath))
         {
             File.WriteAllText(
-                mainPath, mainSource ?? MacFormCodeGenerator.CreateMainSource(), Utf8NoBom);
+                mainPath, LicenseHeader.Apply(mainPath, mainSource ?? MacFormCodeGenerator.CreateMainSource()), Utf8NoBom);
         }
 
         var userEventsPath = Path.Combine(sourceDirectory, "user_events.c");
         if (!File.Exists(userEventsPath))
         {
-            File.WriteAllText(userEventsPath, DefaultUserEventsSource, Utf8NoBom);
+            File.WriteAllText(userEventsPath, LicenseHeader.Apply(userEventsPath, DefaultUserEventsSource), Utf8NoBom);
         }
     }
 }

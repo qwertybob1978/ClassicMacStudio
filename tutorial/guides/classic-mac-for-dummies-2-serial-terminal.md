@@ -15,13 +15,22 @@ not a claim of exact hardware certification).
 
 ## 1. Create the visual project
 
-1. Start ClassicMacStudio and select **File → New Project...**.
-2. Save your working copy as `SerialTerminal.cmideproj`.
-3. Select **Macintosh Color Classic** in the target profile selector. The
-   design surface is 512 × 384 pixels and 8-bit color.
-4. Set the form title to `Serial Terminal Demo`.
-5. Add these controls from the **Widgets** palette. Use **Place on form**, then
-   drag and resize each control. Select it to edit its stable ID and text.
+1. Start ClassicStudio and select **File → New Project...**.
+2. In the wizard choose **Classic Macintosh**, **System 7**, the hardware
+   **Macintosh Color Classic**, the software type **Desktop** and the
+   **Blank window** template, then name the project `SerialTerminal`. The
+   workspace gets the usual `src/`, `assets/`, `docs/` and `build/` folders.
+   (The checked-in sample is a flat project that you can open with **File →
+   Open Project...**; keep it unchanged if you only follow along.)
+3. Check the **Target profile** selector on the Home ribbon: it must say
+   **Macintosh Color Classic**. The design surface is 512 × 384 pixels and
+   8-bit color.
+4. In the **Inspector → Properties** tab set the form title to `Serial
+   Terminal Demo`.
+5. Add these controls from the **Widgets** ribbon tab: click a widget to place
+   it on the form, then drag and resize it. Select it (on the canvas or in the
+   **Tree** tab of the Project pane) to edit its stable ID and text in the
+   Inspector.
 
 | Widget | Stable ID | Text | Position (x, y, w, h) |
 |---|---|---|---|
@@ -39,9 +48,12 @@ not a claim of exact hardware certification).
 
 Serial I/O is nonvisual: add it to the component tray, not to the form canvas.
 
-1. Select the **Components** tab in the left palette.
-2. Select **Serial Port**, then click **Add to form**.
-3. Select the new component in the tray. In the inspector set:
+1. Open the **Components** pane (the **Components** tab next to Project at
+   the bottom left, or **Window → Components**).
+2. Select **Serial Port** in the list of nonvisual components, then click
+   **Add to form**.
+3. Select the new component in the **Component tray**. In the **Inspector →
+   Properties** tab set:
    - ID: `SerialPort1`
    - Port: `Modem`
    - Baud: `9600`
@@ -49,9 +61,10 @@ Serial I/O is nonvisual: add it to the component tray, not to the form canvas.
    - Parity: `None`
    - Stop bits: `1`
    - Flow control: `None`
-4. Bind the component's `OnDataAvailable` event to `SerialDataAvailable` and
-   `OnError` to `SerialError`.
-5. Bind `SendButton.OnClick` to `TerminalSendClick` and
+4. Open the Inspector's **Events** tab and bind the component's
+   `OnDataAvailable` event to `SerialDataAvailable` and `OnError` to
+   `SerialError`.
+5. Select each button and bind `SendButton.OnClick` to `TerminalSendClick` and
    `ClearButton.OnClick` to `TerminalClearClick`.
 6. Save the project.
 
@@ -110,17 +123,23 @@ virtual null-modem pair or suitable physical serial hardware.
    the **Baud rate** to `9600`.
 5. Click **Apply to Basilisk**, then **Connect** in the host terminal.
 6. Select **Run → Basilisk II (Color Classic / PowerBook)**, then use
-   **Build & Run**. The app should show `Modem ready - waiting for input.`
+   **Build & Run** on the Home ribbon. Basilisk II needs the Mac ROM and a
+   System disk; set the Basilisk II and Mac ROM and disk image folders in
+   **Tools → Options** first. The IDE picks the System disk itself
+   (`OS_755_2GB.dsk` is preferred) and stops with a message in the **Output**
+   pane when the ROM or disk is missing. The app should show `Modem ready -
+   waiting for input.`
 7. Type `HELLO FROM WINDOWS` in the IDE terminal and send it. It should appear
    in the Mac app's receive field. Type a line in the Mac app and click
    **Send**; it should appear in the Windows terminal.
 
-![Host terminal configured for COM30/COM31, but not connected](../evidence/tutorial-serial-terminal-host-setup.png)
+![The Serial Terminal window, not connected](../evidence/tutorial-serial-terminal-host-setup.png)
 
-This is a configuration-only screenshot; its status is **Not connected**.
-The sample built successfully with the Retro68 68k toolchain, but its guest
-and host were not connected during this tutorial run. The current Agent
-session already owns COM30/COM31 at 57,600 baud, so it was left undisturbed.
+This is a configuration-only screenshot taken on a machine without a virtual
+COM pair, so the port lists are empty and the status is **Not connected**.
+On your machine the two **COM port** lists show the installed ports. The
+sample built successfully with the Retro68 68k toolchain, but its guest and
+host were not connected during this tutorial run.
 The [earlier serial-terminal test](../../docs/developerManual.md#ide-serial-terminal-and-demo-project)
 verified traffic in both directions at 9600 baud, 8-N-1, and repeated the
 test after restarting Basilisk II. This screenshot is not evidence of that
