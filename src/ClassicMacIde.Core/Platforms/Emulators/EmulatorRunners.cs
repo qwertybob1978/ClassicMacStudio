@@ -12,7 +12,8 @@ public sealed record EmulatorRunRequest(
     string ProgramPath,
     MacTargetProfile Profile,
     string? SystemDiskPath = null,
-    string? SoundCardId = null);
+    string? SoundCardId = null,
+    Dos.DosMouseDriver? MouseDriver = null);
 
 /// <summary>An emulator that can run programs built for one platform (T0 runner abstraction).</summary>
 public interface IEmulatorRunner
@@ -66,7 +67,7 @@ public sealed class DosboxXRunner : IEmulatorRunner
     {
         var configPath = Path.Combine(request.ProjectDirectory, "build", "dosbox-run.conf");
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
-        File.WriteAllText(configPath, CreateConfig(request.Profile, Path.GetFileName(request.ProgramPath), request.SoundCardId));
+        File.WriteAllText(configPath, CreateConfig(request.Profile, Path.GetFileName(request.ProgramPath), request.SoundCardId, request.MouseDriver ?? Dos.DosMouseDriver.Resolve(request.ProjectDirectory)));
         return new EmulatorLaunch(
             executable,
             ["-nopromptfolder", "-conf", configPath, "-fastlaunch", "-exit"],
@@ -74,8 +75,12 @@ public sealed class DosboxXRunner : IEmulatorRunner
     }
 
     /// <summary>The DOSBox-X configuration for a profile (machine type, slow 8086, program autostart).</summary>
-    public static string CreateConfig(MacTargetProfile profile, string programName, string? soundCardId = null)
+    public static string CreateConfig(MacTargetProfile profile, string programName, string? soundCardId = null, Dos.DosMouseDriver? mouseDriver = null)
     {
+        // Mouse: DOSBox-X's built-in INT 33h driver is on by default. A user-supplied driver replaces it (mounted as D:,
+        // serial mouse on COM1); without one nothing is added and programs use the built-in driver or the keyboard.
+        var mouse = mouseDriver?.DosboxConfigLines() ?? [];
+        var mouseStart = mouseDriver?.DosboxAutoexecLines() ?? [];
         var sound = Sound.SoundCardConfig.DosboxLines(soundCardId);
         var machine = profile.Id.Contains("cga", StringComparison.Ordinal) ? "cga" : "hercules";
         string[] head =
@@ -99,12 +104,15 @@ public sealed class DosboxXRunner : IEmulatorRunner
             "xms = false",
             "ems = false",
             "umb = false",
+            .. mouse.Contains("int33 = false") ? new[] { "int33 = false" } : [],
             "",
+            .. mouse.SkipWhile(line => line != "[serial]"),
         ];
         string[] tail =
         [
             "[autoexec]",
             "mount c .",
+            .. mouseStart,
             "c:",
             "cd BUILD",
             programName,
@@ -150,6 +158,9 @@ public sealed class PcemRunner : IEmulatorRunner
     /// </summary>
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
+        // A user-supplied mouse driver is prepared for the guest: build/pcem-mouse holds the driver, mouse.img (a floppy to
+        // attach) and AUTOEXEC.ADD (the line for the guest's AUTOEXEC.BAT). PCem keeps its own disks, so nothing is written to them.
+        (request.MouseDriver ?? Dos.DosMouseDriver.Resolve(request.ProjectDirectory))?.PrepareForPcem(request.ProjectDirectory);
         var config = Path.Combine(request.ProjectDirectory, "pcem.cfg");
         if (!File.Exists(config) && Dos.PcemVideoCards.Find(request.Profile.GraphicsBackendId) is { } card)
         {

@@ -41,6 +41,10 @@ handlers, build, and run in an emulator for the machine. The complete Build & Ru
 Mac SE and has generated color QuickDraw smoke apps running in Basilisk II with Color Classic and PowerBook ROMs; the
 other platforms are shown further down.
 
+DOS programs and games use the **mouse** through the standard INT 33h driver interface (DOSBox-X's built-in driver, or a
+driver you supply such as CuteMouse/CTMouse or the Microsoft Mouse driver; nothing is bundled) and still run keyboard
+only when there is none; see the user manual, "Mouse in DOS programs".
+
 Third-party tools, ROMs and disk images are never shipped: **Tools > Options** holds one directory per tool (Retro68
 in WSL, Open Watcom, DOSBox-X, PCem and its ROMs, VICE, cc65, AppleWin/AppleCommander, Z88DK, WinUAE and the Amiga
 files, Mini vMac, Basilisk II, Mac ROMs and disk images) with a green/red indicator for each.
