@@ -202,6 +202,12 @@ workspace). It prefers `OS_755_2GB.dsk` (System 7.5.5, all four Mac targets); th
 for the Mac Plus, because a "Minimal" System install does not start on other models and would show *"This startup disk
 was created with 'Minimal' software and will not work on this Macintosh model"*. When no compatible disk (or ROM) is
 found, the build stops before the emulator starts and the output names the missing file and the folder to put it in.
+**Amiga.** Build & Run starts the program by itself on every Amiga profile: you land in the running program, not in
+Workbench. The `build` folder is mounted in WinUAE as the volume `Project` (DH1:) and contains the program, a generated
+Workbench icon (`<program>.info`) and `s/Startup-Sequence`. Machines with Kickstart 2.0 or newer boot from that folder;
+the Amiga 500/2000 class with Kickstart 1.3 boot a small floppy the IDE generates (`amiga-run-boot.adf`) that runs
+`DH1:<program>`, and the program is linked for Kickstart 1.3. Your own Amiga Forever ROMs are read in place; nothing from
+them is copied into the project.
 
 ## 5. Editing assets
 

@@ -254,16 +254,17 @@ public sealed class WinUaeConfigTests
         Assert.Contains("chipset=aga", config);
         Assert.Contains(@"C:\Amiga\Shared\rom\amiga-os-310-a1200.rom", config);
         Assert.Contains(@"filesystem2=rw,DH1:Project:D:\p\build,0", config);
-        Assert.Contains("cpu_address_space_24=false", config);
+        Assert.Contains("cpu_24bit_addressing=false", config);
     }
 
     [Fact]
-    public void A500ConfigUsesOcsKickstart13AndAWorkbenchFloppy()
+    public void A500ConfigUsesOcsKickstart13AndTheGeneratedBootFloppy()
     {
-        var config = ClassicMacIde.Core.Platforms.Emulators.WinUaeRunner.CreateConfig("amiga-500", @"C:\Amiga", @"D:\p\build");
+        var config = ClassicMacIde.Core.Platforms.Emulators.WinUaeRunner.CreateConfig("amiga-500", @"C:\Amiga", @"D:\p\build", @"D:\p\build\boot.adf");
         Assert.Contains("chipset=ocs", config);
         Assert.Contains("amiga-os-130.rom", config);
-        Assert.Contains("amiga-os-134-workbench.adf", config);
+        Assert.Contains(@"floppy0=D:\p\build\boot.adf", config);
+        Assert.DoesNotContain("workbench", config, StringComparison.OrdinalIgnoreCase);
     }
 }
 
