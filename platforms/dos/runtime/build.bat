@@ -16,7 +16,10 @@ set "OUTPUT=%PROJECT%\build"
 set "SMOKE_DEFINE="
 if /I "%~2"=="SMOKE" set "SMOKE_DEFINE=-dFREERTOSX86_SMOKE=1"
 set "USER_APP_DEFINE="
-if exist "%PROJECT%\user_sources.txt" set "USER_APP_DEFINE=-dFREERTOSX86_USER_APP=1"
+set "USER_LIST="
+if exist "%PROJECT%\user_sources.txt" set "USER_LIST=%PROJECT%\user_sources.txt"
+if not defined USER_LIST if exist "%PROJECT%\generated\user_sources.txt" set "USER_LIST=%PROJECT%\generated\user_sources.txt"
+if defined USER_LIST set "USER_APP_DEFINE=-dFREERTOSX86_USER_APP=1"
 
 if not defined WATCOM set "WATCOM=C:\WATCOM"
 if not exist "%WATCOM%\binnt64\wcl.exe" (
@@ -25,8 +28,10 @@ if not exist "%WATCOM%\binnt64\wcl.exe" (
 )
 set "GFX_SOURCE="
 for %%F in ("%PROJECT%\generated\retro_gfx_*.c") do set "GFX_SOURCE=%%~fF"
+if exist "%PROJECT%\generated\ss_dos.c" goto :BuildSheet
 if defined GFX_SOURCE goto :BuildRetroGraphics
 if exist "%PROJECT%\generated\retro_game_dos.c" goto :BuildRetroGame
+if exist "%PROJECT%\generated\wp_dos_text.c" goto :BuildTextProgram
 if not exist "%KERNEL%\tasks.c" (
     echo FreeRTOS kernel not found at "%KERNEL%".
     echo Clone FreeRTOS-LTS tag 202604-LTS into .local-tools\FreeRTOS-LTS or set FREERTOS_KERNEL.
@@ -134,8 +139,8 @@ for /f "usebackq delims=" %%F in ("lvgl_widget_sources.txt") do (
 )
 call :CompileLvgl "%LVGL%\src\extra\lv_extra.c"
 if errorlevel 1 goto :BuildFailed
-if exist "%PROJECT%\user_sources.txt" (
-    for /f "usebackq eol=# delims=" %%S in ("%PROJECT%\user_sources.txt") do (
+if defined USER_LIST (
+    for /f "usebackq eol=# delims=" %%S in ("%USER_LIST%") do (
         if not exist "%PROJECT%\%%S" (
             echo Project source "%PROJECT%\%%S" was not found.
             goto :BuildFailed
@@ -148,7 +153,7 @@ rem Keep string literals in CODE to reduce pressure on the 8088 DGROUP.
 wcl -q -za99 -bt=dos -0 -ml -os -s -zc -k4096 %SMOKE_DEFINE% %USER_APP_DEFINE% %DISPLAY_DEFINE% ^
     -dLV_CONF_INCLUDE_SIMPLE -fi=%~dp0FreeRTOSConfig.h ^
     -i=%OUTPUT% -i=%~dp0lvgl -i=%~dp0 -i=%LVGL% -i=%LVGL%\src -i=%KERNEL%\include ^
-    -i="%PROJECT%\include" -i="%PROJECT%\src" ^
+    -i="%PROJECT%\include" -i="%PROJECT%\src" -i="%PROJECT%\generated" ^
     -i=%KERNEL%\portable\oWatcom\16BitDOS\PC ^
     -i=%KERNEL%\portable\oWatcom\16BitDOS\common ^
     -fe=FRTOSGUI.EXE ^
@@ -188,12 +193,30 @@ for %%I in ("%~1") do set "USER_OBJECT=user_%%~nI.obj"
 wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% %USER_APP_DEFINE% %DISPLAY_DEFINE% ^
     -dLV_CONF_INCLUDE_SIMPLE -fi=%~dp0FreeRTOSConfig.h ^
     -i=%OUTPUT% -i=%~dp0lvgl -i=%~dp0 -i=%LVGL% -i=%LVGL%\src -i=%KERNEL%\include ^
-    -i="%PROJECT%\include" -i="%PROJECT%\src" ^
+    -i="%PROJECT%\include" -i="%PROJECT%\src" -i="%PROJECT%\generated" ^
     -i=%KERNEL%\portable\oWatcom\16BitDOS\PC ^
     -i=%KERNEL%\portable\oWatcom\16BitDOS\common ^
     -fo=%USER_OBJECT% "%~1"
 if errorlevel 1 exit /b 1
 echo file %USER_OBJECT%>>user_objects.rsp
+exit /b 0
+
+:BuildSheet
+rem Spreadsheet application: native 640x480 VGA program (sheet.c engine plus ss_dos.c), no kernel and no LVGL.
+if /I "%~2"=="SMOKE" (
+    echo Use Build and Run for the spreadsheet. It has no LVGL smoke mailbox.
+    exit /b 2
+)
+if not exist "%OUTPUT%" mkdir "%OUTPUT%"
+if errorlevel 1 exit /b 2
+call "%WATCOM%\owsetenv.bat" >nul
+if errorlevel 1 exit /b 2
+pushd "%OUTPUT%"
+if errorlevel 1 exit /b 2
+wcl -q -bt=dos -0 -ml -os -i="%PROJECT%\generated" -i="%~dp0." -fe=FRTOSGUI.EXE "%PROJECT%\generated\sheet.c" "%PROJECT%\generated\ss_dos.c"
+if errorlevel 1 goto :BuildFailed
+popd
+echo Built "%OUTPUT%\FRTOSGUI.EXE" (spreadsheet, VGA 640x480).
 exit /b 0
 
 :BuildRetroGraphics
@@ -218,6 +241,21 @@ wcl -q -za99 -bt=dos -0 -ml -os -dRETRO_GRAPHICS=1 %GFX_DEFINE% -i="%~dp0." -i="
 if errorlevel 1 goto :BuildFailed
 popd
 echo Built "%OUTPUT%\FRTOSGUI.EXE" with the graphics backend %GFX_NAME%.
+exit /b 0
+
+:BuildTextProgram
+rem Text-mode applications (word processor): one program plus its portable core, no display driver, no LVGL.
+if not exist "%OUTPUT%" mkdir "%OUTPUT%"
+if errorlevel 1 exit /b 2
+call "%WATCOM%\owsetenv.bat" >nul
+if errorlevel 1 exit /b 2
+pushd "%OUTPUT%"
+if errorlevel 1 exit /b 2
+wcl -q -za99 -bt=dos -0 -ml -os -i="%PROJECT%\generated" -i="%~dp0." -fe=FRTOSGUI.EXE ^
+    "%PROJECT%\generated\wp_dos_text.c" "%PROJECT%\generated\wp_core.c"
+if errorlevel 1 goto :BuildFailed
+popd
+echo Built "%OUTPUT%\FRTOSGUI.EXE" for 8086-compatible DOS.
 exit /b 0
 
 :BuildRetroGame

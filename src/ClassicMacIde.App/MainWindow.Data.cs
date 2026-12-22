@@ -438,7 +438,7 @@ public sealed partial class MainWindow
             }
 
             var directory = Path.GetDirectoryName(_projectFilePath)!;
-            return new[] { "depot.cmdata", "touchline.cmdata", "harbor.cmdata" }
+            return new[] { "hcm.cmdata", "depot.cmdata", "touchline.cmdata", "harbor.cmdata" }
                 .Select(name => GameWorkspace.FindData(directory, _platform.SourceFolderName, name))
                 .FirstOrDefault(path => path is not null);
         }
@@ -489,7 +489,9 @@ public sealed partial class MainWindow
             {
                 path = extension == ".cmdata"
                     ? source
-                    : Path.Combine(Path.GetDirectoryName(source)!, Path.GetFileNameWithoutExtension(source) + "_data.h");
+                    : Path.Combine(Path.GetFileName(source) == "hcm.cmdata"
+                        ? Path.Combine(Path.GetDirectoryName(_projectFilePath!)!, _platform.SourceFolderName)
+                        : Path.GetDirectoryName(source)!, Path.GetFileNameWithoutExtension(source) + "_data.h");
             }
             else
             {

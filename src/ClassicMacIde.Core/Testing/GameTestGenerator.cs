@@ -65,16 +65,20 @@ public static class GameTestGenerator
     public static IReadOnlyList<GameTestScript> ForGame(GameTestGame game, IReadOnlyDictionary<string, string> sources)
     {
         var scripts = new List<GameTestScript>();
+        // HCM has one play-through per ending and per case (the case is the seed of the investigation).
+        var variants = game.Id == "hcm" && sources.ContainsKey("hcm.cmdata") ? HcmScripts.CaseCount(sources) : 1;
+        for (var variant = 0; variant < variants; variant++)
         foreach (var ending in game.Endings)
         {
-            var (steps, origin) = StepsFor(game, ending, sources);
+            var (steps, origin) = StepsFor(game, ending, sources, variant);
             if (steps is null) continue;
+            var suffix = variant > 0 ? "-" + (variant + 1) : string.Empty;
             scripts.Add(new GameTestScript
             {
-                Name = $"{game.Id}-{ending.Id}",
+                Name = $"{game.Id}-{ending.Id}{suffix}",
                 Game = game.Id,
                 Ending = ending,
-                Description = $"{game.Title}: play to the ending \"{ending.Name}\".",
+                Description = $"{game.Title}: play to the ending \"{ending.Name}\"." + (variants > 1 ? $" Case {variant + 1}." : string.Empty),
                 Source = origin,
                 Steps = steps,
                 Assertions = [GameTestAssertion.Ends(ending.Id), .. ExtraAssertions(game.Id, ending)],
@@ -84,7 +88,7 @@ public static class GameTestGenerator
         return scripts;
     }
 
-    private static (List<GameTestStep>? Steps, string Origin) StepsFor(GameTestGame game, GameEnding ending, IReadOnlyDictionary<string, string> sources)
+    private static (List<GameTestStep>? Steps, string Origin) StepsFor(GameTestGame game, GameEnding ending, IReadOnlyDictionary<string, string> sources, int variant)
     {
         if (game.Id == "depot-shift")
         {
@@ -102,6 +106,11 @@ public static class GameTestGenerator
             return (steps, "level pack solver");
         }
 
+        if (game.Id == "hcm")
+        {
+            return HcmScripts.Keys(sources, variant, ending.Id) is { } hcm ? (GameTestStep.FromKeyScript(hcm), "case investigation") : (null, string.Empty);
+        }
+
         return GameScriptCatalog.Find(game.Id, ending.Id) is { } keys ? (GameTestStep.FromKeyScript(keys), "engine play-through") : (null, string.Empty);
     }
 
@@ -110,6 +119,10 @@ public static class GameTestGenerator
         var win = ending.Kind == EndingKind.Win;
         switch (game)
         {
+            case "hcm":
+                yield return GameTestAssertion.State("minutes", ending.Id == "closed" ? "==" : ">", "0");
+                if (win) yield return GameTestAssertion.State("clues", ">=", "6");
+                break;
             case "depot-shift":
                 yield return GameTestAssertion.State("solved", "==", "1");
                 break;

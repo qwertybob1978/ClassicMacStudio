@@ -83,11 +83,13 @@ public partial class MainWindow
                 newPlatform.Id, newPlatform.SourceFolderName, output.Project.Name);
 
             var newLvgl = ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProject(output.Project);
-            if (newPlatform.Id != _platform.Id || newLvgl != CurrentProjectIsLvglForm)
+            var newGfx = ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.IsGfxWinProject(output.Project);
+            if (newPlatform.Id != _platform.Id || newLvgl != CurrentProjectIsLvglForm || newGfx != CurrentProjectIsGfxWinForm)
             {
                 ApplyPlatform(
                     newPlatform,
-                    newLvgl ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.CreateRegistry() : null);
+                    newLvgl ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.CreateRegistry()
+                    : newGfx ? ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.CreateRegistry() : null);
             }
 
             ApplyProject(targetFile, output.Project);
@@ -112,8 +114,8 @@ public partial class MainWindow
         var dialog = new OpenFileDialog
         {
             CheckFileExists = true,
-            Filter = "ClassicMacStudio Project (*.cmideproj;*.x86gui)|*.cmideproj;*.x86gui",
-            Title = "Open a ClassicMacStudio project",
+            Filter = "ClassicStudio Project (*.cmideproj;*.x86gui)|*.cmideproj;*.x86gui",
+            Title = "Open a ClassicStudio project",
         };
         if (dialog.ShowDialog(this) != true || !ConfirmDiscardChanges())
         {
@@ -131,14 +133,16 @@ public partial class MainWindow
                 ClassicMacProjectSerializer.PeekPlatformId(File.ReadAllText(fileName)));
             var json = File.ReadAllText(fileName);
             var lvglForm = ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProjectJson(json);
+            var gfxForm = ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.IsGfxWinProjectJson(json);
             var widgets = lvglForm
                 ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.CreateRegistry()
+                : gfxForm ? ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.CreateRegistry()
                 : platform.CreateWidgetRegistry();
             var components = platform.CreateComponentRegistry();
             var project = ClassicMacProjectSerializer.Load(fileName, widgets, components);
-            if (platform.Id != _platform.Id || lvglForm != CurrentProjectIsLvglForm)
+            if (platform.Id != _platform.Id || lvglForm != CurrentProjectIsLvglForm || gfxForm != CurrentProjectIsGfxWinForm)
             {
-                ApplyPlatform(platform, lvglForm ? widgets : null);
+                ApplyPlatform(platform, lvglForm || gfxForm ? widgets : null);
             }
 
             ApplyProject(fileName, project);
@@ -176,11 +180,11 @@ public partial class MainWindow
             AddExtension = true,
             DefaultExt = ".cmideproj",
             FileName = _projectFilePath is null
-                ? "ClassicMacStudioProject.cmideproj"
+                ? "ClassicStudioProject.cmideproj"
                 : Path.GetFileName(_projectFilePath),
-            Filter = "ClassicMacStudio Project (*.cmideproj)|*.cmideproj",
+            Filter = "ClassicStudio Project (*.cmideproj)|*.cmideproj",
             OverwritePrompt = true,
-            Title = "Save ClassicMacStudio project",
+            Title = "Save ClassicStudio project",
         };
         if (dialog.ShowDialog(this) != true)
         {

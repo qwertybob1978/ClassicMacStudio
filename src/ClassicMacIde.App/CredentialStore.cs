@@ -44,7 +44,7 @@ public static class CredentialStore
                 CredentialBlobSize = (uint)bytes.Length,
                 CredentialBlob = blob,
                 Persist = PersistLocalMachine,
-                UserName = "ClassicMacStudio",
+                UserName = "ClassicStudio",
             };
             if (!CredWrite(ref credential, 0))
             {

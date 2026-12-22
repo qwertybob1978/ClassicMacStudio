@@ -86,11 +86,20 @@ if ($Emulator -eq "BasiliskII" -and $TestRequestPath) {
     throw "Automated guest tests are supported only with Mini vMac and the Macintosh SE."
 }
 if ([string]::IsNullOrWhiteSpace($DiskImagePath)) {
-    $DiskImagePath = Join-Path $imagesRoot "OS_755_2GB.dsk"
-    if (-not (Test-Path -LiteralPath $DiskImagePath)) {
-        $DiskImagePath = Join-Path $imagesRoot "System7_0_1.img"
+    # Same table as ClassicMacIde.Core MacBootDisks: best compatible disk first. The minimal System 7.0.1 install
+    # only starts on Mac Plus ROMs; elsewhere it shows "created with Minimal software ... will not work on this model".
+    $compatibleDisks = if ($TargetProfileId -eq "mac-plus-68k") { @("OS_755_2GB.dsk", "System7_0_1.img") } else { @("OS_755_2GB.dsk") }
+    foreach ($diskName in $compatibleDisks) {
+        $candidateDisk = Join-Path $imagesRoot $diskName
+        if (Test-Path -LiteralPath $candidateDisk -PathType Leaf) { $DiskImagePath = $candidateDisk; break }
+    }
+    if ([string]::IsNullOrWhiteSpace($DiskImagePath)) {
+        throw ("No compatible System disk for $TargetProfileId : '" + ($compatibleDisks -join "' or '") +
+            "' was not found in '$imagesRoot'. Put the file there, or set the folder in " +
+            "Tools > Options > Tool directories > Mac ROMs and disk images.")
     }
 }
+Write-Output "Boot disk for ${TargetProfileId}: $DiskImagePath"
 $emulatorPathWasDefaulted = [string]::IsNullOrWhiteSpace($EmulatorPath)
 if ($emulatorPathWasDefaulted) {
     $EmulatorPath = if ($Emulator -eq "MiniVmac") {
@@ -167,7 +176,7 @@ try {
         $RomImagePath = Join-Path $imagesRoot $defaultRomPath
     }
     if (-not (Test-Path -LiteralPath $RomImagePath -PathType Leaf)) {
-        throw "ROM image was not found: $RomImagePath"
+        throw "ROM image was not found: $RomImagePath. Put it there, or set the folder in Tools > Options > Tool directories > Mac ROMs and disk images."
     }
 
     $wslBuildScript = & wsl.exe --distribution $WslDistribution --exec wslpath -u $buildScript

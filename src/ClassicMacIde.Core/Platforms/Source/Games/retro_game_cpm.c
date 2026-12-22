@@ -2,13 +2,24 @@
 #include <cpm.h>
 #include "retro_game.h"
 
+#if defined(RETRO_HCM) && defined(HCM_ANSI_TERMINAL)
+#include <stdio.h>
+#endif
+
 void retro_clear(void)
 {
+#if defined(RETRO_HCM) && defined(HCM_ANSI_TERMINAL)
+    printf("\033[2J\033[H");
+#else
     bdos(CPM_WCON, 0x1a);
+#endif
 }
 
 void retro_text(unsigned char x, unsigned char y, const char *text)
 {
+#if defined(RETRO_HCM) && defined(HCM_ANSI_TERMINAL)
+    printf("\033[%u;%uH%s", (unsigned)y + 1, (unsigned)x + 1, text);
+#else
     bdos(CPM_WCON, 0x1b);
     bdos(CPM_WCON, '=');
     bdos(CPM_WCON, y + 32);
@@ -16,6 +27,7 @@ void retro_text(unsigned char x, unsigned char y, const char *text)
     while (*text) {
         bdos(CPM_WCON, (unsigned char)*text++);
     }
+#endif
 }
 
 int retro_poll_key(void)

@@ -238,6 +238,11 @@ public partial class MainWindow
 
         try
         {
+            if (_rulesPack.Name == "hcm_rules" && _projectFilePath is not null)
+            {
+                var source = Path.Combine(Path.GetDirectoryName(_projectFilePath)!, _platform.SourceFolderName);
+                if (File.Exists(Path.Combine(source, "hcm_engine.h"))) path = Path.Combine(source, "hcm_rules.rules.h");
+            }
             File.WriteAllText(path, _rulesPack.ToC(_platform.Id));
             _rulesStatus!.Text = "Exported " + Path.GetFileName(path);
             RefreshProjectTree();

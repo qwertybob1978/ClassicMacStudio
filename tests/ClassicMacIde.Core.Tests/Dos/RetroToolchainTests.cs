@@ -112,32 +112,33 @@ public sealed class RetroToolchainTests : IDisposable
         Assert.Contains(platform.GetTemplates(version, hardware, RetroSoftwareType.Game), t => t.Id == templateId);
 
         var output = platform.CreateProject(templateId, "Switchboard", profile);
-        Assert.Equal(templateId == "portable-puzzle" ? 5 : 7, output.SourceFiles.Count);
+        // The DOS backend also brings the shared INT 33h mouse module (dos_mouse.h).
+        Assert.Equal((templateId == "portable-puzzle" ? 5 : 7) + (platformId == "dos-x86" ? 1 : 0), output.SourceFiles.Count);
         if (templateId == "harbor-management")
         {
             var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["harbor.cmdata"]);
             Assert.Empty(data.Validate());
             Assert.Equal(2, data.FindTable("scenarios")!.Rows.Count);
-            Assert.Equal(ClassicMacIde.Core.Data.DataTableExporters.ToC(data), output.SourceFiles["harbor_data.h"]);
+            Assert.Equal(LicenseHeader.Apply("harbor_data.h", ClassicMacIde.Core.Data.DataTableExporters.ToC(data)), output.SourceFiles["harbor_data.h"]);
         }
         if (templateId == "watershed-strategy")
         {
             var map = ClassicMacIde.Core.Assets.HexMap.FromJson(output.SourceFiles["watershed.cmhex"]);
             Assert.Empty(map.Validate());
             Assert.Equal(2, map.Scenarios[0].Objectives.Count);
-            Assert.Equal(ClassicMacIde.Core.Assets.HexMapExporters.ToC(map, "mac"), output.SourceFiles["watershed_map.h"]);
+            Assert.Equal(LicenseHeader.Apply("watershed_map.h", ClassicMacIde.Core.Assets.HexMapExporters.ToC(map, "mac")), output.SourceFiles["watershed_map.h"]);
         }
         if (templateId == "touchline-football")
         {
             var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["touchline.cmdata"]);
             Assert.Empty(data.Validate());
             Assert.Equal(6, data.FindTable("roster")!.Rows.Count);
-            Assert.Equal(ClassicMacIde.Core.Data.DataTableExporters.ToC(data), output.SourceFiles["touchline_data.h"]);
+            Assert.Equal(LicenseHeader.Apply("touchline_data.h", ClassicMacIde.Core.Data.DataTableExporters.ToC(data)), output.SourceFiles["touchline_data.h"]);
         }
         if (templateId == "depot-shift")
         {
             var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["depot.cmdata"]);
-            Assert.Equal(ClassicMacIde.Core.Data.DepotLevelPack.Export(data), output.SourceFiles["depot_data.h"]);
+            Assert.Equal(LicenseHeader.Apply("depot_data.h", ClassicMacIde.Core.Data.DepotLevelPack.Export(data)), output.SourceFiles["depot_data.h"]);
         }
         Assert.Contains(backend, output.SourceFiles.Keys);
         Assert.Contains(drawingHeader, output.SourceFiles.Keys);
@@ -254,16 +255,17 @@ public sealed class WinUaeConfigTests
         Assert.Contains("chipset=aga", config);
         Assert.Contains(@"C:\Amiga\Shared\rom\amiga-os-310-a1200.rom", config);
         Assert.Contains(@"filesystem2=rw,DH1:Project:D:\p\build,0", config);
-        Assert.Contains("cpu_address_space_24=false", config);
+        Assert.Contains("cpu_24bit_addressing=false", config);
     }
 
     [Fact]
-    public void A500ConfigUsesOcsKickstart13AndAWorkbenchFloppy()
+    public void A500ConfigUsesOcsKickstart13AndTheGeneratedBootFloppy()
     {
-        var config = ClassicMacIde.Core.Platforms.Emulators.WinUaeRunner.CreateConfig("amiga-500", @"C:\Amiga", @"D:\p\build");
+        var config = ClassicMacIde.Core.Platforms.Emulators.WinUaeRunner.CreateConfig("amiga-500", @"C:\Amiga", @"D:\p\build", @"D:\p\build\boot.adf");
         Assert.Contains("chipset=ocs", config);
         Assert.Contains("amiga-os-130.rom", config);
-        Assert.Contains("amiga-os-134-workbench.adf", config);
+        Assert.Contains(@"floppy0=D:\p\build\boot.adf", config);
+        Assert.DoesNotContain("workbench", config, StringComparison.OrdinalIgnoreCase);
     }
 }
 
@@ -310,6 +312,19 @@ public sealed class SourcePlatformTests : IDisposable
     [InlineData("cpm-z80", "c128-cpm", "portable-puzzle")]
     [InlineData("amiga", "amiga-1200", "hello-window")]
     [InlineData("amiga", "amiga-500", "game-loop")]
+    [InlineData("c64", "c64-pal", "spreadsheet")]
+    [InlineData("c64", "c128-native-80", "spreadsheet")]
+    [InlineData("c64", "c128-native-40", "spreadsheet")]
+    [InlineData("apple2", "apple-iie", "spreadsheet")]
+    [InlineData("cpm-z80", "c128-cpm", "spreadsheet")]
+    [InlineData("amiga", "amiga-1200", "spreadsheet")]
+    [InlineData("amiga", "amiga-500", "spreadsheet")]
+    [InlineData("amiga", "amiga-1200", "hcm+gfx")]
+    [InlineData("c64", "c64-pal", "hcm+gfx")]
+    [InlineData("c64", "c128-native-80", "hcm")]
+    [InlineData("apple2", "apple-iie", "hcm")]
+    [InlineData("c64", "c128-native-40", "hcm")]
+    [InlineData("cpm-z80", "c128-cpm", "hcm")]
     public void TemplatesCreateProjectsThatBuildWithTheInstalledToolchain(string platformId, string profileId, string templateId)
     {
         var platform = DesignerPlatforms.For(platformId);

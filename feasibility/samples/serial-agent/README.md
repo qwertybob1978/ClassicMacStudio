@@ -20,7 +20,7 @@ Serial Manager status, receive-buffer depth, host machine/COM-port details
 after a successful handshake, and periodic protocol counters in
 `MacStudio/Agent.log`. It does not send probe bytes. Windows-side connection
 diagnostics are also persisted under
-`%LOCALAPPDATA%\\ClassicMacStudio\\Logs\\SerialAgentHost.log`.
+`%LOCALAPPDATA%\\ClassicStudio\\Logs\\SerialAgentHost.log`.
 For disposable emulator runs, `scripts/windows/boot-mac-se.ps1` can create this
 file before startup with `-AgentBaudRate <rate>` when autostarting
 `MacStudioAgent`.

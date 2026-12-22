@@ -6,10 +6,21 @@
 #define DEPOT_BOARD_COL 7
 #define DEPOT_BOARD_ROW 4
 
+#if defined(__DOS__)
+/* With a mouse the help lines are clickable: each hotspot stands for the key printed there. */
+static const RetroGfxHotspot depot_hotspots[] = {
+    RETRO_GFX_HOT(1, 19, 1, 'w'), RETRO_GFX_HOT(2, 19, 1, 'a'), RETRO_GFX_HOT(3, 19, 1, 's'), RETRO_GFX_HOT(4, 19, 1, 'd'),
+    RETRO_GFX_HOT(12, 19, 6, 'u'), RETRO_GFX_HOT(20, 19, 7, 'r'), RETRO_GFX_HOT(1, 20, 6, 'q'),
+    RETRO_GFX_HOT(1, 22, 30, 'n') };
+#endif
+
 static int retro_open(const char *title)
 {
     unsigned char i;
     if (retro_gfx_open(title)) return 0;
+#if defined(__DOS__)
+    retro_gfx_mouse_hotspots(depot_hotspots, (unsigned char)(sizeof depot_hotspots / sizeof depot_hotspots[0]));
+#endif
     for (i = 0; i < ART_DEPOT_COUNT; ++i) art_define2x((unsigned char)(4 * i), art_depot[i]);
     return 1;
 }

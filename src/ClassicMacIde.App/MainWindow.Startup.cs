@@ -22,7 +22,7 @@ public partial class MainWindow
     }
 
     /// <summary>Environment variable that suppresses the start wizard (automation, tests).</summary>
-    internal const string NoStartWizardVariable = "CLASSICMACSTUDIO_NO_START_WIZARD";
+    internal const string NoStartWizardVariable = "CLASSICSTUDIO_NO_START_WIZARD";
 
     /// <summary>Whether the start wizard should appear: enabled in settings and not suppressed by the environment.</summary>
     internal bool StartWizardEnabled =>

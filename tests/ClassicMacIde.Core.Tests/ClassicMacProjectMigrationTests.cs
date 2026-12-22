@@ -71,7 +71,7 @@ public sealed class ClassicMacProjectMigrationTests : IDisposable
 
         var json = ClassicMacProjectSerializer.Serialize(project);
 
-        Assert.Contains("\"ide\": \"ClassicMacStudio ", json, StringComparison.Ordinal);
+        Assert.Contains("\"ide\": \"ClassicStudio ", json, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class ClassicMacProjectMigrationTests : IDisposable
             ClassicMacProjectSerializer.Deserialize(
                 """{"schemaVersion":99}""", _registry));
 
-        Assert.Contains("newer ClassicMacStudio", error.Message, StringComparison.Ordinal);
+        Assert.Contains("newer ClassicStudio", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]

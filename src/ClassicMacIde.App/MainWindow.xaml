@@ -4,7 +4,7 @@
         xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
         xmlns:local="clr-namespace:ClassicMacIde.App"
         xmlns:ad="https://github.com/Dirkster99/AvalonDock"
-        Title="ClassicMacStudio 0.1"
+        Title="ClassicStudio 0.1"
         Width="1200"
         Height="760"
         MinWidth="900"
@@ -176,6 +176,18 @@
                           IsCheckable="True"
                           IsChecked="True"
                           Click="InspectorPaneMenuItem_Click" />
+                <MenuItem x:Name="MusicInspectorPaneMenuItem"
+                          Header="_Music Inspector"
+                          IsCheckable="True"
+                          Click="MusicInspectorPaneMenuItem_Click" />
+                <MenuItem x:Name="InstrumentsPaneMenuItem"
+                          Header="Instrument_s"
+                          IsCheckable="True"
+                          Click="InstrumentsPaneMenuItem_Click" />
+                <MenuItem x:Name="MixerPaneMenuItem"
+                          Header="Music Mi_xer and keyboard"
+                          IsCheckable="True"
+                          Click="MixerPaneMenuItem_Click" />
                 <MenuItem x:Name="EditorsMenuItem" Header="_Editors" />
                 <MenuItem Header="_Assistant" Click="AssistantPane_Click" />
                 <MenuItem x:Name="BuildOutputMenuItem"
@@ -208,6 +220,7 @@
             </MenuItem>
             <MenuItem Header="_Help">
                 <MenuItem Header="IDE Help"
+                          InputGestureText="F1"
                           Click="OpenHelp_Click" />
                 <Separator />
                 <MenuItem Header="About" Click="About_Click" />
@@ -244,6 +257,18 @@
                         </Grid>
                     </Border>
                     
+                    <Border Style="{StaticResource RibbonGroupStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Button x:Name="WindowRibbonButton" Grid.Row="0" Style="{StaticResource RibbonCommandButtonStyle}" MinWidth="64" ToolTip="Show, hide or switch to any editor or tool pane" AutomationProperties.Name="Window" Click="WindowRibbonButton_Click">
+                                <StackPanel HorizontalAlignment="Center"><local:MaterialIcon Kind="DockWindow" Size="25" /><TextBlock Text="Window ▾" FontSize="11" HorizontalAlignment="Center" /></StackPanel>
+                            </Button>
+                            <TextBlock Grid.Row="1" Text="Windows" HorizontalAlignment="Center" Foreground="{DynamicResource Theme.MutedText}" FontSize="11" />
+                        </Grid>
+                    </Border>
                     <Border x:Name="TargetProfileGroup" Style="{StaticResource RibbonGroupStyle}">
                         <StackPanel>
                             <ComboBox x:Name="TargetProfileSelector"
@@ -647,6 +672,7 @@
                         </TabItem>
                         <TabItem Header="Tree">
                             <ListBox x:Name="ComponentTreeList"
+                                     DisplayMemberPath="Display"
                                      Margin="2"
                                      SelectionMode="Extended"
                                      SelectionChanged="ComponentTreeList_SelectionChanged"

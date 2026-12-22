@@ -45,7 +45,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType) =>
         [.. _templates.Where(template => template.SoftwareType == softwareType),
-         .. softwareType == RetroSoftwareType.Game ? Source.PortableGameTemplate.GraphicsTemplatesFor(Id) : []];
+         .. softwareType == RetroSoftwareType.Game ? Source.PortableGameTemplate.GraphicsTemplatesFor(Id, hardware.Id) : []];
 
     /// <summary>Commodore Amiga: OCS/ECS A500 and AGA A1200 under AmigaOS (Cloanto's Amiga Forever licence for ROMs).</summary>
     public static DescribedRetroPlatform CreateAmiga() => new(
@@ -80,6 +80,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Watershed,
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
+            Source.PortableGameTemplate.Hcm,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Sprite, RetroEditorIds.Tile, RetroEditorIds.Level, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -103,12 +104,14 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
         [
             new RetroProjectTemplate("text-screen", "Text screen program", "A character-mode program.", RetroSoftwareType.Desktop),
             new RetroProjectTemplate(Source.Petwin.PetwinFormSupport.FormTemplateId, "Text-mode form (petwin)", "A windowed form built in the designer from PETSCII-frame widgets: window, buttons, list, menu bar and more.", RetroSoftwareType.Desktop),
+            new RetroProjectTemplate(Source.Gfxwin.GfxWinForm.TemplateId, "Graphical form (gfxwin)", "A GEOS-like pixel-graphics form built in the designer: title-barred windows, buttons, check boxes, text fields, lists, sliders, menu bar, icons and a pointer, in a proportional bitmap font (VIC-II hires; C128 VDC 640 x 200).", RetroSoftwareType.Desktop),
             new RetroProjectTemplate("sprite-game", "Sprite game", "A raster-synchronised game loop with sprites.", RetroSoftwareType.Game),
             new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle", "A turn-based grid puzzle with portable C rules and a cc65 text backend.", RetroSoftwareType.Game),
             Source.PortableGameTemplate.Harbor,
             Source.PortableGameTemplate.Watershed,
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
+            Source.PortableGameTemplate.Hcm,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Sprite, RetroEditorIds.Tile, RetroEditorIds.Level, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -125,6 +128,13 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     new GraphicsProfile(280, 192, 3, PaletteModel.Fixed),
                     CanBuildAndRun: true,
                     Notes: "Builds with cc65, makes a ProDOS disk with AppleCommander and runs in AppleWin."),
+                new RetroHardwareSpec(
+                    Source.AppleGraphics.Enhanced128Id, "Apple IIe (enhanced), 128 KB + Language Card", "WDC 65C02 1.02 MHz", 128,
+                    "Hi-Res 280x192, 6 fixed colors; Language Card code, auxiliary-memory data",
+                    new GraphicsProfile(280, 192, 3, PaletteModel.Fixed),
+                    CanBuildAndRun: true,
+                    Notes: "Links the 65C02 cc65 target with a custom configuration: part of the program runs from Language Card bank 2 (GAME.LCX on the disk) " +
+                           "and the auxiliary 64 KB is a data store, so Canyon Strike, Torchlight Crypt and graphical Watershed Councils fit. Runs in AppleWin."),
             ]),
             .. Source.AppleGraphics.CreateVersions(Source.AppleGraphics.CreateTargetProfiles()),
         ],
@@ -136,6 +146,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Watershed,
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
+            Source.PortableGameTemplate.Hcm,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Tile, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -162,6 +173,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Watershed,
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
+            Source.PortableGameTemplate.Hcm,
         ],
         [RetroEditorIds.TextGameGraph]);
 }

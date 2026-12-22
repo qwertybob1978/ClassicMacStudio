@@ -1,4 +1,5 @@
 /* Self-contained exercise of retro_gfx.h: tile set, colours, text, lines, frames, moving sprites, key polling. */
+#include <stdio.h>
 #include <string.h>
 #include "retro_gfx.h"
 #include "retro_game.h"
@@ -68,6 +69,11 @@ int main(void)
     int frame = 0, x = 120, y = 130, key, running = 1, dx = 2, dy = 1, bx = 40, by = 120;
     char status[40];
     int last = 0;
+#if defined(__DOS__)
+    RetroGfxMouse mouse;
+    int clicks = 0;
+    char mouse_line[40];
+#endif
     static const char hex[] = "0123456789ABCDEF";
     if (retro_gfx_open("Retro GFX Test") != 0) return 1;
     retro_gfx_get_info(&info);
@@ -76,12 +82,25 @@ int main(void)
     while (running)
     {
         key = retro_gfx_poll_key();
+#if defined(__DOS__)
+        /* Mouse: a left click moves the big sprite to the pointer; the status line shows position, buttons, clicks.
+         * retro_gfx_poll_key() hands a click out as ' ' (and consumes it), so both routes count. */
+        if (retro_gfx_mouse(&mouse))
+        {
+            if (key == ' ') mouse.pressed |= 1;
+            if ((mouse.pressed & 1) && mouse.inside) { x = mouse.x - 8; y = mouse.y - 8; ++clicks; }
+            sprintf(mouse_line, "mouse %3d,%3d b%d c%d%c", mouse.x, mouse.y, mouse.buttons, clicks, mouse.inside ? ' ' : '*');
+        }
+        else strcpy(mouse_line, "no mouse");
+        retro_gfx_fill(0, 40, 256, 8, RETRO_BLACK);
+        retro_gfx_text(1, 5, RETRO_LIGHT_BLUE, mouse_line);
+#endif
         if (key == RETRO_QUIT || key == 'q' || key == 'Q') running = 0;
         else if (key == 'a') x -= 4;
         else if (key == 'd') x += 4;
         else if (key == 'w') y -= 4;
         else if (key == 's') y += 4;
-        else if (key == RETRO_REDRAW) { }
+        else if (key == RETRO_REDRAW) draw_background();
         bx += dx; by += dy;
         if (bx < 0 || bx > 248) dx = -dx;
         if (by < 96 || by > 176) dy = -dy;

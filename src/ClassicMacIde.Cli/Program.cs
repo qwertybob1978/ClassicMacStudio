@@ -1,6 +1,6 @@
 ﻿using ClassicMacIde.Core;
 
-// cms-test: runs guest test scenarios for a ClassicMacStudio project in an emulator.
+// cms-test: runs guest test scenarios for a ClassicStudio project in an emulator.
 //
 //   cms-test run  <project.cmideproj> [--scenario file.json]... [--junit report.xml]
 //                 [--workspace dir] [--profile id]
@@ -88,7 +88,7 @@ internal static class Program
                 MacGuestTestRunner.FindWorkspaceRoot(Directory.GetCurrentDirectory());
             if (workspace is null)
             {
-                Console.Error.WriteLine("Could not find the ClassicMacStudio workspace; pass --workspace.");
+                Console.Error.WriteLine("Could not find the ClassicStudio workspace; pass --workspace.");
                 return 2;
             }
 

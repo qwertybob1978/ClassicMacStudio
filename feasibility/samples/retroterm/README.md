@@ -1,13 +1,13 @@
 # RetroTerm for Classic Macintosh
 
 RetroTerm is a small 68k Macintosh serial terminal for testing the Modem and
-Printer ports used by ClassicMacStudio clients. It defaults to MODEM at 9600
+Printer ports used by ClassicStudio clients. It defaults to MODEM at 9600
 baud, 8-N-1, with Local Echo on. Select a port and baud rate, click **Open**,
 click the terminal text area, and type; accepted characters are sent
 immediately. Received printable ASCII, CR/LF, tab, and backspace are shown in
 the terminal text view. The view is rendered with QuickDraw, while keyboard
 input is handled by the app. The popup menus and Local Echo checkbox use the
-standard ClassicMacStudio project widget definitions.
+standard ClassicStudio project widget definitions.
 Long terminal lines wrap by measured font width, and the window close box
 and **Quit** button terminate the application after closing any open serial
 drivers.
@@ -36,7 +36,7 @@ wsl.exe -d Ubuntu -- bash -lc $command
 
 The build produces `RetroTerm.dsk`, an HFS application volume containing the
 application. Open [RetroTerm.cmideproj](RetroTerm.cmideproj) in
-ClassicMacStudio to inspect or edit the loadable project configuration. Its
+ClassicStudio to inspect or edit the loadable project configuration. Its
 `src/main.c` is also used by the standalone Retro68 CMake build. The
 cross-platform requirements and target-independent behavior are documented in
 [RetroTerm specification](../../../docs/retroterm-specification.md).

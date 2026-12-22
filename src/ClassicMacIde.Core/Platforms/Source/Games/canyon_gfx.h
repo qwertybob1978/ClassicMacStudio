@@ -2,6 +2,7 @@
  * the screen means only the cells that changed are drawn); the ship (16 x 8), two shots, three enemies, two enemy shots
  * and the boss (16 x 16) are sprites. */
 #define RETRO_ART_CANYON
+#define RETRO_GFX_LINE_CACHE
 #include "retro_art.h"
 #include "retro_gfx_game.h"
 

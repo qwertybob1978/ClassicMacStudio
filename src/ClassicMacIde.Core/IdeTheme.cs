@@ -167,9 +167,13 @@ public static class IdeThemeCatalog
     public static IReadOnlyList<IdeTheme> BuiltIn { get; } = [IdeTheme.Light, IdeTheme.Dark];
 
     /// <summary>Default folder for custom <c>*.theme.json</c> files.</summary>
-    public static string DefaultFolder() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "ClassicMacStudio", "themes");
+    public static string DefaultFolder()
+    {
+        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        LegacyFolderMigration.CopyIfNew(
+            Path.Combine(roaming, LegacyFolderMigration.OldName, "themes"), Path.Combine(roaming, "ClassicStudio", "themes"));
+        return Path.Combine(roaming, "ClassicStudio", "themes");
+    }
 
     /// <summary>
     /// Returns built-in themes followed by valid custom themes. A broken file

@@ -12,7 +12,8 @@ public sealed record EmulatorRunRequest(
     string ProgramPath,
     MacTargetProfile Profile,
     string? SystemDiskPath = null,
-    string? SoundCardId = null);
+    string? SoundCardId = null,
+    Dos.DosMouseDriver? MouseDriver = null);
 
 /// <summary>An emulator that can run programs built for one platform (T0 runner abstraction).</summary>
 public interface IEmulatorRunner
@@ -66,7 +67,7 @@ public sealed class DosboxXRunner : IEmulatorRunner
     {
         var configPath = Path.Combine(request.ProjectDirectory, "build", "dosbox-run.conf");
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
-        File.WriteAllText(configPath, CreateConfig(request.Profile, Path.GetFileName(request.ProgramPath), request.SoundCardId));
+        File.WriteAllText(configPath, CreateConfig(request.Profile, Path.GetFileName(request.ProgramPath), request.SoundCardId, request.MouseDriver ?? Dos.DosMouseDriver.Resolve(request.ProjectDirectory)));
         return new EmulatorLaunch(
             executable,
             ["-nopromptfolder", "-conf", configPath, "-fastlaunch", "-exit"],
@@ -74,8 +75,12 @@ public sealed class DosboxXRunner : IEmulatorRunner
     }
 
     /// <summary>The DOSBox-X configuration for a profile (machine type, slow 8086, program autostart).</summary>
-    public static string CreateConfig(MacTargetProfile profile, string programName, string? soundCardId = null)
+    public static string CreateConfig(MacTargetProfile profile, string programName, string? soundCardId = null, Dos.DosMouseDriver? mouseDriver = null)
     {
+        // Mouse: DOSBox-X's built-in INT 33h driver is on by default. A user-supplied driver replaces it (mounted as D:,
+        // serial mouse on COM1); without one nothing is added and programs use the built-in driver or the keyboard.
+        var mouse = mouseDriver?.DosboxConfigLines() ?? [];
+        var mouseStart = mouseDriver?.DosboxAutoexecLines() ?? [];
         var sound = Sound.SoundCardConfig.DosboxLines(soundCardId);
         var machine = profile.Id.Contains("cga", StringComparison.Ordinal) ? "cga" : "hercules";
         string[] head =
@@ -99,12 +104,16 @@ public sealed class DosboxXRunner : IEmulatorRunner
             "xms = false",
             "ems = false",
             "umb = false",
+            .. mouse.Contains("int33 = false") ? new[] { "int33 = false" } : [],
             "",
+            .. mouse.SkipWhile(line => line != "[serial]"),
         ];
         string[] tail =
         [
             "[autoexec]",
             "mount c .",
+            "set CSEMU=1",   // tells the programs they run in an emulator (mouse position workarounds, see dos_mouse.h)
+            .. mouseStart,
             "c:",
             "cd BUILD",
             programName,
@@ -150,6 +159,9 @@ public sealed class PcemRunner : IEmulatorRunner
     /// </summary>
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
+        // A user-supplied mouse driver is prepared for the guest: build/pcem-mouse holds the driver, mouse.img (a floppy to
+        // attach) and AUTOEXEC.ADD (the line for the guest's AUTOEXEC.BAT). PCem keeps its own disks, so nothing is written to them.
+        (request.MouseDriver ?? Dos.DosMouseDriver.Resolve(request.ProjectDirectory))?.PrepareForPcem(request.ProjectDirectory);
         var config = Path.Combine(request.ProjectDirectory, "pcem.cfg");
         if (!File.Exists(config) && Dos.PcemVideoCards.Find(request.Profile.GraphicsBackendId) is { } card)
         {
@@ -339,6 +351,13 @@ public sealed class WinUaeRunner : IEmulatorRunner
         return null;
     }
 
+    /// <summary>The System folder of the owner's Amiga Forever Workbench (C, Libs, ...), or null when it is missing.</summary>
+    public static string? SystemLibraries(string amigaFilesFolder)
+    {
+        var system = Path.Combine(amigaFilesFolder, "Shared", "dir", "System");
+        return Directory.Exists(Path.Combine(system, "Libs")) && Directory.Exists(Path.Combine(system, "C")) ? system : null;
+    }
+
     public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
 
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
@@ -347,20 +366,33 @@ public sealed class WinUaeRunner : IEmulatorRunner
         var configPath = Path.Combine(request.ProjectDirectory, "build", "winuae-run.uae");
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
         var programFolder = Path.GetDirectoryName(request.ProgramPath) ?? request.ProjectDirectory;
-        File.WriteAllText(configPath, CreateConfig(request.Profile.Id, files, programFolder));
+        var programName = Path.GetFileName(request.ProgramPath);
+        var playsMusic = File.Exists(Path.Combine(request.ProjectDirectory, "src", "hcm_music.h"));
+        var machine = Source.AmigaGraphics.MachineForProfile(request.Profile.Id);
+        var bootDisk = Path.Combine(programFolder, "amiga-run-boot.adf");
+        File.WriteAllText(configPath, CreateConfig(request.Profile.Id, files, programFolder, machine.BootsFromFolder ? null : bootDisk, playsMusic));
+        var startup = (machine.BootsFromFolder && SystemLibraries(files) is not null ? "DH2:C/Assign LIBS: DH2:Libs ADD\n" : "") + AmigaBootMedia.StartupSequence(programName);
         Directory.CreateDirectory(Path.Combine(programFolder, "s"));
-        File.WriteAllText(
-            Path.Combine(programFolder, "s", "Startup-Sequence"),
-            $"Echo \"Running {Path.GetFileName(request.ProgramPath)}\"\n:{Path.GetFileName(request.ProgramPath)}\n");
+        File.WriteAllText(Path.Combine(programFolder, "s", "Startup-Sequence"), startup);
+        File.WriteAllBytes(Path.Combine(programFolder, programName + ".info"), AmigaBootMedia.CreateToolIcon());
+        if (!machine.BootsFromFolder)
+        {
+            // Kickstart 1.3 cannot boot from a mounted folder: boot our own small floppy, whose startup script runs DH1:<program>.
+            File.WriteAllBytes(bootDisk, AmigaBootMedia.CreateBootDisk("Project", new Dictionary<string, byte[]>
+            {
+                ["s/Startup-Sequence"] = System.Text.Encoding.Latin1.GetBytes(startup),
+            }));
+        }
+
         return new EmulatorLaunch(executable, [$"-config={configPath}"], request.ProjectDirectory);
     }
 
     /// <summary>
     /// The WinUAE configuration: an A1200 (AGA, Kickstart 3.1) that boots straight from the program folder, or an A500
-    /// (OCS, Kickstart 1.3, Workbench 1.3 floppy). The folder holding the built program is mounted as DH1: (volume
+    /// (OCS, Kickstart 1.3, booting a generated floppy). The folder holding the built program is mounted as DH1: (volume
     /// "Project"); <see cref="CreateLaunch"/> writes <c>s/Startup-Sequence</c> there so the A1200 runs the program.
     /// </summary>
-    public static string CreateConfig(string profileId, string amigaFilesFolder, string programFolder)
+    public static string CreateConfig(string profileId, string amigaFilesFolder, string programFolder, string? bootDisk = null, bool playsMusic = false)
     {
         var shared = Path.Combine(amigaFilesFolder, "Shared");
         var machine = Source.AmigaGraphics.MachineForProfile(profileId);
@@ -368,19 +400,30 @@ public sealed class WinUaeRunner : IEmulatorRunner
         var bigCpu = machine.CpuModel != "68000";
         var lines = new List<string>
         {
-            "config_description=ClassicMacStudio Amiga run",
+            "config_description=ClassicStudio Amiga run",
             "use_gui=no",
             "quickstart=0",
             "gfx_framerate=1",
-            "sound_output=interrupts",
+            playsMusic ? "sound_output=normal" : "sound_output=interrupts",
             $"kickstart_rom_file={Path.Combine(shared, "rom", machine.KickstartFile)}",
             $"cpu_model={machine.CpuModel}",
-            "cpu_address_space_24=" + (bigCpu ? "false" : "true"),
+            "cpu_24bit_addressing=" + (bigCpu ? "false" : "true"),
             $"chipset={Source.AmigaGraphics.ChipsetKey(machine.Chipset)}",
             $"chipmem_size={machine.ChipUnits}",
             bigCpu ? "fastmem_size=0" : "bogomem_size=2",
             $"filesystem2=rw,DH1:Project:{programFolder},0",
         };
+        if (bigCpu && SystemLibraries(amigaFilesFolder) is { } libraries)
+        {
+            // The owner's Workbench folder, read in place (never copied): programs using the IEEE math libraries need its Libs.
+            lines.Add($"filesystem2=ro,DH2:Workbench:{libraries},-128");
+        }
+
+        if (machine.Id == "a3000")
+        {
+            lines.Add("chipset_compatible=A3000");   // the A3000 ROM needs the A3000 motherboard (Ramsey/Super Buster) or it halts
+        }
+
         if (machine.Zorro3Megabytes > 0)
         {
             lines.Add($"z3mem_size={machine.Zorro3Megabytes}");
@@ -392,9 +435,9 @@ public sealed class WinUaeRunner : IEmulatorRunner
             lines.Add("gfxcard_size=" + (board.Bus == Source.AmigaBus.ZorroII ? "4" : "16"));
         }
 
-        if (!machine.BootsFromFolder)
+        if (!machine.BootsFromFolder && bootDisk is not null)
         {
-            lines.Add($"floppy0={Path.Combine(shared, "adf", "amiga-os-134-workbench.adf")}");
+            lines.Add($"floppy0={bootDisk}");
         }
 
         return string.Join("\r\n", lines) + "\r\n";

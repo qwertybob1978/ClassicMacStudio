@@ -95,6 +95,14 @@ public sealed record AppleMachine(string Id, string Name, string? CommandLineMod
 /// </summary>
 public static class AppleGraphics
 {
+    /// <summary>
+    /// The enhanced //e with 128 KB (80-column card with auxiliary memory) and the Language Card: its graphical games link
+    /// code and tables into Language Card bank 2 and may keep data in auxiliary memory (see <c>Apple128k</c>).
+    /// </summary>
+    public const string Enhanced128Id = "apple-iiee-128k";
+
+    public static bool Is128K(string? profileId) => profileId == Enhanced128Id;
+
     public static IReadOnlyList<AppleMachine> Machines { get; } =
     [
         new("ii", "Apple ][ (original)", "apple2", false, false),

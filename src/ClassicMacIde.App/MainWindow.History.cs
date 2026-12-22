@@ -157,6 +157,13 @@ public partial class MainWindow
     /// <summary>Handles Ctrl+Z / Ctrl+Y unless a text editor owns the key.</summary>
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F1 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            ContextHelp_Executed();
+            return;
+        }
+
         if (TryHandleEditKey(e))
         {
             return;

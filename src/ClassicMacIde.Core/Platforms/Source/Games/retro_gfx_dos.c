@@ -8,22 +8,40 @@
  *                   -DGFX_CGA2  CGA 640 x 200 monochrome; ordered dither, pixels doubled horizontally (512 x 192).
  *                   -DGFX_HERC  Hercules 720 x 348 monochrome; ordered dither, 2 x horizontally and 3:2
  *                               vertically (512 x 288), which gives nearly square pixels on a monochrome monitor.
- * Only changed rows are converted. The keyboard uses INT 16h (cursor keys become w a s d, Esc is RETRO_QUIT), the
- * mouse (INT 33h, when a driver is present) gives ' ' (left button) and 'e' (right button).
+ * Only changed rows are converted. The keyboard uses INT 16h (cursor keys become w a s d, Esc is RETRO_QUIT).
+ * The mouse (INT 33h through dos_mouse.h, when a driver is present) draws a pointer in the frame, gives ' ' (left
+ * button) and 'e' (right button), or the key of the click hotspot under the pointer (retro_gfx_mouse_hotspots), and
+ * can be read directly with retro_gfx_mouse(). Without a driver everything stays keyboard only.
+ * Hercules: the driver takes the mode for text mode, so it reports the 640 x 200 text space; the position is the
+ * fixed mapping of that space onto 720 x 348 (dos_mouse.h, "text80x25" -> "herc720x348"), which is what the driver
+ * defines on real hardware. Only in an emulator (DOS variable CSEMU=1 or a MOUSE.CAL file; see dosmouse_emulator) the
+ * motion counters refine it and F9 starts a corner calibration (retro_gfx_mouse_calibrate, stored in MOUSE.CAL).
  */
 #include <bios.h>
 #include <conio.h>
 #include <dos.h>
 #include <i86.h>
+#include <stdio.h>
 #include <string.h>
 #include "retro_game.h"
 #include "retro_gfx.h"
+#include "dos_mouse.h"
 
 #if !defined(GFX_VGA) && !defined(GFX_CGA4) && !defined(GFX_CGA2) && !defined(GFX_HERC)
 #define GFX_VGA 1
 #endif
+#ifdef RETRO_HCM
+#include "hcm_palette.h"
+#if defined(GFX_VGA)
+#define GFX_PEN(color) (color)
+#else
+#define GFX_PEN(color) hcm_legacy_pens[color]
+#endif
+#else
+#define GFX_PEN(color) ((color) & 15)
+#endif
 
-/* ---- Shared drawing core (identical in retro_gfx_mac.c and retro_gfx_dos.c) ---------------------------------
+/* ---- Shared drawing core (as in retro_gfx_mac.c; this copy also draws the mouse pointer) ---------------------------------
  * A 256 x 192 logical frame buffer of colour indices is drawn into by every call. retro_gfx_present() composes
  * the sprites over it, converts only the rows that changed to the native screen format (gfx_flush_rows, supplied
  * by the platform part below) and then takes the sprites away again, so the buffer never holds sprite pixels.
@@ -116,7 +134,11 @@ static void gfx_mark(short y0, short y1)
 static void gfx_plot(short x, short y, unsigned char color)
 {
     if (x < 0 || y < 0 || x >= RETRO_GFX_WIDTH || y >= RETRO_GFX_HEIGHT) return;
+#if defined(RETRO_HCM) && defined(GFX_VGA)
+    gfx_fb[(unsigned)y * RETRO_GFX_WIDTH + (unsigned)x] = color;
+#else
     gfx_fb[(unsigned)y * RETRO_GFX_WIDTH + (unsigned)x] = color & 15;
+#endif
     gfx_dirty[y] = 1;
 }
 
@@ -124,7 +146,7 @@ void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 {
     unsigned char *tile = gfx_tiles + (unsigned)id * 64u;
     unsigned char i;
-    for (i = 0; i < 64; ++i) tile[i] = pixels[i] == RETRO_TRANSPARENT ? RETRO_TRANSPARENT : (pixels[i] & 15);
+    for (i = 0; i < 64; ++i) tile[i] = pixels[i] == RETRO_TRANSPARENT ? RETRO_TRANSPARENT : GFX_PEN(pixels[i]);
 }
 
 void retro_gfx_clear(unsigned char color)
@@ -290,6 +312,8 @@ static void gfx_core_init(void)
 /* Converts rows first..last of gfx_fb to the screen; supplied by the platform part. */
 static void gfx_flush_rows(short first, short last);
 static void gfx_wait_tick(void);
+static void gfx_cursor_draw(void);
+static void gfx_cursor_remove(void);
 
 void retro_gfx_present(void)
 {
@@ -297,6 +321,7 @@ void retro_gfx_present(void)
     unsigned char slot;
     GfxSprite *s;
     gfx_sprites_draw();
+    gfx_cursor_draw();
     gfx_wait_tick();
     y = 0;
     while (y < RETRO_GFX_HEIGHT)
@@ -306,6 +331,7 @@ void retro_gfx_present(void)
         while (y < RETRO_GFX_HEIGHT && gfx_dirty[y]) { gfx_dirty[y] = 0; ++y; }
         gfx_flush_rows(first, y - 1);
     }
+    gfx_cursor_remove();
     gfx_sprites_remove();
     /* The screen still shows the sprites where the frame no longer has them: refresh those rows next time. */
     for (slot = 0; slot < RETRO_GFX_MAX_SPRITES; ++slot)
@@ -317,13 +343,223 @@ void retro_gfx_present(void)
 
 /* ---- DOS part ------------------------------------------------------------------------------------------- */
 
+/* The logical frame in native pixels, per display mode: where it starts and how many native pixels one logical
+ * pixel takes (num/den). These match gfx_flush_rows() below. */
+#if defined(GFX_VGA)
+#define GFX_MOUSE_MAP { 32, GFX_VERTICAL_OFFSET, 1, 1, 1, 1 }
+#define GFX_NATIVE_WIDTH 320
+#elif defined(GFX_CGA4)
+#define GFX_MOUSE_MAP { 32, GFX_VERTICAL_OFFSET, 1, 1, 1, 1 }
+#define GFX_NATIVE_WIDTH 320
+#elif defined(GFX_CGA2)
+#define GFX_MOUSE_MAP { 64, GFX_VERTICAL_OFFSET, 2, 1, 1, 1 }
+#define GFX_NATIVE_WIDTH 640
+#else
+#define GFX_MOUSE_MAP { 104, 30, 2, 1, 3, 2 }
+#define GFX_NATIVE_WIDTH 720
+#endif
+
 static unsigned char gfx_store_fb[(unsigned)RETRO_GFX_WIDTH * RETRO_GFX_HEIGHT];
 static unsigned char gfx_store_tiles[256u * 64u];
 static unsigned char gfx_store_under[(unsigned)RETRO_GFX_MAX_SPRITES * 1024u];
-static int gfx_mouse;
-static unsigned char gfx_mouse_buttons;
+static DosMouse gfx_mouse;
+static unsigned char gfx_mouse_pending;   /* button edges not yet handed out by retro_gfx_poll_key()/retro_gfx_mouse() */
+static short gfx_mouse_px, gfx_mouse_py;  /* pointer in native pixels (tracked from motion counters on Hercules) */
+static short gfx_mouse_lx, gfx_mouse_ly;  /* pointer in logical 256 x 192 pixels, clamped into the frame */
+static unsigned short gfx_mouse_raw_x = 639, gfx_mouse_raw_y = 199;  /* what the driver reports in the far corner */
+static unsigned short gfx_mouse_last_x, gfx_mouse_last_y;  /* previous driver position, see dosmouse_follow() */
+static unsigned char gfx_mouse_inside;    /* 1 when the pointer is over the frame, 0 over the border */
+static unsigned char gfx_mouse_visible = 1;
+static const RetroGfxHotspot *gfx_hotspots;
+static unsigned char gfx_hotspot_count;
+static unsigned char gfx_cursor_saved;
+static short gfx_cursor_x, gfx_cursor_y;
+static unsigned char gfx_cursor_under[64];
 
 #define GFX_VERTICAL_OFFSET 4
+
+#if defined(GFX_HERC)
+/* Corner calibration of drivers that do not report real Hercules pixels: raw readings at two marks. */
+static unsigned char gfx_cal_valid;
+static unsigned char gfx_emulator;   /* emulator workarounds on (see dosmouse_emulator) */
+static unsigned short gfx_cal_raw[4];   /* x0, y0, x1, y1 */
+#define GFX_CAL_X0 116   /* native position of the marks: logical (6, 6) and (249, 185) */
+#define GFX_CAL_Y0 39
+#define GFX_CAL_X1 602
+#define GFX_CAL_Y1 307
+
+static unsigned short gfx_herc_x(unsigned short raw)
+{
+    return gfx_cal_valid ? (unsigned short)dosmouse_cal_map(raw, gfx_cal_raw[0], gfx_cal_raw[2], GFX_CAL_X0, GFX_CAL_X1, 719)
+                         : dosmouse_scale(raw, gfx_mouse_raw_x, 719);
+}
+
+static unsigned short gfx_herc_y(unsigned short raw)
+{
+    return gfx_cal_valid ? (unsigned short)dosmouse_cal_map(raw, gfx_cal_raw[1], gfx_cal_raw[3], GFX_CAL_Y0, GFX_CAL_Y1, 347)
+                         : dosmouse_scale(raw, gfx_mouse_raw_y, 347);
+}
+
+static void gfx_cal_load(void)
+{
+    FILE *file = fopen("MOUSE.CAL", "r");
+    unsigned a, b, c, d;
+    gfx_cal_valid = 0;
+    if (!file) return;
+    if (fscanf(file, "%u %u %u %u", &a, &b, &c, &d) == 4 && a != c && b != d)
+    {
+        gfx_cal_raw[0] = a; gfx_cal_raw[1] = b; gfx_cal_raw[2] = c; gfx_cal_raw[3] = d;
+        gfx_cal_valid = 1;
+    }
+    fclose(file);
+}
+#endif
+
+static void gfx_mouse_update(void)
+{
+    static const DosMouseMap map = GFX_MOUSE_MAP;
+    if (!gfx_mouse.present) return;
+    dosmouse_poll(&gfx_mouse);
+    gfx_mouse_pending |= gfx_mouse.pressed;
+#if defined(GFX_HERC)
+    if (gfx_emulator)
+    {
+        /* Emulator only: follow the motion counters (host mouse integration reports none, then the scaled position). */
+        short dx, dy;
+        dosmouse_motion(&gfx_mouse, &dx, &dy);
+        dosmouse_follow(&gfx_mouse_px, &gfx_mouse_py, dx, dy,
+                        gfx_herc_x(gfx_mouse.x), gfx_herc_y(gfx_mouse.y),
+                        &gfx_mouse_last_x, &gfx_mouse_last_y, 719, 347);
+    }
+    else
+    {
+        /* Real hardware: the driver's own 640 x 200 space, mapped by the fixed table. */
+        gfx_mouse_px = (short)gfx_herc_x(gfx_mouse.x);
+        gfx_mouse_py = (short)gfx_herc_y(gfx_mouse.y);
+    }
+#else
+    gfx_mouse_px = (short)dosmouse_native_x(gfx_mouse.x, GFX_NATIVE_WIDTH);
+    gfx_mouse_py = (short)gfx_mouse.y;
+#endif
+    gfx_mouse_inside = (unsigned char)dosmouse_logical(&map, (unsigned short)gfx_mouse_px, (unsigned short)gfx_mouse_py,
+                                                       RETRO_GFX_WIDTH, RETRO_GFX_HEIGHT, &gfx_mouse_lx, &gfx_mouse_ly);
+}
+
+/* The pointer: an 8 x 8 arrow ('X' black, '#' white) drawn into the frame over the sprites, with its own save-under. */
+static const char gfx_cursor_shape[8][9] = {
+    "X       ", "XX      ", "X#X     ", "X##X    ", "X###X   ", "X##XXX  ", "XX#X    ", "  XX    " };
+
+static void gfx_cursor_draw(void)
+{
+    short x, y, px, py;
+    gfx_cursor_saved = 0;
+    if (!gfx_mouse.present || !gfx_mouse_visible) return;
+    gfx_mouse_update();
+    gfx_cursor_x = gfx_mouse_lx;
+    gfx_cursor_y = gfx_mouse_ly;
+    for (y = 0; y < 8; ++y)
+        for (x = 0; x < 8; ++x)
+        {
+            px = gfx_cursor_x + x;
+            py = gfx_cursor_y + y;
+            if (px >= RETRO_GFX_WIDTH || py >= RETRO_GFX_HEIGHT) continue;
+            gfx_cursor_under[y * 8 + x] = gfx_fb[(unsigned)py * RETRO_GFX_WIDTH + (unsigned)px];
+            if (gfx_cursor_shape[y][x] == ' ') continue;
+            gfx_fb[(unsigned)py * RETRO_GFX_WIDTH + (unsigned)px] = gfx_cursor_shape[y][x] == '#' ? RETRO_WHITE : RETRO_BLACK;
+            gfx_dirty[py] = 1;
+        }
+    gfx_cursor_saved = 1;
+}
+
+static void gfx_cursor_remove(void)
+{
+    short x, y, px, py;
+    if (!gfx_cursor_saved) return;
+    for (y = 0; y < 8; ++y)
+        for (x = 0; x < 8; ++x)
+        {
+            px = gfx_cursor_x + x;
+            py = gfx_cursor_y + y;
+            if (px >= RETRO_GFX_WIDTH || py >= RETRO_GFX_HEIGHT) continue;
+            gfx_fb[(unsigned)py * RETRO_GFX_WIDTH + (unsigned)px] = gfx_cursor_under[y * 8 + x];
+        }
+    /* The screen still shows the arrow where the frame no longer has it: refresh those rows next time. */
+    gfx_mark(gfx_cursor_y, gfx_cursor_y + 7);
+    gfx_cursor_saved = 0;
+}
+
+#if defined(GFX_HERC)
+/* Asks the user to click two marks, learns what the driver reports there and stores it in MOUSE.CAL. Returns 1 when
+ * done, 0 when cancelled (Esc) or when there is no mouse. */
+int retro_gfx_mouse_calibrate(void)
+{
+    static const short mark[2][2] = { { 6, 6 }, { 249, 185 } };
+    static const short native[2][2] = { { GFX_CAL_X0, GFX_CAL_Y0 }, { GFX_CAL_X1, GFX_CAL_Y1 } };
+    unsigned short raw[4];
+    unsigned char step;
+    FILE *file;
+    if (!gfx_mouse.present || !gfx_emulator) return 0;   /* calibration exists for emulators only */
+    gfx_cal_valid = 0;
+    for (step = 0; step < 2; ++step)
+    {
+        retro_gfx_clear(RETRO_BLACK);
+        retro_gfx_text(7, 9, RETRO_WHITE, "CALIBRATE THE MOUSE");
+        retro_gfx_text(4, 11, RETRO_LIGHT_GREY, step ? "CLICK THE + MARK (2 OF 2)" : "CLICK THE + MARK (1 OF 2)");
+        retro_gfx_text(6, 13, RETRO_LIGHT_GREY, "ESC CANCELS");
+        retro_gfx_line(mark[step][0] - 4, mark[step][1], mark[step][0] + 4, mark[step][1], RETRO_WHITE);
+        retro_gfx_line(mark[step][0], mark[step][1] - 4, mark[step][0], mark[step][1] + 4, RETRO_WHITE);
+        gfx_mouse_pending = 0;
+        for (;;)
+        {
+            retro_gfx_present();
+            gfx_mouse_update();
+            if (_bios_keybrd(_KEYBRD_READY) && (_bios_keybrd(_KEYBRD_READ) & 0xFF) == 27) return 0;
+            if (gfx_mouse_pending & DOSMOUSE_LEFT) break;
+            gfx_mouse_pending = 0;
+        }
+        gfx_mouse_pending = 0;
+        raw[step * 2] = gfx_mouse.x;
+        raw[step * 2 + 1] = gfx_mouse.y;
+        /* The pointer is on the mark: resync the tracked position (relative drivers). */
+        gfx_mouse_px = native[step][0];
+        gfx_mouse_py = native[step][1];
+    }
+    if (raw[0] == raw[2] || raw[1] == raw[3]) return 0;
+    memcpy(gfx_cal_raw, raw, sizeof raw);
+    gfx_cal_valid = 1;
+    file = fopen("MOUSE.CAL", "w");
+    if (file)
+    {
+        fprintf(file, "%u %u %u %u\n", raw[0], raw[1], raw[2], raw[3]);
+        fclose(file);
+    }
+    return 1;
+}
+#endif
+
+void retro_gfx_mouse_show(int visible)
+{
+    gfx_mouse_visible = (unsigned char)(visible != 0);
+}
+
+void retro_gfx_mouse_hotspots(const RetroGfxHotspot *list, unsigned char count)
+{
+    gfx_hotspots = list;
+    gfx_hotspot_count = list ? count : 0;
+}
+
+int retro_gfx_mouse(RetroGfxMouse *mouse)
+{
+    gfx_mouse_update();
+    mouse->present = gfx_mouse.present;
+    mouse->inside = gfx_mouse_inside;
+    mouse->x = gfx_mouse_lx;
+    mouse->y = gfx_mouse_ly;
+    mouse->buttons = gfx_mouse.state;
+    mouse->pressed = gfx_mouse_pending;
+    gfx_mouse_pending = 0;
+    return gfx_mouse.present;
+}
 
 static void gfx_bios_mode(unsigned char mode)
 {
@@ -428,6 +664,10 @@ int retro_gfx_open(const char *title)
     gfx_core_init();
 #if defined(GFX_VGA)
     gfx_bios_mode(0x13);
+#ifdef RETRO_HCM
+    outp(0x3C8, 0);
+    for (i = 0; i < sizeof hcm_dac; ++i) outp(0x3C9, hcm_dac[i]);
+#else
     for (i = 0; i < 16; ++i)
     {
         outp(0x3C8, (int)i);
@@ -435,6 +675,7 @@ int retro_gfx_open(const char *title)
         outp(0x3C9, gfx_rgb[i][1] >> 2);
         outp(0x3C9, gfx_rgb[i][2] >> 2);
     }
+#endif
 #elif defined(GFX_CGA4)
     gfx_bios_mode(0x04);
     outp(0x3D9, 0x30);   /* palette 1, high intensity, black background */
@@ -456,9 +697,30 @@ int retro_gfx_open(const char *title)
         outp(0x3B8, 0x0A);
     }
 #endif
-    regs.x.ax = 0;
-    int86(0x33, &regs, &regs);
-    gfx_mouse = regs.x.ax != 0;
+    (void)regs;
+    gfx_mouse_pending = 0;
+    gfx_cursor_saved = 0;
+    if (dosmouse_reset(&gfx_mouse))
+    {
+#if defined(GFX_HERC)
+        /* The BIOS still says text mode: the driver reports its 640 x 200 text space (dos_mouse.h, "text80x25"). The
+         * range is left alone; the fixed mapping onto the screen is all real hardware needs. */
+        gfx_mouse_raw_x = dosmouse_find_mode("text80x25")->virtual_w - 1;
+        gfx_mouse_raw_y = dosmouse_find_mode("text80x25")->virtual_h - 1;
+        gfx_mouse_px = 360;
+        gfx_mouse_py = 174;
+        gfx_emulator = (unsigned char)dosmouse_emulator();
+        if (gfx_emulator)
+        {
+            dosmouse_set_ratio(&gfx_mouse, 8, 8);
+            dosmouse_poll(&gfx_mouse);
+            gfx_mouse_last_x = gfx_mouse.x;
+            gfx_mouse_last_y = gfx_mouse.y;
+            gfx_cal_load();
+        }
+#endif
+        gfx_mouse_update();
+    }
     retro_gfx_clear(RETRO_BLACK);
     retro_gfx_present();
     return 0;
@@ -514,6 +776,11 @@ int retro_gfx_poll_key(void)
         {
             switch (scan)
             {
+#if defined(GFX_HERC)
+            case 0x43:   /* F9: calibration, emulators only (not offered on real hardware) */
+                if (gfx_emulator && gfx_mouse.present) { (void)retro_gfx_mouse_calibrate(); return RETRO_REDRAW; }
+                return 0;
+#endif
             case 0x48: return 'w';
             case 0x4B: return 'a';
             case 0x50: return 's';
@@ -523,17 +790,23 @@ int retro_gfx_poll_key(void)
         }
         return (int)ascii;
     }
-    if (gfx_mouse)
+    if (gfx_mouse.present)
     {
-        union REGS regs;
-        unsigned char pressed;
-        regs.x.ax = 3;
-        int86(0x33, &regs, &regs);
-        pressed = (unsigned char)(regs.x.bx & 3);
-        key = pressed & (unsigned char)~gfx_mouse_buttons;
-        gfx_mouse_buttons = pressed;
-        if (key & 1) return ' ';
-        if (key & 2) return 'e';
+        gfx_mouse_update();
+        if (gfx_mouse_pending & DOSMOUSE_LEFT)
+        {
+            gfx_mouse_pending &= (unsigned char)~DOSMOUSE_LEFT;
+            if (!gfx_mouse_inside) return 0;
+            key = (unsigned)dosmouse_find_hotspot((const DosMouseHotspot *)gfx_hotspots, gfx_hotspot_count,
+                                                  gfx_mouse_lx / 8, gfx_mouse_ly / 8);
+            return key ? (int)key : ' ';
+        }
+        if (gfx_mouse_pending & DOSMOUSE_RIGHT)
+        {
+            gfx_mouse_pending &= (unsigned char)~DOSMOUSE_RIGHT;
+            return 'e';
+        }
+        gfx_mouse_pending = 0;
     }
     return 0;
 }

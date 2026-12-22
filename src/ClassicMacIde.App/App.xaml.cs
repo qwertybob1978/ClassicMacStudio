@@ -6,7 +6,7 @@ namespace ClassicMacIde.App;
 
 /// <summary>
 /// Interaction logic for App.xaml. Handles the command line:
-/// <c>ClassicMacStudio.exe [--smoke-test] [project.cmideproj]</c>.
+/// <c>ClassicStudio.exe [--smoke-test] [project.cmideproj]</c>.
 /// </summary>
 public partial class App : Application
 {
@@ -14,7 +14,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
         AppIcon.Install();
-        ThemeManager.Apply(IdeTheme.Light);
+        var storedTheme = new ClassicMacIdeSettingsStore(ClassicMacIdeSettingsStore.DefaultPath()).Load().Theme;
+        ThemeManager.Install(storedTheme);
         var commandLine = ClassicMacCommandLine.Parse(e.Args);
 
         if (commandLine.SmokeTest)
@@ -39,7 +40,7 @@ public partial class App : Application
         else if (window.StartWizardEnabled)
         {
             // Start wizard: open a recent project or create a new one. Not shown for project-argument,
-            // smoke-test or CLASSICMACSTUDIO_NO_START_WIZARD launches.
+            // smoke-test or CLASSICSTUDIO_NO_START_WIZARD launches.
             Dispatcher.BeginInvoke(
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle,
                 new Action(window.ShowStartWizard));

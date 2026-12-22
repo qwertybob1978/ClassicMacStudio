@@ -94,6 +94,7 @@ public static class GameWorkspace
 
         WriteIfMissing(Path.Combine(projectDirectory, ".gitignore"), "build/\n*.o\n*.obj\n*.exe\n");
         WriteIfMissing(Path.Combine(projectDirectory, "README.md"), Readme(projectName, sourceFolder, assetFolders));
+        LicenseHeader.WriteNotice(projectDirectory);
     }
 
     /// <summary>True when the project folder holds a game (the portable game layer is in its source folder).</summary>
@@ -161,6 +162,7 @@ public static class GameWorkspace
         text.Append("- `").Append(sourceFolder).AppendLine("/` code and generated headers");
         foreach (var folder in folders) text.Append("- `").Append(folder).AppendLine("/` assets");
         text.AppendLine("- `docs/` manual").AppendLine("- `build/` build output (ignored)");
+        text.AppendLine().AppendLine("Built using ClassicStudio and licensed under the GNU General Public License v3 (GPLv3); see `LICENSE-NOTICE.md`.");
         return text.ToString();
     }
 }

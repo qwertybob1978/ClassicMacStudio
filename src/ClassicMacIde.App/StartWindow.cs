@@ -40,8 +40,8 @@ public sealed class StartWindow : Window
 
     public StartWindow(IReadOnlyList<RecentProjectEntry> recent, bool showAtStartup)
     {
-        Title = "ClassicMacStudio - Start";
-        Width = 900;
+        Title = "ClassicStudio - Start";
+        Width = 960;
         Height = 520;
         MinWidth = 640;
         MinHeight = 400;
@@ -69,7 +69,7 @@ public sealed class StartWindow : Window
                     VerticalAlignment = VerticalAlignment.Center,
                     Children =
                     {
-                        new TextBlock { Text = "ClassicMacStudio", FontSize = 20, FontWeight = FontWeights.SemiBold },
+                        new TextBlock { Text = "ClassicStudio", FontSize = 20, FontWeight = FontWeights.SemiBold },
                         new TextBlock { Text = "Open a recent project, or create a new one.", Opacity = 0.7 },
                     },
                 },
@@ -86,7 +86,7 @@ public sealed class StartWindow : Window
         grid.Columns.Add(new GridViewColumn { Header = "Name", Width = 150, DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Name)) });
         grid.Columns.Add(new GridViewColumn { Header = "Platform", Width = 170, DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Platform)) });
         grid.Columns.Add(new GridViewColumn { Header = "Last opened", Width = 120, DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.LastOpened)) });
-        grid.Columns.Add(new GridViewColumn { Header = "Path", Width = 260, DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Path)) });
+        grid.Columns.Add(new GridViewColumn { Header = "Path", Width = 300, DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Path)) });
         _list.View = grid;
         foreach (var entry in recent)
         {
@@ -212,8 +212,8 @@ public sealed class StartWindow : Window
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             CheckFileExists = true,
-            Filter = "ClassicMacStudio Project (*.cmideproj;*.x86gui)|*.cmideproj;*.x86gui",
-            Title = "Open a ClassicMacStudio project",
+            Filter = "ClassicStudio Project (*.cmideproj;*.x86gui)|*.cmideproj;*.x86gui",
+            Title = "Open a ClassicStudio project",
         };
         if (dialog.ShowDialog(this) == true)
         {

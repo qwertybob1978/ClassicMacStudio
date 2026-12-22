@@ -89,6 +89,10 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile Adventure { get; } = new("adventure-scene", "Graphic adventure",
         [EditorIds.Scene, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
+    /// <summary>Investigation adventure: rooms are Scenes, clues, computers and tuning are Data tables; no level-pack Rules editor.</summary>
+    public static GameProfile MuseumMystery { get; } = new("museum-mystery", "Museum mystery",
+        [EditorIds.Scene, EditorIds.Data, EditorIds.Sprites, EditorIds.Palette, EditorIds.Sound]);
+
     public static GameProfile Racing { get; } = new("racing-track", "Racing",
         [EditorIds.Track, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
@@ -123,7 +127,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile TopDown { get; } = new("action-topdown", "Top-down action",
         [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Board, Adventure, Racing, TextGame];
+    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Board, Adventure, MuseumMystery, Racing, TextGame];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
@@ -138,6 +142,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Has("touchline.cmdata")) return Sports;
         if (Has("harbor.cmdata")) return Management;
         bool Engine(string file) => File.Exists(Path.Combine(projectDirectory, sourceFolder, file));
+        if (Engine("hcm_engine.h")) return MuseumMystery;
         if (Engine("maze_engine.h")) return RealTime;
         if (Engine("arcade_engine.h")) return Arcade;
         if (Engine("ledge_engine.h")) return Platform;

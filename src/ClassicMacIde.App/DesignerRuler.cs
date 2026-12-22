@@ -12,11 +12,15 @@ namespace ClassicMacIde.App;
 /// </summary>
 public sealed class DesignerRuler : FrameworkElement
 {
-    private static readonly Brush Background = new SolidColorBrush(Color.FromRgb(0xF2, 0xF4, 0xF7));
-    private static readonly Pen TickPen = CreatePen(Color.FromRgb(0x55, 0x55, 0x55));
-    private static readonly Pen EdgePen = CreatePen(Color.FromRgb(0xC8, 0xD0, 0xDB));
+    // Chrome colours come from the active theme (see ThemeManager); the cursor mark keeps its red.
+    private static Brush Background => ThemeBrush("Theme.Surface", Brushes.WhiteSmoke);
+    private static Pen TickPen => CreatePen(((SolidColorBrush)ThemeBrush("Theme.MutedText", Brushes.DimGray)).Color);
+    private static Pen EdgePen => CreatePen(((SolidColorBrush)ThemeBrush("Theme.SurfaceBorder", Brushes.LightGray)).Color);
     private static readonly Pen CursorPen = CreatePen(Color.FromRgb(0xD0, 0x20, 0x20));
     private static readonly Typeface LabelFace = new("Segoe UI");
+
+    private static Brush ThemeBrush(string key, Brush fallback) =>
+        Application.Current?.TryFindResource(key) as SolidColorBrush ?? fallback;
 
     private (double Origin, double Scale, double Length) _lastLayout;
 
@@ -24,6 +28,7 @@ public sealed class DesignerRuler : FrameworkElement
     {
         SnapsToDevicePixels = true;
         LayoutUpdated += (_, _) => InvalidateIfMoved();
+        ThemeManager.ThemeChanged += (_, _) => InvalidateVisual();
     }
 
     public static readonly DependencyProperty IsVerticalProperty =
@@ -157,7 +162,7 @@ public sealed class DesignerRuler : FrameworkElement
             FlowDirection.LeftToRight,
             LabelFace,
             9,
-            Brushes.DimGray,
+            ThemeBrush("Theme.MutedText", Brushes.DimGray),
             VisualTreeHelper.GetDpi(this).PixelsPerDip);
         if (IsVertical)
         {
