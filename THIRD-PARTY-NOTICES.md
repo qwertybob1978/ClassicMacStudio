@@ -42,3 +42,6 @@ Original code. Only open concepts and formats were used, no third-party source: 
 sliding-tile (15-puzzle) solvability parity rule, point-and-click adventure hotspot and inventory structure, the widely
 published segment-based pseudo-3D road projection idea, and the 8x8 character cell layouts of the Commodore 64 (hires and
 multicolour), Apple II hi-res shapes and the Amiga.
+The MIDI and MOD importers (`SoundImport.cs`) were written from the published Standard MIDI Files specification (MIDI
+Manufacturers Association) and the ProTracker/MOD format descriptions only; no GPL tracker or converter code (for example
+MilkyTracker, libmodplug, midi2mod or similar) was copied. The built-in test tune is original to this project.

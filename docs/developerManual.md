@@ -551,7 +551,33 @@ coordinates), with a marker that follows the mouse.
 (**File → Recent Projects**), the selected emulator, the Basilisk II COM
 endpoints, pane visibility, grid, zoom, rulers, and window placement. A corrupt
 file is kept as `settings.json.bad` and defaults are used. The `toolPaths`
-entry is reserved; the build scripts do not read it yet.
+entry holds the tool directories (see below).
+
+**Tool directories.** `ToolDirectories.cs` in Core defines `ToolDirectoryCatalog` (one `ToolDirectoryDefinition` per
+tool: id, label, group, environment variable, validation, default candidates), `ToolDirectoryResolver` (setting, then
+environment variable, then auto-detected default; `ToolDirectoryResolution.Source` says which) and the static
+`ToolDirectories` (the settings, loaded lazily from `settings.json` `toolPaths` or pushed with `Configure`). The
+toolchain and emulator locators (`Cc65Toolchain`, `Z88dkToolchain`, `AppleCommanderTool`, `AmigaGccToolchain`,
+`DosToolchain`, the `IEmulatorRunner.Locate` implementations, `SourceBuildPlan.LocateCpmSystemDisk`, `LocateCc65`,
+`HfsImageDeployer`, `Retro68Tools`) take an optional `Func<string,string?> environment`; the default is
+`ToolDirectories.Environment`, which answers a tool's variable from its configured folder first (shaped as the locator
+expects: a folder for `CC65_HOME`, an executable for `DOSBOX_X`) and from the real environment otherwise. An invalid
+setting is skipped, so it never hides a working variable. New tools add a catalogue entry and use the variable name in
+their locator; tests pass `resolver.Environment` explicitly (`ToolDirectoryTests`). The Macintosh PowerShell scripts get
+`MINIVMAC_DIR`, `BASILISK_DIR` and `MAC_IMAGES_DIR` from `ToolDirectories.MacScriptEnvironment()` and `-WslDistribution`
+from the WSL entry. The UI is `ToolOptionsWindow` (Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
+entry is validated and shown but PCem itself is not redirected.
+
+**Sound import.** `Sound/SoundImport.cs`: `SoundImporter.FromMidi` / `FromMod` reduce both formats to `NoteEvent`s
+(start/end row, pitch, volume, instrument, source), `SoundVoiceAllocator.Allocate` spreads them over the chip's voices
+(octave transposition into the chip range; preferred voice = source channel; a new note takes a free voice, steals the
+lowest-priority sounding note if its own priority is higher, otherwise it is dropped; priority = volume + pitch/4 +
+min(length, 16)), and `Fill` writes 64-row patterns and a `SoundImportResult` with human-readable notes. SMF: format 0/1,
+running status, meta/sysex skipping, tempo map converted to seconds then rows at the first tempo (4 rows per beat), no
+SMPTE division. MOD: `M.K.`, `4CHN`, `6CHN`, `8CHN`, `FLT4/8`, `nnCH`; the order list is walked once, `Dxx` is honoured,
+`Bxx` and effects other than the first `Fxx` are not imported; period 428 maps to MIDI 48 (the Paula `BaseNote`).
+`SoundDefaultTunes.Create(chipId)` builds the original eight-bar test tune through the same pipeline, so every chip
+shows the same voice reduction. Tests: `SoundImportTests` build MIDI and MOD byte arrays.
 
 **Project schema.** Projects are schema version 2, which adds an `ide` stamp
 recording the saving version. Version 1 files open unchanged and are migrated in

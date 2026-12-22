@@ -29,30 +29,32 @@ param(
 
 $ErrorActionPreference = "Stop"
 $workspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
+# Tools > Options "Mac ROMs and disk images" (MAC_IMAGES_DIR) replaces the workspace images folder.
+$imagesRoot = if ($env:MAC_IMAGES_DIR -and (Test-Path -LiteralPath $env:MAC_IMAGES_DIR -PathType Container)) { $env:MAC_IMAGES_DIR } else { Join-Path $workspaceRoot "images" }
 switch ($TargetProfileId) {
     "mac-se-68k" {
         $profileWidth = 512
         $profileHeight = 342
         $profileDepth = 1
-        $defaultRomPath = "images/256KB ROMs/1987-03 - B2E362A8 - Mac SE.ROM"
+        $defaultRomPath = "256KB ROMs/1987-03 - B2E362A8 - Mac SE.ROM"
     }
     "mac-plus-68k" {
         $profileWidth = 512
         $profileHeight = 342
         $profileDepth = 1
-        $defaultRomPath = "images/128KB ROMs/1986-03 - 4D1F8172 - MacPlus v3.ROM"
+        $defaultRomPath = "128KB ROMs/1986-03 - 4D1F8172 - MacPlus v3.ROM"
     }
     "mac-color-classic-68k" {
         $profileWidth = 512
         $profileHeight = 384
         $profileDepth = 8
-        $defaultRomPath = "images/1MB ROMs/1993-02 - ECD99DC0 - Color Classic.ROM"
+        $defaultRomPath = "1MB ROMs/1993-02 - ECD99DC0 - Color Classic.ROM"
     }
     "mac-powerbook-165c-68k" {
         $profileWidth = 640
         $profileHeight = 400
         $profileDepth = 8
-        $defaultRomPath = "images/1MB ROMs/1992-10 - E33B2724 - Powerbook 160 & 165 & 165c & 180 & 180c.ROM"
+        $defaultRomPath = "1MB ROMs/1992-10 - E33B2724 - Powerbook 160 & 165 & 165c & 180 & 180c.ROM"
     }
     default {
         throw "Build & Run is not configured for target '$TargetProfileId'."
@@ -84,17 +86,29 @@ if ($Emulator -eq "BasiliskII" -and $TestRequestPath) {
     throw "Automated guest tests are supported only with Mini vMac and the Macintosh SE."
 }
 if ([string]::IsNullOrWhiteSpace($DiskImagePath)) {
-    $DiskImagePath = Join-Path $workspaceRoot "images/OS_755_2GB.dsk"
+    $DiskImagePath = Join-Path $imagesRoot "OS_755_2GB.dsk"
     if (-not (Test-Path -LiteralPath $DiskImagePath)) {
-        $DiskImagePath = Join-Path $workspaceRoot "images/System7_0_1.img"
+        $DiskImagePath = Join-Path $imagesRoot "System7_0_1.img"
     }
 }
-if ([string]::IsNullOrWhiteSpace($EmulatorPath)) {
+$emulatorPathWasDefaulted = [string]::IsNullOrWhiteSpace($EmulatorPath)
+if ($emulatorPathWasDefaulted) {
     $EmulatorPath = if ($Emulator -eq "MiniVmac") {
         Join-Path $workspaceRoot (".local-tools/emulators/MiniVmac-" + $(if ($TargetProfileId -eq "mac-plus-68k") { "Plus" } else { "SE" }) + "/Mini vMac.exe")
     }
     else {
         Join-Path $workspaceRoot ".local-tools/emulators/BasiliskII/BasiliskII.exe"
+    }
+}
+# Tools > Options "Tool directories": the IDE passes MINIVMAC_DIR / BASILISK_DIR / MAC_IMAGES_DIR when they are set.
+if ($emulatorPathWasDefaulted) {
+    $toolDirectory = if ($Emulator -eq "MiniVmac") { $env:MINIVMAC_DIR } else { $env:BASILISK_DIR }
+    $exeName = if ($Emulator -eq "MiniVmac") { "Mini vMac.exe" } else { "BasiliskII.exe" }
+    if ($toolDirectory) {
+        $variant = if ($TargetProfileId -eq "mac-plus-68k") { "Plus" } else { "SE" }
+        foreach ($candidate in @((Join-Path $toolDirectory "MiniVmac-$variant/$exeName"), (Join-Path $toolDirectory $exeName))) {
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) { $EmulatorPath = $candidate; break }
+        }
     }
 }
 if ([string]::IsNullOrWhiteSpace($SourceDirectory)) {
@@ -150,7 +164,7 @@ try {
     }
 
     if (-not $RomImagePath) {
-        $RomImagePath = Join-Path $workspaceRoot $defaultRomPath
+        $RomImagePath = Join-Path $imagesRoot $defaultRomPath
     }
     if (-not (Test-Path -LiteralPath $RomImagePath -PathType Leaf)) {
         throw "ROM image was not found: $RomImagePath"

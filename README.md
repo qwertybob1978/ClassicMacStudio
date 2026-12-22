@@ -6,6 +6,7 @@ right to grant separate commercial licenses under different terms.
 
 # ClassicMacStudio
 
+<<<<<<< HEAD
 ClassicMacStudio is a Windows WPF IDE for building software and games for classic
 computers. It started with the Macintosh (a visual System 7 form designer and a Retro68
 C toolchain) and now targets several retro platforms from one project model, one set of
@@ -16,6 +17,21 @@ only shows the editors that apply to it. The design goal is a Delphi/C++Builder-
 edit a form or a game asset, bind events to C handlers, build, and run in an emulator. The
 complete Build & Run path is verified on the monochrome Mac SE and has generated color
 QuickDraw smoke apps running in Basilisk II with Color Classic and PowerBook ROMs.
+=======
+ClassicMacStudio is a Windows WPF IDE for writing C programs and games for classic computers, and it is no longer
+only for the Macintosh. One workspace format, one set of editors (form/widget designer, sprites, tiles, data, sound
+tracker, map and entity editors) and one Build & Run loop serve these platforms: the classic **Macintosh** (Retro68,
+68k System 7), **Commodore 64 and 128** (cc65, VICE), **Apple II** (cc65, AppleWin), **Commodore Amiga**
+(amiga-gcc, WinUAE), **MS-DOS PCs** from the 8088 to the 386 and later (Open Watcom, DOSBox-X, PCem) and **CP/M**
+(Z88DK, Commodore 128 Z80 mode). The design goal is a Delphi/C++Builder-style loop: edit a form, bind events to C
+handlers, build, and run in an emulator for the machine. The complete Build & Run path is verified on the monochrome
+Mac SE and has generated color QuickDraw smoke apps running in Basilisk II with Color Classic and PowerBook ROMs; the
+other platforms are shown further down.
+
+Third-party tools, ROMs and disk images are never shipped: **Tools > Options** holds one directory per tool (Retro68
+in WSL, Open Watcom, DOSBox-X, PCem and its ROMs, VICE, cc65, AppleWin/AppleCommander, Z88DK, WinUAE and the Amiga
+files, Mini vMac, Basilisk II, Mac ROMs and disk images) with a green/red indicator for each.
+>>>>>>> worktree-agent-a21105acd7c860599
 
 Why? Because I am a retro computer collector and having those machines makes me
 wonder if I can actually do something useful with them, such as writing a game 
@@ -83,6 +99,17 @@ running in Mini vMac with the Mac SE / System 7.5.5 setup.
 ### WYSIWYG form designer
 
 ![PixelClock resource monitor form in the ClassicMacStudio designer](docs/images/ide-designer.png)
+
+### Sound tracker: MIDI and MOD import
+
+![The Sound tab with the built-in C64 test tune loaded](docs/images/sound-import.png)
+
+The Sound tab imports `.mid` and ProTracker `.mod` files onto the voices of the chosen chip and ships an original
+test tune for every platform (see the [user manual](docs/userManual.md)).
+
+### Tool directories
+
+![Tools > Options with one folder per third-party tool](docs/images/tool-options.png)
 
 ### C source editor
 

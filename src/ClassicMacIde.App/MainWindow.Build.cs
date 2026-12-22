@@ -189,6 +189,17 @@ public partial class MainWindow
                 processStart.ArgumentList.Add(argument);
             }
 
+            foreach (var (variable, value) in ToolDirectories.MacScriptEnvironment())
+            {
+                processStart.Environment[variable] = value;
+            }
+
+            if (ToolDirectories.WslDistribution is { } distribution && distribution != "Ubuntu")
+            {
+                processStart.ArgumentList.Add("-WslDistribution");
+                processStart.ArgumentList.Add(distribution);
+            }
+
             using var process = new Process { StartInfo = processStart };
             process.OutputDataReceived += (_, args) =>
             {

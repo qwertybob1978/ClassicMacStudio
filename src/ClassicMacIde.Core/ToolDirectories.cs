@@ -1,0 +1,296 @@
+namespace ClassicMacIde.Core;
+
+/// <summary>Where a resolved tool directory came from.</summary>
+public enum ToolDirectorySource
+{
+    /// <summary>Nothing was configured and nothing was found.</summary>
+    None,
+
+    /// <summary>The per-user Tools &gt; Options setting.</summary>
+    Setting,
+
+    /// <summary>The environment variable of the tool (for example <c>CC65_HOME</c>).</summary>
+    Environment,
+
+    /// <summary>An auto-detected default location (<c>.local-tools</c>, Program Files, ...).</summary>
+    Default,
+}
+
+/// <summary>What a tool directory holds, and therefore how it is validated.</summary>
+public enum ToolDirectoryKind
+{
+    /// <summary>A Windows folder; valid when it exists and holds the marker file.</summary>
+    Folder,
+
+    /// <summary>A path or name that lives inside WSL; it is not checked from Windows.</summary>
+    WslText,
+}
+
+/// <summary>
+/// One third-party tool or asset root (Tools &gt; Options &gt; Tool directories).
+/// <see cref="ToEnvironmentValue"/> turns the chosen folder into what the existing locators read from
+/// <see cref="EnvironmentVariable"/> (a folder for <c>CC65_HOME</c>, an executable for <c>DOSBOX_X</c>).
+/// </summary>
+public sealed record ToolDirectoryDefinition(
+    string Id,
+    string Label,
+    string Group,
+    string Hint,
+    string? EnvironmentVariable,
+    ToolDirectoryKind Kind,
+    Func<string, bool> IsValid,
+    Func<string, string> ToEnvironmentValue,
+    Func<string, string> FromEnvironmentValue,
+    Func<string?, IEnumerable<string>> DefaultCandidates);
+
+/// <summary>The outcome of resolving one tool directory.</summary>
+public sealed record ToolDirectoryResolution(
+    ToolDirectoryDefinition Definition,
+    string? Path,
+    ToolDirectorySource Source,
+    bool IsValid);
+
+/// <summary>The catalogue of tool directories shown in Tools &gt; Options.</summary>
+public static class ToolDirectoryCatalog
+{
+    public static IReadOnlyList<ToolDirectoryDefinition> All { get; } = Build();
+
+    public static ToolDirectoryDefinition? Find(string id) =>
+        All.FirstOrDefault(d => string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    public static ToolDirectoryDefinition? FindByVariable(string variable) =>
+        All.FirstOrDefault(d => string.Equals(d.EnvironmentVariable, variable, StringComparison.Ordinal));
+
+    private static string Local(string? root, params string[] parts) =>
+        string.IsNullOrEmpty(root) ? string.Empty : System.IO.Path.Combine([root, ".local-tools", .. parts]);
+
+    private static IEnumerable<string> NonEmpty(params string[] values) => values.Where(v => v.Length > 0);
+
+    private static bool HasFile(string dir, params string[] names) =>
+        Directory.Exists(dir) && names.Any(name => File.Exists(System.IO.Path.Combine(dir, name)));
+
+    /// <summary>A tool whose environment variable names its executable.</summary>
+    private static ToolDirectoryDefinition Exe(
+        string id, string label, string group, string hint, string variable, string[] exeNames,
+        Func<string?, IEnumerable<string>> defaults) =>
+        new(id, label, group, hint, variable, ToolDirectoryKind.Folder,
+            dir => HasFile(dir, exeNames),
+            dir => exeNames.Select(name => System.IO.Path.Combine(dir, name)).FirstOrDefault(File.Exists)
+                   ?? System.IO.Path.Combine(dir, exeNames[0]),
+            value => File.Exists(value) ? System.IO.Path.GetDirectoryName(value) ?? value : value,
+            defaults);
+
+    /// <summary>A tool whose environment variable names its folder.</summary>
+    private static ToolDirectoryDefinition Dir(
+        string id, string label, string group, string hint, string? variable, Func<string, bool> valid,
+        Func<string?, IEnumerable<string>> defaults) =>
+        new(id, label, group, hint, variable, ToolDirectoryKind.Folder, valid, dir => dir, value => value, defaults);
+
+    private static ToolDirectoryDefinition Wsl(string id, string label, string hint, string variable, string fallback) =>
+        new(id, label, "Macintosh and Amiga (WSL)", hint, variable, ToolDirectoryKind.WslText,
+            value => !string.IsNullOrWhiteSpace(value), value => value, value => value, _ => [fallback]);
+
+    private static IReadOnlyList<ToolDirectoryDefinition> Build() =>
+    [
+        Wsl("retro68", "Retro68 toolchain (inside WSL)", "Linux path of the Retro68 toolchain, for example $HOME/retro68-build/toolchain.", "RETRO68_TOOLCHAIN", "$HOME/retro68-build/toolchain"),
+        Wsl("wsl-distro", "WSL distribution", "Name of the WSL distribution that holds Retro68 (default Ubuntu).", "WSL_DISTRO", "Ubuntu"),
+        Dir("minivmac", "Mini vMac", "Macintosh", "Folder with Mini vMac.exe (or the MiniVmac-SE / MiniVmac-Plus folders).", "MINIVMAC_DIR",
+            dir => HasFile(dir, "Mini vMac.exe") || HasFile(System.IO.Path.Combine(dir, "MiniVmac-SE"), "Mini vMac.exe"),
+            root => NonEmpty(Local(root, "emulators"))),
+        Dir("basilisk", "Basilisk II", "Macintosh", "Folder with BasiliskII.exe.", "BASILISK_DIR",
+            dir => HasFile(dir, "BasiliskII.exe"),
+            root => NonEmpty(Local(root, "emulators", "BasiliskII"))),
+        Dir("mac-roms", "Mac ROMs and disk images", "Macintosh", "Folder with your Macintosh ROM and System disk images (never copied into projects).", "MAC_IMAGES_DIR",
+            dir => Directory.Exists(dir),
+            root => root is null ? [] : NonEmpty(System.IO.Path.Combine(root, "images"))),
+        Dir("watcom", "Open Watcom", "DOS", "Folder with owsetenv.bat (the Open Watcom 2 install).", "WATCOM",
+            dir => HasFile(dir, "owsetenv.bat"),
+            _ => [@"C:\WATCOM"]),
+        Dir("freertos", "FreeRTOS kernel", "DOS", "Folder with the FreeRTOS kernel sources (tasks.c).", "FREERTOS_KERNEL",
+            dir => HasFile(dir, "tasks.c"),
+            root => NonEmpty(Local(root, "FreeRTOS-LTS", "FreeRTOS", "FreeRTOS-Kernel"))),
+        Exe("mingw", "MinGW / GCC (native preview)", "DOS", "Folder with gcc.exe, or the MinGW root that has bin\\gcc.exe.", "CMS_GCC", ["gcc.exe", @"bin\gcc.exe"],
+            root => NonEmpty(Local(root, "mingw64", "bin"), Local(root, "msys64", "mingw64", "bin"), @"C:\msys64\mingw64\bin", @"C:\mingw64\bin")),
+        Exe("dosbox-x", "DOSBox-X", "DOS", "Folder with dosbox-x.exe.", "DOSBOX_X", ["dosbox-x.exe"],
+            root => NonEmpty(Local(root, "dosbox-x"), @"C:\Program Files\DOSBox-X")),
+        Exe("pcem", "PCem", "DOS", "Folder with PCem.exe.", "PCEM", ["PCem.exe"],
+            root => NonEmpty(Local(root, "pcem"))),
+        Dir("pcem-roms", "PCem ROMs", "DOS", "Folder with PCem's roms (it reads the roms folder beside PCem.exe).", "PCEM_ROMS",
+            dir => Directory.Exists(dir),
+            root => NonEmpty(Local(root, "pcem", "roms"))),
+        Dir("cc65", "cc65", "Commodore and Apple II", "Folder with bin\\cl65.exe.", "CC65_HOME",
+            dir => HasFile(System.IO.Path.Combine(dir, "bin"), "cl65.exe", "cl65"),
+            root => NonEmpty(Local(root, "cc65"))),
+        Dir("vice", "VICE", "Commodore and Apple II", "Folder with x64sc.exe and x128.exe.", "VICE_HOME",
+            dir => HasFile(dir, "x64sc.exe") || HasFile(System.IO.Path.Combine(dir, "bin"), "x64sc.exe"),
+            root => NonEmpty(Local(root, "vice"))),
+        Dir("z88dk", "Z88DK", "Commodore and Apple II", "Folder with bin\\zcc.exe and lib\\config.", "Z88DK_HOME",
+            dir => Directory.Exists(System.IO.Path.Combine(dir, "lib", "config")) && Directory.Exists(System.IO.Path.Combine(dir, "bin")),
+            root => NonEmpty(Local(root, "z88dk", "z88dk"))),
+        Exe("applewin", "AppleWin", "Commodore and Apple II", "Folder with AppleWin.exe (and the ProDOS template image).", "APPLEWIN", ["AppleWin.exe"],
+            root => NonEmpty(Local(root, "applewin"))),
+        Exe("applecommander", "AppleCommander", "Commodore and Apple II", "Folder with ac.exe.", "APPLECOMMANDER", ["ac.exe"],
+            root => NonEmpty(Local(root, "applecommander"))),
+        new("cpm128", "CP/M 3 system disk folder", "Commodore and Apple II", "Folder with the CP/M 3 .d71 system disk you own.", "CPM128_SYSTEM_DISK",
+            ToolDirectoryKind.Folder,
+            dir => Directory.Exists(dir) && Directory.EnumerateFiles(dir, "*.d71").Any(),
+            dir => Directory.Exists(dir)
+                ? Directory.EnumerateFiles(dir, "*.d71").OrderBy(p => p, StringComparer.OrdinalIgnoreCase).FirstOrDefault() ?? dir
+                : dir,
+            value => File.Exists(value) ? System.IO.Path.GetDirectoryName(value) ?? value : value,
+            root => NonEmpty(Local(root, "cpm128"))),
+        Exe("winuae", "WinUAE", "Amiga", "Folder with WinUAE64.exe or WinUAE.exe.", "WINUAE", ["WinUAE64.exe", "WinUAE.exe"],
+            _ => [@"C:\Program Files (x86)\Cloanto\Amiga Forever\WinUAE", @"C:\Program Files\WinUAE"]),
+        Dir("amiga-files", "Amiga files (ROMs, Workbench)", "Amiga", "The Amiga Forever files folder that holds Shared\\rom and Shared\\adf (your licensed copy; never copied).", "AMIGA_FOREVER_FILES",
+            dir => Directory.Exists(System.IO.Path.Combine(dir, "Shared")),
+            _ => [@"C:\Users\Public\Documents\Amiga Files"]),
+        Wsl("amiga-gcc", "amiga-gcc prefix (inside WSL)", "Linux install prefix of the Amiga cross compiler.", "AMIGA_GCC_PREFIX", "~/amiga/opt"),
+    ];
+}
+
+/// <summary>
+/// Resolves tool directories. The order is the per-user setting, then the tool's environment variable, then an
+/// auto-detected default. A setting that points nowhere is still reported (invalid) so the options page can show it.
+/// </summary>
+public sealed class ToolDirectoryResolver
+{
+    private readonly IReadOnlyDictionary<string, string> _settings;
+    private readonly Func<string, string?> _environment;
+    private readonly string? _repositoryRoot;
+
+    public ToolDirectoryResolver(
+        IReadOnlyDictionary<string, string>? settings,
+        Func<string, string?>? environment = null,
+        string? repositoryRoot = null)
+    {
+        _settings = settings ?? new Dictionary<string, string>();
+        _environment = environment ?? System.Environment.GetEnvironmentVariable;
+        _repositoryRoot = repositoryRoot;
+    }
+
+    public ToolDirectoryResolution Resolve(ToolDirectoryDefinition definition)
+    {
+        if (_settings.TryGetValue(definition.Id, out var configured) && !string.IsNullOrWhiteSpace(configured))
+        {
+            return new(definition, configured.Trim(), ToolDirectorySource.Setting, IsValid(definition, configured.Trim()));
+        }
+
+        if (definition.EnvironmentVariable is { } variable && _environment(variable) is { Length: > 0 } fromEnvironment)
+        {
+            var directory = definition.FromEnvironmentValue(fromEnvironment);
+            return new(definition, directory, ToolDirectorySource.Environment, IsValid(definition, directory));
+        }
+
+        foreach (var candidate in definition.DefaultCandidates(_repositoryRoot))
+        {
+            if (!string.IsNullOrWhiteSpace(candidate) &&
+                (definition.Kind == ToolDirectoryKind.WslText || definition.IsValid(candidate)))
+            {
+                return new(definition, candidate, ToolDirectorySource.Default, IsValid(definition, candidate));
+            }
+        }
+
+        return new(definition, null, ToolDirectorySource.None, false);
+    }
+
+    public ToolDirectoryResolution Resolve(string id) =>
+        Resolve(ToolDirectoryCatalog.Find(id) ?? throw new ArgumentException($"Unknown tool directory '{id}'.", nameof(id)));
+
+    public IReadOnlyList<ToolDirectoryResolution> ResolveAll() => ToolDirectoryCatalog.All.Select(Resolve).ToList();
+
+    /// <summary>
+    /// An environment lookup for the existing locators: a configured setting wins over the real environment variable,
+    /// and the value is shaped as the locator expects (a folder or an executable path). An invalid setting is skipped.
+    /// </summary>
+    public string? Environment(string name)
+    {
+        if (ToolDirectoryCatalog.FindByVariable(name) is { } definition &&
+            _settings.TryGetValue(definition.Id, out var configured) && !string.IsNullOrWhiteSpace(configured) &&
+            IsValid(definition, configured.Trim()))
+        {
+            // An invalid setting is shown as such in the options page, but does not hide a working environment variable.
+            return definition.ToEnvironmentValue(configured.Trim());
+        }
+
+        return _environment(name);
+    }
+
+    private static bool IsValid(ToolDirectoryDefinition definition, string path) =>
+        definition.Kind == ToolDirectoryKind.WslText ? !string.IsNullOrWhiteSpace(path) : definition.IsValid(path);
+}
+
+/// <summary>
+/// The IDE-wide tool directories: settings (loaded from the per-user settings file, or pushed by the options page)
+/// and the shared lookup the toolchain and emulator locators use when no explicit lookup is passed.
+/// </summary>
+public static class ToolDirectories
+{
+    private static readonly object Gate = new();
+    private static IReadOnlyDictionary<string, string>? _settings;
+
+    /// <summary>Replaces the active settings (the options page and tests call this).</summary>
+    public static void Configure(IReadOnlyDictionary<string, string>? settings)
+    {
+        lock (Gate)
+        {
+            _settings = settings ?? new Dictionary<string, string>();
+        }
+    }
+
+    /// <summary>The active tool directory settings; loaded once from the per-user settings file when not configured.</summary>
+    public static IReadOnlyDictionary<string, string> Settings
+    {
+        get
+        {
+            lock (Gate)
+            {
+                _settings ??= LoadFromDisk();
+                return _settings;
+            }
+        }
+    }
+
+    public static ToolDirectoryResolver CreateResolver(string? repositoryRoot = null, Func<string, string?>? environment = null) =>
+        new(Settings, environment, repositoryRoot);
+
+    /// <summary>Drop-in replacement for <c>Environment.GetEnvironmentVariable</c> that honours the settings first.</summary>
+    public static string? Environment(string name) => CreateResolver().Environment(name);
+
+    /// <summary>The Linux path of the Retro68 toolchain inside WSL (setting, RETRO68_TOOLCHAIN, then the default).</summary>
+    public static string Retro68Toolchain => CreateResolver().Resolve("retro68").Path ?? "$HOME/retro68-build/toolchain";
+
+    /// <summary>The WSL distribution that holds Retro68.</summary>
+    public static string WslDistribution => CreateResolver().Resolve("wsl-distro").Path ?? "Ubuntu";
+
+    /// <summary>
+    /// Environment variables the Macintosh PowerShell scripts read (MINIVMAC_DIR, BASILISK_DIR, MAC_IMAGES_DIR),
+    /// for the tools that have a configured folder; the scripts fall back to the workspace folders otherwise.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> MacScriptEnvironment()
+    {
+        var result = new Dictionary<string, string>();
+        foreach (var id in new[] { "minivmac", "basilisk", "mac-roms" })
+        {
+            var resolution = CreateResolver().Resolve(id);
+            if (resolution is { Path: { } path, Source: ToolDirectorySource.Setting or ToolDirectorySource.Environment } &&
+                resolution.Definition.EnvironmentVariable is { } variable)
+            {
+                result[variable] = path;
+            }
+        }
+
+        return result;
+    }
+
+    private static IReadOnlyDictionary<string, string> LoadFromDisk()
+    {
+        try
+        {
+            return new ClassicMacIdeSettingsStore(ClassicMacIdeSettingsStore.DefaultPath()).Load().ToolPaths;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return new Dictionary<string, string>();
+        }
+    }
+}

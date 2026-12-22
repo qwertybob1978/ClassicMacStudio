@@ -31,7 +31,7 @@ public static class DosNativePreview
     /// <summary>Finds a host C compiler (MinGW-w64/MSYS2 gcc): CMS_GCC, a local tool folder, MSYS2, then PATH.</summary>
     public static string? LocateGcc(IEnumerable<string> searchRoots, Func<string, string?>? environment = null)
     {
-        environment ??= Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         var explicitPath = environment("CMS_GCC");
         if (!string.IsNullOrWhiteSpace(explicitPath) && File.Exists(explicitPath))
         {

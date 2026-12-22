@@ -16,6 +16,7 @@ public partial class MainWindow
     private void LoadSettings()
     {
         _settings = _settingsStore.Load();
+        ToolDirectories.Configure(_settings.ToolPaths);
         InitializeThemes();
 
         if (Enum.TryParse<MacEmulator>(_settings.Emulator, out var emulator))
@@ -41,6 +42,21 @@ public partial class MainWindow
         ApplyWindowPlacement(_settings.Window);
         UpdateBuildRunAvailability();
         RefreshRecentProjectsMenu();
+    }
+
+    private void ToolOptions_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ToolOptionsWindow(_settings.ToolPaths, FindRepositoryRoot()) { Owner = this };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        _settings = _settings with { ToolPaths = dialog.Result };
+        ToolDirectories.Configure(_settings.ToolPaths);
+        PersistSettings();
+        UpdateBuildRunAvailability();
+        StatusText.Text = "Tool directories saved.";
     }
 
     private void SaveSettings()

@@ -86,6 +86,8 @@ public partial class MainWindow
             Make("Play song", (_, _) => PlaySoundSong(false), "Space"), Make("Stop", (_, _) => StopSound()),
             _soundGenericBox,
             Make("Undo", (_, _) => SoundUndo(), "Ctrl+Z"), Make("Redo", (_, _) => SoundRedo(), "Ctrl+Y"),
+            Make("Import MIDI/MOD", ImportSoundFile_Click, "Imports a .mid (type 0/1) or ProTracker .mod file onto the voices of the selected chip; the lowest-priority notes are dropped when there are more notes than voices"),
+            Make("Test tune", LoadTestTune_Click, "Replaces the song with the built-in test tune for the selected chip"),
             Make("Save", SaveSound_Click), Make("Load", LoadSound_Click), _soundFormatBox, Make("Export", ExportSound_Click),
             Make("Build .prg/.sid", BuildSid_Click, "Assembles the C64 SID player with ca65/ld65 (needs the SidPlayer export format)"),
             Make("Convert instruments", ConvertInstruments_Click, "Rebuilds every instrument's block for the selected chip from the shared fields (lossy)"),
@@ -457,6 +459,46 @@ public partial class MainWindow
         return true;
     }
 
+    private void ImportSoundFile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Import MIDI or MOD",
+            Filter = "MIDI and ProTracker files (*.mid;*.midi;*.mod)|*.mid;*.midi;*.mod|All files (*.*)|*.*",
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var data = File.ReadAllBytes(dialog.FileName);
+            var name = Path.GetFileNameWithoutExtension(dialog.FileName);
+            var isMod = string.Equals(Path.GetExtension(dialog.FileName), ".mod", StringComparison.OrdinalIgnoreCase);
+            var result = isMod ? SoundImporter.FromMod(data, SoundChipId, name) : SoundImporter.FromMidi(data, SoundChipId, name);
+            ApplyImportedSound(result, keepEffects: true);
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
+        {
+            _soundStatus!.Text = "Could not import: " + error.Message;
+        }
+    }
+
+    private void LoadTestTune_Click(object sender, RoutedEventArgs e) =>
+        ApplyImportedSound(SoundDefaultTunes.Create(SoundChipId), keepEffects: true);
+
+    private void ApplyImportedSound(SoundImportResult result, bool keepEffects)
+    {
+        PushSoundUndo();
+        var imported = result.Project;
+        imported.SoundCardId = _sound.SoundCardId;
+        if (keepEffects) { imported.Effects = _sound.Effects; }
+        _sound = imported;
+        RefreshSoundLists(0);
+        _soundStatus!.Text = $"Imported '{imported.Name}': {string.Join(" ", result.Notes)}";
+    }
+
     private void SaveSound_Click(object sender, RoutedEventArgs e)
     {
         ReadOrderBox();
@@ -541,7 +583,7 @@ public partial class MainWindow
     }
 
     /// <summary>Smoke-test check: the tab shows for platforms with a sound chip only, builds its grid and instrument editor, and cursor/undo work.</summary>
-    internal string? SelfTestSound()
+    internal string? SelfTestSound(string? soundShot = null)
     {
         var original = _platform;
         var originalTab = WorkspaceTabs.SelectedItem;
@@ -568,7 +610,27 @@ public partial class MainWindow
             if (_sound.ToJson() == before) { return "Sound tracker edit changed nothing."; }
             SoundUndo();
             if (_sound.ToJson() != before) { return "Sound undo did not restore the song."; }
-            return SoundGridCellCount() == 0 ? "Sound grid is empty." : null;
+            if (SoundGridCellCount() == 0) { return "Sound grid is empty."; }
+            foreach (var id in new[] { "c64", "amiga", "apple2", "dos-x86", "mac" })
+            {
+                ApplyPlatform(DesignerPlatforms.For(id));
+                ApplyImportedSound(SoundDefaultTunes.ForPlatform(id), keepEffects: true);
+                if (_sound.Validate().Count > 0 || _sound.ChipId != SoundImporter.DefaultChipFor(id) || SoundGridCellCount() == 0)
+                {
+                    return $"{id}: the test tune did not load into the Sound tab.";
+                }
+            }
+
+            ApplyPlatform(DesignerPlatforms.For("c64"));
+            ApplyImportedSound(SoundDefaultTunes.ForPlatform("c64"), keepEffects: true);
+            if (soundShot is not null)
+            {
+                WorkspaceTabs.SelectedItem = _soundTab;
+                UpdateLayout();
+                SmokeTest.SaveScreenshot(this, soundShot);
+            }
+
+            return null;
         }
         finally
         {

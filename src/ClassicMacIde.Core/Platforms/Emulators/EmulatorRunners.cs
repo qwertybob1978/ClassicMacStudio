@@ -43,7 +43,7 @@ public sealed class DosboxXRunner : IEmulatorRunner
 
     public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {
-        environment ??= Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         foreach (var candidate in new[]
         {
             environment("DOSBOX_X"),
@@ -126,7 +126,7 @@ public sealed class PcemRunner : IEmulatorRunner
 
     public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {
-        environment ??= Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         foreach (var candidate in new[]
         {
             environment("PCEM"),
@@ -195,7 +195,7 @@ public sealed class ViceRunner : IEmulatorRunner
 
     public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {
-        environment ??= Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         var home = environment("VICE_HOME");
         var viceRoot = Path.Combine(repositoryRoot, ".local-tools", "vice");
         var candidates = new List<string?> { home is null ? null : Path.Combine(home, ExecutableName) };
@@ -263,7 +263,7 @@ public sealed class AppleWinRunner : IEmulatorRunner
 
     public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {
-        environment ??= Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         foreach (var candidate in new[]
         {
             environment("APPLEWIN"),
@@ -307,7 +307,7 @@ public sealed class WinUaeRunner : IEmulatorRunner
 
     public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {
-        environment ??= Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         foreach (var candidate in new[]
         {
             environment("WINUAE"),
@@ -327,7 +327,7 @@ public sealed class WinUaeRunner : IEmulatorRunner
     /// <summary>The Amiga Forever shared files folder (ROMs, ADFs, hard files), or null when it is missing.</summary>
     public static string? LocateFilesFolder(Func<string, string?>? environment = null)
     {
-        environment ??= Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         foreach (var candidate in new[] { environment("AMIGA_FOREVER_FILES"), DefaultFilesFolder })
         {
             if (!string.IsNullOrWhiteSpace(candidate) && Directory.Exists(Path.Combine(candidate, "Shared")))

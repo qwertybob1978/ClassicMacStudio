@@ -39,7 +39,7 @@ public sealed record Cc65Toolchain(string Home)
 {
     public static Cc65Toolchain? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {
-        environment ??= System.Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         var home = ToolLookup.FirstExisting(
             [environment("CC65_HOME"), ToolLookup.LocalTools(repositoryRoot, "cc65")],
             directory => File.Exists(Path.Combine(directory, "bin", "cl65.exe")) ||
@@ -75,7 +75,7 @@ public sealed record Z88dkToolchain(string Home)
 {
     public static Z88dkToolchain? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {
-        environment ??= System.Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         var home = ToolLookup.FirstExisting(
             [environment("Z88DK_HOME"), ToolLookup.LocalTools(repositoryRoot, "z88dk", "z88dk")],
             directory => Directory.Exists(Path.Combine(directory, "lib", "config")) &&
@@ -113,7 +113,7 @@ public sealed record AppleCommanderTool(string Executable)
 {
     public static AppleCommanderTool? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {
-        environment ??= System.Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         var path = ToolLookup.FirstExisting(
             [environment("APPLECOMMANDER"), ToolLookup.LocalTools(repositoryRoot, "applecommander", "ac.exe")],
             File.Exists);
@@ -152,7 +152,7 @@ public sealed record AmigaGccToolchain(string WslPrefix)
     /// <summary>Returns the toolchain when WSL can run the compiler at the default prefix, otherwise null.</summary>
     public static AmigaGccToolchain? Locate(Func<string, string?>? environment = null)
     {
-        environment ??= System.Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         if (!OperatingSystem.IsWindows() && !File.Exists("/usr/bin/wsl.exe"))
         {
             return null;

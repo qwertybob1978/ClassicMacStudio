@@ -9,7 +9,7 @@ public static class HfsImageDeployer
 {
     // Note: wsl.exe expands $VARIABLES in an outer shell, so a variable defined and
     // used inside one command line would be empty. Spell the path out each time.
-    private const string Bin = "$HOME/retro68-build/toolchain/bin";
+    private static string Bin => ToolDirectories.Retro68Toolchain.TrimEnd('/') + "/bin";
 
     /// <summary>Single-quotes a value for bash.</summary>
     public static string Quote(string value) => "'" + value.Replace("'", "'\\''") + "'";

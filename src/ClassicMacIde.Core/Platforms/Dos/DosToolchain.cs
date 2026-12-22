@@ -32,7 +32,7 @@ public sealed record DosToolchain(
     /// </summary>
     public static DosToolchain Locate(IEnumerable<string> searchRoots, Func<string, string?>? environment = null)
     {
-        environment ??= Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         string? runtime = null;
         string? repositoryRoot = null;
         foreach (var start in searchRoots)

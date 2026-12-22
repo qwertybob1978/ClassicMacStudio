@@ -96,13 +96,25 @@ if ($BasiliskSerialA -and $BasiliskSerialB -and
 if ($StartupTelemetryPath -and $Emulator -ne "MiniVmac") {
     throw "Automated guest tests are supported only with Mini vMac."
 }
-if ([string]::IsNullOrWhiteSpace($EmulatorPath)) {
+$emulatorPathWasDefaulted = [string]::IsNullOrWhiteSpace($EmulatorPath)
+if ($emulatorPathWasDefaulted) {
     $workspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
     $EmulatorPath = if ($Emulator -eq "MiniVmac") {
         Join-Path $workspaceRoot (".local-tools/emulators/MiniVmac-" + $(if ($TargetProfileId -eq "mac-plus-68k") { "Plus" } else { "SE" }) + "/Mini vMac.exe")
     }
     else {
         Join-Path $workspaceRoot ".local-tools/emulators/BasiliskII/BasiliskII.exe"
+    }
+}
+# Tools > Options "Tool directories": the IDE passes MINIVMAC_DIR / BASILISK_DIR / MAC_IMAGES_DIR when they are set.
+if ($emulatorPathWasDefaulted) {
+    $toolDirectory = if ($Emulator -eq "MiniVmac") { $env:MINIVMAC_DIR } else { $env:BASILISK_DIR }
+    $exeName = if ($Emulator -eq "MiniVmac") { "Mini vMac.exe" } else { "BasiliskII.exe" }
+    if ($toolDirectory) {
+        $variant = if ($TargetProfileId -eq "mac-plus-68k") { "Plus" } else { "SE" }
+        foreach ($candidate in @((Join-Path $toolDirectory "MiniVmac-$variant/$exeName"), (Join-Path $toolDirectory $exeName))) {
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) { $EmulatorPath = $candidate; break }
+        }
     }
 }
 if ($ResultDiskImagePath -and -not $AppDiskImagePath) {
