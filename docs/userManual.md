@@ -3,9 +3,33 @@
 This manual explains how to do things in the IDE. For architecture, file formats and extension points see the
 [developer manual](developerManual.md). The [README](../README.md) shows the same game running on every platform.
 
+## Start wizard
+
+When the IDE starts without a project it shows the **start wizard** (the rainbow-stripe icon is the application icon).
+
+![Start wizard](images/start-wizard.png)
+
+- **Recent projects** lists the last 20 projects you opened, newest first, with platform, path and when you last opened
+  them. Double-click or press Enter to open one. A project whose file has been moved or deleted is greyed out and
+  marked *(missing)*; **Delete** or the right-click menu (*Remove from list*, *Remove all missing projects*) clears it.
+- **Browse for a project...** opens any `.cmideproj` file.
+- **Create a new project...** runs the New Project wizard (section 1) and returns here if you cancel it.
+- Untick **Show this window at startup** to go straight to the empty IDE. File > New, File > Open and File > Recent
+  Projects always work. Launching with a project path (`ClassicMacStudio.exe MyGame.cmideproj`) or `--smoke-test`
+  never shows the wizard; set `CLASSICMACSTUDIO_NO_START_WIZARD=1` to suppress it for automation.
+
+### What the menus show per platform
+
+The IDE only offers choices that make sense for the open project. The **Target profile** list holds only the machines
+of the project's platform (Macintosh models for a Mac project, Amiga models for an Amiga project, VGA/CGA/Hercules
+display adapters for DOS, and so on). The Mini vMac / Basilisk II choice, *Check Code*, *Deploy to Disk Image*,
+*Build & Test* and the *Serial Agent Connection* window are Macintosh-only and are hidden for every other platform;
+*Native preview* appears for DOS. With no project open only the neutral items are shown and *Clean Build Output* is
+disabled with a tooltip that says why.
+
 ## 1. Create a project
 
-1. **File > New**. Pick a **platform** (Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II, CP/M).
+1. **File > New** (or **Create a new project** in the start wizard). Pick a **platform** (Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II, CP/M).
 2. Pick the OS **version** and the **hardware** (target profile). For DOS the card decides the graphics mode:
    VGA, CGA 320 or 640, Hercules. Steps with a single choice are skipped.
 3. Pick the **software type**: *Desktop* (an application with forms and widgets) or *Game*.
@@ -20,7 +44,8 @@ This manual explains how to do things in the IDE. For architecture, file formats
    DOS and the Amiga (controls, data, media, containers); drag them onto the form like any other widget.
    *Build & Run* compiles LVGL with Retro68 and starts the form in Mini vMac (Plus and SE) or Basilisk II (colour
    Macs); File > Quit (Command-Q) or the close box leaves it. *Build & Test* is only for System 7 forms.
-5. Choose the project file name. The IDE creates the workspace folders described below.
+5. The last page asks for the project **name** and the **location**. The IDE creates a folder named after the project
+   there, with the workspace folders described below.
 
 ## 2. The workspace
 

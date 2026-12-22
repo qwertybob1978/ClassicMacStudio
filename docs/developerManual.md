@@ -525,6 +525,29 @@ selection. Invalid IDs, unsupported properties, and out-of-range values return
 
 ## Editing, settings, and startup
 
+**Start wizard and recent projects.** `StartWindow` (App) is shown by `MainWindow.ShowStartWizard` from
+`App.OnStartup` (at application-idle priority) when there is no project argument, `ShowStartWizard` is true in
+settings and `CLASSICMACSTUDIO_NO_START_WIZARD` is unset; `--smoke-test` returns before it. The most recently used
+list lives in `settings.json`: `RecentProjects` (full paths, newest first, case-insensitively de-duplicated, capped at
+`ClassicMacIdeSettings.MaxRecentProjects` = 20), `RecentProjectOpened` (path to UTC time), `ShowStartWizard` and
+`LastProjectLocation`. `RecentProjectCatalog.Entries` (Core) turns them into rows (name, platform read with
+`ClassicMacProjectSerializer.PeekPlatformId`, last opened, `Exists`); missing files stay visible as *(missing)* until
+removed. *Create* reuses `NewProjectWindow`, whose last page collects name and location
+(`location\name\name.cmideproj`) and then `MainWindow.RunNewProjectWizard` writes the project and scaffolds
+the `GameWorkspace`. Tests: `StartWizardTests`.
+
+**Platform relevance.** `PlatformRelevance` (Core, `Platforms/PlatformRelevance.cs`) is the capability table: for a
+platform id (or null when no project is open) and a `PlatformCommand` it says whether the shell shows, disables or
+hides it. Mac-only: emulator choice, Deploy to Disk Image, Check Code, Build & Test, Serial Agent Connection; Native
+preview is DOS-only. `MainWindow.ApplyPlatformRelevance` applies it (called from `UpdateBuildRunAvailability` and
+`UpdateWindowTitle`). A new platform-specific command adds an enum value and a row in the table, plus a case in
+`PlatformMenuTests`.
+
+**Application icon.** The master art is `src/ClassicMacIde.App/Assets/ClassicStudio.ico` (16, 24, 32, 48, 64, 128 and
+256 px, transparent background) with `ClassicStudio.png` (256 px). The csproj uses it as `ApplicationIcon` (exe and
+taskbar) and embeds both as WPF resources. `AppIcon.Install` (called first in `App.OnStartup`) gives every `Window`
+the icon on load, so windows created later need no code; `AboutWindow` and `StartWindow` show the picture.
+
 **Edit menu.** Undo and Redo (`Ctrl+Z`, `Ctrl+Y`) cover designer edits: adding,
 deleting, moving, resizing, property changes, event bindings, nonvisual
 components, and form properties. Drags and typing in one field merge into a

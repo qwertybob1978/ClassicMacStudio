@@ -613,6 +613,12 @@ public partial class MainWindow
 
     private void UpdateBuildRunAvailability()
     {
+        UpdateBuildRunAvailabilityCore();
+        ApplyPlatformRelevance();
+    }
+
+    private void UpdateBuildRunAvailabilityCore()
+    {
         if (_platform.Id != "mac")
         {
             BuildRunButton.IsEnabled = _projectFilePath is not null &&

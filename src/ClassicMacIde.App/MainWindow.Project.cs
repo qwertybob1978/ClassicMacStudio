@@ -21,19 +21,22 @@ namespace ClassicMacIde.App;
 /// <summary>Project files: new, open, save, project tree.</summary>
 public partial class MainWindow
 {
-    private void NewProject_Click(object sender, RoutedEventArgs e)
+    private void NewProject_Click(object sender, RoutedEventArgs e) => RunNewProjectWizard();
+
+    /// <summary>Runs the New Project wizard and creates the project. Returns whether a project was created.</summary>
+    internal bool RunNewProjectWizard()
     {
         if (!ConfirmDiscardChanges())
         {
-            return;
+            return false;
         }
 
-        var wizard = new NewProjectWindow { Owner = this };
+        var wizard = new NewProjectWindow(_settings.LastProjectLocation) { Owner = this };
         if (wizard.ShowDialog() == true && wizard.SelectedDesignerPlatform is null)
         {
             StatusText.Text = $"{wizard.Selection.Platform.DisplayName} projects cannot be created yet: " +
                 "its toolchain module is still being built. Mac and DOS are available.";
-            return;
+            return false;
         }
 
         if (wizard.DialogResult != true ||
@@ -41,38 +44,27 @@ public partial class MainWindow
             wizard.SelectedDesignerPlatform is not { } newPlatform ||
             wizard.SelectedTargetProfile is not { } profile)
         {
-            return;
+            return false;
         }
 
-        var dialog = new SaveFileDialog
-        {
-            AddExtension = true,
-            DefaultExt = ".cmideproj",
-            FileName = "ClassicMacStudioProject.cmideproj",
-            Filter = "ClassicMacStudio Project (*.cmideproj)|*.cmideproj",
-            OverwritePrompt = true,
-            Title = "Create a ClassicMacStudio project",
-        };
-        if (dialog.ShowDialog(this) != true)
-        {
-            return;
-        }
+        var targetFile = wizard.ProjectFilePath;
+        Directory.CreateDirectory(Path.GetDirectoryName(targetFile)!);
 
         try
         {
             var output = newPlatform.CreateProject(
                 templateId,
-                SanitizeProjectName(Path.GetFileNameWithoutExtension(dialog.FileName)),
+                SanitizeProjectName(Path.GetFileNameWithoutExtension(targetFile)),
                 profile);
             if (newPlatform.Id == "mac")
             {
-                MacProjectTemplates.WriteProject(output, dialog.FileName);
+                MacProjectTemplates.WriteProject(output, targetFile);
             }
             else
             {
-                ClassicMacProjectSerializer.Save(dialog.FileName, output.Project);
+                ClassicMacProjectSerializer.Save(targetFile, output.Project);
                 var sourceDirectory = Path.Combine(
-                    Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!,
+                    Path.GetDirectoryName(Path.GetFullPath(targetFile))!,
                     newPlatform.SourceFolderName);
                 foreach (var (fileName, content) in output.SourceFiles)
                 {
@@ -82,12 +74,12 @@ public partial class MainWindow
 
                 newPlatform.WriteGeneratedSources(
                     output.Project,
-                    Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!);
+                    Path.GetDirectoryName(Path.GetFullPath(targetFile))!);
             }
 
             // Every new project gets the full workspace: src, assets/<kind>, docs, build.
             GameWorkspace.Scaffold(
-                Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!,
+                Path.GetDirectoryName(Path.GetFullPath(targetFile))!,
                 newPlatform.Id, newPlatform.SourceFolderName, output.Project.Name);
 
             var newLvgl = ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProject(output.Project);
@@ -98,13 +90,17 @@ public partial class MainWindow
                     newLvgl ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.CreateRegistry() : null);
             }
 
-            ApplyProject(dialog.FileName, output.Project);
-            StatusText.Text = $"Created {templateId} project {Path.GetFileName(dialog.FileName)}.";
+            ApplyProject(targetFile, output.Project);
+            StatusText.Text = $"Created {templateId} project {Path.GetFileName(targetFile)}.";
+            _settings = _settings with { LastProjectLocation = Path.GetDirectoryName(Path.GetDirectoryName(targetFile)) };
+            PersistSettings();
+            return true;
         }
         catch (Exception error) when (
             error is IOException or UnauthorizedAccessException or ArgumentException)
         {
             StatusText.Text = $"Could not create project files: {error.Message}";
+            return false;
         }
     }
 

@@ -41,6 +41,12 @@ handlers, build, and run in an emulator for the machine. The complete Build & Ru
 Mac SE and has generated color QuickDraw smoke apps running in Basilisk II with Color Classic and PowerBook ROMs; the
 other platforms are shown further down.
 
+Starting the IDE opens a **start wizard**: pick one of your last 20 projects or create a new one (platform, kind,
+template, hardware, name and location). Menus and the target-profile list only show what applies to the open project's
+platform.
+
+![Start wizard](docs/images/start-wizard.png)
+
 Third-party tools, ROMs and disk images are never shipped: **Tools > Options** holds one directory per tool (Retro68
 in WSL, Open Watcom, DOSBox-X, PCem and its ROMs, VICE, cc65, AppleWin/AppleCommander, Z88DK, WinUAE and the Amiga
 files, Mini vMac, Basilisk II, Mac ROMs and disk images) with a green/red indicator for each.

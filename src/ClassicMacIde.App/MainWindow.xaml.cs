@@ -157,6 +157,7 @@ public partial class MainWindow : Window
             : Path.GetFileNameWithoutExtension(_projectFilePath);
         Title = $"ClassicMacStudio {ApplicationVersion} — {projectName}" +
             (_projectDirty || _codeFileDirty ? "*" : string.Empty);
+        ApplyPlatformRelevance();
     }
 
     private static string ApplicationVersion =>
@@ -204,18 +205,7 @@ public partial class MainWindow : Window
     }
 
     private void About_Click(object sender, RoutedEventArgs e) =>
-        MessageBox.Show(
-            this,
-            $"ClassicMacStudio {ApplicationVersion}\n\nCreated by Maarten Roest\n\n" +
-            "Licensed under the GNU General Public License v3.0.\n\n" +
-            "GPLv3 lets users run, study, modify, and redistribute the software. " +
-            "Redistribution requires preserving notices and license terms, making " +
-            "the corresponding source available, and keeping recipients' freedoms. " +
-            "The software is provided without warranty.\n\n" +
-            "This is a brief summary, not the license text.",
-            "About ClassicMacStudio",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+        new AboutWindow(ApplicationVersion) { Owner = this }.ShowDialog();
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
     {

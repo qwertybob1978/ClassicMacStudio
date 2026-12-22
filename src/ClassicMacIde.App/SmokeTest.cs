@@ -159,6 +159,34 @@ internal static class SmokeTest
                 throw new InvalidOperationException("New Project wizard has no default selection.");
             }
 
+            var now = DateTimeOffset.Now;
+            var sampleRecent = new List<RecentProjectEntry>
+            {
+                new(@"C:\Projects\Snake\Snake.cmideproj", "Snake", "dos-x86", now.AddHours(-2), true),
+                new(@"C:\Projects\Notepad\Notepad.cmideproj", "Notepad", "mac", now.AddDays(-1), true),
+                new(@"C:\Projects\Copper\Copper.cmideproj", "Copper", "amiga", now.AddDays(-3), true),
+                new(@"C:\Projects\OldGame\OldGame.cmideproj", "OldGame", null, now.AddDays(-9), false),
+            };
+            var start = Track(new StartWindow(sampleRecent, true), windows);
+            start.Show();
+            Pump();
+            if (start.RecentCount != sampleRecent.Count || start.Icon is null)
+            {
+                throw new InvalidOperationException("The start wizard did not list the recent projects or has no icon.");
+            }
+
+            var startShot = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_START_SHOT");
+            if (!string.IsNullOrWhiteSpace(startShot))
+            {
+                SaveScreenshot(start, startShot);
+            }
+
+            Pump();
+            if (wizard.Icon is null)
+            {
+                throw new InvalidOperationException("Secondary windows have no application icon.");
+            }
+
             var optionsShot = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_OPTIONS_SHOT");
             var options = Track(new ToolOptionsWindow(new Dictionary<string, string>(), null), windows);
             options.Show();

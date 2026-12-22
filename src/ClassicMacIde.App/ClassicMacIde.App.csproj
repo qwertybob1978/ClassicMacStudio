@@ -18,6 +18,11 @@
     <EmbeddedResource Include="..\..\docs\classic-c-language.md" LogicalName="ClassicMacIde.App.Help.CLanguage.md" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Resource Include="Assets\ClassicStudio.ico" />
+    <Resource Include="Assets\ClassicStudio.png" />
+  </ItemGroup>
+
   <PropertyGroup>
     <AssemblyName>ClassicMacStudio</AssemblyName>
     <Product>ClassicMacStudio</Product>
@@ -27,6 +32,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\ClassicStudio.ico</ApplicationIcon>
   </PropertyGroup>
 
 </Project>
