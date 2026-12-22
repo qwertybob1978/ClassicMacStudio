@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "gameType": "shooter/shoot-em-up/fixed-shooter",
+  "archetype": "FIXED_ARCADE",
+  "platform": "mac",
+  "files": [
+    "arcade.cmsprites",
+    "arcade.cmdata",
+    "arcade.cments"
+  ]
+}

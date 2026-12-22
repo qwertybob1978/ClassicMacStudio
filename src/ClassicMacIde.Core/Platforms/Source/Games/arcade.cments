@@ -1,0 +1,137 @@
+{
+  "Version": 1,
+  "Name": "wave1",
+  "LevelWidth": 256,
+  "LevelHeight": 192,
+  "ScrollSpeed": 0,
+  "Types": [
+    {
+      "Name": "squid",
+      "Sprite": "squid0",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 1,
+      "Speed": 8,
+      "Behaviour": "Linear",
+      "Direction": 0,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 0
+    },
+    {
+      "Name": "crab",
+      "Sprite": "crab0",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 1,
+      "Speed": 8,
+      "Behaviour": "Linear",
+      "Direction": 0,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 0
+    },
+    {
+      "Name": "grunt",
+      "Sprite": "grunt0",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 1,
+      "Speed": 8,
+      "Behaviour": "Linear",
+      "Direction": 0,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 0
+    },
+    {
+      "Name": "saucer",
+      "Sprite": "ufo_l",
+      "HitBoxWidth": 16,
+      "HitBoxHeight": 8,
+      "HitPoints": 1,
+      "Speed": 1,
+      "Behaviour": "Linear",
+      "Direction": 0,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 0
+    },
+    {
+      "Name": "bomb",
+      "Sprite": "bomb0",
+      "HitBoxWidth": 8,
+      "HitBoxHeight": 8,
+      "HitPoints": 1,
+      "Speed": 2,
+      "Behaviour": "Linear",
+      "Direction": 90,
+      "Amplitude": 24,
+      "Period": 64,
+      "FireInterval": 0
+    }
+  ],
+  "Paths": [],
+  "Waves": [
+    {
+      "Name": "formation",
+      "Trigger": "Time",
+      "At": 0,
+      "Repeat": 0,
+      "RepeatInterval": 120,
+      "Spawns": [
+        {
+          "Type": "squid",
+          "X": 8,
+          "Y": 24,
+          "Path": "",
+          "Count": 8,
+          "Spacing": 16,
+          "Formation": "Line",
+          "FormationSpacing": 24
+        },
+        {
+          "Type": "crab",
+          "X": 8,
+          "Y": 40,
+          "Path": "",
+          "Count": 8,
+          "Spacing": 16,
+          "Formation": "Line",
+          "FormationSpacing": 24
+        },
+        {
+          "Type": "grunt",
+          "X": 8,
+          "Y": 56,
+          "Path": "",
+          "Count": 8,
+          "Spacing": 16,
+          "Formation": "Line",
+          "FormationSpacing": 24
+        }
+      ]
+    },
+    {
+      "Name": "saucer_run",
+      "Trigger": "Time",
+      "At": 400,
+      "Repeat": 9999,
+      "RepeatInterval": 500,
+      "Spawns": [
+        {
+          "Type": "saucer",
+          "X": -16,
+          "Y": 16,
+          "Path": "",
+          "Count": 1,
+          "Spacing": 8,
+          "Formation": "Single",
+          "FormationSpacing": 24
+        }
+      ]
+    }
+  ],
+  "BossPhases": [],
+  "Patrols": []
+}

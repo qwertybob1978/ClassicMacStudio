@@ -316,6 +316,24 @@ only a small graphics backend per machine differs.
 Colours differ because each machine has its own palette and graphics hardware (the C64 uses multicolour bitmap mode,
 the Apple II mixes two Hi-Res colours, the Mac and Hercules dither to black and white).
 
+### Real-time game templates
+
+Besides the puzzle, sports, management and strategy games, the wizard offers five real-time games (graphics only), each a
+complete workspace with its own manual: Cellar Chase (maze chase), **Starfall Guard** (fixed-screen shooter), **Ember
+Ledges** (single-screen platformer), **Canyon Strike** (horizontal scrolling shooter) and **Torchlight Crypt** (top-down
+action adventure). The same four newest games on the Amiga 1200 (WinUAE) and the Commodore 64 (VICE), built through the
+IDE pipeline:
+
+| | Amiga 1200 (WinUAE) | Commodore 64 (VICE) |
+|---|---|---|
+| Starfall Guard | ![Starfall Guard on an Amiga](docs/images/games/starfall-guard-amiga-1200.png) | ![Starfall Guard on a C64](docs/images/games/starfall-guard-c64.png) |
+| Ember Ledges | ![Ember Ledges on an Amiga](docs/images/games/ember-ledges-amiga-1200.png) | ![Ember Ledges on a C64](docs/images/games/ember-ledges-c64.png) |
+| Canyon Strike | ![Canyon Strike on an Amiga](docs/images/games/canyon-strike-amiga-1200.png) | ![Canyon Strike on a C64](docs/images/games/canyon-strike-c64.png) |
+| Torchlight Crypt | ![Torchlight Crypt on an Amiga](docs/images/games/torchlight-crypt-amiga-1200.png) | ![Torchlight Crypt on a C64](docs/images/games/torchlight-crypt-c64.png) |
+
+On the Apple II Canyon Strike and Torchlight Crypt are not offered (they do not fit the memory next to the graphics
+backend).
+
 ### Projects are complete workspaces
 
 **File > New** walks through platform, version, hardware, software type and template. The example games are templates in
@@ -330,7 +348,8 @@ MyGame/
 ```
 
 The editors only show what applies: an application shows the widget designer, a game shows the asset editors that fit its
-kind (a Sokoban shows sprites, tiles, data and sound; only a real-time game shows the entity and animation editors) and
+kind (a Sokoban shows sprites, tiles, data and sound; the real-time games add the entity editor where they use waves or
+monsters) and
 never an editor the platform cannot use. **Window > Editors** lets you add the widget designer to a game (menus, dialogs)
 or sprite, data and sound editors to an application. See the [user manual](docs/userManual.md).
 

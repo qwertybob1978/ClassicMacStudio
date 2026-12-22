@@ -769,8 +769,9 @@ bootable SCSI image. The integration test is `MameDebugTests`.
 - `Capabilities(platform)`: what the platform can do (designer, flow, sprites, tiles, palette, data, animation,
   entities, sound, hex map). Nothing beyond it is ever shown.
 - `Defaults(platform, kind, GameProfile?)`: applications get designer + flow; games get the editors of their
-  `GameProfile` (`Puzzle`, `Sports`, `Management`, `Strategy`, `RealTime`). `GameProfile.Detect` recognises the game
-  from workspace files (`watershed.cmhex`, `touchline.cmdata`, `harbor.cmdata`, `maze_engine.h`).
+  `GameProfile` (`Puzzle`, `Sports`, `Management`, `Strategy`, `RealTime`, `Arcade`, `Platform`, `Scroller`, `TopDown`).
+  `GameProfile.Detect` recognises the game from workspace files (`watershed.cmhex`, `touchline.cmdata`, `harbor.cmdata`,
+  `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`).
 - `Resolve(...)`: defaults adjusted by `EditorPrefs` (`editors.cmprefs`, written by Window > Editors).
 
 To add an editor, add its ID to `EditorIds`, its capability to `EditorLayouts.Capabilities`, its default to the game
@@ -780,7 +781,23 @@ add a `GameProfile` and its detection rule.
 Graphical game variants use the logical 256x192 `retro_gfx.h` API. One backend source per machine
 (`retro_gfx_mac.c`, `_dos.c` with `-DGFX_VGA|CGA4|CGA2|HERC`, `_amiga.c`, `_c64.c`, `_apple2.c`, `_host.c` for tests);
 `retro_gfx_text` replaces whole 8x8 cells (glyph on black). The Apple II build links at `0x4000` (Hi-Res page 1 is
-`$2000-$3FFF`) and trims the ProDOS template disk.
+`$2000-$3FFF`) with a 768-byte C stack (`-Wl -D,__STACKSIZE__=0x0300`; HIMEM `$9600` is the limit) and trims the ProDOS
+template disk.
+
+### Real-time archetype engines
+
+`starfall-guard` (`FIXED_ARCADE`), `ember-ledges` (`PLATFORM`), `canyon-strike` (`SCROLLER`) and `torchlight-crypt`
+(`ACTION_TOPDOWN`) follow Cellar Chase: `<name>_engine.h` is a pure frame stepper (`arc_tick`, `ledge_tick`, `can_tick`,
+`td_tick`), `<name>_gfx.h` draws (opaque tiles through a screen shadow so only changed cells are written, sprites in slot
+order), `<name>_main.c` is the loop. They are graphical only (`PortableGameTemplate.ArcadeId` etc., listed in
+`GraphicsTemplates`). Starter assets travel with the template (`ReadSourceFiles`): `<game>.cmsprites` (generated from the
+art in `retro_art.h`, kept in step by `GameArtDatasetTests`), `<game>.cmdata` (tuning, plus `terrain` and `spawns` for
+Canyon Strike), exported to `<game>_data.h` with `DataTableExporters.ToC`, and `.cments` starters for the games whose
+profile shows the Entity editor. Memory: all four build with cc65 for the C64 (BSS ends below `$8800`); on the Apple II
+Starfall Guard and Ember Ledges fit, Canyon Strike, Torchlight Crypt and graphical Watershed Councils do not, so
+`PortableGameTemplate.Fits` hides them there. Tests: the host harness plays each engine (`GameHostTests`), `LiveGameBuildTests`
+(env `CMS_LIVE_GAMES`) builds a workspace through `SourceBuildPlan` and writes the runner's launch command, and
+`CMS_EXPORT_GAME_SOURCES` writes the sources for manual cross-compiler checks.
 
 ## Adding a widget
 

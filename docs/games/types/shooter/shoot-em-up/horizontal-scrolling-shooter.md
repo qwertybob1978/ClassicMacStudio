@@ -1,0 +1,48 @@
+# Horizontal scrolling shooter
+
+**Canyon Strike** is an original horizontal shooter (the `SCROLLER` archetype). Fly a ship through a canyon whose
+ceiling and floor scroll past, shoot the sine-wave drones and the gunners that shoot back, avoid the rock, and beat the
+boss waiting at the end.
+
+- **W A S D** set the ship's direction (it keeps going), **X** stops, **Space** fires (two shots at a time), **P** pauses,
+  **R** restarts, **Q** quits.
+- A drone scores 50, a gunner 100 (two hits), the boss 500. Touching rock, enemies or their shots costs a life (three to
+  start); after a hit you are invulnerable for a moment.
+
+![canyon-strike on the host backend](../../../../../tutorial/games/shooter/shoot-em-up/horizontal-scrolling-shooter/host/canyon-strike_1.png)
+![canyon-strike on the host backend](../../../../../tutorial/games/shooter/shoot-em-up/horizontal-scrolling-shooter/host/canyon-strike_2.png)
+
+| Amiga 1200 (WinUAE) | Commodore 64 (VICE) |
+|---|---|
+| ![canyon-strike on an Amiga 1200](../../../../../docs/images/games/canyon-strike-amiga-1200.png) | ![canyon-strike on a Commodore 64](../../../../../docs/images/games/canyon-strike-c64.png) |
+
+
+## Platforms
+
+This game exists only as a graphical template (`+gfx`): real-time movement needs the frame loop of `retro_gfx.h`.
+It is offered on every platform whose `retro_gfx_<platform>.c` backend exists: Macintosh, DOS (VGA, CGA, Hercules),
+Amiga, Commodore 64. Start it with **File -> New -> Game**, choose the template on the last wizard page,
+then **Build and Run**. The wizard copies the complete workspace (`src/`, `assets/`, `docs/`, `build/`) into your project, so every
+asset editor listed below edits the game you now own.
+
+The Apple II is not offered: with the 16 KB graphics backend this game does not fit the 21 KB left for a program.
+
+## How it is built
+
+The map is a 32x20 tile window that scrolls one cell at a time (a screen shadow means only cells that changed are
+drawn, which keeps the 8-bit machines fast). The terrain comes from the `terrain` table in `canyon.cmdata`, one
+ceiling and floor height every eight columns with straight interpolation, and the enemies from the `spawns` table
+(world column, row, kind). Eight sprites are in use: ship (two tiles), two shots, three enemies, the boss (four tiles)
+and two enemy shots.
+
+## Editors for this game
+
+| Editor | What it holds |
+|---|---|
+| Sprites | `assets/sprites/canyon.cmsprites`: terrain tiles, ship, shots, drones, gunner, boss |
+| Tiles | terrain tile art |
+| Data | `assets/data/canyon.cmdata`: `tuning` (lives, speeds, scroll rate, boss hit points), `terrain` and `spawns` |
+| Entities | `assets/entities/canyon.cments`: enemy types and scroll-triggered waves for the same level (a design aid; the engine plays the `spawns` table) |
+| Palette, Sound | colours and sound effects |
+
+Edit `terrain` to reshape the canyon (keep `ground` minus `ceiling` at least 7 rows) and `spawns` to place enemies.

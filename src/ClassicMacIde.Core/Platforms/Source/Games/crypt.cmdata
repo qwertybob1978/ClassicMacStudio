@@ -1,0 +1,50 @@
+{
+  "Format": "cmdata",
+  "Version": 1,
+  "Tables": [
+    {
+      "Name": "tuning",
+      "Columns": [
+        {
+          "Name": "hearts",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 9
+        },
+        {
+          "Name": "sword_frames",
+          "Type": "UInt8",
+          "Min": 2,
+          "Max": 30
+        },
+        {
+          "Name": "slime_hp",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 5
+        },
+        {
+          "Name": "bat_hp",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 5
+        },
+        {
+          "Name": "hurt_pause",
+          "Type": "UInt8",
+          "Min": 10,
+          "Max": 250
+        }
+      ],
+      "Rows": [
+        [
+          "3",
+          "8",
+          "2",
+          "1",
+          "60"
+        ]
+      ]
+    }
+  ]
+}

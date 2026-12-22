@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "gameType": "shooter/shoot-em-up/horizontal-scrolling-shooter",
+  "archetype": "SCROLLER",
+  "platform": "mac",
+  "files": [
+    "canyon.cmsprites",
+    "canyon.cmdata",
+    "canyon.cments"
+  ]
+}

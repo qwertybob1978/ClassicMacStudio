@@ -1,0 +1,43 @@
+# Single-screen platformer
+
+**Ember Ledges** is an original single-screen platformer (the `PLATFORM` archetype). Collect every gem on the screen,
+then step through the door. Spikes and walking cinders cost a life; jump on a cinder to stomp it. There are three levels
+and three lives.
+
+- **A** / **D** walk (until **S**), **W** or **Space** jumps, **P** pauses, **R** restarts, **Q** quits.
+- A gem scores 10, a stomped cinder 50 and a finished level 100. The door shows as open when no gem is left.
+
+![ember-ledges on the host backend](../../../../../tutorial/games/action/platform/single-screen-platformer/host/ember-ledges_1.png)
+![ember-ledges on the host backend](../../../../../tutorial/games/action/platform/single-screen-platformer/host/ember-ledges_2.png)
+
+| Amiga 1200 (WinUAE) | Commodore 64 (VICE) |
+|---|---|
+| ![ember-ledges on an Amiga 1200](../../../../../docs/images/games/ember-ledges-amiga-1200.png) | ![ember-ledges on a Commodore 64](../../../../../docs/images/games/ember-ledges-c64.png) |
+
+
+## Platforms
+
+This game exists only as a graphical template (`+gfx`): real-time movement needs the frame loop of `retro_gfx.h`.
+It is offered on every platform whose `retro_gfx_<platform>.c` backend exists: Macintosh, DOS (VGA, CGA, Hercules),
+Amiga, Commodore 64, Apple II. Start it with **File -> New -> Game**, choose the template on the last wizard page,
+then **Build and Run**. The wizard copies the complete workspace (`src/`, `assets/`, `docs/`, `build/`) into your project, so every
+asset editor listed below edits the game you now own.
+
+## How it is built
+
+`ledge_engine.h` keeps the hero as a pixel position plus a vertical speed in 1/8 pixel per frame, so jumps have a smooth
+arc. Walking and falling are resolved one pixel at a time against the level cells, so a fast fall can never tunnel
+through a ledge. Levels are 32x21 cell maps in the `ledge_levels` table (`#` wall, `=` ledge, `^` spikes, `$` gem,
+`D` door, `P` start, `E` cinder); platforms are three rows apart and gaps are at most two cells, which the jump
+(about 30 pixels high) clears with room to spare. Cinders patrol until they meet a wall or the end of their ledge.
+
+## Editors for this game
+
+| Editor | What it holds |
+|---|---|
+| Sprites | `assets/sprites/ledge.cmsprites`: bricks, ledges, spikes, gem, doors, hero frames and cinders |
+| Tiles | level tile art (the maps themselves are the `ledge_levels` strings in `src/ledge_engine.h`) |
+| Data | `assets/data/ledge.cmdata`: `tuning` (lives, walk speed, jump speed, gravity, cinder pace) exported to `ledge_data.h` |
+| Palette, Sound | colours and sound effects |
+
+Increase `jump_speed` or decrease `gravity` for floatier jumps; keep platform rows at most 3 cells apart then.

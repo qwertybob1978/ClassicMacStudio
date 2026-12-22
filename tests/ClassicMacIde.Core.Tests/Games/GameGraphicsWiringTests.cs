@@ -43,7 +43,7 @@ public sealed class GameGraphicsWiringTests : IDisposable
             }
         }
 
-        Assert.Equal(5, PortableGameTemplate.GraphicsTemplates.Count);
+        Assert.Equal(9, PortableGameTemplate.GraphicsTemplates.Count);
         Assert.All(PortableGameTemplate.GraphicsTemplates, t => Assert.EndsWith(" (graphics)", t.DisplayName));
     }
 

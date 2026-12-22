@@ -262,6 +262,10 @@ folders (`tutorial/games/**/host/*.png`).
 | `STRATEGY_MAP` (Watershed Councils) | yes | yes | terrain tiles, towns, unit sprites, fog |
 | `MGMT_SIM` (Breakwater Ledger) | yes | yes | icons, bars and a moving ship over the same panels; the tables stay text |
 | `MAZE` (Cellar Chase) | no | **yes only** | real-time sprite movement needs the frame loop; a character version would be a different game |
+| `FIXED_ARCADE` (Starfall Guard) | no | **yes only** | formation of tiles stepping one cell, six sprites; needs the frame loop |
+| `PLATFORM` (Ember Ledges) | no | **yes only** | gravity and one-pixel collision at frame rate; single screen |
+| `SCROLLER` (Canyon Strike) | no | **yes only** | tile map scrolled one cell at a time, spawn tables; not on the Apple II (memory) |
+| `ACTION_TOPDOWN` (Torchlight Crypt) | no | **yes only** | room tiles, sword, monsters; not on the Apple II (memory) |
 | `WARGAME_HEX`, `TACTICS_GRID`, `BOARD`, `CARD`, `ROGUELIKE`, `RPG_PARTY` | yes | next | tile or card art on the same grid engines |
 | `TEXT_ADV`, `EDU_QUIZ`, `NETWORKED` | yes | stay text | the content is text; graphics add only an illustration area |
 
@@ -270,12 +274,17 @@ folders (`tutorial/games/**/host/*.png`).
 Real-time archetypes need a fixed frame loop, sprite collision and input held across frames, which Cellar Chase now
 proves on the host backend. Proposed order, each reusing `retro_gfx.h`, `retro_art.h` and the key-script test:
 
-1. `FIXED_ARCADE` (single screen, waves; reuses the maze actor stepper and sprite slots)
+1. `FIXED_ARCADE` (**done**: Starfall Guard)
 2. `ARENA_VECTOR` (wrap-around arena; needs `retro_gfx_line` and rotated sprite frames)
-3. `PLATFORM` (tile map with gravity; adds scrolling by redrawing tile columns, the first engine that exercises
-   the `RetroGfxInfo.hardware_sprites` split)
-4. `SCROLLER` and `BEATEMUP` (horizontal scrolling plus spawn waves from the Entity editor)
-5. `ACTION_TOPDOWN`, `STEALTH`, `SURVIVAL` (room maps, vision cones, shared with the TILE and ENT editors)
+3. `PLATFORM` (**done**, single screen: Ember Ledges; scrolling and multi-screen levels remain)
+4. `SCROLLER` (**done**: Canyon Strike, horizontal; `BEATEMUP` remains)
+5. `ACTION_TOPDOWN` (**done**: Torchlight Crypt); `STEALTH`, `SURVIVAL` remain (room maps, vision cones, shared with the TILE and ENT editors)
 6. `ISO`, `RACING_TOPDOWN`, then `RACING_P3D`, `FP_GRID` and `VEHICLE_WIRE` (need the planned TRK and MESH editors)
 
 On 8-bit targets the real-time engines are reduced: fewer sprites, whole-tile scrolling, one animation frame.
+
+Verification of the four newest engines: each is played on the host backend in the Core tests; all four were built and run
+through the IDE pipeline (`SourceBuildPlan.Create` plus the runner's launch arguments) on the Amiga 1200 in WinUAE and the
+Commodore 64 in VICE (screenshots in `docs/images/games/`). They build for DOS, Mac and Amiga by the same sources;
+the DOS, Mac and Apple II builds were not run live. On the Apple II Starfall Guard and Ember Ledges link with cc65 (not run
+live); Canyon Strike and Torchlight Crypt do not fit and are hidden there.

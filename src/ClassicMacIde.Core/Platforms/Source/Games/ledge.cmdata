@@ -1,0 +1,50 @@
+{
+  "Format": "cmdata",
+  "Version": 1,
+  "Tables": [
+    {
+      "Name": "tuning",
+      "Columns": [
+        {
+          "Name": "lives",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 9
+        },
+        {
+          "Name": "walk_speed",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 3
+        },
+        {
+          "Name": "jump_speed",
+          "Type": "UInt8",
+          "Min": 20,
+          "Max": 50
+        },
+        {
+          "Name": "gravity",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 6
+        },
+        {
+          "Name": "foe_pace",
+          "Type": "UInt8",
+          "Min": 1,
+          "Max": 4
+        }
+      ],
+      "Rows": [
+        [
+          "3",
+          "2",
+          "38",
+          "3",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

@@ -60,7 +60,11 @@ public sealed record Cc65Toolchain(string Home)
     {
         var compiler = Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "cl65.exe" : "cl65");
         // The Apple II graphics backend owns Hi-Res page 1 ($2000-$3FFF), so the program must link above it.
-        IReadOnlyList<string> origin = graphics && target == "apple2" ? ["--start-addr", "0x4000"] : [];
+        // The graphical games also run with a 768-byte C stack instead of 2 KB: the memory below HIMEM ($9600, BASIC.SYSTEM
+        // sits above) is the limit, and the games are shallow (no recursion).
+        IReadOnlyList<string> origin = graphics && target == "apple2"
+            ? ["--start-addr", "0x4000", "-Wl", "-D,__STACKSIZE__=0x0300"]
+            : [];
         List<string> arguments = ["-t", target, "-O", .. origin, .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources];
         return new ToolCommand(
             compiler,

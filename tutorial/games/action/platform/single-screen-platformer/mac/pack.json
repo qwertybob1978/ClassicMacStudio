@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "gameType": "action/platform/single-screen-platformer",
+  "archetype": "PLATFORM",
+  "platform": "mac",
+  "files": [
+    "ledge.cmsprites",
+    "ledge.cmdata"
+  ]
+}
