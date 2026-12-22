@@ -1,0 +1,30 @@
+{
+  "canvas": { "width": 128, "height": 72 },
+  "backdrop": "#1C2B4A",
+  "credit": "Source photographs (c) HomeComputerMuseum, Helmond, https://www.homecomputermuseum.nl/en/ . The photographs are not part of this repository; only heavily reduced derived pictures are. No reuse licence was identified for the originals.",
+  "pictures": [
+    { "id": "gallery70", "subject": "1970s room", "fit": "cover", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/home-computer-museum_jaren-70_ruimte.jpg" },
+    { "id": "gallery80", "subject": "1980s room", "fit": "cover", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/home-computer-museum_jaren-80_ruimte.jpg" },
+    { "id": "gallery90", "subject": "arcade and console room", "fit": "cover", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/home-computer-museum_arcade_ruimte.jpg" },
+    { "id": "shop", "subject": "iMac G3 in the museum photo style", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2020/05/apple-imac_home-computer-museum_helmond-600x505.png" },
+    { "id": "library", "subject": "Commodore PET 2001", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2018/08/Commodore-PET-2001-3-510x600.jpg" },
+    { "id": "repair", "subject": "Retro Computer Repair Center badge", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2020/07/retro-repair-center-1600x1600.png" },
+    { "id": "cafe", "subject": "1980s corner with chairs", "fit": "cover", "cropY": 0.6, "source": "https://www.homecomputermuseum.nl/wp-content/uploads/80s_era_home-computer-museum_helmond.jpg" },
+    { "id": "title", "subject": "TRS-80 Model I", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/tandy-trs-80-1_home-computer-museum_helmond-600x450.png" },
+    { "id": "apple2", "subject": "Apple II", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2018/11/Apple-__-600x568.jpg" },
+    { "id": "ibm5110", "subject": "IBM 5110", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2021/02/IBM-5110-600x338.jpg" },
+    { "id": "atari800", "subject": "Atari 800", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2019/07/Atari-800-600x310.jpg" },
+    { "id": "c64", "subject": "Commodore 64", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2018/07/C64-Top-2-1200x754.jpg" },
+    { "id": "spectrum", "subject": "ZX Spectrum", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2018/09/Spectrum-Top-600x427.jpg" },
+    { "id": "osborne", "subject": "Osborne 1", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2018/09/osborne-1-front-3-600x597.png" },
+    { "id": "amiga1200", "subject": "Amiga 1200", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2018/09/A1200-Top-1200x791.jpg" },
+    { "id": "imac", "subject": "iMac G3", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2023/03/Imac-Bondi-Blue-schuin-1-1-600x600.jpg" },
+    { "id": "cd32", "subject": "Amiga CD32", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2019/02/CD32-Top-600x414.jpg" },
+    { "id": "cassette", "subject": "Commodore Datassette", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2020/03/Datasette-1200x818.jpg" },
+    { "id": "cartridge", "subject": "Atari 7800 cartridge slot", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2020/04/Atari-7800-600x431.jpg" },
+    { "id": "floppy8", "subject": "IBM 5120 with 8-inch drives", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2018/09/20200717_134512.new_-450x600.jpg" },
+    { "id": "floppy525", "subject": "Commodore 1541 drive", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2020/03/1541-Front-600x350.jpg" },
+    { "id": "floppy35", "subject": "Apple 3.5-inch drive", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2022/01/Apple-3.5-Drive-A9M0106-600x479.jpg" },
+    { "id": "cdrom", "subject": "Philips CD-ROM drive", "fit": "cutout", "source": "https://www.homecomputermuseum.nl/wp-content/uploads/2021/10/Philips-CD-Front-1200x505.jpg" }
+  ]
+}

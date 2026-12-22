@@ -6,59 +6,54 @@ using ClassicMacIde.Core.Testing;
 
 namespace ClassicMacIde.Core.Platforms.Source;
 
+/// <summary>
+/// Builds the generated half of the HCM template: the runtime headers from the data and scene assets, the artwork converted
+/// to what the target can show (see <see cref="HcmArt"/>), the theme tune and the headless play-through scripts.
+/// </summary>
 internal static class HcmTemplateAssets
 {
+    /// <summary>Topics kept by the memory-tight editions (Commodore 64 and Apple II graphics): the two best of every room.</summary>
+    private static readonly int[] CompactTopics = [1, 2, 4, 5, 7, 8, 10, 11, 15, 16, 18, 19, 22, 24];
+
     public static void Add(Dictionary<string, string> files, string backend, bool graphics, string? hardwareId)
     {
-        var compact = backend is "retro_gfx_c64.c" or "retro_gfx_apple2.c" or
-            "retro_game_cc65.c" or "retro_game_cpm.c";
+        var compact = backend is "retro_gfx_c64.c" or "retro_gfx_apple2.c";
         var data = DataSet.FromJson(files["hcm.cmdata"]);
+        var scene = SceneDocument.FromJson(files["hcm_rooms.cmscene"]);
         if (compact)
         {
-            var cases = data.FindTable("cases")!.Rows;
-            var clues = data.FindTable("clues")!.Rows;
-            cases.RemoveRange(1, cases.Count - 1);
-            clues.RemoveRange(6, clues.Count - 6);
+            Compact(data, scene, CompactTopics, 1);
             files["hcm.cmdata"] = data.ToJson();
+            files["hcm_rooms.cmscene"] = scene.ToJson();
         }
 
         files["hcm_data.h"] = DataTableExporters.ToC(data);
-        files["hcm_rooms.scene.h"] = SceneDocument.FromJson(files["hcm_rooms.cmscene"]).ToC(backend);
+        files["hcm_rooms.scene.h"] = scene.ToC(backend);
         var tune = CreateTune();
         files["hcm.cmsound"] = tune.ToJson();
         files["hcm_config.h"] = graphics ? "/* Graphical HCM. */\n" : "#define HCM_TEXT 1\n";
+        var wide = hardwareId == "c128-native-80" || backend == "retro_game_cpm.c";
 
         if (graphics)
         {
-            if (compact) files["hcm.cmsprites"] = files["hcm_small.cmsprites"];
-            files.Remove("hcm_small.cmsprites");
-            var sourceArt = SpriteDataset.FromJson(files["hcm.cmsprites"]);
-            var colors = backend switch { "retro_gfx_dos.c" => 255, "retro_gfx_amiga.c" => 32, _ => 16 };
-            var sprites = ReducePalette(sourceArt, colors);
-            var monochrome = backend == "retro_gfx_apple2.c";
-            files["hcm.cmsprites"] = sprites.ToJson();
-            files["hcm_art.h"] = ExportArt(sprites, monochrome);
-            var (platform, mode) = backend switch
-            {
-                "retro_gfx_amiga.c" => ("amiga", "amiga-ocs"),
-                "retro_gfx_mac.c" => ("mac", "mac"),
-                "retro_gfx_c64.c" => ("c64", "c64"),
-                "retro_gfx_apple2.c" => ("apple2", "apple2"),
-                _ => ("dos-x86", "vga"),
-            };
-            files["hcm.cmspal"] = new PaletteDocument(platform, mode, sprites.Palette).ToJson();
+            var master = SpriteDataset.FromJson(files["hcm_art.cmsprites"]);
+            files.Remove("hcm_art.cmsprites");
+            var art = HcmArt.Convert(master, backend, compact);
+            files["hcm.cmsprites"] = art.Sprites.ToJson();
+            files["hcm_art.h"] = art.Header;
+            files["hcm.cmspal"] = new PaletteDocument(art.PlatformId, art.ModeId, art.Sprites.Palette).ToJson();
             if (backend == "retro_gfx_amiga.c")
             {
                 files[backend] = "#define RETRO_HCM 1\n#define RETRO_GFX_AMIGA_DEPTH 5\n" + files[backend];
                 files["hcm_config.h"] += "#define HCM_PAULA 1\n";
-                files["hcm_palette.h"] = AssetExporters.ToCArray("hcm_rgb4", PaletteCapabilities.ToAmigaColorBytes(sprites.Palette));
+                files["hcm_palette.h"] = AssetExporters.ToCArray("hcm_rgb4", PaletteCapabilities.ToAmigaColorBytes(art.Sprites.Palette));
             }
             if (backend == "retro_gfx_dos.c")
             {
                 files[backend] = "#define RETRO_HCM 1\n" + files[backend];
                 files["hcm_palette.h"] = "#if defined(GFX_VGA)\n" +
-                    AssetExporters.ToCArray("hcm_dac", PaletteCapabilities.ToVgaDacBytes(sprites.Palette.Append(new(0, 0, 0)))) +
-                    "#else\n" + AssetExporters.ToCArray("hcm_legacy_pens", PaletteMap(sprites.Palette, 16)) + "#endif\n";
+                    AssetExporters.ToCArray("hcm_dac", PaletteCapabilities.ToVgaDacBytes(art.Sprites.Palette)) +
+                    "#else\n" + AssetExporters.ToCArray("hcm_legacy_pens", HcmArt.NearestLogical(art.Sprites.Palette)) + "#endif\n";
             }
             if (backend == "retro_gfx_c64.c")
             {
@@ -75,10 +70,18 @@ internal static class HcmTemplateAssets
                 files["hcm_music.h"] = ExportTune(tune);
             }
         }
+        else
+        {
+            var master = SpriteDataset.FromJson(files["hcm_art.cmsprites"]);
+            files.Remove("hcm_art.cmsprites");
+            if (backend is "retro_game_cc65.c" or "retro_game_cpm.c") files["hcm_ascii.h"] = HcmArt.AsciiHeader(master, wide);
+        }
+
         if (backend is "retro_game_cc65.c" or "retro_game_cpm.c")
         {
             files["hcm_config.h"] += "#define HCM_TERMINAL_ART 1\n";
             files[backend] = "#define RETRO_HCM 1\n" + files[backend];
+            if (wide) files["hcm_config.h"] += "#define HCM_WIDE 1\n";
         }
         if (hardwareId == "c128-native-80")
         {
@@ -92,91 +95,35 @@ internal static class HcmTemplateAssets
         }
     }
 
-    private static byte[] PaletteMap(IReadOnlyList<ClassicMacRgbColor> palette, int colors) =>
-        palette.Select((color, i) => (byte)(i < colors ? i : Enumerable.Range(0, colors).MinBy(j => Distance(color, palette[j])))).ToArray();
-
-    private static int Distance(ClassicMacRgbColor a, ClassicMacRgbColor b)
+    /// <summary>Keeps the given topics (renumbering the notebook, the leads and the room menus) and the first cases.</summary>
+    internal static void Compact(DataSet data, SceneDocument scene, IReadOnlyList<int> topics, int cases)
     {
-        int r = a.Red - b.Red, g = a.Green - b.Green, blue = a.Blue - b.Blue;
-        return r * r + g * g + blue * blue;
-    }
-
-    private static SpriteDataset ReducePalette(SpriteDataset source, int colors)
-    {
-        if (source.Palette.Count <= colors) return source;
-        var map = PaletteMap(source.Palette, colors);
-        var dataset = new SpriteDataset();
-        dataset.Palette.AddRange(source.Palette.Take(colors));
-        foreach (var sprite in source.Sprites)
+        var caseRows = data.FindTable("cases")!.Rows;
+        caseRows.RemoveRange(cases, caseRows.Count - cases);
+        var leads = data.FindTable("leads")!.Rows;
+        var map = topics.Select((old, index) => (old, index)).ToDictionary(pair => pair.old, pair => pair.index);
+        var keptNames = topics.Select(old => scene.Items[old].Name).ToHashSet();
+        leads.RemoveAll(row => int.Parse(row[0]) >= cases || !map.ContainsKey(int.Parse(row[1])));
+        foreach (var row in leads) row[1] = map[int.Parse(row[1])].ToString();
+        scene.Items = [.. topics.Select(old => scene.Items[old])];
+        foreach (var room in scene.Scenes)
         {
-            var reduced = new DatasetSprite(sprite.Name, sprite.Width, sprite.Height, $"indexed-{colors}", colors);
-            var frame = reduced.AddFrame();
-            for (var y = 0; y < frame.Height; ++y)
-            for (var x = 0; x < frame.Width; ++x)
-                frame.Set(x, y, map[sprite.Frames[0].Get(x, y)]);
-            dataset.Sprites.Add(reduced);
-        }
-        return dataset;
-    }
-
-    internal static string ExportArt(SpriteDataset sprites, bool monochrome)
-    {
-        var bits = monochrome ? 1 : sprites.Palette.Count > 16 ? 8 : 4;
-        var text = new StringBuilder("/* HCM exhibit art in 8x8 tile order. */\n");
-        text.AppendLine("#ifdef __WATCOMC__\n#define HCM_ART_STORAGE __far\n#else\n#define HCM_ART_STORAGE\n#endif");
-        text.AppendLine($"#define HCM_ART_BITS {bits}");
-        text.AppendLine("#define HCM_PICTURE_TITLE 3");
-        text.AppendLine("#define HCM_PICTURE_MEDIA 4");
-        foreach (var sprite in sprites.Sprites)
-        {
-            var pixels = AssetExporters.ToChunky(sprite.Frames[0]);
-            var packed = new List<byte>();
-            for (var y = 0; y < sprite.Height; y += 8)
-            for (var x = 0; x < sprite.Width; x += 8)
+            var number = 0;
+            room.Hotspots.RemoveAll(spot => spot.Take is { Length: > 0 } && !keptNames.Contains(spot.Take));
+            foreach (var spot in room.Hotspots)
             {
-                if (monochrome)
-                {
-                    var tile = new IndexedBitmap(8, 8, 2);
-                    for (var row = 0; row < 8; row++)
-                    for (var col = 0; col < 8; col++)
-                    {
-                        var color = sprites.Palette[pixels[(y + row) * sprite.Width + x + col]];
-                        var brightness = (30 * color.Red + 59 * color.Green + 11 * color.Blue) / 100;
-                        var threshold = 26 + ((row & 1) * 2 + ((col ^ row) & 1)) * 60;
-                        tile.Set(col, row, brightness >= threshold ? 1 : 0);
-                    }
-                    var planar = AssetExporters.ToPlanar(tile, 1);
-                    packed.AddRange(planar.Where((_, i) => i % 2 == 0));
-                    continue;
-                }
-
-                for (var row = 0; row < 8; row++)
-                for (var col = 0; col < 8; col += 8 / bits)
-                {
-                    var at = (y + row) * sprite.Width + x + col;
-                    packed.Add(bits == 8 ? pixels[at] : (byte)(pixels[at] << 4 | pixels[at + 1]));
-                }
+                if (spot.Needs is { Length: > 0 } && !keptNames.Contains(spot.Needs)) spot.Needs = "";
+                if (spot.Take is { Length: > 0 }) spot.Name = ++number + spot.Name[1..];
             }
-
-            text.Append("static ").Append(AssetExporters.ToCArray("hcm_art_" + sprite.Name, packed)
-                .Replace("const unsigned char ", "const unsigned char HCM_ART_STORAGE ", StringComparison.Ordinal));
         }
-
-        text.AppendLine("static const struct { unsigned char width, height; const unsigned char HCM_ART_STORAGE *tiles; } hcm_pictures[] = {");
-        foreach (var sprite in sprites.Sprites)
-        {
-            text.AppendLine($"    {{ {sprite.Width / 8}, {sprite.Height / 8}, hcm_art_{sprite.Name} }},");
-        }
-
-        return text.AppendLine("};").ToString();
     }
 
     private static SoundProject CreateTune()
     {
-        var tune = new SoundProject { Name = "hcm", Tempo = 144, RowsPerBeat = 4, ChannelCount = 1 };
+        var tune = new SoundProject { Name = "hcm", Tempo = 132, RowsPerBeat = 4, ChannelCount = 1 };
         tune.Instruments.Add(new SoundInstrument { Name = "Gallery bell", Waveform = SoundWaveform.Triangle });
-        var phrase = SoundPattern.Create("Last admission", 16, 1);
-        int[] pitches = [62, 65, 69, 72, 69, 65, 67, 62];
+        var phrase = SoundPattern.Create("Last admission", 32, 1);
+        int[] pitches = [62, 65, 69, 72, 69, 65, 67, 62, 64, 67, 71, 74, 71, 67, 69, 65];
         for (var i = 0; i < pitches.Length; i++)
         {
             phrase.Channels[0][i * 2].Pitch = pitches[i];

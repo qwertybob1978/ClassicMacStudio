@@ -152,7 +152,7 @@ internal static class PortableGameTemplate
             CanyonBaseId => ["canyon_main.c", "canyon_engine.h", "canyon.cmdata", "canyon.cments"],
             CryptBaseId => ["crypt_main.c", "crypt_engine.h", "crypt.cmdata", "crypt.cments"],
             HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",
-                .. graphics ? [] : new[] { "hcm_terminal.h" }],
+                .. graphics ? [] : new[] { "hcm_terminal.h", "hcm_art.cmsprites" }],
             _ => ["main.c", "puzzle_level.h"],
         };
         // The graphical variant swaps the character backend for retro_gfx_<platform>.c and adds the shared art,
@@ -216,7 +216,7 @@ internal static class PortableGameTemplate
         LedgeBaseId => ["ledge_gfx.h", "ledge.cmsprites"],
         CanyonBaseId => ["canyon_gfx.h", "canyon.cmsprites"],
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
-        HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm.cmsprites", "hcm_small.cmsprites"],
+        HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm_art.cmsprites"],
         _ => ["maze_gfx.h", "maze.cmsprites"],
     };
 }

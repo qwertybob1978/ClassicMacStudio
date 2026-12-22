@@ -172,7 +172,7 @@ public sealed class EditorLayoutTests
                         Assert.Equal(EditorLayouts.Capabilities(platform).Sprites, layout.Sprites);
                         Assert.Equal(EditorLayouts.Capabilities(platform).Scene, layout.Scene);
                         Assert.False(layout.Hex || layout.Entities || layout.Track || layout.Animation);
-                        foreach (var asset in new[] { "hcm.cmdata", "hcm_rooms.cmscene", "hcm.cmsound", "hcm-win.cmtest", "hcm-wrong-pair.cmtest", "hcm-closed.cmtest" })
+                        foreach (var asset in new[] { "hcm.cmdata", "hcm_rooms.cmscene", "hcm.cmsound", "hcm-win.cmtest", "hcm-wrong-pair.cmtest", "hcm-wrong-media.cmtest", "hcm-wrong-machine.cmtest", "hcm-closed.cmtest" })
                         {
                             Assert.True(File.Exists(GameWorkspace.FindData(directory, source, asset)), label + " " + asset);
                         }
