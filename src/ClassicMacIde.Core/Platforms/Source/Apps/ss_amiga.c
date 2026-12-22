@@ -577,24 +577,38 @@ static void seed_example(void)
 int main(void)
 {
     int dragging = 0;
-    IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 36);
-    GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 36);
+    IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 33);
+    GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 33);
     if (!IntuitionBase || !GfxBase) { return 20; }
     seed_example();
-    screen = OpenScreenTags(NULL,
-        SA_Width, SCREEN_W, SA_Height, SCREEN_H, SA_Depth, 4,
-        SA_DisplayID, 0x8000, /* HIRES_KEY */
-        SA_Title, (ULONG)"Spreadsheet", SA_ShowTitle, FALSE, SA_Quiet, TRUE, TAG_DONE);
+    {
+        /* NewScreen/NewWindow work on every Kickstart from 1.2 up (the tag calls need 2.0). */
+        struct NewScreen ns;
+        memset(&ns, 0, sizeof(ns));
+        ns.Width = SCREEN_W; ns.Height = SCREEN_H; ns.Depth = 4;
+        ns.DetailPen = 0; ns.BlockPen = 1;
+        ns.ViewModes = HIRES;
+        ns.Type = CUSTOMSCREEN | SCREENQUIET;
+        ns.DefaultTitle = (UBYTE *)"Spreadsheet";
+        screen = OpenScreen(&ns);
+    }
     if (!screen) {
         CloseLibrary((struct Library *)GfxBase);
         CloseLibrary((struct Library *)IntuitionBase);
         return 20;
     }
     LoadRGB4(&screen->ViewPort, (UWORD *)palette, 16);
-    window = OpenWindowTags(NULL,
-        WA_CustomScreen, (ULONG)screen, WA_Left, 0, WA_Top, 0, WA_Width, SCREEN_W, WA_Height, SCREEN_H,
-        WA_Borderless, TRUE, WA_Backdrop, TRUE, WA_Activate, TRUE, WA_RMBTrap, TRUE, WA_ReportMouse, TRUE,
-        WA_IDCMP, IDCMP_VANILLAKEY | IDCMP_RAWKEY | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE, TAG_DONE);
+    {
+        struct NewWindow nw;
+        memset(&nw, 0, sizeof(nw));
+        nw.Width = SCREEN_W; nw.Height = SCREEN_H;
+        nw.DetailPen = 0; nw.BlockPen = 1;
+        nw.IDCMPFlags = IDCMP_VANILLAKEY | IDCMP_RAWKEY | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE;
+        nw.Flags = WFLG_BORDERLESS | WFLG_BACKDROP | WFLG_ACTIVATE | WFLG_RMBTRAP | WFLG_REPORTMOUSE | WFLG_SIMPLE_REFRESH;
+        nw.Screen = screen;
+        nw.Type = CUSTOMSCREEN;
+        window = OpenWindow(&nw);
+    }
     if (!window) {
         CloseScreen(screen);
         CloseLibrary((struct Library *)GfxBase);
