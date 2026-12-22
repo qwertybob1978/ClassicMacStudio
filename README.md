@@ -361,6 +361,17 @@ the Amiga, drawn through QuickDraw (1-bit on the Plus/SE, 256 colours on colour 
 
 ![LVGL form on a Mac Plus (Mini vMac)](docs/images/mac-lvgl-form.png)
 
+The Commodore 64 and 128 have two form designers. "Text-mode form (petwin)" builds PETSCII windows; **"Graphical form
+(gfxwin)"** builds a GEOS-like pixel-graphics desktop (title-barred windows, buttons, check boxes, radio buttons, text
+fields, list boxes, drop-downs, sliders, progress bars, a menu bar with drop-down menus, icons and a pointer driven by
+joystick, 1351 mouse or keyboard) in the VIC-II hires bitmap, and on the C128 80-column display in the VDC 640 x 200
+bitmap. Text is set in a proportional bitmap font, so every label fits its widget. The template is offered on every C64
+and C128 hardware profile; see the [user manual](docs/userManual.md#graphical-form-gfxwin-on-the-c64-and-c128).
+
+| C64 (VICE x64sc) | C128 VDC 80 columns (VICE x128) |
+|---|---|
+| ![gfxwin form on a C64](docs/images/gfxwin-c64-form.png) | ![gfxwin form on a C128 VDC](docs/images/gfxwin-c128-vdc.png) |
+
 The pictures below are the same game, *Depot Shift* (a Sokoban-style puzzle), created from the same wizard template and
 built and run through the IDE's own pipeline in an emulator for each machine. The game logic and the 8x8 art are shared;
 only a small graphics backend per machine differs.

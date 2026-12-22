@@ -91,11 +91,13 @@ public partial class MainWindow
                 newPlatform.Id, newPlatform.SourceFolderName, output.Project.Name);
 
             var newLvgl = ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProject(output.Project);
-            if (newPlatform.Id != _platform.Id || newLvgl != CurrentProjectIsLvglForm)
+            var newGfx = ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.IsGfxWinProject(output.Project);
+            if (newPlatform.Id != _platform.Id || newLvgl != CurrentProjectIsLvglForm || newGfx != CurrentProjectIsGfxWinForm)
             {
                 ApplyPlatform(
                     newPlatform,
-                    newLvgl ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.CreateRegistry() : null);
+                    newLvgl ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.CreateRegistry()
+                    : newGfx ? ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.CreateRegistry() : null);
             }
 
             ApplyProject(dialog.FileName, output.Project);
@@ -135,14 +137,16 @@ public partial class MainWindow
                 ClassicMacProjectSerializer.PeekPlatformId(File.ReadAllText(fileName)));
             var json = File.ReadAllText(fileName);
             var lvglForm = ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProjectJson(json);
+            var gfxForm = ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.IsGfxWinProjectJson(json);
             var widgets = lvglForm
                 ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.CreateRegistry()
+                : gfxForm ? ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.CreateRegistry()
                 : platform.CreateWidgetRegistry();
             var components = platform.CreateComponentRegistry();
             var project = ClassicMacProjectSerializer.Load(fileName, widgets, components);
-            if (platform.Id != _platform.Id || lvglForm != CurrentProjectIsLvglForm)
+            if (platform.Id != _platform.Id || lvglForm != CurrentProjectIsLvglForm || gfxForm != CurrentProjectIsGfxWinForm)
             {
-                ApplyPlatform(platform, lvglForm ? widgets : null);
+                ApplyPlatform(platform, lvglForm || gfxForm ? widgets : null);
             }
 
             ApplyProject(fileName, project);

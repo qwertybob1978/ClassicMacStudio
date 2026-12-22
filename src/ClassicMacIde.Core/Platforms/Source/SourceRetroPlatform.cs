@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using ClassicMacIde.Core.Platforms.Source.Petwin;
+using ClassicMacIde.Core.Platforms.Source.Gfxwin;
 
 namespace ClassicMacIde.Core.Platforms.Source;
 
@@ -53,6 +54,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
     {
         var templates = _meta.GetTemplates(version, hardware, softwareType)
+            .Where(template => _form?.OffersTemplate(template.Id, hardware.Id) ?? true)
             .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType)).ToArray();
         if (softwareType == RetroSoftwareType.Desktop && Apps.SpreadsheetApp.AppliesTo(Id))
         {
@@ -113,7 +115,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         }
 
         var project = new ClassicMacProject(
-            projectName, profile.Id, projectName, controls, "MainForm", null, form, null, Id);
+            projectName, profile.Id, projectName, controls,
+            templateId == GfxWinForm.TemplateId ? GfxWinForm.FormTypeName : "MainForm", null, form, null, Id);
         var gameBackend = PortableGameTemplate.IsGraphics(templateId)
             ? PortableGameTemplate.GraphicsBackend(Id)
             : Id switch
@@ -182,7 +185,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             .. C128Native.CreateTargetProfiles(),
         ],
         SourceTemplates.Commodore64,
-        new PetwinFormSupport());
+        new Gfxwin.C64FormSupport());
 
     public static SourceRetroPlatform CreateAppleII() => new(
         DescribedRetroPlatform.CreateAppleII(),

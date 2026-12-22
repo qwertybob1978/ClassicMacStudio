@@ -206,6 +206,36 @@ signal to adjust the script, or the game.
 Game tests need gcc. Without it the pane still generates and exports scripts; running them is skipped with a message.
 The text variants of a game are tested through the graphical build of the same engine.
 
+## Graphical form (gfxwin) on the C64 and C128
+
+The **Graphical form (gfxwin)** template (New project > Commodore 64 > any hardware profile > Desktop application) creates a
+GEOS-like pixel-graphics form. It is available on every C64 and C128 profile; the generated programme always uses the
+VIC-II hires bitmap (320 x 200, one colour pair per 8 x 8 cell) except on **Commodore 128 (native) VDC 80 columns**, where
+it draws into the VDC 640 x 200 monochrome bitmap. The text-mode template (petwin) stays available on the text profiles.
+
+1. Create the project. It contains a working sample: menu bar, status line, two desktop icons and a *Settings* window with
+   a text field, panel, check box, radio buttons, drop-down, list box, slider, progress bar and two buttons.
+2. Open the **Designer**. The *Widgets* ribbon shows the graphical widgets; positions snap to the 8-pixel cell grid.
+   Widgets inside a window belong to that window. The Inspector edits text, items and values; the Events tab binds
+   handlers such as `OnClick`, `OnChange`, `OnSelect`.
+3. **Text always fits.** Labels are measured with the real bitmap font. A widget that is narrower than its text is widened
+   to fit when the sources are generated (a button needs the text width plus 12 pixels, a check box 14 pixels, and so on).
+4. **Build and run** compiles with cc65 and starts VICE (x64sc for the C64 profiles, x128 for the C128 profiles). The
+   handlers live in `src/user_events.c`; the generated `src/gfxwin_form.c` is rewritten on every build.
+
+Using the form: cursor keys move the focus, RETURN or SPACE operates a widget, **F1** opens the menu bar (cursor keys and
+RETURN choose, STOP closes). A joystick in port 2 or a 1351 mouse in port 1 moves the pointer; the fire or left button
+clicks. In a text field type to append, DEL deletes. On the C128 VDC profile *Quit* returns to the start-up screen
+(the bitmap replaces the VDC character set, so the machine re-initialises its screens).
+
+| Menu bar | Dialog | C128 VIC-II 40 columns |
+|---|---|---|
+| ![Menu](images/gfxwin-c64-menu.png) | ![Dialog](images/gfxwin-c64-dialog.png) | ![C128 VIC](images/gfxwin-c128-vic.png) |
+
+Limits: the C64 colour attributes are per 8 x 8 cell, so widgets are cell aligned; the VDC bitmap has one ink and one paper
+colour. Multicolour and text *profiles* still run the form in hires mode. The form designer for the CP/M (Z80) C128
+profiles and for Apple II text applications is not available yet.
+
 ## Spreadsheet example (all platforms)
 
 1. File > New Project, pick the platform and hardware, choose the software type **Desktop application** and the

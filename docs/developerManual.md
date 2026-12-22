@@ -983,6 +983,39 @@ the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by
   `TemplatesCreateProjectsThatBuildWithTheInstalledToolchain`.
 * The file format and formula language are documented in [spreadsheet-formulas.md](spreadsheet-formulas.md).
 
+## gfxwin: graphical forms on the C64 and C128
+
+`platforms/c64/gfxwin` is the C runtime (embedded in `ClassicMacIde.Core` as `gfxwin/*`; one source). The Core side is in
+`Platforms/Source/Gfxwin`:
+
+| File | Role |
+|---|---|
+| `GfxWinWidgetCatalog.cs` | the `gw-*` widgets as a `DesignerWidgetRegistry` (ribbon kinds set explicitly, events `OnClick/OnChange/OnSelect`) |
+| `GfxWinAssets.cs` | parses `gfxwin_font.h` and `gfxwin_icons.h` (the same files cc65 compiles), `TextWidth`, runtime file reader |
+| `GfxWinLayout.cs` | `RequiredWidth` / `Fits` / `FittedWidth`: text-fits-widget rules used by the generator and the tests |
+| `GfxWinCodeGenerator.cs` | `gfxwin_cfg.h`, `gfxwin_form.c/.h`, `user_events.h`, handler stubs; widens narrow widgets |
+| `GfxWinRenderer.cs` | one-bit pictures of widgets for the WPF preview (`MainWindow.GfxWinPreview.cs`) and the tests |
+| `GfxWinFormSupport.cs` | `GfxWinForm` (template id `gfxwin-form`, form type name `GfxWinForm`), `GfxWinFormSupport`, `C64FormSupport` |
+
+The C64 platform registers `C64FormSupport`, which routes petwin and gfxwin by template id and by the project's form type
+name; `ISourceFormSupport.OffersTemplate` hides the petwin template on bitmap profiles. As on the Mac LVGL form, the
+form type name decides the widget registry when a project is opened (`GfxWinForm.IsGfxWinProjectJson`,
+`MacLvglForm.RegistryForProjectJson` for the CLI and MCP server). The Designer and Flow editors appear through the usual
+`EditorLayouts` rule (the C64 platform has a widget registry).
+
+Runtime layering: `gfxwin.c` (clipped primitives, text, widgets, window stack, event loop) calls the hardware layer
+`gfxwin_hw.c`, which implements `gwb_span`, `gwb_bits`, `gwb_attr`, `gwb_pointer` for the VIC-II (bitmap `$A000`, colour
+RAM `$8C00`, sprite pointer data `$8800`) or the VDC (`GW_VDC 1`, 80 bytes per scan line, R25 bitmap bit). `gfxwin_cfg.h`
+is generated per profile and selects the backend. Damage repair is a repaint of a clip rectangle from the window stack.
+Strings are PETSCII as cc65 compiles them; `glyph_of` maps them to the ASCII font. On the C128 the KERNAL interrupt
+rewrites the VIC-II registers unless `GRAPHM ($D8)` is `$20` and `VM2 ($0A2D)` holds the screen/bitmap base; the backend
+sets both. VICE x128 runs: `-80col` for the VDC profile, `-40col` for the VIC-II profile; screenshots of the VIC-II
+screen use `-exitscreenshotvicii`.
+
+Tests: `tests/ClassicMacIde.Core.Tests/Gfxwin/GfxWinTests.cs` (registry, generator, template on every profile, fit rules,
+cc65 builds for C64/C128 VIC/C128 VDC, and `LiveBuildThroughTheIdePipeline`, which builds a sample into
+`GFXWIN_LIVE_DIR` for a VICE run). Not done: a form designer for the `cpm-z80` platform (C128 Z80 mode) and Apple II.
+
 ## Adding a widget
 
 1. Choose a stable lowercase ID and add a `DesignerWidgetDefinition` with
