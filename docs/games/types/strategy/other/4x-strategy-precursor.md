@@ -68,3 +68,9 @@ game ended with that ending id.
 | `prosperity` | Found towns, research with `r` and train units until three towns and both advances are held. |
 | `capital-lost` | End turns without defending: the rival guard takes your capital in year 8. |
 | `year-limit` | Recruit guards, fend off every rival wave and survive until year 31 (the turn limit). |
+
+## Sound
+
+A slow tune in D dorian, soft select clicks, a build rise for towns, units and the end of a turn, an alert, a clash for lost units, and a fanfare or defeat jingle at the end. The Apple II and Commodore 64 editions have no room for the sound code and stay silent.
+
+Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/watershed.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster; adjust the document's tempo to taste.

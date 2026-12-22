@@ -643,6 +643,51 @@ song: `SoundMixer` (`Sound/SoundMixer.cs`: mute, solo, `ChannelVolumes` 0-15, `G
 Pattern edits that are independent of WPF are in `SoundPatternOps` (transpose, volume interpolation, insert/delete row, resize).
 Tests: `MusicDesignerTests`, `DockLayoutTests`; `SelfTestMusicDesigner` runs in the smoke test.
 
+
+**Game sound.** The example games share a small sound layer in `Platforms/Source/Games`: `retro_sound.h` (a frame-driven
+sequencer: `retro_sfx(id)`, `retro_music(on)`, `retro_sound_tick()`, `retro_sound_key()`), the backend call
+`retro_gfx_tone(voice, note, noise)` declared in `retro_gfx.h` and implemented by every `retro_gfx_<platform>.c`, and the
+generated `game_sound.h`. Data are byte pairs `{ note, frames }` (0 rest, 1..127 MIDI note, +128 noise, 255 end of list; the
+tune loops, an effect stops); `GameSoundExporter` (`Sound/GameSoundExporter.cs`, export format `SoundExportFormat.GameSound`
+of the Music designer, which writes `src/game_sound.h`) builds them from a `.cmsound`: the tune is channel 1 of the order list,
+the effects are `SoundProject.Effects` (stepped pitch sweeps, two frames per step) plus the patterns named `Jingle ...` outside
+the order list; `SFX_<NAME>` constants are generated from their names. `retro_sound.h` itself redefines `retro_gfx_present()` (so every
+presented frame calls the tick) and `retro_gfx_poll_key()` (so the mute key, `M` or `RETRO_SOUND_MUTE_KEY`, is swallowed), which
+makes games on `retro_gfx_game.h` and games that call `retro_gfx_*` directly (Vector Arena, Crypt Delve, Pong Duel) behave alike.
+A game that reads keys in another translation unit (`retro_input.c`, Pong Duel) passes the key through `retro_sound_key()` itself. Builds with
+`RETRO_NO_SOUND` or `RETRO_TEST_HOOKS` (the Game Test host driver) and text editions get empty `retro_sfx`/`retro_music` macros, so
+nothing is linked and the engines stay deterministic. `GameSoundLibrary` (`Platforms/Source/GameSoundLibrary.cs`) holds the
+original compositions as note strings (`E4:2 r:2 ...`, C4 = middle C, a note of two rows or more is released on its last row)
+and creates each game's document with the chip of the platform; `PortableGameTemplate.ReadSourceFiles` adds `<stem>.cmsound` and
+`game_sound.h` to every graphical edition, `GameSoundLibrary.SilentBecause` writes a silent header where the program has no room
+(Watershed on the Apple II and C64, Breakwater Ledger and Ember Ledges on the 64 KB Apple II, HCM on the C64: measured with
+the cc65 link map, the sound layer costs 600 to 1000 bytes on the 6502 and these programs end within a few hundred bytes of the
+limit), and prefixes the backend with `#define RETRO_NO_SOUND 1` so the tone code is left out too. The Amiga run configuration turns WinUAE sound output on when `src/game_sound.h` exists.
+
+| Platform | `retro_gfx_tone` | Voices (`RETRO_GFX_VOICES`) | Notes |
+|---|---|---|---|
+| C64 | SID voice 1 (tune and effects; voice 2 is used when `RETRO_GFX_VOICES` is set to 2), pulse or noise, PAL frequency table of one octave shifted | 1 | the effect takes over the voice and the tune goes on after it (one voice costs less code) |
+| Amiga | audio.device, one channel per voice, an 8 byte square or 32 byte noise wave looped by DMA, Paula period table | 2 | a voice that cannot be allocated stays silent |
+| DOS | PC speaker through `sound()`/`nosound()`, noise is a rattling pitch | 1 | the effect replaces the tune while it plays; no AdLib or Sound Blaster driver |
+| Mac | Sound Manager note synthesiser channel, `freqCmd` with MIDI numbers, noise sounds as a tone | 1 | needs the Sound Manager (Gestalt checked); silent without |
+| Apple II | speaker toggling at `$C030` | 0 | blocking effects of about one frame per step, no tune; pitch is approximate |
+| CP/M, text editions | none | - | no sound code |
+
+**Recipe for a new game (the follow-up pass).** Done for all existing examples, including Vector Arena, Crypt Delve, Pong Duel, Metro Planner and Orbit Pinball.
+1. `GameSoundLibrary.cs`: add the base id to `Games` and `Stem`, and a `Create` case (notation `E4:2 r:2`, notes MIDI 36..83, tune 8 to 45 s, a "Jingle ..." pattern per ending, 4 to 12 effects, jingles at most 250 frames, other effects at most 60). A game that already has a `.cmsound` starter (Pinball, Metro) returns that document from `Create` and stops writing its own copy and its own sound header. Use `Phrase`/`Jingle` with the document's channel count.
+2. The template already ships `retro_sound.h`, `<stem>.cmsound` and `game_sound.h` to every graphical edition of a game in `Games`.
+3. In the main file include `game_sound.h` before the `*_gfx.h` (under `#if RETRO_GRAPHICS` with no-op `retro_sfx`/`retro_music` macros if the game has a text edition), call `retro_music(1)` after opening and `retro_sfx(SFX_...)` from before/after state diffs. Define `RETRO_SOUND_MUTE_KEY` before the include when M is a game key.
+4. Add nothing to `GameSoundTests` by hand: it takes `GameSoundLibrary.Games`. Check the C64 and Apple II fit with the cc65 link map (the program must end below $8800 on the C64); when it does not fit, add the game and backend to `GameSoundLibrary.SilentBecause`.
+5. Add a "## Sound" section to the game manual and a note to `docs/game-progress.md`.
+
+To give a new game sound: create its `GameSoundLibrary` entry (or any `.cmsound` with a tune and effects), add `game_sound.h`
+to its template files, include it before the game's `*_gfx.h`, call `retro_music(1)` after opening and `retro_sfx(SFX_...)` at the
+game's events (compare the state before and after the engine tick, as the real-time games do), and add the game to `GameSoundTests`
+(`Games` theory data). `GameSoundTests` check each document (valid, within every chip's note range, lengths, size budget),
+render the tune and effects with `SoundSynth` and the chip synthesisers (audible, not clipped, the length of the data), compile the
+sequencer with `gcc -std=c89 -pedantic` against a recording `retro_gfx_tone` for one and two voices (note order, timing, effect
+priority, mute) and check that test-hook builds stay silent. No test can listen: a listening pass on real machines is manual.
+
 **MIDI input.** `Sound/MidiInput.cs`: `MidiMessage` (status/data bytes, `FromPacked` for the winmm callback word, a note-on
 with velocity 0 is a note-off), `IMidiInput` (devices, open, close, `MessageReceived`) and `MidiInputSettings`
 (`midi-input.json` beside the IDE settings: device name, channel filter, step entry, velocity, quantise, overdub, count-in,
@@ -1033,7 +1078,7 @@ text to fit. The `win`, `perfect` and `lose` routes in `GameScriptCatalog` were 
 * **Game flow.** `pin_state` is `PIN_WAIT` (ball on the plunger, charging while the key repeats refresh `plunge_hold`),
   `PIN_PLAY`, `PIN_BONUS` (count of the bonus, then the next ball) or `PIN_OVER` (`pin_outcome` +1 at or above
   `tuning.target_score`, -1 below). Ball save, tilt (`pin_nudge`), the skill lane and a ball search for a resting ball are in
-  `pin_tick`. Events for sound are the `PIN_SFX_*` codes in `pin_sfx`; `pinball_main.c` beeps for some of them.
+  `pin_tick`. Events for sound are the `PIN_SFX_*` codes in `pin_sfx`; `pinball_main.c` maps them to `SFX_*` of the shared sound layer (`pinball.cmsound`, mute key X).
 * **Tests.** The endings are `win`, `lose` and `quit` (`test_endings`, `test_ending`, `test_dump`), their scripts are
   `GameScriptCatalog` entries found with a bot that plays the engine headless (the lose script never touches a flipper, the
   quit script ends with `q`; only an explicit `q` sets `pin_quit`, the end of a script does not), `OrbitPinballTests` checks
@@ -1127,7 +1172,7 @@ target build changes: `test_endings[]` (the ending ids), `test_ending()` (index 
 C tables; a new engine must add its hooks, a `GameTestGames` entry and scripts. The host backend also records the text
 drawn by `retro_gfx_text` (`retro_gfx_host_text(row)`) for text assertions.
 
-**Metro Planner simulation model.** `metro_engine.h` holds the whole model with integer arithmetic and an LCG (`*25173+13849`). `tick_month` order: `refresh_net` (power flood fill limited by `plants * power_cap`, road access), `update_maps` (pollution, land value), `compute_demand`, `grow`, `burn_step`, `disaster`, `finance`, `judge`. Rule values come from `metro.cmdata` through `DataTableExporters.ToC` into `metro_data.h` (`tools`, `tuning`, `scenarios`, `terrain`); art is `metro.cmsprites` exported to `metro_art.h` and the sound sheet `metro.cmsound` to `metro_snd.h`. Single-voice audio in `metro_sound.h` (SID, PC speaker, Paula). Sources: `MetroTemplateAssets.cs`, `MetroScripts.cs`. The template is excluded from C64 and Apple II by `PortableGameTemplate.Fits` (memory) and reuses the Management profile (`metro.cmdata` marker).
+**Metro Planner simulation model.** `metro_engine.h` holds the whole model with integer arithmetic and an LCG (`*25173+13849`). `tick_month` order: `refresh_net` (power flood fill limited by `plants * power_cap`, road access), `update_maps` (pollution, land value), `compute_demand`, `grow`, `burn_step`, `disaster`, `finance`, `judge`. Rule values come from `metro.cmdata` through `DataTableExporters.ToC` into `metro_data.h` (`tools`, `tuning`, `scenarios`, `terrain`); art is `metro.cmsprites` exported to `metro_art.h` and the sound sheet `metro.cmsound` to `metro_snd.h`. Audio goes through the shared sound layer (`game_sound.h` from `metro.cmsound`, `metro_main.c` maps `EV_*` and the endings to `SFX_*`). Sources: `MetroTemplateAssets.cs`, `MetroScripts.cs`. The template is excluded from C64 and Apple II by `PortableGameTemplate.Fits` (memory) and reuses the Management profile (`metro.cmdata` marker).
 
 **Generators** (`GameTestGenerator`): `ForGame`/`ForTemplate`/`ForProject` give one script per ending. Depot Shift's win
 script comes from `DepotLevelPack.Solutions` (breadth-first with parent links); the other engines use known play-throughs in
@@ -1246,6 +1291,26 @@ overlap or leaving the screen), and compile tests per toolchain that skip when i
 `MacWorkspaceCompilesWithRetro68`, `DosWorkspaceCompilesWithOpenWatcom`, `DosTextModeWorkspaceCompilesWithOpenWatcom`).
 `LiveAppBuildTests` (with `CMS_LIVE_APPS=<platform>:<profile>`, `CMS_REPO_ROOT`, `CMS_LIVE_OUT`) builds the workspaces
 through `SourceBuildPlan` and writes `launch.txt` for a manual run.
+## Table games (board, cards, casino)
+
+`Flip Fields`, `Twenty-One Table` and `Lucky Reels` live in `Platforms/Source/Games` (`flip_*`, `twentyone_*`, `reels_*`,
+registered in `PortableGameTemplate.TableGames`). Shared helpers: `table_ui.h` is a 32 x 24 (graphics) or 40 x 16 (text)
+line layer with a per-row hash cache so unchanged lines are not redrawn (important on the 6502 machines), and `table_rng.h`
+is a 32-bit LCG masked to `0xFFFFFFFF` so it behaves the same on 32- and 64-bit `long`. The seed is the number of idle
+frames on the title screen plus the rules `seed`; tests fix it by sending a scripted key sequence.
+
+- Flip Fields reads `flip.cmrules` (a `RulesKind.Board` pack): `RulesPack.ToC` writes `flip_rules.h` (board, start
+  positions, tuning). The AI is a negamax with alpha-beta over a static weight table, integer-only, depth capped at 2 when
+  `__CC65__`, `__Z80`, `__SDCC` or `__Z88DK` is defined. Easy is a greedy flip count.
+- Twenty-One Table reads `twentyone.cmrules` (`RulesKind.Cards`, 52-card deck) via `twentyone_rules.h`.
+- Lucky Reels reads `reels.cmdata` via `DataTableExporters.ToC` into `reels_data.h` (tables `symbols`, `strips`, `pays`,
+  `tuning`); `TableGamesTests` checks the return to player stays within 85 to 98 percent. It uses the Management editor
+  profile (no Rules tab); Flip Fields and Twenty-One use the `board-cards` profile.
+- Test hooks (`RETRO_TEST_HOOKS`): each engine defines `test_endings[]`, `test_ending()` and `test_dump()`; the catalog entries in
+  `GameTestGames` and the recorded scripts in `GameScriptCatalog` must match them (`TheEndingTableOfEveryEngineMatchesTheCatalog`).
+- The graphics tiles must use at most two colours per 8 x 8 cell (C64 bitmap and CGA); `flip_art.h`, `cards_art.h` and
+  `reels_art.h` are generated and checked against the `.cmsprites` files by `TableGameArtTests` (`UPDATE_GAME_ART=1` regenerates).
+
 ## Licence headers
 
 `LicenseHeader` (Core) is the one place that knows the notice text. `LicenseHeader.Apply(fileName, content)` puts a comment

@@ -127,7 +127,7 @@ page leaves, so that machine plays the text edition. Screens on the C64 take a f
 - `assets/scenes/hcm_rooms.cmscene` holds the rooms, their hotspots (key, topic, gate) and the 25 topics.
 - `assets/sprites/hcm.cmsprites` holds the pictures converted for your target. The master art lives in the
   IDE source (`hcm_art.cmsprites`) and is regenerated with `tools/HcmArt`.
-- `assets/sound/hcm.cmsound` holds the title motif.
+- `assets/sound/hcm.cmsound` holds the tune and the effects (see Sound).
 
 The [tutorial](../../../../../tutorial/games/adventure/investigation/hcm/README.md) edits one case step by step.
 
@@ -144,3 +144,9 @@ The [tutorial](../../../../../tutorial/games/adventure/investigation/hcm/README.
 | The Silver Disc | CD-ROM | iMac G3 |
 
 The game credits the [HomeComputerMuseum](https://www.homecomputermuseum.nl/en/).
+
+## Sound
+
+A gallery-bell nocturne in D that loops from the title screen on, a click for every action, a rising clue sound for a new fact, a low sound for a wrong answer, a solved jingle and a closing-time jingle. The Commodore 64 and Amiga editions used to play a short motif on the title; M now mutes the tune. The Commodore 64 edition is silent (no room).
+
+Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/hcm.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster; adjust the document's tempo to taste.

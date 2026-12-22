@@ -1,6 +1,7 @@
 
 #include "retro_game.h"
 #include "retro_gfx.h"
+#include "game_sound.h"
 #include "vector_arena_engine.h"
 
 static void arena_draw(void)
@@ -28,20 +29,39 @@ static void arena_draw(void)
     retro_gfx_present();
 }
 
+/* Sound events from what changed in one step: a shot leaves, a rock breaks, the ship is hit, the wave or the game ends. */
+static void arena_sound(unsigned char shot_before, unsigned int score_before, unsigned char lives_before, unsigned char wave_before, int ending_before)
+{
+    if (ending >= 0 && ending_before < 0) {
+        if (ending == 0) retro_sfx(SFX_JINGLE_ARENA_CLEARED);
+        else if (ending == 1) retro_sfx(SFX_JINGLE_SHIP_LOST);
+    }
+    else if (lives != lives_before) retro_sfx(SFX_HIT);
+    else if (wave != wave_before) retro_sfx(SFX_JINGLE_WAVE_CLEAR);
+    else if (score != score_before) retro_sfx(SFX_EXPLODE);
+    else if (shot_ticks && !shot_before) retro_sfx(SFX_SHOT);
+}
+
 int main(void)
 {
     int key;
+    unsigned char shot_before, lives_before, wave_before;
+    unsigned int score_before;
+    int ending_before;
     if (retro_gfx_open("Vector Arena") != 0) return 1;
     ship_x = 128; ship_y = 150; heading = 0; lives = 3; wave = 1; score = 0; ending = -1; paused = 0;
     shot_ticks = 0; grace = 0;
     launch_wave();
+    retro_music(1);
     do {
         arena_draw();
         key = retro_gfx_poll_key();
 #ifdef RETRO_TEST_HOOKS
         if (key == RETRO_QUIT) break;
 #endif
+        shot_before = shot_ticks; score_before = score; lives_before = lives; wave_before = wave; ending_before = ending;
         arena_step(key);
+        arena_sound(shot_before, score_before, lives_before, wave_before, ending_before);
     } while (ending < 0);
     arena_draw();
 #ifndef RETRO_TEST_HOOKS

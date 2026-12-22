@@ -90,9 +90,6 @@ internal static class MetroTemplateAssets
         files["metro_data.h"] = DataTableExporters.ToC(data);
         files["metro_art.h"] = ArtHeader();
         files["metro.cmsprites"] = ArtDataset().ToJson();
-        var sound = CreateSound();
-        files["metro.cmsound"] = sound.ToJson();
-        files["metro_snd.h"] = SoundHeader(sound);
         // The Commodore 64 keeps the tiles in the VIC bank: 33 tiles at 51 bytes fit the default 128-tile table.
         _ = backend;
     }
@@ -235,24 +232,5 @@ internal static class MetroTemplateAssets
         sound.Order.Add(0);
         sound.LoopIndex = 0;
         return sound;
-    }
-
-    internal static string SoundHeader(SoundProject sound)
-    {
-        var text = new StringBuilder("/* Generated from metro.cmsound: effect sweeps and the tune of the first channel (hz, 0 = rest). */\r\n");
-        text.Append("typedef struct { unsigned short hz0, hz1, frames; } MetroSfx;\r\n");
-        text.Append($"#define METRO_SFX_COUNT {sound.Effects.Count}\r\n");
-        text.Append("static const MetroSfx metro_sfx[METRO_SFX_COUNT] = {\r\n");
-        text.Append(string.Join(",\r\n", sound.Effects.Select(fx => string.Create(CultureInfo.InvariantCulture,
-            $"    {{ {(int)Math.Round(fx.StartHz)}, {(int)Math.Round(fx.EndHz)}, {Math.Max(1, fx.DurationMs * sound.FrameHz / 1000)} }}"))));
-        text.Append("\r\n};\r\n");
-        var pattern = sound.Patterns[sound.Order[0]];
-        text.Append($"#define METRO_TUNE_ROWS {pattern.Rows}\r\n");
-        text.Append($"#define METRO_TUNE_ROW_FRAMES {SoundSequencer.TicksPerRow(sound, sound.Tempo)}\r\n");
-        text.Append("static const unsigned short metro_tune[METRO_TUNE_ROWS] = {\r\n    ");
-        text.Append(string.Join(", ", pattern.Channels[0].Select(note => note.Pitch >= 0
-            ? ((int)Math.Round(440 * Math.Pow(2, (note.Pitch - 69) / 12.0))).ToString(CultureInfo.InvariantCulture) : "0")));
-        text.Append("\r\n};\r\n");
-        return text.ToString();
     }
 }

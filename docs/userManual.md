@@ -384,6 +384,23 @@ files (Bach's C major prelude from the Mutopia Project, and two CC0 pieces from 
 voices of the selected chip exactly like **Import**; the licence is shown in the status line and recorded in
 `MUSIC-EXAMPLES-LICENSES.md`.
 
+
+**Sound in the example games.** The graphical editions of the example games (Depot Shift, Touchline Cup, Breakwater Ledger,
+Watershed Councils, Cellar Chase, Starfall Guard, Ember Ledges, Canyon Strike, Torchlight Crypt and HCM) play an original
+tune and sound effects chosen for their genre: a gentle loop for the puzzle, a march for the football, a calm loop for the
+trading and strategy games, chiptune riffs for the maze, shooter and platformer, a slow dark theme for the crypt and a bell
+nocturne for the museum mystery. **M** mutes and unmutes the sound (Breakwater Ledger uses **X**, because **M** repairs the
+hull there). The Apple II plays the effects only (its speaker cannot play in the background). A few programs end too close
+to the top of the machine's graphics memory to hold the sound code and stay silent: Watershed Councils on the Apple II and the
+Commodore 64, Breakwater Ledger and Ember Ledges on the 64 KB Apple II, and HCM on the Commodore 64. Text editions stay as they
+were. The sound documents are in
+`assets/sound/<game>.cmsound` of the project: open one in the Music designer and edit it like any song - the tune is
+**channel 1 of the order list**, the effects are the entries of the effect list and every pattern named *Jingle ...* that is
+not in the order list. To use your changes in the game, choose **Game sound** in the export drop-down and press **Export**:
+the Music designer writes `src/game_sound.h`, the next build plays it. The tempo is counted in screen frames (the documents
+are written for 50 Hz), so a 60 Hz screen plays it about 20 % faster. Keep tunes small: a few hundred bytes of note data per
+song fit even the 8-bit machines (the export is a list of note and frame-count pairs; 255 ends a list).
+
 Keyboard entry: Z-M and Q-P are piano keys, F1-F8 set the octave, arrows move, Tab changes channel, hex digits fill the
 instrument, volume and parameter columns, letters fill the effect column, Del clears, Ins inserts and Ctrl+Del deletes a
 row, Ctrl+C/X/V copy, cut and paste, Ctrl+Up/Down transpose, Ctrl+I fades the volume, Shift+arrows select, Space plays.
@@ -706,6 +723,24 @@ waves, which you can extend as a design aid. Each game has a manual under `docs/
    After you change the level the stored routes may no longer fit: regenerate or edit the `.cmtest` files.
 
  
+## Table games: board, cards and casino
+
+Three examples use the Rules and Data editors instead of a level map. Pick the template in New Project (each also has a
+graphics variant), then **Build and Run**.
+
+1. **Flip Fields** (board). Press 1, 2 or 3 for easy, medium or hard against the computer, or P for two players. Move the cursor
+   with W A S D and play with space; H shows legal moves. Open the **Rules** tab (`flip.cmrules`) to change the board
+   start positions and the AI weights and search depth, **Validate**, **Save**, **Export C**, rebuild.
+2. **Twenty-One Table** (cards). Set the bet with A and D, deal with space, then H (hit), S (stand) or D (double down). Reach the
+   goal bankroll to win, run out of chips to lose. Change chips, bets, the natural payout and the dealer rule in the **Rules**
+   tab (`twentyone.cmrules`).
+3. **Lucky Reels** (casino). W and S set the bet, space spins, 1 2 3 hold a reel, P shows the pay table. Edit the reel strips,
+   pay table and tuning in the **Data** tab (`reels.cmdata`), then **Export C** and rebuild.
+
+Each has a Tests pane entry with a script per ending (win, lose, quit; draw for Flip Fields). Manuals:
+[Flip Fields](games/types/board/reversi/flip-fields.md), [Twenty-One Table](games/types/cards/blackjack/twentyone-table.md),
+[Lucky Reels](games/types/casino/slot-machine/lucky-reels.md).
+
 ### Orbit Pinball: create, edit the table, run and test
 
 1. **File > New > Game**, pick Macintosh, MS-DOS or the Amiga (Orbit Pinball is not offered on the C64, Apple II or CP/M: it does

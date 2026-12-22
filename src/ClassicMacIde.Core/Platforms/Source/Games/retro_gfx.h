@@ -73,6 +73,21 @@ void retro_gfx_sprite_ex(unsigned char slot, short x, short y, unsigned char id,
 void retro_gfx_present(void);
 void retro_gfx_beep(void);
 
+/* Background sound, used by retro_sound.h. Starts (or retriggers) a tone on a voice, or silences the voice with note 0.
+ * voice 0 carries the tune, voice 1 the effects; backends with a single voice (RETRO_GFX_VOICES 1) sound both on it.
+ * note is a MIDI note (1..127), noise asks for a noise-like sound where the chip has one. Backends that cannot sound in
+ * the background (RETRO_GFX_VOICES 0, the Apple II speaker) hold the program for about one frame per call instead. */
+#ifndef RETRO_GFX_VOICES
+#if defined(__AMIGA__)
+#define RETRO_GFX_VOICES 2
+#elif defined(__APPLE2__) || defined(__APPLE2ENH__)
+#define RETRO_GFX_VOICES 0
+#else
+#define RETRO_GFX_VOICES 1
+#endif
+#endif
+void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise);
+
 /* Same events as retro_game.h: a character, RETRO_REDRAW, RETRO_QUIT, or 0. Cursor keys return 'w','a','s','d';
  * joystick/mouse buttons map to ' ' (fire) and 'e'; see the DOS mouse notes below. */
 int retro_gfx_poll_key(void);

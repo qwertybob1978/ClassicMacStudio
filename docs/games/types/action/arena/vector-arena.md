@@ -14,6 +14,10 @@ short recovery period after each collision. The ship, shots and asteroids wrap a
    The arrow keys follow the same directions. P pauses and Q or Esc quits where the backend provides Esc.
 3. Clear all three waves to win. Collisions use up lives. In **Window > Tests**, run the win, lose and quit scripts.
 
+## Sound
+
+A driving minor tune, a laser shot, an explosion when a rock breaks, a hit when the ship is struck and short jingles for a cleared wave, the cleared arena and the lost ship. Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/vector_arena.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster. No audio was heard when this was written: the data were checked by rendering tests and the code by compiling, not by listening.
+
 ## Edit the models
 
 Open ship.cmmesh or asteroid.cmmesh under assets/meshes in the Project tree. Change the outline in Mesh, then

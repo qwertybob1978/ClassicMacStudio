@@ -14,5 +14,8 @@ int retro_gfx_host_colors(void);
 unsigned long retro_gfx_host_frames(void);
 /* The text drawn on a grid row (retro_gfx_text), trailing spaces removed; tiles do not erase it. */
 const char *retro_gfx_host_text(unsigned char row);
+/* Tones started through retro_gfx_tone() (silent on the host) and the note last set on a voice (0 = silent). */
+unsigned long retro_gfx_host_tones(void);
+unsigned char retro_gfx_host_tone(unsigned char voice);
 
 #endif

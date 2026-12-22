@@ -754,6 +754,36 @@ void retro_gfx_beep(void)
     }
 }
 
+#ifndef RETRO_NO_SOUND
+/* Blocking tone (retro_sound.h, RETRO_GFX_VOICES 0): the program waits about one frame (1/60 s) per call while the
+ * speaker is toggled at the pitch of the note; the pitch is approximate (a loop count, not counted cycles). Note 0 and
+ * the tune voice do nothing. The tables hold frequency and delay loop count of the notes C..B of octave 5 in MIDI
+ * numbering (MIDI 72..83); other octaves shift them. No division: the 6502 has none. */
+static const unsigned short apple_hz[12] = { 523, 554, 587, 622, 659, 698, 740, 784, 831, 880, 932, 988 };
+static const unsigned char apple_loops[12] = { 40, 38, 36, 34, 32, 30, 28, 27, 25, 24, 23, 21 };
+
+void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise)
+{
+    static unsigned char seed = 77;
+    unsigned hz, loops, d;
+    unsigned char octave = 0;
+    if (!note || !voice) return;
+    while (note >= 12) { note -= 12; ++octave; }
+    hz = apple_hz[note];
+    loops = apple_loops[note];
+    if (octave > 6) { hz <<= octave - 6; loops >>= octave - 6; }
+    else { hz >>= 6 - octave; loops <<= 6 - octave; }
+    if (!loops) loops = 1;
+    for (hz >>= 5; hz; --hz)
+    {
+        SW(0xc030) = 0;
+        d = loops;
+        if (noise) { seed = (unsigned char)(seed * 5 + 3); d += seed >> 6; }
+        while (d--) {}
+    }
+}
+#endif
+
 /* ---------- input ---------- */
 static unsigned char button_prev;
 

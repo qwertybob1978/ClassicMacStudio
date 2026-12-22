@@ -5,9 +5,12 @@
 static const char *notice;
 
 #if RETRO_GRAPHICS
+#include "game_sound.h"
 #include "depot_gfx.h"
 #else
 #include "retro_game.h"
+#define retro_sfx(id) ((void)0)
+#define retro_music(on) ((void)0)
 
 static const unsigned char artwork[][8] = {
     {0, 0, 0, 0, 0, 0, 0, 0},
@@ -92,20 +95,26 @@ static int show_level(unsigned char index)
 int main(void)
 {
     int key, moved, running;
+    unsigned long before;
     if (!retro_open("Depot Shift")) return 1;
+    retro_music(1);
     running = show_level(0);
     if (running) draw();
     while (running) {
         key = retro_poll_key();
         if (!key) { retro_wait_frame(); continue; }
         moved = 0;
+        before = pushes;
         switch (key) {
         case 'w': case 'W': moved = move_worker(0, -1); break;
         case 's': case 'S': moved = move_worker(0, 1); break;
         case 'a': case 'A': moved = move_worker(-1, 0); break;
         case 'd': case 'D': moved = move_worker(1, 0); break;
-        case 'u': case 'U': notice = undo_move() ? "MOVE UNDONE" : "NO MOVES TO UNDO"; break;
-        case 'r': case 'R': running = show_level(level_index); break;
+        case 'u': case 'U':
+            if (undo_move()) { notice = "MOVE UNDONE"; retro_sfx(SFX_UNDO); }
+            else notice = "NO MOVES TO UNDO";
+            break;
+        case 'r': case 'R': running = show_level(level_index); retro_sfx(SFX_RESET); break;
         case 'n': case 'N':
             if (solved() && level_index + 1 < LEVELS_COUNT) running = show_level(level_index + 1);
             else notice = "COMPLETE THIS LEVEL FIRST";
@@ -116,7 +125,12 @@ int main(void)
         }
         if (moved) {
             notice = "PUSH EACH CRATE ONTO A GOAL";
-            if (solved()) retro_beep();
+            if (solved()) {
+                retro_sfx(SFX_JINGLE_LEVEL_CLEAR);
+#if !RETRO_GRAPHICS
+                retro_beep();
+#endif
+            } else if (pushes != before) retro_sfx(SFX_PUSH);
         }
         if (running) draw();
     }

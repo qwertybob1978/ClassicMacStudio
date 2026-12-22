@@ -46,6 +46,14 @@ public static class MacProjectTemplates
                 new ClassicMacProject(name, profile.Id, "HCM", []),
                 Platforms.Source.PortableGameTemplate.ReadSourceFiles(
                     MacProjectSourceWriter.StandaloneGameBackend, Platforms.Source.PortableGameTemplate.HcmId))),
+        .. Platforms.Source.PortableGameTemplate.TableGames.Select(game => new MacProjectTemplate(
+            game.Id,
+            game.DisplayName,
+            game.Description,
+            (name, profile) => new MacTemplateOutput(
+                new ClassicMacProject(name, profile.Id, game.DisplayName, []),
+                Platforms.Source.PortableGameTemplate.ReadSourceFiles(
+                    MacProjectSourceWriter.StandaloneGameBackend, game.Id)))),
         new(
             Platforms.Source.PortableGameTemplate.DepotId,
             "Depot Shift",
