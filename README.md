@@ -53,7 +53,7 @@ files, Mini vMac, Basilisk II, Mac ROMs and disk images) with a green/red indica
 
 Run the ClassicStudio Windows x64 setup executable. Setup installs for the current user by default and offers an
 all-users install, a Start menu shortcut and an optional desktop shortcut. The framework-dependent setup requires
-the x64 .NET 10 Desktop Runtime. The self-contained setup includes it.
+the x64 .NET 10 Desktop Runtime. The self-contained setup includes it, see the 1st release installer!
 
 See [Installing tools](docs/installing-tools.md) to set up Build & Run, or [build the installer](docs/developerManual.md#build-the-windows-installer) from a source checkout.
 
