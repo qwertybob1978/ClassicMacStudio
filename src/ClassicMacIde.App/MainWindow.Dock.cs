@@ -41,6 +41,7 @@ public partial class MainWindow
         }
 
         WorkspaceTabs.ToolVisibilityChanged += (_, _) => RefreshPaneMenuChecks();
+        WorkspaceTabs.SelectionChanged += (_, _) => EnforceToolRules(force: false);
         ThemeManager.ThemeChanged += (_, _) => ApplyDockTheme();
         ApplyDockTheme();
         WorkspaceTabs.Reset(DockLayouts.DefaultPlan(ProjectKind.Application, _editorLayout));
@@ -79,7 +80,7 @@ public partial class MainWindow
             _dockFolder = _editorsShowAll ? null : ProjectFolder;
             WorkspaceTabs.Reset(DockLayouts.DefaultPlan(kind, _editorLayout));
             WorkspaceTabs.SyncAll();
-            if (_dockFolder is { } directory && ProjectDockLayout.Load(directory) is { } saved)
+            if (_dockFolder is { } directory && ProjectDockLayout.Load(directory) is { IsCurrent: true } saved)
             {
                 WorkspaceTabs.Deserialize(saved.Xml);
             }
@@ -98,23 +99,11 @@ public partial class MainWindow
         RefreshPaneMenuChecks();
     }
 
-    /// <summary>Components and the Inspector belong to the widget designer: hidden when it is not shown, offered when it is.</summary>
-    private void EnforceToolRules(bool force)
-    {
-        var designer = _editorLayout.Designer;
-        if (!designer)
-        {
-            WorkspaceTabs.SetToolVisible(DockIds.Components, false);
-            WorkspaceTabs.SetToolVisible(DockIds.Inspector, false);
-        }
-        else if (!force && !_dockDesigner)
-        {
-            WorkspaceTabs.SetToolVisible(DockIds.Components, true);
-            WorkspaceTabs.SetToolVisible(DockIds.Inspector, true);
-        }
-
-        _dockDesigner = designer;
-    }
+    /// <summary>
+    /// Side panes follow the editor in front: Components and the Inspector belong to the widget designer and are shown
+    /// with it, hidden with any other editor; panes opened from the Window menu stay (see <see cref="DockWorkspace.ApplyRelevance"/>).
+    /// </summary>
+    private void EnforceToolRules(bool force) => WorkspaceTabs.ApplyRelevance(WorkspaceTabs.SelectedId, force);
 
     /// <summary>Writes the layout beside the project's editor preferences when the user changed it.</summary>
     private void SaveProjectDockLayout()
@@ -143,9 +132,7 @@ public partial class MainWindow
     {
         ToolboxPaneMenuItem.IsChecked = WorkspaceTabs.IsShown(DockIds.Project);
         ComponentsPaneMenuItem.IsChecked = WorkspaceTabs.IsShown(DockIds.Components);
-        ComponentsPaneMenuItem.IsEnabled = _editorLayout.Designer;
         InspectorPaneMenuItem.IsChecked = WorkspaceTabs.IsShown(DockIds.Inspector);
-        InspectorPaneMenuItem.IsEnabled = _editorLayout.Designer;
         BuildOutputMenuItem.IsChecked = WorkspaceTabs.IsShown(DockIds.Output);
     }
 
@@ -229,7 +216,7 @@ public partial class MainWindow
     internal bool LoadNamedLayout(string name)
     {
         var file = _layoutStore.Load(name);
-        if (file is null || !WorkspaceTabs.Deserialize(file.Xml))
+        if (file is null || !file.IsCurrent || !WorkspaceTabs.Deserialize(file.Xml))
         {
             StatusText.Text = $"Layout '{name}' could not be loaded.";
             return false;
@@ -273,13 +260,13 @@ public partial class MainWindow
     // --- pane toggles of the Window menu -------------------------------------------------------------------------
 
     private void ToolboxPaneMenuItem_Click(object sender, RoutedEventArgs e) =>
-        WorkspaceTabs.SetToolVisible(DockIds.Project, ToolboxPaneMenuItem.IsChecked);
+        WorkspaceTabs.SetToolVisible(DockIds.Project, ToolboxPaneMenuItem.IsChecked, byUser: true);
 
     private void ComponentsPaneMenuItem_Click(object sender, RoutedEventArgs e) =>
-        WorkspaceTabs.SetToolVisible(DockIds.Components, ComponentsPaneMenuItem.IsChecked);
+        WorkspaceTabs.SetToolVisible(DockIds.Components, ComponentsPaneMenuItem.IsChecked, byUser: true);
 
     private void InspectorPaneMenuItem_Click(object sender, RoutedEventArgs e) =>
-        WorkspaceTabs.SetToolVisible(DockIds.Inspector, InspectorPaneMenuItem.IsChecked);
+        WorkspaceTabs.SetToolVisible(DockIds.Inspector, InspectorPaneMenuItem.IsChecked, byUser: true);
 
     private void BuildOutputMenuItem_Click(object sender, RoutedEventArgs e) =>
         SetBuildOutputVisible(BuildOutputMenuItem.IsChecked);
@@ -323,15 +310,14 @@ public partial class MainWindow
             return "the Project pane is not shown by default.";
         }
 
-        if (WorkspaceTabs.IsShown(DockIds.Output))
+        var front = WorkspaceTabs.SelectedId;
+        foreach (var pane in PanelPlacement.Panes.Where(pane => !PanelPlacement.AlwaysVisible.Contains(pane.Id)))
         {
-            return "the Output pane is shown by default.";
-        }
-
-        var designer = _editorLayout.Designer;
-        if (WorkspaceTabs.IsShown(DockIds.Inspector) != designer || WorkspaceTabs.IsShown(DockIds.Components) != designer)
-        {
-            return "Inspector and Components do not follow the designer editor.";
+            var expectedShown = _editorLayout.Designer && PanelPlacement.Relevant(front, pane.Id);
+            if (WorkspaceTabs.IsShown(pane.Id) != expectedShown)
+            {
+                return $"the {pane.Title} pane does not follow the front editor ({front}).";
+            }
         }
 
         foreach (var tab in WorkspaceTabs.Items)

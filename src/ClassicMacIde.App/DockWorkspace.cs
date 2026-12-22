@@ -57,6 +57,12 @@ internal sealed class DockWorkspace
     private TabItem? _selected;
     private bool _busy;
 
+    // Tool panes the user opened although the front editor does not use them (they stay until closed), and panes the
+    // user closed although it does (they stay closed until the layout is reset).
+    private readonly HashSet<string> _manual = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _dismissed = new(StringComparer.Ordinal);
+    private string? _relevantFor;
+
     public DockWorkspace()
     {
         Items = new TabCollection(this);
@@ -93,6 +99,10 @@ internal sealed class DockWorkspace
             Select(value);
         }
     }
+
+    /// <summary>The id of the editor in front, or null when none is shown.</summary>
+    public string? SelectedId =>
+        SelectedItem is { } item ? _entries.Values.FirstOrDefault(entry => ReferenceEquals(entry.Tab, item))?.Id : null;
 
     public int SelectedIndex
     {
@@ -201,6 +211,7 @@ internal sealed class DockWorkspace
             CanHide = true,
             CanFloat = true,
             CanAutoHide = true,
+            CanDockAsTabbedDocument = true,
         };
         HookTool(tool);
         return tool;
@@ -211,9 +222,61 @@ internal sealed class DockWorkspace
         {
             if (!_busy)
             {
+                if (tool.ContentId is { } id)
+                {
+                    NoteUserChoice(id, tool.IsVisible);
+                }
+
                 ToolVisibilityChanged?.Invoke(this, EventArgs.Empty);
             }
         };
+
+    private void NoteUserChoice(string id, bool visible)
+    {
+        if (PanelPlacement.AlwaysVisible.Contains(id))
+        {
+            return;
+        }
+
+        if (visible)
+        {
+            _dismissed.Remove(id);
+            if (!PanelPlacement.Relevant(_relevantFor, id))
+            {
+                _manual.Add(id);
+            }
+        }
+        else
+        {
+            _manual.Remove(id);
+            _dismissed.Add(id);
+        }
+    }
+
+    /// <summary>
+    /// Shows the tool panes the editor in front uses and hides the others. A pane the user opened by hand (Window menu)
+    /// stays, a pane the user closed stays closed, a floating pane is left alone; hidden panes keep their place and size.
+    /// </summary>
+    public void ApplyRelevance(string? editorId, bool reset)
+    {
+        _relevantFor = editorId;
+        if (reset)
+        {
+            _manual.Clear();
+            _dismissed.Clear();
+        }
+
+        foreach (var entry in _entries.Values.Where(entry => !entry.IsDocument && !PanelPlacement.AlwaysVisible.Contains(entry.Id)))
+        {
+            var show = PanelPlacement.Relevant(editorId, entry.Id) ? !_dismissed.Contains(entry.Id) : _manual.Contains(entry.Id);
+            if (!show && entry.Model is LayoutAnchorable { IsVisible: true, IsFloating: true })
+            {
+                continue;
+            }
+
+            SetToolVisible(entry.Id, show);
+        }
+    }
 
     // --- visibility ---------------------------------------------------------------------------------------------
 
@@ -226,8 +289,13 @@ internal sealed class DockWorkspace
     };
 
     /// <summary>Shows or hides a tool pane.</summary>
-    public void SetToolVisible(string id, bool visible)
+    public void SetToolVisible(string id, bool visible, bool byUser = false)
     {
+        if (byUser)
+        {
+            NoteUserChoice(id, visible);
+        }
+
         if (_dock is null || !_entries.TryGetValue(id, out var entry) || entry.Model is not LayoutAnchorable model)
         {
             return;

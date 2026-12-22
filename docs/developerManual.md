@@ -895,10 +895,19 @@ VS2013 light/dark theme following the IDE theme.
 Core (`Platforms/DockLayout.cs`, tested in `DockLayoutTests`/`EditorLayoutTests`):
 
 - `PanelGroup` (Source, Design, Art, World, Behaviour) and `EditorPanels.GroupOf(editorId)` map every editor to a panel;
-  `PaneOf` says which document pane a group docks into (Design shares the Source pane).
+  `PaneOf` returns the one document pane every group docks into (the group only fixes the tab order).
+- `PanelPlacement` (`Platforms/PanelPlacement.cs`) is the placement rule. Each tool pane is a `PaneInfo` with a
+  `PaneRole` (Navigator = tall list/tree -> left, Properties -> right, Log = wide short -> bottom), a preferred width and
+  height (the zone size) and a `DockZone`; editors are always `DockZone.Centre`. `Relevant(editorId, paneId)` says
+  whether a pane belongs to the front editor (`AlwaysVisible`: Project, Output; Components and Inspector: the widget
+  designer). `CentreShare(width, panes)` keeps the centre >= 55% at 1280 and 1920 px. `IdeWindows.All` lists every pane
+  and editor of the Window menu; tests assert each pane is relevant to some editor (or always visible) and listed.
+- `DockLayouts.LayoutVersion` (2) is stamped into every saved `DockLayoutFile`; a file with a lower `Version`
+  (`IsCurrent` false) is ignored and the default plan is used. Bump it when the default arrangement changes
+  incompatibly.
 - `DockIds` names the code document and the tool panes (Project, Components, Inspector, Output; `Tests` is reserved).
-- `DockLayouts.DefaultPlan(kind, EditorLayout)` returns the default `DockPlan`: tool panes (side, size, visible) and the
-  document panes with their ordered editors. Only editors the `EditorLayout` shows are in the plan, so panels obey
+- `DockLayouts.DefaultPlan(kind, EditorLayout)` returns the default `DockPlan`: tool panes (zone side, zone size from
+  `PanelPlacement`, visible) and one document pane with all ordered editors. Only editors the `EditorLayout` shows are in the plan, so panels obey
   `EditorLayouts`.
 - `DockLayoutFile`/`DockLayoutStore` (named layouts, `<settings>/layouts/*.cmlayout`, JSON wrapper around the docking
   library's layout XML) and `ProjectDockLayout` (`docking.cmlayout` beside `editors.cmprefs`).
@@ -912,7 +921,9 @@ App:
   generated pane ids, used to detect user changes) and `SetToolVisible` are the commands.
 - `MainWindow.Dock.cs` builds the shell (`InitializeDock`), runs `ApplyDockLayout()` at the end of
   `ApplyPlatformEditors()` (a new project, platform or game profile loads the remembered or default layout; otherwise
-  documents are only synchronised with the editor layout), enforces that Components/Inspector follow the designer, saves
+  documents are only synchronised with the editor layout), applies `DockWorkspace.ApplyRelevance(frontEditor)` on every selection change (hides irrelevant side panes without
+  losing their place; panes opened by hand via `SetToolVisible(..., byUser: true)` stay, closed ones stay closed, floating
+  ones are untouched), saves
   the remembered layout on project switch and on exit (only when it differs from the default), and implements
   Window > Layout. `SelfTestDockLayout` is part of the smoke test.
 - The XAML keeps the pane controls in a collapsed `DockStaging` grid; `InitializeDock` moves them into the dock.
@@ -922,7 +933,7 @@ App:
 
 To add an editor: give it a `PanelGroup` in `EditorPanels.GroupOf` and `Editors`, create its `TabItem` (header listed in
 `DockWorkspace.TabIds`) and add it to `WorkspaceTabs.Items`. To add a tool pane: a `DockIds` constant, a `ToolPaneSpec` in
-`DefaultPlan`, and `RegisterTool` in `InitializeDock`.
+`PanelPlacement.Panes` (role and size) and `DefaultPlan`, a `Relevant` rule, and `RegisterTool` in `InitializeDock`.
 
 ## Adding a widget
 

@@ -100,17 +100,19 @@ separately and is not required to build or run the IDE.
 
 ## Screenshots
 
-The IDE is a docking workspace (AvalonDock): the editors are documents grouped into panels, and Project, Components,
-Inspector and Output are tool panes you can move, float, auto-hide and save as named layouts. The guest screenshot
+The IDE is a docking workspace (AvalonDock): all editors are tabs of one big central area, with Project and Components on the left, the Inspector on the right and
+Output (build, problems, game tests) along the bottom. Side panes show only while an editor that uses them is in front
+(a form shows its toolbox and inspector, music does not); every pane stays reachable from the Window menu. Tabs and panes can be moved,
+floated, auto-hidden and saved as named layouts. The guest screenshot
 shows a built application running in Mini vMac with the Mac SE / System 7.5.5 setup.
 
 ### Docking workspace: application project (form designer)
 
-![An application project: Design panel with the widget designer, Project and Components on the left, Inspector on the right](docs/images/ide-designer.png)
+![An application project: central area with the widget designer, Project and Components on the left, Inspector on the right](docs/images/ide-designer.png)
 
 ### Docking workspace: game project (code and asset panels)
 
-![A game project: Code, Art, World and Behaviour panels side by side with the Project pane](docs/images/ide-code-editor.png)
+![A game project: all editors as tabs of the central area, Project on the left, Output along the bottom](docs/images/ide-code-editor.png)
 
 ### Sound tracker: MIDI and MOD import
 
