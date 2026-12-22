@@ -1,5 +1,34 @@
 # ClassicStudio Developer Manual
 
+## Build the Windows installer
+
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and
+[Inno Setup 6](https://jrsoftware.org/inno-setup/downloads#innosetup6) (6.3 or later in the 6.x series).
+The script finds `ISCC.exe` in `INNOSETUP_HOME`, on `PATH`, or in the standard Windows installation folders.
+Run these commands from the repository root in PowerShell.
+
+```powershell
+.\build-installer.ps1
+.\build-installer.ps1 -Configuration Release -Version 0.1.0 -OutputDir .\dist -SelfContained
+.\installer\Test-InstallerPayload.ps1
+```
+
+The default is a Release, framework-dependent `win-x64` build using the version in the app project. Setup and the
+app use the same version. The self-contained variant includes the x64 .NET runtime and adds `-self-contained` to
+the output name. The setup executable and its `.exe.sha256` file are written to `dist/` by default. To verify the
+download, compare the digest in that file to `Get-FileHash -Algorithm SHA256` on the executable.
+
+The script publishes into a fresh `build/installer/stage/` directory and adds the license, notices and first-run
+guide. The allow-list admits the known application files and NuGet dependencies, approved documentation, and the
+Microsoft runtime pack files and their satellites for self-contained builds. The deny-list takes precedence and
+checks names throughout the stage, including hidden and empty directories. ROMs, disk images, vendor folders,
+`images/`, `.local-tools/`, scraped museum data, debug symbols and other unapproved files fail the build.
+
+`installer/ClassicStudio.iss` compiles explicit, ordinally sorted file entries generated from the validated stage.
+Deterministic .NET compilation, CI build mode, disabled debug symbols and fixed UTC Inno payload timestamps keep
+builds repeatable. For a byte-for-byte comparison, use the same checkout contents, .NET SDK, runtime and NuGet
+package versions, Inno Setup version and script parameters. The checksum describes the unsigned output of that build.
+
 ## Scope and compatibility
 
 This IDE runs on Windows and generates Macintosh 68k applications. A

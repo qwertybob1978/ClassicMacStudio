@@ -329,6 +329,7 @@ public static class HelpLibrary
         ("docs/classic-c-language.md", "c-language", "C language reference (Retro68)", "Language references"),
         ("docs/toolchain-and-emulators.md", "toolchains", "Toolchains and emulators", "Manuals"),
         ("docs/getting-started.md", "getting-started", "Getting started", "Manuals"),
+        ("docs/installing-tools.md", "installing-tools", "Installing tools", "Manuals"),
         ("docs/platforms-and-examples.md", "platforms-and-examples", "Platforms, examples and tests", "Manuals"),
         ("docs/serial-and-transfer.md", "serial-and-transfer", "Serial and transfer components", "Manuals"),
         ("docs/development.md", "development", "Development and validation", "Manuals"),

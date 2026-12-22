@@ -50,6 +50,14 @@ in WSL, Open Watcom, DOSBox-X, PCem and its ROMs, VICE, cc65, AppleWin/AppleComm
 files, Mini vMac, Basilisk II, Mac ROMs and disk images) with a green/red indicator for each.
 
 
+## Install
+
+Run the ClassicStudio Windows x64 setup executable. Setup installs for the current user by default and offers an
+all-users install, a Start menu shortcut and an optional desktop shortcut. The framework-dependent setup requires
+the x64 .NET 10 Desktop Runtime. The self-contained setup includes it.
+
+See [Installing tools](docs/installing-tools.md) to set up Build & Run, or [build the installer](docs/developerManual.md#build-the-windows-installer) from a source checkout.
+
 ## What you can do with it
 
 - **Design** forms and desktop applications with a widget designer for each platform (System 7 controls, LVGL, PETSCII and
@@ -82,6 +90,7 @@ The same game built through the IDE's own pipeline on different machines, and de
 
 ## Learn more
 
+- [Installing tools](docs/installing-tools.md) for your target platform after setup.
 - [Getting started](docs/getting-started.md): requirements, WSL and Retro68, emulators, building the IDE, first-run checks.
 - [User manual](docs/userManual.md): step-by-step tasks for every editor, platform and example.
 - [Platforms, examples and tests](docs/platforms-and-examples.md): the example games and applications on every platform,
