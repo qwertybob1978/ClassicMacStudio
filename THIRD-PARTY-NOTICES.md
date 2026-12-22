@@ -36,6 +36,11 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 ## petwin (Commodore 64 / 128 windowing toolkit)
 
 `platforms/c64/petwin` is original code for this project; no third-party source was copied. It was designed from published ideas of text-mode toolkits (Contiki CTK, Turbo Vision, newt, cc65 conio) and the concepts described in the C64 OS article on text rendering (http://services.c64os.com/post/textrendering; C64 OS is commercial, closed source: only the published concepts were used, no code, text or assets). The designer's PETSCII-style glyphs are drawn in code (lines, blocks, shades) and use the system monospaced font for letters; no Commodore character ROM or font data is included. The VIC-II colour values in the preview are a commonly published measured palette.
+## Music examples
+
+The example MOD and MIDI files under `src/ClassicMacIde.Core/Sound/Examples/` are third-party works with their own terms
+(CityXen free-use-with-credit, Public Domain, CC0). Titles, authors, sources and licences: [MUSIC-EXAMPLES-LICENSES.md](MUSIC-EXAMPLES-LICENSES.md).
+
 ## Sound tracker references (facts only, no code copied)
 
 GoatTracker (GPL), SID-Wizard (GPL), Furnace (GPL), DefleMask, MilkyTracker/ProTracker/FastTracker format documentation, reSID (GPL),

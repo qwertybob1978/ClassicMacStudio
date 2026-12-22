@@ -1,7 +1,5 @@
-﻿using System.Diagnostics;
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
-using System.Media;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -34,12 +32,21 @@ public partial class MainWindow
     private CheckBox? _soundGenericBox;
     private StackPanel? _soundInstrumentPanel;
     private StackPanel? _soundEffectPanel;
-    private SoundPlayer? _soundPlayer;
+    private readonly WaveOutPlayer _soundOut = new();
+    private readonly SoundTransport _soundTransport = new();
+    private (short[] Pcm, int Rate)? _soundBuffer;
+    private IReadOnlyList<AudioOutputDevice> _soundDevices = [];
+    private ComboBox? _soundDeviceBox;
+    private CheckBox? _soundLoopBox;
+    private TextBlock? _soundTimeText;
+    private Border? _soundWarningBanner;
+    private TextBlock? _soundWarningText;
+    private Button? _soundPlayButton;
+    private Button? _soundPauseButton;
     private bool _soundUpdating;
     private string _soundPlatformId = string.Empty;
     private DispatcherTimer? _soundTimer;
     private IReadOnlyList<TickFrame>? _soundPlayFrames;
-    private readonly Stopwatch _soundClock = new();
 
     private string SoundChipId => !string.IsNullOrEmpty(_sound.ChipId) && SoundChips.ById(_sound.ChipId) is not null
         ? _sound.ChipId
@@ -66,6 +73,11 @@ public partial class MainWindow
         _soundCardInfo = new TextBlock { Margin = new Thickness(8, 0, 8, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 900 };
         _soundCardInfo.SetResourceReference(TextBlock.ForegroundProperty, "Theme.MutedText");
         _soundGenericBox = new CheckBox { Content = "Generic synth", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4), ToolTip = "Preview with the generic synth instead of the chip model" };
+        _soundLoopBox = new CheckBox { Content = "Loop", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4), ToolTip = "Start again when the preview reaches the end" };
+        _soundTimeText = new TextBlock { Text = _soundTransport.Display, MinWidth = 90, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0), FontFamily = new System.Windows.Media.FontFamily("Consolas"), ToolTip = "Position / length of the rendered preview" };
+        _soundDeviceBox = new ComboBox { MinWidth = 220, Margin = new Thickness(4), DisplayMemberPath = "Name", ToolTip = "Audio output device used for the preview (saved in the settings)" };
+        _soundWarningText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 3, 6, 3), Foreground = System.Windows.Media.Brushes.Black };
+        _soundWarningBanner = new Border { Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0xE0, 0x82)), BorderBrush = System.Windows.Media.Brushes.DarkOrange, BorderThickness = new Thickness(1), Margin = new Thickness(4, 0, 4, 2), Visibility = Visibility.Collapsed, Child = _soundWarningText };
         _soundInstrumentPanel = new StackPanel();
         _soundEffectPanel = new StackPanel { Orientation = Orientation.Horizontal };
         InitializeSoundGrid();
@@ -83,7 +95,6 @@ public partial class MainWindow
         foreach (UIElement element in new UIElement[]
         {
             Label("Chip"), _soundChipBox, Label("Card"), _soundCardBox, _soundNameBox, Label("BPM"), _soundTempoBox, Label("Speed"), _soundSpeedBox,
-            Make("Play song", (_, _) => PlaySoundSong(false), "Space"), Make("Stop", (_, _) => StopSound()),
             _soundGenericBox,
             Make("Undo", (_, _) => SoundUndo(), "Ctrl+Z"), Make("Redo", (_, _) => SoundRedo(), "Ctrl+Y"),
             Make("Import MIDI/MOD", ImportSoundFile_Click, "Imports a .mid (type 0/1) or ProTracker .mod file onto the voices of the selected chip; the lowest-priority notes are dropped when there are more notes than voices"),
@@ -95,6 +106,22 @@ public partial class MainWindow
         })
         {
             toolbar.Children.Add(element);
+        }
+
+        _soundPlayButton = Make("\u25B6 Play", (_, _) => SoundTransportPlay(), "Play the song, or resume after Pause (Space)");
+        _soundPauseButton = Make("\u23F8 Pause", (_, _) => SoundTransportPause(), "Pause at the current position (Space)");
+        var transportBar = new WrapPanel { Margin = new Thickness(4) };
+        foreach (UIElement element in new UIElement[]
+        {
+            Make("\u23EE Rewind", (_, _) => SoundTransportRewind(), "Back to the start of the song (Ctrl+Home)"),
+            _soundPlayButton, _soundPauseButton,
+            Make("\u23F9 Stop", (_, _) => StopSound(), "Stop and return to the start"),
+            _soundLoopBox, _soundTimeText,
+            Label("Output"), _soundDeviceBox,
+            Make("Open example \u25BE", OpenExample_Click, "Opens a bundled, freely licensed MOD or MIDI example (licences: MUSIC-EXAMPLES-LICENSES.md)"),
+        })
+        {
+            transportBar.Children.Add(element);
         }
 
         var patternBar = new WrapPanel { Margin = new Thickness(4) };
@@ -127,6 +154,8 @@ public partial class MainWindow
 
         var top = new StackPanel();
         top.Children.Add(toolbar);
+        top.Children.Add(transportBar);
+        top.Children.Add(_soundWarningBanner);
         top.Children.Add(_soundCardInfo);
         top.Children.Add(patternBar);
         top.Children.Add(instrumentBar);
@@ -140,8 +169,18 @@ public partial class MainWindow
         _soundPatternBox.SelectionChanged += (_, _) => { if (!_soundUpdating) { BuildSoundGrid(); } };
         _soundInstrumentBox.SelectionChanged += (_, _) => { if (!_soundUpdating) { BuildInstrumentFields(); } };
         _soundEffectBox.SelectionChanged += (_, _) => { if (!_soundUpdating) { BuildEffectFields(); } };
-        _soundChipBox.SelectionChanged += (_, _) => { if (!_soundUpdating && _soundChipBox.SelectedItem is SoundChip chip) { _sound.ChipId = chip.Id; RefreshCardList(); BuildInstrumentFields(); BuildSoundGrid(); } };
-        _soundCardBox.SelectionChanged += (_, _) => { if (!_soundUpdating && _soundCardBox.SelectedItem is SoundCard card) { _sound.SoundCardId = card.Id; UpdateCardInfo(); } };
+        _soundChipBox.SelectionChanged += (_, _) => { if (!_soundUpdating && _soundChipBox.SelectedItem is SoundChip chip) { _sound.ChipId = chip.Id; RefreshCardList(); BuildInstrumentFields(); BuildSoundGrid(); UpdatePlaybackWarning(); } };
+        _soundCardBox.SelectionChanged += (_, _) => { if (!_soundUpdating && _soundCardBox.SelectedItem is SoundCard card) { _sound.SoundCardId = card.Id; UpdateCardInfo(); UpdatePlaybackWarning(); } };
+        _soundGenericBox.Click += (_, _) => UpdatePlaybackWarning();
+        _soundLoopBox.Click += (_, _) => _soundTransport.Loop = _soundLoopBox.IsChecked == true;
+        _soundDeviceBox.SelectionChanged += (_, _) =>
+        {
+            if (_soundUpdating || _soundDeviceBox.SelectedItem is not AudioOutputDevice device) { return; }
+            _settings = _settings with { SoundOutputDevice = device.Index == AudioOutputDevice.DefaultIndex ? string.Empty : device.Name };
+            PersistSettings();
+            UpdatePlaybackWarning();
+            if (_soundTransport.State == SoundTransportState.Playing) { StartSoundOutput(_soundTransport.Position); }
+        };
         _soundOrderBox.LostFocus += (_, _) => ReadOrderBox();
         _soundTempoBox.LostFocus += (_, _) => { if (int.TryParse(_soundTempoBox.Text, out var bpm) && bpm is >= 20 and <= 400) { _sound.Tempo = bpm; } else { _soundTempoBox.Text = _sound.Tempo.ToString(CultureInfo.InvariantCulture); } };
         _soundSpeedBox.LostFocus += (_, _) => { if (int.TryParse(_soundSpeedBox.Text, out var s) && s is >= 0 and <= 31) { _sound.Speed = s; } else { _soundSpeedBox.Text = _sound.Speed.ToString(CultureInfo.InvariantCulture); } };
@@ -150,6 +189,7 @@ public partial class MainWindow
 
         _soundTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
         _soundTimer.Tick += (_, _) => SoundPlayheadTick();
+        RefreshSoundDevices();
 
         _soundTab = new TabItem { Header = "Sound", Content = layout, Visibility = Visibility.Collapsed };
         WorkspaceTabs.Items.Add(_soundTab);
@@ -202,6 +242,7 @@ public partial class MainWindow
     {
         var chip = SoundChips.ById(SoundChipId);
         var describe = string.IsNullOrEmpty(_sound.SoundCardId) ? "No sound card for this platform." : SoundCardConfig.Describe(_sound.SoundCardId);
+        UpdatePlaybackWarning();
         _soundCardInfo!.Text = (chip is null ? string.Empty : $"{chip.Name}: {chip.Channels} channels, effects: {string.Join(", ", SoundFx.ForChip(chip.Id).Select(SoundFx.Letter))}. ") + describe;
     }
 
@@ -335,6 +376,47 @@ public partial class MainWindow
         return (SoundSynth.RenderSong(project), SoundSynth.DefaultRate);
     }
 
+    private void RefreshSoundDevices()
+    {
+        _soundDevices = WaveOutPlayer.EnumerateDevices();
+        var items = new List<AudioOutputDevice> { AudioOutputDevice.Default };
+        items.AddRange(_soundDevices);
+        _soundUpdating = true;
+        _soundDeviceBox!.ItemsSource = items;
+        _soundDeviceBox.SelectedItem = SoundOutputSelection.Resolve(_soundDevices, _settings.SoundOutputDevice).Device;
+        _soundUpdating = false;
+    }
+
+    private AudioOutputDevice SelectedSoundDevice => _soundDeviceBox?.SelectedItem as AudioOutputDevice ?? AudioOutputDevice.Default;
+
+    /// <summary>Shows or hides the banner that names the intended device when the preview is not it.</summary>
+    private void UpdatePlaybackWarning()
+    {
+        if (_soundWarningBanner is null) { return; }
+        var (_, available) = SoundOutputSelection.Resolve(_soundDevices, _settings.SoundOutputDevice);
+        var engine = _soundGenericBox?.IsChecked == true ? SoundPreviewEngine.GenericSynth : SoundPreviewEngine.ChipModel;
+        var assessment = SoundPlaybackAdvisor.Assess(_soundPlatformId, _sound.SoundCardId, SoundChipId, engine, SelectedSoundDevice, available);
+        _soundWarningText!.Text = "Warning: " + assessment.Banner;
+        _soundWarningBanner.Visibility = assessment.IsIntendedDevice || _soundPlatformId.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void UpdateTransportDisplay()
+    {
+        _soundTimeText!.Text = _soundTransport.Display;
+        _soundPlayButton!.IsEnabled = _soundTransport.State != SoundTransportState.Playing;
+        _soundPauseButton!.IsEnabled = _soundTransport.State == SoundTransportState.Playing;
+    }
+
+    /// <summary>Starts the audio output at <paramref name="seconds"/> in the rendered buffer.</summary>
+    private void StartSoundOutput(double seconds)
+    {
+        if (_soundBuffer is not { } buffer) { return; }
+        var error = _soundOut.Play(buffer.Pcm, buffer.Rate, SelectedSoundDevice.Index, seconds);
+        if (error is not null) { _soundStatus!.Text = "Preview failed: " + error; }
+        _soundTimer!.Start();
+    }
+
+
     private void PlaySoundSong(bool patternOnly)
     {
         ReadOrderBox();
@@ -342,27 +424,81 @@ public partial class MainWindow
         if (project.Order.Count == 0) { _soundStatus!.Text = "The order list is empty."; return; }
         var (pcm, rate) = RenderSoundPreview(project);
         _soundPlayFrames = SoundSequencer.Run(project);
-        PlaySound(pcm, rate, patternOnly ? "pattern" : "song");
-        _soundClock.Restart();
-        _soundTimer!.Start();
+        _soundOut.Stop();
+        _soundBuffer = (pcm, rate);
+        _soundTransport.Load(pcm.Length / (double)rate);
+        _soundTransport.Loop = _soundLoopBox!.IsChecked == true;
+        _soundTransport.Play();
+        DescribeSoundPlayback(pcm, rate, patternOnly ? "pattern" : "song");
+        StartSoundOutput(0);
+        UpdateTransportDisplay();
+    }
+
+    /// <summary>Play button and Space: resumes a paused preview, otherwise renders and plays the song from the start.</summary>
+    private void SoundTransportPlay()
+    {
+        if (_soundTransport.State == SoundTransportState.Paused && _soundBuffer is not null)
+        {
+            _soundTransport.Play();
+            StartSoundOutput(_soundTransport.Position);
+            UpdateTransportDisplay();
+            return;
+        }
+
+        if (_soundTransport.State != SoundTransportState.Playing) { PlaySoundSong(false); }
+    }
+
+    private void SoundTransportPause()
+    {
+        if (_soundTransport.State != SoundTransportState.Playing) { return; }
+        _soundTransport.Update(_soundOut.Position);
+        _soundOut.Stop();
+        _soundTransport.Pause();
+        _soundTimer?.Stop();
+        UpdateTransportDisplay();
+    }
+
+    private void SoundTransportToggle(bool patternOnly)
+    {
+        switch (_soundTransport.State)
+        {
+            case SoundTransportState.Playing: SoundTransportPause(); break;
+            case SoundTransportState.Paused: SoundTransportPlay(); break;
+            default: PlaySoundSong(patternOnly); break;
+        }
+    }
+
+    private void SoundTransportRewind()
+    {
+        _soundTransport.Rewind();
+        if (_soundTransport.State == SoundTransportState.Playing) { StartSoundOutput(0); }
+        else { SetSoundPlayhead(_soundPlayFrames is { Count: > 0 } frames ? frames[0].Row : -1); }
+        UpdateTransportDisplay();
     }
 
     private void StopSound()
     {
-        _soundPlayer?.Stop();
+        _soundOut.Stop();
         _soundTimer?.Stop();
+        _soundTransport.Stop();
+        _soundBuffer = null;
         _soundPlayFrames = null;
         SetSoundPlayhead(-1);
+        UpdateTransportDisplay();
     }
 
     private void SoundPlayheadTick()
     {
-        if (_soundPlayFrames is null) { _soundTimer?.Stop(); return; }
-        var tick = (int)(_soundClock.Elapsed.TotalSeconds * _sound.FrameHz);
-        if (tick >= _soundPlayFrames.Count) { StopSound(); return; }
-        var frame = _soundPlayFrames[tick];
+        if (_soundPlayFrames is null || _soundTransport.State != SoundTransportState.Playing) { _soundTimer?.Stop(); return; }
+        var position = _soundOut.IsDone ? _soundTransport.Duration : _soundOut.Position;
+        var result = _soundTransport.Update(position);
+        if (result == SoundTransportEvent.Finished) { StopSound(); return; }
+        if (result == SoundTransportEvent.Looped) { StartSoundOutput(0); }
+        var tick = (int)(_soundTransport.Position * _sound.FrameHz);
+        if (tick >= _soundPlayFrames.Count) { tick = _soundPlayFrames.Count - 1; }
         // frames carry the order position of the song that was rendered; a pattern-only render has a single order entry
-        SetSoundPlayhead(frame.Row);
+        SetSoundPlayhead(_soundPlayFrames[tick].Row);
+        UpdateTransportDisplay();
     }
 
     private void PreviewInstrument()
@@ -383,26 +519,21 @@ public partial class MainWindow
         PlaySound(pcm, rate, null);
     }
 
+    /// <summary>One-shot preview (instrument, note, effect) on the same output; it replaces whatever the transport was playing.</summary>
     private void PlaySound(short[] pcm, int rate, string? what)
     {
-        try
-        {
-            _soundPlayer?.Stop();
-            var path = Path.Combine(Path.GetTempPath(), "cms-sound-preview.wav");
-            File.WriteAllBytes(path, SoundSynth.ToWav(pcm, rate));
-            _soundPlayer = new SoundPlayer(path);
-            _soundPlayer.Play();
-            if (what is not null)
-            {
-                var chip = SoundChips.ById(SoundChipId);
-                var model = _soundGenericBox!.IsChecked != true && chip is not null && SoundChipRenderer.HasChipSynth(chip.Id) ? chip.Name + " model" : "generic synth";
-                _soundStatus!.Text = $"Playing {what}, {pcm.Length / (double)rate:0.0} s ({model}; behaviour-accurate, not a bit-exact emulation)";
-            }
-        }
-        catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
-        {
-            _soundStatus!.Text = "Preview failed: " + error.Message;
-        }
+        if (_soundTransport.State != SoundTransportState.Stopped) { StopSound(); }
+        _soundOut.Stop();
+        var error = _soundOut.Play(pcm, rate, SelectedSoundDevice.Index, 0);
+        if (error is not null) { _soundStatus!.Text = "Preview failed: " + error; return; }
+        if (what is not null) { DescribeSoundPlayback(pcm, rate, what); }
+    }
+
+    private void DescribeSoundPlayback(short[] pcm, int rate, string what)
+    {
+        var chip = SoundChips.ById(SoundChipId);
+        var model = _soundGenericBox!.IsChecked != true && chip is not null && SoundChipRenderer.HasChipSynth(chip.Id) ? chip.Name + " model" : "generic synth";
+        _soundStatus!.Text = $"Playing {what}, {pcm.Length / (double)rate:0.0} s ({model}; behaviour-accurate, not a bit-exact emulation)";
     }
 
     private void BuildEffectFields()
@@ -482,6 +613,40 @@ public partial class MainWindow
         catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
         {
             _soundStatus!.Text = "Could not import: " + error.Message;
+        }
+    }
+
+    private void OpenExample_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu();
+        foreach (var example in SoundExamples.All)
+        {
+            var item = new MenuItem { Header = example.Description, ToolTip = $"Source: {example.SourceUrl}" };
+            item.Click += (_, _) => OpenSoundExample(example);
+            menu.Items.Add(item);
+        }
+
+        if (sender is FrameworkElement owner)
+        {
+            menu.PlacementTarget = owner;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+    }
+
+    internal bool OpenSoundExample(SoundExample example)
+    {
+        try
+        {
+            StopSound();
+            ApplyImportedSound(SoundExamples.Import(example, SoundChipId), keepEffects: true);
+            _soundStatus!.Text += $" [{example.Title} by {example.Author}, {example.Licence}]";
+            return true;
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException)
+        {
+            _soundStatus!.Text = "Could not open the example: " + error.Message;
+            return false;
         }
     }
 
@@ -620,6 +785,27 @@ public partial class MainWindow
                     return $"{id}: the test tune did not load into the Sound tab.";
                 }
             }
+
+            ApplyPlatform(DesignerPlatforms.For("c64"));
+            foreach (var example in SoundExamples.All)
+            {
+                if (!OpenSoundExample(example) || SoundGridCellCount() == 0) { return $"Example '{example.Id}' did not open in the Sound tab."; }
+            }
+
+            _soundGenericBox!.IsChecked = true;
+            UpdatePlaybackWarning();
+            var warned = _soundWarningBanner!.Visibility == Visibility.Visible;
+            _soundGenericBox.IsChecked = false;
+            UpdatePlaybackWarning();
+            if (!warned || _soundWarningBanner.Visibility == Visibility.Visible) { return "The playback-device warning did not follow the generic-synth switch."; }
+            if (_soundDeviceBox!.Items.Count == 0) { return "The playback device list is empty."; }
+            _soundTransport.Load(1);
+            _soundTransport.Play();
+            _soundTransport.Pause();
+            _soundTransport.Rewind();
+            UpdateTransportDisplay();
+            if (_soundTransport.State != SoundTransportState.Paused || _soundPauseButton!.IsEnabled) { return "The Sound transport did not pause."; }
+            StopSound();
 
             ApplyPlatform(DesignerPlatforms.For("c64"));
             ApplyImportedSound(SoundDefaultTunes.ForPlatform("c64"), keepEffects: true);

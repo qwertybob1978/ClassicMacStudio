@@ -51,6 +51,9 @@ public sealed record ClassicMacIdeSettings
 
     public bool RulersVisible { get; init; } = true;
 
+    /// <summary>Name of the audio output the Sound tab previews through; empty means the system default.</summary>
+    public string SoundOutputDevice { get; init; } = string.Empty;
+
     /// <summary>Window placement, or null to use the default size.</summary>
     public WindowPlacement? Window { get; init; }
 

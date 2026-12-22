@@ -123,6 +123,26 @@ included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game m
   Both replace the current patterns and instruments (Undo restores them) and keep your sound effects. Use
   **Save** to keep the result as a `.cmsound` file.
 
+  - **Open example** (second row of the Sound tab) lists six bundled songs: three ProTracker modules (CityXen) and three
+    MIDI files (Bach's C major prelude from the Mutopia Project, and two CC0 pieces from OpenGameArt). Pick one and it is
+    imported onto the voices of the selected chip exactly like **Import MIDI/MOD**. The licence of each file is shown in
+    the status line and recorded in `MUSIC-EXAMPLES-LICENSES.md`.
+
+  **Previewing a song.** The second row holds the transport:
+  1. **Play** renders the song and plays it; **Pause** stops at the current position and **Play** resumes from there.
+     **Space** does the same from the pattern grid (Shift+Space plays only the current pattern).
+  2. **Rewind** (or Ctrl+Home) jumps back to the start; while the song plays it simply starts again. **Stop** stops and
+     returns to the start. Tick **Loop** to start over at the end. The clock shows `position / length`, and the
+     highlighted pattern row follows the playback.
+  3. **Output** lists the audio output devices of the computer (first entry: the system default). Your choice is saved
+     in the IDE settings and used the next time. Changing it while a song plays moves the sound to the new device.
+  4. **Warning banner.** The preview tries to be the device the game is made for: the chip of the song on the sound
+     card chosen in **Card** (for example Amiga Paula, SID 6581, AdLib OPL2). When it is not, an orange banner names the
+     intended device and the reason: *Generic synth* is ticked, the chip has no emulation model, the song's chip is not
+     provided by the selected card, or the saved output device is no longer present. The banner never blocks playback.
+     The preview is a behaviour-accurate model, not a bit-exact emulation and not real hardware; only audio outputs are
+     listed, the tab does not send MIDI to external synthesisers.
+
 ![Sound tab with the C64 test tune](images/sound-import.png)
 - **Map strategy**: hex or province maps for the strategy game.
 - **Rules**: a pack of puzzle levels, board set-ups or a card deal. Pick the kind (Sokoban, Sliding tiles, Board, Cards),

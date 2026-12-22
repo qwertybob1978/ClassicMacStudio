@@ -297,6 +297,7 @@ public partial class MainWindow
         {
             switch (key)
             {
+                case Key.Home: SoundTransportRewind(); return;
                 case Key.Z: SoundUndo(); return;
                 case Key.Y: SoundRedo(); return;
                 case Key.C: CopySoundSelection(pattern); return;
@@ -324,7 +325,7 @@ public partial class MainWindow
             case Key.Home: MoveSoundCursor(-pattern.Rows, 0, 0, shift); return;
             case Key.End: MoveSoundCursor(pattern.Rows, 0, 0, shift); return;
             case >= Key.F1 and <= Key.F8: _sOctave = key - Key.F1; _soundStatus!.Text = $"Octave {_sOctave}"; return;
-            case Key.Space: if (_soundTimer!.IsEnabled) { StopSound(); } else { PlaySoundSong(shift); } return;
+            case Key.Space: SoundTransportToggle(shift); return;
             case Key.Enter: PreviewNote(pattern.Channels[_sChan][_sRow]); return;
             case Key.Delete:
                 PushSoundUndo();

@@ -119,6 +119,11 @@ shows a built application running in Mini vMac with the Mac SE / System 7.5.5 se
 The Sound tab imports `.mid` and ProTracker `.mod` files onto the voices of the chosen chip and ships an original
 test tune for every platform (see the [user manual](docs/userManual.md)).
 
+The preview has transport controls (Rewind, Play, Pause, Stop, Loop, a time display, Space to play/pause), a selectable audio
+output device that is remembered between sessions, and a warning banner whenever the preview is not the sound hardware the game
+is made for (for example the generic synth on a Paula project). **Open example** loads bundled, freely licensed MOD and MIDI
+songs; their sources and licences are in [MUSIC-EXAMPLES-LICENSES.md](MUSIC-EXAMPLES-LICENSES.md).
+
 ### Tool directories
 
 ![Tools > Options with one folder per third-party tool](docs/images/tool-options.png)

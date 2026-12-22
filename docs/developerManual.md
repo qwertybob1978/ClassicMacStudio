@@ -579,6 +579,21 @@ SMPTE division. MOD: `M.K.`, `4CHN`, `6CHN`, `8CHN`, `FLT4/8`, `nnCH`; the order
 `SoundDefaultTunes.Create(chipId)` builds the original eight-bar test tune through the same pipeline, so every chip
 shows the same voice reduction. Tests: `SoundImportTests` build MIDI and MOD byte arrays.
 
+**Sound preview transport and device (`Sound/SoundPlayback.cs`, `App/WaveOutPlayer.cs`).** One player serves the Sound tab:
+`WaveOutPlayer` (winmm waveOut P/Invoke, no package) plays 16-bit mono PCM on a chosen device from an offset and reports the
+device position; pause stores the position and stops, resume restarts at that offset. `SoundTransport` is the device-free
+state machine (Stopped/Playing/Paused, Rewind, Loop, `Update(position)` returns `Looped`/`Finished`, time formatting); the
+playhead row comes from `SoundSequencer` frames at `position * FrameHz`. One-shot previews (instrument, note, effect) use the
+same player through `PlaySound`. `AudioOutputDevice` and `SoundOutputSelection.Resolve` map the saved name
+(`ClassicMacIdeSettings.SoundOutputDevice`, empty = default) to a device. `SoundPlaybackAdvisor.Assess(platform, card, chip,
+engine, output, available)` returns the intended device name and the warnings behind the banner (generic synth, no chip model,
+chip not on the card, platform without sound, missing output). MIDI output is not implemented. Tests: `SoundPlaybackTests`.
+
+**Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
+`ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). A test imports each
+one through `SoundImporter` and checks that every entry is documented in `MUSIC-EXAMPLES-LICENSES.md`. Add a file only after
+reading its licence on the source page, and add it to both places.
+
 **Project schema.** Projects are schema version 2, which adds an `ide` stamp
 recording the saving version. Version 1 files open unchanged and are migrated in
 memory. The first save over an older file keeps a one-time copy as
