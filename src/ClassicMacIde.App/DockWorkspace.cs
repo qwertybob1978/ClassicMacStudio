@@ -48,6 +48,9 @@ internal sealed class DockWorkspace
         ["Charset"] = EditorIds.Charset,
     };
 
+    /// <summary>The editor id of a tab header (the title an editor registers with), or null for an unknown title.</summary>
+    public static string? EditorIdOf(string? header) => header is not null && TabIds.TryGetValue(header, out var id) ? id : null;
+
     private static readonly string[] CanonicalOrder =
         EditorPanels.Groups.SelectMany(EditorPanels.Editors).ToArray();
 

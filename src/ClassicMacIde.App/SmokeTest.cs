@@ -127,7 +127,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
             }
 
-            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SOUND_SHOT")) ?? main.SelfTestWidgetGallery() ?? main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TESTS_SHOT"));
+            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SOUND_SHOT")) ?? main.SelfTestWidgetGallery() ?? main.SelfTestHelp(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_HELP_SHOT")) ?? main.SelfTestTheme(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_LIGHT_SHOT"), Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_DARK_SHOT")) ?? main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TESTS_SHOT")) ?? main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TESTS_SHOT"));
             Pump();
             if (editorsProblem is not null)
             {

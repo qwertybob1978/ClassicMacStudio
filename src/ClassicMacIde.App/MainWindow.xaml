@@ -207,6 +207,7 @@
             </MenuItem>
             <MenuItem Header="_Help">
                 <MenuItem Header="IDE Help"
+                          InputGestureText="F1"
                           Click="OpenHelp_Click" />
                 <Separator />
                 <MenuItem Header="About" Click="About_Click" />

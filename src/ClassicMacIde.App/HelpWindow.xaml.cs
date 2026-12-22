@@ -1,233 +1,221 @@
+using System.Diagnostics;
 using System.IO;
-using System.Net;
 using System.Reflection;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Navigation;
+using ClassicMacIde.Core.Help;
 
 namespace ClassicMacIde.App;
 
+/// <summary>
+/// IDE help: a searchable contents tree built from the manuals' headings on the left and the rendered topic on the
+/// right. Opened by Help > IDE Help and by F1 (on the topic of the active editor or pane).
+/// </summary>
 public partial class HelpWindow : Window
 {
-    private static readonly HelpDocument[] Documents =
-    [
-        new("Getting started", "ClassicMacIde.App.Help.README.md"),
-        new("IDE and components", "ClassicMacIde.App.Help.DeveloperManual.md"),
-        new("C and Retro68", "ClassicMacIde.App.Help.CLanguage.md"),
-    ];
+    private const string ResourcePrefix = "Help/";
+    private static HelpIndex? _index;
 
-    public HelpWindow()
+    private readonly HelpMarkdownRenderer _renderer;
+    private readonly Dictionary<string, TreeViewItem> _items = new(StringComparer.Ordinal);
+    private readonly List<string> _history = [];
+    private int _position = -1;
+    private bool _selecting;
+
+    public HelpWindow(string? topicId = null)
     {
         InitializeComponent();
-        HelpTopics.ItemsSource = Documents;
-        HelpTopics.SelectedIndex = 0;
+        _renderer = new HelpMarkdownRenderer(Index, Follow);
+        BuildTree();
+        ShowTopic(Index.Find(topicId ?? string.Empty)?.Id ?? "user-manual");
     }
 
-    private void HelpTopics_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    /// <summary>The help of the running IDE, read from the embedded manuals.</summary>
+    internal static HelpIndex Index => _index ??= LoadIndex();
+
+    internal string? CurrentTopicId => _position >= 0 ? _history[_position] : null;
+
+    /// <summary>Shows a topic (also while the window is already open).</summary>
+    internal void ShowTopic(string topicId)
     {
-        if (HelpTopics.SelectedItem is not HelpDocument document)
+        if (CurrentTopicId == topicId)
         {
             return;
         }
 
-        using var stream = Assembly.GetExecutingAssembly()
-            .GetManifestResourceStream(document.ResourceName)
-            ?? throw new InvalidOperationException(
-                $"The embedded help document '{document.ResourceName}' is missing.");
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        HelpContent.NavigateToString(RenderMarkdown(reader.ReadToEnd(), document.Title));
-    }
-
-    private void HelpContent_Navigating(object sender, NavigatingCancelEventArgs e)
-    {
-        if (e.Uri is not null && e.Uri.Scheme is not "about")
-        {
-            e.Cancel = true;
-        }
-    }
-
-    private static string RenderMarkdown(string markdown, string title)
-    {
-        var html = new StringBuilder();
-        html.Append("""
-            <!doctype html>
-            <html><head><meta charset="utf-8"><style>
-            body{font-family:Segoe UI,Arial,sans-serif;color:#20242a;line-height:1.55;
-                 margin:24px 32px 48px;max-width:920px}
-            h1,h2,h3,h4{color:#263d5b;line-height:1.25;margin-top:1.5em}
-            h1{font-size:2em;border-bottom:1px solid #d6dce5;padding-bottom:.25em}
-            h2{font-size:1.5em;border-bottom:1px solid #e4e8ee;padding-bottom:.2em}
-            p{margin:.65em 0}li{margin:.25em 0}
-            code{font-family:Consolas,monospace;background:#f1f3f6;padding:1px 4px}
-            pre{font-family:Consolas,monospace;background:#f4f6f8;border:1px solid #dce1e8;
-                padding:12px;overflow-x:auto;white-space:pre-wrap}
-            pre code{background:transparent;padding:0}
-            table{border-collapse:collapse;width:100%;margin:1em 0}
-            th,td{border:1px solid #cbd2dc;padding:6px 9px;text-align:left;vertical-align:top}
-            th{background:#edf1f6}blockquote{border-left:4px solid #93a6c0;
-                margin-left:0;padding:4px 14px;color:#4e5968}
-            a{color:#155a9c}
-            </style></head><body>
-            """);
-
-        var lines = markdown.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
-        var inCode = false;
-        var listTag = string.Empty;
-        var inTable = false;
-        foreach (var line in lines)
-        {
-            if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
-            {
-                CloseList(html, ref listTag);
-                if (inTable)
-                {
-                    html.Append("</tbody></table>");
-                    inTable = false;
-                }
-
-                html.Append(inCode ? "</code></pre>" : "<pre><code>");
-                inCode = !inCode;
-                continue;
-            }
-
-            if (inCode)
-            {
-                html.Append(WebUtility.HtmlEncode(line)).Append('\n');
-                continue;
-            }
-
-            if (line.TrimStart().StartsWith('|'))
-            {
-                CloseList(html, ref listTag);
-                var cells = line.Trim().Trim('|').Split('|')
-                    .Select(cell => cell.Trim())
-                    .ToArray();
-                if (cells.Length > 0 && cells.All(IsTableSeparator))
-                {
-                    continue;
-                }
-
-                if (!inTable)
-                {
-                    html.Append("<table><thead><tr>");
-                    foreach (var cell in cells)
-                    {
-                        html.Append("<th>").Append(RenderInline(cell)).Append("</th>");
-                    }
-
-                    html.Append("</tr></thead><tbody>");
-                    inTable = true;
-                }
-                else
-                {
-                    html.Append("<tr>");
-                    foreach (var cell in cells)
-                    {
-                        html.Append("<td>").Append(RenderInline(cell)).Append("</td>");
-                    }
-
-                    html.Append("</tr>");
-                }
-
-                continue;
-            }
-            if (inTable)
-            {
-                html.Append("</tbody></table>");
-                inTable = false;
-            }
-
-            var trimmed = line.Trim();
-            if (trimmed.Length == 0)
-            {
-                CloseList(html, ref listTag);
-                continue;
-            }
-            if (trimmed == "---" || trimmed == "***")
-            {
-                CloseList(html, ref listTag);
-                html.Append("<hr>");
-                continue;
-            }
-
-            var heading = Regex.Match(trimmed, "^(#{1,6})\\s+(.+)$");
-            if (heading.Success)
-            {
-                CloseList(html, ref listTag);
-                var level = Math.Min(heading.Groups[1].Length, 4);
-                html.Append("<h").Append(level).Append('>')
-                    .Append(RenderInline(heading.Groups[2].Value))
-                    .Append("</h").Append(level).Append('>');
-                continue;
-            }
-
-            var listItem = Regex.Match(trimmed, "^(?:[-*+]\\s+|\\d+\\.\\s+)(.*)$");
-            if (listItem.Success)
-            {
-                var desiredTag = Regex.IsMatch(trimmed, "^\\d+\\.\\s+") ? "ol" : "ul";
-                if (listTag != desiredTag)
-                {
-                    CloseList(html, ref listTag);
-                    listTag = desiredTag;
-                    html.Append('<').Append(listTag).Append('>');
-                }
-
-                html.Append("<li>").Append(RenderInline(listItem.Groups[1].Value)).Append("</li>");
-                continue;
-            }
-
-            CloseList(html, ref listTag);
-            if (trimmed.StartsWith("> ", StringComparison.Ordinal))
-            {
-                html.Append("<blockquote>").Append(RenderInline(trimmed[2..]))
-                    .Append("</blockquote>");
-            }
-            else
-            {
-                html.Append("<p>").Append(RenderInline(trimmed)).Append("</p>");
-            }
-        }
-
-        if (inCode)
-        {
-            html.Append("</code></pre>");
-        }
-        if (inTable)
-        {
-            html.Append("</tbody></table>");
-        }
-
-        html.Append("</body></html>");
-        return html.ToString();
-    }
-
-    private static string RenderInline(string value)
-    {
-        var text = WebUtility.HtmlEncode(value);
-        text = Regex.Replace(text, "`([^`]+)`", "<code>$1</code>");
-        text = Regex.Replace(text, "\\*\\*([^*]+)\\*\\*", "<strong>$1</strong>");
-        text = Regex.Replace(text, "\\*([^*]+)\\*", "<em>$1</em>");
-        return Regex.Replace(
-            text,
-            "\\[([^\\]]+)\\]\\((https?://[^)\\s]+)\\)",
-            "<a href=\"$2\">$1</a>");
-    }
-
-    private static bool IsTableSeparator(string cell) =>
-        Regex.IsMatch(cell, "^:?-{3,}:?$");
-
-    private static void CloseList(StringBuilder html, ref string listTag)
-    {
-        if (listTag.Length == 0)
+        if (Index.Find(topicId) is null)
         {
             return;
         }
 
-        html.Append("</").Append(listTag).Append('>');
-        listTag = string.Empty;
+        _history.RemoveRange(_position + 1, _history.Count - _position - 1);
+        _history.Add(topicId);
+        _position = _history.Count - 1;
+        Display();
     }
 
-    private sealed record HelpDocument(string Title, string ResourceName);
+    private static HelpIndex LoadIndex()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var names = assembly.GetManifestResourceNames()
+            .Where(name => name.StartsWith(ResourcePrefix, StringComparison.Ordinal))
+            .ToDictionary(name => name[ResourcePrefix.Length..].Replace('\\', '/'), name => name, StringComparer.OrdinalIgnoreCase);
+        var games = names.Keys.Where(path => path.StartsWith("docs/games/", StringComparison.OrdinalIgnoreCase));
+        var sources = HelpLibrary.Load(games, path =>
+        {
+            if (!names.TryGetValue(path, out var resource))
+            {
+                return null;
+            }
+
+            using var stream = assembly.GetManifestResourceStream(resource)!;
+            using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            return reader.ReadToEnd();
+        });
+        return HelpIndex.Build(sources);
+    }
+
+    private void BuildTree()
+    {
+        Contents.Items.Clear();
+        _items.Clear();
+        foreach (var group in Index.Sources.GroupBy(source => source.Group))
+        {
+            var groupItem = new TreeViewItem { Header = group.Key, FontWeight = FontWeights.SemiBold, IsExpanded = group.Key is "Manuals" };
+            foreach (var source in group)
+            {
+                if (Index.Find(source.Id) is { } root)
+                {
+                    groupItem.Items.Add(CreateItem(root));
+                }
+            }
+
+            Contents.Items.Add(groupItem);
+        }
+    }
+
+    private TreeViewItem CreateItem(HelpTopic topic)
+    {
+        var item = new TreeViewItem { Header = topic.Title, Tag = topic.Id, FontWeight = FontWeights.Normal };
+        _items[topic.Id] = item;
+        foreach (var child in Index.ChildrenOf(topic.Id))
+        {
+            item.Items.Add(CreateItem(child));
+        }
+
+        return item;
+    }
+
+    private void Display()
+    {
+        var topic = Index.Find(_history[_position])!;
+        Viewer.Document = _renderer.Render(topic);
+        Breadcrumb.Text = Index.Sources.First(source => source.Id == topic.SourceId).Title + "  >  " + topic.Title;
+        BackButton.IsEnabled = _position > 0;
+        ForwardButton.IsEnabled = _position < _history.Count - 1;
+        Title = "ClassicStudio Help - " + topic.Title;
+        SelectInTree(topic.Id);
+    }
+
+    private void SelectInTree(string topicId)
+    {
+        if (!_items.TryGetValue(topicId, out var item))
+        {
+            return;
+        }
+
+        _selecting = true;
+        try
+        {
+            for (var parent = item.Parent as TreeViewItem; parent is not null; parent = parent.Parent as TreeViewItem)
+            {
+                parent.IsExpanded = true;
+            }
+
+            item.IsSelected = true;
+            item.BringIntoView();
+        }
+        finally
+        {
+            _selecting = false;
+        }
+    }
+
+    private void Follow(HelpLink link)
+    {
+        switch (link.Kind)
+        {
+            case HelpLinkKind.Topic when link.TopicId is not null:
+                ShowTopic(link.TopicId);
+                break;
+            case HelpLinkKind.External:
+                try
+                {
+                    Process.Start(new ProcessStartInfo(link.Target) { UseShellExecute = true });
+                }
+                catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                    Breadcrumb.Text = "Could not open " + link.Target + ": " + error.Message;
+                }
+
+                break;
+        }
+    }
+
+    private void Contents_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        if (!_selecting && e.NewValue is TreeViewItem { Tag: string id })
+        {
+            ShowTopic(id);
+        }
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        var query = SearchBox.Text.Trim();
+        if (query.Length == 0)
+        {
+            BuildTree();
+            if (CurrentTopicId is { } id)
+            {
+                SelectInTree(id);
+            }
+
+            return;
+        }
+
+        Contents.Items.Clear();
+        _items.Clear();
+        foreach (var topic in Index.Search(query).Take(200))
+        {
+            var source = Index.Sources.First(s => s.Id == topic.SourceId).Title;
+            var item = new TreeViewItem { Header = $"{topic.Title}   ({source})", Tag = topic.Id, FontWeight = FontWeights.Normal };
+            _items[topic.Id] = item;
+            Contents.Items.Add(item);
+        }
+
+        if (Contents.Items.Count == 0)
+        {
+            Contents.Items.Add(new TreeViewItem { Header = "No topic contains all of these words.", IsEnabled = false });
+        }
+    }
+
+    private void Back_Click(object sender, RoutedEventArgs e)
+    {
+        if (_position > 0)
+        {
+            _position--;
+            Display();
+        }
+    }
+
+    private void Forward_Click(object sender, RoutedEventArgs e)
+    {
+        if (_position < _history.Count - 1)
+        {
+            _position++;
+            Display();
+        }
+    }
 }

@@ -1150,3 +1150,46 @@ The full validation also builds the WPF app and runs the Deno feasibility
 checks. Guest compatibility must be established separately by building and
 running generated applications with the intended emulator and target;
 unit tests do not prove System 7 rendering or exact-hardware behavior.
+
+## Themes
+
+`IdeTheme` (Core) is a set of colour tokens; `IdeThemeCatalog` loads the built-in Light and Dark themes and custom
+`*.theme.json` files. `ThemeManager` (App) turns a theme into `Theme.<Token>` brush resources, overrides the
+`SystemColors` keys so stock control templates follow, and sets `Application.ThemeMode` (Fluent) for dark themes.
+Rules that keep every surface in step:
+
+- `App.OnStartup` calls `ThemeManager.Install(persistedThemeId)`: the stored theme is applied before the first window
+  exists, and a class handler gives every `Window` (dialogs, Options, Help, floating panes) `Theme.Window` and
+  `Theme.WindowText` unless it sets its own. Windows therefore never flash the wrong colours and need no per-window code.
+- UI chrome built in code uses `SetResourceReference` or `DynamicResource` with a `Theme.*` key, never a fixed brush
+  (the designer ruler reads the theme on every render and repaints on `ThemeChanged`). Canvases that show game or form
+  art (sprite sheets, tile maps, the hex map, the form preview) keep neutral colours on purpose.
+- `MainWindow.Dock.cs` switches the AvalonDock `Vs2013LightTheme`/`Vs2013DarkTheme` on `ThemeChanged`.
+- `SelfTestTheme` (smoke test) switches dark, light and dark again, asserts the dock theme, the window and code editor
+  backgrounds and scans every editor tab plus the Options and Help windows for chrome surfaces whose background
+  contradicts the theme. `CLASSICSTUDIO_SMOKE_DARK_SHOT` / `CLASSICSTUDIO_SMOKE_LIGHT_SHOT` save the screenshots,
+  `CLASSICSTUDIO_SMOKE_THEME` starts a run in a theme.
+
+## Help system
+
+The help is built from the manuals, with no second copy of any text. `ClassicMacIde.Core.Help`:
+
+- `MarkdownDocument` reads the manuals (headings, paragraphs, nested lists, fenced code, tables, quotes, inline bold,
+  italic, code, link, image).
+- `HelpLibrary` lists the sources (`docs/userManual.md`, `developerManual.md`, `classic-c-language.md`, the toolchain,
+  compatibility and serial-agent manuals, the README and every `docs/games/**/*.md`); `HelpIndex.Build` turns each
+  manual's headings into topics (level 1 = the manual, levels 2 and 3 = child topics, deeper headings stay in their topic).
+  Topic ids are `source-id/heading-slug` (a leading number is dropped: `user-manual/sprites`).
+- `HelpIndex.Search` (all words must match, titles rank first), `ResolveLink` (topic, anchor, `file.md#anchor`, external,
+  image, repository file or broken) and `BrokenLinks` (used by the tests).
+- `HelpIndex.EditorTopics` maps every `EditorIds` and `DockIds` value to its topic; F1 uses it.
+
+The App embeds the manuals as `Help/<repository path>` resources (`ClassicMacIde.App.csproj`), so editing a manual
+changes the help at the next build. `HelpWindow` shows the contents tree (or the search results), Back/Forward and the
+topic, which `HelpMarkdownRenderer` converts to a themed `FlowDocument`. `MainWindow.Help.cs` opens it and implements F1:
+the pane that has the keyboard focus wins (Project, Components, Inspector, Output, Tests), otherwise the selected editor.
+
+To document a new editor: add a `### <Name>` section to `docs/userManual.md` under *Editing assets*, add the id and the
+heading's slug to `HelpIndex.EditorTopics`; `HelpIndexTests` fails until every editor and pane has a topic and every link
+in the manuals resolves. Keep links in the manuals relative (`other.md#heading`); files outside the help (licences,
+sample projects) are shown as plain text.
