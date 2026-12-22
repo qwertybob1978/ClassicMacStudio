@@ -53,6 +53,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
     {
         var templates = _meta.GetTemplates(version, hardware, softwareType);
+        if (softwareType == RetroSoftwareType.Desktop && Apps.SpreadsheetApp.AppliesTo(Id))
+        {
+            templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
+        }
+
         return _lvgl && softwareType == RetroSoftwareType.Desktop
             ? [.. templates, new RetroProjectTemplate(
                 AmigaLvglForm.TemplateId, "LVGL form",
@@ -85,6 +90,12 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             Width = profile.ScreenWidth,
             Height = profile.ScreenHeight,
         };
+        if (Apps.SpreadsheetApp.IsSpreadsheet(templateId))
+        {
+            var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
+            return new MacTemplateOutput(sheet, Apps.SpreadsheetApp.SourceFiles(Id));
+        }
+
         var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];
         if (_lvgl && templateId == AmigaLvglForm.TemplateId)
         {

@@ -20,7 +20,10 @@ public sealed class MacRetroPlatform : IDesignerPlatform
         ClassicMacNonVisualComponentCatalog.CreateRegistry();
 
     public MacTemplateOutput CreateProject(string templateId, string projectName, MacTargetProfile profile) =>
-        templateId == Source.MacLvglForm.TemplateId
+        Source.Apps.SpreadsheetApp.IsSpreadsheet(templateId)
+            ? new(new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, new MacFormProperties(), null, Id),
+                Source.Apps.SpreadsheetApp.SourceFiles(Id))
+            : templateId == Source.MacLvglForm.TemplateId
             ? Source.MacLvglForm.CreateProject(projectName, profile)
             : MacProjectTemplates.Get(templateId).Create(projectName, profile);
 
@@ -84,6 +87,11 @@ public sealed class MacRetroPlatform : IDesignerPlatform
                 "A window built from LVGL widgets (the same widget set as DOS and the Amiga), drawn through QuickDraw. " +
                 "1-bit on the Plus and SE, 256 colours on colour Macs.", RetroSoftwareType.Desktop)]
             : Array.Empty<RetroProjectTemplate>();
+        if (softwareType == RetroSoftwareType.Desktop && hardware.CanBuildAndRun)
+        {
+            lvgl = [.. lvgl, Source.Apps.SpreadsheetApp.Template(Id)];
+        }
+
         return hardware.CanBuildAndRun
             ? MacProjectTemplates.All
                 .Where(template => softwareType == (Source.PortableGameTemplate.IsGame(template.Id) ? RetroSoftwareType.Game : RetroSoftwareType.Desktop))

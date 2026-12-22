@@ -25,6 +25,7 @@ if not exist "%WATCOM%\binnt64\wcl.exe" (
 )
 set "GFX_SOURCE="
 for %%F in ("%PROJECT%\generated\retro_gfx_*.c") do set "GFX_SOURCE=%%~fF"
+if exist "%PROJECT%\generated\ss_dos.c" goto :BuildSheet
 if defined GFX_SOURCE goto :BuildRetroGraphics
 if exist "%PROJECT%\generated\retro_game_dos.c" goto :BuildRetroGame
 if not exist "%KERNEL%\tasks.c" (
@@ -194,6 +195,24 @@ wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% %USER_APP_DEFINE% %DISPLAY
     -fo=%USER_OBJECT% "%~1"
 if errorlevel 1 exit /b 1
 echo file %USER_OBJECT%>>user_objects.rsp
+exit /b 0
+
+:BuildSheet
+rem Spreadsheet application: native 640x480 VGA program (sheet.c engine plus ss_dos.c), no kernel and no LVGL.
+if /I "%~2"=="SMOKE" (
+    echo Use Build and Run for the spreadsheet. It has no LVGL smoke mailbox.
+    exit /b 2
+)
+if not exist "%OUTPUT%" mkdir "%OUTPUT%"
+if errorlevel 1 exit /b 2
+call "%WATCOM%\owsetenv.bat" >nul
+if errorlevel 1 exit /b 2
+pushd "%OUTPUT%"
+if errorlevel 1 exit /b 2
+wcl -q -bt=dos -0 -ml -os -i="%PROJECT%\generated" -fe=FRTOSGUI.EXE "%PROJECT%\generated\sheet.c" "%PROJECT%\generated\ss_dos.c"
+if errorlevel 1 goto :BuildFailed
+popd
+echo Built "%OUTPUT%\FRTOSGUI.EXE" (spreadsheet, VGA 640x480).
 exit /b 0
 
 :BuildRetroGraphics
