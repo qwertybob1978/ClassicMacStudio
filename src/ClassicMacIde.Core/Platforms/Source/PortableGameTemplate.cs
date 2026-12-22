@@ -1,5 +1,6 @@
 using ClassicMacIde.Core.Assets;
 using ClassicMacIde.Core.Data;
+using ClassicMacIde.Core.Sound;
 
 namespace ClassicMacIde.Core.Platforms.Source;
 
@@ -163,7 +164,7 @@ internal static class PortableGameTemplate
         // The graphical variant swaps the character backend for retro_gfx_<platform>.c and adds the shared art,
         // the game's presentation header and its sprite dataset (opens in the Sprites editor).
         string[] common = graphics
-            ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", backend, .. baseId == HcmId ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
+            ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", "retro_sound.h", backend, .. baseId == HcmId ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
             : ["retro_game.h", backend, drawing, .. baseId == HcmId ? new[] { "retro_gfx_game.h" } : []];
         if (backend is "retro_game_dos.c" or "retro_gfx_dos.c")
         {
@@ -197,6 +198,16 @@ internal static class PortableGameTemplate
                 sources[stem + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[stem + ".cmdata"]));
             }
         }
+        if (graphics && GameSoundLibrary.Games.Contains(baseId))
+        {
+            // The game's tune and effects: the sound document (opens in the Music designer) and the header exported from it.
+            var sound = GameSoundLibrary.Create(baseId, PlatformOfBackend(backend));
+            sources[GameSoundLibrary.Stem(baseId) + ".cmsound"] = sound.ToJson();
+            var silent = GameSoundLibrary.SilentBecause(baseId, backend);
+            sources[GameSoundExporter.FileName] = GameSoundExporter.Header(sound, silent);
+            // A silent edition also leaves the tone code out of the backend.
+            if (silent is not null) sources[backend] = "#define RETRO_NO_SOUND 1\n" + sources[backend];
+        }
         if (baseId == DepotId)
         {
             sources["depot_data.h"] = DepotLevelPack.Export(DataSet.FromJson(sources["depot.cmdata"]));
@@ -216,6 +227,16 @@ internal static class PortableGameTemplate
 
         return sources;
     }
+
+    private static string PlatformOfBackend(string backend) => backend switch
+    {
+        "retro_gfx_mac.c" => "mac",
+        "retro_gfx_amiga.c" => "amiga",
+        "retro_gfx_c64.c" => "c64",
+        "retro_gfx_apple2.c" => "apple2",
+        "retro_gfx_dos.c" => "dos-x86",
+        _ => "",
+    };
 
     private static string[] GraphicsFiles(string baseId) => baseId switch
     {

@@ -633,6 +633,12 @@ public partial class MainWindow
 
         try
         {
+            // The game sound header belongs next to the game's code, where the build finds it.
+            if (format == SoundExportFormat.GameSound && ProjectFolder is { } folder)
+            {
+                directory = Path.Combine(folder, _platform.SourceFolderName);
+            }
+
             Directory.CreateDirectory(directory);
             var files = SoundExporters.Export(_sound, format);
             foreach (var file in files)

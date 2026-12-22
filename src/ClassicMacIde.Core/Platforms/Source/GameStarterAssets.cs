@@ -58,13 +58,10 @@ internal static class GameStarterAssets
         };
         var animation = new AnimationSet { SpriteDataset = "maze.cmsprites", Characters = [keeper] };
 
-        var sound = SoundProject.CreateDefault();
-        sound.Name = "maze";
         return new Dictionary<string, string>
         {
             ["maze.cments"] = entities.ToJson(),
             ["maze.cmanim"] = animation.ToJson(),
-            ["maze.cmsound"] = sound.ToJson(),
         };
     }
 }

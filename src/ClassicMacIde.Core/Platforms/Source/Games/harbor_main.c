@@ -8,9 +8,14 @@ static unsigned char good, destination;
 static const char *notice;
 
 #if RETRO_GRAPHICS
+/* M repairs the hull in this game, so the sound is muted with X. */
+#define RETRO_SOUND_MUTE_KEY 'x'
+#include "game_sound.h"
 #include "harbor_gfx.h"
 #else
 #include "retro_game.h"
+#define retro_sfx(id) ((void)0)
+#define retro_music(on) ((void)0)
 
 static char screen[14][39];
 
@@ -78,8 +83,12 @@ static void draw(void)
 }
 #endif
 
+static unsigned char acted, acted_ok;
+
 static void result_message(enum Result result, const char *success)
 {
+    acted = 1;
+    acted_ok = result == OK;
     switch (result) {
     case OK: notice = success; break;
     case NO_MONEY: notice = "INSUFFICIENT CASH"; break;
@@ -121,6 +130,7 @@ int main(void)
 {
     int key, before;
     if (!retro_open("Breakwater Ledger")) return 1;
+    retro_music(1);
     choose_scenario(0);
     clear_screen();
     draw();
@@ -128,6 +138,7 @@ int main(void)
         key = retro_poll_key();
         if (!key) { retro_wait_frame(); continue; }
         before = finished(&company);
+        acted = 0;
         switch (key) {
         case '1': choose_scenario(0); break;
         case '2': choose_scenario(1); break;
@@ -150,7 +161,17 @@ int main(void)
         case 'q': case 'Q': case RETRO_QUIT: retro_close(); return 0;
         default: continue;
         }
-        if (!before && finished(&company) > 0) retro_beep();
+        if (!before && finished(&company) > 0) {
+            retro_sfx(SFX_JINGLE_CHARTER_DONE);
+#if !RETRO_GRAPHICS
+            retro_beep();
+#endif
+        } else if (acted) {
+            if (!acted_ok) retro_sfx(SFX_ALERT);
+            else if (key == 'b' || key == 'B' || key == 's' || key == 'S') retro_sfx(SFX_COIN);
+            else if (key == 'v' || key == 'V') retro_sfx(SFX_SAIL);
+            else retro_sfx(SFX_CONFIRM);
+        }
         draw();
     }
 }

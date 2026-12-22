@@ -7,14 +7,16 @@
 #error Canyon Strike needs the graphics layer: build it with -DRETRO_GRAPHICS=1 and a retro_gfx_<platform>.c backend
 #endif
 
+#include "game_sound.h"
 #include "canyon_gfx.h"
 
 int main(void)
 {
     int key, paused = 0, running = 1;
-    unsigned char lives;
+    unsigned char lives, fired, boss;
     unsigned long score;
     if (!retro_open("Canyon Strike")) return 1;
+    retro_music(1);
     can_reset();
     draw_all();
     while (running) {
@@ -36,8 +38,14 @@ int main(void)
         if (!paused) {
             lives = can_lives;
             score = can_score;
+            fired = can_fire;
+            boss = can_boss_on;
             can_tick();
-            if (can_lives != lives || can_outcome || can_score / 50 != score / 50) retro_beep();
+            if (can_outcome) retro_sfx(can_outcome > 0 ? SFX_JINGLE_BOSS_DOWN : SFX_JINGLE_GAME_OVER);
+            else if (can_lives != lives) retro_sfx(SFX_HIT);
+            else if (can_boss_on && !boss) retro_sfx(SFX_BOSS);
+            else if (can_score != score) retro_sfx(SFX_BLAST);
+            else if (fired && !can_fire) retro_sfx(SFX_SHOT);
         }
         draw_frame(paused);
     }

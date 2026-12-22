@@ -2,10 +2,14 @@
 #include "hcm_engine.h"
 #include "hcm_config.h"
 #if defined(RETRO_GRAPHICS) && !defined(HCM_TEXT)
+/* Sound: M is the key of the sound mute here; the tune and effects come from hcm.cmsound (game_sound.h). */
+#include "game_sound.h"
 #include "hcm_gfx.h"
 #elif defined(RETRO_GRAPHICS)
 /* The Game Test driver can observe a text workspace on the host. */
 #include "retro_gfx_game.h"
+#define retro_sfx(id) ((void)0)
+#define retro_music(on) ((void)0)
 #define hcm_open(title) (retro_gfx_open(title) == 0)
 #define hcm_clear() retro_gfx_clear(RETRO_BLACK)
 #define hcm_illustrate(picture) ((void)0)
@@ -14,6 +18,8 @@
 #define hcm_line(row, tone, text) retro_gfx_text(1, row, RETRO_WHITE, text)
 #else
 #include "retro_game.h"
+#define retro_sfx(id) ((void)0)
+#define retro_music(on) ((void)0)
 #define hcm_open retro_open
 #define hcm_clear retro_clear
 #ifdef HCM_TERMINAL_ART
@@ -307,22 +313,30 @@ static void hcm_render(void)
 int main(void)
 {
     int key;
+    unsigned long before;
+    signed char ending;
     if (!hcm_open("HCM")) return 1;
+    before = hcm_seen;
+    ending = hcm_ending;
+    (void)before;
+    (void)ending;
     hcm_render();
-#ifdef HCM_HAS_TUNE
-    hcm_tune();
-#endif
+    retro_music(1);
     for (;;) {
         retro_wait_frame();
         ++hcm_ticks;
         key = retro_poll_key();
         if (key == RETRO_QUIT || key == 'q' || key == 'Q') break;
         if (key >= 'A' && key <= 'Z') key += 'a' - 'A';
-#ifdef HCM_HAS_TUNE
-        if (key == 'm' && hcm_page == HCM_TITLE) hcm_tune();
-#endif
         if (key) {
-            if (key == RETRO_REDRAW || hcm_step(key)) hcm_render();
+            before = hcm_seen;
+            ending = hcm_ending;
+            if (key == RETRO_REDRAW) hcm_render();
+            else if (hcm_step(key)) {
+                if (hcm_ending != ending) retro_sfx(hcm_ending == HCM_WIN ? SFX_JINGLE_SOLVED : hcm_ending == HCM_CLOSED ? SFX_JINGLE_CLOSING_TIME : SFX_WRONG);
+                else retro_sfx(hcm_seen != before ? SFX_CLUE : SFX_CLICK);
+                hcm_render();
+            }
         }
     }
     retro_close();

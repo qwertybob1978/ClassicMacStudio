@@ -7,6 +7,8 @@ static const char *notice;
 
 #if !RETRO_GRAPHICS
 #include "retro_game.h"
+#define retro_sfx(id) ((void)0)
+#define retro_music(on) ((void)0)
 
 static char screen[16][39];
 
@@ -49,6 +51,7 @@ static void select_next(void)
 }
 
 #if RETRO_GRAPHICS
+#include "game_sound.h"
 #include "watershed_gfx.h"
 #else
 static void draw_map(void)
@@ -124,13 +127,15 @@ static void march(unsigned char direction)
     case UNIT_BLOCKED: notice = "CELL BLOCKED OR SCOUT CANNOT FIGHT"; break;
     case DEFEATED: notice = "UNIT DEFEATED"; select_next(); break;
     }
+    retro_sfx(result == MOVED ? SFX_SELECT : result == DEFEATED ? SFX_CLASH : SFX_ALERT);
     refresh_sight();
 }
 
 static void train(unsigned char type)
 {
     int index = recruit(PLAYER, type);
-    if (index < 0) { notice = "NEED GOLD AND AN EMPTY CAPITAL"; return; }
+    if (index < 0) { notice = "NEED GOLD AND AN EMPTY CAPITAL"; retro_sfx(SFX_ALERT); return; }
+    retro_sfx(SFX_BUILD);
     selected = (unsigned char)index;
     notice = "UNIT JOINS NEXT TURN";
     refresh_sight();
@@ -138,8 +143,9 @@ static void train(unsigned char type)
 
 int main(void)
 {
-    int key;
+    int key, before;
     if (!retro_open("Watershed Councils")) return 1;
+    retro_music(1);
     new_game();
     draw();
     for (;;) {
@@ -152,33 +158,42 @@ int main(void)
         if (key == '1') new_game();
         else if (key == RETRO_REDRAW) clear_screen();
         else if (!outcome) {
+            before = outcome;
             switch (key) {
             case 'w': case 'W': march(0); break;
             case 'd': case 'D': march(1); break;
             case 's': case 'S': march(2); break;
             case 'a': case 'A': march(3); break;
-            case 'g': case 'G': select_next(); break;
+            case 'g': case 'G': select_next(); retro_sfx(SFX_SELECT); break;
             case 'f': case 'F':
                 if (selected_unit() && found_town(selected)) {
                     notice = "TOWN FOUNDED";
                     select_next();
                     refresh_sight();
-                } else notice = "SCOUT + 4 GOLD + OPEN LAND NEEDED";
+                    retro_sfx(SFX_BUILD);
+                } else { notice = "SCOUT + 4 GOLD + OPEN LAND NEEDED"; retro_sfx(SFX_ALERT); }
                 break;
             case 'b': case 'B': train(GUARD); break;
             case 'n': case 'N': train(SCOUT); break;
             case 'r': case 'R':
                 if (!factions[PLAYER].tech) factions[PLAYER].study ^= ALL_TECH;
                 notice = "ONE ADVANCE COSTS NINE SCIENCE";
+                retro_sfx(SFX_SELECT);
                 break;
             case 'e': case 'E':
                 end_turn();
                 if (!selected_unit()) select_next();
                 notice = "TOWNS GREW; THE RIVAL HAS MOVED";
+                retro_sfx(SFX_BUILD);
                 break;
             default: continue;
             }
-            if (outcome > 0) retro_beep();
+            if (outcome != before) {
+                retro_sfx(outcome > 0 ? SFX_JINGLE_FANFARE : SFX_JINGLE_DEFEAT);
+#if !RETRO_GRAPHICS
+                if (outcome > 0) retro_beep();
+#endif
+            }
         }
         draw();
     }

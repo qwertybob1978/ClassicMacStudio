@@ -90,38 +90,3 @@ static int hcm_open(const char *title)
 {
     return retro_gfx_open(title) == 0;
 }
-
-#if (defined(__CC65__) && defined(HCM_SID)) || (defined(HCM_PAULA) && !defined(RETRO_TEST_HOOKS))
-#include "hcm_music.h"
-#define HCM_HAS_TUNE 1
-#ifdef HCM_SID
-#include <c64.h>
-#else
-void retro_gfx_amiga_note(unsigned short period, unsigned short frames);
-#endif
-
-static void hcm_tune(void)
-{
-    unsigned char i;
-    retro_gfx_present();
-    for (i = 0; i < sizeof hcm_notes / sizeof hcm_notes[0]; ++i) {
-#ifdef HCM_SID
-        unsigned char frame;
-        SID.amp = 8;
-        SID.v1.ad = 0x14;
-        SID.v1.sr = 0x94;
-        SID.v1.freq = hcm_notes[i].sid;
-        SID.v1.ctrl = 0x11;
-        for (frame = 0; frame < HCM_NOTE_FRAMES; ++frame) retro_gfx_present();
-        SID.v1.ctrl = 0x10;
-#else
-        retro_gfx_amiga_note(hcm_notes[i].paula, HCM_NOTE_FRAMES);
-#endif
-        retro_gfx_present();
-    }
-#ifdef HCM_SID
-    SID.v1.ctrl = 0;
-    SID.amp = 0;
-#endif
-}
-#endif
