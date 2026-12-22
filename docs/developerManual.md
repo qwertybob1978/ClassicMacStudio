@@ -568,6 +568,33 @@ their locator; tests pass `resolver.Environment` explicitly (`ToolDirectoryTests
 from the WSL entry. The UI is `ToolOptionsWindow` (Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
 entry is validated and shown but PCem itself is not redirected.
 
+**Music designer.** The Sound editor (id `sound`, document `MainWindow.SoundDesigner.cs`) is integrated like the Form and
+Flow designers. Core: `DockIds.MusicInspector`, `DockIds.Instruments` and `DockIds.Mixer` (`DockIds.MusicPanes`) are tool panes
+in `DockLayouts.DefaultPlan` (right, left and bottom, hidden by default); the editor still belongs to
+`PanelGroup.Behaviour`. App: `ApplyMusicDesignerState` (run on every document selection change and from
+`EnforceToolRules`) shows the contextual `Music` ribbon tab and the three panes while the Sound document is the active one,
+hides them otherwise, gives the document's pane most of the width (`DockWorkspace.SetDocumentEmphasis`) and opens or closes the
+MIDI device. The Window menu has an entry per pane; Window > Layout and the remembered project layout include the panes. The
+panes are registered with `RegisterTool` in `BuildMusicDesigner`; the old controls (`_soundChipBox`, `_soundTempoBox`, ...)
+keep their names and are only re-parented, so the playback, file and export code did not change. Views: pattern grid
+(`MainWindow.SoundTracker.cs`), piano roll and waveform (canvas drawings in `SoundDesigner.cs`). Mixer state lives in the
+song: `SoundMixer` (`Sound/SoundMixer.cs`: mute, solo, `ChannelVolumes` 0-15, `Gain`, applied by `SoundSequencer`).
+Pattern edits that are independent of WPF are in `SoundPatternOps` (transpose, volume interpolation, insert/delete row, resize).
+Tests: `MusicDesignerTests`, `DockLayoutTests`; `SelfTestMusicDesigner` runs in the smoke test.
+
+**MIDI input.** `Sound/MidiInput.cs`: `MidiMessage` (status/data bytes, `FromPacked` for the winmm callback word, a note-on
+with velocity 0 is a note-off), `IMidiInput` (devices, open, close, `MessageReceived`) and `MidiInputSettings`
+(`midi-input.json` beside the IDE settings: device name, channel filter, step entry, velocity, quantise, overdub, count-in,
+metronome, program change, mod wheel, controller mixer, latency). `Sound/MidiRecorder.cs`: `MidiRecorder` turns a timed
+message stream into pattern cells (sustain pedal, program change, mod wheel vibrato when `SoundFx.ForChip` has it, quantise to
+1/2/4 rows, `SoundVoiceAllocator` for the voice reduction, overdub or replace, patterns of the range in order and wrapping),
+`MidiStepEntry` (cursor entry with chords and note-off) and `MidiMetronome` (count-in and clicks mixed into the PCM; the
+preview player is a single `SoundPlayer`, so the click is part of the rendered audio). The Windows implementation is
+`WinmmMidiInput.cs` in the App (`midiInOpen` with a callback delegate, messages stamped on a steady clock and marshalled to the
+UI thread by `HandleMidiMessage`); a 2 s timer rescans for hot-plugged devices. Tests: `MidiRecorderTests` use synthetic
+message streams; the smoke test feeds `HandleMidiMessage` with a step entry and a recorded take and checks the undo.
+Not covered by automatic tests: the winmm device itself (it needs hardware or a virtual port).
+
 **Sound import.** `Sound/SoundImport.cs`: `SoundImporter.FromMidi` / `FromMod` reduce both formats to `NoteEvent`s
 (start/end row, pitch, volume, instrument, source), `SoundVoiceAllocator.Allocate` spreads them over the chip's voices
 (octave transposition into the chip range; preferred voice = source channel; a new note takes a free voice, steals the

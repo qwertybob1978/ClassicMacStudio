@@ -277,6 +277,30 @@ internal sealed class DockWorkspace
         ToolVisibilityChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    private readonly Dictionary<string, GridLength> _emphasised = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gives the document pane of an editor most of the width while it is the active one (the Music designer wants room for
+    /// the pattern grid); switching it off puts the width back.
+    /// </summary>
+    public void SetDocumentEmphasis(string id, bool on)
+    {
+        if (!_entries.TryGetValue(id, out var entry) || entry.Model?.Parent is not LayoutDocumentPane pane)
+        {
+            return;
+        }
+
+        if (on && !_emphasised.ContainsKey(id) && pane.Parent is ILayoutGroup { ChildrenCount: > 1 })
+        {
+            _emphasised[id] = pane.DockWidth;
+            pane.DockWidth = new GridLength(6, GridUnitType.Star);
+        }
+        else if (!on && _emphasised.Remove(id, out var original))
+        {
+            pane.DockWidth = original;
+        }
+    }
+
     /// <summary>Brings a tool pane's tab to the front (shows it first).</summary>
     public void ActivateTool(string id)
     {

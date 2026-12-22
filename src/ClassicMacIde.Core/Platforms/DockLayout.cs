@@ -26,10 +26,18 @@ public static class DockIds
     public const string Inspector = "inspector";
     public const string Output = "output";
 
+    /// <summary>The Music designer panes: song/pattern/instrument properties, the instrument list and the channel mixer.</summary>
+    public const string MusicInspector = "music-inspector";
+    public const string Instruments = "music-instruments";
+    public const string Mixer = "music-mixer";
+
     /// <summary>Reserved for the game test pane (not built yet); a saved layout may already mention it.</summary>
     public const string Tests = "tests";
 
-    public static IReadOnlyList<string> ToolPanes { get; } = [Project, Components, Inspector, Output];
+    public static IReadOnlyList<string> ToolPanes { get; } = [Project, Components, Inspector, Output, MusicInspector, Instruments, Mixer];
+
+    /// <summary>The panes that belong to the Music designer; they follow the Sound document.</summary>
+    public static IReadOnlyList<string> MusicPanes { get; } = [MusicInspector, Instruments, Mixer];
 }
 
 /// <summary>Maps each editor to its panel group, in the order the panes appear.</summary>
@@ -109,6 +117,10 @@ public static class DockLayouts
             new(DockIds.Components, "Components", DockSide.Left, 230, designer),
             new(DockIds.Inspector, "Inspector", DockSide.Right, 270, designer),
             new(DockIds.Output, "Output", DockSide.Bottom, 170, false),
+            // The Music designer panes show while the Sound document is the active one (see MainWindow.SoundDesigner).
+            new(DockIds.Instruments, "Instruments", DockSide.Left, 230, false),
+            new(DockIds.MusicInspector, "Music Inspector", DockSide.Right, 300, false),
+            new(DockIds.Mixer, "Mixer", DockSide.Bottom, 170, false),
         ];
 
         var panes = new List<DocumentPaneSpec>();
