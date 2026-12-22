@@ -140,7 +140,7 @@ IDE pipeline:
 |---|---|---|
 | Starfall Guard | ![Starfall Guard on an Amiga](images/games/starfall-guard-amiga-1200.png) | ![Starfall Guard on a C64](images/games/starfall-guard-c64.png) |
 | Ember Ledges | ![Ember Ledges on an Amiga](images/games/ember-ledges-amiga-1200.png) | ![Ember Ledges on a C64](images/games/ember-ledges-c64.png) |
-| Comet Courier | (Amiga build verified, no screenshot) | ![Comet Courier on a C64](images/games/comet-courier-c64.png) |
+| Comet Courier | ![Comet Courier on an Amiga](images/games/comet-courier-amiga-1200.png) | ![Comet Courier on a C64](images/games/comet-courier-c64.png) |
 | Canyon Strike | ![Canyon Strike on an Amiga](images/games/canyon-strike-amiga-1200.png) | ![Canyon Strike on a C64](images/games/canyon-strike-c64.png) |
 | Torchlight Crypt | ![Torchlight Crypt on an Amiga](images/games/torchlight-crypt-amiga-1200.png) | ![Torchlight Crypt on a C64](images/games/torchlight-crypt-c64.png) |
 

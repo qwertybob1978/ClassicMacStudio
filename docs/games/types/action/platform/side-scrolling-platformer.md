@@ -16,9 +16,13 @@ door and reaches the exit flag. Template id: `comet-courier` ("Comet Courier (gr
 
 ![Comet Courier on the Commodore 64](../../../../images/games/comet-courier-c64.png)
 
-| Mini vMac (Mac Plus) | DOSBox-X (Hercules) |
+| Amiga 1200 (WinUAE) | Apple IIe 128K (AppleWin) |
 |---|---|
-| ![Comet Courier on a Mac Plus](../../../../images/games/comet-courier-mac-plus.png) | ![Comet Courier on DOS](../../../../images/games/comet-courier-dos-hercules.png) |
+| ![Comet Courier on an Amiga 1200](../../../../images/games/comet-courier-amiga-1200.png) | ![Comet Courier on an Apple IIe](../../../../images/games/comet-courier-apple2-128k.png) |
+
+| Mini vMac (Mac Plus) | DOSBox-X (VGA) |
+|---|---|
+| ![Comet Courier on a Mac Plus](../../../../images/games/comet-courier-mac-plus.png) | ![Comet Courier on DOS](../../../../images/games/comet-courier-dos-vga.png) |
 
 ## Platforms
 
