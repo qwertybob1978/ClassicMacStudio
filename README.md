@@ -1,13 +1,29 @@
-This project is released under GPLv3.
 
-Commercial licensing options are available from the copyright holder.
-The existence of the GPLv3 version does not limit the copyright holder's
-right to grant separate commercial licenses under different terms.
+# ClassicStudio (formerly known as ClassicMacStudio)
 
-# ClassicMacStudio
+ClassicStudio is a Windows WPF IDE for writing C programs and games for classic computers, and it is no longer
+only for the Macintosh. I decided to merge x86Studio and ClassicMacStudio for a more modular architecture allowing for
+even more platforms.
 
-ClassicMacStudio is a Windows WPF IDE for writing C programs and games for classic computers, and it is no longer
-only for the Macintosh. One workspace format, one set of editors (form/widget designer, sprites, tiles, data, sound
+Why? Because I am a retro computer collector and having those machines makes me
+wonder if I can actually do something useful with them, such as writing a game 
+for them. Secondly, I share this to help my fellow collectors to enjoy their systems
+more too. That's also the reason this software is released under GPLv3. It prevents commercial use, as
+it would defeat the purpose. RetroComputing is about sharing the fun, so feel free to fork and make your 
+own version, but even better - create it within the scope of this project by joining.
+
+The code is C / C++ only (depending on compiler and platform support) - the reason is obvious: I find 
+it has the greatest precense in all platforms I like, C is everywhere and it still a worthy platform to learn.
+C is supported on every todays microcontroller, and it is an efficient language I think every serious programmer should know.
+C++ builds on that foundation, and incorporates most of todays principles of code reuse, OOP, design patterns and more.
+
+Do I use AI/LLMs? Yes, but the architecture is strictly under my supervision. AI is a force accellerator and without
+it I could also build it but would take ages longer. The IDE is not the end, it is meant as a creative starting point.
+You can use it to build your own games from scratch, or build upon an example. You can even connecting it to AI as
+I have implemented a MCP server on every level. Whatever you want. 
+
+Summary:
+One workspace format, one set of editors (form/widget designer, sprites, tiles, data, sound
 tracker, map and entity editors) and one Build & Run loop serve these platforms: the classic **Macintosh** (Retro68,
 68k System 7), **Commodore 64 and 128** (cc65, VICE), **Apple II** (cc65, AppleWin), **Commodore Amiga**
 (amiga-gcc, WinUAE), **MS-DOS PCs** from the 8088 to the 386 and later (Open Watcom, DOSBox-X, PCem) and **CP/M**
@@ -20,10 +36,6 @@ Third-party tools, ROMs and disk images are never shipped: **Tools > Options** h
 in WSL, Open Watcom, DOSBox-X, PCem and its ROMs, VICE, cc65, AppleWin/AppleCommander, Z88DK, WinUAE and the Amiga
 files, Mini vMac, Basilisk II, Mac ROMs and disk images) with a green/red indicator for each.
 
-Why? Because I am a retro computer collector and having those machines makes me
-wonder if I can actually do something useful with them, such as writing a game 
-for them. Secondly, I share this to help my fellow collectors to enjoy their systems
-more too. 
 
 The IDE includes:
 
@@ -85,7 +97,7 @@ running in Mini vMac with the Mac SE / System 7.5.5 setup.
 
 ### WYSIWYG form designer
 
-![PixelClock resource monitor form in the ClassicMacStudio designer](docs/images/ide-designer.png)
+![PixelClock resource monitor form in the ClassicStudio designer](docs/images/ide-designer.png)
 
 ### Sound tracker: MIDI and MOD import
 
@@ -100,7 +112,7 @@ test tune for every platform (see the [user manual](docs/userManual.md)).
 
 ### C source editor
 
-![Syntax-highlighted user event handlers in ClassicMacStudio](docs/images/ide-code-editor.png)
+![Syntax-highlighted user event handlers in ClassicStudio](docs/images/ide-code-editor.png)
 
 ### Mini vMac guest application
 
@@ -316,7 +328,7 @@ bounded memory-buffer receive. See the in-IDE help and
 
 ## One IDE, many machines: the same game on every platform
 
-ClassicMacStudio started as a classic Macintosh IDE and now builds for several retro platforms from one workspace
+ClassicStudio started as a classic Macintosh IDE and now builds for several retro platforms from one workspace
 format: Macintosh (Retro68), MS-DOS (Open Watcom, FreeRTOS + LVGL), Amiga (amiga-gcc), Commodore 64/128 and Apple II
 (cc65) and CP/M (Z88DK). Each platform has its own editors, target profiles, emulator runner and widget set (LVGL on
 DOS and Amiga, a PETSCII window toolkit on the C64/C128, System 7 controls on the Mac). The Mac also offers the LVGL
@@ -396,3 +408,10 @@ Unit tests and successful cross-compilation do not establish guest behavior.
 Run the app in the configured emulator (or target hardware) to validate guest
 rendering and hardware I/O. See the [compatibility matrix](docs/compatibility-matrix.md)
 for verified and unverified target behavior.
+
+
+This project is released under GPLv3.
+
+Commercial licensing options are available from the copyright holder.
+The existence of the GPLv3 version does not limit the copyright holder's
+right to grant separate commercial licenses under different terms.
