@@ -43,8 +43,8 @@ two progress bars (cash against the goal, days against the deadline) and a
 ship sprite that sails along the quay as the deadline nears. The icons are in
 `retro_art.h` and `harbor.cmsprites`.
 
-![Breakwater Ledger, opening day](../../../../../tutorial/games/tutorial/games/strategy/other/logistics-strategy/host/harbor-management_1.png)
-![Breakwater Ledger, after a delivery](../../../../../tutorial/games/tutorial/games/strategy/other/logistics-strategy/host/harbor-management_2.png)
+![Breakwater Ledger, opening day](../../../../../tutorial/games/strategy/other/logistics-strategy/host/harbor-management_1.png)
+![Breakwater Ledger, after a delivery](../../../../../tutorial/games/strategy/other/logistics-strategy/host/harbor-management_2.png)
 
 ## Endings and test scripts
 

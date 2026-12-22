@@ -1,4 +1,4 @@
-# MacStudio IDE Documentation
+# ClassicStudio Documentation
 
 - [Setup and build](../README.md)
 - [User manual](userManual.md)

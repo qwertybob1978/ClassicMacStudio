@@ -114,7 +114,7 @@ See [the formula language and file format](docs/spreadsheet-formulas.md) and the
 
 ## Standalone Project
 
-This directory contains only MacStudio IDE, its core library, tests, and
+This directory contains only ClassicStudio, its core library, tests, and
 supporting tools. See the [documentation index](docs/README.md) and
 [tutorial projects and guides](tutorial/README.md). RetroLink is maintained
 separately and is not required to build or run the IDE.

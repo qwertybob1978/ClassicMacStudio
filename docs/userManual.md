@@ -29,7 +29,7 @@ This manual explains how to do things in the IDE. For architecture, file formats
 | Macintosh (68k System 7) | C with Retro68 | Mini vMac (Plus, SE), Basilisk II (colour) | widget designer on System 7 controls, or an LVGL form; QuickDraw graphics |
 | MS-DOS (8088 to 386) | C with Open Watcom | DOSBox-X, PCem | widget designer; VGA, CGA 320 or 640, Hercules |
 | Commodore Amiga | C with amiga-gcc | WinUAE | widget designer on Intuition; Amiga graphics |
-| Commodore 64 and 128 | C with cc65 | VICE | **petwin** text-mode forms (40 columns, 80 on the C128 VDC); sprite and charset graphics. The graphical form runtime **gfxwin** is the hi-res counterpart of petwin; it is listed in the wizard for projects whose build includes it |
+| Commodore 64 and 128 | C with cc65 | VICE | **petwin** text-mode forms (40 columns, 80 on the C128 VDC); sprite and charset graphics. The graphical form runtime **gfxwin** is the hi-res counterpart of petwin; choose the template **Graphical form (gfxwin)** (see the gfxwin section below) |
 | Apple II | C with cc65 | AppleWin | text and Hi-Res graphics |
 | CP/M | C with Z88DK | the C128 in Z80 mode | 80-column console programs |
 
@@ -51,8 +51,9 @@ The wizard offers working examples, copied whole into your project so you can ch
   Starfall Guard, Ember Ledges, Canyon Strike and Torchlight Crypt. Each has a manual under *Game manuals* in this help.
 - **Example applications**: Blank window, Click counter, Alert demo, Stopwatch (timer demo), Launch counter
   (preferences demo), the serial terminal and, on the C64, a petwin text-mode form; the other platforms offer a hello
-  program. Larger example applications such as a word processor and a spreadsheet are listed by the wizard as soon as
-  your build includes them.
+  program. Larger example applications are the **Word processor** (every platform; see *Word processor examples* below), the
+  **Spreadsheet** (every platform; see *Spreadsheet example* below) and, on the C64 and C128, the **Graphical form
+  (gfxwin)** (see *Graphical form (gfxwin)* below).
 
 ## 2. The workspace
 
@@ -111,7 +112,7 @@ Code and Design share the main pane; Art, World and Behaviour each get a pane of
 for example Code, Art and Behaviour side by side. Only the editors that fit the platform and project (see the table
 above) appear. The tool panes are **Project** (target profile, component tree, project files), **Components** and
 **Inspector** (both only with the widget designer) and **Output** (build output, memory, problems, assistant; it opens
-by itself on a build). A **Tests** pane will join them later.
+by itself on a build). The **Tests** pane (games only) sits with them; see section 7.
 
 Drag a tab or a pane header to rearrange, drop it on another pane to tab it, drag it out to float it on another monitor,
 or use the pin icon to auto-hide a tool pane. **Window > Project / Components / Inspector / Output** and
@@ -192,7 +193,7 @@ opens.
 for the Macintosh, Open Watcom and DOSBox-X or PCem for DOS, amiga-gcc and WinUAE for the Amiga, cc65 and VICE for the
 Commodore 64 and 128, cc65 with AppleCommander and AppleWin for the Apple II, Z88DK and a CP/M machine for CP/M.
 **Build & Test** (Macintosh forms) runs a scenario. **Stop Emulator** ends the run. **Run > Deploy to Disk Image**
-writes the program to a disk image and **Run > Clean Build Output** empties `build/`. The toolchains and emulators are not
+writes the program to a disk image and **Run > Clean Build Output** deletes the project's `.build` folder (the compiled forms and disk images of the Macintosh targets). The toolchains and emulators are not
 included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game manuals are under `docs/games/`.
 
 **Macintosh System disk.** Before it starts Mini vMac or Basilisk II, Build & Run picks a System disk that works for the

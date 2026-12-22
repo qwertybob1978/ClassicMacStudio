@@ -17,4 +17,4 @@ checked-in project and C sources.
 Physical Macintosh testing is not claimed. For the procedure and safe
 MacBinary/Agent transfer notes, see the three beginner manuals in
 `tutorial/guides/` and the [Serial Agent connection
-manual](../../serial-agent-manual.md).
+manual](../../../docs/serial-agent-manual.md).

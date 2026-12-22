@@ -659,6 +659,7 @@
                         </TabItem>
                         <TabItem Header="Tree">
                             <ListBox x:Name="ComponentTreeList"
+                                     DisplayMemberPath="Display"
                                      Margin="2"
                                      SelectionMode="Extended"
                                      SelectionChanged="ComponentTreeList_SelectionChanged"
