@@ -78,6 +78,13 @@ static const Tool tools[] = {
 };
 #define TOOL_COUNT ((int)(sizeof(tools) / sizeof(tools[0])))
 
+/* A button is always wide enough for its label plus a 4 pixel margin on each side (the row must still fit 640 pixels); the table width is a minimum. */
+static int tool_w(int i)
+{
+    int need = tools[i].label ? (int)strlen(tools[i].label) * CHAR_W + 8 : 0;
+    return need > tools[i].width ? need : tools[i].width;
+}
+
 static unsigned char far *vram;
 static unsigned char far *font;       /* BIOS 8x16 font, 256 glyphs */
 static int mouse_ok;
@@ -346,10 +353,9 @@ static void draw_toolbar(void)
     fill(0, TOOL_Y, SCREEN_W, TOOL_Y + TOOL_H, C_LGRAY);
     for (i = 0; i < TOOL_COUNT; i++) {
         if (tools[i].label == 0) { x += tools[i].width; continue; }
-        bevel(x, TOOL_Y + 4, x + tools[i].width, TOOL_Y + TOOL_H - 4, !(tools[i].command == CMD_CHART && show_chart));
-        put_text(x + (tools[i].width - (int)strlen(tools[i].label) * CHAR_W) / 2 / CHAR_W * CHAR_W + 0, TOOL_Y + 8,
-                 tools[i].label, C_BLACK);
-        x += tools[i].width + 4;
+        bevel(x, TOOL_Y + 4, x + tool_w(i), TOOL_Y + TOOL_H - 4, !(tools[i].command == CMD_CHART && show_chart));
+        put_text(x + (tool_w(i) - (int)strlen(tools[i].label) * CHAR_W) / 2, TOOL_Y + 8, tools[i].label, C_BLACK);
+        x += tool_w(i) + 4;
     }
 }
 
@@ -678,13 +684,13 @@ static void click(int px, int py, int shift)
     if (py >= TOOL_Y && py < TOOL_Y + TOOL_H) {
         for (i = 0; i < TOOL_COUNT; i++) {
             if (tools[i].label == 0) { x += tools[i].width; continue; }
-            if (px >= x && px < x + tools[i].width) {
+            if (px >= x && px < x + tool_w(i)) {
                 int mx, my;
                 while (mouse_state(&mx, &my)) { }
                 do_command(tools[i].command);
                 return;
             }
-            x += tools[i].width + 4;
+            x += tool_w(i) + 4;
         }
         return;
     }
