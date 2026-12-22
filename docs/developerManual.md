@@ -732,6 +732,14 @@ Nothing here is committed. Put these in place (all paths are git-ignored):
 | Mini vMac, SE build | `.local-tools/emulators/MiniVmac-SE/Mini vMac.exe` |
 | System 7 disk | `images/OS_755_2GB.dsk` (partitioned), or `images/System7_0_1.img` (raw HFS) |
 
+`Core/MacBootDisks.cs` holds the model/disk compatibility table (`Catalog`: file name, description, compatible profile
+ids, best first; `DefaultRomRelativePath` per profile). `MacBootDisks.Select(profileId, imagesRoot)` returns a
+`MacBootSetup` (disk, ROM or an error that names the missing file and the Tools > Options folder);
+`ResolveImagesRoot` honours the `mac-roms` tool directory. `MainWindow.Build.cs` and `MacGuestTestRunner` call it
+before launching and pass the result as `-DiskImagePath` / `-RomImagePath` (`MacBuildRunCommand`); the script
+`build-and-run-mac-se.ps1` applies the same table when it is run without `-DiskImagePath`. A new System image or model
+is one catalogue entry (tests: `MacBootDisksTests`).
+
 The tested combination is the **Macintosh Plus** profile (`mac-plus-68k`): Mini vMac Plus build, the Plus v3
 ROM and a System 7.0.1 raw volume. That System 7.0.1 image is a "Minimal" install for the Plus and stops with
 a "Minimal software" message on the SE build, so the SE profile needs its own System 7.5.5 image. The run
