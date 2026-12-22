@@ -10,8 +10,16 @@
 #include "lvgl.h"
 #include "gui.h"
 #include "hgc_asm.h"
+#include "dos_mouse.h"
 
+static DosMouse xMouse;
+static short sMouseX = (short)(GUI_WIDTH / 2U);
+static short sMouseY = (short)(GUI_HEIGHT / 2U);
 static unsigned short usMouseAvailable;
+static unsigned short usMouseRawX = GUI_WIDTH - 1U;
+static unsigned short usMouseRawY = GUI_HEIGHT - 1U;
+static unsigned short usMouseLastX;
+static unsigned short usMouseLastY;
 static unsigned short usFormDrawn;
 static unsigned short usFirstFlushComplete;
 static unsigned short usInitializationStage;
@@ -26,6 +34,7 @@ static lv_disp_draw_buf_t xDisplayDrawBuffer;
 static lv_color_t xDisplayPixels[GUI_WIDTH * 8U];
 static lv_disp_drv_t xDisplayDriver;
 static lv_indev_drv_t xMouseDriver;
+static lv_indev_t * pxMouseDevice;
 
 #if defined(FREERTOSX86_SMOKE)
 static void prvWriteInitializationStage(unsigned short stage)
@@ -209,39 +218,21 @@ static void prvReadMouse(lv_indev_drv_t * driver, lv_indev_data_t * data)
 
 static unsigned short prvInitializeMouse(void)
 {
-    union REGS registers;
-    struct SREGS segments;
-    unsigned char __far * interruptHandler;
-
-    registers.h.ah = 0x35;
-    registers.h.al = 0x33;
-    int86x(0x21, &registers, &registers, &segments);
-    if ((segments.es == 0U) && (registers.x.bx == 0U))
+    if (dosmouse_reset(&xMouse) == 0)
     {
         return 0U;
     }
 
-    interruptHandler = (unsigned char __far *) MK_FP(segments.es, registers.x.bx);
-    if (*interruptHandler == 0xCFU)
-    {
-        return 0U;
-    }
-
-    registers.x.ax = 0U;
-    int86(0x33, &registers, &registers);
-    if (registers.x.ax != 0xFFFFU)
-    {
-        return 0U;
-    }
-
-    registers.x.ax = 7U;
-    registers.x.cx = 0U;
-    registers.x.dx = GUI_WIDTH - 1U;
-    int86(0x33, &registers, &registers);
-    registers.x.ax = 8U;
-    registers.x.cx = 0U;
-    registers.x.dx = GUI_HEIGHT - 1U;
-    int86(0x33, &registers, &registers);
+    /* The driver takes the Hercules/CGA page for text mode and reports whole cells: keep the range for drivers that
+     * clip, and follow the motion counters (1 mickey = 1 pixel) for the position, see gui_mouse_poll(). */
+    dosmouse_set_range(&xMouse, GUI_WIDTH - 1U, GUI_HEIGHT - 1U);
+    dosmouse_set_ratio(&xMouse, 8U, 8U);
+#if !defined(FREERTOSX86_CGA640)
+    usMouseRawX = 639U;   /* Hercules graphics is text mode to the driver: it keeps its 640 x 200 text space */
+    usMouseRawY = 199U;
+#endif
+    sMouseX = (short)(GUI_WIDTH / 2U);
+    sMouseY = (short)(GUI_HEIGHT / 2U);
     return 1U;
 }
 
@@ -294,10 +285,24 @@ unsigned short gui_initialize(void)
     lv_indev_drv_init(&xMouseDriver);
     xMouseDriver.type = LV_INDEV_TYPE_POINTER;
     xMouseDriver.read_cb = prvReadMouse;
-    if (lv_indev_drv_register(&xMouseDriver) == NULL)
+    pxMouseDevice = lv_indev_drv_register(&xMouseDriver);
+    if (pxMouseDevice == NULL)
     {
         usInitializationStage = 4U;
         return GUI_ERROR;
+    }
+    if (usMouseAvailable != 0U)
+    {
+        /* A small arrow-like block on the system layer follows the pointer (no driver, no cursor). */
+        lv_obj_t * pxCursor = lv_obj_create(lv_layer_sys());
+        lv_obj_remove_style_all(pxCursor);
+        lv_obj_set_size(pxCursor, 7, 11);
+        lv_obj_set_style_bg_opa(pxCursor, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(pxCursor, lv_color_white(), 0);
+        lv_obj_set_style_border_width(pxCursor, 1, 0);
+        lv_obj_set_style_border_color(pxCursor, lv_color_black(), 0);
+        lv_obj_clear_flag(pxCursor, LV_OBJ_FLAG_CLICKABLE);
+        lv_indev_set_cursor(pxMouseDevice, pxCursor);
     }
     usInitializationStage = 5U;
 #if defined(FREERTOSX86_SMOKE)
@@ -515,18 +520,22 @@ void gui_checkbox(unsigned short x, unsigned short y,
 
 unsigned short gui_mouse_poll(GuiMouseState * state)
 {
-    union REGS registers;
-
     if ((usMouseAvailable == 0U) || (state == NULL))
     {
         return GUI_MOUSE_UNAVAILABLE;
     }
 
-    registers.x.ax = 3U;
-    int86(0x33, &registers, &registers);
-    state->x = (registers.x.cx > GUI_WIDTH - 1U) ? GUI_WIDTH - 1U : registers.x.cx;
-    state->y = (registers.x.dx > GUI_HEIGHT - 1U) ? GUI_HEIGHT - 1U : registers.x.dx;
-    state->buttons = (unsigned char)(registers.x.bx & 0x03U);
+    short dx;
+    short dy;
+
+    dosmouse_poll(&xMouse);
+    dosmouse_motion(&xMouse, &dx, &dy);
+    dosmouse_follow(&sMouseX, &sMouseY, dx, dy, dosmouse_scale(xMouse.x, usMouseRawX, GUI_WIDTH - 1U),
+                    dosmouse_scale(xMouse.y, usMouseRawY, GUI_HEIGHT - 1U), &usMouseLastX, &usMouseLastY,
+                    (short)(GUI_WIDTH - 1U), (short)(GUI_HEIGHT - 1U));
+    state->x = (unsigned short)sMouseX;
+    state->y = (unsigned short)sMouseY;
+    state->buttons = (unsigned char)(xMouse.state & 0x03U);
     return GUI_OK;
 }
 

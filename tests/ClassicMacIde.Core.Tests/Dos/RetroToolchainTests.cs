@@ -112,7 +112,8 @@ public sealed class RetroToolchainTests : IDisposable
         Assert.Contains(platform.GetTemplates(version, hardware, RetroSoftwareType.Game), t => t.Id == templateId);
 
         var output = platform.CreateProject(templateId, "Switchboard", profile);
-        Assert.Equal(templateId == "portable-puzzle" ? 5 : 7, output.SourceFiles.Count);
+        // The DOS backend also brings the shared INT 33h mouse module (dos_mouse.h).
+        Assert.Equal((templateId == "portable-puzzle" ? 5 : 7) + (platformId == "dos-x86" ? 1 : 0), output.SourceFiles.Count);
         if (templateId == "harbor-management")
         {
             var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["harbor.cmdata"]);

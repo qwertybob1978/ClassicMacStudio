@@ -74,7 +74,40 @@ void retro_gfx_present(void);
 void retro_gfx_beep(void);
 
 /* Same events as retro_game.h: a character, RETRO_REDRAW, RETRO_QUIT, or 0. Cursor keys return 'w','a','s','d';
- * joystick/mouse buttons map to ' ' (fire) and 'e'. */
+ * joystick/mouse buttons map to ' ' (fire) and 'e'; see the DOS mouse notes below. */
 int retro_gfx_poll_key(void);
+
+#if defined(__DOS__)
+/* Mouse (DOS, INT 33h through dos_mouse.h). Without a driver nothing changes: the calls report "no mouse" and the
+ * keyboard keeps working. A pointer arrow is drawn into the frame while a mouse is present.
+ *
+ * retro_gfx_poll_key() turns a left click into ' ', a right click into 'e', or - when click hotspots are set - into
+ * the key of the hotspot under the pointer, so keyboard driven games become clickable without further code.
+ * Games with a pointer interface read the pointer with retro_gfx_mouse() instead: x and y are logical pixels of the
+ * 256 x 192 frame, buttons are the held DOSMOUSE_* bits, pressed holds the buttons clicked since the last call. */
+typedef struct RetroGfxMouse
+{
+    short x, y;
+    unsigned char buttons, pressed, present, inside;
+} RetroGfxMouse;
+
+/* A rectangle of 8 x 8 cells (same grid as retro_gfx_text) that stands for a key. The list must stay valid. */
+typedef struct RetroGfxHotspot
+{
+    unsigned char col, row, w, h;
+    int key;
+} RetroGfxHotspot;
+
+#define RETRO_GFX_HOT(col, row, w, key) { (col), (row), (w), 1, (key) }
+
+#if defined(GFX_HERC)
+/* Hercules only: two-click corner calibration of the pointer position (also on F9 in retro_gfx_poll_key(), which then
+ * returns RETRO_REDRAW). The result is kept in MOUSE.CAL. Returns 1 when stored. */
+extern int retro_gfx_mouse_calibrate(void);
+#endif
+extern int retro_gfx_mouse(RetroGfxMouse *mouse);                 /* returns 1 when a mouse is present */
+extern void retro_gfx_mouse_show(int visible);                    /* the pointer arrow; shown by default */
+extern void retro_gfx_mouse_hotspots(const RetroGfxHotspot *list, unsigned char count);
+#endif
 
 #endif

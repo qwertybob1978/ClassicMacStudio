@@ -6,10 +6,22 @@
 
 #define SHIP_TILES 16
 
+#if defined(__DOS__)
+/* With a mouse the three command lines at the bottom are clickable: each hotspot stands for the key printed there. */
+static const RetroGfxHotspot harbor_hotspots[] = {
+    RETRO_GFX_HOT(0, 21, 7, 'g'), RETRO_GFX_HOT(8, 21, 5, 'b'), RETRO_GFX_HOT(14, 21, 6, 's'), RETRO_GFX_HOT(21, 21, 9, 'l'),
+    RETRO_GFX_HOT(0, 22, 7, 'd'), RETRO_GFX_HOT(8, 22, 6, 'v'), RETRO_GFX_HOT(15, 22, 6, 'f'), RETRO_GFX_HOT(22, 22, 8, 'm'),
+    RETRO_GFX_HOT(0, 23, 11, 'u'), RETRO_GFX_HOT(12, 23, 2, '1'), RETRO_GFX_HOT(14, 23, 1, '2'),
+    RETRO_GFX_HOT(16, 23, 8, '1'), RETRO_GFX_HOT(25, 23, 6, 'q') };
+#endif
+
 static int retro_open(const char *title)
 {
     unsigned char i;
     if (retro_gfx_open(title)) return 0;
+#if defined(__DOS__)
+    retro_gfx_mouse_hotspots(harbor_hotspots, (unsigned char)(sizeof harbor_hotspots / sizeof harbor_hotspots[0]));
+#endif
     for (i = 1; i < HARBOR_ART_COUNT; ++i) art_define(i, art_harbor[i]);
     art_define2x(SHIP_TILES, art_harbor[HARBOR_SHIP]);
     return 1;
