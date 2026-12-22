@@ -98,6 +98,16 @@ public partial class MainWindow
         try
         {
             var workspaceRoot = FindWorkspaceRoot();
+            var bootSetup = MacBootDisks.Select(
+                profile.Id,
+                MacBootDisks.ResolveImagesRoot(ToolDirectories.CreateResolver(workspaceRoot), workspaceRoot));
+            if (!bootSetup.IsComplete)
+            {
+                AppendBuildOutput(bootSetup.Error!);
+                StatusText.Text = "Build & Run stopped: no compatible System disk or ROM. See output below.";
+                return;
+            }
+
             var scriptPath = Path.Combine(
                 workspaceRoot,
                 "scripts",
@@ -184,7 +194,9 @@ public partial class MainWindow
                     : null,
                 basiliskSerialB: _selectedEmulator == MacEmulator.BasiliskII
                     ? _basiliskSerialB
-                    : null))
+                    : null,
+                diskImagePath: bootSetup.DiskPath,
+                romImagePath: bootSetup.RomPath))
             {
                 processStart.ArgumentList.Add(argument);
             }

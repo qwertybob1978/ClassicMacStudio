@@ -225,7 +225,11 @@ ID 5; this is a color-rendering/app-launch test, not exact Color Classic or
 PowerBook hardware emulation.
 
 `OS_755_2GB.dsk` is the source System 7.5.5 disk image used by the current
-scripts. The ROM must be the Mac SE ROM accepted by the boot helper; it checks
+scripts. The IDE picks a disk that is compatible with the selected Mac target
+and stops with a message naming the missing file when there is none (the
+minimal `System7_0_1.img` only starts on the Mac Plus; other models show a
+"Minimal software" dialog). The folder can be set in Tools > Options > Mac ROMs
+and disk images. The ROM must be the Mac SE ROM accepted by the boot helper; it checks
 the expected ROM hash before launch. The emulator executable must be a Windows
 Mini vMac variation configured for a Mac SE and compatible with the ROM. The
 Windows variation can be generated with the

@@ -103,6 +103,13 @@ layout says.
 **Build & Run** compiles with the platform's toolchain and starts the emulator. The toolchains and emulators are not
 included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game manuals are under `docs/games/`.
 
+**Macintosh System disk.** Before it starts Mini vMac or Basilisk II, Build & Run picks a System disk that works for the
+selected target from the Mac images folder (**Tools > Options > Mac ROMs and disk images**, otherwise `images/` in the
+workspace). It prefers `OS_755_2GB.dsk` (System 7.5.5, all four Mac targets); the minimal `System7_0_1.img` is used only
+for the Mac Plus, because a "Minimal" System install does not start on other models and would show *"This startup disk
+was created with 'Minimal' software and will not work on this Macintosh model"*. When no compatible disk (or ROM) is
+found, the build stops before the emulator starts and the output names the missing file and the folder to put it in.
+
 ## 5. Editing assets
 
 - **Sprites**: pick a format for the machine, draw, then *Save dataset* / *Load dataset*; *Export* writes C data for the
