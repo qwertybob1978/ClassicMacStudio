@@ -16,7 +16,7 @@
     <EmbeddedResource Include="..\..\tutorial\games\strategy\other\4x-strategy-precursor\cpm\watershed.cmhex" LogicalName="ClassicMacIde.Games.watershed.cmhex" />
     <EmbeddedResource Include="..\..\tutorial\games\sports\team\association-football\dos\touchline.cmdata" LogicalName="ClassicMacIde.Games.touchline.cmdata" />
     <EmbeddedResource Include="..\..\tutorial\games\puzzle\logic-and-spatial\sokoban-puzzle\cpm\depot.cmdata" LogicalName="ClassicMacIde.Games.depot.cmdata" />
-    <EmbeddedResource Include="Platforms\Source\Apps\*.c;Platforms\Source\Apps\*.h" LogicalName="ClassicMacIde.Apps.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Platforms\Source\Apps\*.c;Platforms\Source\Apps\*.h;Platforms\Source\Apps\*.r" LogicalName="ClassicMacIde.Apps.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Sound\Players\*.s;Sound\Players\*.c" LogicalName="ClassicMacIde.Players.%(Filename)%(Extension)" />
   </ItemGroup>
 

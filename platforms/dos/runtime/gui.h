@@ -40,5 +40,9 @@ void gui_checkbox(unsigned short x, unsigned short y,
                   const char * text, unsigned char checked);
 unsigned short gui_mouse_poll(GuiMouseState * state);
 unsigned short gui_should_exit(void);
+/* Keys the application reads itself: the next key (an extended key is 0x100 plus its scan code), or 0 when none
+   is waiting. Escape ends the program unless gui_set_escape_exits(0) was called. */
+unsigned short gui_read_key(void);
+void gui_set_escape_exits(unsigned short enabled);
 
 #endif

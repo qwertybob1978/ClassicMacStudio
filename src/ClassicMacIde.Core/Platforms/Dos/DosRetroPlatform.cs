@@ -69,6 +69,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                     "hello", "Hello, DOS",
                     "A title and a button whose OnClick handler you fill in. Shows the generated task and user_events.c.",
                     RetroSoftwareType.Desktop),
+                .. Source.Apps.WordProcessorTemplate.For(PlatformId, hardware, softwareType),
             ]
             : [];
     }
@@ -91,6 +92,11 @@ public sealed class DosRetroPlatform : IDesignerPlatform
 
             var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, new MacFormProperties(), null, PlatformId);
             return new MacTemplateOutput(sheet, Source.Apps.SpreadsheetApp.SourceFiles(PlatformId));
+        }
+
+        if (Source.Apps.WordProcessorTemplate.Handles(templateId))
+        {
+            return Source.Apps.WordProcessorTemplate.Create(PlatformId, templateId, projectName, profile);
         }
 
         var form = new MacFormProperties

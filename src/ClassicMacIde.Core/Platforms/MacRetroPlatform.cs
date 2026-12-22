@@ -23,6 +23,8 @@ public sealed class MacRetroPlatform : IDesignerPlatform
         Source.Apps.SpreadsheetApp.IsSpreadsheet(templateId)
             ? new(new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, new MacFormProperties(), null, Id),
                 Source.Apps.SpreadsheetApp.SourceFiles(Id))
+            : Source.Apps.WordProcessorTemplate.Handles(templateId)
+            ? Source.Apps.WordProcessorTemplate.Create(Id, templateId, projectName, profile)
             : templateId == Source.MacLvglForm.TemplateId
             ? Source.MacLvglForm.CreateProject(projectName, profile)
             : MacProjectTemplates.Get(templateId).Create(projectName, profile);
@@ -99,6 +101,7 @@ public sealed class MacRetroPlatform : IDesignerPlatform
                 .Select(template => new RetroProjectTemplate(
                     template.Id, template.DisplayName, template.Description, softwareType))
                 .Concat(lvgl)
+                .Concat(Source.Apps.WordProcessorTemplate.For(Id, hardware, softwareType))
                 .ToArray()
             : [];
     }

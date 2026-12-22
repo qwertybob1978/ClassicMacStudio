@@ -355,7 +355,8 @@ public static class MacProjectTemplates
             Platforms.DesignerPlatforms.For(output.Project).WriteGeneratedSources(output.Project, directory);
         }
         else if (!output.SourceFiles.ContainsKey(MacProjectSourceWriter.StandaloneGameBackend) &&
-            !output.SourceFiles.ContainsKey(MacProjectSourceWriter.GraphicsGameBackend))
+            !output.SourceFiles.ContainsKey(MacProjectSourceWriter.GraphicsGameBackend) &&
+            !output.SourceFiles.ContainsKey(MacProjectSourceWriter.WordProcessorBackend))
         {
             MacProjectSourceWriter.EnsureUserSourceFiles(source);
         }
