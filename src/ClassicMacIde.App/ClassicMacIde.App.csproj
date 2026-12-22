@@ -19,6 +19,7 @@
     <EmbeddedResource Include="..\..\docs\developerManual.md" LogicalName="Help/docs/developerManual.md" />
     <EmbeddedResource Include="..\..\docs\classic-c-language.md" LogicalName="Help/docs/classic-c-language.md" />
     <EmbeddedResource Include="..\..\docs\toolchain-and-emulators.md" LogicalName="Help/docs/toolchain-and-emulators.md" />
+    <EmbeddedResource Include="..\..\docs\spreadsheet-formulas.md" LogicalName="Help/docs/spreadsheet-formulas.md" />
     <EmbeddedResource Include="..\..\docs\compatibility-matrix.md" LogicalName="Help/docs/compatibility-matrix.md" />
     <EmbeddedResource Include="..\..\docs\serial-agent-deployment.md" LogicalName="Help/docs/serial-agent-deployment.md" />
     <EmbeddedResource Include="..\..\docs\serial-agent-manual.md" LogicalName="Help/docs/serial-agent-manual.md" />

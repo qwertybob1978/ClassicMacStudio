@@ -328,6 +328,7 @@ public static class HelpLibrary
         ("docs/developerManual.md", "developer-manual", "Developer manual", "Manuals"),
         ("docs/classic-c-language.md", "c-language", "C language reference (Retro68)", "Language references"),
         ("docs/toolchain-and-emulators.md", "toolchains", "Toolchains and emulators", "Manuals"),
+        ("docs/spreadsheet-formulas.md", "spreadsheet-formulas", "Spreadsheet formula language", "Manuals"),
         ("docs/compatibility-matrix.md", "compatibility", "Compatibility matrix", "Manuals"),
         ("docs/serial-agent-deployment.md", "serial-agent-deployment", "Serial agent deployment", "Manuals"),
         ("docs/serial-agent-manual.md", "serial-agent-manual", "Serial agent connection manual", "Manuals"),
