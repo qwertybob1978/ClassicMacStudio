@@ -134,6 +134,20 @@ public static class GameTestGenerator
                 yield return GameTestAssertion.State("outcome", win ? ">" : "<", "0");
                 if (ending.Id == "year-limit") yield return GameTestAssertion.State("year", ">", "30");
                 break;
+            case "flip-fields":
+                if (ending.Id != "quit") yield return GameTestAssertion.State("finished", "==", "1");
+                if (ending.Id == "win") yield return GameTestAssertion.State("dark", ">", "32");
+                if (ending.Id == "lose") yield return GameTestAssertion.State("light", ">", "32");
+                if (ending.Id == "draw") yield return GameTestAssertion.State("dark", "==", "32");
+                break;
+            case "twentyone-table":
+                yield return GameTestAssertion.State("chips", ending.Id == "win" ? ">=" : ending.Id == "lose" ? "<" : ">", ending.Id == "win" ? "250" : ending.Id == "lose" ? "5" : "0");
+                yield return GameTestAssertion.State("rounds", ">=", ending.Id == "quit" ? "0" : "1");
+                break;
+            case "lucky-reels":
+                yield return GameTestAssertion.State("credits", ending.Id == "win" ? ">=" : ending.Id == "lose" ? "<" : ">", ending.Id == "win" ? "300" : ending.Id == "lose" ? "1" : "0");
+                yield return GameTestAssertion.State("spins", ">", "0");
+                break;
             case "harbor-management":
                 yield return GameTestAssertion.State("delivered", win ? ">" : "==", win ? "0" : "0");
                 break;

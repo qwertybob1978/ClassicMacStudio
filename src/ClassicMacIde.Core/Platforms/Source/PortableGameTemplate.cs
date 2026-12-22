@@ -11,6 +11,9 @@ internal static class PortableGameTemplate
     internal const string TouchlineId = "touchline-football";
     internal const string DepotId = "depot-shift";
     internal const string HcmId = "hcm";
+    internal const string FlipId = "flip-fields";
+    internal const string TwentyOneId = "twentyone-table";
+    internal const string ReelsId = "lucky-reels";
 
     /// <summary>
     /// Appended to a game's template id for its graphical variant, for example <c>depot-shift+gfx</c>. The wizard
@@ -46,6 +49,18 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate Hcm { get; } = new(
         HcmId, "HCM", "Identify Qwertybob's mystery media and its computer before the museum closes.", RetroSoftwareType.Game);
 
+    internal static RetroProjectTemplate Flip { get; } = new(
+        FlipId, "Flip Fields", "Trap and flip your rival's discs on an 8 x 8 board against a computer opponent with three levels, or play two players.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate TwentyOne { get; } = new(
+        TwentyOneId, "Twenty-One Table", "Beat the dealer to 21 with hit, stand and double down, a seeded shuffle and a chip bankroll.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate Reels { get; } = new(
+        ReelsId, "Lucky Reels", "Spin three reels against a pay table from the Data editor: bet, hold reels and chase the jackpot target.", RetroSoftwareType.Game);
+
+    /// <summary>The board, card and casino games of the Rules and Data editors; each also exists as a graphical template.</summary>
+    internal static IReadOnlyList<RetroProjectTemplate> TableGames { get; } = [Flip, TwentyOne, Reels];
+
     internal static RetroProjectTemplate Maze { get; } = new(
         MazeId, "Cellar Chase (graphics)", "Collect every dot while two ghosts hunt you: a real-time maze chase with sprites on the portable graphics layer.", RetroSoftwareType.Game);
 
@@ -71,7 +86,7 @@ internal static class PortableGameTemplate
 
     /// <summary>Every graphical template, in wizard order. They are listed only where a backend exists.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
-        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, ToGraphics(Hcm)];
+        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, ToGraphics(Hcm), .. TableGames.Select(ToGraphics)];
 
     private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
         text.Id + GraphicsSuffix, text.DisplayName + " (graphics)",
@@ -83,8 +98,8 @@ internal static class PortableGameTemplate
     internal static string BaseId(string templateId) => IsGraphics(templateId) ? templateId[..^GraphicsSuffix.Length] : templateId;
 
     internal static bool IsGame(string templateId) => IsGraphics(templateId)
-        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or HcmId
-        : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId;
+        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or HcmId or FlipId or TwentyOneId or ReelsId
+        : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId or FlipId or TwentyOneId or ReelsId;
 
     /// <summary>
     /// The graphics backend source of a platform, or null when the platform is text only. DOS picks it from the
@@ -156,6 +171,9 @@ internal static class PortableGameTemplate
             LedgeBaseId => ["ledge_main.c", "ledge_engine.h", "ledge.cmdata"],
             CanyonBaseId => ["canyon_main.c", "canyon_engine.h", "canyon.cmdata", "canyon.cments"],
             CryptBaseId => ["crypt_main.c", "crypt_engine.h", "crypt.cmdata", "crypt.cments"],
+            FlipId => ["flip_main.c", "flip_engine.h", "flip.cmrules", "table_ui.h", "table_rng.h"],
+            TwentyOneId => ["twentyone_main.c", "twentyone_engine.h", "twentyone.cmrules", "table_ui.h", "table_rng.h"],
+            ReelsId => ["reels_main.c", "reels_engine.h", "reels.cmdata", "table_ui.h", "table_rng.h"],
             HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",
                 .. graphics ? [] : new[] { "hcm_terminal.h", "hcm_art.cmsprites" }],
             _ => ["main.c", "puzzle_level.h"],
@@ -197,6 +215,18 @@ internal static class PortableGameTemplate
                 sources[stem + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[stem + ".cmdata"]));
             }
         }
+        if (baseId == FlipId)
+        {
+            sources["flip_rules.h"] = RulesPack.FromJson(sources["flip.cmrules"]).ToC("mac");
+        }
+        if (baseId == TwentyOneId)
+        {
+            sources["twentyone_rules.h"] = RulesPack.FromJson(sources["twentyone.cmrules"]).ToC("mac");
+        }
+        if (baseId == ReelsId)
+        {
+            sources["reels_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources["reels.cmdata"]));
+        }
         if (baseId == DepotId)
         {
             sources["depot_data.h"] = DepotLevelPack.Export(DataSet.FromJson(sources["depot.cmdata"]));
@@ -228,6 +258,9 @@ internal static class PortableGameTemplate
         CanyonBaseId => ["canyon_gfx.h", "canyon.cmsprites"],
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
         HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm_art.cmsprites"],
+        FlipId => ["flip_gfx.h", "flip_art.h", "flip.cmsprites"],
+        TwentyOneId => ["twentyone_gfx.h", "cards_art.h", "twentyone.cmsprites"],
+        ReelsId => ["reels_gfx.h", "reels_art.h", "reels.cmsprites"],
         _ => ["maze_gfx.h", "maze.cmsprites"],
     };
 }

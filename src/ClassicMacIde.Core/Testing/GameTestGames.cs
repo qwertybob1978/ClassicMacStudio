@@ -15,6 +15,8 @@ public static class GameTestGames
 
     private static GameEnding Lose(string id = "lose", string name = "Lose") => new() { Id = id, Name = name, Kind = EndingKind.Lose };
 
+    private static GameEnding Quit() => new() { Id = "quit", Name = "Quit before the end", Kind = EndingKind.Branch };
+
     public static IReadOnlyList<GameTestGame> All { get; } =
     [
         new("depot-shift", "Depot Shift", "depot_engine.h", [Win("win", "All levels cleared")]),
@@ -37,6 +39,15 @@ public static class GameTestGames
         new("ember-ledges", "Ember Ledges", "ledge_engine.h", [Win("win", "Last door reached"), Lose("lose", "Out of lives")]),
         new("canyon-strike", "Canyon Strike", "canyon_engine.h", [Win("win", "Boss destroyed"), Lose("lose", "Out of lives")]),
         new("torchlight-crypt", "Torchlight Crypt", "crypt_engine.h", [Win("win", "Vault opened"), Lose("lose", "Out of hit points")]),
+        new("flip-fields", "Flip Fields", "flip_engine.h",
+        [
+            Win("win", "Dark wins the board"),
+            Lose("lose", "Light wins the board"),
+            new GameEnding { Id = "draw", Name = "Equal discs", Kind = EndingKind.Draw },
+            Quit(),
+        ]),
+        new("twentyone-table", "Twenty-One Table", "twentyone_engine.h", [Win("win", "Bankroll goal reached"), Lose("lose", "Out of chips"), Quit()]),
+        new("lucky-reels", "Lucky Reels", "reels_engine.h", [Win("win", "Jackpot target reached"), Lose("lose", "Out of credits"), Quit()]),
         new("hcm", "HCM", "hcm_engine.h",
         [
             Win("win", "Wallet recovered"),

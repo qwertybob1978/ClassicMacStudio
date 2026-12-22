@@ -1,0 +1,49 @@
+{
+  "Version": 1,
+  "Name": "twentyone",
+  "Kind": "Cards",
+  "Width": 9,
+  "Height": 7,
+  "Rules": {
+    "start_chips": 100,
+    "min_bet": 5,
+    "max_bet": 50,
+    "bet_step": 5,
+    "target_chips": 250,
+    "natural_num": 3,
+    "natural_den": 2,
+    "dealer_stands": 17,
+    "double_down": 1,
+    "reshuffle_below": 12,
+    "seed": 0
+  },
+  "Levels": [],
+  "Pieces": [],
+  "Cards": {
+    "Suits": [
+      "Clubs",
+      "Diamonds",
+      "Hearts",
+      "Spades"
+    ],
+    "Ranks": [
+      "A",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "J",
+      "Q",
+      "K"
+    ],
+    "Jokers": 0,
+    "Players": 2,
+    "HandSize": 2,
+    "DeckSize": 52
+  }
+}

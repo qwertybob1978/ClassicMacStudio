@@ -172,6 +172,8 @@ public sealed class EditorLayoutTests
                         "canyon-strike" => GameProfile.Scroller,
                         "torchlight-crypt" => GameProfile.TopDown,
                         "hcm" => GameProfile.MuseumMystery,
+                        "flip-fields" or "twentyone-table" => GameProfile.Board,
+                        "lucky-reels" => GameProfile.Management,
                         _ => GameProfile.Puzzle,
                     };
                     Assert.Equal(expected.Id, profile!.Id);
