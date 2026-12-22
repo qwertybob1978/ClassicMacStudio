@@ -4,7 +4,7 @@
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and
 [Inno Setup 6](https://jrsoftware.org/inno-setup/downloads#innosetup6) (6.3 or later in the 6.x series).
-The script finds `ISCC.exe` in `INNOSETUP_HOME`, on `PATH`, or in the standard Windows installation folders.
+The script finds `ISCC.exe` in `INNOSETUP_HOME`, on `PATH`, and, when no path is set, in `C:\Program Files (x86)\Inno Setup 6` (then the other standard installation folders).
 Run these commands from the repository root in PowerShell.
 
 ```powershell

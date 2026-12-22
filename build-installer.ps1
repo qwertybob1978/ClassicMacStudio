@@ -17,6 +17,8 @@ function Find-InnoSetupCompiler {
     if ($env:INNOSETUP_HOME) {
         $candidates += Join-Path $env:INNOSETUP_HOME 'ISCC.exe'
     }
+    # Default when no path is set: the standard 32-bit Program Files installation.
+    $candidates += 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
     $candidates += (Get-Command ISCC.exe -CommandType Application -All -ErrorAction SilentlyContinue).Source
     foreach ($directory in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA)) {
         if ($directory) {
@@ -30,7 +32,17 @@ function Find-InnoSetupCompiler {
     foreach ($candidate in $candidates) {
         if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) {
             $compiler = Get-Item -LiteralPath $candidate
-            if ($compiler.VersionInfo.FileMajorPart -eq 6 -and $compiler.VersionInfo.FileMinorPart -ge 3) {
+            $major = $compiler.VersionInfo.FileMajorPart
+            $minor = $compiler.VersionInfo.FileMinorPart
+            if ($major -eq 0) {
+                # Newer ISCC.exe builds carry no version resource: the uninstaller in the same folder does.
+                $uninstaller = Join-Path $compiler.DirectoryName 'unins000.exe'
+                if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {
+                    $parts = (Get-Item -LiteralPath $uninstaller).VersionInfo.ProductVersion -split '\.'
+                    if ($parts.Count -ge 2) { $major = [int]$parts[0]; $minor = [int]$parts[1] }
+                }
+            }
+            if ($major -eq 6 -and $minor -ge 3) {
                 return $compiler.FullName
             }
         }
