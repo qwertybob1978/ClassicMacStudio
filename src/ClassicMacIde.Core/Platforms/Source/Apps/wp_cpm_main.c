@@ -15,6 +15,9 @@
 #include <string.h>
 #include "wp_config.h"
 #include "wp_core.h"
+#ifdef WP_SELFTEST
+#include "wp_selftest.h"
+#endif
 
 #define COLS 80
 #define TEXT_TOP 3
@@ -553,6 +556,9 @@ int main(void)
     int c;
     wp_init(&doc, text_store, style_store, WP_CAPACITY);
     wp_deserialize(&doc, wp_welcome, (unsigned int)strlen(wp_welcome));
+#ifdef WP_SELFTEST
+    say(wp_selftest(&doc, "WPTEST.WPS"));
+#endif
     clear_screen();
     redraw();
     for (;;) {

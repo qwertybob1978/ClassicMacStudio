@@ -193,6 +193,7 @@ public sealed class WordProcessorTests : IDisposable
     [InlineData("dos-x86", "dos-8088-cga-640", 9, 12)]
     [InlineData("amiga", "amiga-1200", 9, 8)]
     [InlineData("amiga", "amiga-500", 9, 8)]
+    [InlineData("amiga", "amiga-a1200-hires-lace-256", 10, 8)]
     [InlineData("c64", "c64-pal", 8, 16)]
     [InlineData("c64", "c128-native-80", 8, 16)]
     public void ToolbarLabelsFitTheirButtons(string platformId, string profileId, int characterWidth, int padding)
@@ -265,6 +266,7 @@ public sealed class WordProcessorTests : IDisposable
     [InlineData("cpm-z80", "c128-cpm")]
     [InlineData("amiga", "amiga-1200")]
     [InlineData("amiga", "amiga-500")]
+    [InlineData("amiga", "amiga-a1200-hires-lace-256")]
     public void SourcePlatformWorkspacesCompileWithTheirToolchain(string platformId, string profileId)
     {
         var root = RepoRoot();

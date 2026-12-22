@@ -27,8 +27,27 @@
 #include "lvgl.h"
 #include "c2p.h"
 
+/* A project can ask for another screen with src/gui_config.h: GUI_WIDTH, GUI_HEIGHT and GUI_INTERLACE (640 x 512 hires interlaced). */
+#if defined(__has_include)
+#if __has_include("gui_config.h")
+#include "gui_config.h"
+#endif
+#endif
+#ifndef GUI_WIDTH
 #define GUI_WIDTH  320
+#endif
+#ifndef GUI_HEIGHT
 #define GUI_HEIGHT 256
+#endif
+#if GUI_WIDTH >= 640
+#ifdef GUI_INTERLACE
+#define GUI_DISPLAY_ID 0x00029004UL   /* PAL_MONITOR_ID | HIRESLACE_KEY */
+#else
+#define GUI_DISPLAY_ID 0x00029000UL   /* PAL_MONITOR_ID | HIRES_KEY */
+#endif
+#else
+#define GUI_DISPLAY_ID 0x00021000UL   /* PAL_MONITOR_ID | LORES_KEY */
+#endif
 
 /* libnix start-up code gives the program this much stack (the Amiga default of 4 KB is far too little for LVGL) */
 unsigned long __stack = 131072UL;
@@ -200,19 +219,22 @@ int main(void)
     GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 36);
     if (!IntuitionBase || !GfxBase) return 20;
 
+    /* On an AGA machine graphics.library starts in ECS compatible mode: SetChipRev(BEST) enables the AA chip set, without it
+       an 8 bitplane (or a 5 bitplane hires) screen is refused with OSERR_TOODEEP. */
+    if (GfxBase->LibNode.lib_Version >= 39) SetChipRev(SETCHIPREV_BEST);
     /* AGA (Kickstart 3.0+ with the AA chip set) gets an 8 bitplane screen, everything else 5 bitplanes */
     depth = (GfxBase->LibNode.lib_Version >= 39 && (GfxBase->ChipRevBits0 & GFXF_AA_ALICE)) ? 8 : 5;
     for (;;) {
         screen = OpenScreenTags(NULL,
             SA_Width, GUI_WIDTH, SA_Height, GUI_HEIGHT, SA_Depth, depth,
             SA_Type, CUSTOMSCREEN, SA_Quiet, TRUE, SA_ShowTitle, FALSE,
-            SA_DisplayID, 0x00021000UL /* PAL_MONITOR_ID | LORES_KEY */, SA_Overscan, OSCAN_STANDARD,
+            SA_DisplayID, GUI_DISPLAY_ID, SA_Overscan, OSCAN_STANDARD,
             SA_ErrorCode, (ULONG)&err, TAG_DONE);
         if (screen || depth <= 5) break;
         depth = 5;
     }
     if (depth < 5) depth = 5;
-    if (!screen) return 20;
+    if (!screen) return 21;   /* 21: no screen (the mode or the memory is not available) */
     window = OpenWindowTags(NULL,
         WA_CustomScreen, (ULONG)screen, WA_Left, 0, WA_Top, 0, WA_Width, GUI_WIDTH, WA_Height, GUI_HEIGHT,
         WA_Borderless, TRUE, WA_Backdrop, TRUE, WA_Activate, TRUE, WA_ReportMouse, TRUE, WA_RMBTrap, TRUE,
@@ -220,7 +242,7 @@ int main(void)
         TAG_DONE);
     if (!window) {
         CloseScreen(screen);
-        return 20;
+        return 22;   /* no window */
     }
     set_palette();
     dbg(depth == 8 ? "depth8\n" : "depth5\n");
@@ -241,7 +263,7 @@ int main(void)
 #endif
     chunky = (lv_color_t *)AllocMem((ULONG)GUI_WIDTH * GUI_HEIGHT, MEMF_FAST | MEMF_CLEAR);
     if (!chunky) chunky = (lv_color_t *)AllocMem((ULONG)GUI_WIDTH * GUI_HEIGHT, MEMF_ANY | MEMF_CLEAR);
-    if (!chunky) { CloseWindow(window); CloseScreen(screen); return 20; }
+    if (!chunky) { CloseWindow(window); CloseScreen(screen); return 23; }   /* no memory for the frame buffer */
 
     lv_init();
     lv_disp_draw_buf_init(&draw_buf, chunky, NULL, GUI_WIDTH * GUI_HEIGHT);

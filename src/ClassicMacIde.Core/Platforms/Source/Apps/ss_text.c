@@ -11,11 +11,19 @@
  *   last two rows  messages, prompts and the command menu
  *
  * Keys: cursor keys move; typing starts an entry; RETURN stores it; ESC cancels; "/" opens the command menu.
+ *
+ * SS_SELFTEST (ss_config.h) saves the example sheet to the file SSTEST, clears it, loads it back and compares a
+ * checksum of every cell (source text, format, column width), then shows SELFTEST PASS or FAIL on the message line.
+ * When SSTEST already exists (an earlier run of the program wrote it) that file is loaded instead of saved.
  */
 #include <string.h>
 #include <stdio.h>
 #include "sheet.h"
 #include "ss_term.h"
+#include "ss_config.h"
+#ifdef SS_SELFTEST
+#include "ss_selftest.h"
+#endif
 
 #define MAXW 82
 #define PRINTABLE(k) (((k) >= ' ' && (k) < 0x80) || ((k) >= 0xA0 && (k) < 0x100))
@@ -488,6 +496,7 @@ static void seed_example(void)
     ss_recalc();
 }
 
+
 void ss_text_main(void)
 {
     int key, quit = 0;
@@ -499,6 +508,9 @@ void ss_text_main(void)
     ss_init();
     seed_example();
     say("WELCOME - TYPE A NUMBER, TEXT OR =FORMULA; / OPENS THE COMMAND MENU");
+#ifdef SS_SELFTEST
+    say(ss_selftest());
+#endif
     while (!quit) {
         draw_all();
         key = term_key();

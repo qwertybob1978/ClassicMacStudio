@@ -50,6 +50,38 @@ public sealed class SpreadsheetAppTests
         }
     }
 
+    [Theory]
+    [InlineData("amiga-a1200-hires-lace-256", true)]
+    [InlineData("amiga-a4000-hires-lace-256", true)]
+    [InlineData("amiga-a1200-productivity-256", true)]
+    [InlineData("amiga-a500plus-hires-lace", true)]
+    [InlineData("amiga-1200", false)]
+    [InlineData("amiga-500", false)]
+    [InlineData("amiga-a600-hires", false)]
+    [InlineData("amiga-a2000-lores", false)]
+    public void AmigaSpreadsheetAndWordProcessorUseTheHighResolutionVariantOnlyOnHighResolutionProfiles(string profileId, bool high)
+    {
+        var platform = DesignerPlatforms.For("amiga");
+        var profile = platform.TargetProfiles.Single(item => item.Id == profileId);
+        Assert.Equal(high, SpreadsheetApp.IsAmigaHighResolution(profile));
+        var sheet = platform.CreateProject(SpreadsheetApp.TemplateId, "Sheet", profile).SourceFiles["ss_config.h"];
+        Assert.Equal(high, sheet.Contains("#define SS_HIRES_LACE", StringComparison.Ordinal));
+        Assert.Contains("/* #define SS_SELFTEST */", sheet);   // off by default, the live tests switch it on
+        if (high)
+        {
+            Assert.Contains("#define SS_SCREEN_H " + profile.ScreenHeight, sheet);
+        }
+
+        var wp = platform.CreateProject(WordProcessorTemplate.TemplateId, "Words", profile).SourceFiles;
+        Assert.Equal(high, wp["wp_config.h"].Contains("#define WP_HIRES", StringComparison.Ordinal));
+        Assert.Equal(high, wp.ContainsKey("gui_config.h"));
+        Assert.Contains("/* #define WP_SELFTEST */", wp["wp_config.h"]);
+        if (high)
+        {
+            Assert.Contains("#define GUI_HEIGHT " + profile.ScreenHeight, wp["gui_config.h"]);
+        }
+    }
+
     [Fact]
     public void SpreadsheetProjectsAreApplicationsWithTheirPlatformEditors()
     {
@@ -82,13 +114,14 @@ public sealed class SpreadsheetAppTests
     [Theory]
     [InlineData("")]
     [InlineData("-DSS_FIXED")]
+    [InlineData("-DSS_FIXED -DSS_FORCE_RAWIO")]   // the file code of the cc65 machines (C64, C128, Apple II): open / read / write
     public void EngineSelfTestPassesOnTheHost(string define)
     {
         // Compiled as strict C89 with the host gcc (WSL on Windows); skipped when no gcc is available.
         var root = RepoRoot();
         var engine = Path.Combine(root, "src", "ClassicMacIde.Core", "Platforms", "Source", "Apps");
         var test = Path.Combine(root, "tests", "ClassicMacIde.Core.Tests", "Apps", "sheet_selftest.c");
-        var exe = "/tmp/sheet_selftest_" + (define.Length == 0 ? "double" : "fixed");
+        var exe = "/tmp/sheet_selftest_" + (define.Length == 0 ? "double" : define.Contains("RAWIO") ? "rawio" : "fixed");
         (int ExitCode, string Output) result;
         try
         {
@@ -203,6 +236,12 @@ public sealed class SpreadsheetAppTests
         }
 
         Assert.True(total <= screenWidth, $"{file}: the toolbar is {total}px wide, the screen {screenWidth}px");
+        if (file == "ss_amiga.c")
+        {
+            // the high-resolution variant makes every button 2 pixels wider (tool_w in ss_amiga.c)
+            Assert.True(total + 2 * buttons.Count <= screenWidth, $"{file}: the hires toolbar is {total + 2 * buttons.Count}px wide, the screen {screenWidth}px");
+        }
+
         foreach (System.Text.RegularExpressions.Match button in buttons)
         {
             var label = button.Groups[1].Value;

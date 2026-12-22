@@ -37,10 +37,13 @@
 #define SS_POOL 3072
 #define SS_STACK 48
 #elif defined(__APPLE2__)
+/* The program runs below HIMEM ($9600, BASIC.SYSTEM above it). The ProDOS open() of cc65 takes a 1 KB page-aligned
+   buffer from the heap, so about 1.3 KB must stay free after the data and the 768 byte C stack, or Save and Open fail
+   with ENOMEM: that is why the grid is 8 x 16 and the text pool 512 bytes. */
 #define SS_FIXED
 #define SS_COLS 8
-#define SS_ROWS 20
-#define SS_POOL 1536
+#define SS_ROWS 16
+#define SS_POOL 512
 #define SS_STACK 24
 #elif defined(__CPM__) || defined(__Z88DK) || defined(__Z80)
 #define SS_FIXED
@@ -74,8 +77,9 @@ typedef long ss_num;
 typedef double ss_num;
 #endif
 
-/* File handle: a stdio FILE pointer, or a plain file number where stdio costs too much memory (cc65). */
-#ifdef __CC65__
+/* File handle: a stdio FILE pointer, or a plain file number where stdio costs too much memory (cc65).
+   SS_FORCE_RAWIO selects the plain file calls on the host too, so the unit tests can run the cc65 file code. */
+#if defined(__CC65__) || defined(SS_FORCE_RAWIO)
 #define SS_RAWIO
 typedef int ss_file;
 #else

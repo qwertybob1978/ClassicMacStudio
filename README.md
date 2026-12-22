@@ -90,7 +90,7 @@ The same game built through the IDE's own pipeline on different machines, and de
 | | |
 |---|---|
 | ![Spreadsheet on the Amiga 1200](docs/images/apps/spreadsheet-amiga-1200.png)<br>A spreadsheet on the Amiga 1200 | ![Word processor on a Mac Plus](docs/images/apps/word-processor-mac-plus.png)<br>A word processor on a Macintosh Plus |
-| ![Graphical form on a Commodore 64](docs/images/gfxwin-c64-form.png)<br>A graphical form on the Commodore 64 | |
+| ![Spreadsheet on the Amiga 1200 in 640 x 512 high resolution](docs/images/apps/spreadsheet-amiga-1200-hires.png)<br>The spreadsheet in 640 x 512 high resolution on an Amiga 1200 | ![Graphical form on a Commodore 64](docs/images/gfxwin-c64-form.png)<br>A graphical form on the Commodore 64 |
 
 ## Learn more
 

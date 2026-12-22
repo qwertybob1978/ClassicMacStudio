@@ -602,7 +602,20 @@ profiles and for Apple II text applications is not available yet.
 5. On the Amiga the program uses the IEEE math library; the IDE mounts your Workbench folder read-only for the run
    (from the Amiga Forever files folder) so the library is found. Nothing is copied.
 
-What fits on each machine differs (for example 26 x 100 cells on the Mac, DOS and Amiga, 8 x 20 on the Apple II).
+6. **Amiga high resolution.** Pick a hardware profile whose screen is 640 pixels wide and at least 480 high (for example
+   *Amiga 1200 (AGA) - 640 x 512, Hires interlaced 256 colors*; the A4000 and the interlaced / productivity profiles of
+   the ECS machines also qualify). The spreadsheet then opens a 640 x 512 interlaced screen with taller cells and
+   toolbar (28 rows at a time instead of 18), the word processor a 640 x 512 page with larger type and a one-row
+   toolbar. The 320 x 256 "Amiga 1200" profile, the Amiga 500, 500 Plus, 600 and 2000 profiles keep the compact
+   versions. Shortcuts: Ctrl-S or F4 save, Ctrl-O or F3 open, Ctrl-N new, Esc quit; type a path such as `RAM:Sheet.txt`
+   or `DH0:Work/Sales.txt` (a plain name is saved next to the program).
+7. **Check Save and Open.** Open `src/ss_config.h` (spreadsheet) or `src/wp_config.h` (word processor) and remove the
+   comment marks around `#define SS_SELFTEST` / `#define WP_SELFTEST`, then Build & Run: at start-up the program
+   saves a test file, clears the sheet or document, loads the file again and shows SELFTEST PASS or SELFTEST FAIL on
+   the status line. Run it twice to see "loaded old file": the data survived the restart. Put the comment marks back
+   for normal use.
+
+What fits on each machine differs (for example 26 x 100 cells on the Mac, DOS and Amiga, 8 x 16 on the Apple II).
 See [Spreadsheet formulas and file format](spreadsheet-formulas.md) for the formula language, error values and the
 save format. Numbers always show completely or as `###`, and toolbar labels fit their buttons (both are tested).
 
@@ -633,20 +646,22 @@ emulator. The program opens with a short styled welcome page.
 
 Common to all platforms: type to insert, Backspace and Delete, cursor keys, Home and End, find, find again, replace all,
 word count, bold, italic, underline, left / centre / right alignment, open and save. The document format is text with
-style markers, so a `.wps` file can be read by any editor.
+style markers, so a `.wps` file can be read by any editor. To check open and save on your machine, remove the comment marks
+around `#define WP_SELFTEST` in `src/wp_config.h` and Build & Run: the program saves, clears and reloads a test document and
+shows SELFTEST PASS or FAIL in its status line (see *Spreadsheet example*, step 7).
 
 | Platform | Use |
 |---|---|
 | Macintosh | Use the menus or the toolbar (open, save, bold, italic, underline, left, centre, right, smaller, larger, find, count). Edit > Find... opens the find and replace dialog. Fonts and sizes are in the Font and Size menus. Files are saved as TEXT files with the creator code MWPR. |
 | MS-DOS (LVGL) | Click the toolbar buttons or use the keys: Ctrl+B, Ctrl+T, Ctrl+U, Ctrl+F find, Ctrl+G find again, Ctrl+R replace, Ctrl+S save, Ctrl+O open, Ctrl+K marks a block. Esc leaves. Hercules (720x348) and CGA 640x200 build; other DOS profiles are design-only. |
 | MS-DOS (text mode) | Template "Word processor (text mode)". F10 or a mouse click opens the menu bar, the toolbar line is clickable, styles use the text attributes (bright, cyan, underline). Runs on every PC display. |
-| Amiga | Toolbar buttons or Ctrl+B, Ctrl+E (italic), Ctrl+U, Ctrl+N, Ctrl+F, Ctrl+G, Ctrl+K, Ctrl+O, Ctrl+P, Ctrl+W, Ctrl+A, Ctrl+D. Esc leaves. |
+| Amiga | On a high-resolution profile (640 x 480 or larger, for example the A1200 640 x 512 interlaced profile) the page is 640 x 512 with a one-row toolbar, 64 columns by 17 rows and 32,000 characters; the other profiles keep the 320 x 256 page. Toolbar buttons or Ctrl+B, Ctrl+E (italic), Ctrl+U, Ctrl+N, Ctrl+F, Ctrl+G, Ctrl+K, Ctrl+O, Ctrl+P, Ctrl+W, Ctrl+A, Ctrl+D. Esc leaves. |
 | Commodore 64 / 128 | F1 opens the menu bar, F3 moves into the toolbar row, F2 marks a block, Commodore+B / I / U change the style. The 40-column toolbar omits replace and count (use the Edit and Tools menus). Files are written as sequential files (`@0:name,s,w`). |
 | Apple II | Esc opens the MouseText menu bar (left / right menu, up / down item, Return runs it). Open-Apple shortcuts: S save, O open, N new, Q quit, B bold, I italic, U underline, F find, G find again, R replace, W word count, 1 2 3 alignment, A select all. Styled text is shown in inverse video. Needs an enhanced //e, //c or IIgs (80-column card and MouseText). |
 | CP/M | WordStar commands: Ctrl+S D E X move the cursor, Ctrl+G delete, Ctrl+Y delete line, Ctrl+Q S / D line start / end, Ctrl+Q F find, Ctrl+Q A replace, Ctrl+L find again, Ctrl+K S save, Ctrl+K D save and exit, Ctrl+K X exit, Ctrl+K R read a file, Ctrl+K B / K mark a block, Ctrl+P B / Y / S bold / italic / underline, Ctrl+O L / C / R align, Ctrl+J help. Needs an ANSI / VT100 terminal (the C128 CP/M console uses its ADM-31 codes). |
 
 The document capacity differs per target (30,000 characters on the Mac, 24,000 on the Amiga, 20,000 in DOS text mode, 10,000
-on CP/M, 8,000 on the Apple II, 6,000 on the C64 and in LVGL DOS, 3,000 on the C128 native build because cc65 limits the
+on CP/M, 6,000 on the Apple II (a bigger buffer leaves no heap for ProDOS to save), 6,000 on the C64 and in LVGL DOS, 3,000 on the C128 native build because cc65 limits the
 program to one 35 KB bank). Raise or lower `WP_CAPACITY` in `src/wp_config.h`.
 
 ## About box and support

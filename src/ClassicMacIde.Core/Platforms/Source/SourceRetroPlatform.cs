@@ -101,7 +101,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         if (Apps.SpreadsheetApp.IsSpreadsheet(templateId))
         {
             var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
-            return new MacTemplateOutput(sheet, Apps.SpreadsheetApp.SourceFiles(Id));
+            return new MacTemplateOutput(sheet, Apps.SpreadsheetApp.SourceFiles(Id, profile));
         }
 
         var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];

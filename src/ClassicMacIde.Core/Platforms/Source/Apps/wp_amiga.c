@@ -8,6 +8,11 @@
  * block (then the cursors extend it), Ctrl+F find, Ctrl+G find again, Ctrl+K replace, Ctrl+O open, Ctrl+P save,
  * Ctrl+W word count, Ctrl+A line start, Ctrl+D line end. Esc leaves the program.
  * Bold = the larger font, italic = blue, underline = underline, selection = orange.
+ *
+ * Two variants, chosen when the project is created (wp_config.h): the compact 320 x 256 page (Montserrat 12 and 14) and,
+ * with WP_HIRES, the 640 x 512 interlaced page (Montserrat 16 and 18, 64 columns by 17 rows, single-row toolbar).
+ * Files go through dos.library (libnix stdio): type any path in Save as / Open (RAM:Letter.wps, DH0:Docs/Note.wps ...).
+ * WP_SELFTEST (wp_config.h) types a styled text, saves it, clears the document, loads it back and shows PASS or FAIL.
  */
 #include <stdio.h>
 #include <string.h>
@@ -16,8 +21,17 @@
 #include "wp_config.h"
 #include "wp_core.h"
 
+#ifdef WP_HIRES
+#define COLS 64
+#define ROWS 17
+#define FONT_NORMAL (&lv_font_montserrat_16)
+#define FONT_BOLD (&lv_font_montserrat_18)
+#else
 #define COLS 40
 #define ROWS 10
+#define FONT_NORMAL (&lv_font_montserrat_12)
+#define FONT_BOLD (&lv_font_montserrat_14)
+#endif
 
 enum { P_NONE, P_SAVE, P_OPEN, P_FIND, P_REPL_FIND, P_REPL_WITH };
 
@@ -35,6 +49,7 @@ static char with_text[32];
 static char note[40];
 static unsigned char mark;
 static unsigned char prompt_kind;
+static char selftest_note[96];
 
 void OnOpenClick(void);
 void OnSaveClick(void);
@@ -92,7 +107,7 @@ static void add_span(const char *s, unsigned char style, unsigned char selected,
         pending_newline = 0;
     }
     lv_span_set_text(span, s);
-    lv_style_set_text_font(&span->style, (style & WP_BOLD) ? &lv_font_montserrat_14 : &lv_font_montserrat_12);
+    lv_style_set_text_font(&span->style, (style & WP_BOLD) ? FONT_BOLD : FONT_NORMAL);
     if (cursor) lv_style_set_text_color(&span->style, lv_color_make(220, 0, 0));
     else if (selected) lv_style_set_text_color(&span->style, lv_color_make(210, 100, 0));
     else if (style & WP_ITALIC) lv_style_set_text_color(&span->style, lv_color_make(30, 60, 200));
@@ -167,9 +182,9 @@ static void draw_status(void)
     unsigned int col;
     unsigned int row = wp_row_of(&doc, COLS, doc.cursor, &col);
     unsigned char st = wp_current_style(&doc);
-    lv_snprintf(line, sizeof line, "%s%s  Ln %u Col %u  Words %u  %c%c%c %s%s", file_name, doc.dirty ? "*" : "", row + 1, col + 1,
+    lv_snprintf(line, sizeof line, "%s%s  Ln %u Col %u  Words %u  %c%c%c %s%s%s", file_name, doc.dirty ? "*" : "", row + 1, col + 1,
             wp_word_count(&doc), (st & WP_BOLD) ? 'B' : '-', (st & WP_ITALIC) ? 'I' : '-', (st & WP_UNDERLINE) ? 'U' : '-',
-            mark ? "MARK " : "", note);
+            mark ? "MARK " : "", note, selftest_note);
     note[0] = 0;
     lv_label_set_text(status, line);
 }
@@ -382,6 +397,55 @@ static void page_key(lv_event_t *e)
     redraw();
 }
 
+#ifdef WP_SELFTEST
+#ifndef WP_SELFTEST_FILE
+#define WP_SELFTEST_FILE "wp_selftest.wps"
+#endif
+static char before_buf[WP_CAPACITY * 2 + 16];
+static char after_buf[WP_CAPACITY * 2 + 16];
+
+/* Types a styled, centred text, saves it, wipes the document, loads the file and compares the serialised forms. */
+static void selftest(void)
+{
+    unsigned int a, b, len_before;
+    unsigned char previous = 0;
+    FILE *result;
+    wp_clear(&doc);
+    wp_insert_text(&doc, "Selftest: plain ");
+    wp_toggle_style(&doc, WP_BOLD);
+    wp_insert_text(&doc, "bold ");
+    wp_toggle_style(&doc, WP_BOLD);
+    wp_toggle_style(&doc, WP_ITALIC);
+    wp_insert_text(&doc, "italic ");
+    wp_toggle_style(&doc, WP_ITALIC);
+    wp_toggle_style(&doc, WP_UNDERLINE);
+    wp_insert_text(&doc, "underlined\nSecond paragraph, with punctuation: 1 + 2 = 3; \"quoted\".\n");
+    wp_set_align(&doc, WP_CENTER);
+    len_before = doc.len;
+    a = wp_serialize(&doc, before_buf, sizeof before_buf);
+    /* A file left by an earlier run of the program is loaded instead of written: that proves the data outlives the process. */
+    {
+        FILE *probe = fopen(WP_SELFTEST_FILE, "r");
+        if (probe) { fclose(probe); previous = 1; }
+    }
+    if (!previous && (!a || !wp_save(&doc, WP_SELFTEST_FILE))) {
+        strcpy(selftest_note, "SELFTEST FAIL: cannot save");
+        return;
+    }
+    wp_clear(&doc);
+    if (doc.len != 0) { strcpy(selftest_note, "SELFTEST FAIL: clear"); return; }
+    if (!wp_load(&doc, WP_SELFTEST_FILE)) { strcpy(selftest_note, "SELFTEST FAIL: cannot load"); return; }
+    b = wp_serialize(&doc, after_buf, sizeof after_buf);
+    if (a == b && doc.len == len_before && memcmp(before_buf, after_buf, a) == 0) {
+        lv_snprintf(selftest_note, sizeof selftest_note, previous ? "SELFTEST PASS %u chars from previous run" : "SELFTEST PASS %u chars reloaded", len_before);
+    } else {
+        lv_snprintf(selftest_note, sizeof selftest_note, "SELFTEST FAIL: reloaded %u bytes, expected %u", b, a);
+    }
+    result = fopen("wp_selftest.result", "w");
+    if (result) { fputs(selftest_note, result); fputs("\n", result); fclose(result); }
+}
+#endif
+
 /* Called by the generated form_create() once every control exists. */
 void form_ready(void)
 {
@@ -409,5 +473,8 @@ void form_ready(void)
     lv_obj_add_event_cb(page, page_key, LV_EVENT_KEY, 0);
     lv_group_add_obj(lv_group_get_default(), page);
     lv_group_focus_obj(page);
+#ifdef WP_SELFTEST
+    selftest();
+#endif
     redraw();
 }

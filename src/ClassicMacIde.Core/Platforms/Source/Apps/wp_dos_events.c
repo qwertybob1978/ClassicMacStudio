@@ -16,6 +16,9 @@
 #include "user_events.h"
 #include "wp_config.h"
 #include "wp_core.h"
+#ifdef WP_SELFTEST
+#include "wp_selftest.h"
+#endif
 
 #define MAX_COLS 78
 #define MAX_ROWS 20
@@ -282,6 +285,9 @@ void user_app_init(void)
     if (rows < 3) rows = 3;
     wp_init(&doc, text_store, style_store, WP_CAPACITY);
     wp_deserialize(&doc, wp_welcome, (unsigned int)strlen(wp_welcome));
+#ifdef WP_SELFTEST
+    say(wp_selftest(&doc, "WPTEST.WPS"));
+#endif
     render();
 }
 

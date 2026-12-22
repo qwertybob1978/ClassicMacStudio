@@ -1,13 +1,21 @@
 /*
  * ss_amiga.c - the spreadsheet for the Commodore Amiga (OCS, ECS and AGA; amiga-gcc, Intuition and graphics.library).
  *
- * A custom 640 x 256 high-resolution screen with a 16 colour palette of its own. Toolbar buttons are Workbench-style
- * bevelled boxes, the grid selects with the mouse, and the colourful bar chart sits beside the grid. Numbers are
- * double precision; the sheet is 26 columns by 100 rows. The calculation is the portable engine in sheet.c.
+ * Two variants, chosen when the project is created (the New Project wizard writes ss_config.h for the profile):
+ *   standard       640 x 256 high-resolution screen, 16 colours (A500, A500+, A600, A2000 and every Kickstart 1.3 machine).
+ *   SS_HIRES_LACE  640 x 512 interlaced screen (A1200 and the other AGA/68020+ profiles): taller cells and toolbar,
+ *                  about twice as many rows on screen, larger status line.
+ * Toolbar buttons are Workbench-style bevelled boxes, the grid selects with the mouse, and the colourful bar chart
+ * sits beside the grid. Numbers are double precision; the sheet is 26 columns by 100 rows. The calculation is the
+ * portable engine in sheet.c. Files are plain text (sheet.c format) read and written through dos.library (via libnix
+ * stdio); give a path such as RAM:Sheet.txt, DH0:Work/Sales.txt or a plain name for the current directory.
+ *
+ * SS_SELFTEST (ss_config.h) makes the program save the example sheet, clear it, load it back, compare every cell and
+ * show PASS or FAIL in the status line, so the file code can be checked without typing.
  *
  *   mouse     click a cell, drag to select a range, click a toolbar button
  *   keyboard  type to enter a number, text or =formula; Return stores it; Tab and the cursor keys move
- *             F2 edit   F5 go to   F9 chart on/off   Amiga-S save   Amiga-O open   Esc quit
+ *             F2 edit   F3 open   F4 save   F5 go to   F9 chart on/off   Ctrl-S save   Ctrl-O open   Ctrl-N new   Esc quit
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -23,18 +31,44 @@
 #include <string.h>
 #include <stdio.h>
 #include "sheet.h"
+#if defined(__has_include)
+#if __has_include("ss_config.h")
+#include "ss_config.h"
+#endif
+#endif
 
 #define SCREEN_W 640
+#ifdef SS_HIRES_LACE
+#ifndef SS_SCREEN_H
+#define SS_SCREEN_H 512
+#endif
+#define SCREEN_H SS_SCREEN_H
+#define CELL_H 14
+#define TEXT_DY 3        /* Topaz 8 is 8 pixels tall: centre it in the taller cell */
+#define TOOL_Y 24
+#define TOOL_H 30
+#define TOOL_LABEL_DY 7
+#define FORMULA_Y 60
+#define FORMULA_H 16
+#define HEAD_Y 82
+#define GRID_Y 97
+#define STATUS_H 16
+#define CHART_X 440
+#else
 #define SCREEN_H 256
 #define CELL_H 10
+#define TEXT_DY 0
 #define TOOL_Y 12
 #define TOOL_H 20
+#define TOOL_LABEL_DY 5
 #define FORMULA_Y 34
 #define FORMULA_H 12
 #define HEAD_Y 48
 #define GRID_Y 59
-#define ROWHDR_W 32
+#define STATUS_H 11
 #define CHART_X 452
+#endif
+#define ROWHDR_W 32
 
 #define P_BG 0
 #define P_BLACK 1
@@ -80,6 +114,16 @@ static const Tool tools[] = {
 };
 #define TOOL_COUNT ((int)(sizeof(tools) / sizeof(tools[0])))
 
+/* Button width: the label (8 pixels a character) plus a margin, so text never runs into the bevel; every button fits the 640 pixels. */
+static int tool_w(int i)
+{
+#ifdef SS_HIRES_LACE
+    return tools[i].width + (tools[i].label ? 2 : 0);
+#else
+    return tools[i].width;
+#endif
+}
+
 static const UWORD palette[16] = {
     0xBBB, 0x000, 0xFFF, 0x666, 0x24A, 0xFA0, 0xC22, 0x2A4,
     0x28D, 0xA4C, 0xD92, 0x2AA, 0xDD3, 0xF68, 0x7DF, 0xAFA
@@ -123,7 +167,7 @@ static void text_at(int x, int y, const char *text, int len, int pen)
 {
     if (len <= 0) { return; }
     SetAPen(rp, (ULONG)pen);
-    Move(rp, x, y + 7);
+    Move(rp, x, y + 7 + TEXT_DY);
     Text(rp, (STRPTR)text, (ULONG)len);
 }
 
@@ -146,7 +190,7 @@ static int col_px(int c) { return ss_col_width(c) * 8; }
 
 static int grid_right(void) { return show_chart ? CHART_X - 1 : SCREEN_W; }
 
-static int grid_rows(void) { return (SCREEN_H - GRID_Y - 12) / CELL_H; }
+static int grid_rows(void) { return (SCREEN_H - GRID_Y - STATUS_H - 1) / CELL_H; }
 
 static int visible_cols(void)
 {
@@ -187,14 +231,14 @@ static int is_number(int c, int r)
 static void draw_toolbar(void)
 {
     int i, x = 6;
-    rect(0, TOOL_Y - 1, SCREEN_W, FORMULA_Y - 1, P_BG);
+    rect(0, TOOL_Y - 1, SCREEN_W, FORMULA_Y - 2, P_BG);
     for (i = 0; i < TOOL_COUNT; i++) {
         int len;
-        if (tools[i].label == 0) { x += tools[i].width; continue; }
+        if (tools[i].label == 0) { x += tool_w(i); continue; }
         len = (int)strlen(tools[i].label);
-        bevel(x, TOOL_Y, x + tools[i].width, TOOL_Y + TOOL_H - 2, !(tools[i].command == CMD_CHART && show_chart));
-        text_at(x + (tools[i].width - len * 8) / 2, TOOL_Y + 5, tools[i].label, len, P_BLACK);
-        x += tools[i].width + 4;
+        bevel(x, TOOL_Y, x + tool_w(i), TOOL_Y + TOOL_H - 2, !(tools[i].command == CMD_CHART && show_chart));
+        text_at(x + (tool_w(i) - len * 8) / 2, TOOL_Y + TOOL_LABEL_DY, tools[i].label, len, P_BLACK);
+        x += tool_w(i) + 4;
     }
 }
 
@@ -268,8 +312,8 @@ static void draw_chart(void)
     char title[24], label[12], value[20];
     if (!show_chart) { return; }
     rect(CHART_X - 1, HEAD_Y, SCREEN_W, SCREEN_H, P_BG);
-    bevel(CHART_X, HEAD_Y, SCREEN_W - 2, SCREEN_H - 12, 0);
-    rect(CHART_X + 2, HEAD_Y + 2, SCREEN_W - 4, SCREEN_H - 14, P_WHITE);
+    bevel(CHART_X, HEAD_Y, SCREEN_W - 2, SCREEN_H - STATUS_H - 1, 0);
+    rect(CHART_X + 2, HEAD_Y + 2, SCREEN_W - 4, SCREEN_H - STATUS_H - 3, P_WHITE);
     sel_bounds(&c0, &r0, &c1, &r1);
     if (c0 == c1 && r0 == r1) {
         c0 = cur_c;
@@ -291,8 +335,8 @@ static void draw_chart(void)
         if (is_number(c, r)) { count++; if ((double)ss_value(c, r) > top) { top = (double)ss_value(c, r); } }
     } }
     if (count == 0) { text_at(CHART_X + 6, HEAD_Y + 24, "No numbers.", 11, P_SHADOW); return; }
-    topy = HEAD_Y + 28;
-    bottom = SCREEN_H - 30;
+    topy = HEAD_Y + 12 + CELL_H + TEXT_DY * 2;
+    bottom = SCREEN_H - STATUS_H - 20;
     plot_h = bottom - topy;
     rect(CHART_X + 8, topy, CHART_X + 9, bottom + 1, P_BLACK);
     rect(CHART_X + 8, bottom, SCREEN_W - 8, bottom + 1, P_BLACK);
@@ -323,8 +367,8 @@ static void draw_chart(void)
 static void draw_status(void)
 {
     const char *text = status[0] ? status : "Type a number, text or =formula.  Drag to select a range.";
-    rect(0, SCREEN_H - 11, SCREEN_W, SCREEN_H, P_BG);
-    text_at(4, SCREEN_H - 10, text, (int)strlen(text), P_BLACK);
+    rect(0, SCREEN_H - STATUS_H, SCREEN_W, SCREEN_H, P_BG);
+    text_at(4, SCREEN_H - STATUS_H + 1, text, (int)strlen(text), P_BLACK);
 }
 
 static void draw_all(void)
@@ -333,7 +377,7 @@ static void draw_all(void)
     strcpy(title, "Spreadsheet - ");
     strcat(title, filename[0] ? filename : "untitled");
     rect(0, 0, SCREEN_W, TOOL_Y - 1, P_BG);
-    text_at(4, 1, title, (int)strlen(title), P_BLACK);
+    text_at(4, 1 + TEXT_DY * 2, title, (int)strlen(title), P_BLACK);
     draw_toolbar();
     draw_formula_bar();
     draw_grid();
@@ -505,9 +549,9 @@ static void click_toolbar(int px, int py)
     int i, x = 6;
     if (py < TOOL_Y || py >= TOOL_Y + TOOL_H) { return; }
     for (i = 0; i < TOOL_COUNT; i++) {
-        if (tools[i].label == 0) { x += tools[i].width; continue; }
-        if (px >= x && px < x + tools[i].width) { do_command(tools[i].command); return; }
-        x += tools[i].width + 4;
+        if (tools[i].label == 0) { x += tool_w(i); continue; }
+        if (px >= x && px < x + tool_w(i)) { do_command(tools[i].command); return; }
+        x += tool_w(i) + 4;
     }
 }
 
@@ -529,6 +573,8 @@ static void handle_key(int key, int raw, int shift)
         case 0x51:                                       /* F2 */
             if (!editing) { ss_source(cur_c, cur_r, edit_buf, (int)sizeof(edit_buf)); edit_len = (int)strlen(edit_buf); editing = 1; }
             break;
+        case 0x52: start_prompt(2, filename[0] ? filename : "Sheet.txt"); break;   /* F3 open */
+        case 0x53: start_prompt(1, filename[0] ? filename : "Sheet.txt"); break;   /* F4 save */
         case 0x54: start_prompt(3, ""); break;           /* F5 */
         case 0x58: do_command(CMD_CHART); break;         /* F9 */
         case 0x5F: say("Spreadsheet example - ClassicStudio"); break;  /* Help */
@@ -542,6 +588,9 @@ static void handle_key(int key, int raw, int shift)
     case 27: if (editing) { editing = 0; edit_len = 0; } else { quit_flag = 1; } return;
     case 8: if (editing) { if (edit_len > 0) { edit_buf[--edit_len] = 0; } } else { do_command(CMD_CLEAR); } return;
     case 127: do_command(CMD_CLEAR); return;
+    case 19: do_command(CMD_SAVE); return;           /* Ctrl-S */
+    case 15: do_command(CMD_OPEN); return;           /* Ctrl-O */
+    case 14: do_command(CMD_NEW); return;            /* Ctrl-N */
     default: break;
     }
     if (key >= ' ' && key < 127) {
@@ -574,6 +623,67 @@ static void seed_example(void)
     ss_recalc();
 }
 
+#ifdef SS_SELFTEST
+#ifndef SS_SELFTEST_FILE
+#define SS_SELFTEST_FILE "ss_selftest.txt"
+#endif
+/* Saves the example sheet, wipes it, loads it back and compares every cell, format, width and calculated value. */
+static void selftest(void)
+{
+    static char saved[10 * 8][SS_MAX_INPUT + 8], now[SS_MAX_INPUT + 8];
+    static double values[10 * 8];
+    static int formats[10 * 8];
+    char msg[80];
+    int c, r, n = 0, bad = 0, width, previous = 0;
+    ss_file file;
+    FILE *result;
+    ss_set(7, 11, "'Selftest text, with a comma");
+    ss_set(7, 12, "=H1*2+B6");
+    ss_set_format(7, 12, 2);
+    ss_set_col_width(7, 14);
+    ss_recalc();
+    width = ss_col_width(7);
+    for (r = 0; r < 14 && n < 80; r++) { for (c = 0; c < 8 && n < 80; c++) {
+        ss_source(c, r, saved[n], (int)sizeof(saved[n]));
+        values[n] = (double)ss_value(c, r);
+        formats[n] = ss_get_format(c, r);
+        n++;
+    } }
+    /* A file left by an earlier run of the program is loaded instead of written: that proves the data outlives the process. */
+    file = ss_fopen(SS_SELFTEST_FILE, 0);
+    if (ss_fvalid(file)) { ss_fclose(file); previous = 1; }
+    else {
+        file = ss_fopen(SS_SELFTEST_FILE, 1);
+        if (!ss_fvalid(file)) { say("SELFTEST FAIL: cannot create file"); return; }
+        if (ss_save(file) != 0) { ss_fclose(file); say("SELFTEST FAIL: write error"); return; }
+        ss_fclose(file);
+    }
+    ss_clear_all();
+    ss_recalc();
+    ss_source(0, 0, now, (int)sizeof(now));
+    if (now[0] != 0) { say("SELFTEST FAIL: clear did not empty the sheet"); return; }
+    file = ss_fopen(SS_SELFTEST_FILE, 0);
+    if (!ss_fvalid(file)) { say("SELFTEST FAIL: cannot reopen file"); return; }
+    r = ss_load(file);
+    ss_fclose(file);
+    if (r < 0) { say("SELFTEST FAIL: not a sheet file"); return; }
+    n = 0;
+    for (r = 0; r < 14 && n < 80; r++) { for (c = 0; c < 8 && n < 80; c++) {
+        double v;
+        ss_source(c, r, now, (int)sizeof(now));
+        v = (double)ss_value(c, r);
+        if (strcmp(now, saved[n]) != 0 || ss_get_format(c, r) != formats[n] || (v - values[n] > 0.0001 || values[n] - v > 0.0001)) { bad++; }
+        n++;
+    } }
+    if (ss_col_width(7) != width) { bad++; }
+    if (bad == 0) { strcpy(msg, previous ? "SELFTEST PASS: file of the previous run loaded, all cells match" : "SELFTEST PASS: " SS_SELFTEST_FILE " saved, reloaded, all cells match"); }
+    else { sprintf(msg, "SELFTEST FAIL: %d cells differ after reload", bad); }
+    say(msg);
+    result = fopen("ss_selftest.result", "w");
+    if (result) { fputs(msg, result); fputs("\n", result); fclose(result); }
+}
+#endif
+
 int main(void)
 {
     int dragging = 0;
@@ -587,7 +697,11 @@ int main(void)
         memset(&ns, 0, sizeof(ns));
         ns.Width = SCREEN_W; ns.Height = SCREEN_H; ns.Depth = 4;
         ns.DetailPen = 0; ns.BlockPen = 1;
+#ifdef SS_HIRES_LACE
+        ns.ViewModes = HIRES | LACE;
+#else
         ns.ViewModes = HIRES;
+#endif
         ns.Type = CUSTOMSCREEN | SCREENQUIET;
         ns.DefaultTitle = (UBYTE *)"Spreadsheet";
         screen = OpenScreen(&ns);
@@ -623,6 +737,9 @@ int main(void)
         struct TextFont *font = OpenFont(&topaz);
         if (font != NULL) { SetFont(rp, font); }
     }
+#ifdef SS_SELFTEST
+    selftest();
+#endif
     draw_all();
     while (!quit_flag) {
         struct IntuiMessage *message;
@@ -641,7 +758,7 @@ int main(void)
             } else if (class == IDCMP_MOUSEBUTTONS) {
                 if (code == SELECTDOWN) {
                     int c, r;
-                    if (my < GRID_Y - 12) { click_toolbar(mx, my); redraw = 1; }
+                    if (my < HEAD_Y) { click_toolbar(mx, my); redraw = 1; }
                     else if (hit_cell(mx, my, &c, &r)) {
                         commit_edit();
                         prompt_mode = 0;
