@@ -57,6 +57,11 @@ public static class PanelPlacement
         new(DockIds.Instruments, "Instruments", PaneRole.Navigator, 230, 520),
         new(DockIds.MusicInspector, "Music Inspector", PaneRole.Properties, 300, 520),
         new(DockIds.Mixer, "Mixer", PaneRole.Log, 720, 200),
+        new(DockIds.MeshParts, "Parts", PaneRole.Navigator, 200, 520),
+        new(DockIds.MeshInspector, "Mesh inspector", PaneRole.Properties, 360, 520),
+        new(DockIds.GeneratorSteps, "Steps", PaneRole.Navigator, 250, 520),
+        new(DockIds.GeneratorInspector, "Generator inspector", PaneRole.Properties, 320, 520),
+        new(DockIds.ConfigInspector, "Config inspector", PaneRole.Properties, 280, 520),
     ];
 
     /// <summary>Panes that every editor offers: they show regardless of the front editor.</summary>
@@ -81,6 +86,9 @@ public static class PanelPlacement
         {
             DockIds.Components or DockIds.Inspector => editorId == EditorIds.Designer,
             DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer => editorId == EditorIds.Sound,
+            DockIds.MeshParts or DockIds.MeshInspector => editorId == EditorIds.Mesh,
+            DockIds.GeneratorSteps or DockIds.GeneratorInspector => editorId == EditorIds.Generator,
+            DockIds.ConfigInspector => editorId == EditorIds.Config,
             _ => false,
         };
     }

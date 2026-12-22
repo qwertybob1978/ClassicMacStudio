@@ -29,19 +29,25 @@ public static class EditorIds
     public const string Scene = "scene";
     public const string Track = "track";
     public const string Charset = "charset";
+    public const string Mesh = "mesh";
+    public const string Generator = "gen";
+    public const string Config = "cfg";
 
     /// <summary>The Tests pane: generated control scripts that play a game to each of its endings. Games only.</summary>
     public const string Tests = "tests";
 
     public static IReadOnlyList<string> All { get; } =
-        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Charset, Tests];
+        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Charset, Mesh, Generator, Config, Tests];
+
+    public static bool IsNewGameAsset(string id) => id is Mesh or Generator or Config;
 }
 
 /// <summary>The editors one project shows. Every flag is false when the platform cannot do it at all.</summary>
 public sealed record EditorLayout(
     bool Designer, bool Flow, bool Sprites, bool Tiles, bool Palette,
     bool Data, bool Animation, bool Entities, bool Sound, bool Hex,
-    bool Rules = false, bool Scene = false, bool Track = false, bool Charset = false, bool Tests = false)
+    bool Rules = false, bool Scene = false, bool Track = false, bool Charset = false, bool Tests = false,
+    bool Mesh = false, bool Generator = false, bool Config = false)
 {
     public bool Has(string editorId) => editorId switch
     {
@@ -59,6 +65,9 @@ public sealed record EditorLayout(
         EditorIds.Scene => Scene,
         EditorIds.Track => Track,
         EditorIds.Charset => Charset,
+        EditorIds.Mesh => Mesh,
+        EditorIds.Generator => Generator,
+        EditorIds.Config => Config,
         EditorIds.Tests => Tests,
         _ => false,
     };
@@ -73,7 +82,8 @@ public sealed record EditorLayout(
             set.Contains(EditorIds.Tiles), set.Contains(EditorIds.Palette), set.Contains(EditorIds.Data),
             set.Contains(EditorIds.Animation), set.Contains(EditorIds.Entities), set.Contains(EditorIds.Sound),
             set.Contains(EditorIds.Hex), set.Contains(EditorIds.Rules), set.Contains(EditorIds.Scene),
-            set.Contains(EditorIds.Track), set.Contains(EditorIds.Charset), set.Contains(EditorIds.Tests));
+            set.Contains(EditorIds.Track), set.Contains(EditorIds.Charset), set.Contains(EditorIds.Tests),
+            set.Contains(EditorIds.Mesh), set.Contains(EditorIds.Generator), set.Contains(EditorIds.Config));
     }
 }
 
@@ -84,7 +94,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         [EditorIds.Rules, EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
     public static GameProfile Board { get; } = new("board-cards", "Board and card game",
-        [EditorIds.Rules, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+        [EditorIds.Rules, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Config]);
 
     public static GameProfile Adventure { get; } = new("adventure-scene", "Graphic adventure",
         [EditorIds.Scene, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
@@ -100,7 +110,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         [EditorIds.Charset, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
     public static GameProfile Sports { get; } = new("sports-turn", "Turn-based sports",
-        [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+        [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Config]);
 
     public static GameProfile Management { get; } = new("management", "Management",
         [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
@@ -113,7 +123,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
 
     /// <summary>Fixed-screen shooter: formation waves are Entity data, tuning is Data.</summary>
     public static GameProfile Arcade { get; } = new("fixed-arcade", "Fixed-screen arcade",
-        [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
+        [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound, EditorIds.Config]);
 
     /// <summary>Single-screen platformer: level tiles and physics tuning, no waves.</summary>
     public static GameProfile Platform { get; } = new("platform", "Platformer",
@@ -127,20 +137,41 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile TopDown { get; } = new("action-topdown", "Top-down action",
         [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Board, Adventure, MuseumMystery, Racing, TextGame];
+    /// <summary>Pinball: the table is a tile map plus segment, bumper and lane tables (all Data), the art is Sprites.</summary>
+    public static GameProfile Pinball { get; } = new("pinball", "Pinball",
+        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+
+    public static GameProfile Vector { get; } = new("arena-vector", "Vector arena", [EditorIds.Mesh, EditorIds.Palette, EditorIds.Sound]);
+    public static GameProfile Roguelike { get; } = new("roguelike", "Roguelike", [EditorIds.Generator, EditorIds.Tiles, EditorIds.Charset, EditorIds.Palette, EditorIds.Sound]);
+
+    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
     {
+        sourceFolder = GameWorkspace.ResolveSourceFolder(projectDirectory, sourceFolder);
         if (!GameWorkspace.IsGameProject(projectDirectory, sourceFolder))
         {
             return null;
         }
 
+        var mesh = HasAsset(projectDirectory, sourceFolder, MeshDocument.FileExtension);
+        var generator = HasAsset(projectDirectory, sourceFolder, GeneratorDocument.FileExtension);
+        var config = HasAsset(projectDirectory, sourceFolder, ConfigDocument.FileExtension);
+        var profile = DetectBase(projectDirectory, sourceFolder, mesh, generator);
+        var extra = new List<string>();
+        if (mesh) extra.Add(EditorIds.Mesh);
+        if (generator) extra.Add(EditorIds.Generator);
+        if (config) extra.Add(EditorIds.Config);
+        return extra.All(profile.Editors.Contains) ? profile : profile with { Editors = profile.Editors.Concat(extra).Distinct().ToArray() };
+    }
+
+    private static GameProfile DetectBase(string projectDirectory, string sourceFolder, bool mesh, bool generator)
+    {
         bool Has(string file) => GameWorkspace.FindData(projectDirectory, sourceFolder, file) is not null;
         if (Has("watershed.cmhex")) return Strategy;
         if (Has("touchline.cmdata")) return Sports;
-        if (Has("harbor.cmdata")) return Management;
+        if (Has("harbor.cmdata") || Has("metro.cmdata")) return Management;
         bool Engine(string file) => File.Exists(Path.Combine(projectDirectory, sourceFolder, file));
         if (Engine("hcm_engine.h")) return MuseumMystery;
         if (Engine("maze_engine.h")) return RealTime;
@@ -149,10 +180,14 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Engine("canyon_engine.h")) return Scroller;
         if (Engine("crypt_engine.h")) return TopDown;
         if (Engine("comet_engine.h")) return Scroller;
+        if (Engine("pong_duel_engine.h")) return Sports;
+        if (Engine("pinball_engine.h")) return Pinball;
         if (HasAsset(projectDirectory, sourceFolder, SceneDocument.FileExtension)) return Adventure;
         if (HasAsset(projectDirectory, sourceFolder, TrackDocument.FileExtension)) return Racing;
         if (HasAsset(projectDirectory, sourceFolder, CharsetDocument.FileExtension) && !HasAsset(projectDirectory, sourceFolder, RulesPack.FileExtension)) return TextGame;
         if (HasAsset(projectDirectory, sourceFolder, RulesPack.FileExtension) && ProjectRulesKind(projectDirectory, sourceFolder) is RulesKind.Board or RulesKind.Cards) return Board;
+        if (mesh) return Vector;
+        if (generator) return Roguelike;
         return Puzzle;
     }
 
@@ -227,7 +262,7 @@ public sealed record EditorPrefs(IReadOnlyList<string> Show, IReadOnlyList<strin
 public static class EditorLayouts
 {
     /// <summary>Everything the platform supports (the upper bound; nothing can be shown beyond it).</summary>
-    public static EditorLayout Capabilities(string platformId)
+    public static EditorLayout Capabilities(string platformId, string? hardwareId = null)
     {
         var platform = PlatformEditors.For(platformId);
         var hasDesigner = false;
@@ -254,13 +289,16 @@ public static class EditorLayouts
             Scene: platform.Sprites,
             Track: platform.Sprites,
             Charset: CharsetPlatforms.Supports(platformId),
-            Tests: true);
+            Tests: true,
+            Mesh: MeshDocument.Supports(platformId, hardwareId),
+            Generator: EditorAssetExport.IsSupported(platformId),
+            Config: EditorAssetExport.IsSupported(platformId));
     }
 
     /// <summary>What a project of this kind shows before the user customises it.</summary>
-    public static EditorLayout Defaults(string platformId, ProjectKind kind, GameProfile? game)
+    public static EditorLayout Defaults(string platformId, ProjectKind kind, GameProfile? game, string? hardwareId = null)
     {
-        var capable = Capabilities(platformId);
+        var capable = Capabilities(platformId, hardwareId);
         IEnumerable<string> wanted = kind == ProjectKind.Application
             ? [EditorIds.Designer, EditorIds.Flow]
             : [.. (game ?? GameProfile.Puzzle).Editors, EditorIds.Tests];
@@ -268,11 +306,12 @@ public static class EditorLayouts
     }
 
     /// <summary>The defaults adjusted by the project's preferences, never beyond what the platform can do.</summary>
-    public static EditorLayout Resolve(string platformId, ProjectKind kind, GameProfile? game, EditorPrefs prefs)
+    public static EditorLayout Resolve(string platformId, ProjectKind kind, GameProfile? game, EditorPrefs prefs, string? hardwareId = null)
     {
-        var capable = Capabilities(platformId);
-        var defaults = Defaults(platformId, kind, game);
+        var capable = Capabilities(platformId, hardwareId);
+        var defaults = Defaults(platformId, kind, game, hardwareId);
         var ids = EditorIds.All.Where(id => capable.Has(id) &&
+            (kind == ProjectKind.Game || !EditorIds.IsNewGameAsset(id)) &&
             (defaults.Has(id) || prefs.Show.Contains(id)) && !prefs.Hide.Contains(id));
         return EditorLayout.From(ids);
     }

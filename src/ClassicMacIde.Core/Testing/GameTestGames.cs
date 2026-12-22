@@ -1,4 +1,5 @@
 using ClassicMacIde.Core.Platforms.Source;
+using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.Core.Testing;
 
@@ -39,6 +40,15 @@ public static class GameTestGames
         new("torchlight-crypt", "Torchlight Crypt", "crypt_engine.h", [Win("win", "Vault opened"), Lose("lose", "Out of hit points")]),
         new("comet-courier", "Comet Courier", "comet_engine.h",
             [Win("win", "Exit reached"), Win("perfect", "Exit reached with every gem"), Lose("lose", "Out of lives")]),
+        new(PortableGameTemplate.VectorArenaId, "Vector Arena", "vector_arena_engine.h",
+            [Win("win", "Three waves cleared"), Lose("lose", "Ship lost"), Quit()]),
+        new(PortableGameTemplate.CryptDelveId, "Crypt Delve", "crypt_delve_engine.h",
+            [Win("win", "Fifth floor cleared"), Lose("death", "Out of hit points"), Quit()]),
+        new(PortableGameTemplate.PongDuelId, "Pong Duel", "pong_duel_engine.h",
+            [Win("player1", "Player 1 wins"), Win("player2", "Player 2 wins"), Quit()]),
+        new(PortableGameTemplate.MetroId, "Metro Planner", "metro_engine.h",
+            [Win("win", "Target population reached"), Lose("bankrupt", "Bankrupt"), Lose("dismissed", "Dismissed by the council"), Quit()]),
+        new("orbit-pinball", "Orbit Pinball", "pinball_engine.h", [Win("win", "Game over at or above the goal score"), Lose("lose", "Game over below the goal score"), new GameEnding { Id = "quit", Name = "Quit during a ball", Kind = EndingKind.Branch }]),
         new("hcm", "HCM", "hcm_engine.h",
         [
             Win("win", "Wallet recovered"),
@@ -49,11 +59,16 @@ public static class GameTestGames
         ]),
     ];
 
+    private static GameEnding Quit() => new() { Id = "quit", Name = "Quit", Kind = EndingKind.Branch };
+
     public static GameTestGame? Find(string id) => All.FirstOrDefault(game => game.Id == id);
 
     /// <summary>Recognises the game of a project by its engine header in the source folder.</summary>
-    public static GameTestGame? Detect(string projectDirectory, string sourceFolder) =>
-        All.FirstOrDefault(game => File.Exists(Path.Combine(projectDirectory, sourceFolder, game.EngineFile)));
+    public static GameTestGame? Detect(string projectDirectory, string sourceFolder)
+    {
+        var source = GameWorkspace.ResolveSourceFolder(projectDirectory, sourceFolder);
+        return All.FirstOrDefault(game => File.Exists(Path.Combine(projectDirectory, source, game.EngineFile)));
+    }
 
     /// <summary>The sources of the game's graphical template (code, data headers, art headers; no backend).</summary>
     public static IReadOnlyDictionary<string, string> TemplateSources(string gameId)
@@ -70,10 +85,10 @@ public static class GameTestGames
     public static IReadOnlyDictionary<string, string> ProjectSources(string projectDirectory, string sourceFolder, GameTestGame game, out string? note)
     {
         note = null;
-        var folder = Path.Combine(projectDirectory, sourceFolder);
+        var folder = Path.Combine(projectDirectory, GameWorkspace.ResolveSourceFolder(projectDirectory, sourceFolder));
         var engine = Path.Combine(folder, game.EngineFile);
         var graphical = File.Exists(Path.Combine(folder, "retro_gfx.h"));
-        if ((graphical || game.Id == PortableGameTemplate.HcmId) &&
+        if ((graphical || game.Id is PortableGameTemplate.HcmId or PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId) &&
             File.Exists(engine) && File.ReadAllText(engine).Contains("RETRO_TEST_HOOKS", StringComparison.Ordinal))
         {
             var files = new Dictionary<string, string>();
@@ -83,7 +98,10 @@ public static class GameTestGames
             }
 
             // The data tables the engine's headers were generated from (the level pack the solver reads) live in the assets folder.
-            foreach (var data in new[] { folder, Path.Combine(projectDirectory, "assets", "data"), Path.Combine(projectDirectory, "assets", "scenes") }.Where(Directory.Exists).SelectMany(directory => Directory.GetFiles(directory, "*.cmdata").Concat(Directory.GetFiles(directory, "*.cmscene"))))
+            foreach (var data in new[] { folder, Path.Combine(projectDirectory, "assets", "data"), Path.Combine(projectDirectory, "assets", "scenes"),
+                         Path.Combine(projectDirectory, "assets", "generators"), Path.Combine(projectDirectory, "assets", "config") }
+                     .Where(Directory.Exists).SelectMany(Directory.EnumerateFiles)
+                     .Where(path => Path.GetExtension(path) is ".cmdata" or ".cmscene" or ".cmgen" or ".cmcfg"))
             {
                 files.TryAdd(Path.GetFileName(data), File.ReadAllText(data));
             }

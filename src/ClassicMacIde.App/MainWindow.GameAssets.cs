@@ -15,15 +15,22 @@ public partial class MainWindow
         InitializeSceneEditor();
         InitializeTrackEditor();
         InitializeCharsetEditor();
+        InitializeMeshEditor();
+        InitializeGeneratorEditor();
+        InitializeConfigEditor();
     }
 
     private void ApplyGameEditorTabs(EditorLayout layout)
     {
+        RefreshAssetEditorProject();
         ApplyCharsetEditor();
         if (_rulesTab is not null) _rulesTab.Visibility = layout.Rules ? Visibility.Visible : Visibility.Collapsed;
         if (_sceneTab is not null) _sceneTab.Visibility = layout.Scene ? Visibility.Visible : Visibility.Collapsed;
         if (_trackTab is not null) _trackTab.Visibility = layout.Track ? Visibility.Visible : Visibility.Collapsed;
         if (_charsetTab is not null) _charsetTab.Visibility = layout.Charset ? Visibility.Visible : Visibility.Collapsed;
+        if (_meshTab is not null) _meshTab.Visibility = layout.Mesh ? Visibility.Visible : Visibility.Collapsed;
+        if (_generatorTab is not null) _generatorTab.Visibility = layout.Generator ? Visibility.Visible : Visibility.Collapsed;
+        if (_configTab is not null) _configTab.Visibility = layout.Config ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Selects the editor tab with this header (used by the smoke test's screenshots).</summary>
@@ -98,6 +105,10 @@ public partial class MainWindow
                 case ".cmscene": OpenSceneDocument(path); return true;
                 case ".cmtrack": OpenTrackDocument(path); return true;
                 case ".cmchars": OpenCharset(path); return true;
+                case MeshDocument.FileExtension: OpenMesh(path); return true;
+                case GeneratorDocument.FileExtension: OpenGenerator(path); return true;
+                case ConfigDocument.FileExtension: OpenConfig(path); return true;
+                case ".cmmap": OpenGeneratedMap(path); return true;
                 default: return false;
             }
         }
@@ -107,4 +118,6 @@ public partial class MainWindow
             return true;
         }
     }
+
+    internal bool OpenGameAssetForSmoke(string path) => OpenGameAsset(path);
 }

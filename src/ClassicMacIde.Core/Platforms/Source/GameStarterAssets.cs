@@ -11,6 +11,11 @@ internal static class GameStarterAssets
 {
     public static IReadOnlyDictionary<string, string> For(string templateId)
     {
+        if (PortableGameTemplate.BaseId(templateId) == PortableGameTemplate.PinballBaseId)
+        {
+            return new Dictionary<string, string> { ["pinball.cmsound"] = PinballStarterAssets.CreateSound().ToJson() };
+        }
+
         if (PortableGameTemplate.BaseId(templateId) != "cellar-chase")
         {
             return new Dictionary<string, string>();

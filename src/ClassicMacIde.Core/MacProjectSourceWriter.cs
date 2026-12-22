@@ -46,9 +46,12 @@ public static class MacProjectSourceWriter
             return WriteIfChanged(Path.Combine(sourceDirectory, fileName), Platforms.Source.Apps.SpreadsheetApp.MacCMake(appName)) ? [fileName] : [];
         }
 
+        var editorSources = Directory.EnumerateFiles(sourceDirectory, "*.c").Select(Path.GetFileName)
+            .OfType<string>().Where(Assets.EditorAssetExport.IsRuntimeSource).Order(StringComparer.Ordinal)
+            .Select(name => " \"" + name + "\"");
         var application = backend == WordProcessorBackend
             ? $"add_application({appName} CREATOR \"MWPR\" wp_mac.c wp_core.c wp_mac.r)"
-            : $"add_application({appName} main.c {backend})" +
+            : $"add_application({appName} main.c {backend}{string.Concat(editorSources)})" +
             (backend == GraphicsGameBackend ? $"\ntarget_compile_definitions({appName} PRIVATE RETRO_GRAPHICS=1)" : "");
         var content = $"""
             cmake_minimum_required(VERSION 3.13)

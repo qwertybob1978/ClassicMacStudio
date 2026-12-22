@@ -285,7 +285,7 @@ public partial class MainWindow
     {
         if (_editorsShowAll)
         {
-            return EditorLayouts.Capabilities(_platform.Id);
+            return EditorLayouts.Capabilities(_platform.Id, AssetHardwareId);
         }
 
         if (ProjectFolder is not { } folder)
@@ -293,9 +293,9 @@ public partial class MainWindow
             return EditorLayouts.Resolve(_platform.Id, ProjectKind.Application, null, EditorPrefs.Empty);
         }
 
-        var source = _platform.SourceFolderName;
+        var source = ProjectSourceFolder;
         return EditorLayouts.Resolve(
-            _platform.Id, EditorLayouts.KindOf(folder, source), GameProfile.Detect(folder, source), EditorPrefs.Load(folder));
+            _platform.Id, EditorLayouts.KindOf(folder, source), GameProfile.Detect(folder, source), EditorPrefs.Load(folder), AssetHardwareId);
     }
 
     /// <summary>Shows only the editors the project needs and its platform can do, with that platform's formats.</summary>
@@ -364,11 +364,11 @@ public partial class MainWindow
             RibbonTabs.SelectedIndex = 0;
         }
 
-        var game = ProjectFolder is { } folder && GameWorkspace.IsGameProject(folder, _platform.SourceFolderName);
+        var game = ProjectFolder is { } folder && GameWorkspace.IsGameProject(folder, ProjectSourceFolder);
         _gameMode = game;
         if (game)
         {
-            var main = Path.Combine(ProjectFolder!, _platform.SourceFolderName, "main.c");
+            var main = Path.Combine(ProjectFolder!, ProjectSourceFolder, "main.c");
             if (File.Exists(main) &&
                 (_openCodeFilePath is null || !_openCodeFilePath.StartsWith(ProjectFolder!, StringComparison.OrdinalIgnoreCase)))
             {

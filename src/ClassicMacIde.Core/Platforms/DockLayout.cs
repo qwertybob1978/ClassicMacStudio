@@ -30,11 +30,17 @@ public static class DockIds
     public const string MusicInspector = "music-inspector";
     public const string Instruments = "music-instruments";
     public const string Mixer = "music-mixer";
+    public const string MeshInspector = "mesh-inspector";
+    public const string MeshParts = "mesh-parts";
+    public const string GeneratorInspector = "gen-inspector";
+    public const string GeneratorSteps = "gen-steps";
+    public const string ConfigInspector = "cfg-inspector";
 
     /// <summary>Reserved for the game test pane (not built yet); a saved layout may already mention it.</summary>
     public const string Tests = "tests";
 
-    public static IReadOnlyList<string> ToolPanes { get; } = [Project, Components, Inspector, Output, MusicInspector, Instruments, Mixer];
+    public static IReadOnlyList<string> AssetPanes { get; } = [MeshInspector, MeshParts, GeneratorInspector, GeneratorSteps, ConfigInspector];
+    public static IReadOnlyList<string> ToolPanes { get; } = [Project, Components, Inspector, Output, MusicInspector, Instruments, Mixer, .. AssetPanes];
 
     /// <summary>The panes that belong to the Music designer; they follow the Sound document.</summary>
     public static IReadOnlyList<string> MusicPanes { get; } = [MusicInspector, Instruments, Mixer];
@@ -49,9 +55,9 @@ public static class EditorPanels
     {
         DockIds.Code => PanelGroup.Source,
         EditorIds.Designer or EditorIds.Flow => PanelGroup.Design,
-        EditorIds.Sprites or EditorIds.Tiles or EditorIds.Palette or EditorIds.Charset => PanelGroup.Art,
-        EditorIds.Entities or EditorIds.Rules or EditorIds.Scene or EditorIds.Track => PanelGroup.World,
-        EditorIds.Animation or EditorIds.Sound or EditorIds.Data or EditorIds.Hex => PanelGroup.Behaviour,
+        EditorIds.Sprites or EditorIds.Tiles or EditorIds.Palette or EditorIds.Charset or EditorIds.Mesh => PanelGroup.Art,
+        EditorIds.Entities or EditorIds.Rules or EditorIds.Scene or EditorIds.Track or EditorIds.Generator => PanelGroup.World,
+        EditorIds.Animation or EditorIds.Sound or EditorIds.Data or EditorIds.Hex or EditorIds.Config => PanelGroup.Behaviour,
         _ => throw new ArgumentException($"Unknown editor '{editorId}'.", nameof(editorId)),
     };
 
@@ -69,9 +75,9 @@ public static class EditorPanels
     {
         PanelGroup.Source => [DockIds.Code],
         PanelGroup.Design => [EditorIds.Designer, EditorIds.Flow],
-        PanelGroup.Art => [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Charset],
-        PanelGroup.World => [EditorIds.Entities, EditorIds.Rules, EditorIds.Scene, EditorIds.Track],
-        _ => [EditorIds.Animation, EditorIds.Sound, EditorIds.Data, EditorIds.Hex],
+        PanelGroup.Art => [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Charset, EditorIds.Mesh],
+        PanelGroup.World => [EditorIds.Entities, EditorIds.Rules, EditorIds.Scene, EditorIds.Track, EditorIds.Generator],
+        _ => [EditorIds.Animation, EditorIds.Sound, EditorIds.Data, EditorIds.Hex, EditorIds.Config],
     };
 
     /// <summary>
@@ -145,6 +151,7 @@ public static class DockLayouts
             // The Music designer panes show while the Sound document is in front (see PanelPlacement.Relevant).
             ToolSpec(DockIds.Instruments, false),
             ToolSpec(DockIds.MusicInspector, false),
+            .. DockIds.AssetPanes.Select(id => ToolSpec(id, false)),
             ToolSpec(DockIds.Mixer, false),
         ];
 

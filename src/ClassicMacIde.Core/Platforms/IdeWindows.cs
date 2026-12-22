@@ -31,6 +31,9 @@ public static class IdeWindows
         (EditorIds.Rules, "Rules (puzzle, board, cards)"),
         (EditorIds.Scene, "Scenes (adventure)"),
         (EditorIds.Track, "Track (racing)"),
+        (EditorIds.Mesh, "Mesh (3D models)"),
+        (EditorIds.Generator, "Generator (procedural levels)"),
+        (EditorIds.Config, "Config (controls and settings)"),
         (EditorIds.Hex, "Map strategy"),
         (EditorIds.Sound, "Sound"),
     ];
@@ -48,6 +51,7 @@ public static class IdeWindows
         (DockIds.MusicInspector, "Music inspector"),
         (DockIds.Instruments, "Instruments"),
         (DockIds.Mixer, "Mixer and piano"),
+        .. DockIds.AssetPanes.Select(id => (id, PanelPlacement.Info(id).Title)),
         (EditorIds.Tests, "Tests (game control scripts)"),
     ];
 
@@ -56,9 +60,9 @@ public static class IdeWindows
         Editors.Select(item => item.Id).Where(id => id != DockIds.Code).Append(EditorIds.Tests).ToArray();
 
     /// <summary>All windows with what <paramref name="platformId"/> supports; nothing but the code document and panes without a project.</summary>
-    public static IReadOnlyList<IdeWindowItem> For(string platformId, bool projectOpen)
+    public static IReadOnlyList<IdeWindowItem> For(string platformId, bool projectOpen, string? hardwareId = null, bool gameProject = true)
     {
-        var capable = EditorLayouts.Capabilities(platformId);
+        var capable = EditorLayouts.Capabilities(platformId, hardwareId);
         var items = new List<IdeWindowItem>();
         foreach (var (id, title) in Editors)
         {
@@ -68,7 +72,7 @@ public static class IdeWindows
                 continue;
             }
 
-            items.Add(Describe(id, title, IdeWindowKind.Document, projectOpen, capable.Has(id)));
+            items.Add(Describe(id, title, IdeWindowKind.Document, projectOpen, capable.Has(id) && (gameProject || !EditorIds.IsNewGameAsset(id))));
         }
 
         foreach (var (id, title) in Tools)
@@ -77,9 +81,13 @@ public static class IdeWindows
             {
                 DockIds.Components or DockIds.Inspector => capable.Designer,
                 DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer => capable.Sound,
+                DockIds.MeshParts or DockIds.MeshInspector => gameProject && capable.Mesh,
+                DockIds.GeneratorSteps or DockIds.GeneratorInspector => gameProject && capable.Generator,
+                DockIds.ConfigInspector => gameProject && capable.Config,
                 _ => true,
             };
-            var needsProject = id is EditorIds.Tests or DockIds.Components or DockIds.Inspector or DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer;
+            var needsProject = id is EditorIds.Tests or DockIds.Components or DockIds.Inspector or DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer ||
+                DockIds.AssetPanes.Contains(id);
             items.Add(needsProject
                 ? Describe(id, title, IdeWindowKind.Tool, projectOpen, applies)
                 : new(id, title, IdeWindowKind.Tool, true, null));
@@ -93,7 +101,7 @@ public static class IdeWindows
         : !capable ? new(id, title, kind, false,
             id is DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer
                 ? "Needs the music designer, which this platform does not have."
-            : kind == IdeWindowKind.Tool && id != EditorIds.Tests
+            : id is DockIds.Components or DockIds.Inspector
                 ? "Needs the widget designer, which this platform does not have."
                 : "This platform cannot do this: its hardware has no use for it.")
         : new(id, title, kind, true, null);

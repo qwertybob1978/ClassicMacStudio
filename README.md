@@ -62,8 +62,13 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run, or [buil
 - **Start** from a wizard that lists your last 20 projects or creates a new one; menus and target profiles show only what the open platform needs.
 - **Design** forms and desktop applications with a widget designer for each platform (System 7 controls, LVGL, PETSCII and
   pixel-graphics windows), then bind events to C handlers.
-- **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action (including the side-scrolling platformer Comet Courier), adventure and
+- **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure and
   more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
+- **Simulate a city** with Metro Planner: zone, build roads and power, set taxes and survive disasters, with rule tables in the Data editor.
+- **Model, generate and configure** with Mesh, Generator and Config. Vector Arena uses exported mesh geometry, Crypt
+  Delve generates seeded floors, and Pong Duel uses configurable controls and options. Mesh supports Mac, DOS, Amiga,
+  C64/C128 and enhanced 128 KB Apple IIe. Generator and Config also support 64 KB Apple II and CP/M, with target limits
+  documented in the [user manual](docs/userManual.md#generator).
 - **Compose** music in a Music designer with its own ribbon, inspector, instrument and mixer panes, MIDI/MOD import and MIDI keyboard recording. Preview has play/pause/rewind, a selectable output device with an intended-device warning, and bundled MOD/MIDI examples (the MODs are by CityXen, used with credit; licences in `MUSIC-EXAMPLES-LICENSES.md`).
 - **Test** every ending of a game with generated control scripts, and **run** the result in an emulator for the machine.
 - **Work your way**: a docking workspace with one big central editor area (all editors as tabs), Project and Components on the left, the Inspector on the right and Output along the bottom; side panes appear only for the editor in front (a form shows its toolbox and inspector, the Music designer its instruments, inspector and mixer) and every pane stays reachable from the Window drop-down; tabs and panes can be dragged, floated, auto-hidden, saved and reset as layouts, light and dark themes, built-in help (F1), an MCP server for AI
@@ -72,6 +77,8 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run, or [buil
 ![A game project: all editors as tabs of the central area, Project on the left, Output along the bottom](docs/images/ide-code-editor.png)
 
 ![An application project with the widget designer](docs/images/ide-designer.png)
+
+![Mesh editor showing the Vector Arena ship](docs/images/editors/mesh.png)
 
 ## Same idea, every machine
 
@@ -98,6 +105,7 @@ The same game built through the IDE's own pipeline on different machines, and de
 - [Installing tools](docs/installing-tools.md) for your target platform after setup.
 - [Getting started](docs/getting-started.md): requirements, WSL and Retro68, emulators, building the IDE, first-run checks.
 - [User manual](docs/userManual.md): step-by-step tasks for every editor, platform and example.
+- **Orbit Pinball**: an original scrolling pinball table with integer physics, bumpers, lanes, drop targets, tilt and three balls, edited in the Data editor, with sound and ending tests (Macintosh, MS-DOS, Amiga); see its [manual](docs/games/types/action/pinball/scrolling-pinball.md).
 - [Platforms, examples and tests](docs/platforms-and-examples.md): the example games and applications on every platform,
   workspaces, editor layouts and the game test panel.
 - [Developer manual](docs/developerManual.md): architecture, file formats and extension points.

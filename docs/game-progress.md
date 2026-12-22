@@ -1,0 +1,75 @@
+# Game archetype progress
+
+The IDE does not build 371 separate engines. Every classic game type is a **data pack on one of 35 archetypes** (an engine
+template plus the editors it needs). This page shows which archetypes already have a playable example and a manual, which
+are open, and what blocks them. Which example runs on which machine is in
+[Platforms, examples and tests](platforms-and-examples.md); each finished example has a manual under `docs/games/types/`.
+
+Status: **Done** (example workspace, manual, ending tests), **Partly** (an example exists for one flavour of the archetype;
+more types are data packs still to add), **Open** (nothing yet), **Blocked** (needs an editor that does not exist yet).
+
+## Done or partly done
+
+| Archetype | Status | Example | Manual |
+|---|---|---|---|
+| Grid and falling-block puzzles | Done | Depot Shift (Sokoban), portable puzzle | [Sokoban puzzle](games/types/puzzle/logic-and-spatial/sokoban-puzzle.md) |
+| Sports | Partly | Touchline (football) | [Association football](games/types/sports/team/association-football.md) |
+| Management and economic simulation | Partly | Harbor Ledger | [Logistics strategy](games/types/strategy/other/logistics-strategy.md) |
+| Pinball (scrolling table) | Done | Orbit Pinball (Mac, DOS, Amiga) | [Scrolling pinball](games/types/action/pinball/scrolling-pinball.md) |
+| City-building simulation | Partly | Metro Planner (Mac, DOS, Amiga) | [Metro Planner](games/types/simulation/city-builder/metro-planner.md) |
+| Map strategy | Partly | Watershed Councils | [4X strategy precursor](games/types/strategy/other/4x-strategy-precursor.md) |
+| Maze and grid chase | Done | Cellar Chase | [Maze chase](games/types/maze/maze/maze-chase.md) |
+| Fixed-screen arcade | Done | Starfall Guard | [Fixed shooter](games/types/shooter/shoot-em-up/fixed-shooter.md) |
+| Platformer | Done | Ember Ledges (single screen); Comet Courier (side-scrolling, Mac, DOS, Amiga, C64, Apple IIe 128K) | [Single-screen platformer](games/types/action/platform/single-screen-platformer.md), [Side-scrolling platformer](games/types/action/platform/side-scrolling-platformer.md) |
+| Scrolling shooter | Done | Canyon Strike | [Horizontal scrolling shooter](games/types/shooter/shoot-em-up/horizontal-scrolling-shooter.md) |
+| Top-down action-adventure | Done | Torchlight Crypt | [Top-down action-adventure](games/types/adventure/action-adventure/top-down-action-adventure.md) |
+| Arena and vector space | Partly | Vector Arena | [Vector Arena](games/types/action/arena/vector-arena.md) |
+| Roguelike and dungeon crawler | Partly | Crypt Delve | [Crypt Delve](games/types/role-playing/dungeon/crypt-delve.md) |
+| Local multiplayer modes | Partly | Pong Duel | [Pong Duel](games/types/sports/local-multiplayer/pong-duel.md) |
+| Graphic adventure / investigation | Partly | HCM | [HCM](games/types/adventure/investigation/hcm.md) |
+| Educational and quiz | Partly | Logic games | [Logic games](games/types/educational/educational/logic-games.md) |
+| Text adventure | Partly | Text adventure sample | tutorials |
+
+## Open, by number of game types
+
+| Archetype | Types | Needs |
+|---|---|---|
+| Management and economic simulation (more types) | 31 | data tables, event rules: new data packs only |
+| Sports (more types) | 28 | rosters, field/court data: new data packs only |
+| Vehicle and cockpit simulators | 14 | Open: Mesh supplies models. Needs vehicle dynamics and cockpit UI. |
+| Pseudo-3D racing and rail shooters | 13 | track editor (road segments), scaled sprites |
+| Networked and online | 13 | serial/modem transport plus a base archetype |
+| Party RPG | 12 | map, party, stats and quest data |
+| Life and artificial-life simulation | 11 | Open: Generator supplies cellular rules. Needs a simulation game. |
+| Sandbox and open world | 11 | Open: Generator supplies terrain. Needs streaming and chunk persistence. |
+| Hex wargames | 11 | hex-map editor with units and scenarios |
+| Real-time strategy | 10 | real-time units, resources, fog of war |
+| Survival and horror | 10 | resources and hazards on tile maps |
+| Board games | 10 | rules editor with level packs and AI |
+| Card games | 9 | deck art, rules, AI |
+| Grid tactics and squad combat | 8 | turn-based units on a grid |
+| Casino and gambling | 7 | reels, pay tables, odds |
+| Stealth | 7 | vision cones, patrol paths |
+| Fighting | 6 | move sets, hit and hurt boxes |
+| First-person grid dungeon / raycaster | 6 | Open: Mesh supplies wall geometry. Needs a first-person engine. |
+| Beat-em-up | 5 | belt scrolling, hit boxes, enemy groups |
+| Isometric action | 5 | isometric tile map with height |
+| Music and rhythm | 5 | note charts on top of the Music designer |
+
+## Editors the open archetypes still need
+
+| Editor | Unblocks |
+|---|---|
+| Track editor extensions, hex-map editor | racing, hex wargames |
+
+The implementation contract for Mesh, Generator and Config is in the [editor specifications](editor-specs.md).
+
+Existing editors (sprites, tiles, palette, charset, data tables, entities, animation, sound and the Music designer, rules,
+scenes, tracks) are listed with their platforms in the [user manual](userManual.md).
+
+## How to read feasibility per platform
+
+Each archetype is full (F), reduced (R: lower resolution, fewer sprites or colours), text or character graphics only (T), or
+not worthwhile (N) on each machine. The Apple II and CP/M reach text or reduced editions for most archetypes; the Amiga,
+MS-DOS PCs and the Mac reach full editions for most. The per-example result (which machines it was built and run on) is in
+[Platforms, examples and tests](platforms-and-examples.md).

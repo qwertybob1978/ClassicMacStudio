@@ -2,6 +2,13 @@
 
 The same IDE builds for the Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II and CP/M. This page shows the example games and desktop applications created from the **File > New** wizard, the project workspace layout, the editors per project kind and the game test panel. Back to the [README](../README.md).
 
+| Example | Authoring asset | Targets |
+|---|---|---|
+| [Vector Arena](games/types/action/arena/vector-arena.md) | Mesh and scene poses | Mac, DOS, Amiga, C64/C128, enhanced 128 KB Apple IIe |
+| [Metro Planner](games/types/simulation/city-builder/metro-planner.md) | Rule tables, tile art, sound sheet | Mac, DOS, Amiga |
+| [Crypt Delve](games/types/role-playing/dungeon/crypt-delve.md) | Seeded generator recipes | All six platforms. Graphics available on compatible display profiles. |
+| [Pong Duel](games/types/sports/local-multiplayer/pong-duel.md) | Input bindings and settings | All six platforms. Device support follows the selected platform. |
+
 ## Desktop application example: Spreadsheet
 
 New Project > Desktop application > **Spreadsheet** creates a working spreadsheet on every platform, built from one
@@ -139,6 +146,14 @@ IDE pipeline:
 
 Comet Courier also runs on the Mac Plus and DOS (see its manual). On the Apple II Canyon Strike and Torchlight Crypt are not offered (Comet Courier only on the 128 KB profile) (they do not fit the memory next to the graphics
 backend).
+
+**Orbit Pinball** (scrolling pinball, [manual](games/types/action/pinball/scrolling-pinball.md)) is built for the Macintosh, MS-DOS
+and the Amiga. It is not offered on the Commodore 64 (code and tables overflow the `$8800` limit), the Apple II (overflows
+the 128 KB layout too) or CP/M (no graphics backend):
+
+| Amiga 1200 (WinUAE) | MS-DOS VGA (DOSBox-X) | Macintosh Plus (Mini vMac) |
+|---|---|---|
+| ![Orbit Pinball on an Amiga](images/games/orbit-pinball-amiga-1200.png) | ![Orbit Pinball on DOS VGA](images/games/orbit-pinball-dos-vga.png) | ![Orbit Pinball on a Mac Plus](images/games/orbit-pinball-mac-plus.png) |
 
 ### Desktop application examples: a word processor on every platform
 

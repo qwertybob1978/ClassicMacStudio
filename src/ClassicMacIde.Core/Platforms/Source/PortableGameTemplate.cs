@@ -27,6 +27,12 @@ internal static class PortableGameTemplate
     internal const string CanyonBaseId = "canyon-strike";
     internal const string CryptBaseId = "torchlight-crypt";
     internal const string CometBaseId = "comet-courier";
+    internal const string VectorArenaId = "vector-arena";
+    internal const string CryptDelveId = "crypt-delve";
+    internal const string PongDuelId = "pong-duel";
+    internal const string MetroId = "metro-planner";
+    internal const string PinballBaseId = "orbit-pinball";
+    internal const string PinballId = PinballBaseId + GraphicsSuffix;
     internal const string ArcadeId = ArcadeBaseId + GraphicsSuffix;
     internal const string LedgeId = LedgeBaseId + GraphicsSuffix;
     internal const string CanyonId = CanyonBaseId + GraphicsSuffix;
@@ -65,6 +71,19 @@ internal static class PortableGameTemplate
 
     internal static RetroProjectTemplate Comet { get; } = new(
         CometId, "Comet Courier (graphics)", "Run, jump and climb through a side-scrolling world three screens wide: collect gems and a keycard, shoot crawlers, drones and turrets with a limited blaster and reach the exit.", RetroSoftwareType.Game);
+    internal static RetroProjectTemplate VectorArena { get; } = new(
+        VectorArenaId + GraphicsSuffix, "Vector Arena (graphics)", "Pilot a wireframe ship through three waves of asteroids.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate CryptDelve { get; } = new(
+        CryptDelveId, "Crypt Delve", "Descend five seeded floors and find a way out of the crypt.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate PongDuel { get; } = new(
+        PongDuelId, "Pong Duel", "Play a shared-screen match against a friend or the computer.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate Metro { get; } = new(
+        MetroId + GraphicsSuffix, "Metro Planner (graphics)", "Zone, build and run a small city: roads, power, taxes, services and disasters on a tile map.", RetroSoftwareType.Game);
+    internal static RetroProjectTemplate Pinball { get; } = new(
+        PinballId, "Orbit Pinball (graphics)", "Flip the ball up a tall scrolling table: bumpers, slingshots, lanes, drop targets, multipliers, tilt and three balls. Integer physics from a table you edit in the Data editor.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate HarborGraphics { get; } = ToGraphics(Harbor);
 
@@ -76,7 +95,8 @@ internal static class PortableGameTemplate
 
     /// <summary>Every graphical template, in wizard order. They are listed only where a backend exists.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
-        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, Comet, ToGraphics(Hcm)];
+        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, Comet, Pinball, ToGraphics(Hcm),
+         VectorArena, ToGraphics(CryptDelve), ToGraphics(PongDuel), Metro, Comet];
 
     private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
         text.Id + GraphicsSuffix, text.DisplayName + " (graphics)",
@@ -88,8 +108,9 @@ internal static class PortableGameTemplate
     internal static string BaseId(string templateId) => IsGraphics(templateId) ? templateId[..^GraphicsSuffix.Length] : templateId;
 
     internal static bool IsGame(string templateId) => IsGraphics(templateId)
-        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or CometBaseId or HcmId
-        : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId;
+        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or CometBaseId or PinballBaseId or HcmId
+            or VectorArenaId or CryptDelveId or PongDuelId or MetroId
+        : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId or CryptDelveId or PongDuelId;
 
     /// <summary>
     /// The graphics backend source of a platform, or null when the platform is text only. DOS picks it from the
@@ -132,9 +153,13 @@ internal static class PortableGameTemplate
     /// rooms, 25 topics and the computer sub-screens; the Apple II plays its text edition.
     /// </summary>
     internal static bool Fits(string templateId, string platformId, string? hardwareId = null) =>
-        platformId != "apple2" ||
+        (platformId is not ("c64" or "apple2") || BaseId(templateId) is not MetroId) && // code and tables exceed the C64 ($8800) and Apple II (128K profile) memory
+        // Orbit Pinball keeps 32-bit fixed point physics and a 24 x 72 tile map: its code and tables alone are about 27 KB, so it
+        // overflows the C64 (program and tables must end below $8800) and the Apple II 128 KB layout (checked with cc65).
+        (BaseId(templateId) != PinballBaseId || platformId is not ("apple2" or "c64")) &&
+        (platformId != "apple2" ||
         (AppleGraphics.Is128K(hardwareId) ? BaseId(templateId) is not HcmId
-            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or CometBaseId or HcmId));
+            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or CometBaseId or PinballBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId)));
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {
@@ -162,6 +187,11 @@ internal static class PortableGameTemplate
             CanyonBaseId => ["canyon_main.c", "canyon_engine.h", "canyon.cmdata", "canyon.cments"],
             CryptBaseId => ["crypt_main.c", "crypt_engine.h", "crypt.cmdata", "crypt.cments"],
             CometBaseId => ["comet_main.c", "comet_engine.h", "comet.cmdata", "comet.cments"],
+            VectorArenaId => ["vector_arena_main.c", "vector_arena_engine.h", "retro_mesh.h", "retro_mesh.c"],
+            CryptDelveId => ["crypt_delve_main.c", "crypt_delve_engine.h", "retro_gen.h", "retro_gen.c"],
+            PongDuelId => ["pong_duel_main.c", "pong_duel_engine.h", "retro_input.h", "retro_input.c", "retro_options.c"],
+            MetroId => ["metro_main.c", "metro_engine.h", "metro_gfx.h", "metro_sound.h"],
+            PinballBaseId => ["pinball_main.c", "pinball_engine.h", "pinball.cmdata"],
             HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",
                 .. graphics ? [] : new[] { "hcm_terminal.h", "hcm_art.cmsprites" }],
             _ => ["main.c", "puzzle_level.h"],
@@ -203,6 +233,11 @@ internal static class PortableGameTemplate
                 sources[stem + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[stem + ".cmdata"]));
             }
         }
+        if (baseId == PinballBaseId)
+        {
+            // The table (tile map, segments, bumpers, lanes, flippers, tuning, scores, bonus) is one data set.
+            sources["pinball_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources["pinball.cmdata"]));
+        }
         if (baseId == DepotId)
         {
             sources["depot_data.h"] = DepotLevelPack.Export(DataSet.FromJson(sources["depot.cmdata"]));
@@ -221,6 +256,8 @@ internal static class PortableGameTemplate
         {
             HcmTemplateAssets.Add(sources, backend, graphics, hardwareId);
         }
+        if (baseId == MetroId) MetroTemplateAssets.Add(sources, backend);
+        EditorGameAssets.Add(sources, baseId, backend, hardwareId);
         foreach (var (name, content) in GameStarterAssets.For(templateId))
         {
             sources[name] = content;
@@ -240,6 +277,8 @@ internal static class PortableGameTemplate
         CanyonBaseId => ["canyon_gfx.h", "canyon.cmsprites"],
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
         CometBaseId => ["comet_gfx.h", "comet.cmsprites"],
+        VectorArenaId or CryptDelveId or PongDuelId or MetroId => [],
+        PinballBaseId => ["pinball_gfx.h", "pinball.cmsprites"],
         HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm_art.cmsprites"],
         _ => ["maze_gfx.h", "maze.cmsprites"],
     };
