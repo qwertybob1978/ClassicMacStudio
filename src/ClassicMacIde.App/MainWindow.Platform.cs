@@ -13,10 +13,14 @@ namespace ClassicMacIde.App;
 /// </summary>
 public partial class MainWindow
 {
-    private void ApplyPlatform(IDesignerPlatform platform)
+    /// <summary>True for a Mac project built from LVGL widgets (its registry differs from the System 7 controls).</summary>
+    private bool CurrentProjectIsLvglForm =>
+        _platform.Id == ClassicMacProject.DefaultPlatformId && _formTypeName == ClassicMacIde.Core.Platforms.Source.MacLvglForm.FormTypeName;
+
+    private void ApplyPlatform(IDesignerPlatform platform, DesignerWidgetRegistry? widgets = null)
     {
         _platform = platform;
-        _widgetRegistry = platform.CreateWidgetRegistry();
+        _widgetRegistry = widgets ?? platform.CreateWidgetRegistry();
         _componentRegistry = platform.CreateComponentRegistry();
 
         var wasLoading = _loadingProject;
@@ -48,7 +52,7 @@ public partial class MainWindow
         var initialComponent = _componentRegistry.Definitions.FirstOrDefault();
         NonVisualComponentPalette.SelectedItem = initialComponent;
         RibbonComponentPalette.SelectedItem = initialComponent;
-        WidgetPaletteTitle.Text = platform.Id == "mac" ? "System 7 controls" : platform.DisplayName + " controls";
+        WidgetPaletteTitle.Text = platform.Id == "mac" && widgets is null ? "System 7 controls" : platform.DisplayName + " controls";
         RebuildWidgetToolbars();
         ApplyPetwinGrid();
         ApplyPlatformEditors();

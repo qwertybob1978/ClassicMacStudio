@@ -301,7 +301,11 @@ bounded memory-buffer receive. See the in-IDE help and
 ClassicMacStudio started as a classic Macintosh IDE and now builds for several retro platforms from one workspace
 format: Macintosh (Retro68), MS-DOS (Open Watcom, FreeRTOS + LVGL), Amiga (amiga-gcc), Commodore 64/128 and Apple II
 (cc65) and CP/M (Z88DK). Each platform has its own editors, target profiles, emulator runner and widget set (LVGL on
-DOS and Amiga, a PETSCII window toolkit on the C64/C128, System 7 controls on the Mac).
+DOS and Amiga, a PETSCII window toolkit on the C64/C128, System 7 controls on the Mac). The Mac also offers the LVGL
+widget set as an extra desktop template, "LVGL form": the same designer, widget ribbon and generated code as DOS and
+the Amiga, drawn through QuickDraw (1-bit on the Plus/SE, 256 colours on colour Macs).
+
+![LVGL form on a Mac Plus (Mini vMac)](docs/images/mac-lvgl-form.png)
 
 The pictures below are the same game, *Depot Shift* (a Sokoban-style puzzle), created from the same wizard template and
 built and run through the IDE's own pipeline in an emulator for each machine. The game logic and the 8x8 art are shared;

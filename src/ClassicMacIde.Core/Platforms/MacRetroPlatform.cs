@@ -20,12 +20,19 @@ public sealed class MacRetroPlatform : IDesignerPlatform
         ClassicMacNonVisualComponentCatalog.CreateRegistry();
 
     public MacTemplateOutput CreateProject(string templateId, string projectName, MacTargetProfile profile) =>
-        MacProjectTemplates.Get(templateId).Create(projectName, profile);
+        templateId == Source.MacLvglForm.TemplateId
+            ? Source.MacLvglForm.CreateProject(projectName, profile)
+            : MacProjectTemplates.Get(templateId).Create(projectName, profile);
 
     public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
     {
         ArgumentNullException.ThrowIfNull(project);
         var sourceDirectory = Path.Combine(projectDirectory, SourceFolderName);
+        if (Source.MacLvglForm.IsLvglProject(project))
+        {
+            return Source.MacLvglForm.WriteSources(project, sourceDirectory);
+        }
+
         if (MacProjectSourceWriter.FindStandaloneBackend(sourceDirectory) is not null)
         {
             return MacProjectSourceWriter.WriteStandaloneGameBuild(sourceDirectory, "DesignerForm");
@@ -71,12 +78,19 @@ public sealed class MacRetroPlatform : IDesignerPlatform
     {
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(hardware);
+        var lvgl = softwareType == RetroSoftwareType.Desktop && hardware.CanBuildAndRun
+            ? [new RetroProjectTemplate(
+                Source.MacLvglForm.TemplateId, "LVGL form",
+                "A window built from LVGL widgets (the same widget set as DOS and the Amiga), drawn through QuickDraw. " +
+                "1-bit on the Plus and SE, 256 colours on colour Macs.", RetroSoftwareType.Desktop)]
+            : Array.Empty<RetroProjectTemplate>();
         return hardware.CanBuildAndRun
             ? MacProjectTemplates.All
                 .Where(template => softwareType == (Source.PortableGameTemplate.IsGame(template.Id) ? RetroSoftwareType.Game : RetroSoftwareType.Desktop))
                 .Where(template => !Source.PortableGameTemplate.IsGraphics(template.Id) || Source.PortableGameTemplate.GraphicsAvailable(Id))
                 .Select(template => new RetroProjectTemplate(
                     template.Id, template.DisplayName, template.Description, softwareType))
+                .Concat(lvgl)
                 .ToArray()
             : [];
     }

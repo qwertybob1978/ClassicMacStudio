@@ -31,7 +31,7 @@ internal static class Program
                 return 2;
             }
 
-            var widgets = ClassicMacWidgetCatalog.CreateRegistry();
+            var widgets = ClassicMacIde.Core.Platforms.Source.MacLvglForm.RegistryForProjectJson(File.ReadAllText(projectPath));
             var project = ClassicMacProjectSerializer.Load(projectPath, widgets);
             var projectDirectory = Path.GetDirectoryName(projectPath)!;
             var scenarioDirectory = Path.Combine(projectDirectory, "scenarios");

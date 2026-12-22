@@ -62,9 +62,10 @@ public partial class MainWindow
             return;
         }
         var standaloneGame = CurrentProjectIsStandaloneGame(MacProjectSourceWriter.StandaloneGameBackend);
-        if (runTests && standaloneGame)
+        var lvglForm = CurrentProjectIsLvglForm;
+        if (runTests && (standaloneGame || lvglForm))
         {
-            StatusText.Text = "Use Build & Run for the standalone game.";
+            StatusText.Text = "Use Build & Run for a standalone game or an LVGL form.";
             return;
         }
         if (runTests && _selectedEmulator != MacEmulator.MiniVmac)
@@ -115,7 +116,7 @@ public partial class MainWindow
             var buildDirectory = projectRoot is null
                 ? Path.Combine(temporaryProjectDirectory, "build")
                 : Path.Combine(projectRoot, ".build");
-            var generatedForm = standaloneGame ? null : MacFormCodeGenerator.Generate(
+            var generatedForm = standaloneGame || lvglForm ? null : MacFormCodeGenerator.Generate(
                 profile,
                 "DesignerForm",
                 FormTitle.Text,
@@ -146,9 +147,15 @@ public partial class MainWindow
                     Encoding.ASCII);
             }
 
-            var rewritten = generatedForm is null
-                ? MacProjectSourceWriter.WriteStandaloneGameBuild(sourceDirectory, "DesignerForm")
-                : MacProjectSourceWriter.WriteGeneratedFiles(generatedForm, sourceDirectory);
+            var rewritten = lvglForm
+                ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.WriteSources(
+                    new ClassicMacProject(
+                        "DesignerForm", profile.Id, FormTitle.Text, _controls.Select(control => control.Model),
+                        _formTypeName, null, _formProperties, null),
+                    sourceDirectory)
+                : generatedForm is null
+                    ? MacProjectSourceWriter.WriteStandaloneGameBuild(sourceDirectory, "DesignerForm")
+                    : MacProjectSourceWriter.WriteGeneratedFiles(generatedForm, sourceDirectory);
             AppendBuildOutput(
                 rewritten.Count == 0
                     ? "Generated sources are unchanged."
@@ -610,7 +617,7 @@ public partial class MainWindow
             MacBuildRunCommand.IsSupportedCombination(selected, _selectedEmulator);
         BuildRunButton.IsEnabled = isAvailable;
         BuildTestButton.IsEnabled =
-            !standaloneGame && _controls.Count > 0 &&
+            !standaloneGame && !CurrentProjectIsLvglForm && _controls.Count > 0 &&
             _selectedEmulator == MacEmulator.MiniVmac &&
             TargetProfileSelector.SelectedItem is MacTargetProfile { SupportsBuildAndTest: true };
     }

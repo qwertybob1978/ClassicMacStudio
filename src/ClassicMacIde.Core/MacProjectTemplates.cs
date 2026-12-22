@@ -350,7 +350,11 @@ public static class MacProjectTemplates
             }
         }
 
-        if (!output.SourceFiles.ContainsKey(MacProjectSourceWriter.StandaloneGameBackend) &&
+        if (Platforms.Source.MacLvglForm.IsLvglProject(output.Project))
+        {
+            Platforms.DesignerPlatforms.For(output.Project).WriteGeneratedSources(output.Project, directory);
+        }
+        else if (!output.SourceFiles.ContainsKey(MacProjectSourceWriter.StandaloneGameBackend) &&
             !output.SourceFiles.ContainsKey(MacProjectSourceWriter.GraphicsGameBackend))
         {
             MacProjectSourceWriter.EnsureUserSourceFiles(source);

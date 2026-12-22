@@ -26,7 +26,9 @@ fi
 
 cmake -S "${source_dir}" \
     -B "${build_dir}" \
-    -DCMAKE_TOOLCHAIN_FILE="${toolchain_file}"
+    -DCMAKE_TOOLCHAIN_FILE="${toolchain_file}" \
+    -DCLASSICMAC_RUNTIME_DIR="${repo_root}/platforms/mac/runtime" \
+    -DLVGL_DIR="${repo_root}/platforms/dos/runtime/third_party/lvgl-v8.3"
 cmake --build "${build_dir}" --target "${app_name}_APPL" --parallel
 
 artifact="${build_dir}/${app_name}.dsk"

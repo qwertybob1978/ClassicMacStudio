@@ -12,6 +12,11 @@ This manual explains how to do things in the IDE. For architecture, file formats
 4. Pick a **template**. Games come as a text version and as a graphical version ("(graphics)"). The example games
    (Depot Shift, Touchline Cup, Breakwater Ledger, Watershed Councils, Cellar Chase, the portable puzzle) are
    templates: the whole example workspace is copied into your project, including its assets, so you can change it.
+   On the Macintosh, desktop applications offer two templates families: System 7 controls (native dialogs) and
+   **LVGL form**, a window built from LVGL widgets. The **Widgets** ribbon of an LVGL form lists the same groups as on
+   DOS and the Amiga (controls, data, media, containers); drag them onto the form like any other widget.
+   *Build & Run* compiles LVGL with Retro68 and starts the form in Mini vMac (Plus and SE) or Basilisk II (colour
+   Macs); File > Quit (Command-Q) or the close box leaves it. *Build & Test* is only for System 7 forms.
 5. Choose the project file name. The IDE creates the workspace folders described below.
 
 ## 2. The workspace

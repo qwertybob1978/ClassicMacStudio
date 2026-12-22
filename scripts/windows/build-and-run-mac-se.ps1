@@ -178,6 +178,8 @@ try {
     $wslWindowsBuildDirectory = ([string]$wslWindowsBuildDirectory).Trim()
 
     Write-Output "Building the 68k $AppName application with Retro68 in WSL ($WslDistribution)."
+    # A stale copy from another project (for example a game with its own main.c) must not leak into this build.
+    & wsl.exe --distribution $WslDistribution --exec rm -rf $wslSourceCopyDirectory
     & wsl.exe --distribution $WslDistribution --exec mkdir -p $wslSourceCopyDirectory
     if ($LASTEXITCODE -ne 0) {
         throw "Could not create the WSL source directory '$wslSourceCopyDirectory'."

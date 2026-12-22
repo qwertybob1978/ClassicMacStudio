@@ -138,7 +138,8 @@ public static class McpTools
     {
         try
         {
-            return ClassicMacProjectSerializer.Load(path, ClassicMacWidgetCatalog.CreateRegistry());
+            return ClassicMacProjectSerializer.Load(
+                path, ClassicMacIde.Core.Platforms.Source.MacLvglForm.RegistryForProjectJson(File.ReadAllText(path)));
         }
         catch (Exception error) when (
             error is InvalidDataException or NotSupportedException or ArgumentException or
