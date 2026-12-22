@@ -660,7 +660,7 @@ nothing is linked and the engines stay deterministic. `GameSoundLibrary` (`Platf
 original compositions as note strings (`E4:2 r:2 ...`, C4 = middle C, a note of two rows or more is released on its last row)
 and creates each game's document with the chip of the platform; `PortableGameTemplate.ReadSourceFiles` adds `<stem>.cmsound` and
 `game_sound.h` to every graphical edition, `GameSoundLibrary.SilentBecause` writes a silent header where the program has no room
-(Watershed on the Apple II and C64, Breakwater Ledger, Ember Ledges, Flip Fields, Twenty-One Table and Lucky Reels on the Apple II, HCM on the C64: measured with
+(Watershed on the Apple II and C64, Breakwater Ledger, Ember Ledges, Flip Fields, Twenty-One Table, Lucky Reels and Comet Courier on the Apple II, HCM on the C64: measured with
 the cc65 link map, the sound layer costs 600 to 1000 bytes on the 6502 and these programs end within a few hundred bytes of the
 limit), and prefixes the backend with `#define RETRO_NO_SOUND 1` so the tone code is left out too. The Amiga run configuration turns WinUAE sound output on when `src/game_sound.h` exists.
 

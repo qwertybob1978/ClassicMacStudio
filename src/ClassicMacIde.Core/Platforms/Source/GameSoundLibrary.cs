@@ -29,17 +29,19 @@ internal static class GameSoundLibrary
         PortableGameTemplate.CryptBaseId, PortableGameTemplate.HcmId, PortableGameTemplate.VectorArenaId, PortableGameTemplate.CryptDelveId,
         PortableGameTemplate.PongDuelId, PortableGameTemplate.MetroId, PortableGameTemplate.PinballBaseId,
         PortableGameTemplate.FlipId, PortableGameTemplate.TwentyOneId, PortableGameTemplate.ReelsId, PortableGameTemplate.RaceBaseId,
+        PortableGameTemplate.CometBaseId,
     ];
 
     /// <summary>
     /// Why an edition cannot play its sound, or null. These programs end within a few hundred bytes of what the machine's
     /// graphics memory map allows (measured with the cc65 link map: the sound layer costs 600 to 1000 bytes on the 6502),
     /// so the editions stay silent: Watershed Councils on the Apple II 128 KB and the Commodore 64, Breakwater Ledger and Ember
-    /// Ledges and the three table games on the Apple II, HCM on the Commodore 64. Their backend is built without the tone code (RETRO_NO_SOUND).
+    /// Ledges and the three table games and Comet Courier on the Apple II, HCM on the Commodore 64. Their backend is built without the tone code (RETRO_NO_SOUND).
     /// </summary>
     public static string? SilentBecause(string baseId, string backend) =>
         (backend == "retro_gfx_apple2.c" && baseId is PortableGameTemplate.WatershedId or PortableGameTemplate.HarborId or PortableGameTemplate.LedgeBaseId or
-            PortableGameTemplate.FlipId or PortableGameTemplate.TwentyOneId or PortableGameTemplate.ReelsId) ||
+            PortableGameTemplate.FlipId or PortableGameTemplate.TwentyOneId or PortableGameTemplate.ReelsId or
+            PortableGameTemplate.CometBaseId) ||
         (backend == "retro_gfx_c64.c" && baseId is PortableGameTemplate.WatershedId or PortableGameTemplate.HcmId)
             ? "the program has no room left below the graphics memory for the sound code (see docs/games)."
             : null;
@@ -65,6 +67,7 @@ internal static class GameSoundLibrary
         PortableGameTemplate.TwentyOneId => "twentyone",
         PortableGameTemplate.ReelsId => "reels",
         PortableGameTemplate.RaceBaseId => "race",
+        PortableGameTemplate.CometBaseId => "comet",
         _ => "hcm",
     };
 
@@ -91,6 +94,7 @@ internal static class GameSoundLibrary
             PortableGameTemplate.TwentyOneId => TwentyOne(),
             PortableGameTemplate.ReelsId => Reels(),
             PortableGameTemplate.RaceBaseId => Race(),
+            PortableGameTemplate.CometBaseId => Comet(),
             _ => throw new ArgumentException("No sound document for " + baseId, nameof(baseId)),
         };
         project.Name = Stem(baseId);
@@ -487,6 +491,27 @@ internal static class GameSoundLibrary
         Jingle(p, "Lap", "A4:2 C5:2 E5:2 A5:8");
         Jingle(p, "Finish", "A4:2 C5:2 E5:2 A5:2 E5:2 A5:2 C5:2 A5:12");
         Jingle(p, "Race over", "E4:4 C4:4 A3:4 E3:8");
+        return p;
+    }
+
+    /// <summary>Platformer: a bouncy major tune, a jump, a gem, a shot, a wound, a foe hit, a pickup, a door, and a win and a loss.</summary>
+    private static SoundProject Comet()
+    {
+        var p = Project(144, Voice("Bounce pulse", SoundWaveform.Pulse, 90, 10, 60, 0.5));
+        Song(p,
+        [
+            "C5:2 E5:2 G5:2 E5:2 C5:2 G4:2 C5:4 | F5:2 A5:2 C5:2 A5:2 F5:2 C5:2 F5:4 | G5:2 B5:2 D5:2 B5:2 G5:2 D5:2 G5:4 | C5:2 E5:2 G5:2 C5:2 G5:8",
+            "A4:2 C5:2 E5:2 C5:2 A4:2 E4:2 A4:4 | G4:2 B4:2 D5:2 B4:2 G4:2 D4:2 G4:4 | F4:2 A4:2 C5:2 A4:2 F4:2 C4:2 F4:4 | G4:4 B4:4 D5:4 G5:4",
+        ], [0, 1]);
+        p.Effects.Add(Fx("Jump", SoundWaveform.Pulse, 260, 520, 70));
+        p.Effects.Add(Fx("Gem", SoundWaveform.Pulse, 1320, 1760, 80));
+        p.Effects.Add(Fx("Fire", SoundWaveform.Pulse, 1400, 500, 70));
+        p.Effects.Add(Fx("Hurt", SoundWaveform.Pulse, 220, 110, 160));
+        p.Effects.Add(Fx("Zap", SoundWaveform.Noise, 500, 150, 90));
+        p.Effects.Add(Fx("Pickup", SoundWaveform.Pulse, 880, 1320, 90));
+        p.Effects.Add(Fx("Door", SoundWaveform.Triangle, 220, 440, 150));
+        Jingle(p, "Win", "C5:2 E5:2 G5:2 C5:2 E5:2 G5:2 B5:10");
+        Jingle(p, "Lose", "G4:4 E4:4 C4:4 G3:8");
         return p;
     }
 }
