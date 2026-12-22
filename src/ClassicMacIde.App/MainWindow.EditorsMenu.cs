@@ -6,25 +6,6 @@ namespace ClassicMacIde.App;
 
 public partial class MainWindow
 {
-    private static readonly (string Id, string Title)[] EditorTitles =
-    [
-        (EditorIds.Designer, "Widget designer (menus and dialogs)"),
-        (EditorIds.Flow, "Flow"),
-        (EditorIds.Sprites, "Sprites"),
-        (EditorIds.Tiles, "Tiles"),
-        (EditorIds.Palette, "Palette"),
-        (EditorIds.Data, "Data tables"),
-        (EditorIds.Animation, "Animation"),
-        (EditorIds.Entities, "Entities (real-time actors)"),
-        (EditorIds.Sound, "Sound"),
-        (EditorIds.Hex, "Map strategy"),
-        (EditorIds.Rules, "Rules (puzzle, board, cards)"),
-        (EditorIds.Scene, "Scenes (adventure)"),
-        (EditorIds.Track, "Track (racing)"),
-        (EditorIds.Charset, "Charset (character graphics)"),
-        (EditorIds.Tests, "Tests (game control scripts)"),
-    ];
-
     /// <summary>
     /// Window > Editors: lists every editor; a check box shows or hides it for this project. Editors the platform
     /// cannot do are disabled, so a project never offers a tool that does not apply to it.
@@ -34,8 +15,9 @@ public partial class MainWindow
         EditorsMenuItem.Items.Clear();
         var capable = EditorLayouts.Capabilities(_platform.Id);
         var folder = ProjectFolder;
-        foreach (var (id, title) in EditorTitles)
+        foreach (var id in IdeWindows.EditorIdsInMenu)
         {
+            var title = IdeWindows.Title(id);
             var item = new MenuItem
             {
                 Header = title,
@@ -51,6 +33,18 @@ public partial class MainWindow
 
     private void ToggleEditor(string editorId, bool visible)
     {
+        if (ProjectFolder is null)
+        {
+            return;
+        }
+
+        SetEditorsVisible([editorId], visible);
+        if (editorId == EditorIds.Tests && visible) ShowGameTests();
+    }
+
+    /// <summary>Shows or hides editors for this project (remembered beside it) and brings the arrangement in line, once.</summary>
+    private void SetEditorsVisible(IEnumerable<string> editorIds, bool visible)
+    {
         if (ProjectFolder is not { } folder)
         {
             return;
@@ -59,9 +53,17 @@ public partial class MainWindow
         var source = _platform.SourceFolderName;
         var kind = EditorLayouts.KindOf(folder, source);
         var defaults = EditorLayouts.Defaults(_platform.Id, kind, GameProfile.Detect(folder, source));
-        EditorPrefs.Load(folder).With(editorId, visible, defaults.Has(editorId)).Save(folder);
+        var prefs = EditorPrefs.Load(folder);
+        var ids = editorIds.ToArray();
+        foreach (var id in ids)
+        {
+            prefs = prefs.With(id, visible, defaults.Has(id));
+        }
+
+        prefs.Save(folder);
         ApplyPlatformEditors();
-        StatusText.Text = $"{(visible ? "Showing" : "Hiding")} the {editorId} editor for this project.";
-        if (editorId == EditorIds.Tests && visible) ShowGameTests();
+        StatusText.Text = ids.Length == 1
+            ? $"{(visible ? "Showing" : "Hiding")} the {ids[0]} editor for this project."
+            : $"{(visible ? "Showing" : "Hiding")} {ids.Length} editors for this project.";
     }
 }

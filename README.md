@@ -408,7 +408,8 @@ MyGame/
 The editors only show what applies: an application shows the widget designer, a game shows the asset editors that fit its
 kind (a Sokoban shows sprites, tiles, data and sound; the real-time games add the entity editor where they use waves or
 monsters) and
-never an editor the platform cannot use. **Window > Editors** lets you add the widget designer to a game (menus, dialogs)
+never an editor the platform cannot use. The **Window** drop-down in the Home ribbon opens any editor or pane, hidden or not.
+**Window > Editors** lets you add the widget designer to a game (menus, dialogs)
 or sprite, data and sound editors to an application. The editors sit in docking panels (Code, Design, Art, World,
 Behaviour) and **Window > Layout** resets, saves and loads the arrangement; each project remembers its own. See the
 [user manual](docs/userManual.md).

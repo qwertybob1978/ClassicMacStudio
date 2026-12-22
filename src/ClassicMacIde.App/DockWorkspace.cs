@@ -217,6 +217,10 @@ internal sealed class DockWorkspace
 
     // --- visibility ---------------------------------------------------------------------------------------------
 
+    /// <summary>The editor tab registered under a stable editor id.</summary>
+    public TabItem? TabById(string id) =>
+        _entries.TryGetValue(id, out var entry) ? entry.Tab : null;
+
     /// <summary>Whether the document or tool pane is currently part of the arrangement.</summary>
     public bool IsShown(string id) => _entries.TryGetValue(id, out var entry) && entry.Model switch
     {
