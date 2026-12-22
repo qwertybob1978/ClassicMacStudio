@@ -13,6 +13,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        AppIcon.Install();
         var storedTheme = new ClassicMacIdeSettingsStore(ClassicMacIdeSettingsStore.DefaultPath()).Load().Theme;
         ThemeManager.Install(storedTheme);
         var commandLine = ClassicMacCommandLine.Parse(e.Args);
@@ -35,6 +36,14 @@ public partial class App : Application
         else if (commandLine.ProjectPath is not null)
         {
             window.OpenProjectFromCommandLine(commandLine.ProjectPath);
+        }
+        else if (window.StartWizardEnabled)
+        {
+            // Start wizard: open a recent project or create a new one. Not shown for project-argument,
+            // smoke-test or CLASSICSTUDIO_NO_START_WIZARD launches.
+            Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                new Action(window.ShowStartWizard));
         }
     }
 }

@@ -157,6 +157,7 @@ public partial class MainWindow : Window
             : Path.GetFileNameWithoutExtension(_projectFilePath);
         Title = $"ClassicStudio {ApplicationVersion} — {projectName}" +
             (_projectDirty || _codeFileDirty ? "*" : string.Empty);
+        ApplyPlatformRelevance();
     }
 
     private static string ApplicationVersion =>

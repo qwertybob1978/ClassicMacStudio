@@ -59,6 +59,7 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run, or [buil
 
 ## What you can do with it
 
+- **Start** from a wizard that lists your last 20 projects or creates a new one; menus and target profiles show only what the open platform needs.
 - **Design** forms and desktop applications with a widget designer for each platform (System 7 controls, LVGL, PETSCII and
   pixel-graphics windows), then bind events to C handlers.
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure and

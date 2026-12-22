@@ -141,8 +141,9 @@
                           Header="Basilisk II (Color Classic / PowerBook)"
                           IsCheckable="True"
                           Click="BasiliskIIMenuItem_Click" />
-                <Separator />
-                <MenuItem Header="Check C_ode"
+                <Separator x:Name="MacRunSeparator" />
+                <MenuItem x:Name="CheckCodeMenuItem"
+                          Header="Check C_ode"
                           ToolTip="Look for common classic Mac mistakes in your C files."
                           Click="AdviseCode_Click" />
                 <MenuItem x:Name="DeployImageMenuItem"
@@ -268,7 +269,7 @@
                             <TextBlock Grid.Row="1" Text="Windows" HorizontalAlignment="Center" Foreground="{DynamicResource Theme.MutedText}" FontSize="11" />
                         </Grid>
                     </Border>
-                    <Border Style="{StaticResource RibbonGroupStyle}">
+                    <Border x:Name="TargetProfileGroup" Style="{StaticResource RibbonGroupStyle}">
                         <StackPanel>
                             <ComboBox x:Name="TargetProfileSelector"
                                       Width="245"

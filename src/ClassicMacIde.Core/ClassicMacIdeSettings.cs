@@ -10,12 +10,22 @@ namespace ClassicMacIde.Core;
 public sealed record ClassicMacIdeSettings
 {
     public const int CurrentVersion = 1;
-    public const int MaxRecentProjects = 10;
+    public const int MaxRecentProjects = 20;
 
     public int Version { get; init; } = CurrentVersion;
 
     /// <summary>Most recently used project paths, newest first.</summary>
     public IReadOnlyList<string> RecentProjects { get; init; } = [];
+
+    /// <summary>When each recent project was last opened (UTC), by full path; see <see cref="RecentProjectCatalog"/>.</summary>
+    public IReadOnlyDictionary<string, DateTimeOffset> RecentProjectOpened { get; init; } =
+        new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether the start wizard (open recent / create new) is shown when the IDE starts without a project.</summary>
+    public bool ShowStartWizard { get; init; } = true;
+
+    /// <summary>The folder the New Project wizard last created a project in.</summary>
+    public string? LastProjectLocation { get; init; }
 
     /// <summary>Selected emulator name (<see cref="MacEmulator"/>).</summary>
     public string Emulator { get; init; } = nameof(MacEmulator.MiniVmac);
@@ -77,7 +87,20 @@ public sealed record ClassicMacIdeSettings
             .Prepend(full)
             .Take(MaxRecentProjects)
             .ToArray();
-        return this with { RecentProjects = recent };
+        var opened = new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kept in recent)
+        {
+            if (string.Equals(kept, full, StringComparison.OrdinalIgnoreCase))
+            {
+                opened[kept] = DateTimeOffset.UtcNow;
+            }
+            else if (RecentProjectOpened.TryGetValue(kept, out var when))
+            {
+                opened[kept] = when;
+            }
+        }
+
+        return this with { RecentProjects = recent, RecentProjectOpened = opened };
     }
 
     /// <summary>Returns settings without <paramref name="path"/> in the recent list.</summary>
@@ -200,6 +223,9 @@ public sealed class ClassicMacIdeSettingsStore
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Take(ClassicMacIdeSettings.MaxRecentProjects)
                 .ToArray(),
+            RecentProjectOpened = new Dictionary<string, DateTimeOffset>(
+                settings.RecentProjectOpened ?? new Dictionary<string, DateTimeOffset>(),
+                StringComparer.OrdinalIgnoreCase),
             ToolPaths = settings.ToolPaths ?? new Dictionary<string, string>(),
         };
     }

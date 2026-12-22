@@ -94,7 +94,7 @@ public sealed class ClassicMacIdeSettingsTests : IDisposable
     public void RecentProjectsAreDeduplicatedNewestFirstAndBounded()
     {
         var settings = new ClassicMacIdeSettings();
-        for (var i = 0; i < 15; i++)
+        for (var i = 0; i < 25; i++)
         {
             settings = settings.WithRecentProject($@"C:\p\{i}.cmideproj");
         }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Media;
 
 namespace ClassicMacIde.App;
 
@@ -21,6 +22,9 @@ internal sealed class AboutWindow : Window
         SetResourceReference(ForegroundProperty, "Theme.WindowText");
 
         var panel = new StackPanel { Margin = new Thickness(20) };
+        var picture = new Image { Source = AppIcon.Picture, Width = 64, Height = 64, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 10) };
+        RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.NearestNeighbor);
+        panel.Children.Add(picture);
         panel.Children.Add(new TextBlock { Text = $"ClassicStudio {version}", FontSize = 20, FontWeight = FontWeights.SemiBold });
         panel.Children.Add(new TextBlock
         {

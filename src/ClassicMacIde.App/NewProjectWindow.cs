@@ -1,5 +1,7 @@
-﻿using System.Windows;
+﻿using System.IO;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using ClassicMacIde.Core;
 using ClassicMacIde.Core.Platforms;
 
@@ -25,12 +27,25 @@ public sealed class NewProjectWindow : Window
     private readonly TextBlock _description = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button _back = new() { Content = "< Back", Width = 90, Margin = new Thickness(0, 0, 8, 0) };
     private readonly Button _next = new() { Content = "Next >", Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-    private readonly Button _finish = new() { Content = "Next...", Width = 90, Margin = new Thickness(0, 0, 8, 0) };
+    private readonly Button _finish = new() { Content = "Create", Width = 90, Margin = new Thickness(0, 0, 8, 0) };
+    private readonly TextBox _name = new() { Text = "MyProject", Margin = new Thickness(0, 2, 0, 10) };
+    private readonly TextBox _location = new() { Margin = new Thickness(0, 2, 6, 10) };
+    private readonly TextBlock _pathPreview = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+    private readonly TextBlock _nameProblem = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Firebrick };
+    private readonly StackPanel _namePanel = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
     private int _page;
     private bool _filling;
 
-    public NewProjectWindow()
+    /// <summary>The page after the model's pages: project name and location.</summary>
+    private static int NamePage => Steps.Length;
+
+    /// <summary>The default folder that new project folders are created in.</summary>
+    public static string DefaultLocation =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ClassicStudio Projects");
+
+    public NewProjectWindow(string? defaultLocation = null)
     {
+        _location.Text = string.IsNullOrWhiteSpace(defaultLocation) ? DefaultLocation : defaultLocation;
         Title = "New Project";
         Width = 680;
         Height = 480;
@@ -50,6 +65,8 @@ public sealed class NewProjectWindow : Window
         _back.Click += (_, _) => Go(-1);
         _next.Click += (_, _) => Go(1);
         _finish.Click += (_, _) => DialogResult = true;
+        _name.TextChanged += (_, _) => UpdateNamePage();
+        _location.TextChanged += (_, _) => UpdateNamePage();
         var cancel = new Button { Content = "Cancel", IsCancel = true, Width = 90 };
         var buttons = new StackPanel
         {
@@ -72,6 +89,25 @@ public sealed class NewProjectWindow : Window
         Grid.SetColumn(details, 1);
         content.Children.Add(_options);
         content.Children.Add(details);
+        var browse = new Button { Content = "Browse...", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 2, 0, 10) };
+        browse.Click += (_, _) =>
+        {
+            var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Folder that will hold the project folder" };
+            if (Directory.Exists(_location.Text)) dialog.InitialDirectory = _location.Text;
+            if (dialog.ShowDialog(this) == true) _location.Text = dialog.FolderName;
+        };
+        var locationRow = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(browse, Dock.Right);
+        locationRow.Children.Add(browse);
+        locationRow.Children.Add(_location);
+        _namePanel.Children.Add(new TextBlock { Text = "Project name" });
+        _namePanel.Children.Add(_name);
+        _namePanel.Children.Add(new TextBlock { Text = "Location (a folder named after the project is created here)" });
+        _namePanel.Children.Add(locationRow);
+        _namePanel.Children.Add(_pathPreview);
+        _namePanel.Children.Add(_nameProblem);
+        Grid.SetColumnSpan(_namePanel, 2);
+        content.Children.Add(_namePanel);
 
         var grid = new Grid { Margin = new Thickness(16) };
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -115,11 +151,58 @@ public sealed class NewProjectWindow : Window
             ? platform.TargetProfiles.FirstOrDefault(item => item.Id == hardware.Id)
             : null;
 
-    private void Go(int delta) => ShowPage(Math.Clamp(_page + delta, 0, Steps.Length - 1));
+    /// <summary>Gets the full path of the project file to create: <c>location\name\name.cmideproj</c>.</summary>
+    public string ProjectFilePath =>
+        Path.Combine(Path.GetFullPath(_location.Text.Trim()), _name.Text.Trim(), _name.Text.Trim() + ".cmideproj");
+
+    private string? NameProblem()
+    {
+        var name = _name.Text.Trim();
+        if (name.Length == 0) return "Enter a project name.";
+        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith('.')) return "The name contains characters that cannot be used in a file name.";
+        if (string.IsNullOrWhiteSpace(_location.Text)) return "Choose a location.";
+        try
+        {
+            if (File.Exists(ProjectFilePath)) return "A project with this name already exists in that location.";
+        }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return "The location is not a valid folder path.";
+        }
+
+        return null;
+    }
+
+    private void UpdateNamePage()
+    {
+        if (_page != NamePage) return;
+        var problem = NameProblem();
+        _nameProblem.Text = problem ?? string.Empty;
+        _pathPreview.Text = problem is null ? "Creates: " + ProjectFilePath : string.Empty;
+        _finish.IsEnabled = problem is null && _model.IsComplete;
+    }
+
+    private void Go(int delta) => ShowPage(Math.Clamp(_page + delta, 0, NamePage));
 
     private void ShowPage(int page)
     {
         _page = page;
+        var onName = page == NamePage;
+        _namePanel.Visibility = onName ? Visibility.Visible : Visibility.Collapsed;
+        _options.Visibility = onName ? Visibility.Collapsed : Visibility.Visible;
+        _description.Visibility = onName ? Visibility.Collapsed : Visibility.Visible;
+        if (onName)
+        {
+            _stepHeader.Text = $"Step {page + 1} of {NamePage + 1}: Name and location";
+            _breadcrumb.Text = Breadcrumb(Steps.Length);
+            _back.IsEnabled = true;
+            _next.Visibility = Visibility.Collapsed;
+            _finish.Visibility = Visibility.Visible;
+            _finish.IsDefault = true;
+            UpdateNamePage();
+            return;
+        }
+
         var step = Steps[page];
         EnsureChoice(step);
 
@@ -133,13 +216,13 @@ public sealed class NewProjectWindow : Window
         _options.SelectedIndex = SelectedIndex(step);
         _filling = false;
 
-        _stepHeader.Text = $"Step {page + 1} of {Steps.Length}: {StepTitle(step)}";
+        _stepHeader.Text = $"Step {page + 1} of {NamePage + 1}: {StepTitle(step)}";
         _breadcrumb.Text = Breadcrumb(page);
         _back.IsEnabled = page > 0;
-        _next.Visibility = page < Steps.Length - 1 ? Visibility.Visible : Visibility.Collapsed;
-        _finish.Visibility = page == Steps.Length - 1 ? Visibility.Visible : Visibility.Collapsed;
-        _finish.IsDefault = page == Steps.Length - 1;
-        _next.IsDefault = page < Steps.Length - 1;
+        _next.Visibility = Visibility.Visible;
+        _finish.Visibility = Visibility.Collapsed;
+        _finish.IsDefault = false;
+        _next.IsDefault = true;
         UpdateDescription();
         UpdateButtons();
     }
@@ -169,7 +252,6 @@ public sealed class NewProjectWindow : Window
 
     private void UpdateButtons()
     {
-        _finish.IsEnabled = _model.IsComplete;
         _next.IsEnabled = HasChoice(Steps[_page]);
     }
 

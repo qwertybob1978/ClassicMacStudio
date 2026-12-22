@@ -1,4 +1,5 @@
 using System.IO;
+using ClassicMacIde.Core;
 
 namespace ClassicMacIde.App;
 
@@ -18,5 +19,48 @@ public partial class MainWindow
         }
 
         return OpenProjectFile(fullPath);
+    }
+
+    /// <summary>Environment variable that suppresses the start wizard (automation, tests).</summary>
+    internal const string NoStartWizardVariable = "CLASSICSTUDIO_NO_START_WIZARD";
+
+    /// <summary>Whether the start wizard should appear: enabled in settings and not suppressed by the environment.</summary>
+    internal bool StartWizardEnabled =>
+        _settings.ShowStartWizard && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(NoStartWizardVariable));
+
+    /// <summary>
+    /// Shows the start wizard (open a recent project, browse, or create a new one) and carries out the choice.
+    /// Cancelling the New Project wizard returns to the start window.
+    /// </summary>
+    internal void ShowStartWizard()
+    {
+        while (true)
+        {
+            var start = new StartWindow(RecentProjectCatalog.Entries(_settings), _settings.ShowStartWizard) { Owner = this };
+            var accepted = start.ShowDialog() == true;
+            _settings = _settings with { ShowStartWizard = start.ShowAtStartup };
+            foreach (var removed in start.RemovedPaths)
+            {
+                _settings = _settings.WithoutRecentProject(removed);
+            }
+
+            PersistSettings();
+            RefreshRecentProjectsMenu();
+            if (!accepted)
+            {
+                return;
+            }
+
+            if (start.Choice == StartChoice.OpenProject && start.ProjectPath is { } path)
+            {
+                OpenProjectFile(path);
+                return;
+            }
+
+            if (start.Choice == StartChoice.CreateProject && RunNewProjectWizard())
+            {
+                return;
+            }
+        }
     }
 }

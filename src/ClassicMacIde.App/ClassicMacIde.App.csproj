@@ -32,6 +32,11 @@
     <EmbeddedResource Include="..\..\docs\games\**\*.md" LogicalName="Help/docs/games/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Resource Include="Assets\ClassicStudio.ico" />
+    <Resource Include="Assets\ClassicStudio.png" />
+  </ItemGroup>
+
   <PropertyGroup>
     <AssemblyName>ClassicStudio</AssemblyName>
     <Product>ClassicStudio</Product>
@@ -41,6 +46,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\ClassicStudio.ico</ApplicationIcon>
   </PropertyGroup>
 
 </Project>
