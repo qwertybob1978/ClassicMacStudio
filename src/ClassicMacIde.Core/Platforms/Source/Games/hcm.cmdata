@@ -1,0 +1,197 @@
+{
+  "Format": "cmdata",
+  "Version": 1,
+  "Tables": [
+    {
+      "Name": "media",
+      "Columns": [
+        {
+          "Name": "label",
+          "Type": "String"
+        }
+      ],
+      "Rows": [
+        [
+          "Cassette"
+        ],
+        [
+          "Cartridge"
+        ],
+        [
+          "8-inch floppy"
+        ],
+        [
+          "5.25-inch floppy"
+        ],
+        [
+          "3.5-inch DD floppy"
+        ],
+        [
+          "USB flash drive"
+        ]
+      ]
+    },
+    {
+      "Name": "machines",
+      "Columns": [
+        {
+          "Name": "label",
+          "Type": "String"
+        }
+      ],
+      "Rows": [
+        [
+          "Apple II"
+        ],
+        [
+          "Commodore 64"
+        ],
+        [
+          "ZX Spectrum 48K"
+        ],
+        [
+          "Amiga 1200"
+        ],
+        [
+          "iMac G3"
+        ],
+        [
+          "Osborne 1"
+        ]
+      ]
+    },
+    {
+      "Name": "galleries",
+      "Columns": [
+        {
+          "Name": "title",
+          "Type": "String"
+        },
+        {
+          "Name": "label",
+          "Type": "String"
+        },
+        {
+          "Name": "visitor",
+          "Type": "String"
+        }
+      ],
+      "Rows": [
+        [
+          "1970s / THE WORKBENCH",
+          "Apple II, 1977. The Disk II arrived in 1978.",
+          "V Ask Jo, conservator"
+        ],
+        [
+          "1980s / BEDROOM CODING",
+          "C64 and Spectrum, 1982. Same year, different media.",
+          "V Ask Sam, club visitor"
+        ],
+        [
+          "1990s / THE MULTIMEDIA LAB",
+          "Amiga 1200, 1992. The iMac arrived in 1998.",
+          "V Ask Lee, curator"
+        ]
+      ]
+    },
+    {
+      "Name": "cases",
+      "Columns": [
+        {
+          "Name": "title",
+          "Type": "String"
+        },
+        {
+          "Name": "medium",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "machine",
+          "Type": "UInt8"
+        }
+      ],
+      "Rows": [
+        [
+          "The Paper Sleeve",
+          "3",
+          "1"
+        ],
+        [
+          "The Orange Label",
+          "0",
+          "2"
+        ],
+        [
+          "The Silver Shutter",
+          "4",
+          "3"
+        ]
+      ]
+    },
+    {
+      "Name": "clues",
+      "Columns": [
+        {
+          "Name": "text",
+          "Type": "String"
+        }
+      ],
+      "Rows": [
+        [
+          "A 5.25-inch jacket matches the imprint on your envelope."
+        ],
+        [
+          "Jo: The Disk II has its own format. A matching sleeve proves only size."
+        ],
+        [
+          "The 1541 shelf label lists: serial bus, 5.25-inch disks."
+        ],
+        [
+          "Sam: Qwertybob saved it on a 64K breadbin with SID sound."
+        ],
+        [
+          "The iMac has a CD drive. No floppy slot here."
+        ],
+        [
+          "Lee: The log says 1541. Pick its host and the right disk size."
+        ],
+        [
+          "The wrapper has two round reel marks, side by side."
+        ],
+        [
+          "Jo: There are no contacts. Think sound, not cartridge."
+        ],
+        [
+          "The 48K Spectrum has ports marked EAR and MIC for audio."
+        ],
+        [
+          "Sam: Bob used a Z80 with rubber keys and a separate tape deck."
+        ],
+        [
+          "A disk shutter is solid. That would leave a different mark."
+        ],
+        [
+          "Lee: I heard Bob's backup. A leader tone, then bursts of data."
+        ],
+        [
+          "Your object's rigid shell is too small for the 5.25-inch tray."
+        ],
+        [
+          "Jo: The sliding shutter shields a disk, not a tape."
+        ],
+        [
+          "The C64's 1541 takes larger, flexible 5.25-inch jackets."
+        ],
+        [
+          "Sam: Bob said AGA, and his keyboard had a built-in drive."
+        ],
+        [
+          "The Amiga 1200 desk has a 3.5-inch DD drive and 68EC020."
+        ],
+        [
+          "Lee: The bench note says 880 KB and Workbench 3.0."
+        ]
+      ]
+    }
+  ]
+}

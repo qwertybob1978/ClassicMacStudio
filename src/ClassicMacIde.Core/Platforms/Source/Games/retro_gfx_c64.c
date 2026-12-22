@@ -34,6 +34,10 @@
 #include "retro_game.h"
 #include "retro_gfx.h"
 
+#ifdef RETRO_HCM
+#include "hcm_font.h"
+#endif
+
 #ifdef RETRO_C64_HIRES
 #define MC 0
 #define NS 2
@@ -555,12 +559,18 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
     {
         if (row >= RETRO_GFX_ROWS) return;
         cell = rowc[row] + col + CELL_X0;
+#ifndef RETRO_HCM
         g = petscii_to_screen((unsigned char)*text);
+#endif
         for (r = 0; r < 8; ++r)
         {
+#ifdef RETRO_HCM
+            b = hcm_glyph_row((unsigned char)*text, r);
+#else
             b = font[g][r];
 #if MC
             b = ((b & 0xc0) ? 0x40 : 0) | ((b & 0x30) ? 0x10 : 0) | ((b & 0x0c) ? 0x04 : 0) | ((b & 0x03) ? 0x01 : 0);
+#endif
 #endif
             BITMAP[(cell << 3) + r] = b;
         }

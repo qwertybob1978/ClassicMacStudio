@@ -317,6 +317,11 @@ public sealed class SourcePlatformTests : IDisposable
     [InlineData("cpm-z80", "c128-cpm", "spreadsheet")]
     [InlineData("amiga", "amiga-1200", "spreadsheet")]
     [InlineData("amiga", "amiga-500", "spreadsheet")]
+    [InlineData("amiga", "amiga-1200", "hcm+gfx")]
+    [InlineData("c64", "c64-pal", "hcm+gfx")]
+    [InlineData("c64", "c128-native-80", "hcm")]
+    [InlineData("apple2", "apple-iie", "hcm+gfx")]
+    [InlineData("cpm-z80", "c128-cpm", "hcm")]
     public void TemplatesCreateProjectsThatBuildWithTheInstalledToolchain(string platformId, string profileId, string templateId)
     {
         var platform = DesignerPlatforms.For(platformId);

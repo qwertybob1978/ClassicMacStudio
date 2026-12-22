@@ -354,7 +354,8 @@ public sealed class WinUaeRunner : IEmulatorRunner
         var configPath = Path.Combine(request.ProjectDirectory, "build", "winuae-run.uae");
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
         var programFolder = Path.GetDirectoryName(request.ProgramPath) ?? request.ProjectDirectory;
-        File.WriteAllText(configPath, CreateConfig(request.Profile.Id, files, programFolder));
+        var playsMusic = File.Exists(Path.Combine(request.ProjectDirectory, "src", "hcm_music.h"));
+        File.WriteAllText(configPath, CreateConfig(request.Profile.Id, files, programFolder, playsMusic));
         Directory.CreateDirectory(Path.Combine(programFolder, "s"));
         File.WriteAllText(
             Path.Combine(programFolder, "s", "Startup-Sequence"),
@@ -368,7 +369,7 @@ public sealed class WinUaeRunner : IEmulatorRunner
     /// (OCS, Kickstart 1.3, Workbench 1.3 floppy). The folder holding the built program is mounted as DH1: (volume
     /// "Project"); <see cref="CreateLaunch"/> writes <c>s/Startup-Sequence</c> there so the A1200 runs the program.
     /// </summary>
-    public static string CreateConfig(string profileId, string amigaFilesFolder, string programFolder)
+    public static string CreateConfig(string profileId, string amigaFilesFolder, string programFolder, bool playsMusic = false)
     {
         var shared = Path.Combine(amigaFilesFolder, "Shared");
         var machine = Source.AmigaGraphics.MachineForProfile(profileId);
@@ -380,7 +381,7 @@ public sealed class WinUaeRunner : IEmulatorRunner
             "use_gui=no",
             "quickstart=0",
             "gfx_framerate=1",
-            "sound_output=interrupts",
+            playsMusic ? "sound_output=normal" : "sound_output=interrupts",
             $"kickstart_rom_file={Path.Combine(shared, "rom", machine.KickstartFile)}",
             $"cpu_model={machine.CpuModel}",
             "cpu_address_space_24=" + (bigCpu ? "false" : "true"),

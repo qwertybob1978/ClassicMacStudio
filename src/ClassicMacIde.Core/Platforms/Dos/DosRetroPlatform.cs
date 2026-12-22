@@ -56,7 +56,8 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             return hardware.CanBuildAndRun
                 ? [new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle",
                     "A turn-based grid puzzle with native Hercules or CGA graphics.", RetroSoftwareType.Game),
-                    Source.PortableGameTemplate.Harbor, Source.PortableGameTemplate.Watershed, Source.PortableGameTemplate.Touchline, Source.PortableGameTemplate.Depot, .. graphics]
+                    Source.PortableGameTemplate.Harbor, Source.PortableGameTemplate.Watershed, Source.PortableGameTemplate.Touchline, Source.PortableGameTemplate.Depot,
+                    Source.PortableGameTemplate.Hcm, .. graphics]
                 : graphics;
         }
         return softwareType == RetroSoftwareType.Desktop

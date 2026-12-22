@@ -206,6 +206,21 @@ signal to adjust the script, or the game.
 Game tests need gcc. Without it the pane still generates and exports scripts; running them is skipped with a message.
 The text variants of a game are tested through the graphical build of the same engine.
 
+## HCM museum mystery
+
+1. Choose **File → New Project**, select your platform and machine, then pick **Game** and **HCM**
+   or **HCM (graphics)**. Choose the 80-column native profile for a two-column C128 screen.
+2. Select **Build & Run**. Press **1** or **Space** for *The Paper Sleeve*. If the title lists two more
+   cases, **2** and **3** open them.
+3. Use **1–3** to travel, **E** to examine an exhibit and **V** to interview the person in the room.
+   The closing clock charges for those actions. Press **N** to read the dossier for free.
+4. Press **A** to open the attachment bench. Choose a medium by number, then a computer by number.
+   Check the pair and press **Y** to attach. **B** backs out. **R** returns to the title for a fresh case.
+5. In **Window → Editors → Tests**, run the three supplied HCM scripts to exercise recovery, a wrong
+   pair and closing time. The Assets tree contains the editable scene graph, clue tables and rules.
+
+[HCM manual and controls](games/types/adventure/investigation/hcm.md)
+
 ## Spreadsheet example (all platforms)
 
 1. File > New Project, pick the platform and hardware, choose the software type **Desktop application** and the

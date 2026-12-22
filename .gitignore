@@ -68,6 +68,8 @@ coverage/
 
 # Local emulator binaries and temporary test media.
 .local-tools/
+.hcm-scrape/
+**/hcm-scrape/
 
 # Classic Mac system software, ROMs, and generated disk artifacts are user-provided
 # or build outputs; never include them in this project.

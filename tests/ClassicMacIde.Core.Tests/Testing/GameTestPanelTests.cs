@@ -125,6 +125,43 @@ public sealed class GameTestPanelTests
     }
 
     [GameHostFact]
+    public void HcmDossierRetainsEvidenceAndTheClockChargesOnlyForActions()
+    {
+        var driver = Driver("hcm", "hcm-dossier");
+        GameTestSnapshot Play(string keys) => driver.Play(
+            new GameTestScript { Name = "HCM", Game = "hcm", Steps = [GameTestStep.Press(keys)] }, 1);
+
+        var dossier = Play("1e2vn");
+        Assert.Equal("12", dossier.State["minutes"]);
+        Assert.Equal("9", dossier.State["seen"]);
+        Assert.Contains("DOSSIER / FIELD NOTES", dossier.ScreenText.Select(row => row.Trim()));
+        Assert.Contains("4  Sam's account", dossier.ScreenText.Select(row => row.Trim()));
+        Assert.Contains("SID sound.", string.Join(" ", dossier.ScreenText));
+
+        Assert.Equal("win", Play("2e2va13y").Ending);
+        Assert.Equal("win", Play("3e3va54y").Ending);
+        Assert.Equal("closed", Play("1eeeeeeeeea42y").Ending);
+        foreach (var input in new[] { "1", "1a", "1a4", "1a42", "1a42y", "1e2vn", "1eeeeeeeeee" })
+        {
+            Assert.All(Play(input).ScreenText, row => Assert.True(row.Length <= 30, row));
+        }
+    }
+
+    [GameHostFact]
+    public void HcmTextWorkspaceRunsItsSavedEndings()
+    {
+        var project = Path.Combine(Root, "hcm-text");
+        ExampleGames.Create("c64", "hcm", project, "c128-native-80");
+        var plan = GameTestGenerator.ForProject(project, "src")!;
+        Assert.Null(plan.Note);
+        Assert.Equal(3, plan.Scripts.Count);
+        var scripts = GameTestGenerator.LoadSaved(project);
+        Assert.Equal(3, scripts.Count);
+        var driver = new HostGameTestDriver(plan.Sources, Path.Combine(project, "build", "host"));
+        Assert.All(GameTestRunner.RunAll(scripts, driver), result => Assert.Equal(GameTestStatus.Passed, result.Status));
+    }
+
+    [GameHostFact]
     public void AFailingAssertionNamesTheStepItWasCheckedAfter()
     {
         var driver = Driver("touchline-football");

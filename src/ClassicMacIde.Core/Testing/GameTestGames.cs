@@ -37,6 +37,12 @@ public static class GameTestGames
         new("ember-ledges", "Ember Ledges", "ledge_engine.h", [Win("win", "Last door reached"), Lose("lose", "Out of lives")]),
         new("canyon-strike", "Canyon Strike", "canyon_engine.h", [Win("win", "Boss destroyed"), Lose("lose", "Out of lives")]),
         new("torchlight-crypt", "Torchlight Crypt", "crypt_engine.h", [Win("win", "Vault opened"), Lose("lose", "Out of hit points")]),
+        new("hcm", "HCM", "hcm_engine.h",
+        [
+            Win("win", "Wallet recovered"),
+            Lose("wrong-pair", "Wrong media or computer"),
+            new GameEnding { Id = "closed", Name = "Museum closed", Kind = EndingKind.Timeout },
+        ]),
     ];
 
     public static GameTestGame? Find(string id) => All.FirstOrDefault(game => game.Id == id);
@@ -63,7 +69,8 @@ public static class GameTestGames
         var folder = Path.Combine(projectDirectory, sourceFolder);
         var engine = Path.Combine(folder, game.EngineFile);
         var graphical = File.Exists(Path.Combine(folder, "retro_gfx.h"));
-        if (graphical && File.Exists(engine) && File.ReadAllText(engine).Contains("RETRO_TEST_HOOKS", StringComparison.Ordinal))
+        if ((graphical || game.Id == PortableGameTemplate.HcmId) &&
+            File.Exists(engine) && File.ReadAllText(engine).Contains("RETRO_TEST_HOOKS", StringComparison.Ordinal))
         {
             var files = new Dictionary<string, string>();
             foreach (var path in Directory.GetFiles(folder).Where(path => Path.GetExtension(path) is ".c" or ".h"))

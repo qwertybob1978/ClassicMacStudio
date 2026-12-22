@@ -22,6 +22,16 @@
 #if !defined(GFX_VGA) && !defined(GFX_CGA4) && !defined(GFX_CGA2) && !defined(GFX_HERC)
 #define GFX_VGA 1
 #endif
+#ifdef RETRO_HCM
+#include "hcm_palette.h"
+#if defined(GFX_VGA)
+#define GFX_PEN(color) (color)
+#else
+#define GFX_PEN(color) hcm_legacy_pens[color]
+#endif
+#else
+#define GFX_PEN(color) ((color) & 15)
+#endif
 
 /* ---- Shared drawing core (identical in retro_gfx_mac.c and retro_gfx_dos.c) ---------------------------------
  * A 256 x 192 logical frame buffer of colour indices is drawn into by every call. retro_gfx_present() composes
@@ -116,7 +126,11 @@ static void gfx_mark(short y0, short y1)
 static void gfx_plot(short x, short y, unsigned char color)
 {
     if (x < 0 || y < 0 || x >= RETRO_GFX_WIDTH || y >= RETRO_GFX_HEIGHT) return;
+#if defined(RETRO_HCM) && defined(GFX_VGA)
+    gfx_fb[(unsigned)y * RETRO_GFX_WIDTH + (unsigned)x] = color;
+#else
     gfx_fb[(unsigned)y * RETRO_GFX_WIDTH + (unsigned)x] = color & 15;
+#endif
     gfx_dirty[y] = 1;
 }
 
@@ -124,7 +138,7 @@ void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 {
     unsigned char *tile = gfx_tiles + (unsigned)id * 64u;
     unsigned char i;
-    for (i = 0; i < 64; ++i) tile[i] = pixels[i] == RETRO_TRANSPARENT ? RETRO_TRANSPARENT : (pixels[i] & 15);
+    for (i = 0; i < 64; ++i) tile[i] = pixels[i] == RETRO_TRANSPARENT ? RETRO_TRANSPARENT : GFX_PEN(pixels[i]);
 }
 
 void retro_gfx_clear(unsigned char color)
@@ -428,6 +442,10 @@ int retro_gfx_open(const char *title)
     gfx_core_init();
 #if defined(GFX_VGA)
     gfx_bios_mode(0x13);
+#ifdef RETRO_HCM
+    outp(0x3C8, 0);
+    for (i = 0; i < sizeof hcm_dac; ++i) outp(0x3C9, hcm_dac[i]);
+#else
     for (i = 0; i < 16; ++i)
     {
         outp(0x3C8, (int)i);
@@ -435,6 +453,7 @@ int retro_gfx_open(const char *title)
         outp(0x3C9, gfx_rgb[i][1] >> 2);
         outp(0x3C9, gfx_rgb[i][2] >> 2);
     }
+#endif
 #elif defined(GFX_CGA4)
     gfx_bios_mode(0x04);
     outp(0x3D9, 0x30);   /* palette 1, high intensity, black background */
