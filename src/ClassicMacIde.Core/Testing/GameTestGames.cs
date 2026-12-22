@@ -37,6 +37,7 @@ public static class GameTestGames
         new("ember-ledges", "Ember Ledges", "ledge_engine.h", [Win("win", "Last door reached"), Lose("lose", "Out of lives")]),
         new("canyon-strike", "Canyon Strike", "canyon_engine.h", [Win("win", "Boss destroyed"), Lose("lose", "Out of lives")]),
         new("torchlight-crypt", "Torchlight Crypt", "crypt_engine.h", [Win("win", "Vault opened"), Lose("lose", "Out of hit points")]),
+        new("orbit-pinball", "Orbit Pinball", "pinball_engine.h", [Win("win", "Game over at or above the goal score"), Lose("lose", "Game over below the goal score"), new GameEnding { Id = "quit", Name = "Quit during a ball", Kind = EndingKind.Branch }]),
         new("hcm", "HCM", "hcm_engine.h",
         [
             Win("win", "Wallet recovered"),
