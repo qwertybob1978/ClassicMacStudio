@@ -62,7 +62,7 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run, or [buil
 - **Start** from a wizard that lists your last 20 projects or creates a new one; menus and target profiles show only what the open platform needs.
 - **Design** forms and desktop applications with a widget designer for each platform (System 7 controls, LVGL, PETSCII and
   pixel-graphics windows), then bind events to C handlers.
-- **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure and
+- **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action (including the side-scrolling platformer Comet Courier), adventure and
   more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
 - **Compose** music in a Music designer with its own ribbon, inspector, instrument and mixer panes, MIDI/MOD import and MIDI keyboard recording. Preview has play/pause/rewind, a selectable output device with an intended-device warning, and bundled MOD/MIDI examples (the MODs are by CityXen, used with credit; licences in `MUSIC-EXAMPLES-LICENSES.md`).
 - **Test** every ending of a game with generated control scripts, and **run** the result in an emulator for the machine.

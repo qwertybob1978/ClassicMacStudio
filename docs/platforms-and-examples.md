@@ -125,7 +125,7 @@ the Apple II mixes two Hi-Res colours, the Mac and Hercules dither to black and 
 
 Besides the puzzle, sports, management and strategy games, the wizard offers five real-time games (graphics only), each a
 complete workspace with its own manual: Cellar Chase (maze chase), **Starfall Guard** (fixed-screen shooter), **Ember
-Ledges** (single-screen platformer), **Canyon Strike** (horizontal scrolling shooter) and **Torchlight Crypt** (top-down
+Ledges** (single-screen platformer), **Comet Courier** (side-scrolling platformer with springs, keycard and blaster), **Canyon Strike** (horizontal scrolling shooter) and **Torchlight Crypt** (top-down
 action adventure). The same four newest games on the Amiga 1200 (WinUAE) and the Commodore 64 (VICE), built through the
 IDE pipeline:
 
@@ -133,10 +133,11 @@ IDE pipeline:
 |---|---|---|
 | Starfall Guard | ![Starfall Guard on an Amiga](images/games/starfall-guard-amiga-1200.png) | ![Starfall Guard on a C64](images/games/starfall-guard-c64.png) |
 | Ember Ledges | ![Ember Ledges on an Amiga](images/games/ember-ledges-amiga-1200.png) | ![Ember Ledges on a C64](images/games/ember-ledges-c64.png) |
+| Comet Courier | (Amiga build verified, no screenshot) | ![Comet Courier on a C64](images/games/comet-courier-c64.png) |
 | Canyon Strike | ![Canyon Strike on an Amiga](images/games/canyon-strike-amiga-1200.png) | ![Canyon Strike on a C64](images/games/canyon-strike-c64.png) |
 | Torchlight Crypt | ![Torchlight Crypt on an Amiga](images/games/torchlight-crypt-amiga-1200.png) | ![Torchlight Crypt on a C64](images/games/torchlight-crypt-c64.png) |
 
-On the Apple II Canyon Strike and Torchlight Crypt are not offered (they do not fit the memory next to the graphics
+Comet Courier also runs on the Mac Plus and DOS (see its manual). On the Apple II Canyon Strike and Torchlight Crypt are not offered (Comet Courier only on the 128 KB profile) (they do not fit the memory next to the graphics
 backend).
 
 ### Desktop application examples: a word processor on every platform

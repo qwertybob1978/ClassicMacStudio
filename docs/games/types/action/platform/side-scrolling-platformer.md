@@ -1,0 +1,63 @@
+# Side-scrolling platformer
+
+**Comet Courier** is an original side-scrolling platformer in the spirit of the classic episodic shareware platformers
+(the `SCROLLER` profile). The courier runs, jumps and uses springs through a 96 by 24 tile world that scrolls in both
+directions, collects gems and a keycard, fires a limited-ammo blaster, outwits three kinds of enemy, opens the locked
+door and reaches the exit flag. Template id: `comet-courier` ("Comet Courier (graphics)").
+
+- **A** / **D** run left / right (they stay on until **S** or **X**).
+- **W** hops. **W** again while rising adds a boost (a higher jump); **S** while rising cuts the jump short.
+- **Space** or **E** fires the blaster. Ammo is limited (pick up ammo crates).
+- **P** pauses, **R** restarts, **Q** quits.
+- A spring (the coil tile) throws you high when you land on it: it is the way up to the upper platforms.
+- Gems score points, the keycard opens the red lock column, a heart restores one hit point.
+- Crawlers patrol, drones chase, turrets fire bolts along the ground. Spikes and pits cost a life; enemy contact costs one
+  hit point (then a short invulnerable moment).
+
+![Comet Courier on the Commodore 64](../../../../images/games/comet-courier-c64.png)
+
+| Mini vMac (Mac Plus) | DOSBox-X (Hercules) |
+|---|---|
+| ![Comet Courier on a Mac Plus](../../../../images/games/comet-courier-mac-plus.png) | ![Comet Courier on DOS](../../../../images/games/comet-courier-dos-hercules.png) |
+
+## Platforms
+
+Graphical template only (`+gfx`, it needs the frame loop of `retro_gfx.h`). Offered on Macintosh, DOS, Amiga and the
+Commodore 64. On the Apple II it is offered only for the **Apple IIe (enhanced), 128 KB + Language Card** profile; it
+fits there because two small engine functions are placed in the Language Card segment. It is not offered for CP/M.
+On the C64 the build reserves fewer tile definitions (`RETRO_C64_MAX_TILES 40`) so program and data end below `$8800`.
+
+## How it is built
+
+`comet_engine.h` is a pure frame stepper (`comet_tick`) over one struct `cm`, so tests and tools can snapshot a whole
+game by copying it. The hero position is in pixels with the vertical speed in 1/16 pixel per frame; walking and falling
+are resolved against the level cells one pixel at a time, so nothing tunnels through floors. The world is `level[]`
+(21 rows of 96 characters; the rows below repeat the last one) and the screen shows a 32 by 20 tile window. The camera
+moves one tile per frame once the hero leaves a dead zone (right of tile 19, left of tile 11, below or above a band in
+y), and `comet_gfx.h` redraws only the tiles that changed through a screen shadow (`cmt_shown`).
+
+Level legend (the `level` table in the Data editor): `#` stone, `=` ledge, `^` spikes, `S` spring, `L` locked door
+column (opens with the keycard), `X` exit, `P` start, `$` gem, `K` keycard, `A` ammo, `+` heart, `F` flag (decor), `c`
+crawler, `d` drone, `t` turret. Collected items are remembered in a bit set so they stay gone after a respawn.
+
+## Editors for this game
+
+| Editor | What it holds |
+|---|---|
+| Sprites | `assets/sprites/comet.cmsprites`: terrain, items, hero frames (right-facing; left frames are mirrored at run time), crawler, drone, turret, shots |
+| Data | `assets/data/comet.cmdata`: `tuning` (lives, hp, walk and jump speed, boost, gravity, spring, ammo, shot speed, fire delay, invulnerability), `foes` (hit points and score per kind) and `level` (the world, one string per row) |
+| Entities | `assets/entities/comet.cments`: crawler (patrol), drone (chase) and turret enemy types |
+| Palette, Tiles, Sound | colours and sound effects |
+
+Raise `spring_speed` or `jump_speed` for higher jumps (check the platforms stay reachable); edit `level` rows to build
+your own world (keep the 96 character width).
+
+## Endings and test scripts
+
+The Tests pane generates one control script per ending and runs it headless on the host backend (`comet-courier`).
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` | Hop the pit, spring to the upper platform, take the keycard, spring to the ledge, cross the spikes, open the door and reach the exit. |
+| `perfect` | The same route, collecting every one of the 31 gems first. |
+| `lose` | Run right into the first pit until every life is used. |
