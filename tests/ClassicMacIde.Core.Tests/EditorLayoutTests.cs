@@ -8,6 +8,28 @@ public sealed class EditorLayoutTests
     private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80"];
 
     [Fact]
+    public void ProceduralMeshAndConfigEditorsFollowTheirProfilesAndHardware()
+    {
+        foreach (var platform in Platforms)
+        {
+            var hardware = platform == "apple2" ? ClassicMacIde.Core.Platforms.Source.AppleGraphics.Enhanced128Id : null;
+            var capable = EditorLayouts.Capabilities(platform, hardware);
+            Assert.Equal(platform != "cpm-z80", capable.Mesh);
+            Assert.True(capable.Generator && capable.Config);
+            foreach (var profile in GameProfile.All)
+            {
+                var layout = EditorLayouts.Defaults(platform, ProjectKind.Game, profile, hardware);
+                Assert.Equal(profile == GameProfile.Vector && capable.Mesh, layout.Mesh);
+                Assert.Equal(profile == GameProfile.Roguelike, layout.Generator);
+                Assert.Equal(profile == GameProfile.Arcade || profile == GameProfile.Sports || profile == GameProfile.Board, layout.Config);
+            }
+        }
+        Assert.False(EditorLayouts.Capabilities("apple2", "apple-iie").Mesh);
+        var application = EditorLayouts.Resolve("mac", ProjectKind.Application, null, new EditorPrefs(EditorIds.All, []));
+        Assert.False(application.Mesh || application.Generator || application.Config);
+    }
+
+    [Fact]
     public void ALayoutNeverExceedsWhatThePlatformCanDo()
     {
         var everything = new EditorPrefs(EditorIds.All, []);
@@ -137,6 +159,19 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void APinballWorkspaceShowsTheTableAndArtEditorsOnly()
+    {
+        string[] wanted = [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Tests];
+        foreach (var platform in Platforms)
+        {
+            var capable = EditorLayouts.Capabilities(platform);
+            var layout = EditorLayouts.Resolve(platform, ProjectKind.Game, GameProfile.Pinball, EditorPrefs.Empty);
+            Assert.Equal(EditorIds.All.Where(id => wanted.Contains(id) && capable.Has(id)), EditorIds.All.Where(layout.Has));
+            Assert.False(layout.Rules || layout.Scene || layout.Hex || layout.Entities || layout.Track || layout.Charset || layout.Animation || layout.Flow || layout.Designer, platform);
+        }
+    }
+
+    [Fact]
     public void OnlyLevelPackGamesShowTheRulesEditor()
     {
         foreach (var game in GameProfile.All)
@@ -157,7 +192,8 @@ public sealed class EditorLayoutTests
                 {
                     var directory = Path.Combine(root, platform, example.TemplateId.Replace('+', '_'));
                     ExampleGames.Create(platform, example.TemplateId, directory);
-                    var source = DesignerPlatforms.For(platform).SourceFolderName;
+                    var source = GameWorkspace.ResolveSourceFolder(directory, DesignerPlatforms.For(platform).SourceFolderName);
+                    Assert.Equal("src", source);
                     var label = platform + "/" + example.TemplateId;
                     var profile = GameProfile.Detect(directory, source);
                     Assert.NotNull(profile);
@@ -165,12 +201,17 @@ public sealed class EditorLayoutTests
                     {
                         "touchline-football" => GameProfile.Sports,
                         "harbor-management" => GameProfile.Management,
+                        "metro-planner" => GameProfile.Management,
                         "watershed-strategy" => GameProfile.Strategy,
                         "cellar-chase" => GameProfile.RealTime,
                         "starfall-guard" => GameProfile.Arcade,
                         "ember-ledges" => GameProfile.Platform,
                         "canyon-strike" => GameProfile.Scroller,
                         "torchlight-crypt" => GameProfile.TopDown,
+                        "vector-arena" => GameProfile.Vector,
+                        "crypt-delve" => GameProfile.Roguelike,
+                        "pong-duel" => GameProfile.Sports,
+                        "orbit-pinball" => GameProfile.Pinball,
                         "hcm" => GameProfile.MuseumMystery,
                         "flip-fields" or "twentyone-table" => GameProfile.Board,
                         "lucky-reels" => GameProfile.Management,
@@ -211,7 +252,8 @@ public sealed class EditorLayoutTests
                         Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "entities"), "*.cments"));
                     }
 
-                    if (example.TemplateId.EndsWith("+gfx", StringComparison.Ordinal))
+                    if (example.TemplateId.EndsWith("+gfx", StringComparison.Ordinal) &&
+                        expected != GameProfile.Vector && expected != GameProfile.Roguelike && !example.TemplateId.StartsWith("pong-duel", StringComparison.Ordinal))
                     {
                         Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "sprites"), "*.cmsprites"));
                     }

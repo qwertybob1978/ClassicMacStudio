@@ -57,7 +57,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                 ? [new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle",
                     "A turn-based grid puzzle with native Hercules or CGA graphics.", RetroSoftwareType.Game),
                     Source.PortableGameTemplate.Harbor, Source.PortableGameTemplate.Watershed, Source.PortableGameTemplate.Touchline, Source.PortableGameTemplate.Depot,
-                    Source.PortableGameTemplate.Hcm, .. Source.PortableGameTemplate.TableGames, .. graphics]
+                    Source.PortableGameTemplate.Hcm, Source.PortableGameTemplate.CryptDelve, Source.PortableGameTemplate.PongDuel, .. Source.PortableGameTemplate.TableGames, .. graphics]
                 : graphics;
         }
         return softwareType == RetroSoftwareType.Desktop
@@ -144,6 +144,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
+        if (GameWorkspace.ResolveSourceFolder(projectDirectory, SourceFolderName) == GameWorkspace.SourceFolder) return [];
         if (Source.Apps.SpreadsheetApp.IsSpreadsheetFolder(Path.Combine(projectDirectory, SourceFolderName)))
         {
             return [];

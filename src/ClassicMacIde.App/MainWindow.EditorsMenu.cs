@@ -13,7 +13,7 @@ public partial class MainWindow
     private void RefreshEditorsMenu()
     {
         EditorsMenuItem.Items.Clear();
-        var capable = EditorLayouts.Capabilities(_platform.Id);
+        var capable = EditorLayouts.Capabilities(_platform.Id, AssetHardwareId);
         var folder = ProjectFolder;
         foreach (var id in IdeWindows.EditorIdsInMenu)
         {
@@ -23,7 +23,8 @@ public partial class MainWindow
                 Header = title,
                 IsCheckable = true,
                 IsChecked = _editorLayout.Has(id),
-                IsEnabled = folder is not null && capable.Has(id),
+                IsEnabled = folder is not null && capable.Has(id) &&
+                    (CurrentProjectKind == ProjectKind.Game || !EditorIds.IsNewGameAsset(id)),
             };
             var editorId = id;
             item.Click += (_, _) => ToggleEditor(editorId, item.IsChecked);
@@ -50,9 +51,9 @@ public partial class MainWindow
             return;
         }
 
-        var source = _platform.SourceFolderName;
+        var source = ProjectSourceFolder;
         var kind = EditorLayouts.KindOf(folder, source);
-        var defaults = EditorLayouts.Defaults(_platform.Id, kind, GameProfile.Detect(folder, source));
+        var defaults = EditorLayouts.Defaults(_platform.Id, kind, GameProfile.Detect(folder, source), AssetHardwareId);
         var prefs = EditorPrefs.Load(folder);
         var ids = editorIds.ToArray();
         foreach (var id in ids)

@@ -16,6 +16,8 @@ public static class ExampleGames
         new(PortableGameTemplate.WatershedId, PortableGameTemplate.Watershed.DisplayName),
         new(PortableGameTemplate.HcmId, PortableGameTemplate.Hcm.DisplayName),
         .. PortableGameTemplate.TableGames.Select(game => new Example(game.Id, game.DisplayName)),
+        new(PortableGameTemplate.CryptDelveId, PortableGameTemplate.CryptDelve.DisplayName),
+        new(PortableGameTemplate.PongDuelId, PortableGameTemplate.PongDuel.DisplayName),
     ];
 
     /// <summary>The examples a platform offers: every text game, plus the graphical variants whose backend exists.</summary>
@@ -25,7 +27,10 @@ public static class ExampleGames
         var profile = ProfileFor(platform, profileId);
         var graphics = PortableGameTemplate.GraphicsTemplatesFor(platformId, profile.Id)
             .Select(template => new Example(template.Id, template.DisplayName));
-        return [.. List, .. graphics];
+        var text = List.Where(example => example.TemplateId is not (PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId) ||
+            platformId != "dos-x86" || platform.Versions.SelectMany(version => version.Hardware)
+                .Any(hardware => hardware.Id == profile.Id && hardware.CanBuildAndRun));
+        return [.. text, .. graphics];
     }
 
     /// <summary>The target profile the examples of a platform are created for.</summary>
@@ -46,6 +51,7 @@ public static class ExampleGames
         var profile = ProfileFor(platform, profileId);
         var name = platformId + "-" + templateId;
         var output = platform.CreateProject(templateId, name, profile);
+        var sourceFolder = GameWorkspace.SourceFolderForNewProject(platform, templateId);
         Directory.CreateDirectory(directory);
         var file = Path.Combine(directory, name + ".cmideproj");
         if (platformId == "mac")
@@ -55,7 +61,7 @@ public static class ExampleGames
         else
         {
             ClassicMacProjectSerializer.Save(file, output.Project);
-            var source = Path.Combine(directory, platform.SourceFolderName);
+            var source = Path.Combine(directory, sourceFolder);
             Directory.CreateDirectory(source);
             foreach (var (fileName, content) in output.SourceFiles)
             {
@@ -66,7 +72,7 @@ public static class ExampleGames
             LicenseHeader.WriteNotice(directory);
         }
 
-        GameWorkspace.Scaffold(directory, platformId, platform.SourceFolderName, name);
+        GameWorkspace.Scaffold(directory, platformId, sourceFolder, name);
         return file;
     }
 }

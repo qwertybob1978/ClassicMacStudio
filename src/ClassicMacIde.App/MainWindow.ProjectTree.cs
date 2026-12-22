@@ -2,6 +2,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Assets;
+using ClassicMacIde.Core.Platforms;
 using Path = System.IO.Path;
 
 namespace ClassicMacIde.App;
@@ -87,6 +89,7 @@ public partial class MainWindow
         var resources = ProjectNode("Resources", "resources");
         var images = ProjectNode("Images and sprites", "resources-images");
         var other = ProjectNode("Other assets", "resources-other");
+        var editorFolders = new Dictionary<string, TreeViewItem>(StringComparer.OrdinalIgnoreCase);
         try
         {
             foreach (var path in EnumerateProjectFiles(rootPath))
@@ -100,7 +103,19 @@ public partial class MainWindow
                     continue;
                 }
 
-                if (extension == ".cmhex")
+                if (extension is MeshDocument.FileExtension or GeneratorDocument.FileExtension or ConfigDocument.FileExtension or ".cmmap" &&
+                    GameWorkspace.AssetFolderFor(path) is { } folder)
+                {
+                    if (!editorFolders.TryGetValue(folder, out var group))
+                    {
+                        group = ProjectNode(folder, "resources-" + folder);
+                        editorFolders.Add(folder, group);
+                    }
+                    file.Header = Path.GetFileName(path);
+                    group.Items.Add(file);
+                    resources.IsExpanded = true;
+                }
+                else if (extension == ".cmhex")
                 {
                     other.Items.Add(file);
                     resources.IsExpanded = true;
@@ -127,6 +142,8 @@ public partial class MainWindow
         }
 
         resources.Items.Add(images);
+        foreach (var group in editorFolders.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => pair.Value))
+            resources.Items.Add(group);
         resources.Items.Add(other);
         root.Items.Add(form);
         root.Items.Add(source);

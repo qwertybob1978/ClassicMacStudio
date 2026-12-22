@@ -767,6 +767,21 @@ static unsigned char paddle(unsigned char n)
 }
 #endif
 
+int retro_gfx_input_key(void)
+{
+    unsigned char key = SW(0xc000);
+    if (!(key & 0x80)) return 0;
+    SW(0xc010) = 0;
+    key &= 0x7f;
+    switch (key) {
+    case 0x0b: return 272;
+    case 0x0a: return 273;
+    case 0x08: return 274;
+    case 0x15: return 275;
+    default: return key;
+    }
+}
+
 int retro_gfx_poll_key(void)
 {
     unsigned char k, b;

@@ -1,0 +1,95 @@
+
+#include "retro_game.h"
+#include "pong_duel_engine.h"
+#if RETRO_GRAPHICS
+#include "retro_gfx.h"
+#define OPEN(title) (retro_gfx_open(title) == 0)
+#define TEXT(x,y,s) retro_gfx_text(x,y,1,s)
+#define CLEAR() retro_gfx_clear(0)
+#define FRAME() retro_gfx_present()
+#define CLOSE() retro_gfx_close()
+#else
+#define OPEN(title) retro_open(title)
+#define TEXT(x,y,s) retro_text(x,y,s)
+#define CLEAR() retro_clear()
+#define FRAME() retro_wait_frame()
+#define CLOSE() retro_close()
+#endif
+
+static void pong_draw(void)
+{
+    char score[] = "Pong Duel     0 : 0";
+#if RETRO_GRAPHICS
+    unsigned char i;
+#else
+    char line[40];
+    unsigned char row, col;
+#endif
+    CLEAR();
+    score[14] = (char)('0' + points[0]);
+    score[18] = (char)('0' + points[1]);
+    TEXT(0, 0, score);
+#if RETRO_GRAPHICS
+    retro_gfx_frame(10, 13, 236, 136, 12);
+    for (i = 20; i < 143; i += 10) retro_gfx_fill(127, i, 1, 4, 12);
+    retro_gfx_fill(13, (short)(15 + (bats[0] - 5) * 3), 3, 31, 3);
+    retro_gfx_fill(240, (short)(15 + (bats[1] - 5) * 3), 3, 31, 7);
+    retro_gfx_fill((short)(14 + ball_x * 3), (short)(16 + ball_y * 3), 3, 3, 1);
+#else
+    for (row = 0; row <= COURT_H / 4; ++row) {
+        for (col = 0; col < 39; ++col) line[col] = col == 19 ? ':' : ' ';
+        if (abs(row * 4 - bats[0]) <= 5) line[0] = '|';
+        if (abs(row * 4 - bats[1]) <= 5) line[38] = '|';
+        if (row == ball_y / 4) line[ball_x / 2] = 'o';
+        line[39] = '\0';
+        TEXT(0, row + 2, line);
+    }
+#endif
+    if (ending == 0) TEXT(0, 14, "Player 1 wins");
+    else if (ending == 1) TEXT(0, 14, "Player 2 wins");
+    else if (ending == 2) TEXT(0, 14, "Match ended");
+    else if (paused) TEXT(0, 14, "Paused");
+    else TEXT(0, 14, "W/S   Arrows   O options");
+    FRAME();
+}
+
+int main(void)
+{
+    if (!OPEN("Pong Duel")) return 1;
+    retro_input_init(&cfg_options);
+#ifdef RETRO_TEST_HOOKS
+    retro_options_defaults(&cfg_options);
+#else
+    retro_options_load(&cfg_options, "PONG.CFG");
+#endif
+    two_players = (unsigned char)cfg_options_values[cfg_options_setting_two_players];
+    speed = (unsigned char)(cfg_options_values[cfg_options_setting_speed] + 1);
+    points[0] = points[1] = 0; bats[0] = bats[1] = COURT_H / 2;
+    tick = volleys = 0; ending = -1; paused = 0;
+    serve(1);
+    while (ending < 0) {
+        pong_draw();
+        retro_input_poll();
+#ifdef RETRO_TEST_HOOKS
+        if (retro_input_key() == RETRO_QUIT) break;
+#endif
+        if (retro_input_key() == 79) {
+            if (retro_options_run(&cfg_options)) {
+#ifndef RETRO_TEST_HOOKS
+                retro_options_save(&cfg_options, "PONG.CFG");
+#endif
+                two_players = (unsigned char)cfg_options_values[cfg_options_setting_two_players];
+                speed = (unsigned char)(cfg_options_values[cfg_options_setting_speed] + 1);
+                serve(1);
+            }
+        } else pong_step();
+    }
+    pong_draw();
+#ifndef RETRO_TEST_HOOKS
+    if (ending < 2) {
+        do { FRAME(); retro_input_poll(); } while (!retro_input_key() || retro_input_key() == RETRO_REDRAW);
+    }
+#endif
+    CLOSE();
+    return 0;
+}

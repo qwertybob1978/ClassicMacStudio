@@ -506,7 +506,7 @@ static int poll_joystick(void)
     return 0;
 }
 
-int retro_gfx_poll_key(void)
+static int poll_key(int physical)
 {
     struct IntuiMessage *message;
     ULONG event;
@@ -518,10 +518,21 @@ int retro_gfx_poll_key(void)
         code = message->Code;
         ReplyMsg((struct Message *)message);
         if (event == IDCMP_RAWKEY && !(code & 0x80)) {
+            if (physical) {
+                if (code == 0x45) return 27;
+                if (code >= 0x50 && code <= 0x59) return 276 + code - 0x50;
+                if (code == 0x4C) return 272;
+                if (code == 0x4D) return 273;
+                if (code == 0x4F) return 274;
+                if (code == 0x4E) return 275;
+            }
             if (code == 0x45) return RETRO_QUIT;   /* Esc */
             key = raw_to_char(code);
             if (key) return key;
         }
     }
-    return poll_joystick();
+    return physical ? 0 : poll_joystick();
 }
+
+int retro_gfx_poll_key(void) { return poll_key(0); }
+int retro_gfx_input_key(void) { return poll_key(1); }
