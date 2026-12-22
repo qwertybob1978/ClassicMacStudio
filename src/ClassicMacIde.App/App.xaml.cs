@@ -6,14 +6,15 @@ namespace ClassicMacIde.App;
 
 /// <summary>
 /// Interaction logic for App.xaml. Handles the command line:
-/// <c>ClassicMacStudio.exe [--smoke-test] [project.cmideproj]</c>.
+/// <c>ClassicStudio.exe [--smoke-test] [project.cmideproj]</c>.
 /// </summary>
 public partial class App : Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        ThemeManager.Apply(IdeTheme.Light);
+        var storedTheme = new ClassicMacIdeSettingsStore(ClassicMacIdeSettingsStore.DefaultPath()).Load().Theme;
+        ThemeManager.Install(storedTheme);
         var commandLine = ClassicMacCommandLine.Parse(e.Args);
 
         if (commandLine.SmokeTest)

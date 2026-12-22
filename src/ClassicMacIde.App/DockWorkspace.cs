@@ -48,6 +48,9 @@ internal sealed class DockWorkspace
         ["Charset"] = EditorIds.Charset,
     };
 
+    /// <summary>The editor id of a tab header (the title an editor registers with), or null for an unknown title.</summary>
+    public static string? EditorIdOf(string? header) => header is not null && TabIds.TryGetValue(header, out var id) ? id : null;
+
     private static readonly string[] CanonicalOrder =
         EditorPanels.Groups.SelectMany(EditorPanels.Editors).ToArray();
 
@@ -56,6 +59,12 @@ internal sealed class DockWorkspace
     private DockingManager? _dock;
     private TabItem? _selected;
     private bool _busy;
+
+    // Tool panes the user opened although the front editor does not use them (they stay until closed), and panes the
+    // user closed although it does (they stay closed until the layout is reset).
+    private readonly HashSet<string> _manual = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _dismissed = new(StringComparer.Ordinal);
+    private string? _relevantFor;
 
     public DockWorkspace()
     {
@@ -93,6 +102,10 @@ internal sealed class DockWorkspace
             Select(value);
         }
     }
+
+    /// <summary>The id of the editor in front, or null when none is shown.</summary>
+    public string? SelectedId =>
+        SelectedItem is { } item ? _entries.Values.FirstOrDefault(entry => ReferenceEquals(entry.Tab, item))?.Id : null;
 
     public int SelectedIndex
     {
@@ -201,6 +214,7 @@ internal sealed class DockWorkspace
             CanHide = true,
             CanFloat = true,
             CanAutoHide = true,
+            CanDockAsTabbedDocument = true,
         };
         HookTool(tool);
         return tool;
@@ -211,11 +225,70 @@ internal sealed class DockWorkspace
         {
             if (!_busy)
             {
+                if (tool.ContentId is { } id)
+                {
+                    NoteUserChoice(id, tool.IsVisible);
+                }
+
                 ToolVisibilityChanged?.Invoke(this, EventArgs.Empty);
             }
         };
 
+    /// <summary>Whether the user opened this pane by hand although the front editor does not use it.</summary>
+    public bool IsPinned(string id) => _manual.Contains(id);
+
+    private void NoteUserChoice(string id, bool visible)
+    {
+        if (PanelPlacement.AlwaysVisible.Contains(id))
+        {
+            return;
+        }
+
+        if (visible)
+        {
+            _dismissed.Remove(id);
+            if (!PanelPlacement.Relevant(_relevantFor, id))
+            {
+                _manual.Add(id);
+            }
+        }
+        else
+        {
+            _manual.Remove(id);
+            _dismissed.Add(id);
+        }
+    }
+
+    /// <summary>
+    /// Shows the tool panes the editor in front uses and hides the others. A pane the user opened by hand (Window menu)
+    /// stays, a pane the user closed stays closed, a floating pane is left alone; hidden panes keep their place and size.
+    /// </summary>
+    public void ApplyRelevance(string? editorId, bool reset)
+    {
+        _relevantFor = editorId;
+        if (reset)
+        {
+            _manual.Clear();
+            _dismissed.Clear();
+        }
+
+        foreach (var entry in _entries.Values.Where(entry => !entry.IsDocument && !PanelPlacement.AlwaysVisible.Contains(entry.Id)))
+        {
+            var show = PanelPlacement.Relevant(editorId, entry.Id) ? !_dismissed.Contains(entry.Id) : _manual.Contains(entry.Id);
+            if (!show && entry.Model is LayoutAnchorable { IsVisible: true, IsFloating: true })
+            {
+                continue;
+            }
+
+            SetToolVisible(entry.Id, show);
+        }
+    }
+
     // --- visibility ---------------------------------------------------------------------------------------------
+
+    /// <summary>The editor tab registered under a stable editor id.</summary>
+    public TabItem? TabById(string id) =>
+        _entries.TryGetValue(id, out var entry) ? entry.Tab : null;
 
     /// <summary>Whether the document or tool pane is currently part of the arrangement.</summary>
     public bool IsShown(string id) => _entries.TryGetValue(id, out var entry) && entry.Model switch
@@ -226,8 +299,13 @@ internal sealed class DockWorkspace
     };
 
     /// <summary>Shows or hides a tool pane.</summary>
-    public void SetToolVisible(string id, bool visible)
+    public void SetToolVisible(string id, bool visible, bool byUser = false)
     {
+        if (byUser)
+        {
+            NoteUserChoice(id, visible);
+        }
+
         if (_dock is null || !_entries.TryGetValue(id, out var entry) || entry.Model is not LayoutAnchorable model)
         {
             return;
@@ -270,10 +348,34 @@ internal sealed class DockWorkspace
         ToolVisibilityChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Brings a tool pane's tab to the front (shows it first).</summary>
-    public void ActivateTool(string id)
+    private readonly Dictionary<string, GridLength> _emphasised = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gives the document pane of an editor most of the width while it is the active one (the Music designer wants room for
+    /// the pattern grid); switching it off puts the width back.
+    /// </summary>
+    public void SetDocumentEmphasis(string id, bool on)
     {
-        SetToolVisible(id, true);
+        if (!_entries.TryGetValue(id, out var entry) || entry.Model?.Parent is not LayoutDocumentPane pane)
+        {
+            return;
+        }
+
+        if (on && !_emphasised.ContainsKey(id) && pane.Parent is ILayoutGroup { ChildrenCount: > 1 })
+        {
+            _emphasised[id] = pane.DockWidth;
+            pane.DockWidth = new GridLength(6, GridUnitType.Star);
+        }
+        else if (!on && _emphasised.Remove(id, out var original))
+        {
+            pane.DockWidth = original;
+        }
+    }
+
+    /// <summary>Brings a tool pane's tab to the front (shows it first).</summary>
+    public void ActivateTool(string id, bool byUser = true)
+    {
+        SetToolVisible(id, true, byUser);
         if (_entries.TryGetValue(id, out var entry) && entry.Model is { } model)
         {
             model.IsSelected = true;

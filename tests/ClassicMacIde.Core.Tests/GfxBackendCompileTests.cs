@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using ClassicMacIde.Core.Platforms;
 using Xunit.Sdk;
 
 namespace ClassicMacIde.Core.Tests;
@@ -138,5 +139,33 @@ public class GfxBackendCompileTests
         output.Append(process.StandardError.ReadToEnd());
         process.WaitForExit();
         Assert.True(process.ExitCode == 0 && File.Exists(Path.Combine(work, "gfx.exe")), output.ToString());
+    }
+
+    [WatcomFact]
+    [InlineData("dos-80386-vga", "vga")]
+    [InlineData("dos-8088-cga-640", "cga640")]
+    public async Task HcmWorkspaceBuildsWithOpenWatcom(string profile, string mode)
+    {
+        var root = RepoRoot();
+        var work = Path.Combine(root, ".local-tools", "compile-tests", "hcm-" + mode);
+        ExampleGames.Create("dos-x86", "hcm+gfx", work, profile);
+        var runtime = Path.Combine(root, "platforms", "dos", "runtime", "build.bat");
+        var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe")
+        {
+            WorkingDirectory = work,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var argument in new[] { "/d", "/c", runtime, work }) info.ArgumentList.Add(argument);
+        info.Environment["WATCOM"] = WatcomRoot()!;
+        info.Environment["FREERTOSX86_DISPLAY"] = mode;
+        using var process = Process.Start(info)!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        await process.WaitForExitAsync(timeout.Token);
+        Assert.True(process.ExitCode == 0 && File.Exists(Path.Combine(work, "build", "FRTOSGUI.EXE")), await output + await errors);
     }
 }

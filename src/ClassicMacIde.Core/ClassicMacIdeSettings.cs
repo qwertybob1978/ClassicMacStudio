@@ -51,6 +51,9 @@ public sealed record ClassicMacIdeSettings
 
     public bool RulersVisible { get; init; } = true;
 
+    /// <summary>Name of the audio output the Sound tab previews through; empty means the system default.</summary>
+    public string SoundOutputDevice { get; init; } = string.Empty;
+
     /// <summary>Window placement, or null to use the default size.</summary>
     public WindowPlacement? Window { get; init; }
 
@@ -114,20 +117,26 @@ public sealed class ClassicMacIdeSettingsStore
     public string Path { get; }
 
     /// <summary>Environment variable that redirects the per-user data directory.</summary>
-    public const string DataDirectoryVariable = "CLASSICMACSTUDIO_DATA_DIR";
+    public const string DataDirectoryVariable = "CLASSICSTUDIO_DATA_DIR";
 
     /// <summary>
-    /// The default per-user location: <c>%LOCALAPPDATA%\ClassicMacStudio</c>,
+    /// The default per-user location: <c>%LOCALAPPDATA%\ClassicStudio</c>,
     /// or the directory named by <see cref="DataDirectoryVariable"/>.
     /// </summary>
     public static string DefaultPath()
     {
         var overrideDirectory =
             Environment.GetEnvironmentVariable(DataDirectoryVariable);
+        var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(overrideDirectory))
+        {
+            LegacyFolderMigration.CopyIfNew(
+                System.IO.Path.Combine(localData, LegacyFolderMigration.OldName),
+                System.IO.Path.Combine(localData, "ClassicStudio"));
+        }
+
         var directory = string.IsNullOrWhiteSpace(overrideDirectory)
-            ? System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "ClassicMacStudio")
+            ? System.IO.Path.Combine(localData, "ClassicStudio")
             : overrideDirectory;
         return System.IO.Path.Combine(directory, "settings.json");
     }

@@ -14,7 +14,7 @@ public partial class SerialAgentConnectionWindow : Window
 {
     private static readonly string HostDiagnosticsDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "ClassicMacStudio",
+        "ClassicStudio",
         "Logs");
     private static readonly string HostDiagnosticsPath = Path.Combine(
         HostDiagnosticsDirectory,
@@ -56,7 +56,7 @@ public partial class SerialAgentConnectionWindow : Window
         {
             AddExtension = true,
             DefaultExt = ".log",
-            FileName = "ClassicMacStudio-SerialAgentHost.log",
+            FileName = "ClassicStudio-SerialAgentHost.log",
             Filter = "Log files (*.log)|*.log|Text files (*.txt)|*.txt",
             OverwritePrompt = true,
             Title = "Save Serial Agent host diagnostics",
@@ -760,7 +760,7 @@ public partial class SerialAgentConnectionWindow : Window
             $"64BitProcess={Environment.Is64BitProcess}",
             $"Runtime={RuntimeInformation.FrameworkDescription}",
             $"RuntimeVersion={Environment.Version}",
-            $"ClassicMacStudioVersion={applicationVersion}");
+            $"ClassicStudioVersion={applicationVersion}");
     }
 
     private byte[] CreateHostDiagnosticsPayload(SerialPort port, int baudRate)

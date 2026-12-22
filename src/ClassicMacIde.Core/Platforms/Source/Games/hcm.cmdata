@@ -1,0 +1,692 @@
+{
+  "Format": "cmdata",
+  "Version": 1,
+  "Tables": [
+    {
+      "Name": "tuning",
+      "Columns": [
+        {
+          "Name": "minutes",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "travel",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "examine",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "talk",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "ask",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "attach",
+          "Type": "UInt8"
+        }
+      ],
+      "Rows": [
+        [
+          "80",
+          "2",
+          "2",
+          "3",
+          "1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "Name": "media",
+      "Columns": [
+        {
+          "Name": "label",
+          "Type": "String"
+        }
+      ],
+      "Rows": [
+        [
+          "Cassette"
+        ],
+        [
+          "Cartridge"
+        ],
+        [
+          "8-inch floppy"
+        ],
+        [
+          "5.25-inch floppy"
+        ],
+        [
+          "3.5-inch floppy"
+        ],
+        [
+          "CD-ROM"
+        ]
+      ]
+    },
+    {
+      "Name": "machines",
+      "Columns": [
+        {
+          "Name": "label",
+          "Type": "String"
+        },
+        {
+          "Name": "year",
+          "Type": "UInt16"
+        },
+        {
+          "Name": "era",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "specs",
+          "Type": "String"
+        },
+        {
+          "Name": "ports",
+          "Type": "String"
+        },
+        {
+          "Name": "accepts",
+          "Type": "UInt8"
+        }
+      ],
+      "Rows": [
+        [
+          "Apple II",
+          "1977",
+          "0",
+          "6502 at 1 MHz, 4 to 64 KB RAM. Hi-res colour graphics.",
+          "8 expansion slots, tape in and out, game paddles.",
+          "9"
+        ],
+        [
+          "IBM 5110",
+          "1978",
+          "0",
+          "PALM processor, 16 to 64 KB. Built-in 5-inch screen, APL and BASIC.",
+          "A cabled diskette unit, an APL keyboard.",
+          "4"
+        ],
+        [
+          "Atari 800",
+          "1979",
+          "0",
+          "6502C at 1.8 MHz, 8 to 48 KB. ANTIC and GTIA graphics.",
+          "Two cartridge slots, SIO serial bus, joystick ports.",
+          "11"
+        ],
+        [
+          "Commodore 64",
+          "1982",
+          "1",
+          "6510 at 1 MHz, 64 KB RAM. VIC-II graphics, SID sound chip.",
+          "Cartridge port, tape port, serial bus for the 1541.",
+          "11"
+        ],
+        [
+          "ZX Spectrum",
+          "1982",
+          "1",
+          "Z80A at 3.5 MHz, 16 or 48 KB. Rubber keys, beeper sound.",
+          "EAR and MIC tape sockets, an edge connector.",
+          "1"
+        ],
+        [
+          "Osborne 1",
+          "1981",
+          "1",
+          "Z80 at 4 MHz, 64 KB. A luggable with a 5-inch screen, CP/M.",
+          "Two built-in disk drives, serial and parallel ports.",
+          "8"
+        ],
+        [
+          "Amiga 1200",
+          "1992",
+          "2",
+          "68EC020 at 14 MHz, 2 MB. AGA graphics, Paula four-channel sound.",
+          "Built-in disk drive, PCMCIA slot, joystick ports.",
+          "16"
+        ],
+        [
+          "iMac G3",
+          "1998",
+          "2",
+          "PowerPC 750 at 233 MHz, 32 MB. All-in-one, translucent shell.",
+          "CD tray, USB ports, Ethernet. No floppy drive.",
+          "32"
+        ],
+        [
+          "Amiga CD32",
+          "1993",
+          "2",
+          "68EC020 at 14 MHz, 2 MB. AGA graphics, a game console.",
+          "CD tray, joypad ports. No keyboard, no floppy drive.",
+          "32"
+        ]
+      ]
+    },
+    {
+      "Name": "places",
+      "Columns": [
+        {
+          "Name": "title",
+          "Type": "String"
+        },
+        {
+          "Name": "intro",
+          "Type": "String"
+        }
+      ],
+      "Rows": [
+        [
+          "1970s Gallery",
+          "Wood panels, a green screen and a Disk II in a beige case. Jo restores the exhibits here."
+        ],
+        [
+          "1980s Gallery",
+          "A bedroom desk from 1984: joysticks, cassettes and a breadbin on the desk. Sam is a regular."
+        ],
+        [
+          "1990s Gallery",
+          "Consoles and discs fill this arcade corner. Lee is the curator on duty."
+        ],
+        [
+          "The Shop",
+          "Shelves of catalogues, cables and spare sleeves. Mira runs the till."
+        ],
+        [
+          "Museum Library",
+          "Magazines and manuals in tidy rows. Ines keeps the loan cards."
+        ],
+        [
+          "Repair Area",
+          "A bench with a lamp, a loupe and a tray of drives. Ruud fixes what visitors break."
+        ],
+        [
+          "The Cafe",
+          "Coffee, waffles and a notice board. News travels faster than a serial cable here."
+        ]
+      ]
+    },
+    {
+      "Name": "cases",
+      "Columns": [
+        {
+          "Name": "title",
+          "Type": "String"
+        },
+        {
+          "Name": "medium",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "machine",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "brief",
+          "Type": "String"
+        }
+      ],
+      "Rows": [
+        [
+          "The Paper Sleeve",
+          "3",
+          "3",
+          "Bob's package holds one flat object in a paper sleeve. His note: 'Made in 1983, my favourite year.'"
+        ],
+        [
+          "The Orange Label",
+          "0",
+          "4",
+          "Bob's package holds an object in a small case. His note: 'Made in 1984. Needs patience.'"
+        ],
+        [
+          "The Silver Shutter",
+          "4",
+          "6",
+          "Bob's package holds a hard-edged object. His note: 'Made in 1994, when I got my big upgrade.'"
+        ],
+        [
+          "The Fat Eight",
+          "2",
+          "1",
+          "Bob's package holds an oversized flat object. His note: 'Made in 1979. I was a teenager.'"
+        ],
+        [
+          "The Silver Disc",
+          "5",
+          "7",
+          "Bob's package holds a shiny object in a clear case. His note: 'Made in 1999, just in time.'"
+        ]
+      ]
+    },
+    {
+      "Name": "leads",
+      "Columns": [
+        {
+          "Name": "scenario",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "topic",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "text",
+          "Type": "String"
+        }
+      ],
+      "Rows": [
+        [
+          "0",
+          "1",
+          "On show: black jackets that bend in the hand. Bob's package feels just as floppy."
+        ],
+        [
+          "0",
+          "2",
+          "Jo: Bob loved the Apple II colours too, but that is another story from his package."
+        ],
+        [
+          "0",
+          "5",
+          "Sam: Bob bragged about his sound chip. He called its tunes 'SID music'."
+        ],
+        [
+          "0",
+          "8",
+          "Lee: Bob kept his drive as a separate beige box on a cable. A 1541, he said."
+        ],
+        [
+          "0",
+          "10",
+          "Bargain bin: 5.25-inch disks, 170 KB each. Bob's sleeve has the same side notch."
+        ],
+        [
+          "0",
+          "11",
+          "Mira: Bob bought a ten-pack of blank 5.25-inch disks here. Cash, no questions."
+        ],
+        [
+          "0",
+          "12",
+          "Slip in Bob's name: a joystick, a tape cable and a book on 6510 assembly."
+        ],
+        [
+          "0",
+          "13",
+          "Chart: 5.25-inch jackets have an oval window and a side notch. 3.5-inch disks are rigid."
+        ],
+        [
+          "0",
+          "15",
+          "Ines: Bob borrowed the Programmer's Reference Guide for a 64 KB machine with a VIC-II."
+        ],
+        [
+          "0",
+          "16",
+          "Loan card: 'Sound Chip Secrets' and a BASIC book. Both stamped 1984."
+        ],
+        [
+          "0",
+          "18",
+          "Under the loupe: flexible jacket, oval window, a notch. Not a tape, not a rigid disk."
+        ],
+        [
+          "0",
+          "19",
+          "Ruud: It needs a spinning-disk drive, not a tape deck. The old flexible kind."
+        ],
+        [
+          "0",
+          "20",
+          "On the bench the drive answers on a serial cable. Bob's machine used that bus."
+        ],
+        [
+          "0",
+          "22",
+          "Visitor: Bob typed LOAD with a dollar sign and an 8. I thought it was code."
+        ],
+        [
+          "0",
+          "23",
+          "Noor: Bob dated the label in the year the first home-computer craze peaked: 1983."
+        ],
+        [
+          "0",
+          "24",
+          "Guest book, Bob's entry: '64 KB of happiness. Next time I bring the disk.'"
+        ],
+        [
+          "1",
+          "1",
+          "On show: a case with two round hubs and a ribbon of brown tape. Bob's package rattles like one."
+        ],
+        [
+          "1",
+          "2",
+          "Jo: Bob owned a C64 once, but he sold it. Do not trust that rumour."
+        ],
+        [
+          "1",
+          "5",
+          "Sam: Bob's keyboard had soft rubber keys and the picture came out in bright stripes."
+        ],
+        [
+          "1",
+          "8",
+          "Lee: Bob had no drive. He loaded from a small deck on a lead to two sockets."
+        ],
+        [
+          "1",
+          "10",
+          "Bargain bin: C15 cassettes with orange labels. Bob's label is the same orange."
+        ],
+        [
+          "1",
+          "11",
+          "Mira: Bob bought five cassettes. He said he would listen to his own backup."
+        ],
+        [
+          "1",
+          "12",
+          "Slip in Bob's name: a pair of tape leads and a rubber keyboard overlay."
+        ],
+        [
+          "1",
+          "13",
+          "Chart: a cassette stores data as sound on tape. It needs a player, not a disk drive."
+        ],
+        [
+          "1",
+          "15",
+          "Ines: Bob borrowed a Z80 manual and a BASIC book that mentions 48 KB."
+        ],
+        [
+          "1",
+          "16",
+          "Loan card: 'Machine Code for the Beginner' and a book on beeper music. Stamped 1985."
+        ],
+        [
+          "1",
+          "18",
+          "Under the loupe: two hubs, brown ribbon, a plastic shell. A cassette, plain and simple."
+        ],
+        [
+          "1",
+          "19",
+          "Ruud: Cassettes load slowly. You hear a leader tone, then bursts of data."
+        ],
+        [
+          "1",
+          "20",
+          "On the bench the tone goes into EAR and MIC sockets. Bob's machine had both."
+        ],
+        [
+          "1",
+          "22",
+          "Visitor: Bob's machine had no disk and its keys went squish. A cheap black wedge."
+        ],
+        [
+          "1",
+          "23",
+          "Noor: Bob dated the label 1984, when rubber-key computers sold by the million."
+        ],
+        [
+          "1",
+          "24",
+          "Guest book, Bob's entry: 'Loaded my game while the kettle boiled. 48 KB is plenty.'"
+        ],
+        [
+          "2",
+          "1",
+          "On show: a hard plastic square with a metal slider. Bob's package has the same shape."
+        ],
+        [
+          "2",
+          "2",
+          "Jo: Bob collected CD32 games, but that is a console, not his machine."
+        ],
+        [
+          "2",
+          "5",
+          "Sam: Bob loved four-channel module music and hated waiting for the screen to load."
+        ],
+        [
+          "2",
+          "8",
+          "Lee: Bob's computer was a keyboard with the drive inside. A 1992 box with a 14 MHz chip."
+        ],
+        [
+          "2",
+          "10",
+          "Bargain bin: 3.5-inch disks with a sliding metal shutter. Bob's has the same shutter."
+        ],
+        [
+          "2",
+          "11",
+          "Mira: Bob bought a pack of double-density 3.5-inch disks. Nothing larger."
+        ],
+        [
+          "2",
+          "12",
+          "Slip in Bob's name: a joystick adapter and an AGA games sampler."
+        ],
+        [
+          "2",
+          "13",
+          "Chart: 3.5-inch disks are rigid with a sliding shutter. The Amiga formats one to 880 KB."
+        ],
+        [
+          "2",
+          "15",
+          "Ines: Bob borrowed the Workbench 3.0 manual and a book on the 68020."
+        ],
+        [
+          "2",
+          "16",
+          "Loan card: 'Amiga Hardware Reference' and a Paula music book. Stamped 1994."
+        ],
+        [
+          "2",
+          "18",
+          "Under the loupe: rigid shell, metal shutter, write-protect slider. A 3.5-inch disk."
+        ],
+        [
+          "2",
+          "19",
+          "Ruud: This is the small hard-shelled kind. A drive built into the case would read it."
+        ],
+        [
+          "2",
+          "20",
+          "The drive clicks and a Workbench hand icon appears. That is Bob's operating system."
+        ],
+        [
+          "2",
+          "22",
+          "Visitor: Bob raved about a graphics chipset with 256 colours. AGA, he said."
+        ],
+        [
+          "2",
+          "23",
+          "Noor: Bob dated the label 1994, the year of his big upgrade."
+        ],
+        [
+          "2",
+          "24",
+          "Guest book, Bob's entry: 'Played my tunes through Paula. The 68020 flies.'"
+        ],
+        [
+          "3",
+          "1",
+          "On show: a huge flexible jacket as wide as a hand. Bob's package is bigger than a postcard."
+        ],
+        [
+          "3",
+          "2",
+          "Jo: Bob admired the Apple II, but its disks are far smaller than his package."
+        ],
+        [
+          "3",
+          "5",
+          "Sam: Bob worked on a machine from the 1970s with a tiny built-in screen. APL, he said."
+        ],
+        [
+          "3",
+          "8",
+          "Lee: Bob's computer needed a separate unit on a thick cable to read disks."
+        ],
+        [
+          "3",
+          "10",
+          "Bargain bin: 8-inch diskettes, 20 cm wide. Bob's sleeve has the same flexible jacket."
+        ],
+        [
+          "3",
+          "11",
+          "Mira: Bob asked for 'the very large floppies'. We had a few from an office clear-out."
+        ],
+        [
+          "3",
+          "12",
+          "Slip in Bob's name: an APL keyboard overlay and a very long cable."
+        ],
+        [
+          "3",
+          "13",
+          "Chart: 8-inch disks are the oldest and the largest floppies. Offices used them first."
+        ],
+        [
+          "3",
+          "15",
+          "Ines: Bob borrowed a manual for a business computer from 1978 with a PALM processor."
+        ],
+        [
+          "3",
+          "16",
+          "Loan card: 'APL Programming' and an IBM service guide. Stamped 1980."
+        ],
+        [
+          "3",
+          "18",
+          "Under the loupe: a floppy jacket about 20 cm wide with a window slot and a notch. Giant."
+        ],
+        [
+          "3",
+          "19",
+          "Ruud: This is the oldest floppy format, from the offices of the seventies."
+        ],
+        [
+          "3",
+          "20",
+          "On the bench only the big drive in the cabinet spins it. Bob's machine had that unit."
+        ],
+        [
+          "3",
+          "22",
+          "Visitor: Bob's computer weighed a ton. It had a built-in green 5-inch screen."
+        ],
+        [
+          "3",
+          "23",
+          "Noor: Bob dated the label 1979. He was a teenager then."
+        ],
+        [
+          "3",
+          "24",
+          "Guest book, Bob's entry: 'Worked out my wallet in APL. The big disks are heavy!'"
+        ],
+        [
+          "4",
+          "1",
+          "On show: a shiny disc in a clear case. Bob's package has the same shiny disc."
+        ],
+        [
+          "4",
+          "2",
+          "Jo: Bob loved the CD32, but that is a game console without a keyboard."
+        ],
+        [
+          "4",
+          "5",
+          "Sam: Bob's computer was see-through blue and came with a round mouse."
+        ],
+        [
+          "4",
+          "8",
+          "Lee: Bob's machine had USB ports and no floppy drive at all. Quite new, then."
+        ],
+        [
+          "4",
+          "10",
+          "Bargain bin: silver discs, 12 cm wide. Bob's disc is the same size."
+        ],
+        [
+          "4",
+          "11",
+          "Mira: Bob bought a spindle of recordable discs. Nothing magnetic, he said."
+        ],
+        [
+          "4",
+          "12",
+          "Slip in Bob's name: a USB keyboard and a translucent mouse."
+        ],
+        [
+          "4",
+          "13",
+          "Chart: a CD-ROM is read by a laser. It needs a tray or a slot, not a magnetic head."
+        ],
+        [
+          "4",
+          "15",
+          "Ines: Bob borrowed a magazine review of a 1998 all-in-one with a PowerPC 750."
+        ],
+        [
+          "4",
+          "16",
+          "Loan card: 'Getting Online with USB' and a Mac OS 8.5 guide. Stamped 1999."
+        ],
+        [
+          "4",
+          "18",
+          "Under the loupe: a silver disc, 12 cm, no jacket and no shutter. A CD."
+        ],
+        [
+          "4",
+          "19",
+          "Ruud: A laser reads this. Do not look for a slot for a floppy."
+        ],
+        [
+          "4",
+          "20",
+          "On the bench the disc spins in a tray and a Mac desktop appears. Bob's computer family."
+        ],
+        [
+          "4",
+          "22",
+          "Visitor: Bob liked his computer's colour and his keyboard. A console is not for him."
+        ],
+        [
+          "4",
+          "23",
+          "Noor: Bob dated the label 1999, just before the new century."
+        ],
+        [
+          "4",
+          "24",
+          "Guest book, Bob's entry: 'Burned my wallet to a disc. The blue case makes it feel fast.'"
+        ]
+      ]
+    }
+  ]
+}

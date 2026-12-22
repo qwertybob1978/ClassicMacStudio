@@ -3,7 +3,11 @@ namespace ClassicMacIde.Core;
 /// <summary>A new project: its model plus the editable C files to create next to it.</summary>
 public sealed record MacTemplateOutput(
     ClassicMacProject Project,
-    IReadOnlyDictionary<string, string> SourceFiles);
+    IReadOnlyDictionary<string, string> SourceFiles)
+{
+    /// <summary>The template's files, each with the licence header (<see cref="LicenseHeader"/>) on top.</summary>
+    public IReadOnlyDictionary<string, string> SourceFiles { get; init; } = LicenseHeader.ApplyAll(SourceFiles);
+}
 
 /// <summary>A starting point offered by the New Project wizard.</summary>
 public sealed record MacProjectTemplate(
@@ -30,6 +34,14 @@ public static class MacProjectTemplates
                 new ClassicMacProject(name, profile.Id, name, []),
                 Platforms.Source.PortableGameTemplate.ReadSourceFiles(
                     MacProjectSourceWriter.GraphicsGameBackend, graphics.Id)))),
+        new(
+            Platforms.Source.PortableGameTemplate.HcmId,
+            Platforms.Source.PortableGameTemplate.Hcm.DisplayName,
+            Platforms.Source.PortableGameTemplate.Hcm.Description,
+            (name, profile) => new MacTemplateOutput(
+                new ClassicMacProject(name, profile.Id, "HCM", []),
+                Platforms.Source.PortableGameTemplate.ReadSourceFiles(
+                    MacProjectSourceWriter.StandaloneGameBackend, Platforms.Source.PortableGameTemplate.HcmId))),
         new(
             Platforms.Source.PortableGameTemplate.DepotId,
             "Depot Shift",
@@ -350,12 +362,15 @@ public static class MacProjectTemplates
             }
         }
 
+        LicenseHeader.WriteNotice(directory);
+
         if (Platforms.Source.MacLvglForm.IsLvglProject(output.Project))
         {
             Platforms.DesignerPlatforms.For(output.Project).WriteGeneratedSources(output.Project, directory);
         }
         else if (!output.SourceFiles.ContainsKey(MacProjectSourceWriter.StandaloneGameBackend) &&
-            !output.SourceFiles.ContainsKey(MacProjectSourceWriter.GraphicsGameBackend))
+            !output.SourceFiles.ContainsKey(MacProjectSourceWriter.GraphicsGameBackend) &&
+            !output.SourceFiles.ContainsKey(MacProjectSourceWriter.WordProcessorBackend))
         {
             MacProjectSourceWriter.EnsureUserSourceFiles(source);
         }

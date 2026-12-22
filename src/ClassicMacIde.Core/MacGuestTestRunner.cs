@@ -41,7 +41,7 @@ public static class MacGuestTestRunner
     }
 
     /// <summary>Runs a scenario against a project.</summary>
-    /// <param name="workspaceRoot">The ClassicMacStudio workspace (scripts, emulators, ROMs).</param>
+    /// <param name="workspaceRoot">The ClassicStudio workspace (scripts, emulators, ROMs).</param>
     /// <param name="project">The project to test.</param>
     /// <param name="userSourceDirectory">The project's <c>src</c> folder with the user's C files.</param>
     /// <param name="workDirectory">A scratch folder; it is recreated.</param>
@@ -81,6 +81,13 @@ public static class MacGuestTestRunner
         var started = Stopwatch.StartNew();
         var profile = MacTargetProfiles.All.SingleOrDefault(candidate => candidate.Id == profileId) ??
             throw new ArgumentException($"Unknown target profile '{profileId}'.", nameof(profileId));
+        var bootSetup = MacBootDisks.Select(
+            profileId, MacBootDisks.ResolveImagesRoot(ToolDirectories.CreateResolver(workspaceRoot), workspaceRoot));
+        if (!bootSetup.IsComplete)
+        {
+            return new MacGuestTestResult(name, [bootSetup.Error!], started.Elapsed, bootSetup.Error!, null);
+        }
+
         if (Directory.Exists(workDirectory))
         {
             Directory.Delete(workDirectory, recursive: true);
@@ -128,9 +135,16 @@ public static class MacGuestTestRunner
                      Path.Combine(workDirectory, "build"),
                      "DesignerForm",
                      request,
-                     telemetryPath))
+                     telemetryPath,
+                     diskImagePath: bootSetup.DiskPath,
+                     romImagePath: bootSetup.RomPath))
         {
             info.ArgumentList.Add(argument);
+        }
+
+        foreach (var (variable, value) in ToolDirectories.MacScriptEnvironment())
+        {
+            info.Environment[variable] = value;
         }
 
         info.ArgumentList.Add("-GuestScreenshotPath");

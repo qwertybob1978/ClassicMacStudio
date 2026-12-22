@@ -4,6 +4,7 @@
     <Project Path="src/ClassicMacIde.Core/ClassicMacIde.Core.csproj" />
     <Project Path="src/ClassicMacIde.Cli/ClassicMacIde.Cli.csproj" />
     <Project Path="src/ClassicMacIde.Mcp/ClassicMacIde.Mcp.csproj" />
+    <Project Path="tools/HcmArt/HcmArt.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ClassicMacIde.Core.Tests/ClassicMacIde.Core.Tests.csproj" />

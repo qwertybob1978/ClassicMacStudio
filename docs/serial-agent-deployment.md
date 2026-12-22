@@ -95,7 +95,7 @@ the Agent is already installed and running.
    wiring and baud rate. The [connection manual](serial-agent-manual.md)
    covers configuration and serial troubleshooting. The Agent log includes a
    host snapshot after a successful handshake. Windows writes its persistent
-   connection log to `%LOCALAPPDATA%\\ClassicMacStudio\\Logs\\SerialAgentHost.log`;
+   connection log to `%LOCALAPPDATA%\\ClassicStudio\\Logs\\SerialAgentHost.log`;
    use **Save Host Log...** in the connection window to export it.
 
 The Agent creates its `MacStudio` storage folder on its application volume if

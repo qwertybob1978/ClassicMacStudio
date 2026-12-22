@@ -29,6 +29,10 @@ public partial class MainWindow
         {
             content = renderer(model);
         }
+        else if (definition.PreviewRendererId.StartsWith("gfxwin:", StringComparison.Ordinal))
+        {
+            content = CreateGfxWinPreview(model);
+        }
         else if (definition.PreviewRendererId.StartsWith("petwin:", StringComparison.Ordinal))
         {
             content = CreatePetwinPreview(model);

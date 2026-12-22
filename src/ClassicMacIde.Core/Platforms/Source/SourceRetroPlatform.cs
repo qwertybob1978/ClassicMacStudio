@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using ClassicMacIde.Core.Platforms.Source.Petwin;
+using ClassicMacIde.Core.Platforms.Source.Gfxwin;
 
 namespace ClassicMacIde.Core.Platforms.Source;
 
@@ -52,7 +53,14 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
     {
-        var templates = _meta.GetTemplates(version, hardware, softwareType);
+        var templates = _meta.GetTemplates(version, hardware, softwareType)
+            .Where(template => _form?.OffersTemplate(template.Id, hardware.Id) ?? true)
+            .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType)).ToArray();
+        if (softwareType == RetroSoftwareType.Desktop && Apps.SpreadsheetApp.AppliesTo(Id))
+        {
+            templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
+        }
+
         return _lvgl && softwareType == RetroSoftwareType.Desktop
             ? [.. templates, new RetroProjectTemplate(
                 AmigaLvglForm.TemplateId, "LVGL form",
@@ -74,6 +82,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             throw new ArgumentException($"Profile '{profile.Id}' does not belong to platform '{Id}'.", nameof(profile));
         }
 
+        if (Apps.WordProcessorTemplate.Handles(templateId))
+        {
+            return Apps.WordProcessorTemplate.Create(Id, templateId, projectName, profile);
+        }
+
         var form = new MacFormProperties
         {
             ShowTitleBar = false,
@@ -85,6 +98,12 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             Width = profile.ScreenWidth,
             Height = profile.ScreenHeight,
         };
+        if (Apps.SpreadsheetApp.IsSpreadsheet(templateId))
+        {
+            var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
+            return new MacTemplateOutput(sheet, Apps.SpreadsheetApp.SourceFiles(Id));
+        }
+
         var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];
         if (_lvgl && templateId == AmigaLvglForm.TemplateId)
         {
@@ -96,7 +115,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         }
 
         var project = new ClassicMacProject(
-            projectName, profile.Id, projectName, controls, "MainForm", null, form, null, Id);
+            projectName, profile.Id, projectName, controls,
+            templateId == GfxWinForm.TemplateId ? GfxWinForm.FormTypeName : "MainForm", null, form, null, Id);
         var gameBackend = PortableGameTemplate.IsGraphics(templateId)
             ? PortableGameTemplate.GraphicsBackend(Id)
             : Id switch
@@ -107,11 +127,19 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             _ => null,
         };
         var sourceFiles = PortableGameTemplate.IsGame(templateId) && gameBackend is not null
-            ? PortableGameTemplate.ReadSourceFiles(gameBackend, templateId)
+            ? PortableGameTemplate.ReadSourceFiles(gameBackend, templateId, profile.Id)
             : new Dictionary<string, string>(_form?.CreateTemplateFiles(templateId) ?? new Dictionary<string, string>())
             {
                 ["main.c"] = _mainSource(templateId, projectName),
             };
+        if (Id == "apple2" && AppleGraphics.Is128K(profile.Id) && PortableGameTemplate.IsGraphics(templateId))
+        {
+            // The auxiliary-memory store of the 128 KB profile (retro_aux.h) ships with the game for the program to use.
+            using var aux = typeof(SourceRetroPlatform).Assembly.GetManifestResourceStream("ClassicMacIde.Games.retro_aux.h")!;
+            using var reader = new StreamReader(aux);
+            sourceFiles["retro_aux.h"] = reader.ReadToEnd();
+        }
+
         return new MacTemplateOutput(project, sourceFiles);
     }
 
@@ -138,7 +166,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         var main = Path.Combine(directory, "main.c");
         if (!File.Exists(main))
         {
-            File.WriteAllText(main, _mainSource("hello", project.Name), Utf8NoBom);
+            File.WriteAllText(main, LicenseHeader.Apply(main, _mainSource("hello", project.Name)), Utf8NoBom);
             written.Add("main.c");
         }
 
@@ -165,12 +193,13 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             .. C128Native.CreateTargetProfiles(),
         ],
         SourceTemplates.Commodore64,
-        new PetwinFormSupport());
+        new Gfxwin.C64FormSupport());
 
     public static SourceRetroPlatform CreateAppleII() => new(
         DescribedRetroPlatform.CreateAppleII(),
         [
             Profile("apple-iie", "Apple IIe (enhanced) — Hi-Res 280 × 192", MacArchitecture.Mos6502, 280, 192, DisplayColorMode.Color, 3, "apple2"),
+            Profile(AppleGraphics.Enhanced128Id, "Apple IIe (enhanced), 128 KB + Language Card — Hi-Res 280 × 192", MacArchitecture.Mos6502, 280, 192, DisplayColorMode.Color, 3, "apple2"),
             .. AppleGraphics.CreateTargetProfiles(),
         ],
         SourceTemplates.AppleII);

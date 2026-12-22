@@ -1,7 +1,7 @@
 /*
  * petwin - a small character-cell windowing toolkit for the Commodore 64 and Commodore 128 (cc65).
  *
- * Original work for ClassicMacStudio (MIT). Ideas, not code, come from the public concepts of text-mode
+ * Original work for ClassicStudio (MIT). Ideas, not code, come from the public concepts of text-mode
  * toolkits (window / widget / focus ring / damage restore) such as Contiki CTK, Turbo Vision and newt.
  *
  * Screen model: every cell holds one screen code and one colour. The VIC-II and the VDC have a single

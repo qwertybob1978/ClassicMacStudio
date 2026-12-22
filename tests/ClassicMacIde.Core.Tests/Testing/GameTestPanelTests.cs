@@ -84,12 +84,12 @@ public sealed class GameTestPanelTests
         foreach (var game in GameTestGames.All)
         {
             var plan = GameTestGenerator.ForTemplate(game.Id);
-            Assert.Equal(game.Endings.Select(ending => ending.Id).Order(), plan.Scripts.Select(script => script.Ending.Id).Order());
+            Assert.Equal(game.Endings.Select(ending => ending.Id).Order(), plan.Scripts.Select(script => script.Ending.Id).Distinct().Order());
             foreach (var script in plan.Scripts)
             {
                 Assert.Empty(script.Validate());
                 Assert.Equal(game.Id, script.Game);
-                Assert.Equal(game.Id + "-" + script.Ending.Id, script.Name);
+                Assert.StartsWith(game.Id + "-" + script.Ending.Id, script.Name);
             }
         }
 
@@ -122,6 +122,59 @@ public sealed class GameTestPanelTests
                 Assert.True(result.Status == GameTestStatus.Passed, $"{result.Script.Name}: {result.Status} {result.Message}");
             }
         }
+    }
+
+    [GameHostFact]
+    public void HcmNotebookRetainsEvidenceAndTheClockChargesOnlyForActions()
+    {
+        var driver = Driver("hcm", "hcm-notebook");
+        GameTestSnapshot Play(string keys) => driver.Play(
+            new GameTestScript { Name = "HCM", Game = "hcm", Steps = [GameTestStep.Press(keys)] }, 1);
+
+        // Case 1 in the 1970s gallery: study the sleeves (2) and ask Jo (3), then open the notebook.
+        var notebook = Play("1 23n");
+        Assert.Equal("75", notebook.State["minutes"]);
+        Assert.Equal("2", notebook.State["clues"]);
+        Assert.Contains("NOTEBOOK  page 1/5", notebook.ScreenText.Select(row => row.Trim()));
+        Assert.Contains(notebook.ScreenText, row => row.Contains("Jo's remark", StringComparison.Ordinal));
+        Assert.Equal("75", Play("1 23ncb").State["minutes"]);
+
+        // Looking at a computer costs a minute once; asking again is free; the exhibit page shows the answer.
+        var exhibit = Play("1 c12");
+        Assert.Equal("79", exhibit.State["minutes"]);
+        Assert.Contains("Takes: Cassette, 5.25-inch floppy.", System.Text.RegularExpressions.Regex.Replace(string.Join(" ", exhibit.ScreenText), @"\s+", " "));
+        Assert.Equal("79", Play("1 c122").State["minutes"]);
+
+        // A locked topic costs nothing and says why; asking Mira unlocks the order slip.
+        var shop = Play("1 g44");
+        Assert.Equal("78", shop.State["minutes"]);
+        Assert.Equal("0", shop.State["clues"]);
+        Assert.Equal("71", Play("1 g4234").State["minutes"]);
+
+        foreach (var ending in new[] { "win", "wrong-pair", "wrong-media", "wrong-machine", "closed" })
+        {
+            var script = GameTestGenerator.ForTemplate("hcm").Scripts.First(candidate => candidate.Name == "hcm-" + ending + "-3");
+            Assert.Equal(ending, driver.Play(script, script.Steps.Count).Ending);
+        }
+
+        foreach (var input in new[] { "1", "1 ", "1 c1", "1 g", "1 g4", "1 1", "1 23n", "1 a", "1 a4", "1 a43", "1 a43y", "1 gggggggg" })
+        {
+            Assert.All(Play(input).ScreenText, row => Assert.True(row.Length <= 32, row));
+        }
+    }
+
+    [GameHostFact]
+    public void HcmTextWorkspaceRunsItsSavedEndings()
+    {
+        var project = Path.Combine(Root, "hcm-text");
+        ExampleGames.Create("c64", "hcm", project, "c128-native-80");
+        var plan = GameTestGenerator.ForProject(project, "src")!;
+        Assert.Null(plan.Note);
+        Assert.Equal(25, plan.Scripts.Count);
+        var scripts = GameTestGenerator.LoadSaved(project);
+        Assert.Equal(25, scripts.Count);
+        var driver = new HostGameTestDriver(plan.Sources, Path.Combine(project, "build", "host"));
+        Assert.All(GameTestRunner.RunAll(scripts, driver), result => Assert.Equal(GameTestStatus.Passed, result.Status));
     }
 
     [GameHostFact]

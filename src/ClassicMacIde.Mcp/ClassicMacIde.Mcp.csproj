@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <AssemblyName>ClassicMacStudio.Mcp</AssemblyName>
+    <AssemblyName>ClassicStudio.Mcp</AssemblyName>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

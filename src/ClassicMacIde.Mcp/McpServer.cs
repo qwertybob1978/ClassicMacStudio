@@ -9,7 +9,7 @@ namespace ClassicMacIde.Mcp;
 /// </summary>
 public sealed class McpServer(IReadOnlyList<McpTool> tools)
 {
-    public const string ServerName = "classicmacstudio";
+    public const string ServerName = "classicstudio";
     public const string ServerVersion = "0.1";
     private const string DefaultProtocolVersion = "2024-11-05";
 

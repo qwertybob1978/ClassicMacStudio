@@ -52,7 +52,7 @@ try {
 
     # Startup check: builds every window off-screen, opens each tutorial
     # project and runs the undo/redo self-test. Exit code 0 means success.
-    $appExe = Join-Path $repositoryRoot "src\ClassicMacIde.App\bin\Release\net10.0-windows\ClassicMacStudio.exe"
+    $appExe = Join-Path $repositoryRoot "src\ClassicMacIde.App\bin\Release\net10.0-windows\ClassicStudio.exe"
     $smokeProjects = @($null) + @(Get-ChildItem -Path (Join-Path $repositoryRoot "tutorial\samples") -Filter *.cmideproj -Recurse | ForEach-Object { $_.FullName })
     foreach ($project in $smokeProjects) {
         $smokeArgs = @("--smoke-test")

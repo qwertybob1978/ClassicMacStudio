@@ -111,7 +111,7 @@ public partial class MainWindow
 
         if (!DesignerClipboard.IsPayload(text))
         {
-            StatusText.Text = "The clipboard does not contain ClassicMacStudio components.";
+            StatusText.Text = "The clipboard does not contain ClassicStudio components.";
             return;
         }
 

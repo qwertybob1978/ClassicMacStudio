@@ -38,8 +38,8 @@ the Data tab are unchanged. The art is also stored as `depot.cmsprites` in the
 project, so you can repaint it in the **Sprites** editor and copy the rows back
 into `retro_art.h`.
 
-![Depot Shift, level 1](../../../../../tutorial/games/tutorial/games/puzzle/logic-and-spatial/sokoban-puzzle/host/depot-shift_1.png)
-![Depot Shift, level 1 solved](../../../../../tutorial/games/tutorial/games/puzzle/logic-and-spatial/sokoban-puzzle/host/depot-shift_2.png)
+![Depot Shift, level 1](../../../../../tutorial/games/puzzle/logic-and-spatial/sokoban-puzzle/host/depot-shift_1.png)
+![Depot Shift, level 1 solved](../../../../../tutorial/games/puzzle/logic-and-spatial/sokoban-puzzle/host/depot-shift_2.png)
 
 The graphical template is offered on Mac, DOS (VGA mode 13h, CGA 320, CGA 640
 and Hercules), Amiga, C64 and Apple II once the platform has its

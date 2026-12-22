@@ -76,9 +76,12 @@ public sealed class DockLayoutTests
         Assert.False(game.Tool(DockIds.Components).Visible);
         Assert.False(game.Tool(DockIds.Inspector).Visible);
         Assert.Equal(DockIds.Code, game.Documents[0].Editors[0]);
-        Assert.Contains(game.Documents, pane => pane.Group == PanelGroup.Art);
-        Assert.Contains(game.Documents, pane => pane.Group == PanelGroup.World);
-        Assert.Contains(game.Documents, pane => pane.Group == PanelGroup.Behaviour);
+        Assert.True(game.Tool(DockIds.Output).Visible);
+
+        // One big central area holds every editor as a tab.
+        Assert.Single(game.Documents);
+        Assert.Contains(EditorIds.Sprites, game.Documents[0].Editors);
+        Assert.Contains(EditorIds.Sound, game.Documents[0].Editors);
 
         foreach (var platform in Platforms)
         {
@@ -86,6 +89,80 @@ public sealed class DockLayoutTests
             var plan = DockLayouts.DefaultPlan(ProjectKind.Application, layout);
             Assert.Equal(layout.Designer, plan.Tool(DockIds.Inspector).Visible);
             Assert.Equal(layout.Designer, plan.Tool(DockIds.Components).Visible);
+        }
+    }
+
+    [Fact]
+    public void EveryPaneHasOneZoneAndTheCentreStaysWide()
+    {
+        foreach (var pane in PanelPlacement.Panes)
+        {
+            Assert.Equal(pane.Zone, PanelPlacement.Zone(pane.Id));
+            Assert.NotEqual(DockZone.Centre, pane.Zone);
+            // Content shape decides: logs are wide and short, side panes tall and narrow.
+            if (pane.Zone == DockZone.Bottom) Assert.True(pane.Width >= 2 * pane.Height);
+            else Assert.True(pane.Height > pane.Width);
+        }
+
+        Assert.Equal(DockZone.Left, PanelPlacement.Zone(DockIds.Project));
+        Assert.Equal(DockZone.Right, PanelPlacement.Zone(DockIds.Inspector));
+        Assert.Equal(DockZone.Bottom, PanelPlacement.Zone(DockIds.Output));
+        Assert.Equal(DockZone.Centre, PanelPlacement.Zone(EditorIds.Sprites));
+        Assert.Equal(DockZone.Centre, PanelPlacement.Zone(DockIds.Code));
+
+        string[] everything = [DockIds.Project, DockIds.Components, DockIds.Instruments, DockIds.Inspector, DockIds.MusicInspector, DockIds.Output, DockIds.Mixer];
+        foreach (var width in new double[] { 1280, 1920 })
+        {
+            Assert.True(PanelPlacement.CentreShare(width, everything) >= 0.55, $"centre share at {width}");
+        }
+    }
+
+    [Fact]
+    public void SidePanesFollowTheFrontEditorAndEveryPaneIsReachable()
+    {
+        // (a) every pane is relevant to at least one editor or always visible.
+        var editors = EditorIds.All.Append(DockIds.Code).ToArray();
+        foreach (var pane in PanelPlacement.Panes)
+        {
+            Assert.True(PanelPlacement.AlwaysVisible.Contains(pane.Id) ||
+                editors.Any(editor => PanelPlacement.Relevant(editor, pane.Id)), pane.Id);
+            // (b) every pane is listed in the Window menu model.
+            Assert.All(new[] { "mac", "c64", "amiga", "dos-x86" }, platform =>
+                Assert.Contains(pane.Id, IdeWindows.For(platform, true).Select(item => item.Id)));
+        }
+
+        Assert.All(DockIds.ToolPanes, id => Assert.NotNull(PanelPlacement.Info(id)));
+        Assert.All(editors, id => Assert.Contains(id, IdeWindows.For("mac", true).Select(item => item.Id)));
+
+        // (c) filtering: a form shows its toolbox and inspector, music and code do not.
+        Assert.Equal([DockIds.Project, DockIds.Components, DockIds.Inspector, DockIds.Output], PanelPlacement.RelevantPanes(EditorIds.Designer));
+        Assert.Equal([DockIds.Project, DockIds.Output, DockIds.Instruments, DockIds.MusicInspector, DockIds.Mixer], PanelPlacement.RelevantPanes(EditorIds.Sound));
+        Assert.Equal([DockIds.Project, DockIds.Output], PanelPlacement.RelevantPanes(DockIds.Code));
+        Assert.Equal([DockIds.Project, DockIds.Output], PanelPlacement.RelevantPanes(EditorIds.Sprites));
+        Assert.All(DockIds.MusicPanes, id => Assert.False(PanelPlacement.Relevant(EditorIds.Designer, id)));
+        Assert.All(new[] { DockIds.Components, DockIds.Inspector }, id => Assert.False(PanelPlacement.Relevant(EditorIds.Sound, id)));
+        Assert.Equal(DockZone.Bottom, PanelPlacement.Zone(DockIds.Mixer));
+        Assert.Equal(DockZone.Right, PanelPlacement.Zone(DockIds.MusicInspector));
+        Assert.Equal(DockZone.Left, PanelPlacement.Zone(DockIds.Instruments));
+        Assert.DoesNotContain(DockIds.Inspector, PanelPlacement.RelevantPanes(null));
+    }
+
+    [Fact]
+    public void AnOlderSavedLayoutIsNotCurrent()
+    {
+        var old = DockLayoutFile.FromJson("{\"Name\":\"x\",\"Kind\":\"game\",\"Xml\":\"<LayoutRoot />\"}");
+        Assert.NotNull(old);
+        Assert.False(old!.IsCurrent);
+        var folder = Path.Combine(Path.GetTempPath(), "cms-layver-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            ProjectDockLayout.Save(folder, old);
+            Assert.True(ProjectDockLayout.Load(folder)!.IsCurrent);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
         }
     }
 

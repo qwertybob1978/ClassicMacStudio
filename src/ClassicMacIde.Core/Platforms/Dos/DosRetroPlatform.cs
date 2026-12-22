@@ -56,11 +56,13 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             return hardware.CanBuildAndRun
                 ? [new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle",
                     "A turn-based grid puzzle with native Hercules or CGA graphics.", RetroSoftwareType.Game),
-                    Source.PortableGameTemplate.Harbor, Source.PortableGameTemplate.Watershed, Source.PortableGameTemplate.Touchline, Source.PortableGameTemplate.Depot, .. graphics]
+                    Source.PortableGameTemplate.Harbor, Source.PortableGameTemplate.Watershed, Source.PortableGameTemplate.Touchline, Source.PortableGameTemplate.Depot,
+                    Source.PortableGameTemplate.Hcm, .. graphics]
                 : graphics;
         }
         return softwareType == RetroSoftwareType.Desktop
             ? [
+                .. SpreadsheetOffered(hardware.Id) ? [Source.Apps.SpreadsheetApp.Template(PlatformId)] : Array.Empty<RetroProjectTemplate>(),
                 new RetroProjectTemplate(
                     "blank", "Blank screen",
                     "An empty full-screen LVGL screen. Add widgets in the designer.", RetroSoftwareType.Desktop),
@@ -68,6 +70,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                     "hello", "Hello, DOS",
                     "A title and a button whose OnClick handler you fill in. Shows the generated task and user_events.c.",
                     RetroSoftwareType.Desktop),
+                .. Source.Apps.WordProcessorTemplate.For(PlatformId, hardware, softwareType),
             ]
             : [];
     }
@@ -79,6 +82,22 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         if (profile.PlatformId != PlatformId)
         {
             throw new ArgumentException($"Profile '{profile.Id}' is not a DOS profile.", nameof(profile));
+        }
+
+        if (Source.Apps.SpreadsheetApp.IsSpreadsheet(templateId))
+        {
+            if (!SpreadsheetOffered(profile.Id))
+            {
+                throw new ArgumentException($"The spreadsheet needs a VGA display, not '{profile.Id}'.", nameof(profile));
+            }
+
+            var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, new MacFormProperties(), null, PlatformId);
+            return new MacTemplateOutput(sheet, Source.Apps.SpreadsheetApp.SourceFiles(PlatformId));
+        }
+
+        if (Source.Apps.WordProcessorTemplate.Handles(templateId))
+        {
+            return Source.Apps.WordProcessorTemplate.Create(PlatformId, templateId, projectName, profile);
         }
 
         var form = new MacFormProperties
@@ -118,10 +137,18 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             : new Dictionary<string, string>());
     }
 
+    /// <summary>The spreadsheet is a native 640x480 VGA application: it is offered for the 386 VGA display.</summary>
+    private static bool SpreadsheetOffered(string profileId) => profileId == "dos-80386-vga";
+
     public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
+        if (Source.Apps.SpreadsheetApp.IsSpreadsheetFolder(Path.Combine(projectDirectory, SourceFolderName)))
+        {
+            return [];
+        }
+
         var profile = FreeRTOSx86TargetProfiles.Hardware.FirstOrDefault(item => item.Id == project.TargetProfileId) ??
             throw new ArgumentException($"'{project.TargetProfileId}' is not a DOS target profile.", nameof(project));
         if (!FreeRTOSx86TargetProfiles.All.Contains(profile))
@@ -153,7 +180,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         var userEvents = Path.Combine(directory, "user_events.c");
         if (!File.Exists(userEvents))
         {
-            File.WriteAllText(userEvents, generated.UserEventsSource, Utf8NoBom);
+            File.WriteAllText(userEvents, LicenseHeader.Apply(userEvents, generated.UserEventsSource), Utf8NoBom);
             written.Add("user_events.c");
         }
 

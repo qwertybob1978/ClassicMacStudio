@@ -34,6 +34,10 @@
 #include "retro_game.h"
 #include "retro_gfx.h"
 
+#ifdef RETRO_HCM
+#include "hcm_font.h"
+#endif
+
 #ifdef RETRO_C64_HIRES
 #define MC 0
 #define NS 2
@@ -50,7 +54,15 @@
 #define COLRAM ((unsigned char *)0xD800)
 #define X0 32
 #define CELL_X0 4
+#ifdef RETRO_HCM
+#define SAVE_POOL 4 /* HCM draws no sprites: keep the BSS under $8800 */
+#else
 #define SAVE_POOL 96
+#endif
+
+#if defined(RETRO_HCM) && !defined(RETRO_C64_MAX_TILES)
+#define RETRO_C64_MAX_TILES 1 /* HCM redefines tile 0 for every picture cell */
+#endif
 
 #ifndef RETRO_C64_MAX_TILES
 #define RETRO_C64_MAX_TILES 128 /* BSS is 51 bytes per tile; the program, BSS and tables must end below $8800 */
@@ -75,7 +87,9 @@ static unsigned char tmask[RETRO_C64_MAX_TILES][8];
 static unsigned char tnat[RETRO_C64_MAX_TILES][8];
 static unsigned char tattr[RETRO_C64_MAX_TILES][3];
 static unsigned char alloc_mask[1000];
+#ifndef RETRO_HCM
 static unsigned char font[128][8];
+#endif
 static unsigned rowc[25];
 static Sprite spr[RETRO_GFX_MAX_SPRITES];
 static SaveCell pool[SAVE_POOL];
@@ -383,6 +397,7 @@ static unsigned char petscii_to_screen(unsigned char b)
     return 32;
 }
 
+#ifndef RETRO_HCM
 static void load_font(void)
 {
     unsigned char *rom = (unsigned char *)0xd800; /* lower case + upper case character set, screen codes 0..127 */
@@ -398,13 +413,17 @@ static void load_font(void)
     __asm__("cli");
 }
 
+#endif
+
 int retro_gfx_open(const char *title)
 {
     unsigned char r;
     (void)title;
     if ((unsigned)&_BSS_RUN__ + (unsigned)&_BSS_SIZE__ > 0x8800u) return -1;
     for (r = 0; r < 25; ++r) rowc[r] = r * 40;
+#ifndef RETRO_HCM
     load_font();
+#endif
     saved_d018 = VIC.addr;
     saved_d011 = VIC.ctrl1;
     saved_d016 = VIC.ctrl2;
@@ -555,12 +574,18 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
     {
         if (row >= RETRO_GFX_ROWS) return;
         cell = rowc[row] + col + CELL_X0;
+#ifndef RETRO_HCM
         g = petscii_to_screen((unsigned char)*text);
+#endif
         for (r = 0; r < 8; ++r)
         {
+#ifdef RETRO_HCM
+            b = hcm_glyph_row((unsigned char)*text, r);
+#else
             b = font[g][r];
 #if MC
             b = ((b & 0xc0) ? 0x40 : 0) | ((b & 0x30) ? 0x10 : 0) | ((b & 0x0c) ? 0x04 : 0) | ((b & 0x03) ? 0x01 : 0);
+#endif
 #endif
             BITMAP[(cell << 3) + r] = b;
         }
