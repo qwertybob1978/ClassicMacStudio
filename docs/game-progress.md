@@ -16,6 +16,7 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Sports | Partly | Touchline (football) | [Association football](games/types/sports/team/association-football.md) |
 | Management and economic simulation | Partly | Harbor Ledger | [Logistics strategy](games/types/strategy/other/logistics-strategy.md) |
 | Pinball (scrolling table) | Done | Orbit Pinball (Mac, DOS, Amiga) | [Scrolling pinball](games/types/action/pinball/scrolling-pinball.md) |
+| Pseudo-3D racing | Done | Sunset Circuit (Mac, DOS, Amiga, C64; not Apple II) | [Pseudo-3D racing](games/types/racing/pseudo-3d/pseudo-3d-racing.md) |
 | City-building simulation | Partly | Metro Planner (Mac, DOS, Amiga) | [Metro Planner](games/types/simulation/city-builder/metro-planner.md) |
 | Map strategy | Partly | Watershed Councils | [4X strategy precursor](games/types/strategy/other/4x-strategy-precursor.md) |
 | Maze and grid chase | Done | Cellar Chase | [Maze chase](games/types/maze/maze/maze-chase.md) |
@@ -40,7 +41,7 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Management and economic simulation (more types) | 31 | data tables, event rules: new data packs only |
 | Sports (more types) | 28 | rosters, field/court data: new data packs only |
 | Vehicle and cockpit simulators | 14 | Open: Mesh supplies models. Needs vehicle dynamics and cockpit UI. |
-| Pseudo-3D racing and rail shooters | 13 | track editor (road segments), scaled sprites |
+| Rail shooters | 13 | scaled sprites |
 | Networked and online | 13 | serial/modem transport plus a base archetype |
 | Party RPG | 12 | map, party, stats and quest data |
 | Life and artificial-life simulation | 11 | Open: Generator supplies cellular rules. Needs a simulation game. |

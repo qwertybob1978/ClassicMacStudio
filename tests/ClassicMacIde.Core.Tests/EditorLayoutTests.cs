@@ -208,6 +208,7 @@ public sealed class EditorLayoutTests
                         "ember-ledges" => GameProfile.Platform,
                         "canyon-strike" => GameProfile.Scroller,
                         "torchlight-crypt" => GameProfile.TopDown,
+                        "sunset-circuit" => GameProfile.Racing,
                         "vector-arena" => GameProfile.Vector,
                         "crypt-delve" => GameProfile.Roguelike,
                         "pong-duel" => GameProfile.Sports,
@@ -234,6 +235,13 @@ public sealed class EditorLayoutTests
                             Assert.True(File.Exists(GameWorkspace.FindData(directory, source, asset)), label + " " + asset);
                         }
                     }
+                    if (expected == GameProfile.Racing)
+                    {
+                        Assert.Equal(EditorLayouts.Capabilities(platform).Track, layout.Track);
+                        Assert.False(layout.Hex || layout.Entities || layout.Animation || layout.Scene || layout.Flow || layout.Rules, label);
+                        Assert.True(File.Exists(GameWorkspace.FindData(directory, source, "race.cmtrack")), label);
+                    }
+
                     // Every visible asset editor has a folder in the workspace.
                     foreach (var folder in GameWorkspace.AssetFolders(platform, profile))
                     {

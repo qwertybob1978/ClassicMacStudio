@@ -11,6 +11,13 @@ internal static class GameStarterAssets
 {
     public static IReadOnlyDictionary<string, string> For(string templateId)
     {
+        if (PortableGameTemplate.BaseId(templateId) == PortableGameTemplate.RaceBaseId)
+        {
+            var engine = SoundProject.CreateDefault();
+            engine.Name = "race";
+            return new Dictionary<string, string> { ["race.cmsound"] = engine.ToJson() };
+        }
+
         if (PortableGameTemplate.BaseId(templateId) == PortableGameTemplate.PinballBaseId)
         {
             // pinball.cmsound is written with the sound header by PortableGameTemplate (GameSoundLibrary).

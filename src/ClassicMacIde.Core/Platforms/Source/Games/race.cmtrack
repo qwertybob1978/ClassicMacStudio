@@ -1,0 +1,342 @@
+{
+  "Version": 1,
+  "Name": "sunset",
+  "RoadWidth": 60,
+  "Laps": 3,
+  "Segments": [
+    {
+      "Length": 40,
+      "Curve": 0,
+      "Hill": 0,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": -130
+        },
+        {
+          "Type": "palm",
+          "Offset": 130
+        },
+        {
+          "Type": "sign",
+          "Offset": 115
+        },
+        {
+          "Type": "palm",
+          "Offset": -160
+        },
+        {
+          "Type": "billboard",
+          "Offset": -150
+        }
+      ]
+    },
+    {
+      "Length": 30,
+      "Curve": 30,
+      "Hill": 0,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": -130
+        },
+        {
+          "Type": "palm",
+          "Offset": 140
+        },
+        {
+          "Type": "palm",
+          "Offset": -170
+        },
+        {
+          "Type": "palm",
+          "Offset": 150
+        }
+      ]
+    },
+    {
+      "Length": 25,
+      "Curve": 0,
+      "Hill": 40,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": -140
+        },
+        {
+          "Type": "palm",
+          "Offset": -165
+        },
+        {
+          "Type": "palm",
+          "Offset": 140
+        }
+      ]
+    },
+    {
+      "Length": 25,
+      "Curve": 0,
+      "Hill": -40,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": 135
+        },
+        {
+          "Type": "palm",
+          "Offset": -135
+        },
+        {
+          "Type": "sign",
+          "Offset": -115
+        }
+      ]
+    },
+    {
+      "Length": 35,
+      "Curve": -60,
+      "Hill": 0,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": 130
+        },
+        {
+          "Type": "palm",
+          "Offset": 150
+        },
+        {
+          "Type": "sign",
+          "Offset": 115
+        },
+        {
+          "Type": "palm",
+          "Offset": 170
+        },
+        {
+          "Type": "billboard",
+          "Offset": 155
+        }
+      ]
+    },
+    {
+      "Length": 20,
+      "Curve": 0,
+      "Hill": 0,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": -130
+        },
+        {
+          "Type": "palm",
+          "Offset": 130
+        }
+      ]
+    },
+    {
+      "Length": 40,
+      "Curve": 80,
+      "Hill": 0,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": -130
+        },
+        {
+          "Type": "palm",
+          "Offset": -150
+        },
+        {
+          "Type": "sign",
+          "Offset": -115
+        },
+        {
+          "Type": "palm",
+          "Offset": -170
+        },
+        {
+          "Type": "billboard",
+          "Offset": -160
+        }
+      ]
+    },
+    {
+      "Length": 30,
+      "Curve": 0,
+      "Hill": 30,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": 130
+        },
+        {
+          "Type": "palm",
+          "Offset": -140
+        },
+        {
+          "Type": "palm",
+          "Offset": 160
+        }
+      ]
+    },
+    {
+      "Length": 30,
+      "Curve": -40,
+      "Hill": 0,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": 135
+        },
+        {
+          "Type": "palm",
+          "Offset": 160
+        }
+      ]
+    },
+    {
+      "Length": 30,
+      "Curve": 0,
+      "Hill": -30,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": -130
+        },
+        {
+          "Type": "palm",
+          "Offset": 130
+        },
+        {
+          "Type": "palm",
+          "Offset": -160
+        },
+        {
+          "Type": "palm",
+          "Offset": 155
+        },
+        {
+          "Type": "billboard",
+          "Offset": 150
+        }
+      ]
+    },
+    {
+      "Length": 40,
+      "Curve": 50,
+      "Hill": 0,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": -135
+        },
+        {
+          "Type": "palm",
+          "Offset": -160
+        },
+        {
+          "Type": "sign",
+          "Offset": -115
+        },
+        {
+          "Type": "palm",
+          "Offset": -180
+        }
+      ]
+    },
+    {
+      "Length": 25,
+      "Curve": 0,
+      "Hill": 0,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": 130
+        },
+        {
+          "Type": "palm",
+          "Offset": -130
+        }
+      ]
+    },
+    {
+      "Length": 35,
+      "Curve": -70,
+      "Hill": 0,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": 135
+        },
+        {
+          "Type": "palm",
+          "Offset": 160
+        },
+        {
+          "Type": "sign",
+          "Offset": 115
+        },
+        {
+          "Type": "palm",
+          "Offset": 185
+        },
+        {
+          "Type": "billboard",
+          "Offset": 160
+        }
+      ]
+    },
+    {
+      "Length": 30,
+      "Curve": 0,
+      "Hill": 0,
+      "Objects": [
+        {
+          "Type": "palm",
+          "Offset": -135
+        },
+        {
+          "Type": "palm",
+          "Offset": 135
+        },
+        {
+          "Type": "sign",
+          "Offset": 115
+        },
+        {
+          "Type": "billboard",
+          "Offset": -150
+        }
+      ]
+    }
+  ],
+  "Checkpoints": [
+    3,
+    7,
+    10,
+    13
+  ],
+  "Cars": [
+    {
+      "Name": "Vega",
+      "Speed": 185,
+      "Lane": -45
+    },
+    {
+      "Name": "Nova",
+      "Speed": 197,
+      "Lane": 45
+    },
+    {
+      "Name": "Rio",
+      "Speed": 209,
+      "Lane": -15
+    },
+    {
+      "Name": "Kit",
+      "Speed": 221,
+      "Lane": 20
+    }
+  ]
+}
