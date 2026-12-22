@@ -41,3 +41,14 @@ through a ledge. Levels are 32x21 cell maps in the `ledge_levels` table (`#` wal
 | Palette, Sound | colours and sound effects |
 
 Increase `jump_speed` or decrease `gravity` for floatier jumps; keep platform rows at most 3 cells apart then.
+
+## Endings and test scripts
+
+The Tests pane (Window > Editors > Tests) generates one control script per ending of this game and runs it headless on
+the host backend (`ember-ledges`). Each script is a `.cmtest` file in `assets/tests` with the key steps and an assertion that the
+game ended with that ending id.
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` | Jump along the ledges, collect every gem on each screen and walk through the doors. |
+| `lose` | Stand still: the cinders and spikes use up the lives. |

@@ -144,6 +144,7 @@ public partial class MainWindow : Window
         InitializeSoundEditor();
         InitializeHexEditor();
         InitializeGameEditors();
+        InitializeGameTests();
         LoadSettings();
     }
 

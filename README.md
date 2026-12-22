@@ -365,7 +365,7 @@ the last step: choosing one copies a complete, working workspace into the folder
 MyGame/
   MyGame.cmideproj     project file (platform, target profile)
   src/                 code and generated headers
-  assets/              data/ sprites/ tiles/ palettes/ animations/ entities/ sound/ maps/  (only what the game uses)
+  assets/              data/ sprites/ tiles/ palettes/ animations/ entities/ sound/ maps/ tests/  (only what the game uses)
   docs/  build/  README.md  .gitignore
 ```
 
@@ -378,6 +378,20 @@ or sprite, data and sound editors to an application. See the [user manual](docs/
 Puzzle, board, adventure, racing and character-graphics games have their own editors: **Rules** (level packs checked by
 a solver), **Scenes** (rooms, hotspots, inventory and a playthrough check), **Track** (pseudo-3D road segments with a live
 road view) and **Charset** (8x8 character sets for C64, Apple II and Amiga).
+
+### Game tests: one control script per ending
+
+Every game project has a **Tests** pane (bottom pane, **Window > Editors > Tests**). **Generate all** derives control
+scripts that play the game to each of its endings, whatever the game type: the win, the loss, a draw, running out of
+time and every story or strategy branch the engine knows (Watershed Councils alone has four endings: conquest,
+prosperity, capital lost, out of years). The scripts are `.cmtest` files (versioned JSON in `assets/tests`) with input steps
+(keys, joystick, mouse, waits, repeats) and assertions on the game state (score, lives, level, scene, text on screen,
+"ended with *win*"). **Run all** compiles the game with gcc against the host backend and plays every script headless,
+listing pass or fail per ending and the step a failed assertion was checked after. The win script of a puzzle comes from
+the level solver, scene adventures get one script per room without an exit, and all nine portable games ship their
+endings table, so the generated tests check a game after you change its art, data or code.
+
+![The Tests pane after Run all on Cellar Chase](docs/images/game-tests-pane.png)
 
 ## Development and validation
 

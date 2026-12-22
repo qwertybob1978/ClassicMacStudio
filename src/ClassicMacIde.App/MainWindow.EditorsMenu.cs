@@ -22,6 +22,7 @@ public partial class MainWindow
         (EditorIds.Scene, "Scenes (adventure)"),
         (EditorIds.Track, "Track (racing)"),
         (EditorIds.Charset, "Charset (character graphics)"),
+        (EditorIds.Tests, "Tests (game control scripts)"),
     ];
 
     /// <summary>
@@ -61,5 +62,6 @@ public partial class MainWindow
         EditorPrefs.Load(folder).With(editorId, visible, defaults.Has(editorId)).Save(folder);
         ApplyPlatformEditors();
         StatusText.Text = $"{(visible ? "Showing" : "Hiding")} the {editorId} editor for this project.";
+        if (editorId == EditorIds.Tests && visible) ShowGameTests();
     }
 }

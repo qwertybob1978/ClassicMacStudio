@@ -258,4 +258,19 @@ static void ledge_tick(void)
     }
 }
 
+#ifdef RETRO_TEST_HOOKS
+/* Test hooks of the Tests pane (never compiled into a real build). Each engine exposes the same three things:
+ * test_endings, the table of its endings (id strings); test_ending(), the index of the ending reached or -1 while
+ * the game goes on; and test_dump(), its observable state as key=value lines that script assertions read. */
+#include <stdio.h>
+static const char *const test_endings[] = {"win", "lose"};
+static int test_ending(void)
+{
+    return ledge_outcome > 0 ? 0 : ledge_outcome < 0 ? 1 : -1;
+}
+static void test_dump(void)
+{
+    printf("score=%lu\nlives=%u\nlevel=%u\ngems=%u\npy=%d\nground=%d\noutcome=%d\n", ledge_score, (unsigned)ledge_lives, (unsigned)ledge_level, (unsigned)ledge_gems, (int)ledge_y, (int)ledge_ground, (int)ledge_outcome);
+}
+#endif
 #endif

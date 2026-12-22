@@ -55,3 +55,16 @@ in `retro_art.h` and `watershed.cmsprites`.
 
 ![Watershed Councils, opening turn](../../../../../tutorial/games/tutorial/games/strategy/other/4x-strategy-precursor/host/watershed-strategy_1.png)
 ![Watershed Councils, scouting](../../../../../tutorial/games/tutorial/games/strategy/other/4x-strategy-precursor/host/watershed-strategy_2.png)
+
+## Endings and test scripts
+
+The Tests pane (Window > Editors > Tests) generates one control script per ending of this game and runs it headless on
+the host backend (`watershed-strategy`). Each script is a `.cmtest` file in `assets/tests` with the key steps and an assertion that the
+game ended with that ending id.
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `conquest` | Select the guard (`g`) and march it along the shortest road to the rival capital, ending the turn every second step. |
+| `prosperity` | Found towns, research with `r` and train units until three towns and both advances are held. |
+| `capital-lost` | End turns without defending: the rival guard takes your capital in year 8. |
+| `year-limit` | Recruit guards, fend off every rival wave and survive until year 31 (the turn limit). |

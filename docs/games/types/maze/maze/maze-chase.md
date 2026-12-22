@@ -35,3 +35,14 @@ frames, two ghosts with two frames, frightened ghost) is in `retro_art.h` and
 `maze.cmsprites`. Edit the cellar by changing `maze_rows` (`#` wall, `.` dot,
 `o` lantern, `P` keeper start, `A` and `B` ghost starts; keep every open cell
 connected).
+
+## Endings and test scripts
+
+The Tests pane (Window > Editors > Tests) generates one control script per ending of this game and runs it headless on
+the host backend (`cellar-chase`). Each script is a `.cmtest` file in `assets/tests` with the key steps and an assertion that the
+game ended with that ending id.
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` | A route through the cellar that eats every dot without a ghost touching the keeper (about 1400 frames). |
+| `lose` | Walk into the ghosts until all three lives are gone. |

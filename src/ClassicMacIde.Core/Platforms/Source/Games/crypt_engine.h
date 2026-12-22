@@ -332,4 +332,19 @@ static void td_tick(void)
     td_monsters_step();
 }
 
+#ifdef RETRO_TEST_HOOKS
+/* Test hooks of the Tests pane (never compiled into a real build). Each engine exposes the same three things:
+ * test_endings, the table of its endings (id strings); test_ending(), the index of the ending reached or -1 while
+ * the game goes on; and test_dump(), its observable state as key=value lines that script assertions read. */
+#include <stdio.h>
+static const char *const test_endings[] = {"win", "lose"};
+static int test_ending(void)
+{
+    return td_outcome > 0 ? 0 : td_outcome < 0 ? 1 : -1;
+}
+static void test_dump(void)
+{
+    printf("score=%lu\nhp=%u\nroom=%u\nkey=%u\noutcome=%d\n", td_score, (unsigned)td_hp, (unsigned)td_room, (unsigned)td_key, (int)td_outcome);
+}
+#endif
 #endif

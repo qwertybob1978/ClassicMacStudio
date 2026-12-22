@@ -263,4 +263,19 @@ static void can_tick(void)
     if (can_boss_on) can_boss_step();
 }
 
+#ifdef RETRO_TEST_HOOKS
+/* Test hooks of the Tests pane (never compiled into a real build). Each engine exposes the same three things:
+ * test_endings, the table of its endings (id strings); test_ending(), the index of the ending reached or -1 while
+ * the game goes on; and test_dump(), its observable state as key=value lines that script assertions read. */
+#include <stdio.h>
+static const char *const test_endings[] = {"win", "lose"};
+static int test_ending(void)
+{
+    return can_outcome > 0 ? 0 : can_outcome < 0 ? 1 : -1;
+}
+static void test_dump(void)
+{
+    printf("score=%lu\nlives=%u\nscroll=%u\nboss=%u\noutcome=%d\n", can_score, (unsigned)can_lives, (unsigned)can_scroll, (unsigned)can_boss_on, (int)can_outcome);
+}
+#endif
 #endif

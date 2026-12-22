@@ -1,0 +1,88 @@
+using ClassicMacIde.Core.Platforms.Source;
+
+namespace ClassicMacIde.Core.Testing;
+
+/// <summary>One portable game the Tests pane knows: its template id, the file that identifies it in a project and its endings.</summary>
+public sealed record GameTestGame(string Id, string Title, string EngineFile, IReadOnlyList<GameEnding> Endings);
+
+/// <summary>
+/// The portable engines and their endings. Every engine exposes the same table (<c>test_endings</c>, built only with
+/// <c>-DRETRO_TEST_HOOKS=1</c>), and a Core test checks that this catalog and the C tables agree.
+/// </summary>
+public static class GameTestGames
+{
+    private static GameEnding Win(string id = "win", string name = "Win") => new() { Id = id, Name = name, Kind = EndingKind.Win };
+
+    private static GameEnding Lose(string id = "lose", string name = "Lose") => new() { Id = id, Name = name, Kind = EndingKind.Lose };
+
+    public static IReadOnlyList<GameTestGame> All { get; } =
+    [
+        new("depot-shift", "Depot Shift", "depot_engine.h", [Win("win", "All levels cleared")]),
+        new("touchline-football", "Touchline Cup", "football_engine.h",
+        [
+            Win("win", "Full time, you win"),
+            new GameEnding { Id = "draw", Name = "Full time, draw", Kind = EndingKind.Draw },
+            Lose("lose", "Full time, rival wins"),
+        ]),
+        new("watershed-strategy", "Watershed Councils", "strategy_engine.h",
+        [
+            Win("conquest", "Rival capital taken"),
+            Win("prosperity", "Three towns and all technology"),
+            Lose("capital-lost", "Your capital falls"),
+            new GameEnding { Id = "year-limit", Name = "Out of years", Kind = EndingKind.Timeout },
+        ]),
+        new("harbor-management", "Breakwater Ledger", "management_engine.h", [Win("win", "Charter complete"), Lose("deadline", "Deadline missed")]),
+        new("cellar-chase", "Cellar Chase", "maze_engine.h", [Win("win", "Every dot eaten"), Lose("lose", "Caught by the ghosts")]),
+        new("starfall-guard", "Starfall Guard", "arcade_engine.h", [Win("win", "Last wave cleared"), Lose("lose", "Invaded or out of lives")]),
+        new("ember-ledges", "Ember Ledges", "ledge_engine.h", [Win("win", "Last door reached"), Lose("lose", "Out of lives")]),
+        new("canyon-strike", "Canyon Strike", "canyon_engine.h", [Win("win", "Boss destroyed"), Lose("lose", "Out of lives")]),
+        new("torchlight-crypt", "Torchlight Crypt", "crypt_engine.h", [Win("win", "Vault opened"), Lose("lose", "Out of hit points")]),
+    ];
+
+    public static GameTestGame? Find(string id) => All.FirstOrDefault(game => game.Id == id);
+
+    /// <summary>Recognises the game of a project by its engine header in the source folder.</summary>
+    public static GameTestGame? Detect(string projectDirectory, string sourceFolder) =>
+        All.FirstOrDefault(game => File.Exists(Path.Combine(projectDirectory, sourceFolder, game.EngineFile)));
+
+    /// <summary>The sources of the game's graphical template (code, data headers, art headers; no backend).</summary>
+    public static IReadOnlyDictionary<string, string> TemplateSources(string gameId)
+    {
+        var files = PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", gameId + PortableGameTemplate.GraphicsSuffix);
+        files.Remove("retro_gfx_host.c");
+        return files;
+    }
+
+    /// <summary>
+    /// The sources to build for a project: its own source folder when it holds a graphical game whose engine has the test
+    /// hooks, otherwise the bundled graphical template (<paramref name="note"/> says so).
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> ProjectSources(string projectDirectory, string sourceFolder, GameTestGame game, out string? note)
+    {
+        note = null;
+        var folder = Path.Combine(projectDirectory, sourceFolder);
+        var engine = Path.Combine(folder, game.EngineFile);
+        var graphical = File.Exists(Path.Combine(folder, "retro_gfx.h"));
+        if (graphical && File.Exists(engine) && File.ReadAllText(engine).Contains("RETRO_TEST_HOOKS", StringComparison.Ordinal))
+        {
+            var files = new Dictionary<string, string>();
+            foreach (var path in Directory.GetFiles(folder).Where(path => Path.GetExtension(path) is ".c" or ".h"))
+            {
+                files[Path.GetFileName(path)] = File.ReadAllText(path);
+            }
+
+            // The data tables the engine's headers were generated from (the level pack the solver reads) live in the assets folder.
+            foreach (var data in new[] { folder, Path.Combine(projectDirectory, "assets", "data") }.Where(Directory.Exists).SelectMany(directory => Directory.GetFiles(directory, "*.cmdata")))
+            {
+                files.TryAdd(Path.GetFileName(data), File.ReadAllText(data));
+            }
+
+            return files;
+        }
+
+        note = !graphical
+            ? "The project is the text version of the game; the tests ran against the bundled graphical build of the same engine."
+            : "The project's engine has no test hooks (it was created by an older IDE); the tests ran against the bundled engine.";
+        return TemplateSources(game.Id);
+    }
+}

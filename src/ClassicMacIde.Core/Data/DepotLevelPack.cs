@@ -28,6 +28,56 @@ public static class DepotLevelPack
         }
     }
 
+    /// <summary>
+    /// The shortest solution of every level as the keys the game reads: w a s d, one per move. A level without a solution
+    /// within <paramref name="stateLimit"/> positions yields null.
+    /// </summary>
+    public static IReadOnlyList<string?> Solutions(DataSet data, int stateLimit = 100_000)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stateLimit);
+        return ReadLevels(data).Select(level => SolveKeys(level, stateLimit)).ToArray();
+    }
+
+    private static string? SolveKeys(Level level, int limit)
+    {
+        (int X, int Y, char Key)[] directions = [(0, -1, 'w'), (-1, 0, 'a'), (0, 1, 's'), (1, 0, 'd')];
+        var previous = new Dictionary<State, (State From, char Key)>();
+        var pending = new Queue<State>();
+        pending.Enqueue(level.Start);
+        previous[level.Start] = (level.Start, ' ');
+        while (pending.TryDequeue(out var current))
+        {
+            if (current.Crates == level.Goals)
+            {
+                var keys = new List<char>();
+                for (var at = current; at != level.Start; at = previous[at].From) keys.Add(previous[at].Key);
+                keys.Reverse();
+                return new string([.. keys]);
+            }
+
+            foreach (var (dx, dy, key) in directions)
+            {
+                var next = Neighbour(current.Worker, dx, dy);
+                if (next < 0 || (level.Walls & (1UL << next)) != 0) continue;
+                var crates = current.Crates;
+                if ((crates & (1UL << next)) != 0)
+                {
+                    var pushed = Neighbour(next, dx, dy);
+                    if (pushed < 0 || ((level.Walls | crates) & (1UL << pushed)) != 0) continue;
+                    crates = (crates & ~(1UL << next)) | (1UL << pushed);
+                }
+
+                var candidate = new State(next, crates);
+                if (previous.ContainsKey(candidate)) continue;
+                if (previous.Count >= limit) return null;
+                previous[candidate] = (current, key);
+                pending.Enqueue(candidate);
+            }
+        }
+
+        return null;
+    }
+
     private static Level[] ReadLevels(DataSet data)
     {
         if (data.FindTable("levels") is not { } table || table.Rows.Count is < 1 or > 255)

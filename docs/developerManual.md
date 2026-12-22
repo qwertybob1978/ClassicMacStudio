@@ -793,7 +793,7 @@ bootable SCSI image. The integration test is `MameDebugTests`.
 `EditorLayouts` decides which editors a project shows:
 
 - `Capabilities(platform)`: what the platform can do (designer, flow, sprites, tiles, palette, data, animation,
-  entities, sound, hex map, rules, scene, track, charset). Nothing beyond it is ever shown. Rules is on every platform,
+  entities, sound, hex map, rules, scene, track, charset, tests). Nothing beyond it is ever shown. Rules is on every platform,
   Scene and Track need sprites, Charset is C64, C128, Apple II and Amiga (`CharsetPlatforms`).
 - `Defaults(platform, kind, GameProfile?)`: applications get designer + flow; games get the editors of their
   `GameProfile` (`Puzzle`, `Sports`, `Management`, `Strategy`, `RealTime`, `Board`, `Adventure`, `Racing`, `TextGame`). `GameProfile.Detect` recognises the game
@@ -828,6 +828,45 @@ Starfall Guard and Ember Ledges fit, Canyon Strike, Torchlight Crypt and graphic
 `PortableGameTemplate.Fits` hides them there. Tests: the host harness plays each engine (`GameHostTests`), `LiveGameBuildTests`
 (env `CMS_LIVE_GAMES`) builds a workspace through `SourceBuildPlan` and writes the runner's launch command, and
 `CMS_EXPORT_GAME_SOURCES` writes the sources for manual cross-compiler checks.
+
+### Game test scripts and the Tests pane
+
+Namespace `ClassicMacIde.Core.Testing`; the UI is `GameTestPane` (a self-contained `UserControl` built in code) hosted by
+`MainWindow.GameTests.cs` (`InitializeGameTests`, `ApplyGameTests`, one hook each in `ApplyPlatformEditors` and the
+constructor). `EditorIds.Tests` / `EditorLayout.Tests` register the pane: every platform is capable, games show it by
+default (`EditorLayouts.Defaults` appends it to the profile's editors), applications never do; tests are in
+`EditorLayoutTests` and `GameTestPanelTests`. Scripts live in `assets/tests` (`GameWorkspace.TestsFolder`, extension `.cmtest`).
+
+**Script format** (`GameTestScript`, version 1, JSON with string enums): `Name`, `Game` (a portable engine id, or
+`rules:<kind>` / `scene:<name>` for asset-derived scripts), `Ending { Id, Name, Kind }` with `Kind` one of `Win`, `Lose`,
+`Draw`, `Timeout`, `Branch`, `Description`, `Source`, `MaxFrames`, `Steps` and `Assertions`. A step is `Key` (`Keys`, one frame
+per character), `Wait` (`Frames`), `Joystick` (`Direction`, `Fire`), `Mouse` (`X`, `Y`, `Button`) or `Repeat` (`Count`,
+nested `Steps`). An assertion is `State` (`Name`, `Op`, `Value`), `Ending` (`Value` = ending id, `none` while running) or `Text`
+(substring of a screen row), checked after `After` top-level steps (-1 = at the end), which is how a failure names its step.
+
+**Engine hooks.** Every portable engine exposes the same three things, compiled only with `-DRETRO_TEST_HOOKS=1` so no real
+target build changes: `test_endings[]` (the ending ids), `test_ending()` (index of the ending reached, -1 while running) and
+`test_dump()` (the observable state as `key=value` lines). They sit at the end of `<engine>_engine.h` (Breakwater Ledger:
+`harbor_main.c`, where the company lives). `GameTestGames` lists the endings per game and a test checks the list against the
+C tables; a new engine must add its hooks, a `GameTestGames` entry and scripts. The host backend also records the text
+drawn by `retro_gfx_text` (`retro_gfx_host_text(row)`) for text assertions.
+
+**Generators** (`GameTestGenerator`): `ForGame`/`ForTemplate`/`ForProject` give one script per ending. Depot Shift's win
+script comes from `DepotLevelPack.Solutions` (breadth-first with parent links); the other engines use known play-throughs in
+`GameScriptCatalog` (compact `GameKeyScript` text), found by beam search over the engines' own state with the hooks. They
+depend on the tuning data, so a changed table can make one fail, which is the point of the tests. `FromRulesPack` uses
+`RulesSolutions` (Sokoban and sliding tiles, with moves rather than counts); `FromScenes` walks the (scene, inventory) graph
+and emits the clicks to each scene without an exit.
+
+**Runner.** `GameTestRunner.Run/RunAll` evaluates a script through an `IGameTestDriver` (`CanRun`, `Play(script, stepCount)` returning
+a `GameTestSnapshot` of state, ending and screen text). `HostGameTestDriver` writes the project's C sources (or the bundled
+template when the project is a text variant or predates the hooks), adds `retro_gfx_host.c`, builds with gcc and a generated
+driver that runs `main()` with the script (a file of host keys, `.` = idle frame) and prints the dump. A joystick step becomes
+`a d w s` plus space for fire; mouse steps are refused (SKIP). **An emulator driver** has to boot the game's disk or
+image in the runner, inject keys, joystick or mouse events frame by frame through the emulator's own input path (for example
+the MAME Lua/`-autoboot` keyboard hooks, WinUAE/VICE key events or the Mini vMac mailbox), stop after the last step and read
+the same state back, either from the memory of `test_dump` data (addresses from the map file) or over the serial agent;
+`CanRun` then also accepts mouse steps. Nothing else in the pane changes.
 
 ### Rules, Scene, Track and Charset editors
 

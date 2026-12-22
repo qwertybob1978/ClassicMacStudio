@@ -12,5 +12,7 @@ const unsigned char *retro_gfx_host_pixels(void);
 unsigned long retro_gfx_host_checksum(void);
 int retro_gfx_host_colors(void);
 unsigned long retro_gfx_host_frames(void);
+/* The text drawn on a grid row (retro_gfx_text), trailing spaces removed; tiles do not erase it. */
+const char *retro_gfx_host_text(unsigned char row);
 
 #endif

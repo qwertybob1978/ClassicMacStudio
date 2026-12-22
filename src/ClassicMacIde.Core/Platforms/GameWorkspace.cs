@@ -13,6 +13,9 @@ public static class GameWorkspace
     public const string AssetsFolder = "assets";
     public const string DataFolder = "assets/data";
 
+    /// <summary>Generated control scripts (.cmtest) that play the game to its endings.</summary>
+    public const string TestsFolder = "assets/tests";
+
     /// <summary>The asset folders a game workspace gets: one per editor the game's platform and profile use.</summary>
     public static IReadOnlyList<string> AssetFolders(string platformId, GameProfile? profile = null)
     {
@@ -34,6 +37,7 @@ public static class GameWorkspace
         if (layout.Entities) folders.Add("assets/entities");
         if (layout.Sound) folders.Add("assets/sound");
         if (layout.Hex) folders.Add("assets/maps");
+        if (layout.Tests) folders.Add(TestsFolder);
         return folders;
     }
 
@@ -50,6 +54,7 @@ public static class GameWorkspace
         ".cmscene" => "assets/scenes",
         ".cmtrack" => "assets/tracks",
         ".cmchars" => "assets/charsets",
+        ".cmtest" => TestsFolder,
         _ => null,
     };
 
