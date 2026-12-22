@@ -824,6 +824,27 @@ Widget C and Rez extensions must use APIs present in the classic Toolbox and
 Retro68's `Multiverse.h`/`Multiverse.r`. Some Control and List Manager APIs are
 declared only in the umbrella header in the installed Retro68 interface set.
 
+## LVGL on the classic Macintosh
+
+The Mac LVGL form (`MacLvglForm`, template id `lvgl-form`) reuses the shared LVGL pieces: the widget catalogue
+(`FreeRTOSx86WidgetCatalog`) and the code generator (`AmigaLvglForm.GenerateForm` over `FreeRTOSx86GuiCodeGenerator`).
+A project is marked by form type name `LvglForm` (`MacLvglForm.IsLvglProject`); loaders pick its registry with
+`MacLvglForm.RegistryForProjectJson`, and the IDE passes it to `ApplyPlatform` so palette and Widgets ribbon show the
+LVGL groups. Such a project has `src/form.c` (generated, `form_create()`) and a generated `CMakeLists.txt`, but no
+`main.c`/`user_events.c`: `platforms/mac/runtime/mac_gui.c` supplies `main()`.
+
+The driver (`platforms/mac/runtime`) renders LVGL into a 24-line partial buffer; the flush callback converts the area
+into a full-frame off-screen image (1 bpp, bit inverted because QuickDraw 1 is black; or 8-bit RGB332 with a matching
+colour table) and `CopyBits` blits it to a document window. Input: `GetMouse`/`Button`, keyDown events (arrows, Return,
+Delete, Tab) into a default LVGL group. Tick: `TickCount`. `lv_conf.h` is LVGL 8.3 with all widgets, big-endian;
+`LV_COLOR_DEPTH` (1 or 8) comes from the target profile through the CMake file, `lvgl_size.r` sets a 2 MB partition
+and `main()` reserves 48 KB of stack. LVGL itself is referenced in place (`platforms/dos/runtime/third_party/lvgl-v8.3`);
+`scripts/wsl/build-hello-mac.sh` passes `CLASSICMAC_RUNTIME_DIR` and `LVGL_DIR` to CMake.
+
+Verified: 1-bit build run in Mini vMac (Mac Plus, mouse and click on widgets). Compile-only: the 8-bit colour path
+(Color Classic/PowerBook profiles), not yet run in Basilisk II; the SE ROM with the available System 7.0.1 "Minimal"
+disk does not boot, so the Plus profile was used.
+
 ## MacStudio Serial Agent menus
 
 The System 7 MacStudio Agent has **Port**, **Baud Rate**, and **Agent** menus.

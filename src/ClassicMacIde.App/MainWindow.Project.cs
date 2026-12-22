@@ -90,9 +90,12 @@ public partial class MainWindow
                 Path.GetDirectoryName(Path.GetFullPath(dialog.FileName))!,
                 newPlatform.Id, newPlatform.SourceFolderName, output.Project.Name);
 
-            if (newPlatform.Id != _platform.Id)
+            var newLvgl = ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProject(output.Project);
+            if (newPlatform.Id != _platform.Id || newLvgl != CurrentProjectIsLvglForm)
             {
-                ApplyPlatform(newPlatform);
+                ApplyPlatform(
+                    newPlatform,
+                    newLvgl ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.CreateRegistry() : null);
             }
 
             ApplyProject(dialog.FileName, output.Project);
@@ -130,12 +133,16 @@ public partial class MainWindow
         {
             var platform = DesignerPlatforms.For(
                 ClassicMacProjectSerializer.PeekPlatformId(File.ReadAllText(fileName)));
-            var widgets = platform.CreateWidgetRegistry();
+            var json = File.ReadAllText(fileName);
+            var lvglForm = ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProjectJson(json);
+            var widgets = lvglForm
+                ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.CreateRegistry()
+                : platform.CreateWidgetRegistry();
             var components = platform.CreateComponentRegistry();
             var project = ClassicMacProjectSerializer.Load(fileName, widgets, components);
-            if (platform.Id != _platform.Id)
+            if (platform.Id != _platform.Id || lvglForm != CurrentProjectIsLvglForm)
             {
-                ApplyPlatform(platform);
+                ApplyPlatform(platform, lvglForm ? widgets : null);
             }
 
             ApplyProject(fileName, project);
@@ -210,7 +217,8 @@ public partial class MainWindow
                 _nonVisualComponents,
                 _formProperties,
                 _applicationInfo);
-            if (_platform.Id == "mac" && !CurrentProjectIsStandaloneGame(MacProjectSourceWriter.StandaloneGameBackend))
+            if (_platform.Id == "mac" && !CurrentProjectIsLvglForm &&
+                !CurrentProjectIsStandaloneGame(MacProjectSourceWriter.StandaloneGameBackend))
             {
                 EnsureUserSourceFiles(
                     Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "src"));
