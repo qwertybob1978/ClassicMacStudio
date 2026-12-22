@@ -67,6 +67,7 @@ internal static class GameHost
             "comet-courier" => "    printf(\"score=%u\\nlives=%u\\nhp=%u\\nammo=%u\\ngems=%u\\nkey=%u\\nx=%d\\ny=%d\\ncam=%u\\noutcome=%d\\n\", (unsigned)cm.score, (unsigned)cm.lives, (unsigned)cm.hp, (unsigned)cm.ammo, (unsigned)cm.gems, (unsigned)cm.key, (int)cm.x, (int)cm.y, (unsigned)cm.cam_x, (int)cm.outcome);",
             "orbit-pinball" => "    printf(\"score=%lu\\nball=%u\\nmult=%u\\nstate=%u\\ncam=%u\\noutcome=%d\\n\", pin_score, (unsigned)pin_ball, (unsigned)pin_mult, (unsigned)pin_state, (unsigned)pin_cam_row, (int)pin_outcome);",
             "torchlight-crypt" => "    printf(\"score=%lu\\nhp=%u\\nroom=%u\\nkey=%u\\noutcome=%d\\n\", td_score, (unsigned)td_hp, (unsigned)td_room, (unsigned)td_key, (int)td_outcome);",
+            "sunset-circuit" => "    printf(\"outcome=%d\\nlap=%u\\nrank=%u\\ntime=%d\\ncrashes=%u\\nscore=%lu\\n\", (int)race_outcome, (unsigned)race_p.lap, (unsigned)race_rank(), (int)race_time, (unsigned)race_crashes, race_score);",
             "metro-planner" => "    printf(\"pop=%u\\nfunds=%ld\\nmonths=%u\\napproval=%u\\nending=%d\\n\", (unsigned)pop, funds, (unsigned)months, (unsigned)approval, ending);",
             _ => throw new ArgumentException(game),
         } + "\n    return 0;\n}\n";

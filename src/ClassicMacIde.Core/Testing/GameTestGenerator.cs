@@ -178,6 +178,12 @@ public static class GameTestGenerator
                 yield return GameTestAssertion.State("outcome", win ? ">" : "<", "0");
                 yield return GameTestAssertion.State("hp", win ? ">" : "==", "0");
                 break;
+            case "sunset-circuit":
+                yield return GameTestAssertion.State("outcome", win ? ">" : "<", "0");
+                if (win) yield return GameTestAssertion.State("rank", "<=", "3");
+                if (ending.Id == "place") yield return GameTestAssertion.State("rank", ">", "3");
+                if (ending.Id == "wrecked") yield return GameTestAssertion.State("crashes", ">=", "4");
+                break;
             default:
                 yield return GameTestAssertion.State("outcome", win ? ">" : "<", "0");
                 yield return GameTestAssertion.State("lives", win ? ">" : "==", "0");

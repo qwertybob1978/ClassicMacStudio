@@ -51,6 +51,17 @@ public sealed class Apple128kTests : IDisposable
         Assert.Equal(["-model", "apple2ee", "-d1", Path.Combine(_root, "game.po"), "-no-printscreen-dlg"], launch.Arguments);
     }
 
+    [Fact]
+    public void TheRacingGameIsNotOfferedOnTheAppleII()
+    {
+        var id = PortableGameTemplate.RaceId;
+        Assert.False(PortableGameTemplate.Fits(id, "apple2", Profile));
+        Assert.False(PortableGameTemplate.Fits(id, "apple2", "apple-iie"));
+        Assert.DoesNotContain(PortableGameTemplate.GraphicsTemplatesFor("apple2", Profile), template => template.Id == id);
+        Assert.DoesNotContain(ExampleGames.For("apple2", Profile), example => example.TemplateId == id);
+        Assert.True(PortableGameTemplate.Fits(id, "c64"));
+    }
+
     [Theory]
     [InlineData("canyon-strike")]
     [InlineData("torchlight-crypt")]

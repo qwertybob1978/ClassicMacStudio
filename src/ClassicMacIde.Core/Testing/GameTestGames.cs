@@ -42,6 +42,13 @@ public static class GameTestGames
         new("torchlight-crypt", "Torchlight Crypt", "crypt_engine.h", [Win("win", "Vault opened"), Lose("lose", "Out of hit points")]),
         new("comet-courier", "Comet Courier", "comet_engine.h",
             [Win("win", "Exit reached"), Win("perfect", "Exit reached with every gem"), Lose("lose", "Out of lives")]),
+        new("sunset-circuit", "Sunset Circuit", "race_engine.h",
+        [
+            Win("win", "Finished on the podium"),
+            new GameEnding { Id = "timeup", Name = "Out of time", Kind = EndingKind.Timeout },
+            Lose("place", "Finished outside the podium"),
+            Lose("wrecked", "Wrecked too often"),
+        ]),
         new("flip-fields", "Flip Fields", "flip_engine.h",
         [
             Win("win", "Dark wins the board"),

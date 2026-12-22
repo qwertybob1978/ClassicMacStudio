@@ -210,6 +210,20 @@ public sealed class GameHostTests
         Assert.Equal("-1", Play("torchlight-crypt", "d" + new string('.', 300))["outcome"]);
     }
 
+    [GameHostFact]
+    public void SunsetCircuitDrivesRacesAndEndsOnTime()
+    {
+        var blank = Play("sunset-circuit", new string('.', 40));
+        var driving = Play("sunset-circuit", new string('.', 120) + "w" + new string('.', 200));
+        Assert.Equal("0", blank["lap"]);
+        Assert.Equal("0", blank["outcome"]);
+        AssertFrame(driving, Play("sunset-circuit", new string('.', 120) + "w" + new string('.', 200)), blank);
+        Assert.True(long.Parse(driving["score"]) > 0, "Driving must score.");
+
+        // Left alone at the start line, the clock runs out.
+        Assert.Equal("-1", Play("sunset-circuit", new string('.', 1700))["outcome"]);
+    }
+
     /// <summary>
     /// With UPDATE_GAME_SCREENSHOTS=1 this rewrites the documentation screenshots under tutorial/games/**/host/.
     /// Each entry is a game, its key script ('#' takes a screenshot) and the folder (below tutorial/games) that shows it.
@@ -294,7 +308,7 @@ public sealed class GameHostTests
         {
             ("depot-shift", "depot"), ("touchline-football", "touchline"), ("watershed-strategy", "watershed"),
             ("harbor-management", "harbor"), ("cellar-chase", "maze"),
-            ("starfall-guard", "arcade"), ("ember-ledges", "ledge"), ("canyon-strike", "canyon"), ("torchlight-crypt", "crypt"), ("comet-courier", "comet"), ("orbit-pinball", "pinball"),
+            ("starfall-guard", "arcade"), ("ember-ledges", "ledge"), ("canyon-strike", "canyon"), ("torchlight-crypt", "crypt"), ("orbit-pinball", "pinball"), ("comet-courier", "comet"), ("sunset-circuit", "race"),
         })
         {
             var files = PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", game + PortableGameTemplate.GraphicsSuffix);

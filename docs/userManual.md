@@ -45,7 +45,7 @@ disabled with a tooltip that says why.
 4. Pick a **template**. Games come as a text version and as a graphical version ("(graphics)"). The example games
    (Depot Shift, Touchline Cup, Breakwater Ledger, Watershed Councils, the portable puzzle) come as text and graphics; the
    real-time games (Cellar Chase maze chase, Starfall Guard fixed shooter, Ember Ledges platformer, Comet Courier side-scrolling platformer, Canyon Strike scrolling
-   shooter, Torchlight Crypt top-down adventure, Orbit Pinball scrolling pinball) only as graphics, because they need the frame loop. On the Apple II, Watershed Councils, Comet Courier, Canyon Strike and Torchlight Crypt are
+   shooter, Torchlight Crypt top-down adventure, Orbit Pinball scrolling pinball, Sunset Circuit pseudo-3D racing) only as graphics, because they need the frame loop. On the Apple II, Watershed Councils, Comet Courier, Canyon Strike and Torchlight Crypt are
    offered only for the **Apple IIe (enhanced), 128 KB + Language Card** hardware profile (pick it in the wizard's hardware step;
    the plain Apple II profiles do not have the program memory). The build then adds a second disk file, `GAME.LCX`, that the
    program loads into the language card at start; keep it on the disk next to the game. All of them are
@@ -84,7 +84,7 @@ The wizard offers working examples, copied whole into your project so you can ch
 
 - **Example games**: Depot Shift (Sokoban puzzle), Touchline Cup (turn-based football), Breakwater Ledger (trade
   management), Watershed Councils (turn-based strategy), the Switchboard puzzle, and the real-time games Cellar Chase,
-  Starfall Guard, Ember Ledges, Comet Courier, Canyon Strike, Torchlight Crypt and Orbit Pinball. Each has a manual under *Game manuals* in this help.
+  Starfall Guard, Ember Ledges, Comet Courier, Canyon Strike, Torchlight Crypt, Orbit Pinball and Sunset Circuit (pseudo-3D racing). Each has a manual under *Game manuals* in this help.
 - **Example applications**: Blank window, Click counter, Alert demo, Stopwatch (timer demo), Launch counter
   (preferences demo), the serial terminal and, on the C64, a petwin text-mode form; the other platforms offer a hello
   program. Larger example applications are the **Word processor** (every platform; see *Word processor examples* below), the
@@ -448,7 +448,8 @@ The rooms of a graphic adventure. Drag on the screen to draw a hotspot; set what
 
 A pseudo-3D racing circuit as a list of segments (length, curve, hill). The view shows the road ahead of
   the position slider and a plan of the lap. Roadside objects, checkpoints, rival cars, laps and road width are in the
-  JSON panel. Saves `assets/tracks/name.cmtrack`; *Export C* writes `name.track.h`.
+  JSON panel. Saves `assets/tracks/name.cmtrack`; *Export C* writes `name.track.h` (in a Sunset Circuit project it also
+  writes `src/race_track.h`, the file the game reads, so export again after every change and then **Build and Run**).
 
 ### Charset
 
@@ -706,6 +707,7 @@ Each real-time game opens the editors that fit it (Window > Editors changes that
 | Comet Courier (side-scrolling platformer) | yes | yes | yes | yes | art; `tuning`, `foes` and the 96-column `level` table in Data; enemy types in Entities |
 | Canyon Strike (scrolling shooter) | yes | yes | yes | yes | art; tuning, `terrain` and `spawns` tables in Data |
 | Torchlight Crypt (top-down adventure) | yes | yes | yes | yes | art; tuning table in Data; rooms in `src/crypt_engine.h` |
+| Sunset Circuit (pseudo-3D racing) | yes | no | yes | no | the road in Track (plus Sound); art; tuning table in Data |
 | Orbit Pinball (scrolling pinball) | yes | yes | yes | no | art; the whole table (`rows` tile map, `segs`, `bumpers`, `lanes`, `flippers`, tuning, scores, bonus) in Data; sound effects and tune in Sound |
 
 Edit a table in the Data editor, save, and **Build and Run**: the table is exported to `<game>_data.h` and the game reads

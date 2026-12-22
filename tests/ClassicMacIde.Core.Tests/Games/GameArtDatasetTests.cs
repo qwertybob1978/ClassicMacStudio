@@ -28,6 +28,7 @@ public sealed class GameArtDatasetTests
         { "CANYON", "canyon" },
         { "CRYPT", "crypt" },
         { "COMET", "comet" },
+        { "RACE", "race" },
         { "PINBALL", "pinball" },
     };
 

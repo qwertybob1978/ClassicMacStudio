@@ -1050,6 +1050,46 @@ Tuning (`tuning`, `foes`) comes from `comet_data.h`. Memory: C64 builds define `
 `#pragma code-name (push,"LCX")` (Language Card segment, `RETRO_A2_LCX`) and uses `register` locals and hand-formatted HUD
 text to fit. The `win`, `perfect` and `lose` routes in `GameScriptCatalog` were found with a beam search over `comet_tick`.
 
+#### Sunset Circuit (`RACING_P3D`, `race_engine.h`)
+
+The only game that uses the Track editor. `race_engine.h` is a frame stepper (`race_tick`) with a projection
+(`race_project`) and a placement function (`race_screen`); `race_gfx.h` draws; `race_main.c` is the loop and key map.
+Everything is integer maths: positions are `unsigned short` in sixteenths of a slice (a lap has at most 4095 slices,
+enforced with `#error`), sideways positions are 1/1024 of the road half width, speed is in sixteenths of a slice per frame.
+The clock counts frames (`RACE_FPS` per second).
+
+Projection. Line `k` below the horizon (`k = 1 .. RACE_N`, `RACE_N = 104`, horizon at screen line `RACE_HZ = 88`) shows the road
+`RACE_ZK / k` sixteenth slices ahead (`RACE_ZK = 3328`), the half width is `hw0 * k / RACE_N`. Bands are `RACE_BAND` lines
+(2 in the full edition, 8 in the reduced one); going from the camera outwards `dx += curve(segment)` and `x += dx` (curves
+accumulate twice), `dy += hill(segment)` (once), each scaled by `k`. `race_project` fills `race_cx`, `race_hw`, `race_top`,
+`race_bot` and the stripe parity `race_par` per band; the reduced edition does it with 16-bit arithmetic only, 13 bands and no
+hills (the 6502 and the 68000 spend 5 to 30 times as long on `long` operations). Objects and rivals use
+`race_screen(distance, lateral, &sx, &sy)` for their position and a size class by `k` (small, medium, large sprite).
+
+Editions. `RACE_REDUCED` is defined for `__C64__`, `__APPLE2__` and, from `PortableGameTemplate.ReadSourceFiles`
+(`#define RACE_REDUCED 1` prepended to `main.c`), for the Amiga and Macintosh backends: tile road in 13 rows
+(`race_shown`/`race_sig` skip rows whose road did not move and cells whose tile did not change), 2 rival and 5 object sprite
+slots (stable slot per car or object so a C64 hardware sprite is not converted again every frame), `race_main.c` runs two
+`race_tick` calls per picture. The DOS builds and the host test build use the full renderer. The C64 build prepends
+`RETRO_C64_MAX_TILES 64` and `SAVE_POOL 8` (BSS has to end below `$8800`). The Apple II is not offered: with the 128 KB
+profile's program memory `$4000..$9300` the C code, strings and BSS need about 1.7 KB more even with all static data moved into
+LOWBSS.
+
+Data. `race.cmtrack` (`TrackDocument`, PascalCase JSON like all game assets) holds the circuit; `RaceTrackExporter.ToHeader`
+wraps `TrackDocument.ToC` and adds the generic aliases `TRK_SEGMENTS`, `TRK_SLICES`, `TRK_ROAD_WIDTH`, `TRK_LAPS`,
+`TRK_OBJECTS`, `TRK_CHECKPOINTS`, `TRK_CARS`, `TRK_TYPES` and `trk_length[]`, `trk_curve[]`, `trk_hill[]`, `trk_obj_segment[]`,
+`trk_obj_type[]`, `trk_obj_offset[]`, `trk_checkpoints[]`, `trk_car_speed[]`, `trk_car_lane[]`, `trk_car_names[]`,
+`trk_obj_types[]` (so the engine does not depend on the track's name), and checks the engine limits (4095 slices, 200
+objects, 12 per segment). The result is `src/race_track.h`, generated at project creation and again by the Track editor's
+*Export C*. `race.cmdata` has the one-row table `tuning` (`start_time`, `bonus_time`, `top_speed`, `accel`, `drift`,
+`podium`, `crashes`) exported to `race_data.h`. Object type names containing `sign` or `board` select the sign and billboard
+sprites, other names the palm. The art is `RETRO_ART_RACE` in `retro_art.h` (63 tiles) and `race.cmsprites`.
+
+Tests. `GameTestGames` lists the endings `win`, `timeup`, `place` and `wrecked` (outcomes 1, -1, -2, -3);
+`test_dump` prints `outcome`, `lap`, `rank`, `time`, `speed`, `crashes`, `checkpoint`, `score`. The key scripts in
+`GameScriptCatalog` were found with an autopilot that steers from the engine's own `race_screen` and are replayed by
+`GameHostTests`/`GameTestPanelTests`; **change the engine, the track or `race.cmdata` and the scripts must be searched again**.
+
 #### Orbit Pinball (`orbit-pinball`, `GameProfile.Pinball`)
 
 `pinball_engine.h` is a frame stepper (`pin_tick`) with integer-only physics, files `pinball_gfx.h`, `pinball_main.c`,
