@@ -414,8 +414,8 @@ public partial class MainWindow
                     return $"{id}: wrong editor tabs visible.";
                 }
 
-                if (_spriteFormatBox!.Items.Cast<SpriteFormat>().Any(format => format.PlatformId != id)
-                    || _tileFormatBox!.Items.Cast<TileFormat>().Any(format => format.PlatformId != id))
+                if (_spriteFormatBox!.Items.Cast<SpriteFormat>().Any(format => format.PlatformId != id && format.PlatformId != "portable")
+                    || _tileFormatBox!.Items.Cast<TileFormat>().Any(format => format.PlatformId != id && format.PlatformId != "portable"))
                 {
                     return $"{id}: formats of another platform are offered.";
                 }
@@ -435,7 +435,7 @@ public partial class MainWindow
                     }
 
                     var before = RenderTileMapPixel(_tileMapView);
-                    _tileSet[0].Set(0, 0, 1);
+                    _tileSet[0].Set(0, 0, (byte)(_tileSet[0].Get(0, 0) == 1 ? 0 : 1));
                     RefreshTileViews();
                     if (RenderTileMapPixel(_tileMapView) == before)
                     {
