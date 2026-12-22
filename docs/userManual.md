@@ -12,8 +12,10 @@ This manual explains how to do things in the IDE. For architecture, file formats
 4. Pick a **template**. Games come as a text version and as a graphical version ("(graphics)"). The example games
    (Depot Shift, Touchline Cup, Breakwater Ledger, Watershed Councils, the portable puzzle) come as text and graphics; the
    real-time games (Cellar Chase maze chase, Starfall Guard fixed shooter, Ember Ledges platformer, Canyon Strike scrolling
-   shooter, Torchlight Crypt top-down adventure) only as graphics, because they need the frame loop. The Apple II does not
-   offer Watershed Councils, Canyon Strike or Torchlight Crypt (they do not fit its program memory). All of them are
+   shooter, Torchlight Crypt top-down adventure) only as graphics, because they need the frame loop. On the Apple II, Watershed Councils, Canyon Strike and Torchlight Crypt are
+   offered only for the **Apple IIe (enhanced), 128 KB + Language Card** hardware profile (pick it in the wizard's hardware step;
+   the plain Apple II profiles do not have the program memory). The build then adds a second disk file, `GAME.LCX`, that the
+   program loads into the language card at start; keep it on the disk next to the game. All of them are
    templates: the whole example workspace is copied into your project, including its assets, so you can change it.
    On the Macintosh, desktop applications offer two templates families: System 7 controls (native dialogs) and
    **LVGL form**, a window built from LVGL widgets. The **Widgets** ribbon of an LVGL form lists the same groups as on

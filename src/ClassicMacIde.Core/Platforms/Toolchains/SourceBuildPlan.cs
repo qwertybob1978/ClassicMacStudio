@@ -81,12 +81,26 @@ public sealed record SourceBuildPlan(
 
             case "apple2":
             {
+                // ProDOS file names start with a letter and have at most 15 characters.
+                var diskName = (char.IsAsciiLetter(name[0]) ? name : "P" + name).ToUpperInvariant();
+                diskName = diskName.Length > 15 ? diskName[..15] : diskName;
                 var binary = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".apple");
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".po");
                 var template = AppleCommanderTool.LocateProDosTemplate(repositoryRoot);
+                var large = graphics && Source.AppleGraphics.Is128K(profileId);
+                var linkerConfig = Path.Combine(buildDirectory, Apple128k.ConfigFileName);
                 if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
                 {
-                    steps.Add(cc65.CreateBuild("apple2", sources, binary, projectDirectory, graphics));
+                    if (large)
+                    {
+                        // Enhanced IIe with 128 KB: 65C02 library, Language Card image in a second file (GAME.LCX).
+                        files.Add(new BuildFile(linkerConfig, Apple128k.LinkerConfig.ReplaceLineEndings("\n")));
+                        steps.Add(cc65.CreateBuild("apple2enh", sources, binary, projectDirectory, graphics, linkerConfig));
+                    }
+                    else
+                    {
+                        steps.Add(cc65.CreateBuild("apple2", sources, binary, projectDirectory, graphics));
+                    }
                 }
                 else
                 {
@@ -105,7 +119,7 @@ public sealed record SourceBuildPlan(
                 {
                     var startup = Path.Combine(buildDirectory, "startup.bas");
                     copies.Add(new BuildCopy(template, program));
-                    files.Add(new BuildFile(startup, $"10 PRINT CHR$(4);\"-{name.ToUpperInvariant()}\"\n"));
+                    files.Add(new BuildFile(startup, $"10 PRINT CHR$(4);\"-{diskName}\"\n"));
                     if (graphics)
                     {
                         // A graphics program is large; the stock template disk only has room once its utilities are removed.
@@ -119,7 +133,11 @@ public sealed record SourceBuildPlan(
                         }
                     }
 
-                    steps.AddRange(commander.CreateDiskSteps(program, binary, name.ToUpperInvariant(), projectDirectory));
+                    steps.AddRange(commander.CreateDiskSteps(program, binary, diskName, projectDirectory));
+                    if (large)
+                    {
+                        steps.Add(commander.CreateBinaryStep(program, binary + ".lcx", Apple128k.LanguageCardFile, projectDirectory));
+                    }
                     // ProDOS starts the first .SYSTEM file; QUIT.SYSTEM would show the menu instead of BASIC.SYSTEM + STARTUP.
                     steps.Add(new ToolCommand(commander.Executable, ["-d", program, "QUIT.SYSTEM"], projectDirectory));
                     steps.Add(new ToolCommand(commander.Executable, ["-bas", program, "STARTUP"], projectDirectory, StdinFile: startup));

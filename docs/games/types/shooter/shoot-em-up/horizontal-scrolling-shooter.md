@@ -25,7 +25,7 @@ Amiga, Commodore 64. Start it with **File -> New -> Game**, choose the template 
 then **Build and Run**. The wizard copies the complete workspace (`src/`, `assets/`, `docs/`, `build/`) into your project, so every
 asset editor listed below edits the game you now own.
 
-The Apple II is not offered: with the 16 KB graphics backend this game does not fit the 21 KB left for a program.
+The Apple II is offered only for the Apple IIe (enhanced), 128 KB + Language Card profile (cold graphics code moves to the language card as `GAME.LCX`); with the 64 KB profiles the game does not fit the 21 KB left for a program.
 
 ## How it is built
 

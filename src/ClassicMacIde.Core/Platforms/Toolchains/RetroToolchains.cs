@@ -56,9 +56,20 @@ public sealed record Cc65Toolchain(string Home)
         _ => throw new ArgumentException($"cc65 has no target for platform '{platformId}'.", nameof(platformId)),
     };
 
-    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false)
+    /// <param name="linkerConfig">A linker configuration file to use instead of the target's own (the 128 KB Apple IIe build).</param>
+    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false, string? linkerConfig = null)
     {
         var compiler = Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "cl65.exe" : "cl65");
+        if (linkerConfig is not null)
+        {
+            // The configuration carries the start address and the stack size; -DRETRO_A2_LCX makes the backend use the Language Card image.
+            return new ToolCommand(
+                compiler,
+                ["-t", target, "-C", linkerConfig, "-O", "-DRETRO_A2_LCX=1", .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources],
+                workingDirectory,
+                new Dictionary<string, string> { ["CC65_HOME"] = Home });
+        }
+
         // The Apple II graphics backend owns Hi-Res page 1 ($2000-$3FFF), so the program must link above it.
         // The graphical games also run with a 768-byte C stack instead of 2 KB: the memory below HIMEM ($9600, BASIC.SYSTEM
         // sits above) is the limit, and the games are shallow (no recursion).
@@ -138,6 +149,10 @@ public sealed record AppleCommanderTool(string Executable)
     [
         new ToolCommand(Executable, ["-as", diskPath, programName], workingDirectory, StdinFile: programFile),
     ];
+
+    /// <summary>The step that puts a raw binary file on the disk (the Language Card image of the 128 KB build).</summary>
+    public ToolCommand CreateBinaryStep(string diskPath, string file, string diskName, string workingDirectory) =>
+        new(Executable, ["-p", diskPath, diskName, "bin", "0x4000"], workingDirectory, StdinFile: file);
 
     /// <summary>Creates the disk image: copy of the template, then the AppleCommander steps.</summary>
     public static void PrepareDisk(string templatePath, string diskPath)

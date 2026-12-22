@@ -51,3 +51,7 @@ multicolour), Apple II hi-res shapes and the Amiga.
 The MIDI and MOD importers (`SoundImport.cs`) were written from the published Standard MIDI Files specification (MIDI
 Manufacturers Association) and the ProTracker/MOD format descriptions only; no GPL tracker or converter code (for example
 MilkyTracker, libmodplug, midi2mod or similar) was copied. The built-in test tune is original to this project.
+
+## Apple IIe enhanced 128 KB profile
+
+Original code. Written from public documentation only, no third-party source copied: the cc65 documentation (linker configuration, segments, `apple2enh` target, extended memory drivers; zlib licence) and the stock `cfg/apple2enh.cfg` as the structural basis of `apple2enh-128k.cfg`; the ProDOS 8 Technical Reference (MLI call codes and parameter lists, memory map, language card soft switches `$C080-$C08B`); the Apple IIe auxiliary memory soft switches (RAMRD/RAMWRT, `$C002-$C005`); AppleWin (GPL) used only as the emulator to run the result.

@@ -374,8 +374,10 @@ IDE pipeline:
 | Canyon Strike | ![Canyon Strike on an Amiga](docs/images/games/canyon-strike-amiga-1200.png) | ![Canyon Strike on a C64](docs/images/games/canyon-strike-c64.png) |
 | Torchlight Crypt | ![Torchlight Crypt on an Amiga](docs/images/games/torchlight-crypt-amiga-1200.png) | ![Torchlight Crypt on a C64](docs/images/games/torchlight-crypt-c64.png) |
 
-On the Apple II Canyon Strike and Torchlight Crypt are not offered (they do not fit the memory next to the graphics
-backend).
+On the Apple II these two (and graphical Watershed Councils) need the **Apple IIe (enhanced), 128 KB + Language Card**
+hardware profile, which moves about 2.5 KB of code and data into the language card (see the user manual).
+
+![Canyon Strike on an enhanced Apple IIe, 128 KB](docs/images/games/canyon-strike-apple2-128k.png)
 
 ### Projects are complete workspaces
 

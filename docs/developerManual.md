@@ -825,7 +825,27 @@ art in `retro_art.h`, kept in step by `GameArtDatasetTests`), `<game>.cmdata` (t
 Canyon Strike), exported to `<game>_data.h` with `DataTableExporters.ToC`, and `.cments` starters for the games whose
 profile shows the Entity editor. Memory: all four build with cc65 for the C64 (BSS ends below `$8800`); on the Apple II
 Starfall Guard and Ember Ledges fit, Canyon Strike, Torchlight Crypt and graphical Watershed Councils do not, so
-`PortableGameTemplate.Fits` hides them there. Tests: the host harness plays each engine (`GameHostTests`), `LiveGameBuildTests`
+`PortableGameTemplate.Fits(templateId, platformId, hardwareId)` hides them there unless the hardware is the
+`apple-iiee-128k` profile (`AppleGraphics.Enhanced128Id`, machine iiee, AppleWin `-model apple2ee`).
+
+#### Apple IIe enhanced 128 KB profile (`Apple128k.cs`)
+
+The 64 KB link (`--start-addr 0x4000`, HIMEM `$9600`) leaves about 21 KB. The profile builds with the cc65 `apple2enh` target
+(65C02 library, smaller) and a custom linker config `apple2enh-128k.cfg` (derived from the cc65 `apple2enh.cfg`) that adds a
+segment `LCX` in its own output file `%O.lcx` at `$D400`, size `$0C00`. `SourceBuildPlan` writes the config, compiles with
+`-DRETRO_A2_LCX=1` and puts the file on the disk as `GAME.LCX` (`AppleCommanderTool.CreateBinaryStep`, `-p ... bin 0x4000`).
+`retro_gfx_apple2.c` places the cold graphics code (`cls7` to `define_tile`) and tables (recipe, rank, c0tab, font) in `LCX`
+with `#pragma code-name/rodata-name`. At start `retro_gfx_open` reads `GAME.LCX` with raw ProDOS MLI calls (a 7-byte stub at
+`$0300`; OPEN, READ, CLOSE, plus GET_PREFIX/ON_LINE/SET_PREFIX when no prefix is set; MLI buffers reuse Hi-Res page 1 before
+it is shown) and copies it to Language Card bank 2 (`$C083` twice to write, `$C080` to read RAM). Only `$D400-$DFFF` of bank 2
+is free under ProDOS 8, hence the 3072-byte limit (image is about 2.6 KB). cc65 stdio was not used: it costs about 2 KB.
+ProDOS file names are at most 15 characters and start with a letter (`SourceBuildPlan` truncates). Code cannot run from
+auxiliary memory, so `retro_aux.h` (shipped into 128K graphical projects) only offers a data API for the 64 KB auxiliary
+bank: `retro_aux_present()` (atomic RAMWRT probe, the cc65 `a2e_auxmem_emd` driver does not probe), `retro_aux_open()`,
+`retro_aux_write/read` (190 pages of 256 bytes) for large spreadsheet grids or word-processor buffers. Games may define
+`RETRO_GFX_LINE_CACHE` (Crypt and Canyon do) so unchanged HUD lines are not redrawn, which removes sprite flicker caused by
+`retro_gfx_text` lifting software sprites. Tests: `Apple128kTests` (profile, Fits, launch args, linker config, link tests
+that skip without cc65). Sources: see THIRD-PARTY-NOTICES.md. Tests: the host harness plays each engine (`GameHostTests`), `LiveGameBuildTests`
 (env `CMS_LIVE_GAMES`) builds a workspace through `SourceBuildPlan` and writes the runner's launch command, and
 `CMS_EXPORT_GAME_SOURCES` writes the sources for manual cross-compiler checks.
 

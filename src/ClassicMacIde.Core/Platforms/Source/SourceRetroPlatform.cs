@@ -112,6 +112,14 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             {
                 ["main.c"] = _mainSource(templateId, projectName),
             };
+        if (Id == "apple2" && AppleGraphics.Is128K(profile.Id) && PortableGameTemplate.IsGraphics(templateId))
+        {
+            // The auxiliary-memory store of the 128 KB profile (retro_aux.h) ships with the game for the program to use.
+            using var aux = typeof(SourceRetroPlatform).Assembly.GetManifestResourceStream("ClassicMacIde.Games.retro_aux.h")!;
+            using var reader = new StreamReader(aux);
+            sourceFiles["retro_aux.h"] = reader.ReadToEnd();
+        }
+
         return new MacTemplateOutput(project, sourceFiles);
     }
 
@@ -171,6 +179,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         DescribedRetroPlatform.CreateAppleII(),
         [
             Profile("apple-iie", "Apple IIe (enhanced) — Hi-Res 280 × 192", MacArchitecture.Mos6502, 280, 192, DisplayColorMode.Color, 3, "apple2"),
+            Profile(AppleGraphics.Enhanced128Id, "Apple IIe (enhanced), 128 KB + Language Card — Hi-Res 280 × 192", MacArchitecture.Mos6502, 280, 192, DisplayColorMode.Color, 3, "apple2"),
             .. AppleGraphics.CreateTargetProfiles(),
         ],
         SourceTemplates.AppleII);
