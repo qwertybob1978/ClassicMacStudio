@@ -162,10 +162,10 @@ public partial class MainWindow
 
         var clientWidth = profile.IsFullScreen
             ? profile.ScreenWidth
-            : Math.Clamp(_formProperties.GetClientWidth(profile), 100, profile.ScreenWidth - 50);
+            : Math.Clamp(_formProperties.GetClientWidth(profile), 100, Math.Max(100, profile.ScreenWidth - 50));
         var clientHeight = profile.IsFullScreen
             ? profile.ScreenHeight
-            : Math.Clamp(_formProperties.GetClientHeight(profile), 60, profile.ScreenHeight - 80);
+            : Math.Clamp(_formProperties.GetClientHeight(profile), 60, Math.Max(60, profile.ScreenHeight - 80));
         var titleBarHeight = _formProperties.ShowTitleBar ? 20 : 0;
         FormFrame.Width = clientWidth + 2;
         FormFrame.Height = clientHeight + titleBarHeight + 2;
@@ -188,12 +188,12 @@ public partial class MainWindow
             FormFrame,
             _formProperties.CenterOnScreen
                 ? (profile.ScreenWidth - FormFrame.Width) / 2
-                : Math.Clamp(_formProperties.Left, 0, profile.ScreenWidth - FormFrame.Width));
+                : Math.Clamp(_formProperties.Left, 0, Math.Max(0, profile.ScreenWidth - FormFrame.Width)));
         Canvas.SetTop(
             FormFrame,
             _formProperties.CenterOnScreen
                 ? (profile.ScreenHeight - FormFrame.Height) / 2
-                : Math.Clamp(_formProperties.Top, 0, profile.ScreenHeight - FormFrame.Height));
+                : Math.Clamp(_formProperties.Top, 0, Math.Max(0, profile.ScreenHeight - FormFrame.Height)));
     }
 
     private void FormTitleEditor_LostFocus(object sender, RoutedEventArgs e)

@@ -1282,7 +1282,7 @@ int main(void)
 }
 
 /**
- * @brief Satisfy the generated ClassicMacStudio form-runtime callback.
+ * @brief Satisfy the generated ClassicStudio form-runtime callback.
  * @param form Dialog loaded by the generated form runtime, if invoked.
  * @note RetroTerm uses its own @c main event loop rather than that runtime.
  */

@@ -4,7 +4,7 @@
 /// Chip-behaviour preview synths. They model the documented register behaviour (SID: 24-bit phase accumulator, 23-bit noise LFSR,
 /// cycle-stepped ADSR with the rate-counter delay bug, state-variable filter; OPL: operator phase modulation with dB envelopes and
 /// the eight waveforms; Paula: period-driven DMA sample playback; AY: period counters, 17-bit noise, envelope shapes). They are
-/// "accurate enough to tell the chips apart", not bit-exact emulations. Sources are listed in docs/sound-tracker-references.md.
+/// "accurate enough to tell the chips apart", not bit-exact emulations. Sources are listed in the sound-chip reference notes (kept out of the repository).
 /// </summary>
 public static class SoundChipRenderer
 {

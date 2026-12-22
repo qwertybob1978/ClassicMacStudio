@@ -44,7 +44,7 @@ public sealed class McpServerTests : IDisposable
         Assert.Equal(1, reply["id"]!.GetValue<int>());
         Assert.Equal("2025-03-26", reply["result"]!["protocolVersion"]!.GetValue<string>());
         Assert.NotNull(reply["result"]!["capabilities"]!["tools"]);
-        Assert.Equal("classicmacstudio", reply["result"]!["serverInfo"]!["name"]!.GetValue<string>());
+        Assert.Equal("classicstudio", reply["result"]!["serverInfo"]!["name"]!.GetValue<string>());
     }
 
     [Fact]
@@ -243,7 +243,7 @@ public sealed class McpServerTests : IDisposable
     [Fact]
     public async Task TheBuiltExecutableTalksJsonRpcOverStdio()
     {
-        var dll = Path.Combine(AppContext.BaseDirectory, "ClassicMacStudio.Mcp.dll");
+        var dll = Path.Combine(AppContext.BaseDirectory, "ClassicStudio.Mcp.dll");
         Assert.True(File.Exists(dll), dll);
         var info = new ProcessStartInfo("dotnet")
         {

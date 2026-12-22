@@ -10,6 +10,7 @@ internal static class PortableGameTemplate
     internal const string WatershedId = "watershed-strategy";
     internal const string TouchlineId = "touchline-football";
     internal const string DepotId = "depot-shift";
+    internal const string HcmId = "hcm";
 
     /// <summary>
     /// Appended to a game's template id for its graphical variant, for example <c>depot-shift+gfx</c>. The wizard
@@ -42,6 +43,9 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate Depot { get; } = new(
         DepotId, "Depot Shift", "Push crates onto marked spaces in a warehouse puzzle.", RetroSoftwareType.Game);
 
+    internal static RetroProjectTemplate Hcm { get; } = new(
+        HcmId, "HCM", "Identify Qwertybob's mystery media and its computer before the museum closes.", RetroSoftwareType.Game);
+
     internal static RetroProjectTemplate Maze { get; } = new(
         MazeId, "Cellar Chase (graphics)", "Collect every dot while two ghosts hunt you: a real-time maze chase with sprites on the portable graphics layer.", RetroSoftwareType.Game);
 
@@ -67,7 +71,7 @@ internal static class PortableGameTemplate
 
     /// <summary>Every graphical template, in wizard order. They are listed only where a backend exists.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
-        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt];
+        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, ToGraphics(Hcm)];
 
     private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
         text.Id + GraphicsSuffix, text.DisplayName + " (graphics)",
@@ -79,8 +83,8 @@ internal static class PortableGameTemplate
     internal static string BaseId(string templateId) => IsGraphics(templateId) ? templateId[..^GraphicsSuffix.Length] : templateId;
 
     internal static bool IsGame(string templateId) => IsGraphics(templateId)
-        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId
-        : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId;
+        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or HcmId
+        : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId;
 
     /// <summary>
     /// The graphics backend source of a platform, or null when the platform is text only. DOS picks it from the
@@ -109,17 +113,23 @@ internal static class PortableGameTemplate
 
     /// <summary>The graphical templates offered for a platform and hardware; empty while its backend is missing.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplatesFor(string platformId, string? hardwareId = null) =>
-        GraphicsAvailable(platformId, hardwareId) ? [.. GraphicsTemplates.Where(template => Fits(template.Id, platformId))] : [];
+        GraphicsAvailable(platformId, hardwareId)
+            ? [.. GraphicsTemplates.Where(template => Fits(template.Id, platformId, hardwareId) &&
+                (BaseId(template.Id) != HcmId || hardwareId is null || !Petwin.C128Native.IsNative(hardwareId)))]
+            : [];
 
     /// <summary>
     /// False for the games whose code and tables do not fit a platform. The Apple II has about 21 KB for the program
     /// between the Hi-Res page and HIMEM; the graphics backend alone takes 16 KB, so the three biggest games (checked
-    /// with cc65: Watershed Councils, Canyon Strike, Torchlight Crypt) are not offered there.
+    /// with cc65: Watershed Councils, Canyon Strike, Torchlight Crypt) are not offered on the 64 KB machines. The
+    /// enhanced IIe with 128 KB (<see cref="AppleGraphics.Enhanced128Id"/>) moves part of the backend into the
+    /// Language Card and keeps its data in auxiliary memory, so every game fits there.
     /// </summary>
-    internal static bool Fits(string templateId, string platformId) =>
-        platformId != "apple2" || BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId);
+    internal static bool Fits(string templateId, string platformId, string? hardwareId = null) =>
+        platformId != "apple2" || AppleGraphics.Is128K(hardwareId) ||
+        BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId);
 
-    internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId)
+    internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {
         var assembly = typeof(PortableGameTemplate).Assembly;
         var sources = new Dictionary<string, string>();
@@ -144,13 +154,15 @@ internal static class PortableGameTemplate
             LedgeBaseId => ["ledge_main.c", "ledge_engine.h", "ledge.cmdata"],
             CanyonBaseId => ["canyon_main.c", "canyon_engine.h", "canyon.cmdata", "canyon.cments"],
             CryptBaseId => ["crypt_main.c", "crypt_engine.h", "crypt.cmdata", "crypt.cments"],
+            HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene", "hcm_rules.cmrules",
+                .. graphics ? [] : new[] { "hcm_terminal.h" }],
             _ => ["main.c", "puzzle_level.h"],
         };
         // The graphical variant swaps the character backend for retro_gfx_<platform>.c and adds the shared art,
         // the game's presentation header and its sprite dataset (opens in the Sprites editor).
         string[] common = graphics
-            ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", "retro_art.h", backend, .. GraphicsFiles(baseId)]
-            : ["retro_game.h", backend, drawing];
+            ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", backend, .. baseId == HcmId ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
+            : ["retro_game.h", backend, drawing, .. baseId == HcmId ? new[] { "retro_gfx_game.h" } : []];
         foreach (var fileName in gameFiles.Concat(common))
         {
             using var stream = assembly.GetManifestResourceStream($"ClassicMacIde.Games.{fileName}")
@@ -185,6 +197,10 @@ internal static class PortableGameTemplate
         {
             sources["watershed_map.h"] = HexMapExporters.ToC(HexMap.FromJson(sources["watershed.cmhex"]), "mac");
         }
+        if (baseId == HcmId)
+        {
+            HcmTemplateAssets.Add(sources, backend, graphics, hardwareId);
+        }
         foreach (var (name, content) in GameStarterAssets.For(templateId))
         {
             sources[name] = content;
@@ -203,6 +219,7 @@ internal static class PortableGameTemplate
         LedgeBaseId => ["ledge_gfx.h", "ledge.cmsprites"],
         CanyonBaseId => ["canyon_gfx.h", "canyon.cmsprites"],
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
+        HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm.cmsprites", "hcm_small.cmsprites"],
         _ => ["maze_gfx.h", "maze.cmsprites"],
     };
 }

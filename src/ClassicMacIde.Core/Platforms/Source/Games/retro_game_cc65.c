@@ -1,11 +1,17 @@
 /* Text backend shared by the Commodore 64 and Apple II cc65 targets. */
 #include <conio.h>
-#if defined(__C64__)
+#if defined(__C128__)
+#include <c128.h>
+#elif defined(__C64__)
 #include <c64.h>
 #else
 #include <apple2.h>
 #endif
 #include "retro_game.h"
+
+#ifdef HCM_C128_80
+static unsigned previous_mode;
+#endif
 
 void retro_clear(void)
 {
@@ -25,12 +31,18 @@ int retro_poll_key(void)
 int retro_open(const char *title)
 {
     (void)title;
+#ifdef HCM_C128_80
+    previous_mode = videomode(VIDEOMODE_80COL);
+#endif
     return 1;
 }
 
 void retro_close(void)
 {
     retro_clear();
+#ifdef HCM_C128_80
+    videomode(previous_mode);
+#endif
 }
 
 void retro_wait_frame(void)

@@ -530,12 +530,50 @@ unsigned short gui_mouse_poll(GuiMouseState * state)
     return GUI_OK;
 }
 
+static unsigned short usKeyRing[16];
+static unsigned short usKeyHead;
+static unsigned short usKeyTail;
+static unsigned short usEscapeExits = 1U;
+
+void gui_set_escape_exits(unsigned short enabled)
+{
+    usEscapeExits = enabled;
+}
+
+unsigned short gui_read_key(void)
+{
+    unsigned short key;
+
+    if (usKeyHead == usKeyTail)
+    {
+        return 0U;
+    }
+    key = usKeyRing[usKeyTail];
+    usKeyTail = (unsigned short)((usKeyTail + 1U) & 15U);
+    return key;
+}
+
 unsigned short gui_should_exit(void)
 {
-    if (kbhit() != 0)
+    while (kbhit() != 0)
     {
         int key = getch();
-        return (key == 27) ? 1U : 0U;
+        unsigned short code = (unsigned short)key;
+
+        if ((key == 0) || (key == 0xE0))
+        {
+            code = (unsigned short)(0x100U | (unsigned short)getch());
+        }
+        else if ((key == 27) && (usEscapeExits != 0U))
+        {
+            return 1U;
+        }
+
+        if (((usKeyHead + 1U) & 15U) != usKeyTail)
+        {
+            usKeyRing[usKeyHead] = code;
+            usKeyHead = (unsigned short)((usKeyHead + 1U) & 15U);
+        }
     }
     return 0U;
 }

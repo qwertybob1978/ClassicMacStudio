@@ -2,7 +2,7 @@
 
 ## Purpose
 
-RetroTerm is a simple interactive serial terminal for ClassicMacStudio clients.
+RetroTerm is a simple interactive serial terminal for ClassicStudio clients.
 The first implementation targets classic 68k Macintosh systems; other client
 operating systems should implement the same user-visible behavior while using
 their native serial-port and text-view APIs.
@@ -39,7 +39,7 @@ their native serial-port and text-view APIs.
   window close box.
 - While a port is open, disable port and baud selection. The user must close
   the connection before changing settings.
-- In the ClassicMacStudio project, model the port and baud selectors as
+- In the ClassicStudio project, model the port and baud selectors as
   `popup-menu` controls and Local Echo as a native `checkbox`; keep those
   controls interactive in the shipped app rather than approximating them with
   push buttons.

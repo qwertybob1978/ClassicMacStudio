@@ -42,8 +42,8 @@ around the selected player and a ball sprite beside the carrier. The rules,
 keys and the Data tab are identical to the text version. The 8×8 art lives in
 `retro_art.h` and `touchline.cmsprites` (open it in the **Sprites** editor).
 
-![Touchline Cup, kick-off](../../../../../tutorial/games/tutorial/games/sports/team/association-football/host/touchline-football_1.png)
-![Touchline Cup, after a pass](../../../../../tutorial/games/tutorial/games/sports/team/association-football/host/touchline-football_2.png)
+![Touchline Cup, kick-off](../../../../../tutorial/games/sports/team/association-football/host/touchline-football_1.png)
+![Touchline Cup, after a pass](../../../../../tutorial/games/sports/team/association-football/host/touchline-football_2.png)
 
 ## Endings and test scripts
 

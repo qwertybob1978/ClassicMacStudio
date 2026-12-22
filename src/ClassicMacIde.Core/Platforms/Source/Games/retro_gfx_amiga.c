@@ -67,6 +67,9 @@ static const UWORD palette[16] = {
     0x000, 0xFFF, 0x633, 0x7AB, 0x738, 0x584, 0x328, 0xBC7,
     0x752, 0x430, 0x966, 0x444, 0x666, 0x9D8, 0x66B, 0x999
 };
+#ifdef RETRO_HCM
+#include "hcm_palette.h"
+#endif
 
 static void free_bitmaps(void)
 {
@@ -141,10 +144,15 @@ int retro_gfx_open(const char *title)
     }
     SetDrMd(&scene_rp, JAM1);
 
+#ifdef RETRO_HCM
+    for (i = 0; i < 32; ++i)
+        SetRGB4(&screen->ViewPort, i, hcm_rgb4[i * 2], hcm_rgb4[i * 2 + 1] >> 4, hcm_rgb4[i * 2 + 1] & 15);
+#else
     LoadRGB4(&screen->ViewPort, (UWORD *)palette, 16);
     /* colours 16..31 repeat the palette so a pen never shows a stray colour */
 #if RETRO_GFX_AMIGA_DEPTH == 5
     for (i = 16; i < 32; ++i) SetRGB4(&screen->ViewPort, i, (palette[i - 16] >> 8) & 15, (palette[i - 16] >> 4) & 15, palette[i - 16] & 15);
+#endif
 #endif
 
     for (i = 0; i < RETRO_GFX_MAX_SPRITES; ++i) sprites[i].id = 255;
@@ -384,7 +392,7 @@ void retro_gfx_present(void)
         if (save_rows[s]) restore_under(s);
 }
 
-void retro_gfx_beep(void)
+static void play_note(unsigned short period, unsigned short cycles)
 {
     struct MsgPort port = {0};
     struct IOAudio audio = {0};
@@ -414,9 +422,9 @@ void retro_gfx_beep(void)
             audio.ioa_Request.io_Flags = ADIOF_PERVOL;
             audio.ioa_Data = (UBYTE *)wave;
             audio.ioa_Length = 16;
-            audio.ioa_Period = 428;
+            audio.ioa_Period = period;
             audio.ioa_Volume = 32;
-            audio.ioa_Cycles = 35;
+            audio.ioa_Cycles = cycles;
             DoIO((struct IORequest *)&audio);
             CloseDevice((struct IORequest *)&audio);
         }
@@ -424,6 +432,19 @@ void retro_gfx_beep(void)
     }
     FreeMem(wave, 16);
 }
+
+void retro_gfx_beep(void)
+{
+    play_note(428, 35);
+}
+
+#ifdef RETRO_HCM
+void retro_gfx_amiga_note(unsigned short period, unsigned short frames)
+{
+    /* A 16-byte waveform repeats at the requested pitch. Paula's PAL clock is 3.55 MHz. */
+    play_note(period, (unsigned short)(4434UL * frames / period));
+}
+#endif
 
 /* Raw key code (US layout) to ASCII for the keys games use. */
 static int raw_to_char(UWORD code)

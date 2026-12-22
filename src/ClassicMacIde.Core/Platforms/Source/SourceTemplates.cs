@@ -3,7 +3,9 @@ namespace ClassicMacIde.Core.Platforms.Source;
 /// <summary>Starter <c>main.c</c> programs for the source-only platforms (each compiles with its toolchain).</summary>
 public static class SourceTemplates
 {
-    public static string Commodore64(string templateId, string projectName) => templateId == "petwin-form"
+    public static string Commodore64(string templateId, string projectName) => templateId == Gfxwin.GfxWinForm.TemplateId
+        ? Gfxwin.GfxWinForm.MainSource.Replace("{0}", projectName, StringComparison.Ordinal)
+        : templateId == "petwin-form"
         ? $$"""
             /* {{projectName}} - a petwin text-mode form. The form is drawn by the designer (petwin_form.c);
                put your code in user_events.c. */
@@ -156,16 +158,20 @@ public static class SourceTemplates
             int main(void)
             {
                 struct Window *window;
+                struct NewWindow nw = {0};
                 LONG x = 10, dx = 3;
                 BOOL running = TRUE;
 
-                IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 36);
-                GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 36);
+                IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 33);
+                GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 33);
                 if (!IntuitionBase || !GfxBase) return 20;
-                window = OpenWindowTags(NULL,
-                    WA_Title, (ULONG)"{{projectName}}", WA_Width, 300, WA_Height, 120,
-                    WA_CloseGadget, TRUE, WA_DragBar, TRUE, WA_Activate, TRUE,
-                    WA_IDCMP, IDCMP_CLOSEWINDOW, TAG_DONE);
+                nw.Width = 300; nw.Height = 120;
+                nw.DetailPen = 0; nw.BlockPen = 1;
+                nw.Title = (UBYTE *)"{{projectName}}";
+                nw.Flags = WFLG_CLOSEGADGET | WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_ACTIVATE;
+                nw.IDCMPFlags = IDCMP_CLOSEWINDOW;
+                nw.Type = WBENCHSCREEN;
+                window = OpenWindow(&nw);
                 if (window) {
                     while (running) {
                         struct IntuiMessage *message;
@@ -200,14 +206,18 @@ public static class SourceTemplates
             int main(void)
             {
                 struct Window *window;
+                struct NewWindow nw = {0};
                 BOOL running = TRUE;
 
-                IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 36);
+                IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 33);
                 if (!IntuitionBase) return 20;
-                window = OpenWindowTags(NULL,
-                    WA_Title, (ULONG)"{{projectName}}", WA_Width, 300, WA_Height, 100,
-                    WA_CloseGadget, TRUE, WA_DragBar, TRUE, WA_Activate, TRUE,
-                    WA_IDCMP, IDCMP_CLOSEWINDOW, TAG_DONE);
+                nw.Width = 300; nw.Height = 100;
+                nw.DetailPen = 0; nw.BlockPen = 1;
+                nw.Title = (UBYTE *)"{{projectName}}";
+                nw.Flags = WFLG_CLOSEGADGET | WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_ACTIVATE;
+                nw.IDCMPFlags = IDCMP_CLOSEWINDOW;
+                nw.Type = WBENCHSCREEN;
+                window = OpenWindow(&nw);
                 if (window) {
                     while (running) {
                         struct IntuiMessage *message;

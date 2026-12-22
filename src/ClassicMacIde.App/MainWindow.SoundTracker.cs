@@ -77,18 +77,13 @@ public partial class MainWindow
 
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var headers = new TextBlock[pattern.Channels.Count];
+        _sHeaders = headers;
         for (var c = 0; c < pattern.Channels.Count; c++)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2) };
-            header.Children.Add(new TextBlock { Text = $"Ch{c + 1} ", FontFamily = SoundMono, VerticalAlignment = VerticalAlignment.Center });
-            var channel = c;
-            var mute = new CheckBox { Content = "M", IsChecked = _sound.MutedChannels.Contains(c), ToolTip = "Mute channel", Margin = new Thickness(2, 0, 2, 0) };
-            mute.Click += (_, _) => { ToggleChannel(_sound.MutedChannels, channel, mute.IsChecked == true); };
-            var solo = new CheckBox { Content = "S", IsChecked = _sound.SoloChannels.Contains(c), ToolTip = "Solo channel", Margin = new Thickness(2, 0, 2, 0) };
-            solo.Click += (_, _) => { ToggleChannel(_sound.SoloChannels, channel, solo.IsChecked == true); };
-            header.Children.Add(mute);
-            header.Children.Add(solo);
+            var header = new TextBlock { Text = $"Ch{c + 1}", FontFamily = SoundMono, Margin = new Thickness(2, 0, 2, 0), HorizontalAlignment = HorizontalAlignment.Center, FontWeight = FontWeights.SemiBold, Foreground = ChannelBrushes[c % ChannelBrushes.Length] };
+            headers[c] = header;
             Grid.SetRow(header, 0);
             Grid.SetColumn(header, c + 1);
             grid.Children.Add(header);
@@ -130,14 +125,8 @@ public partial class MainWindow
             }
         }
 
+        UpdateChannelHeaders();
         UpdateSoundHighlights();
-    }
-
-    private void ToggleChannel(List<int> list, int channel, bool on)
-    {
-        PushSoundUndo();
-        list.Remove(channel);
-        if (on) { list.Add(channel); }
     }
 
     private static string SoundInsText(SoundNote n) => n.Pitch >= 0 ? n.Instrument.ToString("X2", CultureInfo.InvariantCulture) : "--";
@@ -303,6 +292,8 @@ public partial class MainWindow
                 case Key.C: CopySoundSelection(pattern); return;
                 case Key.X: CopySoundSelection(pattern); PushSoundUndo(); ForEachSelected(pattern, ClearNote); return;
                 case Key.V: PasteSoundSelection(pattern); return;
+                case Key.I: InterpolateSelection(); return;
+                case Key.Delete: DeleteSoundRow(); return;
                 case Key.A: _sAnchorRow = 0; _sAnchorChan = 0; _sRow = pattern.Rows - 1; _sChan = pattern.Channels.Count - 1; UpdateSoundHighlights(); return;
                 case Key.Up or Key.Down:
                     PushSoundUndo();
@@ -324,9 +315,10 @@ public partial class MainWindow
             case Key.PageDown: MoveSoundCursor(16, 0, 0, shift); return;
             case Key.Home: MoveSoundCursor(-pattern.Rows, 0, 0, shift); return;
             case Key.End: MoveSoundCursor(pattern.Rows, 0, 0, shift); return;
-            case >= Key.F1 and <= Key.F8: _sOctave = key - Key.F1; _soundStatus!.Text = $"Octave {_sOctave}"; return;
+            case >= Key.F1 and <= Key.F8: SetSoundOctave(key - Key.F1); BuildPiano(); return;
             case Key.Space: SoundTransportToggle(shift); return;
             case Key.Enter: PreviewNote(pattern.Channels[_sChan][_sRow]); return;
+            case Key.Insert: InsertSoundRow(); return;
             case Key.Delete:
                 PushSoundUndo();
                 ForEachSelected(pattern, ClearNote);
@@ -346,8 +338,7 @@ public partial class MainWindow
             case 0:
                 if (PianoKeys.TryGetValue(key, out var offset) && !shift)
                 {
-                    SetSoundNote(pattern, offset);
-                    MoveSoundCursor(1, 0, 0, false);
+                    PianoKeyPressed(offset);
                     return;
                 }
 
@@ -356,7 +347,7 @@ public partial class MainWindow
                     PushSoundUndo();
                     cell.Pitch = SoundNote.Off;
                     UpdateCellText(pattern, _sRow, _sChan);
-                    MoveSoundCursor(1, 0, 0, false);
+                    MoveSoundCursor(_sStep, 0, 0, false);
                     return;
                 }
 
@@ -379,7 +370,7 @@ public partial class MainWindow
 
                 UpdateCellText(pattern, _sRow, _sChan);
                 if (_sField != 2 && _sNibble == 0) { _sNibble = 1; UpdateSoundHighlights(); }
-                else { MoveSoundCursor(1, 0, 0, false); }
+                else { MoveSoundCursor(_sStep, 0, 0, false); }
                 return;
             case 3:
                 var ch = KeyChar(key);

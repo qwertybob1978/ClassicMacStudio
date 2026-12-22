@@ -114,6 +114,7 @@ public partial class MainWindow
         }
 
         _dockDesigner = designer;
+        ApplyMusicDesignerState(force: true);
     }
 
     /// <summary>Writes the layout beside the project's editor preferences when the user changed it.</summary>
@@ -147,6 +148,7 @@ public partial class MainWindow
         InspectorPaneMenuItem.IsChecked = WorkspaceTabs.IsShown(DockIds.Inspector);
         InspectorPaneMenuItem.IsEnabled = _editorLayout.Designer;
         BuildOutputMenuItem.IsChecked = WorkspaceTabs.IsShown(DockIds.Output);
+        RefreshMusicPaneMenu();
     }
 
     private void RestoreDefaultLayout_Click(object sender, RoutedEventArgs e) => ResetDockLayout();
@@ -291,7 +293,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Smoke-test and screenshot helper: selects an editor by title (for CLASSICMACSTUDIO_SMOKE_TAB). The editor is
+    /// Smoke-test and screenshot helper: selects an editor by title (for CLASSICSTUDIO_SMOKE_TAB). The editor is
     /// shown first when the project's layout hides it.
     /// </summary>
     internal bool SelectEditorByName(string name)
@@ -418,6 +420,7 @@ public partial class MainWindow
     private static string EditorTabId(TabItem tab) => tab.Header as string switch
     {
         "Map strategy" => EditorIds.Hex,
+        "Scenes" => EditorIds.Scene,
         { } header => header.ToLowerInvariant(),
         _ => "",
     };
