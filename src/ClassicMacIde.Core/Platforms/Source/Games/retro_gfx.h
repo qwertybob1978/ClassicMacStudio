@@ -76,6 +76,9 @@ void retro_gfx_beep(void);
 /* Same events as retro_game.h: a character, RETRO_REDRAW, RETRO_QUIT, or 0. Cursor keys return 'w','a','s','d';
  * joystick/mouse buttons map to ' ' (fire) and 'e'; see the DOS mouse notes below. */
 int retro_gfx_poll_key(void);
+/* Physical keyboard events for the configurable input layer; arrows are 272..275, F1..F10 276..285. */
+#define RETRO_GFX_PHYSICAL_KEYS 1
+int retro_gfx_input_key(void);
 
 #if defined(__DOS__)
 /* Mouse (DOS, INT 33h through dos_mouse.h). Without a driver nothing changes: the calls report "no mouse" and the

@@ -11,6 +11,7 @@ namespace ClassicMacIde.Core.Platforms;
 public static class GameWorkspace
 {
     public const string AssetsFolder = "assets";
+    public const string SourceFolder = "src";
     public const string DataFolder = "assets/data";
 
     /// <summary>Generated control scripts (.cmtest) that play the game to its endings.</summary>
@@ -31,6 +32,9 @@ public static class GameWorkspace
         if (layout.Rules) folders.Add("assets/rules");
         if (layout.Scene) folders.Add("assets/scenes");
         if (layout.Track) folders.Add("assets/tracks");
+        if (layout.Mesh) folders.Add("assets/meshes");
+        if (layout.Generator) folders.Add("assets/generators");
+        if (layout.Config) folders.Add("assets/config");
 
         if (layout.Palette) folders.Add("assets/palettes");
         if (layout.Animation) folders.Add("assets/animations");
@@ -53,6 +57,10 @@ public static class GameWorkspace
         ".cmrules" => "assets/rules",
         ".cmscene" => "assets/scenes",
         ".cmtrack" => "assets/tracks",
+        ".cmmesh" => "assets/meshes",
+        ".cmgen" => "assets/generators",
+        ".cmcfg" => "assets/config",
+        ".cmmap" => "assets/tiles",
         ".cmchars" => "assets/charsets",
         ".cmtest" => TestsFolder,
         _ => null,
@@ -61,6 +69,13 @@ public static class GameWorkspace
     public static bool IsDataFile(string fileName) => AssetFolderFor(fileName) is not null;
 
     public static bool IsGameTemplate(string templateId) => Source.PortableGameTemplate.IsGame(templateId);
+
+    public static string SourceFolderForNewProject(IDesignerPlatform platform, string templateId) =>
+        IsGameTemplate(templateId) ? SourceFolder : platform.SourceFolderName;
+
+    /// <summary>New games use src. Existing DOS games also open from their original generated folder.</summary>
+    public static string ResolveSourceFolder(string projectDirectory, string legacySourceFolder) =>
+        HasGameLayer(projectDirectory, SourceFolder) ? SourceFolder : legacySourceFolder;
 
     /// <summary>Creates the folders and the README/.gitignore, and moves asset files out of the source folder.</summary>
     public static void Scaffold(string projectDirectory, string platformId, string sourceFolder, string projectName)
@@ -99,6 +114,9 @@ public static class GameWorkspace
 
     /// <summary>True when the project folder holds a game (the portable game layer is in its source folder).</summary>
     public static bool IsGameProject(string projectDirectory, string sourceFolder) =>
+        HasGameLayer(projectDirectory, ResolveSourceFolder(projectDirectory, sourceFolder));
+
+    private static bool HasGameLayer(string projectDirectory, string sourceFolder) =>
         File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_game.h")) ||
         File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_gfx.h"));
 
@@ -145,7 +163,7 @@ public static class GameWorkspace
         var candidates = new[]
         {
             Path.Combine(projectDirectory, folder, fileName),
-            Path.Combine(projectDirectory, sourceFolder, fileName),
+            Path.Combine(projectDirectory, ResolveSourceFolder(projectDirectory, sourceFolder), fileName),
         };
         return candidates.FirstOrDefault(File.Exists);
     }

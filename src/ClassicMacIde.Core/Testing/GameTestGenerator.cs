@@ -1,6 +1,7 @@
 using ClassicMacIde.Core.Assets;
 using ClassicMacIde.Core.Data;
 using ClassicMacIde.Core.Platforms;
+using ClassicMacIde.Core.Platforms.Source;
 
 namespace ClassicMacIde.Core.Testing;
 
@@ -110,6 +111,8 @@ public static class GameTestGenerator
         {
             return HcmScripts.Keys(sources, variant, ending.Id) is { } hcm ? (GameTestStep.FromKeyScript(hcm), "case investigation") : (null, string.Empty);
         }
+        if (EditorGameScripts.Keys(game.Id, ending.Id, sources) is { } editorKeys)
+            return (GameTestStep.FromKeyScript(editorKeys), "engine play-through");
 
         return GameScriptCatalog.Find(game.Id, ending.Id) is { } keys ? (GameTestStep.FromKeyScript(keys), "engine play-through") : (null, string.Empty);
     }
@@ -119,6 +122,17 @@ public static class GameTestGenerator
         var win = ending.Kind == EndingKind.Win;
         switch (game)
         {
+            case PortableGameTemplate.VectorArenaId:
+                if (win) yield return GameTestAssertion.State("score", "==", "900");
+                if (ending.Id == "lose") yield return GameTestAssertion.State("lives", "==", "0");
+                break;
+            case PortableGameTemplate.CryptDelveId:
+                if (win) yield return GameTestAssertion.State("floor", "==", "5");
+                if (ending.Id == "death") yield return GameTestAssertion.State("hp", "==", "0");
+                break;
+            case PortableGameTemplate.PongDuelId:
+                if (win) yield return GameTestAssertion.State(ending.Id, ">=", "1");
+                break;
             case "hcm":
                 yield return GameTestAssertion.State("minutes", ending.Id == "closed" ? "==" : ">", "0");
                 if (win) yield return GameTestAssertion.State("clues", ">=", "6");

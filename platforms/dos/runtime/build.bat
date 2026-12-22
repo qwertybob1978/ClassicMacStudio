@@ -27,10 +27,12 @@ if not exist "%WATCOM%\binnt64\wcl.exe" (
     exit /b 2
 )
 set "GFX_SOURCE="
-for %%F in ("%PROJECT%\generated\retro_gfx_*.c") do set "GFX_SOURCE=%%~fF"
+set "GAME_SOURCE_DIR=%PROJECT%\generated"
+if exist "%PROJECT%\src\retro_game.h" set "GAME_SOURCE_DIR=%PROJECT%\src"
+for %%F in ("%GAME_SOURCE_DIR%\retro_gfx_*.c") do set "GFX_SOURCE=%%~fF"
 if exist "%PROJECT%\generated\ss_dos.c" goto :BuildSheet
 if defined GFX_SOURCE goto :BuildRetroGraphics
-if exist "%PROJECT%\generated\retro_game_dos.c" goto :BuildRetroGame
+if exist "%GAME_SOURCE_DIR%\retro_game_dos.c" goto :BuildRetroGame
 if exist "%PROJECT%\generated\wp_dos_text.c" goto :BuildTextProgram
 if not exist "%KERNEL%\tasks.c" (
     echo FreeRTOS kernel not found at "%KERNEL%".
@@ -236,8 +238,10 @@ if /I "%FREERTOSX86_DISPLAY%"=="cga640" set "GFX_DEFINE=-dGFX_CGA2"
 if /I "%FREERTOSX86_DISPLAY%"=="cga320" set "GFX_DEFINE=-dGFX_CGA4"
 if /I "%FREERTOSX86_DISPLAY%"=="vga" set "GFX_DEFINE=-dGFX_VGA"
 for %%F in ("%GFX_SOURCE%") do set "GFX_NAME=%%~nxF"
-wcl -q -za99 -bt=dos -0 -ml -os -dRETRO_GRAPHICS=1 %GFX_DEFINE% -i="%~dp0." -i="%PROJECT%\generated" -fe=FRTOSGUI.EXE ^
-    "%PROJECT%\generated\main.c" "%GFX_SOURCE%"
+call :PortableAssetSources -dRETRO_GRAPHICS=1 %GFX_DEFINE%
+if errorlevel 1 goto :BuildFailed
+wcl -q -za99 -bt=dos -0 -ml -os -dRETRO_GRAPHICS=1 %GFX_DEFINE% -i="%~dp0." -i="%GAME_SOURCE_DIR%" -fe=FRTOSGUI.EXE ^
+    "%GAME_SOURCE_DIR%\main.c" "%GFX_SOURCE%" %GAME_ASSETS%
 if errorlevel 1 goto :BuildFailed
 popd
 echo Built "%OUTPUT%\FRTOSGUI.EXE" with the graphics backend %GFX_NAME%.
@@ -269,6 +273,8 @@ call "%WATCOM%\owsetenv.bat" >nul
 if errorlevel 1 exit /b 2
 pushd "%OUTPUT%"
 if errorlevel 1 exit /b 2
+call :PortableAssetSources
+if errorlevel 1 goto :BuildFailed
 if /I "%FREERTOSX86_DISPLAY%"=="cga640" (
     set "GAME_DISPLAY=cga640.c"
 ) else (
@@ -278,12 +284,25 @@ if /I "%FREERTOSX86_DISPLAY%"=="cga640" (
 )
 if /I "%GAME_DISPLAY%"=="cga640.c" (
     wcl -q -za99 -bt=dos -0 -ml -os -i="%~dp0." -fe=FRTOSGUI.EXE ^
-        "%PROJECT%\generated\main.c" "%PROJECT%\generated\retro_game_dos.c" "%~dp0cga640.c"
+        "%GAME_SOURCE_DIR%\main.c" "%GAME_SOURCE_DIR%\retro_game_dos.c" "%~dp0cga640.c" %GAME_ASSETS%
 ) else (
     wcl -q -za99 -bt=dos -0 -ml -os -i="%~dp0." -fe=FRTOSGUI.EXE ^
-        "%PROJECT%\generated\main.c" "%PROJECT%\generated\retro_game_dos.c" hgc.obj
+        "%GAME_SOURCE_DIR%\main.c" "%GAME_SOURCE_DIR%\retro_game_dos.c" hgc.obj %GAME_ASSETS%
 )
 if errorlevel 1 goto :BuildFailed
 popd
 echo Built "%OUTPUT%\FRTOSGUI.EXE" for 8086-compatible DOS.
+exit /b 0
+
+:PortableAssetSources
+set "GAME_ASSETS="
+type nul >game_assets.rsp
+for %%F in ("%GAME_SOURCE_DIR%\retro_mesh.c" "%GAME_SOURCE_DIR%\retro_mesh_tables.c" "%GAME_SOURCE_DIR%\retro_gen.c" "%GAME_SOURCE_DIR%\retro_input.c" "%GAME_SOURCE_DIR%\retro_options.c" "%GAME_SOURCE_DIR%\mesh_*.c" "%GAME_SOURCE_DIR%\gen_*.c" "%GAME_SOURCE_DIR%\cfg_*.c") do (
+    if exist "%%~fF" (
+        wcc -q -za99 -bt=dos -0 -ml -os %* -i="%~dp0." -i="%GAME_SOURCE_DIR%" -fo="%%~nF.obj" "%%~fF"
+        if errorlevel 1 exit /b 1
+        echo file %%~nF.obj>>game_assets.rsp
+        set "GAME_ASSETS=@game_assets.rsp"
+    )
+)
 exit /b 0

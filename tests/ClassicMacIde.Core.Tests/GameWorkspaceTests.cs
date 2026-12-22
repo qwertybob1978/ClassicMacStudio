@@ -53,7 +53,7 @@ public sealed class GameWorkspaceTests
                     var directory = Path.Combine(root, platform, example.TemplateId);
                     var file = ExampleGames.Create(platform, example.TemplateId, directory);
                     Assert.True(File.Exists(file), platform + "/" + example.TemplateId);
-                    var source = DesignerPlatforms.For(platform).SourceFolderName;
+                    var source = GameWorkspace.ResolveSourceFolder(directory, DesignerPlatforms.For(platform).SourceFolderName);
                     Assert.True(GameWorkspace.IsGameProject(directory, source), platform + "/" + example.TemplateId);
                     Assert.True(Directory.Exists(Path.Combine(directory, "assets", "data")));
                     Assert.Empty(Directory.GetFiles(Path.Combine(directory, source), "*.cmdata"));

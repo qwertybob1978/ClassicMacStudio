@@ -2,6 +2,12 @@
 
 The same IDE builds for the Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II and CP/M. This page shows the example games and desktop applications created from the **File > New** wizard, the project workspace layout, the editors per project kind and the game test panel. Back to the [README](../README.md).
 
+| Example | Authoring asset | Targets |
+|---|---|---|
+| [Vector Arena](games/types/action/arena/vector-arena.md) | Mesh and scene poses | Mac, DOS, Amiga, C64/C128, enhanced 128 KB Apple IIe |
+| [Crypt Delve](games/types/role-playing/dungeon/crypt-delve.md) | Seeded generator recipes | All six platforms. Graphics available on compatible display profiles. |
+| [Pong Duel](games/types/sports/local-multiplayer/pong-duel.md) | Input bindings and settings | All six platforms. Device support follows the selected platform. |
+
 ## Desktop application example: Spreadsheet
 
 New Project > Desktop application > **Spreadsheet** creates a working spreadsheet on every platform, built from one

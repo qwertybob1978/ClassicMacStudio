@@ -34,6 +34,10 @@ public static class MacProjectTemplates
                 new ClassicMacProject(name, profile.Id, name, []),
                 Platforms.Source.PortableGameTemplate.ReadSourceFiles(
                     MacProjectSourceWriter.GraphicsGameBackend, graphics.Id)))),
+        .. new[] { Platforms.Source.PortableGameTemplate.CryptDelve, Platforms.Source.PortableGameTemplate.PongDuel }
+            .Select(game => new MacProjectTemplate(game.Id, game.DisplayName, game.Description, (name, profile) =>
+                new MacTemplateOutput(new ClassicMacProject(name, profile.Id, name, []),
+                    Platforms.Source.PortableGameTemplate.ReadSourceFiles(MacProjectSourceWriter.StandaloneGameBackend, game.Id)))),
         new(
             Platforms.Source.PortableGameTemplate.HcmId,
             Platforms.Source.PortableGameTemplate.Hcm.DisplayName,

@@ -1114,6 +1114,52 @@ The designs use open concepts only (Sokoban rules, the 15-puzzle parity rule, po
 the public pseudo-3D road technique, character-cell bitmaps); no third-party code is included. Tests are in
 `GameEditorsTests` and `EditorLayoutTests`.
 
+### Mesh, Generator and Config assets
+
+The three editors use UTF-8 version 1 JSON with lower camel case property names. Project workspaces store them under
+`assets/meshes`, `assets/generators` and `assets/config`. `GameProfile.Detect` adds editors for matching assets
+while retaining the project's existing profile. The Config defaults are Arcade, Sports and Board. The Mesh default is
+Vector and the Generator default is Roguelike. The dock placement table assigns inspectors to the right, and Parts and
+Steps to the left. F1 opens the corresponding user manual section.
+
+New game workspaces use `src/` on all targets. The DOS build and Project tree also recognise previously created DOS
+game workspaces whose sources are under `generated/`.
+
+- **Mesh** stores signed coordinates, unordered edges, outward-wound faces, poses in 256ths of a turn and a camera.
+  Scene instances reference the name of a mesh in the project. Nonplanarity is reported as a warning. `MeshProjection`
+  and `retro_mesh.c` rotate Y, X, Z using the same 8.8 sine table and floor rounding. Projection and clipping truncate
+  toward zero. `retro_mesh_set_camera`, `retro_mesh_project` and `retro_mesh_draw` accept the exported
+  `RetroMesh` and camera tables. Flat mode fills stable depth-sorted front faces with horizontal spans. Reduced 6502
+  builds use 64 vertex slots and wireframe drawing. Define `RETRO_MESH_RECIP_TABLE` for exact table-assisted division.
+- **Generator** stores five rule families and ordered operations. Dungeon supports rooms, corridors and BSP. Cave supports
+  cellular automata and corridors. Maze supports depth-first or randomized frontier growth. Terrain uses integer
+  octaves, and Life uses B/S masks. Each family accepts scatter and objects. Runtime recipes encode an opcode and six
+  parameter bytes. `retro_gen_seed` selects the stream and `retro_gen_run` fills caller-owned row-major tiles and
+  objects. Generation uses the 16-bit LCG `s = (25173*s + 13849) mod 65536`. Region marking, maze parents and cellular
+  updates use temporary high bits in the tile buffer. Flood fill uses a 256-byte queue and completes wide frontiers
+  with tile marks. BSP uses a depth-six recursion stack and terrain uses four 16-bit salts. No operation allocates a second grid. After retries,
+  return value -1 indicates a failed seed. `retro_gen_last_seed` and `retro_gen_object_count` describe the last output.
+  Reduced runtime recipes on Apple II and CP/M support rooms, corridors, maze, scatter and objects up to 40 × 24.
+  The map exporter uses the Tiles editor's `TileMap` format with 16-bit little-endian tile indices.
+- **Config** stores players, action IDs, physical bindings, typed settings and serial metadata. `retro_input_init`
+  installs the binding table. Call `retro_input_poll` once per frame to cache the action masks returned by
+  `retro_input_actions(player)`. Polling keeps raw cursor events distinct from WASD for configurable input.
+  `retro_options_run` edits the live values. `retro_options_load` and `retro_options_save` use a binary record with
+  ASCII `CFG1`, one payload-length byte, little-endian 16-bit settings values and an 8-bit sum of the preceding bytes.
+  Invalid files restore defaults. Settings files use the guest C library. Split and link describe the selected mode
+  for the game engine. The Config runtime handles local input and options, while the game supplies viewport and serial
+  transport logic.
+
+Each exporter returns a C89 header and source. Runtime files are embedded under `Platforms/Source/Games`. Export writes
+them alongside generated tables in `src/`, and the build includes those modules. Each generated source carries the
+`LicenseHeader` notice. The validation status lists static table size against the target limit. Mesh budgets include
+the shared sine table once. The sample projects ship their editable assets and one `.cmtest` for each ending.
+
+The Core tests compile these exporters under strict host C89, compare the managed and C mesh pipeline at 200 poses,
+compare seven generator recipes at 100 seeds each using FNV-1a fixtures, and test reachability across 1,000 seeds.
+The Config test covers input masks and options-file corruption. `--smoke-test` opens all three shipped assets, and
+`CLASSICSTUDIO_SMOKE_ASSET_SHOTS` saves their IDE screenshots to the chosen folder.
+
 ## Word processor examples (portable core and platform interfaces)
 
 *Amiga high resolution and the self-test.* On a profile 640 pixels wide and at least 480 high

@@ -139,6 +139,7 @@ public partial class MainWindow
         }
 
         ApplyTargetProfile(profile);
+        if (_platform.Id == "apple2" && _meshTab is not null) ApplyPlatformEditors();
         if (!_loadingProject && e.RemovedItems.Count > 0)
         {
             MarkProjectDirty();

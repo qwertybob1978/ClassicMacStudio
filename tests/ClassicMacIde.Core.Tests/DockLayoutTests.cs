@@ -7,6 +7,20 @@ public sealed class DockLayoutTests
 {
     private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80"];
 
+    [Theory]
+    [InlineData(DockIds.MeshParts, EditorIds.Mesh, DockZone.Left)]
+    [InlineData(DockIds.MeshInspector, EditorIds.Mesh, DockZone.Right)]
+    [InlineData(DockIds.GeneratorSteps, EditorIds.Generator, DockZone.Left)]
+    [InlineData(DockIds.GeneratorInspector, EditorIds.Generator, DockZone.Right)]
+    [InlineData(DockIds.ConfigInspector, EditorIds.Config, DockZone.Right)]
+    public void AssetToolsBelongToTheirOwnEditor(string pane, string editor, DockZone zone)
+    {
+        Assert.Equal(zone, PanelPlacement.Zone(pane));
+        Assert.Equal([editor], EditorIds.All.Where(id => PanelPlacement.Relevant(id, pane)));
+        Assert.Contains(IdeWindows.For("mac", true), item => item.Id == pane && item.Enabled && item.Kind == IdeWindowKind.Tool);
+        Assert.Contains(IdeWindows.For("mac", true, gameProject: false), item => item.Id == pane && !item.Enabled);
+    }
+
     [Fact]
     public void EveryEditorBelongsToExactlyOnePanelGroup()
     {

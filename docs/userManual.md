@@ -120,6 +120,8 @@ sprite editor; only C64, Amiga and Apple II have a charset editor) and what the 
 | Board or card game | Rules, Sprites, Palette, Data, Sound |
 | Graphic adventure | Scenes, Sprites, Palette, Data, Sound |
 | Racing game | Track, Sprites, Palette, Data, Sound |
+| Vector arena | Mesh, Palette, Sound |
+| Roguelike | Generator, Tiles, Charset, Palette, Sound |
 | Text or character game (C64, Apple II, Amiga) | Charset, Tiles, Palette, Data, Sound |
 | Turn-based sports, management game | Sprites, Palette, Data, Sound |
 | Map strategy game | Sprites, Palette, Data, Sound, Map strategy |
@@ -441,6 +443,53 @@ For the C64, C128, Apple II and Amiga: the sheet of characters on the left, the 
 ![Scenes editor](images/editors/scenes.png)
 ![Track editor](images/editors/track.png)
 ![Charset editor](images/editors/charset.png)
+
+### Mesh
+
+1. Create a **Vector Arena** project, or enable **Window > Editors > Mesh** in a compatible game project.
+2. Click **New** for a ship or **Import OBJ** to bring in vertices, lines and faces. The **Parts** pane adds primitives.
+3. Use **Add vertex**, **Connect** and **Face** in the front, top or side view. Select face vertices in order, then click
+   **Finish face**. Ctrl-click adds to the selection. **Move** drags a vertex on the selected snap grid.
+4. Edit coordinates, edges, faces, scene instances and camera planes in **Mesh inspector**. Use **Scale**, **Rotate Y**
+   and **Mirror** to transform selected vertices. Choose a palette index for new geometry and check the perspective view
+   and lines-per-frame counter. Reduced targets draw wireframes.
+5. Click **Save** for `assets/meshes/name.cmmesh`. Double-click the file in Project to reopen it. **Export C** writes
+   `mesh_name.c/.h` and the renderer to `src/`. A graphical game can include the header and draw the mesh. Use **Build & Run**
+   to see the result in the target emulator.
+
+![Mesh editor](images/editors/mesh.png)
+
+### Generator
+
+1. Create **Crypt Delve**, or enable **Window > Editors > Generator**. Choose a kind, dimensions, tile roles and seed
+   in **Generator inspector**. The preview uses the active tile set where a matching tile exists.
+2. Add ordered operations in **Steps**. Drag a step to change its order, or use **Up** and **Down**. Select a step to edit
+   its parameters. Add **connected**, **reachable**, **minFloor** or **maxAttempts** checks in the inspector.
+3. Try **Next seed**, **Previous seed** or **Random seed**. **Step through** shows each intermediate grid. **Run 100 seeds**
+   reports the pass count, shortest and longest stair paths, and floor-fill distribution.
+4. **Save** keeps the recipe in `assets/generators/name.cmgen`. **Export levels** writes seeded `.cmmap` files to
+   `assets/tiles/`. Double-click a map to open it in Tiles. **Export C** writes a runtime recipe to `src/`, or prompts
+   for pre-generated maps when recommended for the target.
+5. **Build & Run** Crypt Delve to play levels produced by the exported rules. A game built around pre-generated maps
+   loads the map data in its own level-loading code.
+
+![Generator editor](images/editors/gen.png)
+
+### Config
+
+1. Create **Pong Duel**, or open **Config** in an Arcade, Sports or Board game. **Window > Editors** also lets you enable
+   Config in another game. Set the player limits and mode in **Config inspector**. On Mac the inspector also exposes serial
+   setup for games that supply a link protocol.
+2. Add an action by ID. Click its player and device cell, then press a key or move an XInput stick. Right-click a
+   controller cell to choose a direction or button directly. **Test input** displays the actions received from the Windows
+   keyboard or controller. Red borders mark duplicate key assignments. **Validate** lists conflicts and missing actions.
+3. Add choice, number and Boolean settings, and watch the options preview. Choice labels in the settings grid are
+   separated by `|`. Choice defaults are zero-based, and Boolean defaults use 0 or 1. Presets can be exchanged as JSON.
+4. **Save** writes `assets/config/name.cmcfg`. **Export C** writes the input map, defaults and options runtime to `src/`.
+   **Build & Run** Pong Duel, then press **O** to open its guest options. Change values with A/D, move with W/S, and press
+   Enter to apply and save. Esc cancels the options dialog.
+
+![Config editor](images/editors/cfg.png)
 
 An editor that is not in your game's list (for example Scenes in a puzzle) can be added with **Window > Editors**; its
 folder is created in the workspace the first time you save.

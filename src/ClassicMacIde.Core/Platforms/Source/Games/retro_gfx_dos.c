@@ -763,7 +763,7 @@ void retro_gfx_beep(void)
     nosound();
 }
 
-int retro_gfx_poll_key(void)
+static int poll_key(int physical)
 {
     unsigned key, ascii, scan;
     if (_bios_keybrd(_KEYBRD_READY))
@@ -771,6 +771,17 @@ int retro_gfx_poll_key(void)
         key = _bios_keybrd(_KEYBRD_READ);
         ascii = key & 0xFF;
         scan = key >> 8;
+        if (physical) {
+            if (ascii != 0 && ascii != 0xE0) return (int)ascii;
+            if (scan >= 0x3B && scan <= 0x44) return 276 + scan - 0x3B;
+            switch (scan) {
+            case 0x48: return 272;
+            case 0x50: return 273;
+            case 0x4B: return 274;
+            case 0x4D: return 275;
+            }
+            return 0;
+        }
         if (ascii == 27) return RETRO_QUIT;
         if (ascii == 0 || ascii == 0xE0)
         {
@@ -790,7 +801,7 @@ int retro_gfx_poll_key(void)
         }
         return (int)ascii;
     }
-    if (gfx_mouse.present)
+    if (!physical && gfx_mouse.present)
     {
         gfx_mouse_update();
         if (gfx_mouse_pending & DOSMOUSE_LEFT)
@@ -810,3 +821,6 @@ int retro_gfx_poll_key(void)
     }
     return 0;
 }
+
+int retro_gfx_poll_key(void) { return poll_key(0); }
+int retro_gfx_input_key(void) { return poll_key(1); }

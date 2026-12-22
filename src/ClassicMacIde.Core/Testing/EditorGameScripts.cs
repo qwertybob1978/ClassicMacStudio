@@ -1,0 +1,80 @@
+
+using System.Text;
+using ClassicMacIde.Core.Assets;
+using ClassicMacIde.Core.Platforms.Source;
+
+namespace ClassicMacIde.Core.Testing;
+
+internal static class EditorGameScripts
+{
+    internal static string? Keys(string game, string ending, IReadOnlyDictionary<string, string> sources)
+    {
+        return game switch
+        {
+            PortableGameTemplate.VectorArenaId => ending switch { "win" => new string(' ', 160), "lose" => new string('.', 480), "quit" => "q", _ => null },
+            PortableGameTemplate.PongDuelId => ending switch
+            {
+                "player1" => "osaaaasd\r" + new string('.', 18),
+                "player2" => "osaaaasd\rkkkkkkkk" + new string('.', 46),
+                "quit" => "q",
+                _ => null,
+            },
+            PortableGameTemplate.CryptDelveId => ending == "quit" ? "q" :
+                sources.TryGetValue("crypt.cmgen", out var json) ? Delve(GeneratorDocument.FromJson(json), ending) : null,
+            _ => null,
+        };
+    }
+
+    private static string? Delve(GeneratorDocument document, string ending)
+    {
+        if (document.Validate().Count != 0) return null;
+        var keys = new StringBuilder();
+        var width = document.Width;
+        var height = document.Height;
+        for (var floor = 0; floor < (ending == "win" ? 5 : 1); floor++)
+        {
+            var level = LevelGenerator.Generate(document, (document.Seed + floor) & 65535);
+            if (level.Failed || level.Start < 0) return null;
+            var enemies = level.Objects.Where(o => o.Type == "enemy").Select(o => o.Y * width + o.X).ToList();
+            var visited = new Dictionary<int, (int Previous, char Key)> { [level.Start] = (-1, '\0') };
+            var queue = new Queue<int>();
+            queue.Enqueue(level.Start);
+            var target = -1;
+            while (queue.TryDequeue(out var i))
+            {
+                if (ending == "win" ? level.Tiles[i] == document.Tiles.Stairs : enemies.Contains(i)) { target = i; break; }
+                var x = i % width;
+                var y = i / width;
+                foreach (var (n, key) in new[] { (y > 0 ? i - width : -1, 'w'), (x + 1 < width ? i + 1 : -1, 'd'),
+                             (y + 1 < height ? i + width : -1, 's'), (x > 0 ? i - 1 : -1, 'a') })
+                {
+                    if (n < 0) continue;
+                    var tile = level.Tiles[n];
+                    if (tile != document.Tiles.Floor && tile != document.Tiles.Door && tile != document.Tiles.Stairs) continue;
+                    if (ending != "win" && tile == document.Tiles.Stairs) continue;
+                    if (visited.TryAdd(n, (i, key))) queue.Enqueue(n);
+                }
+            }
+            if (target < 0) return null;
+            var route = new Stack<(int Previous, int Cell, char Key)>();
+            for (var at = target; at != level.Start; at = visited[at].Previous)
+                route.Push((visited[at].Previous, at, visited[at].Key));
+            while (route.TryPop(out var move))
+            {
+                if (ending == "win")
+                {
+                    while (enemies.Contains(move.Cell))
+                    {
+                        var which = enemies.FindIndex(enemy => Math.Abs(enemy % width - move.Previous % width) +
+                            Math.Abs(enemy / width - move.Previous / width) == 1);
+                        if (which < 0) return null;
+                        enemies.RemoveAt(which);
+                        keys.Append(' ');
+                    }
+                }
+                keys.Append(move.Key, ending == "death" && move.Cell == target ? 3 : 1);
+            }
+        }
+        return keys.ToString();
+    }
+}

@@ -21,6 +21,9 @@ namespace ClassicMacIde.App;
 /// <summary>Project files: new, open, save, project tree.</summary>
 public partial class MainWindow
 {
+    private string ProjectSourceFolder => ProjectFolder is { } folder
+        ? GameWorkspace.ResolveSourceFolder(folder, _platform.SourceFolderName) : _platform.SourceFolderName;
+
     private void NewProject_Click(object sender, RoutedEventArgs e) => RunNewProjectWizard();
 
     /// <summary>Runs the New Project wizard and creates the project. Returns whether a project was created.</summary>
@@ -56,6 +59,7 @@ public partial class MainWindow
                 templateId,
                 SanitizeProjectName(Path.GetFileNameWithoutExtension(targetFile)),
                 profile);
+            var sourceFolder = GameWorkspace.SourceFolderForNewProject(newPlatform, templateId);
             if (newPlatform.Id == "mac")
             {
                 MacProjectTemplates.WriteProject(output, targetFile);
@@ -65,7 +69,7 @@ public partial class MainWindow
                 ClassicMacProjectSerializer.Save(targetFile, output.Project);
                 var sourceDirectory = Path.Combine(
                     Path.GetDirectoryName(Path.GetFullPath(targetFile))!,
-                    newPlatform.SourceFolderName);
+                    sourceFolder);
                 foreach (var (fileName, content) in output.SourceFiles)
                 {
                     Directory.CreateDirectory(sourceDirectory);
@@ -80,7 +84,7 @@ public partial class MainWindow
             // Every new project gets the full workspace: src, assets/<kind>, docs, build.
             GameWorkspace.Scaffold(
                 Path.GetDirectoryName(Path.GetFullPath(targetFile))!,
-                newPlatform.Id, newPlatform.SourceFolderName, output.Project.Name);
+                newPlatform.Id, sourceFolder, output.Project.Name);
 
             var newLvgl = ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProject(output.Project);
             var newGfx = ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.IsGfxWinProject(output.Project);
@@ -291,7 +295,9 @@ public partial class MainWindow
     private void ApplyProject(string path, ClassicMacProject project)
     {
         var fullPath = Path.GetFullPath(path);
-        var sourceDirectory = Path.Combine(Path.GetDirectoryName(fullPath)!, _platform.SourceFolderName);
+        var projectDirectory = Path.GetDirectoryName(fullPath)!;
+        var sourceFolder = GameWorkspace.ResolveSourceFolder(projectDirectory, _platform.SourceFolderName);
+        var sourceDirectory = Path.Combine(projectDirectory, sourceFolder);
         if (_platform.Id == "mac" && MacProjectSourceWriter.FindStandaloneBackend(sourceDirectory) is null)
         {
             EnsureUserSourceFiles(sourceDirectory);
@@ -370,7 +376,7 @@ public partial class MainWindow
         LoadProjectGameData();
         ApplyPlatformEditors();
         _openStrategyMapPath = null;
-        var strategyMap = GameWorkspace.FindData(Path.GetDirectoryName(fullPath)!, _platform.SourceFolderName, "watershed.cmhex") ?? Path.Combine(sourceDirectory, "watershed.cmhex");
+        var strategyMap = GameWorkspace.FindData(projectDirectory, sourceFolder, "watershed.cmhex") ?? Path.Combine(sourceDirectory, "watershed.cmhex");
         if (File.Exists(strategyMap))
         {
             OpenStrategyMap(strategyMap);

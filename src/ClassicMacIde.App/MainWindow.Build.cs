@@ -603,7 +603,7 @@ public partial class MainWindow
 
     private bool CurrentProjectHasSource(string name) =>
         _projectFilePath is not null &&
-        File.Exists(Path.Combine(Path.GetDirectoryName(_projectFilePath)!, _platform.SourceFolderName, name));
+        File.Exists(Path.Combine(Path.GetDirectoryName(_projectFilePath)!, ProjectSourceFolder, name));
 
     /// <summary>
     /// True for a standalone portable game: its character backend (<paramref name="textBackend"/>) or, for the
@@ -619,7 +619,7 @@ public partial class MainWindow
 
         var sourceDirectory = _projectFilePath is null
             ? null
-            : Path.Combine(Path.GetDirectoryName(_projectFilePath)!, _platform.SourceFolderName);
+            : Path.Combine(Path.GetDirectoryName(_projectFilePath)!, ProjectSourceFolder);
         return sourceDirectory is not null && Directory.Exists(sourceDirectory) &&
             Directory.EnumerateFiles(sourceDirectory, "retro_gfx_*.c").Any();
     }
