@@ -1,0 +1,99 @@
+{
+  "Version": 1,
+  "Name": "flip",
+  "Kind": "Board",
+  "Width": 8,
+  "Height": 8,
+  "Rules": {
+    "hints": 1,
+    "corner": 25,
+    "x_square": -12,
+    "c_square": -5,
+    "edge": 4,
+    "normal_depth": 2,
+    "hard_depth": 3
+  },
+  "Levels": [
+    {
+      "Name": "Standard",
+      "Rows": [
+        "........",
+        "........",
+        "........",
+        "...ox...",
+        "...xo...",
+        "........",
+        "........",
+        "........"
+      ],
+      "ParMoves": 0
+    },
+    {
+      "Name": "Cross",
+      "Rows": [
+        "........",
+        "........",
+        "........",
+        "...xo...",
+        "...ox...",
+        "........",
+        "........",
+        "........"
+      ],
+      "ParMoves": 0
+    },
+    {
+      "Name": "Wide",
+      "Rows": [
+        "........",
+        "........",
+        "..o..x..",
+        "...ox...",
+        "...xo...",
+        "..x..o..",
+        "........",
+        "........"
+      ],
+      "ParMoves": 0
+    }
+  ],
+  "Pieces": [
+    {
+      "Name": "Dark disc",
+      "Glyph": "x",
+      "Moves": "Placed on an empty square that traps a line of light discs against another dark disc; every trapped line turns dark."
+    },
+    {
+      "Name": "Light disc",
+      "Glyph": "o",
+      "Moves": "The same for the light side. A side without a legal move passes; the game ends when neither can move."
+    }
+  ],
+  "Cards": {
+    "Suits": [
+      "Clubs",
+      "Diamonds",
+      "Hearts",
+      "Spades"
+    ],
+    "Ranks": [
+      "A",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "J",
+      "Q",
+      "K"
+    ],
+    "Jokers": 0,
+    "Players": 2,
+    "HandSize": 5,
+    "DeckSize": 52
+  }
+}

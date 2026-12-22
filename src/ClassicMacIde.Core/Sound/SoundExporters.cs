@@ -3,7 +3,7 @@ using System.Text;
 
 namespace ClassicMacIde.Core.Sound;
 
-public enum SoundExportFormat { Sid, Paula, PcSpeaker, AdLib, AppleSpeaker, MacSndNotes, MacSndSampled, Psg, SidPlayer, OplStream }
+public enum SoundExportFormat { Sid, Paula, PcSpeaker, AdLib, AppleSpeaker, MacSndNotes, MacSndSampled, Psg, SidPlayer, OplStream, GameSound }
 
 public sealed record SoundExportFile(string FileName, byte[] Data);
 
@@ -148,6 +148,7 @@ public static class SoundExporters
             SoundExportFormat.Psg => ExportPsg(project),
             SoundExportFormat.SidPlayer => SoundTrackerExporters.ExportSidPlayer(project, string.IsNullOrEmpty(project.ChipId) ? "sid6581" : project.ChipId),
             SoundExportFormat.OplStream => SoundTrackerExporters.ExportOplStream(project, project.ChipId == "opl3" ? "opl3" : "opl2"),
+            SoundExportFormat.GameSound => [new SoundExportFile(GameSoundExporter.FileName, new UTF8Encoding(false).GetBytes(GameSoundExporter.Header(project)))],
             _ => throw new ArgumentOutOfRangeException(nameof(format)),
         };
     }

@@ -5,6 +5,7 @@ The same IDE builds for the Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II
 | Example | Authoring asset | Targets |
 |---|---|---|
 | [Vector Arena](games/types/action/arena/vector-arena.md) | Mesh and scene poses | Mac, DOS, Amiga, C64/C128, enhanced 128 KB Apple IIe |
+| [Metro Planner](games/types/simulation/city-builder/metro-planner.md) | Rule tables, tile art, sound sheet | Mac, DOS, Amiga |
 | [Crypt Delve](games/types/role-playing/dungeon/crypt-delve.md) | Seeded generator recipes | All six platforms. Graphics available on compatible display profiles. |
 | [Pong Duel](games/types/sports/local-multiplayer/pong-duel.md) | Input bindings and settings | All six platforms. Device support follows the selected platform. |
 
@@ -136,6 +137,19 @@ only a small graphics backend per machine differs.
 | ![Depot Shift on an Apple IIe](images/games/depot-apple2.png)<br>Apple IIe (AppleWin) | ![Depot Shift on a Macintosh Plus](images/games/depot-mac-plus.png)<br>Macintosh Plus, 1-bit (Mini vMac) |
 | ![Depot Shift on DOS Hercules](images/games/depot-dos-hercules.png)<br>MS-DOS, Hercules (DOSBox-X) |
 
+Three table games run on the Rules and Data editors: **Flip Fields** (board, a Reversi-style game with a computer player),
+**Twenty-One Table** (cards, blackjack-style with a bankroll) and **Lucky Reels** (casino, a three-reel slot machine). Each
+has a text and a graphics template and a manual: [Flip Fields](games/types/board/reversi/flip-fields.md),
+[Twenty-One Table](games/types/cards/blackjack/twentyone-table.md), [Lucky Reels](games/types/casino/slot-machine/lucky-reels.md).
+They were built through the IDE pipeline and run on the C64, Amiga 1200, Apple IIe, Macintosh Plus and DOS VGA; the CP/M
+text variants are covered by the host tests only. The graphics templates are not offered where the machine cannot hold the
+board art, and the Apple II uses the Hi-Res backend.
+
+| | |
+|---|---|
+| ![Flip Fields on an Amiga 1200](images/games/flip-fields-amiga.png)<br>Flip Fields, Amiga 1200 | ![Twenty-One Table on a Commodore 64](images/games/twentyone-table-c64.png)<br>Twenty-One Table, Commodore 64 |
+| ![Lucky Reels on a Macintosh Plus](images/games/lucky-reels-mac-plus.png)<br>Lucky Reels, Macintosh Plus | ![Lucky Reels on an Apple IIe](images/games/lucky-reels-apple2.png)<br>Lucky Reels, Apple IIe |
+
 Colours differ because each machine has its own palette and graphics hardware (the C64 uses multicolour bitmap mode,
 the Apple II mixes two Hi-Res colours, the Mac and Hercules dither to black and white).
 
@@ -143,7 +157,7 @@ the Apple II mixes two Hi-Res colours, the Mac and Hercules dither to black and 
 
 Besides the puzzle, sports, management and strategy games, the wizard offers five real-time games (graphics only), each a
 complete workspace with its own manual: Cellar Chase (maze chase), **Starfall Guard** (fixed-screen shooter), **Ember
-Ledges** (single-screen platformer), **Canyon Strike** (horizontal scrolling shooter) and **Torchlight Crypt** (top-down
+Ledges** (single-screen platformer), **Comet Courier** (side-scrolling platformer with springs, keycard and blaster), **Canyon Strike** (horizontal scrolling shooter), **Sunset Circuit** (pseudo-3D racing, see its table below) and **Torchlight Crypt** (top-down
 action adventure). The same four newest games on the Amiga 1200 (WinUAE) and the Commodore 64 (VICE), built through the
 IDE pipeline:
 
@@ -151,11 +165,31 @@ IDE pipeline:
 |---|---|---|
 | Starfall Guard | ![Starfall Guard on an Amiga](images/games/starfall-guard-amiga-1200.png) | ![Starfall Guard on a C64](images/games/starfall-guard-c64.png) |
 | Ember Ledges | ![Ember Ledges on an Amiga](images/games/ember-ledges-amiga-1200.png) | ![Ember Ledges on a C64](images/games/ember-ledges-c64.png) |
+| Comet Courier | ![Comet Courier on an Amiga](images/games/comet-courier-amiga-1200.png) | ![Comet Courier on a C64](images/games/comet-courier-c64.png) |
 | Canyon Strike | ![Canyon Strike on an Amiga](images/games/canyon-strike-amiga-1200.png) | ![Canyon Strike on a C64](images/games/canyon-strike-c64.png) |
 | Torchlight Crypt | ![Torchlight Crypt on an Amiga](images/games/torchlight-crypt-amiga-1200.png) | ![Torchlight Crypt on a C64](images/games/torchlight-crypt-c64.png) |
 
-On the Apple II Canyon Strike and Torchlight Crypt are not offered (they do not fit the memory next to the graphics
+Sunset Circuit (`sunset-circuit+gfx`, uses the Track editor) is offered on the Macintosh, DOS, the Amiga and the Commodore 64:
+
+| Amiga 1200 (WinUAE) | Commodore 64 (VICE) |
+|---|---|
+| ![Sunset Circuit on an Amiga](images/games/sunset-circuit-amiga-1200.png) | ![Sunset Circuit on a C64](images/games/sunset-circuit-c64.png) |
+| **DOS VGA (DOSBox-X)** | **Macintosh Plus (Mini vMac)** |
+| ![Sunset Circuit in DOS VGA](images/games/sunset-circuit-dos-vga.png) | ![Sunset Circuit on a Macintosh Plus](images/games/sunset-circuit-mac-plus.png) |
+
+The Amiga, Macintosh and C64 builds draw the road from tiles (reduced edition); the C64 runs at a few pictures per second.
+It is not offered on the Apple II or CP/M. Its manual is `docs/games/types/racing/pseudo-3d/pseudo-3d-racing.md`.
+
+Comet Courier also runs on Mac, DOS, Amiga and C64, and on the Apple IIe 128K profile. On the Apple II Canyon Strike and Torchlight Crypt are not offered (they do not fit the memory next to the graphics
 backend).
+
+**Orbit Pinball** (scrolling pinball, [manual](games/types/action/pinball/scrolling-pinball.md)) is built for the Macintosh, MS-DOS
+and the Amiga. It is not offered on the Commodore 64 (code and tables overflow the `$8800` limit), the Apple II (overflows
+the 128 KB layout too) or CP/M (no graphics backend):
+
+| Amiga 1200 (WinUAE) | MS-DOS VGA (DOSBox-X) | Macintosh Plus (Mini vMac) |
+|---|---|---|
+| ![Orbit Pinball on an Amiga](images/games/orbit-pinball-amiga-1200.png) | ![Orbit Pinball on DOS VGA](images/games/orbit-pinball-dos-vga.png) | ![Orbit Pinball on a Mac Plus](images/games/orbit-pinball-mac-plus.png) |
 
 ### Desktop application examples: a word processor on every platform
 

@@ -159,6 +159,19 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void APinballWorkspaceShowsTheTableAndArtEditorsOnly()
+    {
+        string[] wanted = [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Tests];
+        foreach (var platform in Platforms)
+        {
+            var capable = EditorLayouts.Capabilities(platform);
+            var layout = EditorLayouts.Resolve(platform, ProjectKind.Game, GameProfile.Pinball, EditorPrefs.Empty);
+            Assert.Equal(EditorIds.All.Where(id => wanted.Contains(id) && capable.Has(id)), EditorIds.All.Where(layout.Has));
+            Assert.False(layout.Rules || layout.Scene || layout.Hex || layout.Entities || layout.Track || layout.Charset || layout.Animation || layout.Flow || layout.Designer, platform);
+        }
+    }
+
+    [Fact]
     public void OnlyLevelPackGamesShowTheRulesEditor()
     {
         foreach (var game in GameProfile.All)
@@ -188,20 +201,26 @@ public sealed class EditorLayoutTests
                     {
                         "touchline-football" => GameProfile.Sports,
                         "harbor-management" => GameProfile.Management,
+                        "metro-planner" => GameProfile.Management,
                         "watershed-strategy" => GameProfile.Strategy,
                         "cellar-chase" => GameProfile.RealTime,
                         "starfall-guard" => GameProfile.Arcade,
                         "ember-ledges" => GameProfile.Platform,
                         "canyon-strike" => GameProfile.Scroller,
                         "torchlight-crypt" => GameProfile.TopDown,
+                        "comet-courier" => GameProfile.Scroller,
+                        "sunset-circuit" => GameProfile.Racing,
                         "vector-arena" => GameProfile.Vector,
                         "crypt-delve" => GameProfile.Roguelike,
                         "pong-duel" => GameProfile.Sports,
+                        "orbit-pinball" => GameProfile.Pinball,
                         "hcm" => GameProfile.MuseumMystery,
                         "bellroot-caravan" => GameProfile.PartyRpg,
                         "floodplain-signals" => GameProfile.GridTactics,
                         "kiln-circuit" => GameProfile.Fighting,
                         "glass-archive" => GameProfile.Stealth,
+                        "flip-fields" or "twentyone-table" => GameProfile.Board,
+                        "lucky-reels" => GameProfile.Management,
                         _ => GameProfile.Puzzle,
                     };
                     Assert.Equal(expected.Id, profile!.Id);
@@ -221,6 +240,13 @@ public sealed class EditorLayoutTests
                             Assert.True(File.Exists(GameWorkspace.FindData(directory, source, asset)), label + " " + asset);
                         }
                     }
+                    if (expected == GameProfile.Racing)
+                    {
+                        Assert.Equal(EditorLayouts.Capabilities(platform).Track, layout.Track);
+                        Assert.False(layout.Hex || layout.Entities || layout.Animation || layout.Scene || layout.Flow || layout.Rules, label);
+                        Assert.True(File.Exists(GameWorkspace.FindData(directory, source, "race.cmtrack")), label);
+                    }
+
                     // Every visible asset editor has a folder in the workspace.
                     foreach (var folder in GameWorkspace.AssetFolders(platform, profile))
                     {

@@ -11,6 +11,19 @@ internal static class GameStarterAssets
 {
     public static IReadOnlyDictionary<string, string> For(string templateId)
     {
+        if (PortableGameTemplate.BaseId(templateId) == PortableGameTemplate.RaceBaseId)
+        {
+            var engine = SoundProject.CreateDefault();
+            engine.Name = "race";
+            return new Dictionary<string, string> { ["race.cmsound"] = engine.ToJson() };
+        }
+
+        if (PortableGameTemplate.BaseId(templateId) == PortableGameTemplate.PinballBaseId)
+        {
+            // pinball.cmsound is written with the sound header by PortableGameTemplate (GameSoundLibrary).
+            return new Dictionary<string, string>();
+        }
+
         if (PortableGameTemplate.BaseId(templateId) != "cellar-chase")
         {
             return new Dictionary<string, string>();
@@ -58,13 +71,10 @@ internal static class GameStarterAssets
         };
         var animation = new AnimationSet { SpriteDataset = "maze.cmsprites", Characters = [keeper] };
 
-        var sound = SoundProject.CreateDefault();
-        sound.Name = "maze";
         return new Dictionary<string, string>
         {
             ["maze.cments"] = entities.ToJson(),
             ["maze.cmanim"] = animation.ToJson(),
-            ["maze.cmsound"] = sound.ToJson(),
         };
     }
 }

@@ -146,6 +146,11 @@ public static class GameTestGenerator
             case PortableGameTemplate.PongDuelId:
                 if (win) yield return GameTestAssertion.State(ending.Id, ">=", "1");
                 break;
+            case PortableGameTemplate.MetroId:
+                if (win) yield return GameTestAssertion.State("pop", ">=", "400");
+                if (ending.Id == "bankrupt") yield return GameTestAssertion.State("funds", "<", "0");
+                if (ending.Id == "dismissed") yield return GameTestAssertion.State("approval", "<", "25");
+                break;
             case "hcm":
                 yield return GameTestAssertion.State("minutes", ending.Id == "closed" ? "==" : ">", "0");
                 if (win) yield return GameTestAssertion.State("clues", ">=", "6");
@@ -161,12 +166,36 @@ public static class GameTestGenerator
                 yield return GameTestAssertion.State("outcome", win ? ">" : "<", "0");
                 if (ending.Id == "year-limit") yield return GameTestAssertion.State("year", ">", "30");
                 break;
+            case "flip-fields":
+                if (ending.Id != "quit") yield return GameTestAssertion.State("finished", "==", "1");
+                if (ending.Id == "win") yield return GameTestAssertion.State("dark", ">", "32");
+                if (ending.Id == "lose") yield return GameTestAssertion.State("light", ">", "32");
+                if (ending.Id == "draw") yield return GameTestAssertion.State("dark", "==", "32");
+                break;
+            case "twentyone-table":
+                yield return GameTestAssertion.State("chips", ending.Id == "win" ? ">=" : ending.Id == "lose" ? "<" : ">", ending.Id == "win" ? "250" : ending.Id == "lose" ? "5" : "0");
+                yield return GameTestAssertion.State("rounds", ">=", ending.Id == "quit" ? "0" : "1");
+                break;
+            case "lucky-reels":
+                yield return GameTestAssertion.State("credits", ending.Id == "win" ? ">=" : ending.Id == "lose" ? "<" : ">", ending.Id == "win" ? "300" : ending.Id == "lose" ? "1" : "0");
+                yield return GameTestAssertion.State("spins", ">", "0");
+                break;
             case "harbor-management":
                 yield return GameTestAssertion.State("delivered", win ? ">" : "==", win ? "0" : "0");
+                break;
+            case "orbit-pinball":
+                yield return GameTestAssertion.State("outcome", ending.Id == "win" ? ">" : ending.Id == "lose" ? "<" : "==", "0");
+                if (ending.Id != "quit") yield return GameTestAssertion.State("score", ">", "0");
                 break;
             case "torchlight-crypt":
                 yield return GameTestAssertion.State("outcome", win ? ">" : "<", "0");
                 yield return GameTestAssertion.State("hp", win ? ">" : "==", "0");
+                break;
+            case "sunset-circuit":
+                yield return GameTestAssertion.State("outcome", win ? ">" : "<", "0");
+                if (win) yield return GameTestAssertion.State("rank", "<=", "3");
+                if (ending.Id == "place") yield return GameTestAssertion.State("rank", ">", "3");
+                if (ending.Id == "wrecked") yield return GameTestAssertion.State("crashes", ">=", "4");
                 break;
             default:
                 yield return GameTestAssertion.State("outcome", win ? ">" : "<", "0");

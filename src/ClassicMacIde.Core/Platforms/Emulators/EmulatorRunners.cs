@@ -367,7 +367,7 @@ public sealed class WinUaeRunner : IEmulatorRunner
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
         var programFolder = Path.GetDirectoryName(request.ProgramPath) ?? request.ProjectDirectory;
         var programName = Path.GetFileName(request.ProgramPath);
-        var playsMusic = File.Exists(Path.Combine(request.ProjectDirectory, "src", "hcm_music.h"));
+        var playsMusic = File.Exists(Path.Combine(request.ProjectDirectory, "src", "game_sound.h"));
         var machine = Source.AmigaGraphics.MachineForProfile(request.Profile.Id);
         var bootDisk = Path.Combine(programFolder, "amiga-run-boot.adf");
         File.WriteAllText(configPath, CreateConfig(request.Profile.Id, files, programFolder, machine.BootsFromFolder ? null : bootDisk, playsMusic));

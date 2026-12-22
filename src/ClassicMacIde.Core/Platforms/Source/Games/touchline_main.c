@@ -4,9 +4,12 @@
 #include "football_engine.h"
 
 #if RETRO_GRAPHICS
+#include "game_sound.h"
 #include "football_gfx.h"
 #else
 #include "retro_game.h"
+#define retro_sfx(id) ((void)0)
+#define retro_music(on) ((void)0)
 
 static char screen[16][39];
 
@@ -82,7 +85,10 @@ static int step(int x, int y)
 int main(void)
 {
     int key, action, goals;
+    unsigned char turn;
     if (!retro_open("Touchline Cup")) return 1;
+    retro_music(1);
+    retro_sfx(SFX_WHISTLE);
     reset_match();
     clear_screen();
     draw();
@@ -94,8 +100,9 @@ int main(void)
             return 0;
         }
         action = 0;
+        turn = elapsed < matches[0].turns;
         goals = score[0] + score[1];
-        if (key == 'r' || key == 'R') reset_match();
+        if (key == 'r' || key == 'R') { reset_match(); retro_sfx(SFX_WHISTLE); }
         else if (key == RETRO_REDRAW) clear_screen();
         else if (elapsed < matches[0].turns) {
             switch (key) {
@@ -121,7 +128,16 @@ int main(void)
         }
         if (action) {
             advance_match(action == 2);
-            if (score[0] + score[1] != goals) retro_beep();
+            if (score[0] + score[1] != goals) {
+                retro_sfx(SFX_JINGLE_GOAL);
+#if !RETRO_GRAPHICS
+                retro_beep();
+#endif
+            }
+            else if (turn && elapsed >= matches[0].turns) retro_sfx(SFX_JINGLE_FULL_TIME);
+            else if (key == 'p' || key == 'P') retro_sfx(SFX_PASS);
+            else if (key == 't' || key == 'T') retro_sfx(SFX_TACKLE);
+            else if (key == ' ') retro_sfx(SFX_KICK);
         }
         draw();
     }

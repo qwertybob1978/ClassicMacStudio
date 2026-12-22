@@ -15,6 +15,7 @@ public static class ExampleGames
         new(PortableGameTemplate.HarborId, PortableGameTemplate.Harbor.DisplayName),
         new(PortableGameTemplate.WatershedId, PortableGameTemplate.Watershed.DisplayName),
         new(PortableGameTemplate.HcmId, PortableGameTemplate.Hcm.DisplayName),
+        .. PortableGameTemplate.TableGames.Select(game => new Example(game.Id, game.DisplayName)),
         new(PortableGameTemplate.CryptDelveId, PortableGameTemplate.CryptDelve.DisplayName),
         new(PortableGameTemplate.PongDuelId, PortableGameTemplate.PongDuel.DisplayName),
         new(PortableGameTemplate.BellrootId, PortableGameTemplate.Bellroot.DisplayName),

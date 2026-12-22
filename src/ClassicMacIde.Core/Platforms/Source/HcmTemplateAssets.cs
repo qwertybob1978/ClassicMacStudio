@@ -30,8 +30,8 @@ internal static class HcmTemplateAssets
 
         files["hcm_data.h"] = DataTableExporters.ToC(data);
         files["hcm_rooms.scene.h"] = scene.ToC(backend);
-        var tune = CreateTune();
-        files["hcm.cmsound"] = tune.ToJson();
+        // The graphical editions get the sound document and its header from PortableGameTemplate; the text editions keep the document only.
+        if (!graphics) files["hcm.cmsound"] = GameSoundLibrary.Create(PortableGameTemplate.HcmId, "").ToJson();
         files["hcm_config.h"] = graphics ? "/* Graphical HCM. */\n" : "#define HCM_TEXT 1\n";
         var wide = hardwareId == "c128-native-80" || backend == "retro_game_cpm.c";
 
@@ -46,7 +46,6 @@ internal static class HcmTemplateAssets
             if (backend == "retro_gfx_amiga.c")
             {
                 files[backend] = "#define RETRO_HCM 1\n#define RETRO_GFX_AMIGA_DEPTH 5\n" + files[backend];
-                files["hcm_config.h"] += "#define HCM_PAULA 1\n";
                 files["hcm_palette.h"] = AssetExporters.ToCArray("hcm_rgb4", PaletteCapabilities.ToAmigaColorBytes(art.Sprites.Palette));
             }
             if (backend == "retro_gfx_dos.c")
@@ -59,16 +58,11 @@ internal static class HcmTemplateAssets
             if (backend == "retro_gfx_c64.c")
             {
                 files[backend] = "#define RETRO_HCM 1\n#define RETRO_C64_MAX_TILES 1\n" + files[backend];
-                files["hcm_config.h"] += "#define HCM_SID 1\n";
             }
             else files.Remove("hcm_font.h");
             if (backend == "retro_gfx_apple2.c")
             {
                 files[backend] = "#define RETRO_A2_MAX_TILES 1\n" + files[backend];
-            }
-            if (backend is "retro_gfx_amiga.c" or "retro_gfx_c64.c")
-            {
-                files["hcm_music.h"] = ExportTune(tune);
             }
         }
         else
@@ -117,36 +111,5 @@ internal static class HcmTemplateAssets
                 if (spot.Take is { Length: > 0 }) spot.Name = ++number + spot.Name[1..];
             }
         }
-    }
-
-    private static SoundProject CreateTune()
-    {
-        var tune = new SoundProject { Name = "hcm", Tempo = 132, RowsPerBeat = 4, ChannelCount = 1 };
-        tune.Instruments.Add(new SoundInstrument { Name = "Gallery bell", Waveform = SoundWaveform.Triangle });
-        var phrase = SoundPattern.Create("Last admission", 32, 1);
-        int[] pitches = [62, 65, 69, 72, 69, 65, 67, 62, 64, 67, 71, 74, 71, 67, 69, 65];
-        for (var i = 0; i < pitches.Length; i++)
-        {
-            phrase.Channels[0][i * 2].Pitch = pitches[i];
-            phrase.Channels[0][i * 2 + 1].Pitch = SoundNote.Off;
-        }
-
-        tune.Patterns.Add(phrase);
-        tune.Order.Add(0);
-        return tune;
-    }
-
-    private static string ExportTune(SoundProject tune)
-    {
-        var frames = SoundSequencer.TicksPerRow(tune, tune.Tempo);
-        var text = new StringBuilder("/* HCM title motif from the first pattern in hcm.cmsound. */\n");
-        text.AppendLine($"#define HCM_NOTE_FRAMES {frames}");
-        text.AppendLine("static const struct { unsigned short sid, paula; } hcm_notes[] = {");
-        foreach (var note in tune.Patterns[0].Channels[0].Where(note => note.Pitch >= 0))
-        {
-            var hz = 440 * Math.Pow(2, (note.Pitch - 69) / 12d);
-            text.AppendLine($"    {{ {(int)Math.Round(hz * 16777216 / SoundTables.SidClockPal)}, {(int)Math.Round(3546895 / (16 * hz))} }},");
-        }
-        return text.AppendLine("};").ToString();
     }
 }

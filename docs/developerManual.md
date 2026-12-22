@@ -643,6 +643,51 @@ song: `SoundMixer` (`Sound/SoundMixer.cs`: mute, solo, `ChannelVolumes` 0-15, `G
 Pattern edits that are independent of WPF are in `SoundPatternOps` (transpose, volume interpolation, insert/delete row, resize).
 Tests: `MusicDesignerTests`, `DockLayoutTests`; `SelfTestMusicDesigner` runs in the smoke test.
 
+
+**Game sound.** The example games share a small sound layer in `Platforms/Source/Games`: `retro_sound.h` (a frame-driven
+sequencer: `retro_sfx(id)`, `retro_music(on)`, `retro_sound_tick()`, `retro_sound_key()`), the backend call
+`retro_gfx_tone(voice, note, noise)` declared in `retro_gfx.h` and implemented by every `retro_gfx_<platform>.c`, and the
+generated `game_sound.h`. Data are byte pairs `{ note, frames }` (0 rest, 1..127 MIDI note, +128 noise, 255 end of list; the
+tune loops, an effect stops); `GameSoundExporter` (`Sound/GameSoundExporter.cs`, export format `SoundExportFormat.GameSound`
+of the Music designer, which writes `src/game_sound.h`) builds them from a `.cmsound`: the tune is channel 1 of the order list,
+the effects are `SoundProject.Effects` (stepped pitch sweeps, two frames per step) plus the patterns named `Jingle ...` outside
+the order list; `SFX_<NAME>` constants are generated from their names. `retro_sound.h` itself redefines `retro_gfx_present()` (so every
+presented frame calls the tick) and `retro_gfx_poll_key()` (so the mute key, `M` or `RETRO_SOUND_MUTE_KEY`, is swallowed), which
+makes games on `retro_gfx_game.h` and games that call `retro_gfx_*` directly (Vector Arena, Crypt Delve, Pong Duel) behave alike.
+A game that reads keys in another translation unit (`retro_input.c`, Pong Duel) passes the key through `retro_sound_key()` itself. Builds with
+`RETRO_NO_SOUND` or `RETRO_TEST_HOOKS` (the Game Test host driver) and text editions get empty `retro_sfx`/`retro_music` macros, so
+nothing is linked and the engines stay deterministic. `GameSoundLibrary` (`Platforms/Source/GameSoundLibrary.cs`) holds the
+original compositions as note strings (`E4:2 r:2 ...`, C4 = middle C, a note of two rows or more is released on its last row)
+and creates each game's document with the chip of the platform; `PortableGameTemplate.ReadSourceFiles` adds `<stem>.cmsound` and
+`game_sound.h` to every graphical edition, `GameSoundLibrary.SilentBecause` writes a silent header where the program has no room
+(Watershed on the Apple II and C64, Breakwater Ledger, Ember Ledges, Flip Fields, Twenty-One Table, Lucky Reels and Comet Courier on the Apple II, HCM on the C64: measured with
+the cc65 link map, the sound layer costs 600 to 1000 bytes on the 6502 and these programs end within a few hundred bytes of the
+limit), and prefixes the backend with `#define RETRO_NO_SOUND 1` so the tone code is left out too. The Amiga run configuration turns WinUAE sound output on when `src/game_sound.h` exists.
+
+| Platform | `retro_gfx_tone` | Voices (`RETRO_GFX_VOICES`) | Notes |
+|---|---|---|---|
+| C64 | SID voice 1 (tune and effects; voice 2 is used when `RETRO_GFX_VOICES` is set to 2), pulse or noise, PAL frequency table of one octave shifted | 1 | the effect takes over the voice and the tune goes on after it (one voice costs less code) |
+| Amiga | audio.device, one channel per voice, an 8 byte square or 32 byte noise wave looped by DMA, Paula period table | 2 | a voice that cannot be allocated stays silent |
+| DOS | PC speaker through `sound()`/`nosound()`, noise is a rattling pitch | 1 | the effect replaces the tune while it plays; no AdLib or Sound Blaster driver |
+| Mac | Sound Manager note synthesiser channel, `freqCmd` with MIDI numbers, noise sounds as a tone | 1 | needs the Sound Manager (Gestalt checked); silent without |
+| Apple II | speaker toggling at `$C030` | 0 | blocking effects of about one frame per step, no tune; pitch is approximate |
+| CP/M, text editions | none | - | no sound code |
+
+**Recipe for a new game (the follow-up pass).** Done for all existing examples, including Vector Arena, Crypt Delve, Pong Duel, Metro Planner and Orbit Pinball.
+1. `GameSoundLibrary.cs`: add the base id to `Games` and `Stem`, and a `Create` case (notation `E4:2 r:2`, notes MIDI 36..83, tune 8 to 45 s, a "Jingle ..." pattern per ending, 4 to 12 effects, jingles at most 250 frames, other effects at most 60). A game that already has a `.cmsound` starter (Pinball, Metro) returns that document from `Create` and stops writing its own copy and its own sound header. Use `Phrase`/`Jingle` with the document's channel count.
+2. The template already ships `retro_sound.h`, `<stem>.cmsound` and `game_sound.h` to every graphical edition of a game in `Games`.
+3. In the main file include `game_sound.h` before the `*_gfx.h` (under `#if RETRO_GRAPHICS` with no-op `retro_sfx`/`retro_music` macros if the game has a text edition), call `retro_music(1)` after opening and `retro_sfx(SFX_...)` from before/after state diffs. Define `RETRO_SOUND_MUTE_KEY` before the include when M is a game key.
+4. Add nothing to `GameSoundTests` by hand: it takes `GameSoundLibrary.Games`. Check the C64 and Apple II fit with the cc65 link map (the program must end below $8800 on the C64); when it does not fit, add the game and backend to `GameSoundLibrary.SilentBecause`.
+5. Add a "## Sound" section to the game manual and a note to `docs/game-progress.md`.
+
+To give a new game sound: create its `GameSoundLibrary` entry (or any `.cmsound` with a tune and effects), add `game_sound.h`
+to its template files, include it before the game's `*_gfx.h`, call `retro_music(1)` after opening and `retro_sfx(SFX_...)` at the
+game's events (compare the state before and after the engine tick, as the real-time games do), and add the game to `GameSoundTests`
+(`Games` theory data). `GameSoundTests` check each document (valid, within every chip's note range, lengths, size budget),
+render the tune and effects with `SoundSynth` and the chip synthesisers (audible, not clipped, the length of the data), compile the
+sequencer with `gcc -std=c89 -pedantic` against a recording `retro_gfx_tone` for one and two voices (note order, timing, effect
+priority, mute) and check that test-hook builds stay silent. No test can listen: a listening pass on real machines is manual.
+
 **MIDI input.** `Sound/MidiInput.cs`: `MidiMessage` (status/data bytes, `FromPacked` for the winmm callback word, a note-on
 with velocity 0 is a note-off), `IMidiInput` (devices, open, close, `MessageReceived`) and `MidiInputSettings`
 (`midi-input.json` beside the IDE settings: device name, channel filter, step entry, velocity, quantise, overdub, count-in,
@@ -958,7 +1003,7 @@ bootable SCSI image. The integration test is `MameDebugTests`.
   `.cmtrack`, `.cmchars` or board/card `.cmrules` file under `assets/`).
   `GameProfile` (`Puzzle`, `Sports`, `Management`, `Strategy`, `RealTime`, `Arcade`, `Platform`, `Scroller`, `TopDown`).
   `GameProfile.Detect` recognises the game from workspace files (`watershed.cmhex`, `touchline.cmdata`, `harbor.cmdata`,
-  `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`).
+  `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`, `pinball_engine.h`, `comet_engine.h`).
 - `Resolve(...)`: defaults adjusted by `EditorPrefs` (`editors.cmprefs`, written by Window > Editors).
 
 `IdeWindows.For(platformId, projectOpen)` (Core, `Platforms/IdeWindows.cs`) lists every editor and tool pane with whether the
@@ -982,7 +1027,7 @@ template disk.
 
 ### Real-time archetype engines
 
-`starfall-guard` (`FIXED_ARCADE`), `ember-ledges` (`PLATFORM`), `canyon-strike` (`SCROLLER`) and `torchlight-crypt`
+`starfall-guard` (`FIXED_ARCADE`), `ember-ledges` (`PLATFORM`), `comet-courier` (profile `Scroller`, detected by `comet_engine.h`), `canyon-strike` (`SCROLLER`) and `torchlight-crypt`
 (`ACTION_TOPDOWN`) follow Cellar Chase: `<name>_engine.h` is a pure frame stepper (`arc_tick`, `ledge_tick`, `can_tick`,
 `td_tick`), `<name>_gfx.h` draws (opaque tiles through a screen shadow so only changed cells are written, sprites in slot
 order), `<name>_main.c` is the loop. They are graphical only (`PortableGameTemplate.ArcadeId` etc., listed in
@@ -993,6 +1038,95 @@ profile shows the Entity editor. Memory: all four build with cc65 for the C64 (B
 Starfall Guard and Ember Ledges fit, Canyon Strike, Torchlight Crypt and graphical Watershed Councils do not, so
 `PortableGameTemplate.Fits(templateId, platformId, hardwareId)` hides them there unless the hardware is the
 `apple-iiee-128k` profile (`AppleGraphics.Enhanced128Id`, machine iiee, AppleWin `-model apple2ee`).
+
+#### Comet Courier engine
+
+`comet_engine.h` keeps all state in one struct `cm` (hero in pixels, vertical speed in 1/16 px per frame; foes, shots and the
+`taken` bit set of collected items), so `comet_tick` is deterministic and tools such as the play-through solver can snapshot
+it by copying. The 96x24 world is the `level` Data table (21 rows of 96 characters, lower rows repeat the last one); the
+camera moves one tile per frame outside a dead zone (`cmt_camera`) and `comet_gfx.h` redraws changed cells via a shadow.
+Tuning (`tuning`, `foes`) comes from `comet_data.h`. Memory: C64 builds define `RETRO_C64_MAX_TILES 40` (prepended in
+`ReadSourceFiles`) so BSS ends below `$8800`; the Apple II 128K build wraps `cmt_key` and `cmt_pickup` in
+`#pragma code-name (push,"LCX")` (Language Card segment, `RETRO_A2_LCX`) and uses `register` locals and hand-formatted HUD
+text to fit. The `win`, `perfect` and `lose` routes in `GameScriptCatalog` were found with a beam search over `comet_tick`.
+
+#### Sunset Circuit (`RACING_P3D`, `race_engine.h`)
+
+The only game that uses the Track editor. `race_engine.h` is a frame stepper (`race_tick`) with a projection
+(`race_project`) and a placement function (`race_screen`); `race_gfx.h` draws; `race_main.c` is the loop and key map.
+Everything is integer maths: positions are `unsigned short` in sixteenths of a slice (a lap has at most 4095 slices,
+enforced with `#error`), sideways positions are 1/1024 of the road half width, speed is in sixteenths of a slice per frame.
+The clock counts frames (`RACE_FPS` per second).
+
+Projection. Line `k` below the horizon (`k = 1 .. RACE_N`, `RACE_N = 104`, horizon at screen line `RACE_HZ = 88`) shows the road
+`RACE_ZK / k` sixteenth slices ahead (`RACE_ZK = 3328`), the half width is `hw0 * k / RACE_N`. Bands are `RACE_BAND` lines
+(2 in the full edition, 8 in the reduced one); going from the camera outwards `dx += curve(segment)` and `x += dx` (curves
+accumulate twice), `dy += hill(segment)` (once), each scaled by `k`. `race_project` fills `race_cx`, `race_hw`, `race_top`,
+`race_bot` and the stripe parity `race_par` per band; the reduced edition does it with 16-bit arithmetic only, 13 bands and no
+hills (the 6502 and the 68000 spend 5 to 30 times as long on `long` operations). Objects and rivals use
+`race_screen(distance, lateral, &sx, &sy)` for their position and a size class by `k` (small, medium, large sprite).
+
+Editions. `RACE_REDUCED` is defined for `__C64__`, `__APPLE2__` and, from `PortableGameTemplate.ReadSourceFiles`
+(`#define RACE_REDUCED 1` prepended to `main.c`), for the Amiga and Macintosh backends: tile road in 13 rows
+(`race_shown`/`race_sig` skip rows whose road did not move and cells whose tile did not change), 2 rival and 5 object sprite
+slots (stable slot per car or object so a C64 hardware sprite is not converted again every frame), `race_main.c` runs two
+`race_tick` calls per picture. The DOS builds and the host test build use the full renderer. The C64 build prepends
+`RETRO_C64_MAX_TILES 64` and `SAVE_POOL 8` (BSS has to end below `$8800`). The Apple II is not offered: with the 128 KB
+profile's program memory `$4000..$9300` the C code, strings and BSS need about 1.7 KB more even with all static data moved into
+LOWBSS.
+
+Data. `race.cmtrack` (`TrackDocument`, PascalCase JSON like all game assets) holds the circuit; `RaceTrackExporter.ToHeader`
+wraps `TrackDocument.ToC` and adds the generic aliases `TRK_SEGMENTS`, `TRK_SLICES`, `TRK_ROAD_WIDTH`, `TRK_LAPS`,
+`TRK_OBJECTS`, `TRK_CHECKPOINTS`, `TRK_CARS`, `TRK_TYPES` and `trk_length[]`, `trk_curve[]`, `trk_hill[]`, `trk_obj_segment[]`,
+`trk_obj_type[]`, `trk_obj_offset[]`, `trk_checkpoints[]`, `trk_car_speed[]`, `trk_car_lane[]`, `trk_car_names[]`,
+`trk_obj_types[]` (so the engine does not depend on the track's name), and checks the engine limits (4095 slices, 200
+objects, 12 per segment). The result is `src/race_track.h`, generated at project creation and again by the Track editor's
+*Export C*. `race.cmdata` has the one-row table `tuning` (`start_time`, `bonus_time`, `top_speed`, `accel`, `drift`,
+`podium`, `crashes`) exported to `race_data.h`. Object type names containing `sign` or `board` select the sign and billboard
+sprites, other names the palm. The art is `RETRO_ART_RACE` in `retro_art.h` (63 tiles) and `race.cmsprites`.
+
+Tests. `GameTestGames` lists the endings `win`, `timeup`, `place` and `wrecked` (outcomes 1, -1, -2, -3);
+`test_dump` prints `outcome`, `lap`, `rank`, `time`, `speed`, `crashes`, `checkpoint`, `score`. The key scripts in
+`GameScriptCatalog` were found with an autopilot that steers from the engine's own `race_screen` and are replayed by
+`GameHostTests`/`GameTestPanelTests`; **change the engine, the track or `race.cmdata` and the scripts must be searched again**.
+
+#### Orbit Pinball (`orbit-pinball`, `GameProfile.Pinball`)
+
+`pinball_engine.h` is a frame stepper (`pin_tick`) with integer-only physics, files `pinball_gfx.h`, `pinball_main.c`,
+`pinball.cmdata`, `pinball.cmsprites` and `pinball.cmsound` (`PinballStarterAssets`, shipped through `GameStarterAssets`).
+`GameProfile.Pinball` (Sprites, Tiles, Palette, Data, Sound) is detected by `pinball_engine.h`.
+
+* **Fixed point.** The ball is `long pin_x, pin_y, pin_vx, pin_vy` in 8.8 (1/256 pixel; speeds per frame). Gravity is added once
+  per frame; the frame is split into `tuning[0].substeps` steps (`pin_step_ball`), each moving the ball by `v / substeps` and
+  calling `pin_collide`. Speeds are clamped to `PIN_MAXV` (11 px/frame); with the ball radius `PIN_R` = 3 and at least 4 sub-steps
+  a step never exceeds the radius, so thin walls cannot be tunnelled. All divisions truncate toward zero (the same on every
+  compiler), there is no `float`, and `pin_isqrt` is the only root; the same keys on the same frames give the same game.
+* **Collision.** `pin_hit_seg` takes a segment in pixels: bounding box test (cheap, 16-bit), projection parameter `t` in 8.8,
+  closest point, squared distance against `(R*256)^2` (guarded so it cannot overflow), then push-out along the normal and a
+  reflection with restitution (restitution is 0 below a small normal speed so the ball comes to rest). `kick` adds speed along
+  the normal (slingshots, bumpers use `pin_hit_bumper` for circles); `surf` is the speed of a moving surface scaled by the
+  contact position `t` (flippers swinging up); `oneway` makes the plunger-lane gate stop only a ball that falls onto it.
+  Flipper angles are `pin_fl_pos` in quarter steps (0..24); `pin_fdx/pin_fdy` hold the tip offsets of the seven whole angles.
+* **Table data.** `pinball.cmdata` tables `rows`, `segs`, `bumpers`, `lanes`, `flippers`, `tuning`, `scores`, `bonus` are exported
+  with `DataTableExporters.ToC` to `pinball_data.h` (`PortableGameTemplate.ReadSourceFiles`). `pin_build_map` turns `rows`
+  (characters ` .#W|`) into the tile map `pin_map` (24 x 72 bytes) and writes the slingshot, target, lane and bumper tiles from
+  their tables; later changes (a lit bumper, a dropped target) write single cells with `pin_set` and set `pin_dirty`, which the
+  view answers by redrawing the visible rows through its screen shadow. The tile ids written to the map (`PIN_T_*`) are the
+  indices of `art_pinball` in `retro_art.h`; the flipper poses start at `PINA_FLL0_0` (12 tiles each, 3 poses, left then right).
+  The `rows` and `segs` shapes were generated together (cells outside the table are solid, rails are marked where a rail
+  segment passes), so edit both when a wall moves.
+* **Game flow.** `pin_state` is `PIN_WAIT` (ball on the plunger, charging while the key repeats refresh `plunge_hold`),
+  `PIN_PLAY`, `PIN_BONUS` (count of the bonus, then the next ball) or `PIN_OVER` (`pin_outcome` +1 at or above
+  `tuning.target_score`, -1 below). Ball save, tilt (`pin_nudge`), the skill lane and a ball search for a resting ball are in
+  `pin_tick`. Events for sound are the `PIN_SFX_*` codes in `pin_sfx`; `pinball_main.c` maps them to `SFX_*` of the shared sound layer (`pinball.cmsound`, mute key X).
+* **Tests.** The endings are `win`, `lose` and `quit` (`test_endings`, `test_ending`, `test_dump`), their scripts are
+  `GameScriptCatalog` entries found with a bot that plays the engine headless (the lose script never touches a flipper, the
+  quit script ends with `q`; only an explicit `q` sets `pin_quit`, the end of a script does not), `OrbitPinballTests` checks
+  the table data, the sound project, the offered platforms and strict `-std=c89 -pedantic` compilation, `GameHostTests` plays
+  and checksums a launch.
+* **Memory.** About 27 KB of code and tables (the 32-bit arithmetic is costly with cc65) plus the 24 x 72 map: it fits the Mac,
+  DOS and Amiga builds and overflows the C64 (`$8800` limit) and the Apple II 128 KB layout, so `PortableGameTemplate.Fits`
+  does not offer it on `c64` and `apple2`; CP/M has no graphics backend.
 
 #### Apple IIe enhanced 128 KB profile (`Apple128k.cs`)
 
@@ -1103,6 +1237,8 @@ target build changes: `test_endings[]` (the ending ids), `test_ending()` (index 
 `harbor_main.c`, where the company lives). `GameTestGames` lists the endings per game and a test checks the list against the
 C tables; a new engine must add its hooks, a `GameTestGames` entry and scripts. The host backend also records the text
 drawn by `retro_gfx_text` (`retro_gfx_host_text(row)`) for text assertions.
+
+**Metro Planner simulation model.** `metro_engine.h` holds the whole model with integer arithmetic and an LCG (`*25173+13849`). `tick_month` order: `refresh_net` (power flood fill limited by `plants * power_cap`, road access), `update_maps` (pollution, land value), `compute_demand`, `grow`, `burn_step`, `disaster`, `finance`, `judge`. Rule values come from `metro.cmdata` through `DataTableExporters.ToC` into `metro_data.h` (`tools`, `tuning`, `scenarios`, `terrain`); art is `metro.cmsprites` exported to `metro_art.h` and the sound sheet `metro.cmsound` to `metro_snd.h`. Audio goes through the shared sound layer (`game_sound.h` from `metro.cmsound`, `metro_main.c` maps `EV_*` and the endings to `SFX_*`). Sources: `MetroTemplateAssets.cs`, `MetroScripts.cs`. The template is excluded from C64 and Apple II by `PortableGameTemplate.Fits` (memory) and reuses the Management profile (`metro.cmdata` marker).
 
 **Generators** (`GameTestGenerator`): `ForGame`/`ForTemplate`/`ForProject` give one script per ending. Depot Shift's win
 script comes from `DepotLevelPack.Solutions` (breadth-first with parent links); the other engines use known play-throughs in
@@ -1221,6 +1357,26 @@ overlap or leaving the screen), and compile tests per toolchain that skip when i
 `MacWorkspaceCompilesWithRetro68`, `DosWorkspaceCompilesWithOpenWatcom`, `DosTextModeWorkspaceCompilesWithOpenWatcom`).
 `LiveAppBuildTests` (with `CMS_LIVE_APPS=<platform>:<profile>`, `CMS_REPO_ROOT`, `CMS_LIVE_OUT`) builds the workspaces
 through `SourceBuildPlan` and writes `launch.txt` for a manual run.
+## Table games (board, cards, casino)
+
+`Flip Fields`, `Twenty-One Table` and `Lucky Reels` live in `Platforms/Source/Games` (`flip_*`, `twentyone_*`, `reels_*`,
+registered in `PortableGameTemplate.TableGames`). Shared helpers: `table_ui.h` is a 32 x 24 (graphics) or 40 x 16 (text)
+line layer with a per-row hash cache so unchanged lines are not redrawn (important on the 6502 machines), and `table_rng.h`
+is a 32-bit LCG masked to `0xFFFFFFFF` so it behaves the same on 32- and 64-bit `long`. The seed is the number of idle
+frames on the title screen plus the rules `seed`; tests fix it by sending a scripted key sequence.
+
+- Flip Fields reads `flip.cmrules` (a `RulesKind.Board` pack): `RulesPack.ToC` writes `flip_rules.h` (board, start
+  positions, tuning). The AI is a negamax with alpha-beta over a static weight table, integer-only, depth capped at 2 when
+  `__CC65__`, `__Z80`, `__SDCC` or `__Z88DK` is defined. Easy is a greedy flip count.
+- Twenty-One Table reads `twentyone.cmrules` (`RulesKind.Cards`, 52-card deck) via `twentyone_rules.h`.
+- Lucky Reels reads `reels.cmdata` via `DataTableExporters.ToC` into `reels_data.h` (tables `symbols`, `strips`, `pays`,
+  `tuning`); `TableGamesTests` checks the return to player stays within 85 to 98 percent. It uses the Management editor
+  profile (no Rules tab); Flip Fields and Twenty-One use the `board-cards` profile.
+- Test hooks (`RETRO_TEST_HOOKS`): each engine defines `test_endings[]`, `test_ending()` and `test_dump()`; the catalog entries in
+  `GameTestGames` and the recorded scripts in `GameScriptCatalog` must match them (`TheEndingTableOfEveryEngineMatchesTheCatalog`).
+- The graphics tiles must use at most two colours per 8 x 8 cell (C64 bitmap and CGA); `flip_art.h`, `cards_art.h` and
+  `reels_art.h` are generated and checked against the `.cmsprites` files by `TableGameArtTests` (`UPDATE_GAME_ART=1` regenerates).
+
 ## Licence headers
 
 `LicenseHeader` (Core) is the one place that knows the notice text. `LicenseHeader.Apply(fileName, content)` puts a comment

@@ -44,8 +44,8 @@ disabled with a tooltip that says why.
 3. Pick the **software type**: *Desktop* (an application with forms and widgets) or *Game*.
 4. Pick a **template**. Games come as a text version and as a graphical version ("(graphics)"). The example games
    (Depot Shift, Touchline Cup, Breakwater Ledger, Watershed Councils, the portable puzzle) come as text and graphics; the
-   real-time games (Cellar Chase maze chase, Starfall Guard fixed shooter, Ember Ledges platformer, Canyon Strike scrolling
-   shooter, Torchlight Crypt top-down adventure) only as graphics, because they need the frame loop. On the Apple II, Watershed Councils, Canyon Strike and Torchlight Crypt are
+   real-time games (Cellar Chase maze chase, Starfall Guard fixed shooter, Ember Ledges platformer, Comet Courier side-scrolling platformer, Canyon Strike scrolling
+   shooter, Torchlight Crypt top-down adventure, Orbit Pinball scrolling pinball, Sunset Circuit pseudo-3D racing) only as graphics, because they need the frame loop. On the Apple II, Watershed Councils, Comet Courier, Canyon Strike and Torchlight Crypt are
    offered only for the **Apple IIe (enhanced), 128 KB + Language Card** hardware profile (pick it in the wizard's hardware step;
    the plain Apple II profiles do not have the program memory). The build then adds a second disk file, `GAME.LCX`, that the
    program loads into the language card at start; keep it on the disk next to the game. All of them are
@@ -84,7 +84,7 @@ The wizard offers working examples, copied whole into your project so you can ch
 
 - **Example games**: Depot Shift (Sokoban puzzle), Touchline Cup (turn-based football), Breakwater Ledger (trade
   management), Watershed Councils (turn-based strategy), the Switchboard puzzle, and the real-time games Cellar Chase,
-  Starfall Guard, Ember Ledges, Canyon Strike and Torchlight Crypt. Each has a manual under *Game manuals* in this help.
+  Starfall Guard, Ember Ledges, Comet Courier, Canyon Strike, Torchlight Crypt, Orbit Pinball and Sunset Circuit (pseudo-3D racing). Each has a manual under *Game manuals* in this help.
 - **Example applications**: Blank window, Click counter, Alert demo, Stopwatch (timer demo), Launch counter
   (preferences demo), the serial terminal and, on the C64, a petwin text-mode form; the other platforms offer a hello
   program. Larger example applications are the **Word processor** (every platform; see *Word processor examples* below), the
@@ -121,6 +121,7 @@ sprite editor; only C64, Amiga and Apple II have a charset editor) and what the 
 | Graphic adventure | Scenes, Sprites, Palette, Data, Sound |
 | Racing game | Track, Sprites, Palette, Data, Sound |
 | Vector arena | Mesh, Palette, Sound |
+| City simulation (Metro Planner) | Sprites, Palette, Data, Sound |
 | Roguelike | Generator, Tiles, Charset, Palette, Sound |
 | Text or character game (C64, Apple II, Amiga) | Charset, Tiles, Palette, Data, Sound |
 | Turn-based sports, management game | Sprites, Palette, Data, Sound |
@@ -383,6 +384,23 @@ files (Bach's C major prelude from the Mutopia Project, and two CC0 pieces from 
 voices of the selected chip exactly like **Import**; the licence is shown in the status line and recorded in
 `MUSIC-EXAMPLES-LICENSES.md`.
 
+
+**Sound in the example games.** The graphical editions of the example games (Depot Shift, Touchline Cup, Breakwater Ledger,
+Watershed Councils, Cellar Chase, Starfall Guard, Ember Ledges, Canyon Strike, Torchlight Crypt and HCM) play an original
+tune and sound effects chosen for their genre: a gentle loop for the puzzle, a march for the football, a calm loop for the
+trading and strategy games, chiptune riffs for the maze, shooter and platformer, a slow dark theme for the crypt and a bell
+nocturne for the museum mystery. **M** mutes and unmutes the sound (Breakwater Ledger uses **X**, because **M** repairs the
+hull there). The Apple II plays the effects only (its speaker cannot play in the background). A few programs end too close
+to the top of the machine's graphics memory to hold the sound code and stay silent: Watershed Councils on the Apple II and the
+Commodore 64, Breakwater Ledger and Ember Ledges on the 64 KB Apple II, and HCM on the Commodore 64. Text editions stay as they
+were. The sound documents are in
+`assets/sound/<game>.cmsound` of the project: open one in the Music designer and edit it like any song - the tune is
+**channel 1 of the order list**, the effects are the entries of the effect list and every pattern named *Jingle ...* that is
+not in the order list. To use your changes in the game, choose **Game sound** in the export drop-down and press **Export**:
+the Music designer writes `src/game_sound.h`, the next build plays it. The tempo is counted in screen frames (the documents
+are written for 50 Hz), so a 60 Hz screen plays it about 20 % faster. Keep tunes small: a few hundred bytes of note data per
+song fit even the 8-bit machines (the export is a list of note and frame-count pairs; 255 ends a list).
+
 Keyboard entry: Z-M and Q-P are piano keys, F1-F8 set the octave, arrows move, Tab changes channel, hex digits fill the
 instrument, volume and parameter columns, letters fill the effect column, Del clears, Ins inserts and Ctrl+Del deletes a
 row, Ctrl+C/X/V copy, cut and paste, Ctrl+Up/Down transpose, Ctrl+I fades the volume, Shift+arrows select, Space plays.
@@ -430,7 +448,8 @@ The rooms of a graphic adventure. Drag on the screen to draw a hotspot; set what
 
 A pseudo-3D racing circuit as a list of segments (length, curve, hill). The view shows the road ahead of
   the position slider and a plan of the lap. Roadside objects, checkpoints, rival cars, laps and road width are in the
-  JSON panel. Saves `assets/tracks/name.cmtrack`; *Export C* writes `name.track.h`.
+  JSON panel. Saves `assets/tracks/name.cmtrack`; *Export C* writes `name.track.h` (in a Sunset Circuit project it also
+  writes `src/race_track.h`, the file the game reads, so export again after every change and then **Build and Run**).
 
 ### Charset
 
@@ -443,6 +462,14 @@ For the C64, C128, Apple II and Amiga: the sheet of characters on the left, the 
 ![Scenes editor](images/editors/scenes.png)
 ![Track editor](images/editors/track.png)
 ![Charset editor](images/editors/charset.png)
+
+### Metro Planner (city simulation)
+
+1. Create **New > Game > Metro Planner (graphics)** for Mac, DOS or Amiga and use **Build & Run**.
+2. Pick tools with 1 to 0, move with W A S D, press Space to build, N for a month, P to run, V for overlays. On DOS the mouse also places tiles.
+3. Build a road, a power plant and power lines first, then zone houses, shops and factories next to the road. Watch the demand bars and the approval figure; keep tax near 7 %.
+4. To change the rules open `assets/data/metro.cmdata` in **Data** (tools, tuning, scenarios, terrain), then **Export C** and rebuild.
+5. In **Window > Tests** run the win, bankrupt, dismissed and quit scripts.
 
 ### Mesh
 
@@ -677,12 +704,25 @@ Each real-time game opens the editors that fit it (Window > Editors changes that
 | Cellar Chase (maze) | yes | yes | yes | yes | art; the cellar is `maze_rows` in `src/maze_engine.h` |
 | Starfall Guard (fixed shooter) | yes | no | yes | yes | art; tuning table (lives, speeds, bombs) in Data |
 | Ember Ledges (platformer) | yes | yes | yes | no | art; tuning table (jump, gravity, speed) in Data; levels in `src/ledge_engine.h` |
+| Comet Courier (side-scrolling platformer) | yes | yes | yes | yes | art; `tuning`, `foes` and the 96-column `level` table in Data; enemy types in Entities |
 | Canyon Strike (scrolling shooter) | yes | yes | yes | yes | art; tuning, `terrain` and `spawns` tables in Data |
 | Torchlight Crypt (top-down adventure) | yes | yes | yes | yes | art; tuning table in Data; rooms in `src/crypt_engine.h` |
+| Sunset Circuit (pseudo-3D racing) | yes | no | yes | no | the road in Track (plus Sound); art; tuning table in Data |
+| Orbit Pinball (scrolling pinball) | yes | yes | yes | no | art; the whole table (`rows` tile map, `segs`, `bumpers`, `lanes`, `flippers`, tuning, scores, bonus) in Data; sound effects and tune in Sound |
 
 Edit a table in the Data editor, save, and **Build and Run**: the table is exported to `<game>_data.h` and the game reads
 it. The Entities editor opens a starter file (`assets/entities/*.cments`) with the game's monster or enemy types and
 waves, which you can extend as a design aid. Each game has a manual under `docs/games/types/` with its controls.
+
+### Comet Courier step by step
+
+1. **File > New > Game**, pick a platform (not CP/M; Apple II needs the 128 KB profile), template **Comet Courier (graphics)**.
+2. **Build and Run**: A / D run, W hops (W again while rising boosts, S cuts), Space fires, land on a spring to reach the high platforms.
+3. Edit the level: open `assets/data/comet.cmdata` in the Data editor, table `level` (96 characters per row; `#` stone, `=` ledge,
+   `S` spring, `$` gem, `K` keycard, `L` door, `X` exit, `P` start, `c`/`d`/`t` crawler, drone, turret). Tune jumps in `tuning`.
+4. Edit art in the Sprite editor (`assets/sprites/comet.cmsprites`), enemy types in the Entity editor, then Build and Run again.
+5. Open **Window > Editors > Tests**, generate the scripts and run them: `win`, `perfect` (all 31 gems) and `lose` each play the game headless.
+   After you change the level the stored routes may no longer fit: regenerate or edit the `.cmtest` files.
 
  
 ## Party RPG, tactics, fighting and stealth examples
@@ -716,6 +756,40 @@ waves, which you can extend as a design aid. Each game has a manual under `docs/
 4. Choose **Build & Run**. Use **WASD** to move and **E** to wait. In **Tests**, run **win**, **lose** and **quit**. [Glass Archive manual](games/types/action/stealth/glass-archive.md)
 
 The IDE regenerates the runtime tables from saved asset documents for Build & Run and host tests. Keep the asset names, columns, state names and tile IDs that the engines reference. For text targets the maps still open in Tiles. The guest beeper follows the score's rhythm. Use the Music designer to preview pitched music and sound effects.
+## Table games: board, cards and casino
+
+Three examples use the Rules and Data editors instead of a level map. Pick the template in New Project (each also has a
+graphics variant), then **Build and Run**.
+
+1. **Flip Fields** (board). Press 1, 2 or 3 for easy, medium or hard against the computer, or P for two players. Move the cursor
+   with W A S D and play with space; H shows legal moves. Open the **Rules** tab (`flip.cmrules`) to change the board
+   start positions and the AI weights and search depth, **Validate**, **Save**, **Export C**, rebuild.
+2. **Twenty-One Table** (cards). Set the bet with A and D, deal with space, then H (hit), S (stand) or D (double down). Reach the
+   goal bankroll to win, run out of chips to lose. Change chips, bets, the natural payout and the dealer rule in the **Rules**
+   tab (`twentyone.cmrules`).
+3. **Lucky Reels** (casino). W and S set the bet, space spins, 1 2 3 hold a reel, P shows the pay table. Edit the reel strips,
+   pay table and tuning in the **Data** tab (`reels.cmdata`), then **Export C** and rebuild.
+
+Each has a Tests pane entry with a script per ending (win, lose, quit; draw for Flip Fields). Manuals:
+[Flip Fields](games/types/board/reversi/flip-fields.md), [Twenty-One Table](games/types/cards/blackjack/twentyone-table.md),
+[Lucky Reels](games/types/casino/slot-machine/lucky-reels.md).
+
+### Orbit Pinball: create, edit the table, run and test
+
+1. **File > New > Game**, pick Macintosh, MS-DOS or the Amiga (Orbit Pinball is not offered on the C64, Apple II or CP/M: it does
+   not fit their memory), then the template *Orbit Pinball (graphics)*. The workspace has `assets/data/pinball.cmdata`,
+   `assets/sprites/pinball.cmsprites`, `assets/sound/pinball.cmsound` and the test scripts in `assets/tests`.
+2. **Build and Run.** Hold **Space** to charge the plunger and let go to launch; **A**/**D** (or the left and right cursor keys)
+   are the flippers, **W** nudges, **P** pauses, **R** restarts, **Q** quits. The view scrolls with the ball.
+3. **Edit the table.** Open `pinball.cmdata` (Window > Editors > Data). Change `tuning` (gravity, kicks, balls, goal score), the
+   `scores` and `bonus` tables, move a bumper (`bumpers`: centre and radius), or edit the line segments in `segs`. The picture of
+   the table is the `rows` table (one 24 character string per row); when you move a wall change the cells there too. Save and
+   Build and Run again. The *Orbit Pinball* manual lists every table and column.
+4. **Sound.** Open `pinball.cmsound` in the Sound editor: ten effects (flipper, bumper, sling, target, lane, launch, drain, bonus,
+   tilt, skill) and a looping chip tune.
+5. **Test.** Open the Tests pane (Window > Editors > Tests): three scripts play the game headless to its endings *win* (a
+   score at or above the goal), *lose* (below the goal) and *quit*. If you make the table much harder or change the goal a
+   script can stop reaching its ending; the pane shows which step differed.
 
 ## Word processor examples
 

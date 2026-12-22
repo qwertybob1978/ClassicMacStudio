@@ -1,5 +1,6 @@
 using ClassicMacIde.Core.Assets;
 using ClassicMacIde.Core.Data;
+using ClassicMacIde.Core.Sound;
 
 namespace ClassicMacIde.Core.Platforms.Source;
 
@@ -15,6 +16,9 @@ internal static class PortableGameTemplate
     internal const string KilnId = "kiln-circuit";
     internal const string GlassId = "glass-archive";
     internal const string HcmId = "hcm";
+    internal const string FlipId = "flip-fields";
+    internal const string TwentyOneId = "twentyone-table";
+    internal const string ReelsId = "lucky-reels";
 
     /// <summary>
     /// Appended to a game's template id for its graphical variant, for example <c>depot-shift+gfx</c>. The wizard
@@ -30,13 +34,20 @@ internal static class PortableGameTemplate
     internal const string LedgeBaseId = "ember-ledges";
     internal const string CanyonBaseId = "canyon-strike";
     internal const string CryptBaseId = "torchlight-crypt";
+    internal const string CometBaseId = "comet-courier";
+    internal const string RaceBaseId = "sunset-circuit";
     internal const string VectorArenaId = "vector-arena";
     internal const string CryptDelveId = "crypt-delve";
     internal const string PongDuelId = "pong-duel";
+    internal const string MetroId = "metro-planner";
+    internal const string PinballBaseId = "orbit-pinball";
+    internal const string PinballId = PinballBaseId + GraphicsSuffix;
     internal const string ArcadeId = ArcadeBaseId + GraphicsSuffix;
     internal const string LedgeId = LedgeBaseId + GraphicsSuffix;
     internal const string CanyonId = CanyonBaseId + GraphicsSuffix;
     internal const string CryptId = CryptBaseId + GraphicsSuffix;
+    internal const string CometId = CometBaseId + GraphicsSuffix;
+    internal const string RaceId = RaceBaseId + GraphicsSuffix;
 
     internal static RetroProjectTemplate Harbor { get; } = new(
         HarborId, "Breakwater Ledger", "Trade cargo and run a coastal shipping business.", RetroSoftwareType.Game);
@@ -53,6 +64,18 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate Hcm { get; } = new(
         HcmId, "HCM", "Identify Qwertybob's mystery media and its computer before the museum closes.", RetroSoftwareType.Game);
 
+    internal static RetroProjectTemplate Flip { get; } = new(
+        FlipId, "Flip Fields", "Trap and flip your rival's discs on an 8 x 8 board against a computer opponent with three levels, or play two players.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate TwentyOne { get; } = new(
+        TwentyOneId, "Twenty-One Table", "Beat the dealer to 21 with hit, stand and double down, a seeded shuffle and a chip bankroll.", RetroSoftwareType.Game);
+
+    internal static RetroProjectTemplate Reels { get; } = new(
+        ReelsId, "Lucky Reels", "Spin three reels against a pay table from the Data editor: bet, hold reels and chase the jackpot target.", RetroSoftwareType.Game);
+
+    /// <summary>The board, card and casino games of the Rules and Data editors; each also exists as a graphical template.</summary>
+    internal static IReadOnlyList<RetroProjectTemplate> TableGames { get; } = [Flip, TwentyOne, Reels];
+
     internal static RetroProjectTemplate Maze { get; } = new(
         MazeId, "Cellar Chase (graphics)", "Collect every dot while two ghosts hunt you: a real-time maze chase with sprites on the portable graphics layer.", RetroSoftwareType.Game);
 
@@ -68,6 +91,10 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate Crypt { get; } = new(
         CryptId, "Torchlight Crypt (graphics)", "Explore four crypt rooms with a sword, find the key and open the vault: a top-down action adventure.", RetroSoftwareType.Game);
 
+    internal static RetroProjectTemplate Comet { get; } = new(
+        CometId, "Comet Courier (graphics)", "Run, jump and spring through a side-scrolling world three screens wide: collect gems and a keycard, shoot crawlers, drones and turrets with a limited blaster and reach the exit.", RetroSoftwareType.Game);
+    internal static RetroProjectTemplate Race { get; } = new(
+        RaceId, "Sunset Circuit (graphics)", "Race three laps against four rivals on a pseudo-3D coast road with curves, hills and checkpoints: a scanline racing game built from a Track editor file.", RetroSoftwareType.Game);
     internal static RetroProjectTemplate VectorArena { get; } = new(
         VectorArenaId + GraphicsSuffix, "Vector Arena (graphics)", "Pilot a wireframe ship through three waves of asteroids.", RetroSoftwareType.Game);
 
@@ -88,6 +115,10 @@ internal static class PortableGameTemplate
 
     internal static RetroProjectTemplate Glass { get; } = new(
         GlassId, "Glass Archive", "Slip through three guarded galleries and unlock the lifts.", RetroSoftwareType.Game);
+    internal static RetroProjectTemplate Metro { get; } = new(
+        MetroId + GraphicsSuffix, "Metro Planner (graphics)", "Zone, build and run a small city: roads, power, taxes, services and disasters on a tile map.", RetroSoftwareType.Game);
+    internal static RetroProjectTemplate Pinball { get; } = new(
+        PinballId, "Orbit Pinball (graphics)", "Flip the ball up a tall scrolling table: bumpers, slingshots, lanes, drop targets, multipliers, tilt and three balls. Integer physics from a table you edit in the Data editor.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate HarborGraphics { get; } = ToGraphics(Harbor);
 
@@ -99,8 +130,8 @@ internal static class PortableGameTemplate
 
     /// <summary>Every graphical template, in wizard order. They are listed only where a backend exists.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
-        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, ToGraphics(Hcm),
-         VectorArena, ToGraphics(CryptDelve), ToGraphics(PongDuel), ToGraphics(Bellroot), ToGraphics(Floodplain), ToGraphics(Kiln), ToGraphics(Glass)];
+        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, Comet, Race, Pinball, ToGraphics(Hcm),
+         VectorArena, ToGraphics(CryptDelve), ToGraphics(PongDuel), Metro, ToGraphics(Bellroot), ToGraphics(Floodplain), ToGraphics(Kiln), ToGraphics(Glass), .. TableGames.Select(ToGraphics)];
 
     private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
         text.Id + GraphicsSuffix, text.DisplayName + " (graphics)",
@@ -112,9 +143,9 @@ internal static class PortableGameTemplate
     internal static string BaseId(string templateId) => IsGraphics(templateId) ? templateId[..^GraphicsSuffix.Length] : templateId;
 
     internal static bool IsGame(string templateId) => IsGraphics(templateId)
-        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or HcmId
-            or VectorArenaId or CryptDelveId or PongDuelId or BellrootId or FloodplainId or KilnId or GlassId
-        : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId or CryptDelveId or PongDuelId or BellrootId or FloodplainId;
+        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or CometBaseId or RaceBaseId or PinballBaseId or HcmId or FlipId or TwentyOneId or ReelsId
+            or VectorArenaId or CryptDelveId or PongDuelId or MetroId or BellrootId or FloodplainId or KilnId or GlassId
+        : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId or CryptDelveId or PongDuelId or BellrootId or FloodplainId or FlipId or TwentyOneId or ReelsId;
 
     /// <summary>
     /// The graphics backend source of a platform, or null when the platform is text only. DOS picks it from the
@@ -164,9 +195,14 @@ internal static class PortableGameTemplate
             return platformId != "cpm-z80" && (platformId != "apple2" || AppleGraphics.Is128K(hardwareId));
         }
 
-        return platformId != "apple2" ||
+        return (platformId is not ("c64" or "apple2") || BaseId(templateId) is not MetroId) && // code and tables exceed the C64 ($8800) and Apple II (128K profile) memory
+        // Orbit Pinball keeps 32-bit fixed point physics and a 24 x 72 tile map: its code and tables alone are about 27 KB, so it
+        // overflows the C64 (program and tables must end below $8800) and the Apple II 128 KB layout (checked with cc65).
+        (BaseId(templateId) != PinballBaseId || platformId is not ("apple2" or "c64")) &&
+        (platformId != "apple2" || BaseId(templateId) != RaceBaseId) && // the racing game needs about 1.7 KB more than the 128 KB profile's program memory holds
+        (platformId != "apple2" ||
         (AppleGraphics.Is128K(hardwareId) ? BaseId(templateId) is not HcmId
-            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId));
+            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or CometBaseId or PinballBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId)));
     }
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
@@ -201,9 +237,16 @@ internal static class PortableGameTemplate
             LedgeBaseId => ["ledge_main.c", "ledge_engine.h", "ledge.cmdata"],
             CanyonBaseId => ["canyon_main.c", "canyon_engine.h", "canyon.cmdata", "canyon.cments"],
             CryptBaseId => ["crypt_main.c", "crypt_engine.h", "crypt.cmdata", "crypt.cments"],
+            CometBaseId => ["comet_main.c", "comet_engine.h", "comet.cmdata", "comet.cments"],
+            RaceBaseId => ["race_main.c", "race_engine.h", "race.cmdata", "race.cmtrack"],
+            FlipId => ["flip_main.c", "flip_engine.h", "flip.cmrules", "table_ui.h", "table_rng.h"],
+            TwentyOneId => ["twentyone_main.c", "twentyone_engine.h", "twentyone.cmrules", "table_ui.h", "table_rng.h"],
+            ReelsId => ["reels_main.c", "reels_engine.h", "reels.cmdata", "table_ui.h", "table_rng.h"],
             VectorArenaId => ["vector_arena_main.c", "vector_arena_engine.h", "retro_mesh.h", "retro_mesh.c"],
             CryptDelveId => ["crypt_delve_main.c", "crypt_delve_engine.h", "retro_gen.h", "retro_gen.c"],
             PongDuelId => ["pong_duel_main.c", "pong_duel_engine.h", "retro_input.h", "retro_input.c", "retro_options.c"],
+            MetroId => ["metro_main.c", "metro_engine.h", "metro_gfx.h"],
+            PinballBaseId => ["pinball_main.c", "pinball_engine.h", "pinball.cmdata"],
             HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",
                 .. graphics ? [] : new[] { "hcm_terminal.h", "hcm_art.cmsprites" }],
             _ => ["main.c", "puzzle_level.h"],
@@ -211,7 +254,7 @@ internal static class PortableGameTemplate
         // The graphical variant swaps the character backend for retro_gfx_<platform>.c and adds the shared art,
         // the game's presentation header and its sprite dataset (opens in the Sprites editor).
         string[] common = graphics
-            ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", backend, .. baseId == HcmId || WorkshopGameAssets.Stem(baseId) is not null ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
+            ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", "retro_sound.h", backend, .. baseId == HcmId || WorkshopGameAssets.Stem(baseId) is not null ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
             : ["retro_game.h", backend, drawing, .. baseId == HcmId ? new[] { "retro_gfx_game.h" } : []];
         if (backend is "retro_game_dos.c" or "retro_gfx_dos.c")
         {
@@ -236,14 +279,52 @@ internal static class PortableGameTemplate
         {
             sources[dataName + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[dataName + ".cmdata"]));
         }
-        foreach (var realTime in new[] { ArcadeBaseId, LedgeBaseId, CanyonBaseId, CryptBaseId })
+        foreach (var realTime in new[] { ArcadeBaseId, LedgeBaseId, CanyonBaseId, CryptBaseId, CometBaseId })
         {
             // The real-time games read their tuning (and terrain, spawns) from <game>.cmdata through <game>_data.h.
             if (baseId == realTime)
             {
-                var stem = realTime switch { ArcadeBaseId => "arcade", LedgeBaseId => "ledge", CanyonBaseId => "canyon", _ => "crypt" };
+                var stem = realTime switch { ArcadeBaseId => "arcade", LedgeBaseId => "ledge", CanyonBaseId => "canyon", CometBaseId => "comet", _ => "crypt" };
                 sources[stem + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[stem + ".cmdata"]));
             }
+        }
+        if (baseId == RaceBaseId)
+        {
+            // The racing engine reads its tuning from race.cmdata and the road from the Track editor's race.cmtrack.
+            sources["race_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources["race.cmdata"]));
+            sources[RaceTrackExporter.HeaderName] = RaceTrackExporter.ToHeader(TrackDocument.FromJson(sources["race.cmtrack"]), TrackPlatform(backend));
+            // The 8-bit backends reserve room for 128 tiles; the racing art has 63, and the program must end below $8800 on the C64.
+            if (backend == "retro_gfx_c64.c") sources[backend] = "#define RETRO_C64_MAX_TILES 64\n#define SAVE_POOL 8\n" + sources[backend];
+            if (backend == "retro_gfx_apple2.c") sources[backend] = "#define RETRO_A2_MAX_TILES 64\n" + sources[backend];
+            // The fill-based road of the DOS and host builds is too slow for the Amiga and the 68000 Macintosh: they draw it from tiles.
+            if (backend is "retro_gfx_amiga.c" or "retro_gfx_mac.c") sources["main.c"] = "#define RACE_REDUCED 1\n" + sources["main.c"];
+        }
+        if (baseId == FlipId)
+        {
+            sources["flip_rules.h"] = RulesPack.FromJson(sources["flip.cmrules"]).ToC("mac");
+        }
+        if (baseId == TwentyOneId)
+        {
+            sources["twentyone_rules.h"] = RulesPack.FromJson(sources["twentyone.cmrules"]).ToC("mac");
+        }
+        if (baseId == ReelsId)
+        {
+            sources["reels_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources["reels.cmdata"]));
+        }
+        if (baseId == PinballBaseId)
+        {
+            // The table (tile map, segments, bumpers, lanes, flippers, tuning, scores, bonus) is one data set.
+            sources["pinball_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources["pinball.cmdata"]));
+        }
+        if (graphics && GameSoundLibrary.Games.Contains(baseId))
+        {
+            // The game's tune and effects: the sound document (opens in the Music designer) and the header exported from it.
+            var sound = GameSoundLibrary.Create(baseId, PlatformOfBackend(backend));
+            sources[GameSoundLibrary.Stem(baseId) + ".cmsound"] = sound.ToJson();
+            var silent = GameSoundLibrary.SilentBecause(baseId, backend);
+            sources[GameSoundExporter.FileName] = GameSoundExporter.Header(sound, silent);
+            // A silent edition also leaves the tone code out of the backend.
+            if (silent is not null) sources[backend] = "#define RETRO_NO_SOUND 1\n" + sources[backend];
         }
         if (baseId == DepotId)
         {
@@ -253,10 +334,17 @@ internal static class PortableGameTemplate
         {
             sources["watershed_map.h"] = HexMapExporters.ToC(HexMap.FromJson(sources["watershed.cmhex"]), "mac");
         }
+        if (baseId == CometBaseId && backend == "retro_gfx_c64.c")
+        {
+            // The C64 backend reserves 51 bytes of BSS per tile it may hold (128 by default); the courier uses 37, and the
+            // program, its BSS and the tile tables must all end below the VIC data at $8800.
+            sources[backend] = "#define RETRO_C64_MAX_TILES 40\n" + sources[backend];
+        }
         if (baseId == HcmId)
         {
             HcmTemplateAssets.Add(sources, backend, graphics, hardwareId);
         }
+        if (baseId == MetroId) MetroTemplateAssets.Add(sources, backend);
         EditorGameAssets.Add(sources, baseId, backend, hardwareId);
         WorkshopGameAssets.Add(sources, baseId, backend, hardwareId);
         foreach (var (name, content) in GameStarterAssets.For(templateId))
@@ -266,6 +354,24 @@ internal static class PortableGameTemplate
 
         return sources;
     }
+
+    private static string PlatformOfBackend(string backend) => backend switch
+    {
+        "retro_gfx_mac.c" => "mac",
+        "retro_gfx_amiga.c" => "amiga",
+        "retro_gfx_c64.c" => "c64",
+        "retro_gfx_apple2.c" => "apple2",
+        "retro_gfx_dos.c" => "dos-x86",
+        _ => "",
+    };
+
+    /// <summary>The platform id the track export notes (8-bit targets need 16-bit positions past 255 slices).</summary>
+    private static string TrackPlatform(string backend) => backend switch
+    {
+        "retro_gfx_c64.c" => "c64",
+        "retro_gfx_apple2.c" => "apple2",
+        _ => "generic",
+    };
 
     private static string[] GraphicsFiles(string baseId) => baseId switch
     {
@@ -277,8 +383,14 @@ internal static class PortableGameTemplate
         LedgeBaseId => ["ledge_gfx.h", "ledge.cmsprites"],
         CanyonBaseId => ["canyon_gfx.h", "canyon.cmsprites"],
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
-        VectorArenaId or CryptDelveId or PongDuelId or BellrootId or FloodplainId or KilnId or GlassId => [],
+        CometBaseId => ["comet_gfx.h", "comet.cmsprites"],
+        RaceBaseId => ["race_gfx.h", "race.cmsprites"],
+        VectorArenaId or CryptDelveId or PongDuelId or MetroId or BellrootId or FloodplainId or KilnId or GlassId => [],
+        PinballBaseId => ["pinball_gfx.h", "pinball.cmsprites"],
         HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm_art.cmsprites"],
+        FlipId => ["flip_gfx.h", "flip_art.h", "flip.cmsprites"],
+        TwentyOneId => ["twentyone_gfx.h", "cards_art.h", "twentyone.cmsprites"],
+        ReelsId => ["reels_gfx.h", "reels_art.h", "reels.cmsprites"],
         _ => ["maze_gfx.h", "maze.cmsprites"],
     };
 }

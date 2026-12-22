@@ -84,6 +84,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
             Source.PortableGameTemplate.Hcm,
+            .. Source.PortableGameTemplate.TableGames,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Sprite, RetroEditorIds.Tile, RetroEditorIds.Level, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -115,6 +116,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
             Source.PortableGameTemplate.Hcm,
+            .. Source.PortableGameTemplate.TableGames,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Sprite, RetroEditorIds.Tile, RetroEditorIds.Level, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -150,6 +152,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
             Source.PortableGameTemplate.Hcm,
+            .. Source.PortableGameTemplate.TableGames,
         ],
         [RetroEditorIds.Palette, RetroEditorIds.Tile, RetroEditorIds.Map, RetroEditorIds.TextGameGraph]);
 
@@ -177,6 +180,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
             Source.PortableGameTemplate.Touchline,
             Source.PortableGameTemplate.Depot,
             Source.PortableGameTemplate.Hcm,
+            .. Source.PortableGameTemplate.TableGames,
         ],
         [RetroEditorIds.TextGameGraph]);
 }

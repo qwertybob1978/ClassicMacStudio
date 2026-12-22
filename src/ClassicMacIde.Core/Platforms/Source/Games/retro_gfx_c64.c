@@ -57,7 +57,9 @@
 #ifdef RETRO_HCM
 #define SAVE_POOL 4 /* HCM draws no sprites: keep the BSS under $8800 */
 #else
+#ifndef SAVE_POOL
 #define SAVE_POOL 96
+#endif
 #endif
 
 #if defined(RETRO_HCM) && !defined(RETRO_C64_MAX_TILES)
@@ -457,6 +459,9 @@ void retro_gfx_close(void)
 {
     if (!opened) return;
     VIC.spr_ena = 0;
+    SID.v1.ctrl = 0;
+    SID.v2.ctrl = 0;
+    SID.amp = 0;
     VIC.ctrl1 = saved_d011;
     VIC.ctrl2 = saved_d016;
     VIC.addr = saved_d018;
@@ -808,6 +813,32 @@ void retro_gfx_beep(void)
     SID.v1.ctrl = 0;
     SID.amp = 0;
 }
+
+#ifndef RETRO_NO_SOUND
+/* Background tones (retro_sound.h): voice 0 plays on SID voice 1, voice 1 on SID voice 2. sid_c6 holds the PAL SID
+ * frequency of the notes C..B of octave 7 in MIDI numbering (MIDI 84..95); other octaves shift it. */
+static const unsigned short sid_c6[12] = { 17820u, 18880u, 20003u, 21192u, 22452u, 23787u, 25202u, 26700u, 28288u, 29970u, 31752u, 33640u };
+
+void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise)
+{
+    struct __sid_voice *v = voice ? &SID.v2 : &SID.v1;
+    unsigned freq;
+    unsigned char octave;
+    v->ctrl = 0x40;
+    if (!note) return;
+    octave = 0;
+    while (note >= 12) { note -= 12; ++octave; }
+    freq = sid_c6[note];
+    if (octave < 7) freq >>= 7 - octave;
+    while (octave > 7) { freq = freq > 32767u ? 65535u : freq << 1; --octave; }
+    SID.amp = 12;
+    v->freq = freq;
+    v->pw = 0x0800;
+    v->ad = voice ? 0x00 : 0x05;
+    v->sr = voice ? 0xA3 : 0x96;
+    v->ctrl = noise ? 0x81 : 0x41;
+}
+#endif
 
 /* ---------- input ---------- */
 static unsigned char joy_prev, joy_hold;

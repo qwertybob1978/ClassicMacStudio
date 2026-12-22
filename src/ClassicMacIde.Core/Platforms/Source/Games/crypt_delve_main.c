@@ -3,6 +3,7 @@
 #include "crypt_delve_engine.h"
 #if RETRO_GRAPHICS
 #include "retro_gfx.h"
+#include "game_sound.h"
 #define OPEN(title) (retro_gfx_open(title) == 0)
 #define KEY() retro_gfx_poll_key()
 #define TEXT(x,y,c,s) retro_gfx_text(x,y,c,s)
@@ -11,6 +12,8 @@
 #define CLOSE() retro_gfx_close()
 #define visible_rows 21
 #else
+#define retro_sfx(id) ((void)0)
+#define retro_music(on) ((void)0)
 #define OPEN(title) retro_open(title)
 #define KEY() retro_poll_key()
 #define TEXT(x,y,c,s) retro_text(x,y,s)
@@ -60,20 +63,42 @@ static void generate_floor(void)
     if (!load_floor()) ending = 2;
 }
 
+static int items_left(void)
+{
+    int i, n = 0;
+    for (i = 0; i < object_count; ++i) if (objects[i].type == gen_crypt_object_item) ++n;
+    return n;
+}
+
+/* The blade finds a foe, a foe wounds the hero, an item is picked up, stairs lead down, the game ends. */
+static void delve_sound(int foe_struck, int hp_before, int items_before, int floor_before)
+{
+    if (ending == 0) retro_sfx(SFX_JINGLE_ESCAPED);
+    else if (ending == 1) retro_sfx(SFX_JINGLE_FALLEN);
+    else if (hp < hp_before) retro_sfx(SFX_HURT);
+    else if (foe_struck) retro_sfx(SFX_STRIKE);
+    else if (floor_number != floor_before) retro_sfx(SFX_STAIRS);
+    else if (items_left() < items_before) retro_sfx(SFX_PICKUP);
+}
+
 int main(void)
 {
-    int key;
+    int key, foe_struck, hp_before, items_before, floor_before;
     if (!OPEN("Crypt Delve")) return 1;
     floor_number = 1; hp = 3; turns = 0; ending = -1;
     generate_floor();
     draw_map();
+    retro_music(1);
     while (ending < 0) {
         key = KEY();
 #ifdef RETRO_TEST_HOOKS
         if (key == RETRO_QUIT) break;
 #endif
         if (key) {
+            foe_struck = (key == ' ' && enemy_near() >= 0);
+            hp_before = hp; items_before = items_left(); floor_before = floor_number;
             delve_step(key);
+            delve_sound(foe_struck, hp_before, items_before, floor_before);
             if (next_floor) generate_floor();
             draw_map();
         }

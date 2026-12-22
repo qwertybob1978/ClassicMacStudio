@@ -56,3 +56,9 @@ game ended with that ending id.
 |---|---|
 | `win` | Supply Run: buy 12 grain (`b`), sail to Alderbay (`v`) and deliver 8 tons (`l`) for the contract bonus and the cash goal. |
 | `deadline` | Winter Works (`2`): keep sailing and refuelling without trading until the day passes the deadline. |
+
+## Sound
+
+A calm rolling tune in A minor, a coin sound for buying and selling, a confirmation, a sailing swell, a low alert when an order is refused and a chime when the charter is complete. M repairs the hull here, so the mute key is **X**. The Apple II edition is silent (no room).
+
+Sound is on in the graphical editions; **X** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/harbor.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster; adjust the document's tempo to taste.

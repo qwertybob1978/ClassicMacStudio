@@ -46,3 +46,9 @@ game ended with that ending id.
 |---|---|
 | `win` | A route through the cellar that eats every dot without a ghost touching the keeper (about 1400 frames). |
 | `lose` | Walk into the ghosts until all three lives are gone. |
+
+## Sound
+
+A nervous chiptune riff, a blip for each dot (only on machines with a spare voice, so the tune is not chopped up), a rising sweep for the power pill, a bite for a ghost, a falling sweep when you are caught and clear and game-over jingles.
+
+Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/maze.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster; adjust the document's tempo to taste.

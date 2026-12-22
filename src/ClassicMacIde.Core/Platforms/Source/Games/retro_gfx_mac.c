@@ -485,8 +485,13 @@ int retro_gfx_open(const char *title)
     return 0;
 }
 
+static SndChannelPtr gfx_snd_channel;
+static unsigned char gfx_snd_state;   /* 0 = not tried, 1 = open, 2 = unavailable */
+
 void retro_gfx_close(void)
 {
+    if (gfx_snd_state == 1) SndDisposeChannel(gfx_snd_channel, true);
+    gfx_snd_state = 0;
     if (gfx_window) DisposeWindow(gfx_window);
     gfx_window = 0;
     if (gfx_world) DisposeGWorld(gfx_world);
@@ -513,6 +518,35 @@ void retro_gfx_get_info(RetroGfxInfo *info)
 void retro_gfx_beep(void)
 {
     SysBeep(5);
+}
+
+/* Background tones (retro_sound.h): one Sound Manager channel with the note synthesiser (the square wave one), played by freqCmd (MIDI
+ * note numbers) until the next quietCmd. Needs the Sound Manager (System 6.0.8 or later; Gestalt reports it); without it
+ * the tones stay silent. Noise has no counterpart on this synthesiser and sounds as a tone. */
+static void gfx_snd_open(void)
+{
+    long attributes;
+    gfx_snd_state = 2;
+    if (Gestalt(gestaltSoundAttr, &attributes) != noErr) return;
+    if (SndNewChannel(&gfx_snd_channel, noteSynth, 0x0080L, 0) == noErr) gfx_snd_state = 1;
+}
+
+void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise)
+{
+    SndCommand command;
+    (void)voice;
+    (void)noise;
+    if (!gfx_snd_state) gfx_snd_open();
+    if (gfx_snd_state != 1) return;
+    command.cmd = quietCmd;
+    command.param1 = 0;
+    command.param2 = 0;
+    SndDoImmediate(gfx_snd_channel, &command);
+    if (!note) return;
+    command.cmd = freqCmd;
+    command.param1 = 0;
+    command.param2 = note;
+    SndDoImmediate(gfx_snd_channel, &command);
 }
 
 static int poll_key(int physical)

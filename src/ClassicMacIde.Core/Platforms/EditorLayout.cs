@@ -129,13 +129,17 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile Platform { get; } = new("platform", "Platformer",
         [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
-    /// <summary>Scrolling shooter: terrain and spawn tables are Data, spawn waves are Entity data.</summary>
+    /// <summary>Scrolling shooter (and the side-scrolling platformer Comet Courier): terrain or level and spawn tables are Data, enemies are Entity data.</summary>
     public static GameProfile Scroller { get; } = new("scroller", "Scrolling shooter",
         [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
 
     /// <summary>Top-down action adventure: room tiles, monsters and patrol routes.</summary>
     public static GameProfile TopDown { get; } = new("action-topdown", "Top-down action",
         [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
+
+    /// <summary>Pinball: the table is a tile map plus segment, bumper and lane tables (all Data), the art is Sprites.</summary>
+    public static GameProfile Pinball { get; } = new("pinball", "Pinball",
+        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
     public static GameProfile Vector { get; } = new("arena-vector", "Vector arena", [EditorIds.Mesh, EditorIds.Palette, EditorIds.Sound]);
     public static GameProfile Roguelike { get; } = new("roguelike", "Roguelike", [EditorIds.Generator, EditorIds.Tiles, EditorIds.Charset, EditorIds.Palette, EditorIds.Sound]);
@@ -149,7 +153,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile Stealth { get; } = new("STEALTH", "Stealth",
         [EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound, EditorIds.Config]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth];
+    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
@@ -176,7 +180,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         bool Has(string file) => GameWorkspace.FindData(projectDirectory, sourceFolder, file) is not null;
         if (Has("watershed.cmhex")) return Strategy;
         if (Has("touchline.cmdata")) return Sports;
-        if (Has("harbor.cmdata")) return Management;
+        if (Has("harbor.cmdata") || Has("metro.cmdata")) return Management;
         bool Engine(string file) => File.Exists(Path.Combine(projectDirectory, sourceFolder, file));
         if (Engine("bellroot_engine.h")) return PartyRpg;
         if (Engine("floodplain_engine.h")) return GridTactics;
@@ -188,7 +192,12 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Engine("ledge_engine.h")) return Platform;
         if (Engine("canyon_engine.h")) return Scroller;
         if (Engine("crypt_engine.h")) return TopDown;
+        if (Engine("comet_engine.h")) return Scroller;
+        if (Engine("race_engine.h")) return Racing;
+        // The slot machine keeps its pay table in the Data editor: same editors as a management game, no Rules pack.
+        if (Engine("reels_engine.h")) return Management;
         if (Engine("pong_duel_engine.h")) return Sports;
+        if (Engine("pinball_engine.h")) return Pinball;
         if (HasAsset(projectDirectory, sourceFolder, SceneDocument.FileExtension)) return Adventure;
         if (HasAsset(projectDirectory, sourceFolder, TrackDocument.FileExtension)) return Racing;
         if (HasAsset(projectDirectory, sourceFolder, CharsetDocument.FileExtension) && !HasAsset(projectDirectory, sourceFolder, RulesPack.FileExtension)) return TextGame;

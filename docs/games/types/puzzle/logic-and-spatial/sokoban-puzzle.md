@@ -57,3 +57,9 @@ game ended with that ending id.
 
 The script is rebuilt from `assets/data/depot.cmdata` each time, so it follows your own levels. A level with no
 solution makes the generator skip the script, which is also how you notice it.
+
+## Sound
+
+A gentle looping tune in F with a push thud, an undo blip, a reset slide and a short jingle when a level is clear.
+
+Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/depot.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster; adjust the document's tempo to taste.

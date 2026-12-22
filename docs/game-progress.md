@@ -15,16 +15,22 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Grid and falling-block puzzles | Done | Depot Shift (Sokoban), portable puzzle | [Sokoban puzzle](games/types/puzzle/logic-and-spatial/sokoban-puzzle.md) |
 | Sports | Partly | Touchline (football) | [Association football](games/types/sports/team/association-football.md) |
 | Management and economic simulation | Partly | Harbor Ledger | [Logistics strategy](games/types/strategy/other/logistics-strategy.md) |
+| Pinball (scrolling table) | Done | Orbit Pinball (Mac, DOS, Amiga) | [Scrolling pinball](games/types/action/pinball/scrolling-pinball.md) |
+| Pseudo-3D racing | Done | Sunset Circuit (Mac, DOS, Amiga, C64; not Apple II) | [Pseudo-3D racing](games/types/racing/pseudo-3d/pseudo-3d-racing.md) |
+| City-building simulation | Partly | Metro Planner (Mac, DOS, Amiga) | [Metro Planner](games/types/simulation/city-builder/metro-planner.md) |
 | Map strategy | Partly | Watershed Councils | [4X strategy precursor](games/types/strategy/other/4x-strategy-precursor.md) |
 | Maze and grid chase | Done | Cellar Chase | [Maze chase](games/types/maze/maze/maze-chase.md) |
 | Fixed-screen arcade | Done | Starfall Guard | [Fixed shooter](games/types/shooter/shoot-em-up/fixed-shooter.md) |
-| Platformer | Done | Ember Ledges | [Single-screen platformer](games/types/action/platform/single-screen-platformer.md) |
+| Platformer | Done | Ember Ledges (single screen); Comet Courier (side-scrolling, Mac, DOS, Amiga, C64, Apple IIe 128K) | [Single-screen platformer](games/types/action/platform/single-screen-platformer.md), [Side-scrolling platformer](games/types/action/platform/side-scrolling-platformer.md) |
 | Scrolling shooter | Done | Canyon Strike | [Horizontal scrolling shooter](games/types/shooter/shoot-em-up/horizontal-scrolling-shooter.md) |
 | Top-down action-adventure | Done | Torchlight Crypt | [Top-down action-adventure](games/types/adventure/action-adventure/top-down-action-adventure.md) |
 | Arena and vector space | Partly | Vector Arena | [Vector Arena](games/types/action/arena/vector-arena.md) |
 | Roguelike and dungeon crawler | Partly | Crypt Delve | [Crypt Delve](games/types/role-playing/dungeon/crypt-delve.md) |
 | Local multiplayer modes | Partly | Pong Duel | [Pong Duel](games/types/sports/local-multiplayer/pong-duel.md) |
 | Graphic adventure / investigation | Partly | HCM | [HCM](games/types/adventure/investigation/hcm.md) |
+| Board games | Partly | Flip Fields (Reversi-style, computer player) | [Flip Fields](games/types/board/reversi/flip-fields.md) |
+| Card games | Partly | Twenty-One Table (blackjack-style) | [Twenty-One Table](games/types/cards/blackjack/twentyone-table.md) |
+| Casino and gambling | Partly | Lucky Reels (slot machine) | [Lucky Reels](games/types/casino/slot-machine/lucky-reels.md) |
 | Educational and quiz | Partly | Logic games | [Logic games](games/types/educational/educational/logic-games.md) |
 | Text adventure | Partly | Text adventure sample | tutorials |
 | Party RPG (`RPG_PARTY`) | Done | Bellroot Caravan | [Bellroot Caravan](games/types/role-playing/party/bellroot-caravan.md) |
@@ -39,7 +45,7 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Management and economic simulation (more types) | 31 | data tables, event rules: new data packs only |
 | Sports (more types) | 28 | rosters, field/court data: new data packs only |
 | Vehicle and cockpit simulators | 14 | Open: Mesh supplies models. Needs vehicle dynamics and cockpit UI. |
-| Pseudo-3D racing and rail shooters | 13 | track editor (road segments), scaled sprites |
+| Rail shooters | 13 | scaled sprites |
 | Networked and online | 13 | serial/modem transport plus a base archetype |
 | Life and artificial-life simulation | 11 | Open: Generator supplies cellular rules. Needs a simulation game. |
 | Sandbox and open world | 11 | Open: Generator supplies terrain. Needs streaming and chunk persistence. |
@@ -49,6 +55,9 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Board games | 10 | rules editor with level packs and AI |
 | Card games | 9 | deck art, rules, AI |
 | Casino and gambling | 7 | reels, pay tables, odds |
+| Grid tactics and squad combat | 8 | turn-based units on a grid |
+| Stealth | 7 | vision cones, patrol paths |
+| Fighting | 6 | move sets, hit and hurt boxes |
 | First-person grid dungeon / raycaster | 6 | Open: Mesh supplies wall geometry. Needs a first-person engine. |
 | Beat-em-up | 5 | belt scrolling, hit boxes, enemy groups |
 | Isometric action | 5 | isometric tile map with height |
@@ -59,6 +68,8 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Editor | Unblocks |
 |---|---|
 | Track editor extensions, hex-map editor | racing, hex wargames |
+
+Every example above has music and sound effects through the shared sound layer ([developer manual](developerManual.md)), authored in the Music designer; the 6502 editions that have no room (Watershed Councils on the C64 and Apple II 128K, Breakwater Ledger, Ember Ledges and the three table games and Comet Courier on the Apple II, HCM on the C64) are silent, and the Apple II plays effects only.
 
 The implementation contract for Mesh, Generator and Config is in the [editor specifications](editor-specs.md).
 
