@@ -195,11 +195,10 @@ static void hcm_render(void)
         hcm_illustrate(HCM_PICTURE_TITLE);
         hcm_paragraph(4, 8, "Bob, a Silicon Valley founder, left a crypto wallet on an old medium. Your M5 Mac and PC cannot read it.");
         for (i = 0; i < CASES_COUNT; ++i) hcm_choice(8 + i, INK, (char)('1' + i), cases[i].title);
-        hcm_line(8 + CASES_COUNT, ACCENT, "Space  A random case");
 #ifdef HCM_HAS_TUNE
-        hcm_line(13, MUTED, "M Theme  Q Quit");
+        hcm_line(8 + CASES_COUNT, ACCENT, "Space Random  M Theme  Q Quit");
 #else
-        hcm_line(13, MUTED, "Q Quit");
+        hcm_line(8 + CASES_COUNT, ACCENT, "Space Random        Q Quit");
 #endif
         hcm_line(14, MUTED, "A homage to HomeComputerMuseum");
         hcm_side(0, ACCENT, "A fan game for");

@@ -320,7 +320,8 @@ public sealed class SourcePlatformTests : IDisposable
     [InlineData("amiga", "amiga-1200", "hcm+gfx")]
     [InlineData("c64", "c64-pal", "hcm+gfx")]
     [InlineData("c64", "c128-native-80", "hcm")]
-    [InlineData("apple2", "apple-iie", "hcm+gfx")]
+    [InlineData("apple2", "apple-iie", "hcm")]
+    [InlineData("c64", "c128-native-40", "hcm")]
     [InlineData("cpm-z80", "c128-cpm", "hcm")]
     public void TemplatesCreateProjectsThatBuildWithTheInstalledToolchain(string platformId, string profileId, string templateId)
     {

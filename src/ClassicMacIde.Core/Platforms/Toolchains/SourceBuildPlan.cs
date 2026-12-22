@@ -109,9 +109,9 @@ public sealed record SourceBuildPlan(
                     var prodosName = (name.Length > 15 ? name[..15] : name).ToUpperInvariant(); // ProDOS names hold 15 characters
                     copies.Add(new BuildCopy(template, program));
                     files.Add(new BuildFile(startup, $"10 PRINT CHR$(4);\"-{prodosName}\"\n"));
-                    if (graphics || enhanced || sources.Any(source => Path.GetFileName(source) == "ss_term_cc65.c"))
+                    if (graphics || enhanced || sources.Any(source => Path.GetFileName(source) == "ss_term_cc65.c" || File.ReadAllText(source).Contains("hcm_engine.h", StringComparison.Ordinal)))
                     {
-                        // A graphics program is large; the stock template disk only has room once its utilities are removed.
+                        // A graphics program (or the 30 KB HCM text edition) is large; the stock template disk only has room once its utilities are removed.
                         foreach (var utility in new[]
                                  {
                                      "COPYIIPLUS.8.4", "CAT.DOCTOR", "UNSHRINK", "BLOCKWARDEN", "MR.FIXIT.Y2K",

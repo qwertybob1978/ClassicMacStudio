@@ -12,17 +12,18 @@ namespace ClassicMacIde.Core.Platforms.Source;
 /// </summary>
 internal static class HcmTemplateAssets
 {
-    /// <summary>Topics kept by the memory-tight editions (Commodore 64 and Apple II graphics): the two best of every room.</summary>
-    private static readonly int[] CompactTopics = [1, 2, 4, 5, 7, 8, 10, 11, 15, 16, 18, 19, 22, 24];
+    /// <summary>Topics kept by the memory-tight editions (Commodore 64 graphics): the lead topics of every room (no filler).</summary>
+    private static readonly int[] CompactTopics = [1, 2, 5, 8, 10, 11, 15, 16, 18, 19, 22, 24];
 
     public static void Add(Dictionary<string, string> files, string backend, bool graphics, string? hardwareId)
     {
-        var compact = backend is "retro_gfx_c64.c" or "retro_gfx_apple2.c";
+        var compact = backend == "retro_gfx_c64.c";
         var data = DataSet.FromJson(files["hcm.cmdata"]);
         var scene = SceneDocument.FromJson(files["hcm_rooms.cmscene"]);
         if (compact)
         {
             Compact(data, scene, CompactTopics, 1);
+            foreach (var spot in scene.Scenes.SelectMany(room => room.Hotspots).Where(spot => spot.Goto is { Length: > 0 })) spot.Look = "";
             files["hcm.cmdata"] = data.ToJson();
             files["hcm_rooms.cmscene"] = scene.ToJson();
         }
@@ -38,7 +39,7 @@ internal static class HcmTemplateAssets
         {
             var master = SpriteDataset.FromJson(files["hcm_art.cmsprites"]);
             files.Remove("hcm_art.cmsprites");
-            var art = HcmArt.Convert(master, backend, compact);
+            var art = HcmArt.Convert(master, backend, compact ? [0, 1, 2, 3, 4, 5, 6, 7] : null);
             files["hcm.cmsprites"] = art.Sprites.ToJson();
             files["hcm_art.h"] = art.Header;
             files["hcm.cmspal"] = new PaletteDocument(art.PlatformId, art.ModeId, art.Sprites.Palette).ToJson();

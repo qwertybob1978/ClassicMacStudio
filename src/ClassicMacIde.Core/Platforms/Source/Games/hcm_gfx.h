@@ -68,12 +68,21 @@ static void hcm_picture(unsigned char id, unsigned char col, unsigned char row)
     }
 }
 
+#if defined(HCM_PICTURE_PALETTES) && !defined(RETRO_TEST_HOOKS)
+/* The Amiga loads each picture's own 32 colours; the 8 interface pens never change. */
+void retro_gfx_amiga_palette(const unsigned char *rgb4);
+#define hcm_set_palette(id) retro_gfx_amiga_palette(hcm_picture_rgb4 + (unsigned)(id) * 64)
+#else
+#define hcm_set_palette(id) ((void)0)
+#endif
+
 /* Pictures: places 0..6, the title, the computers and the media (see hcm_art.h). A picture of width 0 is not in this edition. */
 static void hcm_illustrate(unsigned char id)
 {
     unsigned char width = hcm_pictures[id].width, height = hcm_pictures[id].height;
     if (!width) return;
-    retro_gfx_frame(7, 7, 130, 74, RETRO_LIGHT_BLUE);
+    hcm_set_palette(id);
+    retro_gfx_frame(7, 7, 130, 73, RETRO_LIGHT_BLUE);
     hcm_picture(id, (unsigned char)(1 + (16 - width) / 2), (unsigned char)(1 + (9 - height) / 2));
 }
 

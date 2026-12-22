@@ -4,7 +4,7 @@ using ClassicMacIde.Core.Assets;
 namespace ClassicMacIde.Core.Platforms.Source;
 
 /// <summary>What <see cref="HcmArt.Convert"/> produces for one target.</summary>
-internal sealed record HcmArtSet(SpriteDataset Sprites, string Header, string PlatformId, string ModeId);
+internal sealed record HcmArtSet(SpriteDataset Sprites, string Header, string PlatformId, string ModeId, IReadOnlyList<IReadOnlyList<ClassicMacRgbColor>>? PicturePalettes = null);
 
 /// <summary>
 /// Converts the master pictures (128 x 72, 256 colours, derived from museum photographs by tools/HcmArt) to each target's
@@ -23,28 +23,28 @@ internal static class HcmArt
 
     /// <summary>Pen numbers the interface draws with: black, white, red, cyan, green, yellow, light blue, light grey.</summary>
     private static readonly int[] InterfacePens = [0, 1, 2, 3, 5, 7, 14, 15];
+    private static readonly int[] SaturatedPens = [2, 3, 5, 7, 14];
 
-    private const int PlaceCount = 8;
-
-    public static HcmArtSet Convert(SpriteDataset master, string backend, bool compact)
+    /// <param name="keep">Picture ids included in this edition (null: all); the others get an empty slot.</param>
+    public static HcmArtSet Convert(SpriteDataset master, string backend, IReadOnlyCollection<int>? keep)
     {
-        var count = compact ? PlaceCount : master.Sprites.Count;
-        var sources = master.Sprites.Take(count).Select(sprite => ToRgb(master, sprite)).ToList();
+        var sources = master.Sprites.Where((_, id) => keep is null || keep.Contains(id)).Select(sprite => ToRgb(master, sprite)).ToList();
+        var names = master.Sprites.Where((_, id) => keep is null || keep.Contains(id)).Select(sprite => sprite.Name).ToList();
         var backdrop = master.Palette[0];
         switch (backend)
         {
             case "retro_gfx_mac.c":
-                return Mono(master, sources, 128, 72, "mac", "mac");
+                return Mono(master, sources, names, 128, 72, "mac", "mac");
             case "retro_gfx_apple2.c":
-                return Mono(master, sources, 64, 40, "apple2", "apple2");
+                return Mono(master, sources, names, 64, 40, "apple2", "apple2");
             case "retro_gfx_c64.c":
-                return C64(master, sources);
+                return C64(master, sources, names);
             case "retro_gfx_amiga.c":
-                return Palette(master, sources, 32, true, "amiga", "amiga-ocs", backdrop);
+                return Palette(master, sources, names, 32, true, "amiga", "amiga-ocs", backdrop);
             case "retro_gfx_dos.c":
-                return Palette(master, sources, 256, false, "dos-x86", "vga", backdrop);
+                return Palette(master, sources, names, 256, false, "dos-x86", "vga", backdrop);
             default:
-                return Palette(master, sources, 16, true, "generic", "generic", backdrop);
+                return Palette(master, sources, names, 16, true, "generic", "generic", backdrop);
         }
     }
 
@@ -56,7 +56,7 @@ internal static class HcmArt
         return image;
     }
 
-    private static HcmArtSet Palette(SpriteDataset master, List<RgbImage> sources, int size, bool dither, string platform, string mode, ClassicMacRgbColor backdrop)
+    private static HcmArtSet Palette(SpriteDataset master, List<RgbImage> sources, List<string> names, int size, bool dither, string platform, string mode, ClassicMacRgbColor backdrop)
     {
         var palette = new ClassicMacRgbColor[size];
         if (size == 16)
@@ -72,17 +72,38 @@ internal static class HcmArt
         }
 
         var pictures = new List<(string Name, int Width, int Height, byte[] Pixels)>();
+        var palettes = new List<IReadOnlyList<ClassicMacRgbColor>>();
         for (var i = 0; i < sources.Count; i++)
         {
             var image = sources[i];
-            var pixels = PhotoArt.Remap(MaskBackdrop(image, backdrop), palette, dither && !IsBackdropFlat(image, backdrop), 0);
+            var pen = palette;
+            if (size == 32)
+            {
+                // The Amiga can load colours per page: every picture gets its own 24 photo pens beside the 8 interface pens.
+                var own = PhotoArt.MedianCut([image], size - InterfacePens.Length, null, backdrop);
+                var used = 0;
+                pen = new ClassicMacRgbColor[size];
+                for (var k = 0; k < size; k++) pen[k] = InterfacePens.Contains(k) ? Logical[k] : own[Math.Min(used++, own.Count - 1)];
+                pen = [.. PhotoArt.SnapTo12Bit(pen)];
+                palettes.Add(pen);
+            }
+
+            // The saturated interface pens (red, cyan, green, yellow, light blue) are for text and the meter: a photograph
+            // would only speckle with them, so it is mapped onto black, white, grey and its own 24 colours.
+            int[] usable = size == 32 ? [.. Enumerable.Range(0, size).Where(k => !SaturatedPens.Contains(k))] : [.. Enumerable.Range(0, size)];
+            var pixels = PhotoArt.Remap(MaskBackdrop(image, backdrop), [.. usable.Select(k => pen[k])], dither && !IsBackdropFlat(image, backdrop), 0);
+            if (size == 32) for (var p = 0; p < pixels.Length; p++) pixels[p] = (byte)usable[pixels[p]];
             // The backdrop is pen 0 (black) in every edition; a backdrop-coloured pixel never becomes anything else.
             for (var p = 0; p < pixels.Length; p++)
                 if (image.Rgb[p * 3] == backdrop.Red && image.Rgb[p * 3 + 1] == backdrop.Green && image.Rgb[p * 3 + 2] == backdrop.Blue) pixels[p] = 0;
-            pictures.Add((master.Sprites[i].Name, image.Width, image.Height, pixels));
+            pictures.Add((names[i], image.Width, image.Height, pixels));
         }
 
-        return Build(master, pictures, palette, size > 16 ? 8 : 4, platform, mode);
+        var set = Build(master, pictures, palette, size > 16 ? 8 : 4, platform, mode);
+        if (palettes.Count == 0) return set;
+        var banks = new StringBuilder("#define HCM_PICTURE_PALETTES 1\n/* 32 pens per picture, 2 bytes each (red, green and blue as 4-bit values). */\n");
+        banks.Append(AssetExporters.ToCArray("hcm_picture_rgb4", palettes.SelectMany(own => PaletteCapabilities.ToAmigaColorBytes(own)).ToArray()));
+        return set with { Header = set.Header + banks, PicturePalettes = palettes };
     }
 
     private static bool IsBackdropFlat(RgbImage image, ClassicMacRgbColor backdrop) => false;
@@ -96,24 +117,24 @@ internal static class HcmArt
         return copy;
     }
 
-    private static HcmArtSet C64(SpriteDataset master, List<RgbImage> sources)
+    private static HcmArtSet C64(SpriteDataset master, List<RgbImage> sources, List<string> names)
     {
         var pictures = new List<(string Name, int Width, int Height, byte[] Pixels)>();
         for (var i = 0; i < sources.Count; i++)
         {
-            // 64 x 40 logical pixels = 32 x 40 multicolour pixels, doubled across; cell limit: black plus three colours per 4 x 8.
+            // 48 x 24 logical pixels = 24 x 24 multicolour pixels, doubled across; cell limit: black plus three colours per 4 x 8.
             var masked = MaskBackdrop(sources[i], master.Palette[0]);
-            var half = PhotoArt.ToC64Multicolour(PhotoArt.Resize(masked, 32, 40), Logical);
-            var pixels = new byte[64 * 40];
-            for (var y = 0; y < 40; y++)
-            for (var x = 0; x < 64; x++) pixels[y * 64 + x] = half[y * 32 + x / 2];
-            pictures.Add((master.Sprites[i].Name, 64, 40, pixels));
+            var half = PhotoArt.ToC64Multicolour(PhotoArt.Resize(masked, 24, 24), Logical);
+            var pixels = new byte[48 * 24];
+            for (var y = 0; y < 24; y++)
+            for (var x = 0; x < 48; x++) pixels[y * 48 + x] = half[y * 24 + x / 2];
+            pictures.Add((names[i], 48, 24, pixels));
         }
 
         return Build(master, pictures, Logical, 4, "c64", "c64");
     }
 
-    private static HcmArtSet Mono(SpriteDataset master, List<RgbImage> sources, int width, int height, string platform, string mode)
+    private static HcmArtSet Mono(SpriteDataset master, List<RgbImage> sources, List<string> names, int width, int height, string platform, string mode)
     {
         var pictures = new List<(string Name, int Width, int Height, byte[] Pixels)>();
         var palette = new[] { new ClassicMacRgbColor(0, 0, 0), new ClassicMacRgbColor(255, 255, 255) };
@@ -121,7 +142,7 @@ internal static class HcmArt
         {
             var scaled = width == sources[i].Width ? sources[i] : PhotoArt.Resize(sources[i], width, height);
             var masked = MaskBackdrop(scaled, master.Palette[0]);
-            pictures.Add((master.Sprites[i].Name, width, height, PhotoArt.ToMono(masked)));
+            pictures.Add((names[i], width, height, PhotoArt.ToMono(masked)));
         }
 
         return Build(master, pictures, palette, 1, platform, mode);

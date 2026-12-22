@@ -121,10 +121,11 @@ internal static class PortableGameTemplate
     /// <summary>
     /// False for the games whose code and tables do not fit a platform. The Apple II has about 21 KB for the program
     /// between the Hi-Res page and HIMEM; the graphics backend alone takes 16 KB, so the three biggest games (checked
-    /// with cc65: Watershed Councils, Canyon Strike, Torchlight Crypt) are not offered there.
+    /// with cc65: Watershed Councils, Canyon Strike, Torchlight Crypt) are not offered there. HCM needs about 3 KB more than the
+    /// Hi-Res edition has left with seven rooms, 25 topics and the computer sub-screens; the Apple II plays its text edition.
     /// </summary>
     internal static bool Fits(string templateId, string platformId) =>
-        platformId != "apple2" || BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId);
+        platformId != "apple2" || BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or HcmId);
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {

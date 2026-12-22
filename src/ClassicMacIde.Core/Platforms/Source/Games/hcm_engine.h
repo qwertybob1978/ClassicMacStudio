@@ -199,7 +199,7 @@ static int hcm_step(int key)
         return 1;
     case HCM_ROOM:
         if (key == 'g') hcm_page = HCM_MAP;
-        else if (key == 'n') hcm_page = HCM_NOTES;
+        else if (key == 'n') { hcm_page = HCM_NOTES; hcm_notes_page = (unsigned char)(hcm_note / 6); }
         else if (key == 'a') hcm_page = HCM_MEDIA;
         else if (key == 'c' && hcm_exhibit_at(0) != 255) hcm_page = HCM_COMPUTERS;
         else if (number >= 0 && number < 9) return hcm_topic_action((unsigned char)number);

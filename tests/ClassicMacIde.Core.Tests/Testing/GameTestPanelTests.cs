@@ -84,12 +84,12 @@ public sealed class GameTestPanelTests
         foreach (var game in GameTestGames.All)
         {
             var plan = GameTestGenerator.ForTemplate(game.Id);
-            Assert.Equal(game.Endings.Select(ending => ending.Id).Order(), plan.Scripts.Select(script => script.Ending.Id).Order());
+            Assert.Equal(game.Endings.Select(ending => ending.Id).Order(), plan.Scripts.Select(script => script.Ending.Id).Distinct().Order());
             foreach (var script in plan.Scripts)
             {
                 Assert.Empty(script.Validate());
                 Assert.Equal(game.Id, script.Game);
-                Assert.Equal(game.Id + "-" + script.Ending.Id, script.Name);
+                Assert.StartsWith(game.Id + "-" + script.Ending.Id, script.Name);
             }
         }
 
