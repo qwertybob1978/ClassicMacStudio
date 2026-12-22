@@ -16,6 +16,8 @@ public static class GameTestGames
 
     private static GameEnding Lose(string id = "lose", string name = "Lose") => new() { Id = id, Name = name, Kind = EndingKind.Lose };
 
+    private static GameEnding Quit() => new() { Id = "quit", Name = "Quit before the end", Kind = EndingKind.Branch };
+
     public static IReadOnlyList<GameTestGame> All { get; } =
     [
         new("depot-shift", "Depot Shift", "depot_engine.h", [Win("win", "All levels cleared")]),
@@ -45,6 +47,15 @@ public static class GameTestGames
             Lose("place", "Finished outside the podium"),
             Lose("wrecked", "Wrecked too often"),
         ]),
+        new("flip-fields", "Flip Fields", "flip_engine.h",
+        [
+            Win("win", "Dark wins the board"),
+            Lose("lose", "Light wins the board"),
+            new GameEnding { Id = "draw", Name = "Equal discs", Kind = EndingKind.Draw },
+            Quit(),
+        ]),
+        new("twentyone-table", "Twenty-One Table", "twentyone_engine.h", [Win("win", "Bankroll goal reached"), Lose("lose", "Out of chips"), Quit()]),
+        new("lucky-reels", "Lucky Reels", "reels_engine.h", [Win("win", "Jackpot target reached"), Lose("lose", "Out of credits"), Quit()]),
         new(PortableGameTemplate.VectorArenaId, "Vector Arena", "vector_arena_engine.h",
             [Win("win", "Three waves cleared"), Lose("lose", "Ship lost"), Quit()]),
         new(PortableGameTemplate.CryptDelveId, "Crypt Delve", "crypt_delve_engine.h",
@@ -63,8 +74,6 @@ public static class GameTestGames
             new GameEnding { Id = "closed", Name = "Museum closed", Kind = EndingKind.Timeout },
         ]),
     ];
-
-    private static GameEnding Quit() => new() { Id = "quit", Name = "Quit", Kind = EndingKind.Branch };
 
     public static GameTestGame? Find(string id) => All.FirstOrDefault(game => game.Id == id);
 

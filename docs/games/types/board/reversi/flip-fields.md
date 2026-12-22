@@ -1,0 +1,52 @@
+# Reversi-style board game
+
+**Flip Fields** is an original disc-flipping board game on an 8 x 8 board (the public-domain Reversi family). Place a disc so
+that it brackets a line of enemy discs; every bracketed disc flips to your colour. The side with more discs when neither
+side can move wins. You play dark (`X`); the computer plays light (`O`), or a friend plays light in two-player mode.
+
+Choose **Game > Flip Fields** (or **Flip Fields (graphics)**) in New Project, then **Build & Run**.
+
+- Menu: **1 / 2 / 3** start a game against the computer at easy, medium or hard; **P** starts a two-player game; **N** cycles the
+  start position (Standard, Cross, Wide); **H** toggles move hints; **Q** quits.
+- In a game: **W A S D** moves the cursor, **space**, **E** or **Enter** plays a disc, **H** shows legal moves, **M** returns to
+  the menu, **Q** quits. A side with no legal move passes automatically.
+- Text targets draw the board as three characters per cell (`[X]` dark, `O` light, `.` empty, `+` hint). The graphics
+  targets use 16 x 16 cells built from 8 x 8 tiles with a checkerboard and a cursor tile.
+
+## The computer player
+
+The computer uses integer arithmetic only, so it plays the same on every machine. Easy picks the move that flips the most
+discs. Medium and hard run a negamax search with alpha-beta pruning (depth `normal_depth` and `hard_depth` from the rules pack)
+over a positional weight table: corners are valuable, the squares next to a corner are dangerous, edges are mildly good.
+On the 8-bit targets (C64, C128, Apple II, CP/M) the depth is capped at 2 to keep thinking time short.
+
+## Edit the rules
+
+The project opens `flip.cmrules` in the **Rules** tab (a Board rules pack). The pack defines the board size, the two pieces,
+the start positions (`Standard`, `Cross`, `Wide`) and the tuning values `hints`, `corner`, `x_square`, `c_square`, `edge`,
+`normal_depth` and `hard_depth`. Click **Validate** (the start positions must give both sides a legal move), **Save**, and
+**Export C** to update `flip_rules.h` before rebuilding. The art is `flip.cmsprites` in the **Sprites** tab; the colours are
+in the **Palette** tab.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Flip Fields on a Commodore 64](../../../../images/games/flip-fields-c64.png)<br>Commodore 64 (VICE) | ![Flip Fields on an Amiga 1200](../../../../images/games/flip-fields-amiga.png)<br>Amiga 1200 (WinUAE) |
+| ![Flip Fields on an Apple IIe](../../../../images/games/flip-fields-apple2.png)<br>Apple IIe (AppleWin) | ![Flip Fields on a Macintosh Plus](../../../../images/games/flip-fields-mac-plus.png)<br>Macintosh Plus (Mini vMac) |
+| ![Flip Fields on DOS VGA](../../../../images/games/flip-fields-dos-vga.png)<br>MS-DOS, VGA (DOSBox-X) | |
+
+## Endings and test scripts
+
+The Tests pane generates one script per ending and runs it headless on the host backend (`flip-fields`). Each is a `.cmtest`
+file in `assets/tests`.
+
+| Ending | How the generated script reaches it |
+|---|---|
+| `win` | A recorded key sequence on easy that finishes the board with more dark discs. |
+| `lose` | A recorded sequence that lets the computer finish with more discs. |
+| `draw` | A recorded two-player sequence that ends with equal discs. |
+| `quit` | `1`, a move, then `Q`. |
+
+The scripts are recorded for the default rules pack; if you change the weights or start positions they may need to be
+re-recorded.
