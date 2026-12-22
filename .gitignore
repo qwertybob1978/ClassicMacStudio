@@ -97,3 +97,16 @@ docs/feature-port-plan.md
 
 # Local ROMs and system disk images (not redistributable)
 images/
+
+# Planning and research metadata (kept locally, not in the repository)
+docs/feature-port-plan.md
+docs/game-type-coverage.md
+docs/game-type-mapping.csv
+docs/Download 1980s Video Game Types (CSV).csv
+docs/sound-tracker-references.md
+docs/toolchain-inventory.md
+scripts/game-coverage.ts
+scripts/lib/game-coverage.ts
+tests/unit/game-coverage.test.ts
+.hcm-scrape/
+**/hcm-scrape/

@@ -40,7 +40,7 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 
 GoatTracker (GPL), SID-Wizard (GPL), Furnace (GPL), DefleMask, MilkyTracker/ProTracker/FastTracker format documentation, reSID (GPL),
 PCem (GPLv2; sound card names and OPL 4-op/rate facts read from its sources), DOSBox dbopl (GPL) and the PSID file specification were
-consulted for documented formats and chip behaviour only. See docs/sound-tracker-references.md.
+consulted for documented formats and chip behaviour only. See the sound-chip reference notes (kept out of the repository).
 
 ## Rules, Scene, Track and Charset editors
 
