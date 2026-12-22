@@ -19,13 +19,14 @@ See [the formula language and file format](spreadsheet-formulas.md) and the scre
 
 ## One IDE, many machines: the same game on every platform
 
-**HCM · Where in the Museum is my Home Computer?** Search three eras for the clues that identify
-Qwertybob's mystery media and the computer that can read it. Examining exhibits, interviewing visitors
-and travelling between galleries all spend time before closing. HCM is a homage to the HomeComputerMuseum
-in Helmond, the source of the exhibit facts and the inspiration for the pixel artwork.
-[Play HCM](games/types/adventure/investigation/hcm.md) · [HomeComputerMuseum](https://www.homecomputermuseum.nl/en/#intro)
+**HCM · Where in the Museum is my Home Computer?** Walk seven rooms of the HomeComputerMuseum in Helmond (three
+era galleries, the shop, the library, the repair area and the café), collect clues from people and exhibits,
+look at nine computers and attach the right medium to the right machine before closing time. Photographs from
+the museum site are converted to each target: 256 colours on DOS VGA, 32 pens with a Paula theme on the Amiga,
+multicolour with SID on the C64, ordered dither on the Mac and ASCII art in the text editions.
+[Play HCM](games/types/adventure/investigation/hcm.md) · [HomeComputerMuseum](https://www.homecomputermuseum.nl/en/)
 
-![HCM's 1970s gallery running in VICE](images/games/hcm-c64-gallery.png)
+![HCM's 1970s gallery in VGA 256 colours](images/games/hcm-dos-vga-gallery.png)
 
 ClassicStudio started as a classic Macintosh IDE and now builds for several retro platforms from one workspace
 format: Macintosh (Retro68), MS-DOS (Open Watcom, FreeRTOS + LVGL), Amiga (amiga-gcc), Commodore 64/128 and Apple II
