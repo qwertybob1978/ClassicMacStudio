@@ -68,8 +68,6 @@ public static class GameTestGames
         ]),
     ];
 
-    private static GameEnding Quit() => new() { Id = "quit", Name = "Quit", Kind = EndingKind.Branch };
-
     public static GameTestGame? Find(string id) => All.FirstOrDefault(game => game.Id == id);
 
     /// <summary>Recognises the game of a project by its engine header in the source folder.</summary>
