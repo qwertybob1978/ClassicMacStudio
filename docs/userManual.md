@@ -489,17 +489,22 @@ profiles and for Apple II text applications is not available yet.
 ## HCM museum mystery
 
 1. Choose **File → New Project**, select your platform and machine, then pick **Game** and **HCM**
-   or **HCM (graphics)**. Choose the 80-column native profile for a two-column C128 screen.
-2. Select **Build & Run**. Press **1** or **Space** for *The Paper Sleeve*. If the title lists two more
-   cases, **2** and **3** open them.
-3. Use **1–3** to travel, **E** to examine an exhibit and **V** to interview the person in the room.
-   The closing clock charges for those actions. Press **N** to read the dossier for free.
-4. Press **A** to open the attachment bench. Choose a medium by number, then a computer by number.
-   Check the pair and press **Y** to attach. **B** backs out. **R** returns to the title for a fresh case.
-5. In **Window → Editors → Tests**, run the three supplied HCM scripts to exercise recovery, a wrong
-   pair and closing time. The Assets tree contains the editable scene graph, clue tables and rules.
+   (text) or **HCM (graphics)**. Choose the 80-column native profile for a two-column C128 screen.
+   Apple II always plays the text edition.
+2. Select **Build & Run**. On the title press **1**–**5** for one of the five cases, or **Space** for a
+   random one. You have 80 minutes of museum time, charged per action.
+3. Visit the seven rooms (**G**, then the room number): the three era galleries, the shop, the library, the
+   repair area and the café. In a room, press the number of a topic to examine an exhibit or ask a person.
+   Some topics unlock after you spoke to someone. **C** lists the computers on show, where you can look at the
+   specs, the media and the ports of each. **N** opens the notebook, which is free.
+4. Press **A** to open the attach bench. Choose a medium by number, then a computer by number, check the pair
+   and press **Y**. **B** backs out. **R** returns to the title for a fresh case.
+5. Edit the tables in **Window → Editors → Data** (`hcm.cmdata`: media, machines, clue rows, clock) and the rooms in
+   the **Scenes** editor. In **Window → Editors → Tests**, run the `.cmtest` script for each ending and case
+   (win, wrong pair, wrong medium, wrong computer, closed). Only the editors that apply to an investigation
+   game are shown: Scenes, Data, Sprites, Palette, Sound and Tests.
 
-[HCM manual and controls](games/types/adventure/investigation/hcm.md)
+[HCM manual, clue map and controls](games/types/adventure/investigation/hcm.md)
 
 ## Spreadsheet example (all platforms)
 

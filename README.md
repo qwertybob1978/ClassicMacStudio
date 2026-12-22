@@ -70,7 +70,8 @@ The same game built through the IDE's own pipeline on different machines, and de
 | ![Depot Shift on an Amiga 1200](docs/images/games/depot-amiga-1200.png)<br>Amiga 1200 (WinUAE) | ![Depot Shift on a Commodore 64](docs/images/games/depot-c64.png)<br>Commodore 64 (VICE) |
 | ![Depot Shift on an Apple IIe](docs/images/games/depot-apple2.png)<br>Apple IIe (AppleWin) | ![Depot Shift on a Macintosh Plus](docs/images/games/depot-mac-plus.png)<br>Macintosh Plus (Mini vMac) |
 
-![HCM running on a Commodore 64](docs/images/games/hcm-c64-gallery.png)
+![HCM, a museum mystery with photographs converted for each target, in 256-colour DOS VGA](docs/images/games/hcm-dos-vga-gallery.png)
+*HCM (DOS VGA): seven rooms, five cases and photographs converted for every machine. [Manual](docs/games/types/adventure/investigation/hcm.md)*
 ![Spreadsheet on the Amiga 1200](docs/images/apps/spreadsheet-amiga-1200.png)
 ![Word processor on a Mac Plus](docs/images/apps/word-processor-mac-plus.png)
 ![Graphical form on a Commodore 64](docs/images/gfxwin-c64-form.png)

@@ -40,7 +40,9 @@ public static class GameTestGames
         new("hcm", "HCM", "hcm_engine.h",
         [
             Win("win", "Wallet recovered"),
-            Lose("wrong-pair", "Wrong media or computer"),
+            Lose("wrong-pair", "Neither medium nor computer fits"),
+            Lose("wrong-media", "Right computer, wrong medium"),
+            Lose("wrong-machine", "Right medium, wrong computer"),
             new GameEnding { Id = "closed", Name = "Museum closed", Kind = EndingKind.Timeout },
         ]),
     ];
@@ -79,7 +81,7 @@ public static class GameTestGames
             }
 
             // The data tables the engine's headers were generated from (the level pack the solver reads) live in the assets folder.
-            foreach (var data in new[] { folder, Path.Combine(projectDirectory, "assets", "data") }.Where(Directory.Exists).SelectMany(directory => Directory.GetFiles(directory, "*.cmdata")))
+            foreach (var data in new[] { folder, Path.Combine(projectDirectory, "assets", "data"), Path.Combine(projectDirectory, "assets", "scenes") }.Where(Directory.Exists).SelectMany(directory => Directory.GetFiles(directory, "*.cmdata").Concat(Directory.GetFiles(directory, "*.cmscene"))))
             {
                 files.TryAdd(Path.GetFileName(data), File.ReadAllText(data));
             }

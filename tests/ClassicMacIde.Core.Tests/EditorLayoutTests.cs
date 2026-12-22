@@ -124,6 +124,28 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void AnHcmWorkspaceShowsOnlyInvestigationEditorsOnEveryPlatform()
+    {
+        string[] wanted = [EditorIds.Scene, EditorIds.Data, EditorIds.Sprites, EditorIds.Palette, EditorIds.Sound, EditorIds.Tests];
+        foreach (var platform in Platforms)
+        {
+            var capable = EditorLayouts.Capabilities(platform);
+            var layout = EditorLayouts.Resolve(platform, ProjectKind.Game, GameProfile.MuseumMystery, EditorPrefs.Empty);
+            Assert.Equal(EditorIds.All.Where(id => wanted.Contains(id) && capable.Has(id)), EditorIds.All.Where(layout.Has));
+            Assert.False(layout.Rules || layout.Tiles || layout.Hex || layout.Entities || layout.Track || layout.Charset || layout.Animation || layout.Flow || layout.Designer, platform);
+        }
+    }
+
+    [Fact]
+    public void OnlyLevelPackGamesShowTheRulesEditor()
+    {
+        foreach (var game in GameProfile.All)
+        {
+            Assert.Equal(game == GameProfile.Puzzle || game == GameProfile.Board, game.Editors.Contains(EditorIds.Rules));
+        }
+    }
+
+    [Fact]
     public void EveryExampleWorkspaceMatchesItsGameProfileAndFolders()
     {
         var root = Path.Combine(Path.GetTempPath(), "layout-" + Guid.NewGuid());
@@ -159,10 +181,12 @@ public sealed class EditorLayoutTests
                     Assert.Equal(expected.Editors.Contains(EditorIds.Entities) && EditorLayouts.Capabilities(platform).Entities, layout.Entities);
                     if (expected == GameProfile.MuseumMystery)
                     {
-                        Assert.True(layout.Rules && layout.Data && layout.Tests);
+                        Assert.True(layout.Data && layout.Tests);
+                        Assert.False(layout.Rules || layout.Tiles || layout.Flow, label);
+                        Assert.Equal(EditorLayouts.Capabilities(platform).Sprites, layout.Sprites);
                         Assert.Equal(EditorLayouts.Capabilities(platform).Scene, layout.Scene);
                         Assert.False(layout.Hex || layout.Entities || layout.Track || layout.Animation);
-                        foreach (var asset in new[] { "hcm.cmdata", "hcm_rules.cmrules", "hcm_rooms.cmscene", "hcm.cmsound", "hcm-win.cmtest", "hcm-wrong-pair.cmtest", "hcm-closed.cmtest" })
+                        foreach (var asset in new[] { "hcm.cmdata", "hcm_rooms.cmscene", "hcm.cmsound", "hcm-win.cmtest", "hcm-wrong-pair.cmtest", "hcm-wrong-media.cmtest", "hcm-wrong-machine.cmtest", "hcm-closed.cmtest" })
                         {
                             Assert.True(File.Exists(GameWorkspace.FindData(directory, source, asset)), label + " " + asset);
                         }

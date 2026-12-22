@@ -919,29 +919,44 @@ that skip without cc65). Sources: see THIRD-PARTY-NOTICES.md. Tests: the host ha
 
 ### HCM museum mystery
 
-`PortableGameTemplate.Hcm` and its graphical variant share `hcm_engine.h` for the turn clock,
-dossier bit set, and attachment state machine. `hcm_main.c` renders to the character or graphics
-layer. The C64 renderer uses a three-pixel-wide font for multicolour mode. Native C128 80-column
-builds use the VDC for a second column of exhibit art. The CP/M C128 profile uses ADM-31 console control
-codes. Define `HCM_ANSI_TERMINAL` in the CP/M backend to use an ANSI terminal.
+`PortableGameTemplate.Hcm` and its graphical variant share `hcm_engine.h` (the engine: 12 pages, the minute
+clock, the notebook bit set, the attach state machine) and `hcm_main.c` (rendering through a few `hcm_*`
+primitives). `hcm_gfx.h` draws the pictures, the side panel and the time bar through `retro_gfx.h`;
+`hcm_terminal.h` adds ASCII art to the text builds. The C64 renderer uses a three-pixel-wide font for
+multicolour mode. Native C128 80-column builds use the wide screen for a column of ASCII art. The CP/M C128
+profile uses ADM-31 console control codes. Define `HCM_ANSI_TERMINAL` in the CP/M backend to use an ANSI terminal.
 
-`HcmTemplateAssets` exports the runtime headers from the workspace assets. The six scene inventory
-entries are the six dossier slots. Scene hotspots use their first character as the command key.
-`hcm.cmdata` has the indexed media, machines, cases, rooms and six clue rows per case. Rules export the
-clock budget and the four action costs. Use the Data, Scenes and Rules **Export C** commands to
-refresh the headers in the source folder. The compact templates keep one case and all three rooms.
+**Data.** `hcm.cmdata` has the tables `tuning` (one row: 80 minutes and the travel, examine, talk, ask and attach
+costs), `media`, `machines` (year, era, specs, ports, a bit mask of the media it accepts), `places`, `cases`
+(medium, machine, brief) and `leads` (`scenario`, `topic`, `text`: 16 rows per case). `hcm_rooms.cmscene` has seven
+scenes (the rooms), 25 items (the topics) and the hotspots: a `Take` hotspot gives a topic, a `Goto` hotspot is a
+door, `Needs` gates a topic and `Use` is `t` (talk, 3 minutes) or `e` (examine, 2 minutes). A case overrides the
+generic item text with its `leads` row, which is how one scene serves five cases. `HcmTemplateAssets.Add`
+exports `hcm_data.h` (`DataTableExporters.ToC`) and `hcm_rooms.scene.h` (`SceneDocument.ToC`).
 
-The sprite exporter writes 8×8 tiles from the reduced indexed dataset. Apple II packs dithered 1-bit
-tiles to fit above its Hi-Res page. C64 uses the VIC-II multicolour bitmap and SID. Amiga uses a
-32-pen Intuition screen and plays the title motif via Paula. DOS VGA loads a 256-entry DAC table
-and other DOS adapters remap it to their narrower palettes. Mac uses a System 7 QuickDraw window and
-the graphics backend's ordered dither in monochrome. The sound project holds the title motif and
-the template exports target pitch tables.
+**Art pipeline.** `hcm_art.cmsprites` is the master art: 23 pictures of 128 x 72 pixels in one 256-colour palette
+(places 0-6, title 7, nine computers 8-16, six media 17-22). It is generated from cached museum photographs by
+`tools/HcmArt` (a small WPF tool; `hcm-art-catalog.json` lists the sources, `Core/Assets/PhotoArt.cs` has the
+resampling, median cut, error diffusion, ordered dither, multicolour reduction and ASCII shading). Only the master
+art and the catalog are committed. `HcmArt.Convert` turns the master into the target's art when a project is
+created: VGA keeps all 256 colours (palette in `hcm_palette.h`), the Amiga snaps 32 pens to 12 bits with
+Floyd-Steinberg and loads them as the Intuition palette, the C64 reduces to multicolour cells (black plus three
+colours per cell), Macintosh, Hercules and CGA ordered-dither to 1 or 2 bits and text builds use ASCII shading.
+`hcm_pictures[id]` has width 0 for a picture that an edition does not carry.
 
-`GameProfile.MuseumMystery` is detected by `hcm_engine.h` and enables Scenes, Data, Rules, Sprites,
-Palette and Sound where supported. The template creates one `.cmtest` per ending. Both editions use
-their own sources in the host driver. See the [HCM manual](games/types/adventure/investigation/hcm.md)
-and [sources note](games/types/adventure/investigation/SOURCES.md).
+**Editions.** The C64 graphics program and its BSS must end below `$8800` (`retro_gfx_open` fails otherwise), so
+`HcmTemplateAssets.Compact` keeps `CompactTopics` (12 lead topics), one case and the eight place/title pictures
+for it. The graphical Apple II edition does not fit above Hi-Res page 1; `PortableGameTemplate.Fits` offers the text
+edition there, and `SourceBuildPlan` frees disk space for it by dropping the ProDOS utilities.
+
+**Tests.** `HcmScripts` builds the `.cmtest` key scripts from the scene and data (`GameTestGenerator.ForGame`
+adds one per ending and case: `hcm-win`, `hcm-win-2` ... `hcm-closed-5`). `HostGameTestDriver` runs them with gcc
+against `retro_gfx_host.c`, using the `test_endings`, `test_ending` and `test_dump` hooks of the engine.
+
+`GameProfile.MuseumMystery` enables Scenes, Data, Sprites, Palette and Sound, and no Rules or Tiles editor
+(`EditorLayoutTests.AnHcmWorkspaceShowsOnlyInvestigationEditorsOnEveryPlatform`). See the
+[HCM manual](games/types/adventure/investigation/hcm.md) and the
+[sources note](games/types/adventure/investigation/SOURCES.md).
 
 ### Game test scripts and the Tests pane
 

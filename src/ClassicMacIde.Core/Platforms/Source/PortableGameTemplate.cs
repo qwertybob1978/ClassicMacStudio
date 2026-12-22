@@ -123,11 +123,13 @@ internal static class PortableGameTemplate
     /// between the Hi-Res page and HIMEM; the graphics backend alone takes 16 KB, so the three biggest games (checked
     /// with cc65: Watershed Councils, Canyon Strike, Torchlight Crypt) are not offered on the 64 KB machines. The
     /// enhanced IIe with 128 KB (<see cref="AppleGraphics.Enhanced128Id"/>) moves part of the backend into the
-    /// Language Card and keeps its data in auxiliary memory, so every game fits there.
+    /// Language Card, so those three fit there. HCM needs about 3 KB more than the Hi-Res edition has left with seven
+    /// rooms, 25 topics and the computer sub-screens; the Apple II plays its text edition.
     /// </summary>
     internal static bool Fits(string templateId, string platformId, string? hardwareId = null) =>
-        platformId != "apple2" || AppleGraphics.Is128K(hardwareId) ||
-        BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId);
+        platformId != "apple2" ||
+        (AppleGraphics.Is128K(hardwareId) ? BaseId(templateId) is not HcmId
+            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or HcmId));
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {
@@ -154,8 +156,8 @@ internal static class PortableGameTemplate
             LedgeBaseId => ["ledge_main.c", "ledge_engine.h", "ledge.cmdata"],
             CanyonBaseId => ["canyon_main.c", "canyon_engine.h", "canyon.cmdata", "canyon.cments"],
             CryptBaseId => ["crypt_main.c", "crypt_engine.h", "crypt.cmdata", "crypt.cments"],
-            HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene", "hcm_rules.cmrules",
-                .. graphics ? [] : new[] { "hcm_terminal.h" }],
+            HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",
+                .. graphics ? [] : new[] { "hcm_terminal.h", "hcm_art.cmsprites" }],
             _ => ["main.c", "puzzle_level.h"],
         };
         // The graphical variant swaps the character backend for retro_gfx_<platform>.c and adds the shared art,
@@ -219,7 +221,7 @@ internal static class PortableGameTemplate
         LedgeBaseId => ["ledge_gfx.h", "ledge.cmsprites"],
         CanyonBaseId => ["canyon_gfx.h", "canyon.cmsprites"],
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
-        HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm.cmsprites", "hcm_small.cmsprites"],
+        HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm_art.cmsprites"],
         _ => ["maze_gfx.h", "maze.cmsprites"],
     };
 }
