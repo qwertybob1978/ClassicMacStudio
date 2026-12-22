@@ -3,24 +3,26 @@
 
 ClassicStudio is a Windows WPF IDE for writing C programs and games for classic computers, and it is no longer
 only for the Macintosh. I decided to merge x86Studio and ClassicMacStudio for a more modular architecture allowing for
-even more platforms.
+even more platforms. **Recently I received my Thea1200, so I wanted to program for Amiga as well - this is the latest addition**
 
 The IDE consists of many (and the list is growing) example mini-games. They are meant to be simple and understandable.
 In my repo there is an analysis of all game types that have been made, summarized in a number of **archetypes**.
 Each archetype should be represented by at least one sample game, it is used as **Proof of Concept** to demonstrate and teach.
 
 **Why this project ?** Because I am a retro computer collector and having those machines makes me
-wonder if I can actually do something useful with them, such as writing a game 
-for them. Secondly, I share this to help my fellow collectors to enjoy their systems
-more too. That's also the reason this software is released under GPLv3. It prevents commercial use, as
-it would defeat the purpose. RetroComputing is about sharing the fun, so feel free to fork and make your 
+wonder if I can actually do something useful with them, such as writing a game for them. 
+Secondly, I share this to help my fellow collectors to enjoy their systems more too. 
+That's also the reason this software is released under GPLv3. It prevents commercial use, as
+it would defeat the purpose. 
+
+RetroComputing is about sharing the fun, so feel free to fork and make your 
 own version, but even better - create it within the scope of this project by joining.
 
 If you like this project, and want to contribute other than programming:
 [support by buying me a coffee ](https://www.paypal.com/donate/?hosted_button_id=JGSPTGV6QTP8W)
 
 The code is C / C++ only (depending on compiler and platform support) - the reason is obvious: I find 
-it has the greatest precense in all platforms I like, C is everywhere and it still a worthy platform to learn.
+it has the greatest presence in all platforms I like, C is everywhere and it still a worthy platform to learn.
 C is supported on every todays microcontroller, and it is an efficient language I think every serious programmer should know.
 C++ builds on that foundation, and incorporates most of todays principles of code reuse, OOP, design patterns and more.
 
