@@ -85,6 +85,15 @@ Drag a tab or a pane header to rearrange, drop it on another pane to tab it, dra
 or use the pin icon to auto-hide a tool pane. **Window > Project / Components / Inspector / Output** and
 **Window > Editors** show and hide panes.
 
+**Window drop-down (Home ribbon).** The **Window** button next to **New / Open / Save** lists every window of the IDE:
+the editors (Code, Designer, Flow, Sprites, Tiles, Palette, Charset, Data, Animation, Entities, Rules, Scenes, Track,
+Map strategy, Sound) and the panes (Project, Components, Inspector, Output, Tests). A check mark shows what is open.
+Choose an entry to bring it to the front; if your project's default layout had hidden it, it is switched on for the
+project first. Entries the platform cannot do are greyed out; hover one to read why. **Show all windows** opens every
+editor and pane the platform supports; **Reset layout** does the same as **Window > Layout > Reset to default**.
+
+![The Window drop-down of the Home ribbon](images/window-dropdown.png)
+
 **Window > Layout**
 
 - **Reset to default** rebuilds the arrangement for the project's kind (an application opens the designer with

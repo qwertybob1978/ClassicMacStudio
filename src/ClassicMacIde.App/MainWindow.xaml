@@ -244,6 +244,18 @@
                     </Border>
                     
                     <Border Style="{StaticResource RibbonGroupStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Button x:Name="WindowRibbonButton" Grid.Row="0" Style="{StaticResource RibbonCommandButtonStyle}" MinWidth="64" ToolTip="Show, hide or switch to any editor or tool pane" AutomationProperties.Name="Window" Click="WindowRibbonButton_Click">
+                                <StackPanel HorizontalAlignment="Center"><local:MaterialIcon Kind="DockWindow" Size="25" /><TextBlock Text="Window ▾" FontSize="11" HorizontalAlignment="Center" /></StackPanel>
+                            </Button>
+                            <TextBlock Grid.Row="1" Text="Windows" HorizontalAlignment="Center" Foreground="{DynamicResource Theme.MutedText}" FontSize="11" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonGroupStyle}">
                         <StackPanel>
                             <ComboBox x:Name="TargetProfileSelector"
                                       Width="245"

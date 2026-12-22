@@ -79,6 +79,13 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Docking self-test: " + dockProblem);
             }
 
+            var windowProblem = main.SelfTestWindowDropDown(Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_WINDOW_SHOT"));
+            Pump();
+            if (windowProblem is not null)
+            {
+                throw new InvalidOperationException("Window drop-down self-test: " + windowProblem);
+            }
+
             var historyProblem = main.HasWidgetDesigner ? main.SelfTestHistory() : null;
             Pump();
             if (historyProblem is not null)

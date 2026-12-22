@@ -804,6 +804,15 @@ bootable SCSI image. The integration test is `MameDebugTests`.
   `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`).
 - `Resolve(...)`: defaults adjusted by `EditorPrefs` (`editors.cmprefs`, written by Window > Editors).
 
+`IdeWindows.For(platformId, projectOpen)` (Core, `Platforms/IdeWindows.cs`) lists every editor and tool pane with whether the
+platform supports it and the reason when not; it supplies the titles of Window > Editors and the Home ribbon's **Window**
+drop-down (`MainWindow.WindowMenu.cs`). Both go through `SetEditorsVisible` (writes `editors.cmprefs`, applies once);
+`ShowIdeWindow(id)` shows and activates one window, `ShowAllWindows()` and `ResetDockLayout()` back the last two entries.
+`C64DesktopDesignerTests` creates every desktop template of every C64 and C128-native profile (all VIC-II models and modes)
+and requires the designer; the C128 Z80 / CP/M profiles (platform `cpm-z80`) and the Apple II have no form toolkit yet, so
+their desktop projects show no designer until one is registered through `ISourceFormSupport`.
+`IdeWindowsTests` covers the per-platform enabling and the smoke test opens a hidden pane from the drop-down.
+
 To add an editor, add its ID to `EditorIds`, its capability to `EditorLayouts.Capabilities`, its default to the game
 profiles that need it, a tab in `ApplyPlatformEditors`, and a case in `EditorLayoutTests`. To add a game archetype,
 add a `GameProfile` and its detection rule.
