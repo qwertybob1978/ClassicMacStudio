@@ -46,6 +46,9 @@ internal sealed class DockWorkspace
         ["Scenes"] = EditorIds.Scene,
         ["Track"] = EditorIds.Track,
         ["Charset"] = EditorIds.Charset,
+        ["Mesh"] = EditorIds.Mesh,
+        ["Generator"] = EditorIds.Generator,
+        ["Config"] = EditorIds.Config,
     };
 
     /// <summary>The editor id of a tab header (the title an editor registers with), or null for an unknown title.</summary>

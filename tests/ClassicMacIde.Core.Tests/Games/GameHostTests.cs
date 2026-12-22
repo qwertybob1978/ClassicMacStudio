@@ -153,6 +153,21 @@ public sealed class GameHostTests
     }
 
     [GameHostFact]
+    public void OrbitPinballLaunchesTheBallScrollsTheViewAndIsDeterministic()
+    {
+        var blank = Play("orbit-pinball", new string('.', 30));
+        Assert.Equal("0", blank["state"]);
+        Assert.Equal("1", blank["ball"]);
+
+        // Holding the plunger for 30 frames and letting go launches the ball up the lane and over the top; the camera follows.
+        var keys = new string(' ', 30) + new string('.', 400);
+        var launched = Play("orbit-pinball", keys);
+        AssertFrame(launched, Play("orbit-pinball", keys), blank);
+        Assert.Equal("1", launched["state"]);
+        Assert.NotEqual(blank["cam"], launched["cam"]);
+    }
+
+    [GameHostFact]
     public void TorchlightCryptChangesRoomsAndTheSwordSlaysMonsters()
     {
         var blank = Play("torchlight-crypt", new string('.', 30));
@@ -253,7 +268,7 @@ public sealed class GameHostTests
         {
             ("depot-shift", "depot"), ("touchline-football", "touchline"), ("watershed-strategy", "watershed"),
             ("harbor-management", "harbor"), ("cellar-chase", "maze"),
-            ("starfall-guard", "arcade"), ("ember-ledges", "ledge"), ("canyon-strike", "canyon"), ("torchlight-crypt", "crypt"),
+            ("starfall-guard", "arcade"), ("ember-ledges", "ledge"), ("canyon-strike", "canyon"), ("torchlight-crypt", "crypt"), ("orbit-pinball", "pinball"),
         })
         {
             var files = PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", game + PortableGameTemplate.GraphicsSuffix);
@@ -279,7 +294,7 @@ public sealed class GameHostTests
         Assert.Null(PortableGameTemplate.GraphicsBackend("cpm-z80"));
         Assert.True(PortableGameTemplate.IsGame("cellar-chase+gfx"));
         Assert.False(PortableGameTemplate.IsGame("cellar-chase"));
-        foreach (var real in new[] { "starfall-guard", "ember-ledges", "canyon-strike", "torchlight-crypt" })
+        foreach (var real in new[] { "starfall-guard", "ember-ledges", "canyon-strike", "torchlight-crypt", "orbit-pinball" })
         {
             Assert.True(PortableGameTemplate.IsGame(real + "+gfx"));
             Assert.False(PortableGameTemplate.IsGame(real));

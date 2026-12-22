@@ -994,7 +994,7 @@ bootable SCSI image. The integration test is `MameDebugTests`.
   `.cmtrack`, `.cmchars` or board/card `.cmrules` file under `assets/`).
   `GameProfile` (`Puzzle`, `Sports`, `Management`, `Strategy`, `RealTime`, `Arcade`, `Platform`, `Scroller`, `TopDown`).
   `GameProfile.Detect` recognises the game from workspace files (`watershed.cmhex`, `touchline.cmdata`, `harbor.cmdata`,
-  `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`).
+  `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`, `pinball_engine.h`).
 - `Resolve(...)`: defaults adjusted by `EditorPrefs` (`editors.cmprefs`, written by Window > Editors).
 
 `IdeWindows.For(platformId, projectOpen)` (Core, `Platforms/IdeWindows.cs`) lists every editor and tool pane with whether the
@@ -1029,6 +1029,44 @@ profile shows the Entity editor. Memory: all four build with cc65 for the C64 (B
 Starfall Guard and Ember Ledges fit, Canyon Strike, Torchlight Crypt and graphical Watershed Councils do not, so
 `PortableGameTemplate.Fits(templateId, platformId, hardwareId)` hides them there unless the hardware is the
 `apple-iiee-128k` profile (`AppleGraphics.Enhanced128Id`, machine iiee, AppleWin `-model apple2ee`).
+
+#### Orbit Pinball (`orbit-pinball`, `GameProfile.Pinball`)
+
+`pinball_engine.h` is a frame stepper (`pin_tick`) with integer-only physics, files `pinball_gfx.h`, `pinball_main.c`,
+`pinball.cmdata`, `pinball.cmsprites` and `pinball.cmsound` (`PinballStarterAssets`, shipped through `GameStarterAssets`).
+`GameProfile.Pinball` (Sprites, Tiles, Palette, Data, Sound) is detected by `pinball_engine.h`.
+
+* **Fixed point.** The ball is `long pin_x, pin_y, pin_vx, pin_vy` in 8.8 (1/256 pixel; speeds per frame). Gravity is added once
+  per frame; the frame is split into `tuning[0].substeps` steps (`pin_step_ball`), each moving the ball by `v / substeps` and
+  calling `pin_collide`. Speeds are clamped to `PIN_MAXV` (11 px/frame); with the ball radius `PIN_R` = 3 and at least 4 sub-steps
+  a step never exceeds the radius, so thin walls cannot be tunnelled. All divisions truncate toward zero (the same on every
+  compiler), there is no `float`, and `pin_isqrt` is the only root; the same keys on the same frames give the same game.
+* **Collision.** `pin_hit_seg` takes a segment in pixels: bounding box test (cheap, 16-bit), projection parameter `t` in 8.8,
+  closest point, squared distance against `(R*256)^2` (guarded so it cannot overflow), then push-out along the normal and a
+  reflection with restitution (restitution is 0 below a small normal speed so the ball comes to rest). `kick` adds speed along
+  the normal (slingshots, bumpers use `pin_hit_bumper` for circles); `surf` is the speed of a moving surface scaled by the
+  contact position `t` (flippers swinging up); `oneway` makes the plunger-lane gate stop only a ball that falls onto it.
+  Flipper angles are `pin_fl_pos` in quarter steps (0..24); `pin_fdx/pin_fdy` hold the tip offsets of the seven whole angles.
+* **Table data.** `pinball.cmdata` tables `rows`, `segs`, `bumpers`, `lanes`, `flippers`, `tuning`, `scores`, `bonus` are exported
+  with `DataTableExporters.ToC` to `pinball_data.h` (`PortableGameTemplate.ReadSourceFiles`). `pin_build_map` turns `rows`
+  (characters ` .#W|`) into the tile map `pin_map` (24 x 72 bytes) and writes the slingshot, target, lane and bumper tiles from
+  their tables; later changes (a lit bumper, a dropped target) write single cells with `pin_set` and set `pin_dirty`, which the
+  view answers by redrawing the visible rows through its screen shadow. The tile ids written to the map (`PIN_T_*`) are the
+  indices of `art_pinball` in `retro_art.h`; the flipper poses start at `PINA_FLL0_0` (12 tiles each, 3 poses, left then right).
+  The `rows` and `segs` shapes were generated together (cells outside the table are solid, rails are marked where a rail
+  segment passes), so edit both when a wall moves.
+* **Game flow.** `pin_state` is `PIN_WAIT` (ball on the plunger, charging while the key repeats refresh `plunge_hold`),
+  `PIN_PLAY`, `PIN_BONUS` (count of the bonus, then the next ball) or `PIN_OVER` (`pin_outcome` +1 at or above
+  `tuning.target_score`, -1 below). Ball save, tilt (`pin_nudge`), the skill lane and a ball search for a resting ball are in
+  `pin_tick`. Events for sound are the `PIN_SFX_*` codes in `pin_sfx`; `pinball_main.c` beeps for some of them.
+* **Tests.** The endings are `win`, `lose` and `quit` (`test_endings`, `test_ending`, `test_dump`), their scripts are
+  `GameScriptCatalog` entries found with a bot that plays the engine headless (the lose script never touches a flipper, the
+  quit script ends with `q`; only an explicit `q` sets `pin_quit`, the end of a script does not), `OrbitPinballTests` checks
+  the table data, the sound project, the offered platforms and strict `-std=c89 -pedantic` compilation, `GameHostTests` plays
+  and checksums a launch.
+* **Memory.** About 27 KB of code and tables (the 32-bit arithmetic is costly with cc65) plus the 24 x 72 map: it fits the Mac,
+  DOS and Amiga builds and overflows the C64 (`$8800` limit) and the Apple II 128 KB layout, so `PortableGameTemplate.Fits`
+  does not offer it on `c64` and `apple2`; CP/M has no graphics backend.
 
 #### Apple IIe enhanced 128 KB profile (`Apple128k.cs`)
 
@@ -1114,6 +1152,8 @@ target build changes: `test_endings[]` (the ending ids), `test_ending()` (index 
 C tables; a new engine must add its hooks, a `GameTestGames` entry and scripts. The host backend also records the text
 drawn by `retro_gfx_text` (`retro_gfx_host_text(row)`) for text assertions.
 
+**Metro Planner simulation model.** `metro_engine.h` holds the whole model with integer arithmetic and an LCG (`*25173+13849`). `tick_month` order: `refresh_net` (power flood fill limited by `plants * power_cap`, road access), `update_maps` (pollution, land value), `compute_demand`, `grow`, `burn_step`, `disaster`, `finance`, `judge`. Rule values come from `metro.cmdata` through `DataTableExporters.ToC` into `metro_data.h` (`tools`, `tuning`, `scenarios`, `terrain`); art is `metro.cmsprites` exported to `metro_art.h` and the sound sheet `metro.cmsound` to `metro_snd.h`. Single-voice audio in `metro_sound.h` (SID, PC speaker, Paula). Sources: `MetroTemplateAssets.cs`, `MetroScripts.cs`. The template is excluded from C64 and Apple II by `PortableGameTemplate.Fits` (memory) and reuses the Management profile (`metro.cmdata` marker).
+
 **Generators** (`GameTestGenerator`): `ForGame`/`ForTemplate`/`ForProject` give one script per ending. Depot Shift's win
 script comes from `DepotLevelPack.Solutions` (breadth-first with parent links); the other engines use known play-throughs in
 `GameScriptCatalog` (compact `GameKeyScript` text), found by beam search over the engines' own state with the hooks. They
@@ -1149,6 +1189,52 @@ which creates the asset kind's folder on demand in a scaffolded workspace.
 The designs use open concepts only (Sokoban rules, the 15-puzzle parity rule, point-and-click hotspot/inventory graphs,
 the public pseudo-3D road technique, character-cell bitmaps); no third-party code is included. Tests are in
 `GameEditorsTests` and `EditorLayoutTests`.
+
+### Mesh, Generator and Config assets
+
+The three editors use UTF-8 version 1 JSON with lower camel case property names. Project workspaces store them under
+`assets/meshes`, `assets/generators` and `assets/config`. `GameProfile.Detect` adds editors for matching assets
+while retaining the project's existing profile. The Config defaults are Arcade, Sports and Board. The Mesh default is
+Vector and the Generator default is Roguelike. The dock placement table assigns inspectors to the right, and Parts and
+Steps to the left. F1 opens the corresponding user manual section.
+
+New game workspaces use `src/` on all targets. The DOS build and Project tree also recognise previously created DOS
+game workspaces whose sources are under `generated/`.
+
+- **Mesh** stores signed coordinates, unordered edges, outward-wound faces, poses in 256ths of a turn and a camera.
+  Scene instances reference the name of a mesh in the project. Nonplanarity is reported as a warning. `MeshProjection`
+  and `retro_mesh.c` rotate Y, X, Z using the same 8.8 sine table and floor rounding. Projection and clipping truncate
+  toward zero. `retro_mesh_set_camera`, `retro_mesh_project` and `retro_mesh_draw` accept the exported
+  `RetroMesh` and camera tables. Flat mode fills stable depth-sorted front faces with horizontal spans. Reduced 6502
+  builds use 64 vertex slots and wireframe drawing. Define `RETRO_MESH_RECIP_TABLE` for exact table-assisted division.
+- **Generator** stores five rule families and ordered operations. Dungeon supports rooms, corridors and BSP. Cave supports
+  cellular automata and corridors. Maze supports depth-first or randomized frontier growth. Terrain uses integer
+  octaves, and Life uses B/S masks. Each family accepts scatter and objects. Runtime recipes encode an opcode and six
+  parameter bytes. `retro_gen_seed` selects the stream and `retro_gen_run` fills caller-owned row-major tiles and
+  objects. Generation uses the 16-bit LCG `s = (25173*s + 13849) mod 65536`. Region marking, maze parents and cellular
+  updates use temporary high bits in the tile buffer. Flood fill uses a 256-byte queue and completes wide frontiers
+  with tile marks. BSP uses a depth-six recursion stack and terrain uses four 16-bit salts. No operation allocates a second grid. After retries,
+  return value -1 indicates a failed seed. `retro_gen_last_seed` and `retro_gen_object_count` describe the last output.
+  Reduced runtime recipes on Apple II and CP/M support rooms, corridors, maze, scatter and objects up to 40 × 24.
+  The map exporter uses the Tiles editor's `TileMap` format with 16-bit little-endian tile indices.
+- **Config** stores players, action IDs, physical bindings, typed settings and serial metadata. `retro_input_init`
+  installs the binding table. Call `retro_input_poll` once per frame to cache the action masks returned by
+  `retro_input_actions(player)`. Polling keeps raw cursor events distinct from WASD for configurable input.
+  `retro_options_run` edits the live values. `retro_options_load` and `retro_options_save` use a binary record with
+  ASCII `CFG1`, one payload-length byte, little-endian 16-bit settings values and an 8-bit sum of the preceding bytes.
+  Invalid files restore defaults. Settings files use the guest C library. Split and link describe the selected mode
+  for the game engine. The Config runtime handles local input and options, while the game supplies viewport and serial
+  transport logic.
+
+Each exporter returns a C89 header and source. Runtime files are embedded under `Platforms/Source/Games`. Export writes
+them alongside generated tables in `src/`, and the build includes those modules. Each generated source carries the
+`LicenseHeader` notice. The validation status lists static table size against the target limit. Mesh budgets include
+the shared sine table once. The sample projects ship their editable assets and one `.cmtest` for each ending.
+
+The Core tests compile these exporters under strict host C89, compare the managed and C mesh pipeline at 200 poses,
+compare seven generator recipes at 100 seeds each using FNV-1a fixtures, and test reachability across 1,000 seeds.
+The Config test covers input masks and options-file corruption. `--smoke-test` opens all three shipped assets, and
+`CLASSICSTUDIO_SMOKE_ASSET_SHOTS` saves their IDE screenshots to the chosen folder.
 
 ## Word processor examples (portable core and platform interfaces)
 

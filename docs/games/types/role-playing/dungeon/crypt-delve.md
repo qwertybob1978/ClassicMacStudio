@@ -1,0 +1,25 @@
+
+# Crypt Delve
+
+Each floor starts with a seed and an ordered generator recipe. Find the stairs on five floors to escape. Enemies
+block movement and hit you on contact. Items recover one hit point up to three. A lost expedition starts fresh.
+
+![Crypt Delve running with the host graphics backend](../../../../images/games/crypt-delve.png)
+
+![Crypt Delve's first generated floor on a C64 in VICE](../../../../images/games/crypt-delve-c64.png)
+
+## Create and play
+
+1. Choose **New > Game > Crypt Delve**. Text editions are available on Mac, DOS, Amiga, C64/C128, Apple II and
+   CP/M. Where a compatible display profile is available, choose the graphics edition for the full map in one view.
+2. Choose **Build & Run**. Move with WASD, and press Space when next to an enemy to strike. The map uses @
+   for you, E for an enemy, * for a healing item, + for a door and > for stairs. Press Q or Esc to end the expedition.
+3. **Window > Tests** has win, death and quit scripts. The route to the stairs is computed from the checked-in
+   template recipe or your saved recipe.
+
+## Edit the levels
+
+Open assets/generators/crypt.cmgen in the Project tree. Change the rooms, corridors, scatter or object steps.
+Preview seeds and check that stairs remain reachable. Save and export the C recipe as gen_crypt. For a reduced
+target, this example uses the portable subset of operations. The game source allocates its map from the generated
+width and height, and its layout is designed for 30 × 20.

@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.App;
 
@@ -223,6 +224,26 @@ internal static class SmokeTest
             Track(new SerialTerminalWindow(null, null), windows).Show();
             Track(new SerialAgentConnectionWindow(), windows).Show();
             Pump();
+
+            var assetShots = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_ASSET_SHOTS");
+            if (!string.IsNullOrWhiteSpace(assetShots)) Directory.CreateDirectory(assetShots);
+            foreach (var (game, editor, file, pane) in new[]
+            {
+                ("vector-arena+gfx", EditorIds.Mesh, "ship.cmmesh", DockIds.MeshInspector),
+                ("crypt-delve", EditorIds.Generator, "crypt.cmgen", DockIds.GeneratorInspector),
+                ("pong-duel", EditorIds.Config, "options.cmcfg", DockIds.ConfigInspector),
+            })
+            {
+                var folder = Path.Combine(dataDirectory, game);
+                var project = ExampleGames.Create("mac", game, folder);
+                if (!main.OpenProjectFromCommandLine(project)) throw new InvalidOperationException($"Could not open {game}.");
+                var asset = GameWorkspace.FindData(folder, "src", file) ?? throw new InvalidOperationException($"Missing {file}.");
+                if (!main.OpenGameAssetForSmoke(asset) || !main.ShowIdeWindow(editor))
+                    throw new InvalidOperationException($"Could not open {file} in {editor}.");
+                Pump();
+                if (!main.IsWindowShown(pane)) throw new InvalidOperationException($"The pane {pane} is hidden.");
+                if (!string.IsNullOrWhiteSpace(assetShots)) SaveScreenshot(main, Path.Combine(assetShots, editor + ".png"));
+            }
 
             foreach (var window in windows.AsEnumerable().Reverse())
             {

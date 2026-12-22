@@ -30,6 +30,9 @@ public sealed class IdeWindowsTests
                     DockIds.Code or DockIds.Project or DockIds.Output => true,
                     DockIds.Components or DockIds.Inspector => capable.Designer,
                     DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer => capable.Sound,
+                    DockIds.MeshParts or DockIds.MeshInspector => capable.Mesh,
+                    DockIds.GeneratorSteps or DockIds.GeneratorInspector => capable.Generator,
+                    DockIds.ConfigInspector => capable.Config,
                     var id => capable.Has(id),
                 };
                 Assert.True(expected == item.Enabled, $"{platform}/{item.Id}");

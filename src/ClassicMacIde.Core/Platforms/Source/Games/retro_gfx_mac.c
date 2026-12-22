@@ -549,12 +549,12 @@ void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise
     SndDoImmediate(gfx_snd_channel, &command);
 }
 
-int retro_gfx_poll_key(void)
+static int poll_key(int physical)
 {
     EventRecord event;
     WindowPtr clicked;
     short part;
-    int key;
+    int key, raw;
     if (!WaitNextEvent(everyEvent, &event, 0, 0)) return 0;
     switch (event.what)
     {
@@ -562,6 +562,16 @@ int retro_gfx_poll_key(void)
     case autoKey:
         key = (int)(event.message & charCodeMask);
         if (event.modifiers & cmdKey) return (key == 'q' || key == 'Q' || key == 'w' || key == 'W') ? RETRO_QUIT : 0;
+        if (physical) {
+            static const unsigned char function_keys[] = {122, 120, 99, 118, 96, 97, 98, 100, 101, 109};
+            raw = (int)((event.message >> 8) & 255);
+            for (part = 0; part < 10; ++part) if (raw == function_keys[part]) return 276 + part;
+            if (key == 0x1E) return 272;
+            if (key == 0x1F) return 273;
+            if (key == 0x1C) return 274;
+            if (key == 0x1D) return 275;
+            return key;
+        }
         switch (key)
         {
         case 0x1C: return 'a';
@@ -585,9 +595,12 @@ int retro_gfx_poll_key(void)
         else if (part == inContent && clicked == gfx_window)
         {
             if (gfx_window != FrontWindow()) SelectWindow(gfx_window);
-            else return (event.modifiers & (shiftKey | optionKey)) ? 'e' : ' ';
+            else if (!physical) return (event.modifiers & (shiftKey | optionKey)) ? 'e' : ' ';
         }
         break;
     }
     return 0;
 }
+
+int retro_gfx_poll_key(void) { return poll_key(0); }
+int retro_gfx_input_key(void) { return poll_key(1); }

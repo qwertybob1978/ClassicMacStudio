@@ -12,6 +12,9 @@ namespace ClassicMacIde.App;
 /// </summary>
 public partial class MainWindow
 {
+    private IReadOnlyList<IdeWindowItem> CurrentIdeWindows() =>
+        IdeWindows.For(_platform.Id, ProjectFolder is not null, AssetHardwareId, CurrentProjectKind == ProjectKind.Game);
+
     private void WindowRibbonButton_Click(object sender, RoutedEventArgs e)
     {
         var menu = BuildWindowDropDown();
@@ -24,7 +27,7 @@ public partial class MainWindow
     internal ContextMenu BuildWindowDropDown()
     {
         var menu = new ContextMenu();
-        var items = IdeWindows.For(_platform.Id, ProjectFolder is not null);
+        var items = CurrentIdeWindows();
         foreach (var group in new[] { IdeWindowKind.Document, IdeWindowKind.Tool })
         {
             foreach (var window in items.Where(item => item.Kind == group))
@@ -62,13 +65,14 @@ public partial class MainWindow
                            ReferenceEquals(BuildPane.SelectedItem, _gameTestsTab),
         DockIds.Code or DockIds.Project or DockIds.Output or DockIds.Components or DockIds.Inspector
             or DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer => WorkspaceTabs.IsShown(id),
+        _ when DockIds.AssetPanes.Contains(id) => WorkspaceTabs.IsShown(id),
         _ => _editorLayout.Has(id) && WorkspaceTabs.IsShown(id),
     };
 
     /// <summary>Shows a window (switching the editor on for this project if its layout hid it) and activates it.</summary>
     internal bool ShowIdeWindow(string id)
     {
-        var window = IdeWindows.For(_platform.Id, ProjectFolder is not null).FirstOrDefault(item => item.Id == id);
+        var window = CurrentIdeWindows().FirstOrDefault(item => item.Id == id);
         if (window is null || !window.Enabled)
         {
             StatusText.Text = window?.Reason ?? $"There is no window '{id}'.";
@@ -113,6 +117,11 @@ public partial class MainWindow
                 SetEditorsVisible([EditorIds.Tests], true);
                 ShowGameTests();
                 break;
+            case var pane when DockIds.AssetPanes.Contains(pane):
+                var editor = new[] { EditorIds.Mesh, EditorIds.Generator, EditorIds.Config }.First(candidate => PanelPlacement.Relevant(candidate, pane));
+                ShowIdeWindow(editor);
+                WorkspaceTabs.ActivateTool(pane);
+                break;
             default:
                 if (!_editorLayout.Has(id))
                 {
@@ -135,7 +144,7 @@ public partial class MainWindow
     /// <summary>Window &gt; Show all windows: every editor the platform supports and every tool pane.</summary>
     internal void ShowAllWindows()
     {
-        var windows = IdeWindows.For(_platform.Id, ProjectFolder is not null).Where(item => item.Enabled).ToArray();
+        var windows = CurrentIdeWindows().Where(item => item.Enabled).ToArray();
         SetEditorsVisible(windows.Where(item => item.Kind == IdeWindowKind.Document && item.Id != DockIds.Code).Select(item => item.Id)
             .Concat(windows.Where(item => item.Id == EditorIds.Tests).Select(item => item.Id)), true);
         foreach (var pane in windows.Where(item => item.Kind == IdeWindowKind.Tool && item.Id != EditorIds.Tests))
@@ -175,7 +184,7 @@ public partial class MainWindow
         UpdateLayout();
         var menu = BuildWindowDropDown();
         var ids = menu.Items.OfType<MenuItem>().Select(item => item.Tag as string).ToHashSet();
-        foreach (var id in IdeWindows.For(_platform.Id, ProjectFolder is not null).Select(item => item.Id))
+        foreach (var id in CurrentIdeWindows().Select(item => item.Id))
         {
             if (!ids.Contains(id))
             {

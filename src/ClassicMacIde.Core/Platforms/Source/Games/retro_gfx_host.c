@@ -323,6 +323,11 @@ int retro_gfx_poll_key(void)
     }
 }
 
+int retro_gfx_input_key(void)
+{
+    return retro_gfx_poll_key();
+}
+
 const char *retro_gfx_host_text(unsigned char row)
 {
     unsigned char end;
