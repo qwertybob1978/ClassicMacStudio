@@ -62,6 +62,8 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 |---|---|
 | Track editor extensions, hex-map editor | racing, hex wargames |
 
+Every example above has music and sound effects through the shared sound layer ([developer manual](developerManual.md)), authored in the Music designer; the 6502 editions that have no room (Watershed Councils on the C64 and Apple II 128K, Breakwater Ledger and Ember Ledges on the 64 KB Apple II, HCM on the C64) are silent, and the Apple II plays effects only.
+
 The implementation contract for Mesh, Generator and Config is in the [editor specifications](editor-specs.md).
 
 Existing editors (sprites, tiles, palette, charset, data tables, entities, animation, sound and the Music designer, rules,

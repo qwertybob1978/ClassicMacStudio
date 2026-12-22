@@ -1,9 +1,9 @@
 /* Metro Planner: zone, build and run a small city. See docs/games/types/strategy/simulation/metro-planner.md. */
 #define RETRO_GFX_LINE_CACHE 1
+#include "game_sound.h"
 #include "retro_gfx_game.h"
 #include "metro_engine.h"
 #include "metro_gfx.h"
-#include "metro_sound.h"
 #if defined(__DOS__)
 #include "dos_mouse.h"
 #endif
@@ -30,12 +30,29 @@ static void metro_mouse(void)
 }
 #endif
 
+/* The effect of a UI event; the end of a game plays its jingle once (the M key mutes the sound, see retro_sound.h). */
+static void metro_sound(unsigned char event)
+{
+    static signed char ended = -1;
+    if (ending >= 0 && ended < 0) {
+        ended = 1;
+        if (ending != END_QUIT) retro_sfx(ending == END_WIN ? SFX_JINGLE_CITY_THRIVES : SFX_JINGLE_CITY_FALLS);
+        return;
+    }
+    if (ending < 0) ended = -1;
+    if (event == EV_CLICK) retro_sfx(SFX_CLICK);
+    else if (event == EV_BUILD) retro_sfx(SFX_BUILD);
+    else if (event == EV_ALARM) retro_sfx(SFX_ALARM);
+    else if (event == EV_ERROR) retro_sfx(SFX_ERROR);
+}
+
 int main(void)
 {
     int key;
     unsigned short wait = 0;
     if (!metro_open("Metro Planner")) return 1;
     new_city(0);
+    retro_music(1);
     for (;;) {
 #if defined(__DOS__)
         metro_mouse();
@@ -44,13 +61,11 @@ int main(void)
 #ifdef RETRO_TEST_HOOKS
         if (key == RETRO_QUIT) break;
 #endif
-        if (key == 'm' || key == 'M') { snd_music = (unsigned char)!snd_music; say(snd_music ? "MUSIC ON" : "MUSIC OFF", EV_CLICK); }
-        else if (key == RETRO_REDRAW) dirty = 1;
+        if (key == RETRO_REDRAW) dirty = 1;
         else if (key) metro_key(key);
         if (running && ending < 0 && ++wait >= TUNE.month_frames) { wait = 0; tick_month(); }
-        metro_snd_event(events);
+        metro_sound(events);
         events = EV_NONE;
-        metro_snd_frame();
         if (dirty) { dirty = 0; metro_draw(); }
         metro_cursor();
         retro_gfx_present();
@@ -60,7 +75,6 @@ int main(void)
         if (quit_flag) break;
 #endif
     }
-    metro_snd_close();
     retro_gfx_close();
     return 0;
 }

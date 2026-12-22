@@ -31,7 +31,7 @@ internal static class PinballStarterAssets
         sound.Effects.Add(new SoundEffect { Name = "skill", Waveform = SoundWaveform.Pulse, StartHz = 659, EndHz = 1319, DurationMs = 260, DecayMs = 120, Sustain = 8, ReleaseMs = 60, PulseWidth = 0.25 });
 
         // Two 32 row patterns (two bars each): the bright theme, then an answer in A minor. Staccato lead (note, release).
-        int[] leadA = [72, 76, 79, 76, 74, 77, 81, 77, 72, 76, 79, 84, 83, 79, 76, 74];
+        int[] leadA = [72, 76, 79, 76, 74, 77, 81, 77, 72, 76, 79, 81, 83, 79, 76, 74];
         int[] leadB = [81, 79, 76, 72, 77, 76, 74, 71, 76, 79, 83, 79, 81, 76, 72, 69];
         int[] bassA = [48, 43, 41, 45, 48, 43, 47, 43];
         int[] bassB = [45, 40, 41, 43, 45, 40, 38, 43];

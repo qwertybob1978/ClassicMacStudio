@@ -26,7 +26,8 @@ internal static class GameSoundLibrary
     [
         PortableGameTemplate.DepotId, PortableGameTemplate.TouchlineId, PortableGameTemplate.HarborId, PortableGameTemplate.WatershedId,
         "cellar-chase", PortableGameTemplate.ArcadeBaseId, PortableGameTemplate.LedgeBaseId, PortableGameTemplate.CanyonBaseId,
-        PortableGameTemplate.CryptBaseId, PortableGameTemplate.HcmId,
+        PortableGameTemplate.CryptBaseId, PortableGameTemplate.HcmId, PortableGameTemplate.VectorArenaId, PortableGameTemplate.CryptDelveId,
+        PortableGameTemplate.PongDuelId, PortableGameTemplate.MetroId, PortableGameTemplate.PinballBaseId,
     ];
 
     /// <summary>
@@ -53,6 +54,11 @@ internal static class GameSoundLibrary
         PortableGameTemplate.LedgeBaseId => "ledge",
         PortableGameTemplate.CanyonBaseId => "canyon",
         PortableGameTemplate.CryptBaseId => "crypt",
+        PortableGameTemplate.VectorArenaId => "vector_arena",
+        PortableGameTemplate.CryptDelveId => "crypt_delve",
+        PortableGameTemplate.PongDuelId => "pong_duel",
+        PortableGameTemplate.MetroId => "metro",
+        PortableGameTemplate.PinballBaseId => "pinball",
         _ => "hcm",
     };
 
@@ -70,6 +76,11 @@ internal static class GameSoundLibrary
             PortableGameTemplate.CanyonBaseId => Canyon(),
             PortableGameTemplate.CryptBaseId => Crypt(),
             PortableGameTemplate.HcmId => Hcm(),
+            PortableGameTemplate.VectorArenaId => VectorArena(),
+            PortableGameTemplate.CryptDelveId => CryptDelve(),
+            PortableGameTemplate.PongDuelId => PongDuel(),
+            PortableGameTemplate.MetroId => Metro(),
+            PortableGameTemplate.PinballBaseId => PinballStarterAssets.CreateSound(),
             _ => throw new ArgumentException("No sound document for " + baseId, nameof(baseId)),
         };
         project.Name = Stem(baseId);
@@ -84,11 +95,11 @@ internal static class GameSoundLibrary
     /// <c>r:2</c> a rest, <c>@1</c> switches to instrument 1. Bars (|) are only for reading. A note of two or more rows is
     /// released on its last row, so repeated notes stay separate.
     /// </summary>
-    private static SoundPattern Phrase(string name, string notation)
+    private static SoundPattern Phrase(string name, string notation, int channels = 1)
     {
         var tokens = notation.Split([' ', '|', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
         var rows = tokens.Where(token => token[0] != '@').Sum(token => int.Parse(token[(token.IndexOf(':') + 1)..]));
-        var pattern = SoundPattern.Create(name, rows, 1);
+        var pattern = SoundPattern.Create(name, rows, channels);
         var channel = pattern.Channels[0];
         var row = 0;
         var instrument = 0;
@@ -136,7 +147,7 @@ internal static class GameSoundLibrary
         project.LoopIndex = 0;
     }
 
-    private static void Jingle(SoundProject project, string name, string notation) => project.Patterns.Add(Phrase("Jingle " + name, notation));
+    private static void Jingle(SoundProject project, string name, string notation) => project.Patterns.Add(Phrase("Jingle " + name, notation, project.ChannelCount));
 
     private static SoundEffect Fx(string name, SoundWaveform wave, double from, double to, int ms, int volume = 15) =>
         new() { Name = name, Waveform = wave, StartHz = from, EndHz = to, DurationMs = ms, Volume = volume, DecayMs = Math.Max(10, ms / 2), ReleaseMs = 20 };
@@ -321,6 +332,69 @@ internal static class GameSoundLibrary
         p.Effects.Add(Fx("Alarm", SoundWaveform.Pulse, 440, 440, 120));
         Jingle(p, "Solved", "D5:2 F5:2 A5:2 D5:2 A5:2 B5:10");
         Jingle(p, "Closing time", "B5:4 G5:4 E5:4 B4:12");
+        return p;
+    }
+
+    /// <summary>Wireframe shooter: a driving minor ostinato, a laser, an explosion and a hit, wave and loss jingles.</summary>
+    private static SoundProject VectorArena()
+    {
+        var p = Project(132, Voice("Vector pulse", SoundWaveform.Pulse, 90, 10, 60, 0.25));
+        Song(p,
+        [
+            "E4:2 E4:2 B4:2 E4:2 G4:2 E4:2 B4:2 G4:2 | D4:2 D4:2 A4:2 D4:2 F4:2 D4:2 A4:2 F4:2 | C4:2 C4:2 G4:2 C4:2 E4:2 C4:2 G4:2 E4:2 | B3:2 B3:2 F#4:2 B3:2 D4:2 B3:2 F#4:2 D4:2",
+            "E5:2 B4:2 G4:2 B4:2 E5:2 B4:2 G4:2 B4:2 | D5:2 A4:2 F4:2 A4:2 D5:2 A4:2 F4:2 A4:2 | C5:2 G4:2 E4:2 G4:2 C5:2 G4:2 E4:2 G4:2 | B4:4 F#4:4 B4:4 r:4",
+        ], [0, 1]);
+        p.Effects.Add(Fx("Shot", SoundWaveform.Pulse, 1500, 300, 80));
+        p.Effects.Add(Fx("Explode", SoundWaveform.Noise, 400, 80, 220));
+        p.Effects.Add(Fx("Hit", SoundWaveform.Noise, 220, 60, 320));
+        Jingle(p, "Wave clear", "A4:2 C5:2 E5:2 A5:2 E5:2 A5:8");
+        Jingle(p, "Arena cleared", "B4:2 E5:2 G5:2 B5:2 G5:2 B5:10");
+        Jingle(p, "Ship lost", "E4:4 C4:4 A3:4 E3:12");
+        return p;
+    }
+
+    /// <summary>Arcade duel: a bouncy square-wave march with a bat tick, a wall tick, a score blip and a serve.</summary>
+    private static SoundProject PongDuel()
+    {
+        var p = Project(140, Voice("Square", SoundWaveform.Pulse, 100, 10, 60, 0.5));
+        Song(p,
+        [
+            "C5:2 E5:2 G5:2 E5:2 C5:2 E5:2 G5:4 | A4:2 C5:2 F5:2 C5:2 A4:2 C5:2 F5:4 | G4:2 B4:2 D5:2 B4:2 G4:2 B4:2 D5:4 | C5:2 G4:2 E4:2 G4:2 C5:8",
+            "D5:2 F5:2 A5:2 F5:2 D5:2 F5:2 A5:4 | E5:2 G5:2 B5:2 G5:2 E5:2 G5:2 B5:4 | C5:2 E5:2 G5:2 E5:2 C5:2 E5:2 G5:4 | G4:4 D5:4 G4:4 C5:4",
+        ], [0, 1]);
+        p.Effects.Add(Fx("Bat", SoundWaveform.Pulse, 880, 880, 40));
+        p.Effects.Add(Fx("Wall", SoundWaveform.Pulse, 220, 220, 40));
+        p.Effects.Add(Fx("Score", SoundWaveform.Triangle, 660, 330, 160));
+        p.Effects.Add(Fx("Serve", SoundWaveform.Pulse, 330, 660, 80));
+        Jingle(p, "Match won", "G4:2 C5:2 E5:2 G5:2 E5:2 G5:10");
+        return p;
+    }
+
+    /// <summary>Roguelike: a slow dark minor tune in D, a blade, a wound, a pickup, stairs, an escape and a fall.</summary>
+    private static SoundProject CryptDelve()
+    {
+        var p = Project(70, Voice("Hollow", SoundWaveform.Triangle, 240, 12, 160));
+        Song(p,
+        [
+            "D4:6 F4:2 A4:4 F4:4 | C4:6 E4:2 G4:4 E4:4 | Bb3:6 D4:2 F4:4 D4:4 | A3:8 C#4:4 E4:4",
+            "A4:6 G4:2 F4:4 E4:4 | D4:6 F4:2 A4:4 D5:4 | C5:6 Bb4:2 A4:4 G4:4 | A4:12 r:4",
+        ], [0, 1]);
+        p.Effects.Add(Fx("Strike", SoundWaveform.Noise, 300, 100, 80));
+        p.Effects.Add(Fx("Hurt", SoundWaveform.Pulse, 200, 110, 160));
+        p.Effects.Add(Fx("Pickup", SoundWaveform.Pulse, 880, 1320, 100));
+        p.Effects.Add(Fx("Stairs", SoundWaveform.Triangle, 330, 165, 200));
+        Jingle(p, "Escaped", "D5:2 F5:2 A5:2 A5:8");
+        Jingle(p, "Fallen", "A4:2 F4:2 D4:2 A3:8");
+        return p;
+    }
+
+    /// <summary>City builder: the document of the template (click, build, alarm, error, a calm tune) played twice, with two endings.</summary>
+    private static SoundProject Metro()
+    {
+        var p = MetroTemplateAssets.CreateSound();
+        p.Order.Add(0);
+        Jingle(p, "City thrives", "C5:2 E5:2 G5:2 C5:2 E5:2 G5:2 B5:10");
+        Jingle(p, "City falls", "G4:4 E4:4 C4:4 G3:12");
         return p;
     }
 }

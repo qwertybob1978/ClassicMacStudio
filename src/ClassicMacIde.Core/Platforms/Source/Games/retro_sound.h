@@ -16,8 +16,8 @@
  * keep both sounding; with one voice the effect takes over the voice and the tune goes on after it; with none (0, the
  * Apple II) there is no tune and an effect holds the program while it plays.
  *
- * retro_gfx_game.h routes every retro_gfx_present() through retro_sound_tick() and retro_poll_key() through
- * retro_sound_key(), so a game only calls retro_sfx(id) and retro_music(on). The M key mutes and unmutes.
+ * This header routes every retro_gfx_present() through retro_sound_tick() and retro_gfx_poll_key() through
+ * retro_sound_key() (see the end), so a game only calls retro_sfx(id) and retro_music(on). The M key mutes and unmutes.
  * Builds with RETRO_NO_SOUND or RETRO_TEST_HOOKS get empty macros instead (see game_sound.h): the game test host
  * stays silent and deterministic. */
 
@@ -183,5 +183,13 @@ static int retro_sound_key(int key)
     }
     return key;
 }
+
+/* Every presented frame advances the tune and every polled key passes the mute filter, wherever a game calls them:
+ * retro_gfx_present() and retro_gfx_poll_key() are wrapped here (a macro does not expand itself again, so the call
+ * inside still reaches the real function). A game only includes game_sound.h before its graphics header. */
+#define retro_gfx_poll_key() retro_sound_key(retro_gfx_poll_key())
+#if RETRO_GFX_VOICES
+#define retro_gfx_present() (retro_gfx_present(), retro_sound_tick())
+#endif
 
 #endif

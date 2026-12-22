@@ -88,9 +88,9 @@ the ball in the middle of the view; the tile map is drawn from a shadow of the s
 `pinball.cmsound` holds ten effects named after the table events: `flipper`, `bumper`, `sling`, `target`, `lane`, `launch`,
 `drain`, `bonus`, `tilt` and `skill`, and a looping chip tune: a staccato pulse lead, a triangle bass and a noise hi-hat over
 two bars in C major and an answer in A minor. Open it in the Sound editor to hear and change it. The engine reports the
-current event in `pin_sfx` (`PIN_SFX_*` in `pinball_engine.h`); the portable game layer on these platforms has no mixer yet,
-so the shipped game plays one short beep for the launch, the drain, the tilt and a completed target bank, and the sound
-assets are the source for a platform player.
+current event in `pin_sfx` (`PIN_SFX_*` in `pinball_engine.h`) and `pinball_main.c` plays the matching effect through the
+shared sound layer (the flippers play `flipper` on every press). Sound is on in the graphical editions; **X** mutes (M is a flipper key) and unmutes it. The tune and the effects are the game's sound document `assets/sound/pinball.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster. No audio was heard when this was written: the data were checked by rendering tests and the code by compiling, not by listening.
+Only the first lead channel is played; the bass and hi-hat channels are in the document for other tools.
 
 ## Endings and test scripts
 

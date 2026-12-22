@@ -13,7 +13,8 @@ internal static class GameStarterAssets
     {
         if (PortableGameTemplate.BaseId(templateId) == PortableGameTemplate.PinballBaseId)
         {
-            return new Dictionary<string, string> { ["pinball.cmsound"] = PinballStarterAssets.CreateSound().ToJson() };
+            // pinball.cmsound is written with the sound header by PortableGameTemplate (GameSoundLibrary).
+            return new Dictionary<string, string>();
         }
 
         if (PortableGameTemplate.BaseId(templateId) != "cellar-chase")

@@ -17,7 +17,7 @@ the C64 graphics memory limit ($8800) or the 128 KB Apple IIe layout; CP/M has n
 2. Move the cursor with W A S D. Space uses the selected tool, E bulldozes, keys 1 to 9 and 0 pick a tool
    (house, shop, factory, road, power line, power plant, park, police, fire station, bulldozer).
 3. N advances one month, P runs or pauses the clock, + and - change the tax rate, V cycles the overlays
-   (power, pollution, crime, land value), M toggles music, Q quits. After an ending, R restarts and C loads the next city.
+   (power, pollution, crime, land value), M mutes the sound, Q quits. After an ending, R restarts and C loads the next city.
 4. On DOS the mouse works too: hover moves the cursor, the left button uses the tool, the right button clears, and the
    toolbar and the help row are clickable.
 
@@ -43,13 +43,12 @@ Open `assets/data/metro.cmdata` in the Data editor. Tables: `tools` (cost, upkee
 26 values: power capacity, zone sizes, tax model, land-value gates, debt limit, approval floor, month length),
 `scenarios` (name, start funds, goal, disaster rate, seed, growth) and `terrain` (18 text rows of 32 characters:
 `.` grass, `~` water, `T` forest). Export C to regenerate `metro_data.h`. Art is `assets/sprites/metro.cmsprites`
-(33 tiles) and sound is `assets/sound/metro.cmsound` (click, build, alarm, error and a looping tune).
+(33 tiles) and sound is `assets/sound/metro.cmsound` (click, build, alarm, error, two jingles and a looping tune).
 
 ## Sound
 
-The tune and effects use the PC speaker on DOS and Paula on Amiga; the Mac backend
-only beep for build and alarm events. Only the Mac and DOS builds were run in an emulator for this manual; the Amiga build
-runs but its audio was not heard.
+A calm city tune, a click, a build chime, an alarm and an error buzz, plus a jingle when the city thrives and one when it falls. The shared
+sound layer plays them on the PC speaker (DOS), Paula (Amiga) and the Sound Manager (Mac). Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/metro.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster. No audio was heard when this was written: the data were checked by rendering tests and the code by compiling, not by listening. (The old `metro_sound.h` and `metro_snd.h` are gone; the game uses the shared layer.)
 
 ## Tests
 

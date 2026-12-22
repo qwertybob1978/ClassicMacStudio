@@ -62,10 +62,10 @@ public sealed class MetroPlannerTests
         Assert.Empty(sound.Validate());
         Assert.Equal(["click", "build", "alarm", "error"], sound.Effects.Select(effect => effect.Name));
         Assert.Equal(sound.ToJson(), SoundProject.FromJson(sound.ToJson()).ToJson());
-        var header = Sources()["metro_snd.h"];
-        Assert.Contains("#define METRO_SFX_COUNT 4", header);
-        Assert.Contains("#define METRO_TUNE_ROWS 32", header);
-        Assert.Contains("#define METRO_TUNE_ROW_FRAMES 9", header);
+        var header = Sources()["game_sound.h"];
+        Assert.Contains("SFX_CLICK", header);
+        Assert.Contains("SFX_JINGLE_CITY_THRIVES", header);
+        Assert.Contains("RETRO_SOUND_SONG", header);
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class MetroPlannerTests
         foreach (var backend in new[] { "retro_gfx_mac.c", "retro_gfx_dos.c", "retro_gfx_amiga.c", "retro_gfx_c64.c", "retro_gfx_apple2.c" })
         {
             var files = Sources(backend);
-            foreach (var name in new[] { "main.c", "metro_engine.h", "metro_gfx.h", "metro_sound.h", "metro_data.h", "metro_art.h", "metro_snd.h", "metro.cmdata", "metro.cmsprites", "metro.cmsound", backend })
+            foreach (var name in new[] { "main.c", "metro_engine.h", "metro_gfx.h", "metro_data.h", "metro_art.h", "game_sound.h", "metro.cmdata", "metro.cmsprites", "metro.cmsound", backend })
             {
                 Assert.True(files.ContainsKey(name), backend + " " + name);
             }

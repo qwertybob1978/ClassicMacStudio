@@ -170,6 +170,7 @@ public static class GameSoundExporter
         text.AppendLine("/* Text builds, silent builds and the game test host: no sound code, no data. */");
         text.AppendLine("#define retro_sfx(id) ((void)0)");
         text.AppendLine("#define retro_music(on) ((void)0)");
+        text.AppendLine("#define retro_sound_key(key) (key)");
         text.AppendLine("#else");
         text.AppendLine("#include \"retro_gfx.h\"");
         text.AppendLine("#define RETRO_SOUND 1");
