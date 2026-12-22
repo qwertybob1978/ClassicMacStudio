@@ -91,6 +91,21 @@ service does not list either color model. Basilisk II provides the working
 color-app path, but it does not verify exact Color Classic or PowerBook
 hardware emulation.
 
+## Desktop application example: Spreadsheet
+
+New Project > Desktop application > **Spreadsheet** creates a working spreadsheet on every platform, built from one
+portable formula engine (cell grid, numbers, text, formulas with `+ - * / ^`, parentheses, cell references and ranges,
+`SUM AVERAGE MIN MAX COUNT IF ABS ROUND`, dependency-ordered recalculation, circular reference detection, `#DIV/0!`
+style errors, a text save format). Each platform shows its own strengths: a System 7 window with menus, toolbar, scroll
+bars and a QuickDraw chart on the Mac; a 640x480 VGA GUI on DOS; a 16-colour Intuition screen on the Amiga; an 80-column
+Commodore 128, a 40-column Commodore 64, an 80-column Apple IIe and a CP/M terminal with VisiCalc-style commands.
+See [the formula language and file format](docs/spreadsheet-formulas.md) and the screenshots in `docs/images/apps`.
+
+![Spreadsheet on the Macintosh Plus](docs/images/apps/spreadsheet-mac-plus.png)
+![Spreadsheet on MS-DOS VGA](docs/images/apps/spreadsheet-dos-vga.png)
+![Spreadsheet on the Amiga 1200](docs/images/apps/spreadsheet-amiga-1200.png)
+![Spreadsheet on the Commodore 64](docs/images/apps/spreadsheet-c64.png)
+
 ## Standalone Project
 
 This directory contains only MacStudio IDE, its core library, tests, and

@@ -74,8 +74,8 @@ static const Tool tools[] = {
     { "New", 32, CMD_NEW }, { "Open", 40, CMD_OPEN }, { "Save", 40, CMD_SAVE }, { 0, 8, 0 },
     { "Sum", 32, CMD_SUM }, { "Clear", 48, CMD_CLEAR }, { 0, 8, 0 },
     { ".0-", 32, CMD_DEC_LESS }, { ".0+", 32, CMD_DEC_MORE }, { "Gen", 32, CMD_GENERAL }, { 0, 8, 0 },
-    { "Fill Dn", 56, CMD_DOWN }, { "Fill Rt", 56, CMD_RIGHT }, { 0, 8, 0 },
-    { "Narrow", 56, CMD_NARROW }, { "Wide", 40, CMD_WIDE }, { 0, 8, 0 },
+    { "Down", 40, CMD_DOWN }, { "Right", 48, CMD_RIGHT }, { 0, 8, 0 },
+    { "Col-", 40, CMD_NARROW }, { "Col+", 40, CMD_WIDE }, { 0, 8, 0 },
     { "Chart", 48, CMD_CHART },
 };
 #define TOOL_COUNT ((int)(sizeof(tools) / sizeof(tools[0])))
@@ -272,10 +272,15 @@ static void draw_chart(void)
     rect(CHART_X + 2, HEAD_Y + 2, SCREEN_W - 4, SCREEN_H - 14, P_WHITE);
     sel_bounds(&c0, &r0, &c1, &r1);
     if (c0 == c1 && r0 == r1) {
-        c0 = c1 = cur_c;
+        c0 = cur_c;
         r0 = 0;
-        r1 = SS_ROWS - 1;
-        while (r1 > 0 && !is_number(cur_c, r1)) { r1--; }
+        for (;;) {
+            r1 = SS_ROWS - 1;
+            while (r1 > 0 && !is_number(c0, r1)) { r1--; }
+            if (r1 > 0 || is_number(c0, 0) || c0 >= SS_COLS - 1) { break; }
+            c0++;   /* a text column: chart the next column that holds numbers */
+        }
+        c1 = c0;
     }
     ss_cell_name(c0, r0, title);
     strcat(title, ":");
@@ -598,6 +603,12 @@ int main(void)
     }
     rp = window->RPort;
     SetDrMd(rp, JAM1);
+    {
+        /* Topaz 8 (ROM font): every character is exactly 8 pixels wide, which the column and button widths rely on. */
+        static struct TextAttr topaz = { (STRPTR)"topaz.font", 8, 0, FPF_ROMFONT };
+        struct TextFont *font = OpenFont(&topaz);
+        if (font != NULL) { SetFont(rp, font); }
+    }
     draw_all();
     while (!quit_flag) {
         struct IntuiMessage *message;

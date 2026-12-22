@@ -34,10 +34,10 @@ public static class ExampleGames
     public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80"];
 
     /// <summary>Creates the example as a workspace in <paramref name="directory"/> and returns the project file path.</summary>
-    public static string Create(string platformId, string templateId, string directory)
+    public static string Create(string platformId, string templateId, string directory, string? profileId = null)
     {
         var platform = DesignerPlatforms.For(platformId);
-        var profile = ProfileFor(platform);
+        var profile = (profileId is null ? null : platform.TargetProfiles.FirstOrDefault(item => item.Id == profileId)) ?? ProfileFor(platform);
         var name = platformId + "-" + templateId;
         var output = platform.CreateProject(templateId, name, profile);
         Directory.CreateDirectory(directory);

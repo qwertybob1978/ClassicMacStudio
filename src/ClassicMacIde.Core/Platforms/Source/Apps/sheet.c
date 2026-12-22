@@ -274,17 +274,50 @@ void ss_format_number(ss_num v, int dec, char *buf)
 
 #endif
 
-/* General format that fits width characters (fewer decimals as needed); returns the length or -1. */
-static int fit_general(ss_num v, int width, char *buf)
+#ifndef SS_FIXED
+/* Scientific notation with md mantissa decimals, e.g. -1.23E+06 (double builds only). */
+static void format_sci(ss_num v, int md, char *buf)
+{
+    ss_num av = v < 0 ? -v : v;
+    int e = 0;
+    char mant[32], *out = buf;
+    if (av > 0) {
+        while (av >= 10) { av /= 10; e++; }
+        while (av < 1) { av *= 10; e--; }
+    }
+    format_double(v < 0 ? -av : av, md, 1, mant);
+    if (mant[0] == '1' && mant[1] == '0' && (mant[2] == 0 || mant[2] == '.')) {   /* rounded up to 10 */
+        format_double(v < 0 ? -1.0 : 1.0, md, 1, mant);
+        e++;
+    }
+    strcpy(out, mant);
+    out += strlen(out);
+    *out++ = 'E';
+    if (e < 0) { *out++ = '-'; e = -e; } else { *out++ = '+'; }
+    if (e < 10) { *out++ = '0'; }
+    out = put_ulong(out, (unsigned long)e);
+    *out = 0;
+}
+#endif
+
+/* Formats v into at most width characters: the requested decimals first, then fewer decimals, then (double builds)
+   scientific notation. Returns the length, or -1 when the number cannot be shown (the cell then shows #####). */
+static int fit_number(ss_num v, int fmt, int width, char *buf)
 {
     int d;
-    ss_format_number(v, SS_FMT_GENERAL, buf);
-    if ((int)strlen(buf) <= width) { return (int)strlen(buf); }
+    if (fmt == SS_FMT_GENERAL) {
+        ss_format_number(v, SS_FMT_GENERAL, buf);
+        if ((int)strlen(buf) <= width) { return (int)strlen(buf); }
 #ifdef SS_FIXED
-    d = 1;
+        d = 1;
 #else
-    d = 8;
+        d = 8;
 #endif
+    } else {
+        ss_format_number(v, fmt, buf);
+        if ((int)strlen(buf) <= width) { return (int)strlen(buf); }
+        d = fmt - 1;
+    }
     for (; d >= 0; d--) {
 #ifdef SS_FIXED
         format_fixed(v, d, 1, buf);
@@ -293,6 +326,12 @@ static int fit_general(ss_num v, int width, char *buf)
 #endif
         if ((int)strlen(buf) <= width) { return (int)strlen(buf); }
     }
+#ifndef SS_FIXED
+    for (d = 5; d >= 0; d--) {
+        format_sci(v, d, buf);
+        if ((int)strlen(buf) <= width) { return (int)strlen(buf); }
+    }
+#endif
     return -1;
 }
 
@@ -1152,15 +1191,14 @@ int ss_display(int col, int row, char *buf, int width)
     if (c->kind == SS_TEXT) { strncpy(tmp, pool + c->off, sizeof(tmp) - 1); tmp[sizeof(tmp) - 1] = 0; }
     else if (c->kind == SS_NUMBER || (c->kind == SS_FORMULA && c->err == SS_OK)) {
         right = 1;
-        if (c->fmt == SS_FMT_GENERAL) { fit = fit_general(c->val, width, tmp); }
-        else {
-            ss_format_number(c->val, c->fmt, tmp);
-            fit = (int)strlen(tmp) <= width ? 1 : -1;
-        }
+        fit = fit_number(c->val, c->fmt, width, tmp);
         if (fit < 0) { memset(tmp, '#', (size_t)width); tmp[width] = 0; }
     } else if (c->kind == SS_FORMULA) {
         right = 1;
         strcpy(tmp, ss_error_text(c->err));
+        if ((int)strlen(tmp) > width) {
+            if (width >= 4) { strcpy(tmp, "#ERR"); } else { memset(tmp, '#', (size_t)width); tmp[width] = 0; }
+        }
     }
     strncpy(buf, tmp, (size_t)width);
     buf[width] = 0;

@@ -86,6 +86,7 @@ static void compute_layout(void)
 
 static void fix_scroll(void)
 {
+    compute_layout();
     if (cur_c < left_c) { left_c = cur_c; }
     if (cur_r < top_r) { top_r = cur_r; }
     if (cur_r >= top_r + vis_rows) { top_r = cur_r - vis_rows + 1; }
@@ -171,7 +172,7 @@ static void draw_chrome(void)
     fit(line, title, W);
     term_at(0, 0, line, 1);
     if (W >= 70) {
-        fit(line, " [/S]AVE [/L]OAD [/B]LANK [/C]LEAR [/F]ORMAT [/R]EPLICATE [/W]IDTH [/G]OTO [/V]CHART [/Q]UIT", W);
+        fit(line, " /S)AVE /L)OAD /B)LANK /C)LEAR /F)ORMAT /R)EPL /W)IDTH /G)OTO /V)CHART /Q)UIT", W);
     } else {
         fit(line, " /S SAVE /L LOAD /F FMT /V CHART /?", W);
     }
@@ -372,12 +373,17 @@ static void cmd_chart(void)
     ss_num top = 0, v;
     long scaled;
     if (have_chart) { ss_cell_name(chart_c0, chart_r0, buf); }
-    else { ss_cell_name(cur_c, cur_r, buf); }
-    if (have_chart) {
-        strcat(buf, ":");
-        ss_cell_name(chart_c1, chart_r1, buf + strlen(buf));
+    else {
+        /* Default range: the numbers below the heading row of the current column (the last column when on the labels). */
+        int cc = cur_c == 0 ? 3 : cur_c, last = 1;
+        if (cc >= SS_COLS) { cc = SS_COLS - 1; }
+        while (last + 1 < SS_ROWS && ss_kind(cc, last + 1) != SS_EMPTY) { last++; }
+        chart_c0 = chart_c1 = cc; chart_r0 = 1; chart_r1 = last;
+        ss_cell_name(chart_c0, chart_r0, buf);
     }
-    if (!ask("CHART RANGE (B2:B8):", buf, sizeof(buf))) { return; }
+    strcat(buf, ":");
+    ss_cell_name(chart_c1, chart_r1, buf + strlen(buf));
+    if (!ask("CHART RANGE:", buf, sizeof(buf))) { return; }
     if (!parse_range(buf, &c0, &r0, &c1, &r1)) { say("NOT A RANGE"); return; }
     chart_c0 = c0; chart_r0 = r0; chart_c1 = c1; chart_r1 = r1; have_chart = 1;
     term_clear();

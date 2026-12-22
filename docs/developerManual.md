@@ -924,6 +924,31 @@ To add an editor: give it a `PanelGroup` in `EditorPanels.GroupOf` and `Editors`
 `DockWorkspace.TabIds`) and add it to `WorkspaceTabs.Items`. To add a tool pane: a `DockIds` constant, a `ToolPaneSpec` in
 `DefaultPlan`, and `RegisterTool` in `InitializeDock`.
 
+## Spreadsheet example application
+
+`src/ClassicMacIde.Core/Platforms/Source/Apps/` holds the sources of the Spreadsheet template; they are embedded in
+the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by `SpreadsheetApp` (the template id is
+`spreadsheet`, registered by the Mac, DOS and Source platforms for the Desktop software type).
+
+* `sheet.h` / `sheet.c`: the portable C89 engine, no libm or printf. The grid and number type scale with
+  `SS_COLS`, `SS_ROWS`, `SS_POOL`, `SS_STACK`, `SS_FIXED` (chosen per compiler in `sheet.h`). Recalculation is an
+  iterative depth-first walk with an explicit stack; a cycle gives `#CIRC!`. `ss_display` formats numbers to fit a
+  column (fewer decimals, scientific notation, then `###`).
+* `ss_mac.c` (Toolbox, built by a generated CMake file that globs `*.c`), `ss_dos.c` (Open Watcom, VGA mode 12h, built
+  by the `:BuildSheet` branch of `platforms/dos/runtime/build.bat`), `ss_amiga.c` (installed as `main.c`, needs `-lm`),
+  and `ss_text.c` + `ss_term_cc65.c` / `ss_term_cpm.c` (shared character UI for cc65 and Z88DK targets). On Apple II the
+  cc65 build selects `apple2enh` with a 768-byte C stack when `ss_term_cc65.c` is in the sources.
+* The Amiga run configuration mounts `Shared\dir\System` of the Amiga Forever folder read-only as `DH2:` and the
+  generated startup sequence adds its `Libs` to `LIBS:` (`WinUaeRunner`).
+* `ss_term_cc65.c` can be built with `-DSS_DEMO` and an `ss_demo.h` defining `SS_DEMO_KEYS` to feed scripted keys for
+  screenshots (test builds only).
+* Tests: `tests/ClassicMacIde.Core.Tests/Apps/sheet_selftest.c` (host gcc, also run on sim65 and z88dk-ticks by hand;
+  `-DSS_FIXED` for the fixed point build) is run by `SpreadsheetAppTests`, which also checks the template registration,
+  compiles the Mac (Retro68) and DOS (Open Watcom) apps, and checks that every toolbar label fits its button and the
+  toolbar fits the screen. The cc65 and Z88DK builds are in `SourcePlatformTests` style theory
+  `TemplatesCreateProjectsThatBuildWithTheInstalledToolchain`.
+* The file format and formula language are documented in [spreadsheet-formulas.md](spreadsheet-formulas.md).
+
 ## Adding a widget
 
 1. Choose a stable lowercase ID and add a `DesignerWidgetDefinition` with

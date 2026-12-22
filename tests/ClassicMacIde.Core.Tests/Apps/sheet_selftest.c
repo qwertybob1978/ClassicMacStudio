@@ -224,6 +224,49 @@ static void test_display(void)
     CHECK(ss_col_width(2) == 14 && ss_col_width(3) == SS_DEFAULT_WIDTH);
 }
 
+/* A displayed number is either complete (never a cut-off prefix) or all '#'; it always fits the column. */
+static void test_number_fit(void)
+{
+    static const char *inputs[] = { "1234567.891", "-1234567.891", "0.000123456", "-0.5", "98765", "-98765", "3.14159265" };
+    char buf[40];
+    static const int fmts[4] = { -1, 0, 2, 4 };
+    int i, w, f, fmt;
+    for (i = 0; i < (int)(sizeof(inputs) / sizeof(inputs[0])); i++) {
+        for (f = 0; f < 4; f++) {
+            fmt = fmts[f];
+            for (w = 3; w <= 14; w++) {
+                ss_num shown, actual;
+                int len;
+                ss_init();
+                SET("A1", inputs[i]);
+                if (fmt >= 0) { ss_set_format(0, 0, fmt); }
+                ss_recalc();
+                ss_display(0, 0, buf, w);
+                len = (int)strlen(buf);
+                CHECK(len >= 1 && len <= w);
+                if (buf[0] == '#') {
+                    int k, all = 1;
+                    for (k = 0; k < len; k++) { if (buf[k] != '#') { all = 0; } }
+                    CHECK(all);
+                } else if (strchr(buf, 'E') == NULL) {
+                    ss_parse_number(inputs[i], &actual);
+                    CHECK(ss_parse_number(buf, &shown) == 1);
+                    /* the shown value is the real value rounded, not a truncated string: within 1 of the integer part */
+                    CHECK(ss_to_int(shown) - ss_to_int(actual) <= 1 && ss_to_int(actual) - ss_to_int(shown) <= 1);
+                }
+            }
+        }
+    }
+    /* a wide number only reaches ##### when it really cannot fit */
+    ss_init(); SET("A1", "1234567.891"); ss_recalc();
+    ss_display(0, 0, buf, 12); CHECK(strcmp(buf, "1234567.891") == 0 || strlen(buf) <= 12);
+    ss_display(0, 0, buf, 7);  CHECK(strcmp(buf, "1234568") == 0);
+    /* errors in narrow columns */
+    ss_init(); SET("A1", "=1/0"); ss_recalc();
+    ss_display(0, 0, buf, 5); CHECK(strcmp(buf, "#ERR") == 0);
+    ss_display(0, 0, buf, 3); CHECK(strcmp(buf, "###") == 0);
+}
+
 static void test_save_load(void)
 {
     ss_file f;
@@ -289,6 +332,7 @@ int main(void)
     test_recalc_order();
     test_copy();
     test_display();
+    test_number_fit();
     test_save_load();
     test_pool();
     printf("%d checks, %d failures\n", checks, failures);

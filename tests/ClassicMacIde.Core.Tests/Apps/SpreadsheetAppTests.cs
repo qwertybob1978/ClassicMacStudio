@@ -184,4 +184,42 @@ public sealed class SpreadsheetAppTests
         process.WaitForExit();
         Assert.True(process.ExitCode == 0 && File.Exists(Path.Combine(work, "sheet.exe")), text);
     }
+
+    /// <summary>Per platform: pixels per character and the padding a label needs inside its button (proportional Mac font is measured conservatively).</summary>
+    [Theory]
+    [InlineData("ss_mac.c", 6, 8, 512)]
+    [InlineData("ss_dos.c", 8, 8, 640)]
+    [InlineData("ss_amiga.c", 8, 8, 640)]
+    public void ToolbarLabelsFitTheirButtons(string file, int pixelsPerCharacter, int padding, int screenWidth)
+    {
+        var source = File.ReadAllText(Path.Combine(
+            RepoRoot(), "src", "ClassicMacIde.Core", "Platforms", "Source", "Apps", file));
+        var buttons = System.Text.RegularExpressions.Regex.Matches(source, "\\{ \"([^\"]+)\", (\\d+), CMD_");
+        Assert.True(buttons.Count >= 12, file);
+        var total = 6;
+        foreach (System.Text.RegularExpressions.Match button in System.Text.RegularExpressions.Regex.Matches(source, "\\{ (?:\"[^\"]*\"|0), (\\d+), (?:CMD_\\w+|0) \\}"))
+        {
+            total += int.Parse(button.Groups[1].Value) + (button.Value.StartsWith("{ 0,", StringComparison.Ordinal) ? 0 : 4);
+        }
+
+        Assert.True(total <= screenWidth, $"{file}: the toolbar is {total}px wide, the screen {screenWidth}px");
+        foreach (System.Text.RegularExpressions.Match button in buttons)
+        {
+            var label = button.Groups[1].Value;
+            var width = int.Parse(button.Groups[2].Value);
+            Assert.True(label.Length * pixelsPerCharacter + padding <= width,
+                $"{file}: label '{label}' needs {label.Length * pixelsPerCharacter + padding}px but the button is {width}px wide");
+        }
+    }
+
+    [Fact]
+    public void TextModeToolbarsFitTheScreenWidth()
+    {
+        var source = File.ReadAllText(Path.Combine(
+            RepoRoot(), "src", "ClassicMacIde.Core", "Platforms", "Source", "Apps", "ss_text.c"));
+        var lines = System.Text.RegularExpressions.Regex.Matches(source, "fit\\(line, \" (/[^\"]*)\", W\\)");
+        Assert.Equal(2, lines.Count);
+        Assert.True(lines[0].Groups[1].Value.Length + 1 <= 80, "80-column toolbar");
+        Assert.True(lines[1].Groups[1].Value.Length + 1 <= 40, "40-column toolbar");
+    }
 }

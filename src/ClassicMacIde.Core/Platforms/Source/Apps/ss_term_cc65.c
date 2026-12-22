@@ -56,7 +56,14 @@ void term_at(int x, int y, const char *text, int inverse)
 
 int term_key(void)
 {
-    int key = cgetc();
+    int key;
+#ifdef SS_DEMO
+    /* Test builds only: scripted keystrokes (term key codes) are returned before the real keyboard is read. */
+#include "ss_demo.h"
+    static const char *demo = SS_DEMO_KEYS;
+    if (*demo != 0) { return (unsigned char)*demo++; }
+#endif
+    key = cgetc();
 #ifdef CH_CURS_UP
     if (key == CH_CURS_UP) { return K_UP; }
 #endif

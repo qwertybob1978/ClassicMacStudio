@@ -60,12 +60,12 @@
 typedef struct { const char *label; short width; short command; } ToolButton;
 
 static const ToolButton tool_buttons[] = {
-    { "New", 34, CMD_NEW }, { "Open", 38, CMD_OPEN }, { "Save", 38, CMD_SAVE }, { 0, 8, 0 },
-    { "Sum", 34, CMD_SUM }, { "Clear", 40, CMD_CLEARCELL }, { 0, 8, 0 },
-    { ".0-", 30, CMD_DEC_LESS }, { ".0+", 30, CMD_DEC_MORE }, { "Gen", 32, CMD_GENERAL }, { 0, 8, 0 },
-    { "Down", 38, CMD_COPYDOWN }, { "Right", 42, CMD_COPYRIGHT }, { 0, 8, 0 },
-    { "Narrow", 46, CMD_NARROW }, { "Wide", 36, CMD_WIDE }, { 0, 8, 0 },
-    { "Chart", 40, CMD_CHART },
+    { "New", 26, CMD_NEW }, { "Open", 32, CMD_OPEN }, { "Save", 32, CMD_SAVE }, { 0, 6, 0 },
+    { "Sum", 26, CMD_SUM }, { "Clear", 38, CMD_CLEARCELL }, { 0, 6, 0 },
+    { ".0-", 26, CMD_DEC_LESS }, { ".0+", 26, CMD_DEC_MORE }, { "Gen", 26, CMD_GENERAL }, { 0, 6, 0 },
+    { "Down", 32, CMD_COPYDOWN }, { "Right", 38, CMD_COPYRIGHT }, { 0, 6, 0 },
+    { "Col-", 32, CMD_NARROW }, { "Col+", 32, CMD_WIDE }, { 0, 6, 0 },
+    { "Chart", 38, CMD_CHART },
 };
 #define BUTTON_COUNT ((int)(sizeof(tool_buttons) / sizeof(tool_buttons[0])))
 
@@ -332,10 +332,15 @@ static void draw_chart(void)
     LineTo(area.right, area.top);
     sel_bounds(&c0, &r0, &c1, &r1);
     if (c0 == c1 && r0 == r1) {
-        c0 = c1 = cur_c;
+        c0 = cur_c;
         r0 = 0;
-        r1 = SS_ROWS - 1;
-        while (r1 > 0 && ss_kind(cur_c, r1) != SS_NUMBER && ss_kind(cur_c, r1) != SS_FORMULA) { r1--; }
+        for (;;) {
+            r1 = SS_ROWS - 1;
+            while (r1 > 0 && !(ss_kind(c0, r1) == SS_NUMBER || ss_kind(c0, r1) == SS_FORMULA)) { r1--; }
+            if (r1 > 0 || (ss_kind(c0, 0) == SS_NUMBER || ss_kind(c0, 0) == SS_FORMULA) || c0 >= SS_COLS - 1) { break; }
+            c0++;   /* a text column: chart the next column that holds numbers */
+        }
+        c1 = c0;
     }
     ss_cell_name(c0, r0, title);
     strcat(title, ":");

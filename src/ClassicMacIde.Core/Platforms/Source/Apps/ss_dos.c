@@ -69,12 +69,12 @@ typedef struct { const char *label; int width; int command; } Tool;
 #define CMD_QUIT 14
 
 static const Tool tools[] = {
-    { "New", 40, CMD_NEW }, { "Open", 48, CMD_OPEN }, { "Save", 48, CMD_SAVE }, { 0, 12, 0 },
-    { "Sum", 40, CMD_SUM }, { "Clear", 56, CMD_CLEAR }, { 0, 12, 0 },
-    { ".0-", 40, CMD_DEC_LESS }, { ".0+", 40, CMD_DEC_MORE }, { "Gen", 40, CMD_GENERAL }, { 0, 12, 0 },
-    { "Fill Dn", 64, CMD_DOWN }, { "Fill Rt", 64, CMD_RIGHT }, { 0, 12, 0 },
-    { "Narrow", 64, CMD_NARROW }, { "Wide", 48, CMD_WIDE }, { 0, 12, 0 },
-    { "Chart", 56, CMD_CHART }, { "Quit", 48, CMD_QUIT },
+    { "New", 32, CMD_NEW }, { "Open", 40, CMD_OPEN }, { "Save", 40, CMD_SAVE }, { 0, 6, 0 },
+    { "Sum", 32, CMD_SUM }, { "Clear", 48, CMD_CLEAR }, { 0, 6, 0 },
+    { ".0-", 32, CMD_DEC_LESS }, { ".0+", 32, CMD_DEC_MORE }, { "Gen", 32, CMD_GENERAL }, { 0, 6, 0 },
+    { "Down", 40, CMD_DOWN }, { "Right", 48, CMD_RIGHT }, { 0, 6, 0 },
+    { "Col-", 40, CMD_NARROW }, { "Col+", 40, CMD_WIDE }, { 0, 6, 0 },
+    { "Chart", 48, CMD_CHART }, { "Quit", 40, CMD_QUIT },
 };
 #define TOOL_COUNT ((int)(sizeof(tools) / sizeof(tools[0])))
 
@@ -337,7 +337,7 @@ static void draw_menu(void)
     strcpy(title, " SHEET  -  ");
     strcat(title, filename[0] ? filename : "untitled");
     put_text(0, 0, title, C_WHITE);
-    put_text(SCREEN_W - 33 * CHAR_W, 0, "F2 Edit  F5 GoTo  F9 Chart  Esc Quit", C_LCYAN);
+    put_text(SCREEN_W - 37 * CHAR_W, 0, "F2 Edit  F5 GoTo  F9 Chart  Esc Quit", C_LCYAN);
 }
 
 static void draw_toolbar(void)
@@ -441,10 +441,15 @@ static void draw_chart(void)
     fill(0, y0 - 1, SCREEN_W, y0, C_DGRAY);
     sel_bounds(&c0, &r0, &c1, &r1);
     if (c0 == c1 && r0 == r1) {
-        c0 = c1 = cur_c;
+        c0 = cur_c;
         r0 = 0;
-        r1 = SS_ROWS - 1;
-        while (r1 > 0 && !is_number(cur_c, r1)) { r1--; }
+        for (;;) {
+            r1 = SS_ROWS - 1;
+            while (r1 > 0 && !is_number(c0, r1)) { r1--; }
+            if (r1 > 0 || is_number(c0, 0) || c0 >= SS_COLS - 1) { break; }
+            c0++;   /* a text column: chart the next column that holds numbers */
+        }
+        c1 = c0;
     }
     ss_cell_name(c0, r0, title);
     strcat(title, ":");
