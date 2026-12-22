@@ -99,7 +99,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
             }
 
-            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound() ?? main.SelfTestWidgetGallery();
+            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound(Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_SOUND_SHOT")) ?? main.SelfTestWidgetGallery();
             Pump();
             if (editorsProblem is not null)
             {
@@ -138,6 +138,15 @@ internal static class SmokeTest
                 throw new InvalidOperationException("New Project wizard has no default selection.");
             }
 
+            var optionsShot = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_OPTIONS_SHOT");
+            var options = Track(new ToolOptionsWindow(new Dictionary<string, string>(), null), windows);
+            options.Show();
+            Pump();
+            if (!string.IsNullOrWhiteSpace(optionsShot))
+            {
+                SaveScreenshot(options, optionsShot);
+            }
+
             Track(new HelpWindow(), windows).Show();
             Track(new SerialTerminalWindow(null, null), windows).Show();
             Track(new SerialAgentConnectionWindow(), windows).Show();
@@ -159,7 +168,7 @@ internal static class SmokeTest
         }
     }
 
-    private static void SaveScreenshot(Window window, string path)
+    internal static void SaveScreenshot(Window window, string path)
     {
         window.UpdateLayout();
         var width = (int)Math.Ceiling(window.ActualWidth);

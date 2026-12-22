@@ -197,7 +197,7 @@ public sealed record SourceBuildPlan(
     /// </summary>
     public static string? LocateCpmSystemDisk(string repositoryRoot, Func<string, string?>? environment = null)
     {
-        environment ??= Environment.GetEnvironmentVariable;
+        environment ??= ToolDirectories.Environment;
         var configured = environment("CPM128_SYSTEM_DISK");
         if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
         {

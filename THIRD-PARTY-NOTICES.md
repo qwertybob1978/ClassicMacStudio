@@ -35,3 +35,7 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 GoatTracker (GPL), SID-Wizard (GPL), Furnace (GPL), DefleMask, MilkyTracker/ProTracker/FastTracker format documentation, reSID (GPL),
 PCem (GPLv2; sound card names and OPL 4-op/rate facts read from its sources), DOSBox dbopl (GPL) and the PSID file specification were
 consulted for documented formats and chip behaviour only. See docs/sound-tracker-references.md.
+
+The MIDI and MOD importers (`SoundImport.cs`) were written from the published Standard MIDI Files specification (MIDI
+Manufacturers Association) and the ProTracker/MOD format descriptions only; no GPL tracker or converter code (for example
+MilkyTracker, libmodplug, midi2mod or similar) was copied. The built-in test tune is original to this project.

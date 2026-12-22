@@ -27,7 +27,7 @@ public static class Retro68Tools
             CreateNoWindow = true,
             StandardOutputEncoding = Encoding.UTF8,
         };
-        foreach (var argument in new[] { "-d", "Ubuntu", "--", "bash", "-c", command })
+        foreach (var argument in new[] { "-d", ToolDirectories.WslDistribution, "--", "bash", "-c", command })
         {
             info.ArgumentList.Add(argument);
         }

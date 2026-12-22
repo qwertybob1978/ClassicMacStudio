@@ -152,6 +152,12 @@
                           Header="_Clean Build Output"
                           Click="CleanBuild_Click" />
             </MenuItem>
+            <MenuItem Header="_Tools">
+                <MenuItem x:Name="ToolOptionsMenuItem"
+                          Header="_Options... (tool directories)"
+                          ToolTip="Folders of the third-party tools, ROMs and disk images the IDE uses."
+                          Click="ToolOptions_Click" />
+            </MenuItem>
             <MenuItem Header="_Window">
                 <MenuItem x:Name="ToolboxPaneMenuItem"
                           Header="_Toolbox / Project Explorer"

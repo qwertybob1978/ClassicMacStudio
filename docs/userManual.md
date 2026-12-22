@@ -59,5 +59,38 @@ included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game m
   platform's hardware format. Games from the wizard already contain their art in `assets/sprites`.
 - **Data**: edit tables (levels, teams, goods) in a grid; *Validate* checks them (the Depot Shift level pack is solved
   by a search). The game's headers are generated from the table.
-- **Sound**: a tracker for the platform's sound chip (SID, Paula, OPL, speaker, Mac snd).
+- **Sound**: a tracker for the platform's sound chip (SID, Paula, OPL, speaker, Mac snd). Two buttons fill the song
+  quickly:
+  - **Test tune** replaces the song with the built-in original eight-bar tune, reduced to the voices of the selected
+    chip (SID 3, AY 3, Paula 4, PC speaker 1, Apple II speaker 1, Mac 1, OPL 8). Use it to check that the chip, the
+    sound card and the player work on a machine before you compose.
+  - **Import MIDI/MOD** reads a Standard MIDI File (type 0 or 1) or a ProTracker module (4, 6 or 8 channels). Notes are
+    rounded to rows (4 rows per beat), placed on the chip's voices and moved by whole octaves into its range. When more
+    notes sound at once than the chip has voices, the note with the lower priority is dropped (priority = loudness,
+    plus a bonus for high notes and long notes, so the melody survives). MIDI percussion (channel 10) is skipped and
+    tempo changes only change the row timing. For a MOD the sample names, loops and volumes become instruments (Paula
+    plays the real samples); slides, vibrato and Bxx jumps are not imported. The status line lists what was dropped.
+  Both replace the current patterns and instruments (Undo restores them) and keep your sound effects. Use
+  **Save** to keep the result as a `.cmsound` file.
+
+![Sound tab with the C64 test tune](images/sound-import.png)
 - **Map strategy**: hex or province maps for the strategy game.
+
+## 6. Tool directories (Tools > Options)
+
+The IDE does not ship compilers, emulators, ROMs or disk images. **Tools > Options** lists one folder per third-party
+tool or asset root: Retro68 and the WSL distribution, Open Watcom, FreeRTOS, MinGW, DOSBox-X, PCem and its ROMs, cc65,
+VICE, Z88DK, AppleWin, AppleCommander, the CP/M system disk, WinUAE, the Amiga files, Mini vMac, Basilisk II and the Mac
+ROM and disk image folder.
+
+- Type a folder or press **...** to browse. Leave a row empty to use the tool's environment variable (for example
+  `CC65_HOME`, `WATCOM`, `DOSBOX_X`) or the auto-detected default (`.local-tools` next to the IDE, the usual install
+  folders).
+- The order is always **setting, then environment variable, then default**.
+- The dot shows the result: green = the folder holds the tool, red = the folder you typed is not valid (a red setting is
+  skipped so a working environment variable still applies), grey = nothing found, blue = a path inside WSL that Windows
+  cannot check.
+- The folders are saved per user in `%LOCALAPPDATA%\ClassicMacStudio\settings.json`, never in a project, so a project
+  can be shared without your machine paths.
+
+![Tools > Options](images/tool-options.png)
