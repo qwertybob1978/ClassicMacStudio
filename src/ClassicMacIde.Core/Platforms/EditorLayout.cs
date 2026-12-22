@@ -137,10 +137,14 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile TopDown { get; } = new("action-topdown", "Top-down action",
         [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
 
+    /// <summary>Pinball: the table is a tile map plus segment, bumper and lane tables (all Data), the art is Sprites.</summary>
+    public static GameProfile Pinball { get; } = new("pinball", "Pinball",
+        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+
     public static GameProfile Vector { get; } = new("arena-vector", "Vector arena", [EditorIds.Mesh, EditorIds.Palette, EditorIds.Sound]);
     public static GameProfile Roguelike { get; } = new("roguelike", "Roguelike", [EditorIds.Generator, EditorIds.Tiles, EditorIds.Charset, EditorIds.Palette, EditorIds.Sound]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike];
+    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
@@ -176,6 +180,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Engine("canyon_engine.h")) return Scroller;
         if (Engine("crypt_engine.h")) return TopDown;
         if (Engine("pong_duel_engine.h")) return Sports;
+        if (Engine("pinball_engine.h")) return Pinball;
         if (HasAsset(projectDirectory, sourceFolder, SceneDocument.FileExtension)) return Adventure;
         if (HasAsset(projectDirectory, sourceFolder, TrackDocument.FileExtension)) return Racing;
         if (HasAsset(projectDirectory, sourceFolder, CharsetDocument.FileExtension) && !HasAsset(projectDirectory, sourceFolder, RulesPack.FileExtension)) return TextGame;

@@ -156,6 +156,10 @@ public static class GameTestGenerator
             case "harbor-management":
                 yield return GameTestAssertion.State("delivered", win ? ">" : "==", win ? "0" : "0");
                 break;
+            case "orbit-pinball":
+                yield return GameTestAssertion.State("outcome", ending.Id == "win" ? ">" : ending.Id == "lose" ? "<" : "==", "0");
+                if (ending.Id != "quit") yield return GameTestAssertion.State("score", ">", "0");
+                break;
             case "torchlight-crypt":
                 yield return GameTestAssertion.State("outcome", win ? ">" : "<", "0");
                 yield return GameTestAssertion.State("hp", win ? ">" : "==", "0");

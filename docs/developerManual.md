@@ -958,7 +958,7 @@ bootable SCSI image. The integration test is `MameDebugTests`.
   `.cmtrack`, `.cmchars` or board/card `.cmrules` file under `assets/`).
   `GameProfile` (`Puzzle`, `Sports`, `Management`, `Strategy`, `RealTime`, `Arcade`, `Platform`, `Scroller`, `TopDown`).
   `GameProfile.Detect` recognises the game from workspace files (`watershed.cmhex`, `touchline.cmdata`, `harbor.cmdata`,
-  `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`).
+  `maze_engine.h`, `arcade_engine.h`, `ledge_engine.h`, `canyon_engine.h`, `crypt_engine.h`, `pinball_engine.h`).
 - `Resolve(...)`: defaults adjusted by `EditorPrefs` (`editors.cmprefs`, written by Window > Editors).
 
 `IdeWindows.For(platformId, projectOpen)` (Core, `Platforms/IdeWindows.cs`) lists every editor and tool pane with whether the
@@ -993,6 +993,44 @@ profile shows the Entity editor. Memory: all four build with cc65 for the C64 (B
 Starfall Guard and Ember Ledges fit, Canyon Strike, Torchlight Crypt and graphical Watershed Councils do not, so
 `PortableGameTemplate.Fits(templateId, platformId, hardwareId)` hides them there unless the hardware is the
 `apple-iiee-128k` profile (`AppleGraphics.Enhanced128Id`, machine iiee, AppleWin `-model apple2ee`).
+
+#### Orbit Pinball (`orbit-pinball`, `GameProfile.Pinball`)
+
+`pinball_engine.h` is a frame stepper (`pin_tick`) with integer-only physics, files `pinball_gfx.h`, `pinball_main.c`,
+`pinball.cmdata`, `pinball.cmsprites` and `pinball.cmsound` (`PinballStarterAssets`, shipped through `GameStarterAssets`).
+`GameProfile.Pinball` (Sprites, Tiles, Palette, Data, Sound) is detected by `pinball_engine.h`.
+
+* **Fixed point.** The ball is `long pin_x, pin_y, pin_vx, pin_vy` in 8.8 (1/256 pixel; speeds per frame). Gravity is added once
+  per frame; the frame is split into `tuning[0].substeps` steps (`pin_step_ball`), each moving the ball by `v / substeps` and
+  calling `pin_collide`. Speeds are clamped to `PIN_MAXV` (11 px/frame); with the ball radius `PIN_R` = 3 and at least 4 sub-steps
+  a step never exceeds the radius, so thin walls cannot be tunnelled. All divisions truncate toward zero (the same on every
+  compiler), there is no `float`, and `pin_isqrt` is the only root; the same keys on the same frames give the same game.
+* **Collision.** `pin_hit_seg` takes a segment in pixels: bounding box test (cheap, 16-bit), projection parameter `t` in 8.8,
+  closest point, squared distance against `(R*256)^2` (guarded so it cannot overflow), then push-out along the normal and a
+  reflection with restitution (restitution is 0 below a small normal speed so the ball comes to rest). `kick` adds speed along
+  the normal (slingshots, bumpers use `pin_hit_bumper` for circles); `surf` is the speed of a moving surface scaled by the
+  contact position `t` (flippers swinging up); `oneway` makes the plunger-lane gate stop only a ball that falls onto it.
+  Flipper angles are `pin_fl_pos` in quarter steps (0..24); `pin_fdx/pin_fdy` hold the tip offsets of the seven whole angles.
+* **Table data.** `pinball.cmdata` tables `rows`, `segs`, `bumpers`, `lanes`, `flippers`, `tuning`, `scores`, `bonus` are exported
+  with `DataTableExporters.ToC` to `pinball_data.h` (`PortableGameTemplate.ReadSourceFiles`). `pin_build_map` turns `rows`
+  (characters ` .#W|`) into the tile map `pin_map` (24 x 72 bytes) and writes the slingshot, target, lane and bumper tiles from
+  their tables; later changes (a lit bumper, a dropped target) write single cells with `pin_set` and set `pin_dirty`, which the
+  view answers by redrawing the visible rows through its screen shadow. The tile ids written to the map (`PIN_T_*`) are the
+  indices of `art_pinball` in `retro_art.h`; the flipper poses start at `PINA_FLL0_0` (12 tiles each, 3 poses, left then right).
+  The `rows` and `segs` shapes were generated together (cells outside the table are solid, rails are marked where a rail
+  segment passes), so edit both when a wall moves.
+* **Game flow.** `pin_state` is `PIN_WAIT` (ball on the plunger, charging while the key repeats refresh `plunge_hold`),
+  `PIN_PLAY`, `PIN_BONUS` (count of the bonus, then the next ball) or `PIN_OVER` (`pin_outcome` +1 at or above
+  `tuning.target_score`, -1 below). Ball save, tilt (`pin_nudge`), the skill lane and a ball search for a resting ball are in
+  `pin_tick`. Events for sound are the `PIN_SFX_*` codes in `pin_sfx`; `pinball_main.c` beeps for some of them.
+* **Tests.** The endings are `win`, `lose` and `quit` (`test_endings`, `test_ending`, `test_dump`), their scripts are
+  `GameScriptCatalog` entries found with a bot that plays the engine headless (the lose script never touches a flipper, the
+  quit script ends with `q`; only an explicit `q` sets `pin_quit`, the end of a script does not), `OrbitPinballTests` checks
+  the table data, the sound project, the offered platforms and strict `-std=c89 -pedantic` compilation, `GameHostTests` plays
+  and checksums a launch.
+* **Memory.** About 27 KB of code and tables (the 32-bit arithmetic is costly with cc65) plus the 24 x 72 map: it fits the Mac,
+  DOS and Amiga builds and overflows the C64 (`$8800` limit) and the Apple II 128 KB layout, so `PortableGameTemplate.Fits`
+  does not offer it on `c64` and `apple2`; CP/M has no graphics backend.
 
 #### Apple IIe enhanced 128 KB profile (`Apple128k.cs`)
 
