@@ -55,6 +55,7 @@ public sealed class Apple128kTests : IDisposable
     [InlineData("canyon-strike")]
     [InlineData("torchlight-crypt")]
     [InlineData("watershed-strategy")]
+    [InlineData("comet-courier")]
     public void TheLargeGamesAreOfferedOnlyWithTheExtraMemory(string baseId)
     {
         var id = baseId + PortableGameTemplate.GraphicsSuffix;

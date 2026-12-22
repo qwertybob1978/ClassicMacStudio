@@ -171,6 +171,7 @@ public sealed class EditorLayoutTests
                         "ember-ledges" => GameProfile.Platform,
                         "canyon-strike" => GameProfile.Scroller,
                         "torchlight-crypt" => GameProfile.TopDown,
+                        "comet-courier" => GameProfile.Scroller,
                         "hcm" => GameProfile.MuseumMystery,
                         _ => GameProfile.Puzzle,
                     };

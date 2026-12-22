@@ -27,6 +27,7 @@ public sealed class GameArtDatasetTests
         { "LEDGE", "ledge" },
         { "CANYON", "canyon" },
         { "CRYPT", "crypt" },
+        { "COMET", "comet" },
     };
 
     internal static string GamesDirectory

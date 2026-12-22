@@ -26,10 +26,12 @@ internal static class PortableGameTemplate
     internal const string LedgeBaseId = "ember-ledges";
     internal const string CanyonBaseId = "canyon-strike";
     internal const string CryptBaseId = "torchlight-crypt";
+    internal const string CometBaseId = "comet-courier";
     internal const string ArcadeId = ArcadeBaseId + GraphicsSuffix;
     internal const string LedgeId = LedgeBaseId + GraphicsSuffix;
     internal const string CanyonId = CanyonBaseId + GraphicsSuffix;
     internal const string CryptId = CryptBaseId + GraphicsSuffix;
+    internal const string CometId = CometBaseId + GraphicsSuffix;
 
     internal static RetroProjectTemplate Harbor { get; } = new(
         HarborId, "Breakwater Ledger", "Trade cargo and run a coastal shipping business.", RetroSoftwareType.Game);
@@ -61,6 +63,9 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate Crypt { get; } = new(
         CryptId, "Torchlight Crypt (graphics)", "Explore four crypt rooms with a sword, find the key and open the vault: a top-down action adventure.", RetroSoftwareType.Game);
 
+    internal static RetroProjectTemplate Comet { get; } = new(
+        CometId, "Comet Courier (graphics)", "Run, jump and climb through a side-scrolling world three screens wide: collect gems and a keycard, shoot crawlers, drones and turrets with a limited blaster and reach the exit.", RetroSoftwareType.Game);
+
     internal static RetroProjectTemplate HarborGraphics { get; } = ToGraphics(Harbor);
 
     internal static RetroProjectTemplate WatershedGraphics { get; } = ToGraphics(Watershed);
@@ -71,7 +76,7 @@ internal static class PortableGameTemplate
 
     /// <summary>Every graphical template, in wizard order. They are listed only where a backend exists.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
-        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, ToGraphics(Hcm)];
+        [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, Comet, ToGraphics(Hcm)];
 
     private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
         text.Id + GraphicsSuffix, text.DisplayName + " (graphics)",
@@ -83,7 +88,7 @@ internal static class PortableGameTemplate
     internal static string BaseId(string templateId) => IsGraphics(templateId) ? templateId[..^GraphicsSuffix.Length] : templateId;
 
     internal static bool IsGame(string templateId) => IsGraphics(templateId)
-        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or HcmId
+        ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or CometBaseId or HcmId
         : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId;
 
     /// <summary>
@@ -129,7 +134,7 @@ internal static class PortableGameTemplate
     internal static bool Fits(string templateId, string platformId, string? hardwareId = null) =>
         platformId != "apple2" ||
         (AppleGraphics.Is128K(hardwareId) ? BaseId(templateId) is not HcmId
-            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or HcmId));
+            : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or CometBaseId or HcmId));
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {
@@ -156,6 +161,7 @@ internal static class PortableGameTemplate
             LedgeBaseId => ["ledge_main.c", "ledge_engine.h", "ledge.cmdata"],
             CanyonBaseId => ["canyon_main.c", "canyon_engine.h", "canyon.cmdata", "canyon.cments"],
             CryptBaseId => ["crypt_main.c", "crypt_engine.h", "crypt.cmdata", "crypt.cments"],
+            CometBaseId => ["comet_main.c", "comet_engine.h", "comet.cmdata", "comet.cments"],
             HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",
                 .. graphics ? [] : new[] { "hcm_terminal.h", "hcm_art.cmsprites" }],
             _ => ["main.c", "puzzle_level.h"],
@@ -188,12 +194,12 @@ internal static class PortableGameTemplate
         {
             sources[dataName + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[dataName + ".cmdata"]));
         }
-        foreach (var realTime in new[] { ArcadeBaseId, LedgeBaseId, CanyonBaseId, CryptBaseId })
+        foreach (var realTime in new[] { ArcadeBaseId, LedgeBaseId, CanyonBaseId, CryptBaseId, CometBaseId })
         {
             // The real-time games read their tuning (and terrain, spawns) from <game>.cmdata through <game>_data.h.
             if (baseId == realTime)
             {
-                var stem = realTime switch { ArcadeBaseId => "arcade", LedgeBaseId => "ledge", CanyonBaseId => "canyon", _ => "crypt" };
+                var stem = realTime switch { ArcadeBaseId => "arcade", LedgeBaseId => "ledge", CanyonBaseId => "canyon", CometBaseId => "comet", _ => "crypt" };
                 sources[stem + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[stem + ".cmdata"]));
             }
         }
@@ -227,6 +233,7 @@ internal static class PortableGameTemplate
         LedgeBaseId => ["ledge_gfx.h", "ledge.cmsprites"],
         CanyonBaseId => ["canyon_gfx.h", "canyon.cmsprites"],
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
+        CometBaseId => ["comet_gfx.h", "comet.cmsprites"],
         HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm_art.cmsprites"],
         _ => ["maze_gfx.h", "maze.cmsprites"],
     };

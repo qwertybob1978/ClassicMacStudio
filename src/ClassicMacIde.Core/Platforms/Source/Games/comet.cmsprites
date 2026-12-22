@@ -1,0 +1,498 @@
+{
+  "version": 1,
+  "platformId": "generic",
+  "palette": [
+    "#000000",
+    "#FFFFFF",
+    "#68372B",
+    "#70A4B2",
+    "#6F3D86",
+    "#588D43",
+    "#352879",
+    "#B8C76F",
+    "#6F4F25",
+    "#433900",
+    "#9A6759",
+    "#444444",
+    "#6C6C6C",
+    "#9AD284",
+    "#6C5EB5",
+    "#959595",
+    "#FF00FF"
+  ],
+  "sprites": [
+    {
+      "name": "sky",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "star",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "grass",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "DQUNBQ0FDQUFBQUFBQUFBQkJCQkJCQkJCQkLCQkJCQkJCQkJCQkJCQkJCQkJCQsJCQkJCQkJCQkJCwkJCQkJCQ=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "dirt",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "CQkJCQkJCQkJCQsJCQkJCQkJCQkJCQkJCQkJCQkJCwkJCQkJCQkJCQkLCQkJCQkJCQkJCQkJCQkJCQkLCQkJCQ=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "plat",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "DAwMDAwMDAwMAQEBAQEBCwwMDAwMDAwMCwsLCwsLCwsLAAsLAAsLAAsLCwsLCwsLCwsLCwsLCwsAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "ladder",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAwAAAAADAAADAwMDAwMAAAMAAAAAAwAAAwAAAAADAAADAwMDAwMAAAMAAAAAAwAAAwAAAAADAAADAwMDAwMAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "spike",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAADAAAAAwAAAwPDAAMDwwADA8MAAwPDAwPDwwMDw8PDA8PDAwPDw8LCwsLCwsLCw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "gem",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAAAAADAwAAAAAAAwEBAwAAAAMDAQEDAwAAAwMDAwMDAAAAAwMDAwAAAAAAAwMAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "card",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAABwcHBwcHAAAHBwICBwcAAAcHBwcHBwAABwAAAAcHAAAHBwcHBwcAAAcHBwcHBwAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "ammo",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAADAwMDAwMAAAMBwcHBwwAAAwHCwsHDAAADAcHBwcMAAAMBwsLBwwAAAwMDAwMDAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "heart",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAAAgIAAAICAAICAgICAgICAgIBAgICAgICAgICAgICAgACAgICAgIAAAACAgICAAAAAAACAgAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "spring",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAMDAwMDAwAAAAMAAAMAAAADAwMDAwMAAAADAAADAAAAAwMDAwMDAALCwsLCwsLCw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "flag0",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAEMDAwMAAAAAQwMDAwAAAABDAwMDAAAAAEAAAAAAAAAAQAAAAAAAAABAAAAAAAAAAEAAAAAAAALCwsLCwsLCw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "flag1",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAENDQ0NAAAAAQ0NDQ0AAAABDQ0NDQAAAAEAAAAAAAAAAQAAAAAAAAABAAAAAAAAAAEAAAAAAAALCwsLCwsLCw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "lock",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "CwsLCwsLCwsLAgICAgICCwsCAgICAgILCwICAgcCAgsLAgICAgICCwsCAgICAgILCwICAgICAgsLCwsLCwsLCw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "exit",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AwMDAwMDAwMDAQEBAQEBAwMBAwMDAwEDAwEDAQEDAQMDAQMDAwMBAwMBAwEBAwEDAwEBAQEBAQMDAwMDAwMDAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_r0_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAgICAgAEAAICA4ODggAAAgOAQEOCAAACA4ODg4IABAACAgICAAQAAgICAgMDBAACAgICAgIAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_r0_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAgICAgICAAQAAgICAgAEBAACBAQCAAQEAAIEBAIABAQAAkQEAkAEBAACRAQCQAQEAAAEBAAABAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_r1_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAgICAgAEAAICA4ODggAAAgOAQEOCAAACA4ODg4IABAACAgICAAQAAgICAgMDBAACAgICAgIAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_r1_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAgICAgICAAQAAgICAgAEBAQAAgIABAQEAAIEBAIABAQAAkQEAAJAAAJEBAQEAkAAAAQEBAQAAAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_r2_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAgICAgAEAAICA4ODggAAAgOAQEOCAAACA4ODg4IABAACAgICAAQAAgICAgMDBAACAgICAgIAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_r2_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAgICAgICAAQAAgICAgAEBAQAAgIABAQEBAACAgAEBAQEAAJCQAQEBAQAAkJABAQEBAAAAAAEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_rj_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAgICAgAEAAICA4ODggAAAgOAQEOCAAACA4ODg4IABAACAgICAAQAAgICAgMDBAACAgICAgIAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_rj_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAgICAgICAAQAAgICAgAEBAACBAQCAAQAAkQEBAQCQAAABAQEBAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_l0_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAgICAgAEAAIDg4OCAgAAAgOAQEOCAAACA4ODg4IABAACAgICAAQEAwMCAgICAAACAgICAgIAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_l0_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAgICAgICAAQAAgICAgAEBAACBAQCAAQEAAIEBAIABAQAAkQEAkAEBAACRAQCQAQEAAAEBAAABAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_l1_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAgICAgAEAAIDg4OCAgAAAgOAQEOCAAACA4ODg4IABAACAgICAAQEAwMCAgICAAACAgICAgIAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_l1_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAgICAgICAAQAAgICAgAEBAQAAgIABAQEAAIEBAIABAACQAQEAkAEAAJEBAQEAkAAAAQEBAQAAAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_l2_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAgICAgAEAAIDg4OCAgAAAgOAQEOCAAACA4ODg4IABAACAgICAAQEAwMCAgICAAACAgICAgIAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_l2_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAgICAgICAAQAAgICAgAEBAQAAgIABAQEBAACAgAEBAQEAAJCQAQEBAQAAkJABAQEBAAAAAAEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_lj_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAgICAgAEAAIDg4OCAgAAAgOAQEOCAAACA4ODg4IABAACAgICAAQEAwMCAgICAAACAgICAgIAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_lj_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAgICAgICAAQAAgICAgAEBAACBAQCAAQAAkQEBAQCQAAABAQEBAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_c0_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAgICAgAEAAICAgICAgAAAgICAgICAAACAgICAgIABAACAgICAAQCgAICAgIABAQCAgICAgIAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_c0_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAgICAgICAAQAAgICAgAEBAACBAQCAAQEAAIEBAIABAQAAkQEAAAEBAAABAQAAkQEBAQEBAQAAAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_c1_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAAAAAAEBAQAAgICAgAEAAICAgICAgAAAgICAgICAAACAgICAgIABAACAgICAAQEAAICAgIAAoACAgICAgIAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "hero_c1_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "AAgICAgICAAQAAgICAgAEBAACBAQCAAQEAAIEBAIABAQAAAQEAkAEBAJABAQAAAQEAAAEBAQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "crawl0",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEBAQEBAQEBAQBAQEBBAQEAQEBAQEBBAEBAEEBAEEBAQEBAQEBAQEEAQQBAQQBBAEEBAQEBAQBA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "crawl1",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEBAQEBAQEBAQBAQEBBAQEAQEBAQEBBAEBAEEBAEEBAQEBAQEBAQEEBAEBAQEEBAQBBAQEBAEEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "drone0",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAMEBAQEBAQDAwMEAICEAwMEAwMAgIMDBAQEAwMDAwQEBAQEAwMEBAQEBAQEBAQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "drone1",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEBAQEBAQEAwMEAICEAwMDBAMAgIMEAwQEAwMDAwQEBAQEAwMEBAQEBAQEBAQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "turret_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQDAwQEBAQEAwMDAwQEBAMDAICDAwQDAwMDAwMDAwLCwsLCwsLCwsQCwsLCxALCwsLCwsLCwsLCwsLCwsLCw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "shot",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBADAwMDEBAQEAEBAQEQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "bolt",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed-16\u002Bkey",
+      "colorCount": 17,
+      "frames": [
+        "EBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAoKCgoQEBAQCgoKChAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    }
+  ]
+}
