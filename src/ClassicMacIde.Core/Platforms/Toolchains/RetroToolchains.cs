@@ -65,7 +65,7 @@ public sealed record Cc65Toolchain(string Home)
         IReadOnlyList<string> origin = graphics && target == "apple2"
             ? ["--start-addr", "0x4000", "-Wl", "-D,__STACKSIZE__=0x0300"]
             : [];
-        if (target == "apple2" && sources.Any(source => Path.GetFileName(source) == "ss_term_cc65.c"))
+        if ((target is "apple2" or "apple2enh") && sources.Any(source => Path.GetFileName(source) == "ss_term_cc65.c"))
         {
             // The spreadsheet wants the 80-column card of the enhanced IIe and a small C stack to fit below HIMEM.
             target = "apple2enh";
