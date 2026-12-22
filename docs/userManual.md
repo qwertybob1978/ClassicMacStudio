@@ -120,6 +120,8 @@ drop-down or menu stays open until you close it, whichever editor is in front. A
 for when its editor returns, and a floating pane is never hidden automatically. Every pane and every editor is listed
 under **Window**, so nothing is reachable only through one editor.
 
+![The Music designer in the central area with Instruments (left), Music inspector (right) and Mixer (bottom) tabs](images/dock-music.png)
+
 Drag a tab or a pane header to rearrange, drop it on another pane to tab it, drag it out (or choose Float) to put it on
 another monitor, or use the pin icon to auto-hide a tool pane to the edge bar. **Window > Project / Components /
 Inspector / Output** and **Window > Editors** show and hide panes.
