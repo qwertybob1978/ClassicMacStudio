@@ -3,13 +3,13 @@
 
 ClassicStudio is a Windows WPF IDE for writing C programs and games for classic computers, and it is no longer
 only for the Macintosh. I decided to merge x86Studio and ClassicMacStudio for a more modular architecture allowing for
-even more platforms. **Recently I received my Thea1200, so I wanted to program for Amiga as well - this is the latest addition**
+even more platforms. **Recently I received my Thea1200, so I wanted to program for the Amiga as well. This is the latest addition.**
 
 The IDE consists of many (and the list is growing) example mini-games. They are meant to be simple and understandable.
 In my repo there is an analysis of all game types that have been made, summarized in a number of **archetypes**.
 Each archetype should be represented by at least one sample game, it is used as **Proof of Concept** to demonstrate and teach.
 
-**Why this project ?** Because I am a retro computer collector and having those machines makes me
+**Why this project?** Because I am a retro computer collector and having those machines makes me
 wonder if I can actually do something useful with them, such as writing a game for them. 
 Secondly, I share this to help my fellow collectors to enjoy their systems more too. 
 That's also the reason this software is released under GPLv3. It prevents commercial use, as
@@ -22,14 +22,14 @@ If you like this project, and want to contribute other than programming:
 [support by buying me a coffee ](https://www.paypal.com/donate/?hosted_button_id=JGSPTGV6QTP8W)
 
 The code is C / C++ only (depending on compiler and platform support) - the reason is obvious: I find 
-it has the greatest presence in all platforms I like, C is everywhere and it still a worthy platform to learn.
-C is supported on every todays microcontroller, and it is an efficient language I think every serious programmer should know.
-C++ builds on that foundation, and incorporates most of todays principles of code reuse, OOP, design patterns and more.
+it has the greatest presence in all platforms I like, C is everywhere and it is still a worthy platform to learn.
+C is supported on every today's microcontroller, and it is an efficient language I think every serious programmer should know.
+C++ builds on that foundation, and incorporates most of today's principles of code reuse, OOP, design patterns and more.
 
-Do I use AI/LLMs? Yes, but the architecture is strictly under my supervision. AI is a force accellerator and without
+Do I use AI/LLMs? Yes, but the architecture is strictly under my supervision. AI is a force accelerator and without
 it I could also build it but would take ages longer. The IDE is not the end, it is meant as a creative starting point.
-You can use it to build your own games from scratch, or build upon an example. You can even connecting it to AI as
-I have implemented a MCP server on every level. Whatever you want. 
+You can use it to build your own games from scratch, or build upon an example. You can even connect it to AI, as
+I have implemented an MCP server on every level. Whatever you want. 
 
 Summary:
 One workspace format, one set of editors (form/widget designer, sprites, tiles, data, sound
