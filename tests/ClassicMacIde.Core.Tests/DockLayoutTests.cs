@@ -10,7 +10,8 @@ public sealed class DockLayoutTests
     [Fact]
     public void EveryEditorBelongsToExactlyOnePanelGroup()
     {
-        foreach (var id in EditorIds.All)
+        // The Tests pane is a tool pane of the bottom area, not a document editor.
+        foreach (var id in EditorIds.All.Where(id => id != EditorIds.Tests))
         {
             var group = EditorPanels.GroupOf(id);
             Assert.Contains(id, EditorPanels.Editors(group));
@@ -45,7 +46,7 @@ public sealed class DockLayoutTests
                     var ids = plan.VisibleEditors.ToArray();
                     Assert.Contains(DockIds.Code, ids);
                     Assert.Equal(ids.Length, ids.Distinct().Count());
-                    foreach (var id in EditorIds.All)
+                    foreach (var id in EditorIds.All.Where(id => id != EditorIds.Tests))
                     {
                         Assert.Equal(layout.Has(id), ids.Contains(id));
                     }

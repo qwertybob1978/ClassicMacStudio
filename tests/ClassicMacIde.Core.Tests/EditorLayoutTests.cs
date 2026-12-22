@@ -184,7 +184,7 @@ public sealed class EditorLayoutTests
             {
                 var layout = EditorLayouts.Resolve(platform, kind, GameProfile.RealTime, new EditorPrefs(EditorIds.All, []));
                 var plan = DockLayouts.DefaultPlan(kind, layout);
-                foreach (var id in layout.Ids)
+                foreach (var id in layout.Ids.Where(id => id != EditorIds.Tests))
                 {
                     var pane = plan.Documents.Single(candidate => candidate.Editors.Contains(id));
                     Assert.Equal(EditorPanels.PaneOf(EditorPanels.GroupOf(id)), pane.Group);
