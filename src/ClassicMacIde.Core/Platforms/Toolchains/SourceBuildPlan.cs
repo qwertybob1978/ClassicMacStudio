@@ -104,9 +104,10 @@ public sealed record SourceBuildPlan(
                 else
                 {
                     var startup = Path.Combine(buildDirectory, "startup.bas");
+                    var prodosName = (name.Length > 15 ? name[..15] : name).ToUpperInvariant(); // ProDOS names hold 15 characters
                     copies.Add(new BuildCopy(template, program));
-                    files.Add(new BuildFile(startup, $"10 PRINT CHR$(4);\"-{name.ToUpperInvariant()}\"\n"));
-                    if (graphics)
+                    files.Add(new BuildFile(startup, $"10 PRINT CHR$(4);\"-{prodosName}\"\n"));
+                    if (graphics || sources.Any(source => Path.GetFileName(source) == "ss_term_cc65.c"))
                     {
                         // A graphics program is large; the stock template disk only has room once its utilities are removed.
                         foreach (var utility in new[]
@@ -119,7 +120,7 @@ public sealed record SourceBuildPlan(
                         }
                     }
 
-                    steps.AddRange(commander.CreateDiskSteps(program, binary, name.ToUpperInvariant(), projectDirectory));
+                    steps.AddRange(commander.CreateDiskSteps(program, binary, prodosName, projectDirectory));
                     // ProDOS starts the first .SYSTEM file; QUIT.SYSTEM would show the menu instead of BASIC.SYSTEM + STARTUP.
                     steps.Add(new ToolCommand(commander.Executable, ["-d", program, "QUIT.SYSTEM"], projectDirectory));
                     steps.Add(new ToolCommand(commander.Executable, ["-bas", program, "STARTUP"], projectDirectory, StdinFile: startup));

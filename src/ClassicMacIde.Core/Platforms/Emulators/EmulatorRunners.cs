@@ -339,6 +339,13 @@ public sealed class WinUaeRunner : IEmulatorRunner
         return null;
     }
 
+    /// <summary>The System folder of the owner's Amiga Forever Workbench (C, Libs, ...), or null when it is missing.</summary>
+    public static string? SystemLibraries(string amigaFilesFolder)
+    {
+        var system = Path.Combine(amigaFilesFolder, "Shared", "dir", "System");
+        return Directory.Exists(Path.Combine(system, "Libs")) && Directory.Exists(Path.Combine(system, "C")) ? system : null;
+    }
+
     public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
 
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
@@ -351,6 +358,7 @@ public sealed class WinUaeRunner : IEmulatorRunner
         Directory.CreateDirectory(Path.Combine(programFolder, "s"));
         File.WriteAllText(
             Path.Combine(programFolder, "s", "Startup-Sequence"),
+            (SystemLibraries(files) is null ? "" : "DH2:C/Assign LIBS: DH2:Libs ADD\n") +
             $"Echo \"Running {Path.GetFileName(request.ProgramPath)}\"\n:{Path.GetFileName(request.ProgramPath)}\n");
         return new EmulatorLaunch(executable, [$"-config={configPath}"], request.ProjectDirectory);
     }
@@ -381,6 +389,12 @@ public sealed class WinUaeRunner : IEmulatorRunner
             bigCpu ? "fastmem_size=0" : "bogomem_size=2",
             $"filesystem2=rw,DH1:Project:{programFolder},0",
         };
+        if (bigCpu && SystemLibraries(amigaFilesFolder) is { } libraries)
+        {
+            // The owner's Workbench folder, read in place (never copied): programs using the IEEE math libraries need its Libs.
+            lines.Add($"filesystem2=ro,DH2:Workbench:{libraries},-128");
+        }
+
         if (machine.Zorro3Megabytes > 0)
         {
             lines.Add($"z3mem_size={machine.Zorro3Megabytes}");

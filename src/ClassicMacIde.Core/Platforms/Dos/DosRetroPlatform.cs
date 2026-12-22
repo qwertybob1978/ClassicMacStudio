@@ -61,6 +61,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         }
         return softwareType == RetroSoftwareType.Desktop
             ? [
+                .. SpreadsheetOffered(hardware.Id) ? [Source.Apps.SpreadsheetApp.Template(PlatformId)] : Array.Empty<RetroProjectTemplate>(),
                 new RetroProjectTemplate(
                     "blank", "Blank screen",
                     "An empty full-screen LVGL screen. Add widgets in the designer.", RetroSoftwareType.Desktop),
@@ -79,6 +80,17 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         if (profile.PlatformId != PlatformId)
         {
             throw new ArgumentException($"Profile '{profile.Id}' is not a DOS profile.", nameof(profile));
+        }
+
+        if (Source.Apps.SpreadsheetApp.IsSpreadsheet(templateId))
+        {
+            if (!SpreadsheetOffered(profile.Id))
+            {
+                throw new ArgumentException($"The spreadsheet needs a VGA display, not '{profile.Id}'.", nameof(profile));
+            }
+
+            var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, new MacFormProperties(), null, PlatformId);
+            return new MacTemplateOutput(sheet, Source.Apps.SpreadsheetApp.SourceFiles(PlatformId));
         }
 
         var form = new MacFormProperties
@@ -118,10 +130,18 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             : new Dictionary<string, string>());
     }
 
+    /// <summary>The spreadsheet is a native 640x480 VGA application: it is offered for the 386 VGA display.</summary>
+    private static bool SpreadsheetOffered(string profileId) => profileId == "dos-80386-vga";
+
     public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
+        if (Source.Apps.SpreadsheetApp.IsSpreadsheetFolder(Path.Combine(projectDirectory, SourceFolderName)))
+        {
+            return [];
+        }
+
         var profile = FreeRTOSx86TargetProfiles.Hardware.FirstOrDefault(item => item.Id == project.TargetProfileId) ??
             throw new ArgumentException($"'{project.TargetProfileId}' is not a DOS target profile.", nameof(project));
         if (!FreeRTOSx86TargetProfiles.All.Contains(profile))

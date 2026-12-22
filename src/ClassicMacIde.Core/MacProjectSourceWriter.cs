@@ -13,13 +13,16 @@ public static class MacProjectSourceWriter
 
     public const string StandaloneGameBackend = "retro_game_mac.c";
 
+    /// <summary>The user interface of the spreadsheet application template (a standalone app with its own main).</summary>
+    public const string SpreadsheetBackend = "ss_mac.c";
+
     /// <summary>The backend of a graphical portable game (built with RETRO_GRAPHICS=1).</summary>
     public const string GraphicsGameBackend = "retro_gfx_mac.c";
 
     /// <summary>The standalone-game backend present in a project's source folder, or null for a form project.</summary>
     public static string? FindStandaloneBackend(string sourceDirectory)
     {
-        foreach (var backend in new[] { StandaloneGameBackend, GraphicsGameBackend })
+        foreach (var backend in new[] { StandaloneGameBackend, GraphicsGameBackend, SpreadsheetBackend })
         {
             if (File.Exists(Path.Combine(sourceDirectory, backend)))
             {
@@ -35,6 +38,11 @@ public static class MacProjectSourceWriter
     {
         const string fileName = "CMakeLists.txt";
         var backend = FindStandaloneBackend(sourceDirectory) ?? StandaloneGameBackend;
+        if (backend == SpreadsheetBackend)
+        {
+            return WriteIfChanged(Path.Combine(sourceDirectory, fileName), Platforms.Source.Apps.SpreadsheetApp.MacCMake(appName)) ? [fileName] : [];
+        }
+
         var application = $"add_application({appName} main.c {backend})" +
             (backend == GraphicsGameBackend ? $"\ntarget_compile_definitions({appName} PRIVATE RETRO_GRAPHICS=1)" : "");
         var content = $"""

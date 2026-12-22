@@ -197,6 +197,26 @@ signal to adjust the script, or the game.
 Game tests need gcc. Without it the pane still generates and exports scripts; running them is skipped with a message.
 The text variants of a game are tested through the graphical build of the same engine.
 
+## Spreadsheet example (all platforms)
+
+1. File > New Project, pick the platform and hardware, choose the software type **Desktop application** and the
+   template **Spreadsheet**. Spreadsheets are offered on the Mac, MS-DOS (VGA display), Amiga, Commodore 64 and 128,
+   Apple II and CP/M.
+2. The workspace holds `src/` with the shared engine (`sheet.c`, `sheet.h`) and the user interface of the platform
+   (Mac `ss_mac.c`, DOS `ss_dos.c`, Amiga `main.c`, 8-bit and CP/M `ss_text.c` with `main.c` and a terminal layer).
+3. Build & Run compiles it with the platform toolchain and starts the emulator. Mac: menus File/Edit/Format/Chart and
+   a toolbar; click cells or drag to select, type to edit, the formula bar shows the active cell. DOS and Amiga: the
+   same with a clickable toolbar, F2 edit, F5 go to, F9 chart. C64, C128, Apple II, CP/M: cursor keys move, typing
+   edits, `=` starts a formula, `/` opens the command menu (`/S` save, `/L` load, `/B` blank, `/C` clear, `/F`
+   format, `/R` replicate, `/W` width, `/G` go to, `/V` chart, `/Q` quit).
+4. The CP/M version asks for the terminal type at start (ANSI/VT100 or ADM-31 for the C128 CP/M screen).
+5. On the Amiga the program uses the IEEE math library; the IDE mounts your Workbench folder read-only for the run
+   (from the Amiga Forever files folder) so the library is found. Nothing is copied.
+
+What fits on each machine differs (for example 26 x 100 cells on the Mac, DOS and Amiga, 8 x 20 on the Apple II).
+See [Spreadsheet formulas and file format](spreadsheet-formulas.md) for the formula language, error values and the
+save format. Numbers always show completely or as `###`, and toolbar labels fit their buttons (both are tested).
+
 ## Real-time game templates and their editors
 
 Each real-time game opens the editors that fit it (Window > Editors changes that):

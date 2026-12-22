@@ -65,6 +65,13 @@ public sealed record Cc65Toolchain(string Home)
         IReadOnlyList<string> origin = graphics && target == "apple2"
             ? ["--start-addr", "0x4000", "-Wl", "-D,__STACKSIZE__=0x0300"]
             : [];
+        if (target == "apple2" && sources.Any(source => Path.GetFileName(source) == "ss_term_cc65.c"))
+        {
+            // The spreadsheet wants the 80-column card of the enhanced IIe and a small C stack to fit below HIMEM.
+            target = "apple2enh";
+            origin = ["-Wl", "-D,__STACKSIZE__=0x0300"];
+        }
+
         List<string> arguments = ["-t", target, "-O", .. origin, .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources];
         return new ToolCommand(
             compiler,
@@ -198,7 +205,7 @@ public sealed record AmigaGccToolchain(string WslPrefix)
     {
         var script = $"export PATH={WslPrefix}/bin:$PATH && cd \"$(wslpath '{workingDirectory}')\" && " +
                      $"m68k-amigaos-gcc -O2 -noixemul {(graphics ? "-DRETRO_GRAPHICS=1 " : "")}-o \"$(wslpath '{outputPath}')\" " +
-                     string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\""));
+                     string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\"")) + " -lm";
         return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], workingDirectory);
     }
 
