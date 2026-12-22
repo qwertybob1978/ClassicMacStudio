@@ -124,7 +124,7 @@ static int flip_eval(const unsigned char *b, unsigned char me)
     return score;
 }
 
-static unsigned char flip_ply[5][FLIP_CELLS];
+static unsigned char flip_ply[4][FLIP_CELLS];
 
 /* Negamax with alpha-beta cuts; the score is from the point of view of the side to move. */
 static int flip_search(unsigned char depth, unsigned char me, int alpha, int beta, unsigned char ply)

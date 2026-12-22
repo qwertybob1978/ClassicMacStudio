@@ -118,6 +118,19 @@ only a small graphics backend per machine differs.
 | ![Depot Shift on an Apple IIe](images/games/depot-apple2.png)<br>Apple IIe (AppleWin) | ![Depot Shift on a Macintosh Plus](images/games/depot-mac-plus.png)<br>Macintosh Plus, 1-bit (Mini vMac) |
 | ![Depot Shift on DOS Hercules](images/games/depot-dos-hercules.png)<br>MS-DOS, Hercules (DOSBox-X) |
 
+Three table games run on the Rules and Data editors: **Flip Fields** (board, a Reversi-style game with a computer player),
+**Twenty-One Table** (cards, blackjack-style with a bankroll) and **Lucky Reels** (casino, a three-reel slot machine). Each
+has a text and a graphics template and a manual: [Flip Fields](games/types/board/reversi/flip-fields.md),
+[Twenty-One Table](games/types/cards/blackjack/twentyone-table.md), [Lucky Reels](games/types/casino/slot-machine/lucky-reels.md).
+They were built through the IDE pipeline and run on the C64, Amiga 1200, Apple IIe, Macintosh Plus and DOS VGA; the CP/M
+text variants are covered by the host tests only. The graphics templates are not offered where the machine cannot hold the
+board art, and the Apple II uses the Hi-Res backend.
+
+| | |
+|---|---|
+| ![Flip Fields on an Amiga 1200](images/games/flip-fields-amiga.png)<br>Flip Fields, Amiga 1200 | ![Twenty-One Table on a Commodore 64](images/games/twentyone-table-c64.png)<br>Twenty-One Table, Commodore 64 |
+| ![Lucky Reels on a Macintosh Plus](images/games/lucky-reels-mac-plus.png)<br>Lucky Reels, Macintosh Plus | ![Lucky Reels on an Apple IIe](images/games/lucky-reels-apple2.png)<br>Lucky Reels, Apple IIe |
+
 Colours differ because each machine has its own palette and graphics hardware (the C64 uses multicolour bitmap mode,
 the Apple II mixes two Hi-Res colours, the Mac and Hercules dither to black and white).
 

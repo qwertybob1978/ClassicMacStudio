@@ -23,10 +23,10 @@
 #define UI_RED 2
 #define UI_CYAN 3
 
-/* Lines are cached: a line that has not changed since it was drawn is not drawn again, which keeps the slow machines
- * (the 6502 ones draw text pixel by pixel) usable. Games that paint over a text row must call ui_clear() first. */
-static char ui_screen[UI_ROWS][UI_COLS + 1];
-static unsigned char ui_color[UI_ROWS], ui_col[UI_ROWS];
+/* Lines are cached: a line that has not changed since it was drawn (same column, colour and text, compared by a
+ * 16-bit hash) is not drawn again, which keeps the slow machines usable (the 6502 ones draw text pixel by pixel).
+ * Games that paint over a text row must call ui_clear() first. */
+static unsigned ui_hash[UI_ROWS];
 static unsigned char ui_cleared = 1; /* set by ui_clear(): graphical drawing code forgets what it drew */
 
 static void ui_clear(void)
@@ -36,7 +36,7 @@ static void ui_clear(void)
 #else
     retro_clear();
 #endif
-    memset(ui_screen, 0, sizeof ui_screen);
+    memset(ui_hash, 0, sizeof ui_hash);
     ui_cleared = 1;
 }
 
@@ -45,13 +45,14 @@ static void ui_line(unsigned char col, unsigned char row, unsigned char color, c
 {
     char line[UI_COLS + 1];
     unsigned char n = 0, width = (unsigned char)(UI_COLS - col);
+    unsigned hash = (unsigned)(col * 256u + color + 1u);
     while (text && *text && n < width) line[n++] = *text++;
     while (n < width) line[n++] = ' ';
     line[n] = 0;
-    if (ui_screen[row][0] && ui_col[row] == col && ui_color[row] == color && strcmp(ui_screen[row], line) == 0) return;
-    strcpy(ui_screen[row], line);
-    ui_col[row] = col;
-    ui_color[row] = color;
+    for (n = 0; n < width; ++n) hash = (unsigned)(hash * 31u + (unsigned char)line[n]);
+    if (hash == 0) hash = 1;
+    if (ui_hash[row] == hash) return;
+    ui_hash[row] = hash;
 #if RETRO_GRAPHICS
     retro_gfx_text(col, row, color, line);
 #else
