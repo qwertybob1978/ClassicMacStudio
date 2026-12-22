@@ -848,6 +848,43 @@ The designs use open concepts only (Sokoban rules, the 15-puzzle parity rule, po
 the public pseudo-3D road technique, character-cell bitmaps); no third-party code is included. Tests are in
 `GameEditorsTests` and `EditorLayoutTests`.
 
+## Docking workspace (AvalonDock)
+
+The main window hosts a `Dirkster.AvalonDock` `DockingManager` (`DockHost`; Ms-PL, see THIRD-PARTY-NOTICES.md) with the
+VS2013 light/dark theme following the IDE theme.
+
+Core (`Platforms/DockLayout.cs`, tested in `DockLayoutTests`/`EditorLayoutTests`):
+
+- `PanelGroup` (Source, Design, Art, World, Behaviour) and `EditorPanels.GroupOf(editorId)` map every editor to a panel;
+  `PaneOf` says which document pane a group docks into (Design shares the Source pane).
+- `DockIds` names the code document and the tool panes (Project, Components, Inspector, Output; `Tests` is reserved).
+- `DockLayouts.DefaultPlan(kind, EditorLayout)` returns the default `DockPlan`: tool panes (side, size, visible) and the
+  document panes with their ordered editors. Only editors the `EditorLayout` shows are in the plan, so panels obey
+  `EditorLayouts`.
+- `DockLayoutFile`/`DockLayoutStore` (named layouts, `<settings>/layouts/*.cmlayout`, JSON wrapper around the docking
+  library's layout XML) and `ProjectDockLayout` (`docking.cmlayout` beside `editors.cmprefs`).
+
+App:
+
+- `DockWorkspace` adapts the old tab API: editor code still creates `TabItem`s and sets their `Visibility`; adding one
+  to `WorkspaceTabs.Items` turns it into a `LayoutDocument` (the tab keeps title and visibility, the dock owns the
+  content). `SelectedItem`/`SelectedIndex`/`SelectionChanged` keep working. Tool panes are registered with
+  `RegisterTool(id, title, element)`. `Reset(plan)`, `Serialize()`, `Deserialize(xml)`, `Fingerprint(xml)` (layout without
+  generated pane ids, used to detect user changes) and `SetToolVisible` are the commands.
+- `MainWindow.Dock.cs` builds the shell (`InitializeDock`), runs `ApplyDockLayout()` at the end of
+  `ApplyPlatformEditors()` (a new project, platform or game profile loads the remembered or default layout; otherwise
+  documents are only synchronised with the editor layout), enforces that Components/Inspector follow the designer, saves
+  the remembered layout on project switch and on exit (only when it differs from the default), and implements
+  Window > Layout. `SelfTestDockLayout` is part of the smoke test.
+- The XAML keeps the pane controls in a collapsed `DockStaging` grid; `InitializeDock` moves them into the dock.
+- Screenshots and tests: `CLASSICMACSTUDIO_SMOKE_SHOT=<png>`, `CLASSICMACSTUDIO_SMOKE_TAB=<editor title>` and
+  `CLASSICMACSTUDIO_SMOKE_THEME=<theme id>` with `ClassicMacStudio.exe --smoke-test <project>` save a screenshot of a
+  given editor and theme.
+
+To add an editor: give it a `PanelGroup` in `EditorPanels.GroupOf` and `Editors`, create its `TabItem` (header listed in
+`DockWorkspace.TabIds`) and add it to `WorkspaceTabs.Items`. To add a tool pane: a `DockIds` constant, a `ToolPaneSpec` in
+`DefaultPlan`, and `RegisterTool` in `InitializeDock`.
+
 ## Adding a widget
 
 1. Choose a stable lowercase ID and add a `DesignerWidgetDefinition` with

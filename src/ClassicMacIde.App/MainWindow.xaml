@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
         xmlns:local="clr-namespace:ClassicMacIde.App"
+        xmlns:ad="https://github.com/Dirkster99/AvalonDock"
         Title="ClassicMacStudio 0.1"
         Width="1200"
         Height="760"
@@ -160,19 +161,24 @@
             </MenuItem>
             <MenuItem Header="_Window">
                 <MenuItem x:Name="ToolboxPaneMenuItem"
-                          Header="_Toolbox / Project Explorer"
+                          Header="_Project"
                           IsCheckable="True"
                           IsChecked="True"
                           Click="ToolboxPaneMenuItem_Click" />
+                <MenuItem x:Name="ComponentsPaneMenuItem"
+                          Header="_Components"
+                          IsCheckable="True"
+                          IsChecked="True"
+                          Click="ComponentsPaneMenuItem_Click" />
                 <MenuItem x:Name="InspectorPaneMenuItem"
-                          Header="_Properties / Events"
+                          Header="_Inspector (Properties / Events)"
                           IsCheckable="True"
                           IsChecked="True"
                           Click="InspectorPaneMenuItem_Click" />
                 <MenuItem x:Name="EditorsMenuItem" Header="_Editors" />
                 <MenuItem Header="_Assistant" Click="AssistantPane_Click" />
                 <MenuItem x:Name="BuildOutputMenuItem"
-                          Header="_Build Output"
+                          Header="_Output"
                           IsCheckable="True"
                           IsChecked="False"
                           Click="BuildOutputMenuItem_Click" />
@@ -190,8 +196,14 @@
                           Click="SerialAgentConnectionWindowMenuItem_Click" />
                 <Separator />
                 <MenuItem x:Name="ThemeMenuItem" Header="_Theme" />
-                <MenuItem Header="_Restore Default Layout"
-                          Click="RestoreDefaultLayout_Click" />
+                <MenuItem x:Name="LayoutMenuItem" Header="_Layout" SubmenuOpened="LayoutMenu_SubmenuOpened">
+                    <MenuItem Header="_Reset to default"
+                              Click="RestoreDefaultLayout_Click" />
+                    <MenuItem Header="_Save layout as..."
+                              Click="SaveLayoutAs_Click" />
+                    <MenuItem x:Name="LoadLayoutMenuItem" Header="_Load layout" />
+                    <MenuItem x:Name="DeleteLayoutMenuItem" Header="_Delete saved layout" />
+                </MenuItem>
             </MenuItem>
             <MenuItem Header="_Help">
                 <MenuItem Header="IDE Help"
@@ -511,11 +523,16 @@
                 </ScrollViewer>
             </TabItem>
         </TabControl>
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="StatusText" />
+        </StatusBar>
+        <Grid x:Name="EditorLayoutGrid">
+        <ad:DockingManager x:Name="DockHost"
+                           AllowMixedOrientation="True"
+                           AutoWindowSizeWhenOpened="False" />
+        <Grid x:Name="DockStaging" Visibility="Collapsed">
         <TabControl x:Name="BuildPane"
-                    DockPanel.Dock="Bottom"
-                    Height="150"
-                    Margin="0,1,0,0"
-                    Visibility="Collapsed">
+                    Margin="0">
             <TabItem Header="Output">
                 <TextBox x:Name="BuildOutput"
                          Padding="8"
@@ -565,17 +582,7 @@
                 </DockPanel>
             </TabItem>
         </TabControl>
-        <StatusBar DockPanel.Dock="Bottom">
-            <TextBlock x:Name="StatusText" />
-        </StatusBar>
-        <Grid x:Name="EditorLayoutGrid">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="ToolboxColumn" Width="205" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition x:Name="InspectorColumn" Width="240" />
-            </Grid.ColumnDefinitions>
             <Border x:Name="ToolboxPane"
-                    Grid.Column="0"
                     BorderBrush="{DynamicResource Theme.SurfaceBorder}"
                     BorderThickness="0,0,1,0"
                     Padding="12">
@@ -637,46 +644,6 @@
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </TabItem>
-                        <TabItem x:Name="PaneComponentsTab" Header="Components">
-                            <StackPanel Margin="4">
-                                <TextBlock Text="Nonvisual components"
-                                           FontWeight="SemiBold" />
-                                <ListBox x:Name="NonVisualComponentPalette"
-                                         Margin="0,6,0,6"
-                                         MaxHeight="150"
-                                         DisplayMemberPath="DisplayName"
-                                         SelectionChanged="NonVisualComponentPalette_SelectionChanged" />
-                                <Button Content="Add to form"
-                                        Padding="6,4"
-                                        Click="AddNonVisualComponent_Click" />
-                                <TextBlock Text="Component tray"
-                                           Margin="0,12,0,4"
-                                           FontWeight="SemiBold" />
-                                <ListBox x:Name="NonVisualComponentTray"
-                                         MaxHeight="230"
-                                         SelectionChanged="NonVisualComponentTray_SelectionChanged">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Id}"
-                                                           FontWeight="SemiBold" />
-                                                <TextBlock Text="{Binding ComponentTypeId}"
-                                                           Foreground="{DynamicResource Theme.MutedText}"
-                                                           FontSize="11" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                                <Button Content="Remove selected component"
-                                        Margin="0,6,0,0"
-                                        Padding="6,4"
-                                        Click="RemoveNonVisualComponent_Click" />
-                                <TextBlock Margin="0,8,0,0"
-                                           Foreground="{DynamicResource Theme.MutedText}"
-                                           Text="Select a tray item to edit its properties and event handlers. Serial I/O requires real serial hardware; Mini vMac has no serial passthrough."
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
-                        </TabItem>
                         <TabItem Header="Tree">
                             <ListBox x:Name="ComponentTreeList"
                                      Margin="2"
@@ -701,8 +668,6 @@
                     </TabControl>
                 </DockPanel>
             </Border>
-            <TabControl x:Name="WorkspaceTabs"
-                        Grid.Column="1">
                 <TabItem x:Name="DesignerTab" Header="Designer">
                   <DockPanel>
                     <StackPanel DockPanel.Dock="Top"
@@ -910,7 +875,7 @@
                     </Grid>
                   </DockPanel>
                 </TabItem>
-                <TabItem Header="Code">
+                <TabItem x:Name="CodeTab" Header="Code">
                     <DockPanel>
                         <Border DockPanel.Dock="Top"
                                 Background="{DynamicResource Theme.Surface}"
@@ -939,9 +904,52 @@
                         <local:NodeEditorControl x:Name="FlowEditor" />
                     </DockPanel>
                 </TabItem>
-            </TabControl>
+            <Border x:Name="ComponentsPane"
+                    BorderBrush="{DynamicResource Theme.SurfaceBorder}"
+                    BorderThickness="0,0,1,0"
+                    Padding="8">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="4">
+                                <TextBlock Text="Nonvisual components"
+                                           FontWeight="SemiBold" />
+                                <ListBox x:Name="NonVisualComponentPalette"
+                                         Margin="0,6,0,6"
+                                         MaxHeight="150"
+                                         DisplayMemberPath="DisplayName"
+                                         SelectionChanged="NonVisualComponentPalette_SelectionChanged" />
+                                <Button Content="Add to form"
+                                        Padding="6,4"
+                                        Click="AddNonVisualComponent_Click" />
+                                <TextBlock Text="Component tray"
+                                           Margin="0,12,0,4"
+                                           FontWeight="SemiBold" />
+                                <ListBox x:Name="NonVisualComponentTray"
+                                         MaxHeight="230"
+                                         SelectionChanged="NonVisualComponentTray_SelectionChanged">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Id}"
+                                                           FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding ComponentTypeId}"
+                                                           Foreground="{DynamicResource Theme.MutedText}"
+                                                           FontSize="11" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Button Content="Remove selected component"
+                                        Margin="0,6,0,0"
+                                        Padding="6,4"
+                                        Click="RemoveNonVisualComponent_Click" />
+                                <TextBlock Margin="0,8,0,0"
+                                           Foreground="{DynamicResource Theme.MutedText}"
+                                           Text="Select a tray item to edit its properties and event handlers. Serial I/O requires real serial hardware; Mini vMac has no serial passthrough."
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                </ScrollViewer>
+            </Border>
             <Border x:Name="InspectorPane"
-                    Grid.Column="2"
                     BorderBrush="{DynamicResource Theme.SurfaceBorder}"
                     BorderThickness="1,0,0,0"
                     Padding="12">
@@ -1191,6 +1199,7 @@
                     </TabItem>
                 </TabControl>
             </Border>
+        </Grid>
         </Grid>
     </DockPanel>
 </Window>

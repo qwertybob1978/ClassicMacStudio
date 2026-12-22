@@ -59,10 +59,30 @@ internal static class SmokeTest
             }
 
             // Optional: CLASSICMACSTUDIO_SMOKE_SHOT=<file.png> saves the main window.
+            var themeId = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_THEME");
+            if (!string.IsNullOrWhiteSpace(themeId))
+            {
+                main.SelectThemeById(themeId);
+                Pump();
+            }
+
+            var tabName = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_TAB");
+            if (!string.IsNullOrWhiteSpace(tabName) && !main.SelectEditorByName(tabName))
+            {
+                throw new InvalidOperationException($"The editor '{tabName}' is not shown in this project.");
+            }
+
             var shot = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_SHOT");
             if (!string.IsNullOrWhiteSpace(shot))
             {
                 SaveScreenshot(main, shot);
+            }
+
+            var dockProblem = main.SelfTestDockLayout();
+            Pump();
+            if (dockProblem is not null)
+            {
+                throw new InvalidOperationException("Docking self-test: " + dockProblem);
             }
 
             var historyProblem = main.HasWidgetDesigner ? main.SelfTestHistory() : null;

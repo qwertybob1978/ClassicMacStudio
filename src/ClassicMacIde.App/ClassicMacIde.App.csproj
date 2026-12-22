@@ -7,16 +7,15 @@
 
   <ItemGroup>
     <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+    <PackageReference Include="Dirkster.AvalonDock" Version="4.72.1" />
+    <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" Version="4.72.1" />
     <PackageReference Include="System.IO.Ports" Version="10.0.9" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\..\README.md"
-                      LogicalName="ClassicMacIde.App.Help.README.md" />
-    <EmbeddedResource Include="..\..\docs\developerManual.md"
-                      LogicalName="ClassicMacIde.App.Help.DeveloperManual.md" />
-    <EmbeddedResource Include="..\..\docs\classic-c-language.md"
-                      LogicalName="ClassicMacIde.App.Help.CLanguage.md" />
+    <EmbeddedResource Include="..\..\README.md" LogicalName="ClassicMacIde.App.Help.README.md" />
+    <EmbeddedResource Include="..\..\docs\developerManual.md" LogicalName="ClassicMacIde.App.Help.DeveloperManual.md" />
+    <EmbeddedResource Include="..\..\docs\classic-c-language.md" LogicalName="ClassicMacIde.App.Help.CLanguage.md" />
   </ItemGroup>
 
   <PropertyGroup>

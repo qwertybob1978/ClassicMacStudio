@@ -60,6 +60,40 @@ on or off for the open project; your choice is saved in `editors.cmprefs` next t
 - add the **Widget designer** to a game that has menus, a title screen or dialogs, and
 - add **Sprites**, **Data** or **Sound** to an application that wants icons, tables or sound effects.
 
+### The docking workspace
+
+The main window is a docking workspace (AvalonDock). Editors are documents; they are grouped into panels by purpose:
+
+| Panel | Editors |
+|---|---|
+| Code | the source file you opened from the Project pane |
+| Design | Widget designer, Flow (share the Code pane, as the place you author in) |
+| Art | Sprites, Tiles, Palette |
+| World | Entities |
+| Behaviour | Animation, Sound, Data tables, Map strategy |
+
+Code and Design share the main pane; Art, World and Behaviour each get a pane of their own next to it, so a game shows
+for example Code, Art and Behaviour side by side. Only the editors that fit the platform and project (see the table
+above) appear. The tool panes are **Project** (target profile, component tree, project files), **Components** and
+**Inspector** (both only with the widget designer) and **Output** (build output, memory, problems, assistant; it opens
+by itself on a build). A **Tests** pane will join them later.
+
+Drag a tab or a pane header to rearrange, drop it on another pane to tab it, drag it out to float it on another monitor,
+or use the pin icon to auto-hide a tool pane. **Window > Project / Components / Inspector / Output** and
+**Window > Editors** show and hide panes.
+
+**Window > Layout**
+
+- **Reset to default** rebuilds the arrangement for the project's kind (an application opens the designer with
+  Components and Inspector; a game opens Code and its asset panels) and forgets the remembered layout of the project.
+- **Save layout as...** stores the current arrangement under a name in your settings folder
+  (`%LOCALAPPDATA%\ClassicMacStudio\layouts\<name>.cmlayout`).
+- **Load layout** applies a saved arrangement; **Delete saved layout** removes one.
+
+Each project also remembers the layout you left it with (`docking.cmlayout` next to `editors.cmprefs`) and comes back
+to it; a project you never rearranged writes no file. Editors your project does not use stay hidden whatever a loaded
+layout says.
+
 ## 4. Build and run
 
 **Run** selects the emulator for the platform (WinUAE, VICE, AppleWin, DOSBox-X or PCem, Mini vMac or Basilisk II).

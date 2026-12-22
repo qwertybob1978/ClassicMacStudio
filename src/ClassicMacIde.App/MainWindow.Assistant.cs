@@ -27,7 +27,6 @@ public partial class MainWindow
     {
         SetBuildOutputVisible(true);
         BuildPane.SelectedItem = AssistantTab;
-        BuildPane.Height = Math.Max(BuildPane.Height, 280);
         AssistantInput.Focus();
     }
 
