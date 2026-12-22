@@ -2,6 +2,12 @@
 #include <stdio.h>
 #include <string.h>
 #include "reels_engine.h"
+#if RETRO_GRAPHICS
+#include "game_sound.h"
+#else
+#define retro_sfx(id) ((void)0)
+#define retro_music(on) ((void)0)
+#endif
 #include "table_ui.h"
 
 #if RETRO_GRAPHICS
@@ -116,11 +122,15 @@ static void win_text(char *text)
 /* The reels turn for a moment and stop from left to right. */
 static void animate(void)
 {
-    unsigned char spin_phase[REELS_REELS], reel, frame, frames = (unsigned char)tuning[0].spin_frames;
+    unsigned char spin_phase[REELS_REELS], was_spinning[REELS_REELS], reel, frame, frames = (unsigned char)tuning[0].spin_frames;
+    for (reel = 0; reel < REELS_REELS; ++reel) was_spinning[reel] = 0;
     for (frame = 0; frame < frames; ++frame) {
         for (reel = 0; reel < REELS_REELS; ++reel)
             spin_phase[reel] = held[reel] || frame >= (unsigned char)(frames / 2 + reel * (frames / 6 + 1)) ? 0 : (unsigned char)(frame + 1);
         draw("SPINNING...", spin_phase);
+        for (reel = 0; reel < REELS_REELS; ++reel)
+            if (!held[reel] && !spin_phase[reel] && was_spinning[reel]) retro_sfx(SFX_STOP);
+        for (reel = 0; reel < REELS_REELS; ++reel) was_spinning[reel] = spin_phase[reel];
     }
 }
 
@@ -129,13 +139,18 @@ static void spin(void)
     char text[48];
     unsigned char before[REELS_REELS], i;
     for (i = 0; i < REELS_REELS; ++i) before[i] = held[i];
-    if (!reels_spin()) return;
+    if (!reels_spin()) { retro_sfx(SFX_ERROR); return; }
+    retro_sfx(SFX_SPIN);
     for (i = 0; i < REELS_REELS; ++i) held[i] = (unsigned char)(before[i] && hold_used);
     animate();
     for (i = 0; i < REELS_REELS; ++i) held[i] = 0;
     win_text(text);
     draw(text, 0);
+    if (phase == REELS_OVER) retro_sfx(session_end == REELS_END_WIN ? SFX_JINGLE_JACKPOT : SFX_JINGLE_OUT_OF_CREDITS);
+    else if (last_win > 0) retro_sfx(win_kind == 3 ? SFX_JINGLE_BIG_WIN : SFX_WIN);
+#if !RETRO_GRAPHICS
     if (last_win > 0) retro_beep();
+#endif
 }
 
 int main(void)
@@ -144,6 +159,7 @@ int main(void)
     char text[48];
     if (!retro_open("Lucky Reels")) return 1;
     draw_menu();
+    retro_music(1);
     while (running) {
         key = retro_poll_key();
         if (!key) {
@@ -182,9 +198,9 @@ int main(void)
             continue;
         }
         switch (key) {
-        case 'w': case 'W': reels_change_bet(1); break;
-        case 's': case 'S': reels_change_bet(-1); break;
-        case '1': case '2': case '3': reels_toggle_hold((unsigned char)(key - '1')); break;
+        case 'w': case 'W': reels_change_bet(1); retro_sfx(SFX_CLICK); break;
+        case 's': case 'S': reels_change_bet(-1); retro_sfx(SFX_CLICK); break;
+        case '1': case '2': case '3': if (reels_toggle_hold((unsigned char)(key - '1'))) retro_sfx(SFX_HOLD); break;
         case 'r': case 'R':
             if (phase == REELS_OVER) { reels_new_session(idle_frames + spins + 1); ui_clear(); }
             break;

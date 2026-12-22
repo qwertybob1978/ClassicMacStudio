@@ -2,6 +2,12 @@
 #include <stdio.h>
 #include <string.h>
 #include "flip_engine.h"
+#if RETRO_GRAPHICS
+#include "game_sound.h"
+#else
+#define retro_sfx(id) ((void)0)
+#define retro_music(on) ((void)0)
+#endif
 
 #include "table_ui.h"
 
@@ -124,10 +130,20 @@ static void computer_turns(void)
         draw();
         cell = flip_choose(FLIP_LIGHT, ai_level);
         if (cell == FLIP_NONE || !flip_move(cell)) break;
+        retro_sfx(SFX_FLIP);
     }
+    if (passed_side && !finished) retro_sfx(SFX_PASS);
     if (passed_side) notice = passed_side == FLIP_LIGHT && players == 1 ? "COMPUTER PASSES" : passed_side == FLIP_DARK && players == 1 ? "YOU HAVE NO MOVE: PASS" : "NO MOVE: PASS";
     else if (!finished) notice = "";
-    if (finished) retro_beep();
+    if (finished) {
+#if RETRO_GRAPHICS
+        if (flip_result() == FLIP_END_DRAW) retro_sfx(SFX_JINGLE_DRAW);
+        else if (players == 2 || flip_discs(board, FLIP_DARK) > flip_discs(board, FLIP_LIGHT)) retro_sfx(SFX_JINGLE_WIN);
+        else retro_sfx(SFX_JINGLE_LOSE);
+#else
+        retro_beep();
+#endif
+    }
 }
 
 static void start_game(unsigned char count, unsigned char level)
@@ -150,6 +166,7 @@ int main(void)
     int key, running = 1;
     if (!retro_open("Flip Fields")) return 1;
     draw_menu();
+    retro_music(1);
     while (running) {
         key = retro_poll_key();
         if (!key) { retro_wait_frame(); continue; }
@@ -181,8 +198,8 @@ int main(void)
         case 'm': case 'M': menu_open = 1; ui_clear(); draw_menu(); continue;
         default:
             if (ui_is_confirm(key) && !finished) {
-                if (flip_move(cursor)) computer_turns();
-                else notice = "NOT A LEGAL MOVE";
+                if (flip_move(cursor)) { retro_sfx(SFX_PLACE); computer_turns(); }
+                else { notice = "NOT A LEGAL MOVE"; retro_sfx(SFX_ILLEGAL); }
             }
             break;
         }

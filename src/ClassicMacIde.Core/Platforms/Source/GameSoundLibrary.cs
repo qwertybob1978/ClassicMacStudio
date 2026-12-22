@@ -28,16 +28,18 @@ internal static class GameSoundLibrary
         "cellar-chase", PortableGameTemplate.ArcadeBaseId, PortableGameTemplate.LedgeBaseId, PortableGameTemplate.CanyonBaseId,
         PortableGameTemplate.CryptBaseId, PortableGameTemplate.HcmId, PortableGameTemplate.VectorArenaId, PortableGameTemplate.CryptDelveId,
         PortableGameTemplate.PongDuelId, PortableGameTemplate.MetroId, PortableGameTemplate.PinballBaseId,
+        PortableGameTemplate.FlipId, PortableGameTemplate.TwentyOneId, PortableGameTemplate.ReelsId,
     ];
 
     /// <summary>
     /// Why an edition cannot play its sound, or null. These programs end within a few hundred bytes of what the machine's
     /// graphics memory map allows (measured with the cc65 link map: the sound layer costs 600 to 1000 bytes on the 6502),
     /// so the editions stay silent: Watershed Councils on the Apple II 128 KB and the Commodore 64, Breakwater Ledger and Ember
-    /// Ledges on the 64 KB Apple II, HCM on the Commodore 64. Their backend is built without the tone code (RETRO_NO_SOUND).
+    /// Ledges and the three table games on the Apple II, HCM on the Commodore 64. Their backend is built without the tone code (RETRO_NO_SOUND).
     /// </summary>
     public static string? SilentBecause(string baseId, string backend) =>
-        (backend == "retro_gfx_apple2.c" && baseId is PortableGameTemplate.WatershedId or PortableGameTemplate.HarborId or PortableGameTemplate.LedgeBaseId) ||
+        (backend == "retro_gfx_apple2.c" && baseId is PortableGameTemplate.WatershedId or PortableGameTemplate.HarborId or PortableGameTemplate.LedgeBaseId or
+            PortableGameTemplate.FlipId or PortableGameTemplate.TwentyOneId or PortableGameTemplate.ReelsId) ||
         (backend == "retro_gfx_c64.c" && baseId is PortableGameTemplate.WatershedId or PortableGameTemplate.HcmId)
             ? "the program has no room left below the graphics memory for the sound code (see docs/games)."
             : null;
@@ -59,6 +61,9 @@ internal static class GameSoundLibrary
         PortableGameTemplate.PongDuelId => "pong_duel",
         PortableGameTemplate.MetroId => "metro",
         PortableGameTemplate.PinballBaseId => "pinball",
+        PortableGameTemplate.FlipId => "flip",
+        PortableGameTemplate.TwentyOneId => "twentyone",
+        PortableGameTemplate.ReelsId => "reels",
         _ => "hcm",
     };
 
@@ -81,6 +86,9 @@ internal static class GameSoundLibrary
             PortableGameTemplate.PongDuelId => PongDuel(),
             PortableGameTemplate.MetroId => Metro(),
             PortableGameTemplate.PinballBaseId => PinballStarterAssets.CreateSound(),
+            PortableGameTemplate.FlipId => Flip(),
+            PortableGameTemplate.TwentyOneId => TwentyOne(),
+            PortableGameTemplate.ReelsId => Reels(),
             _ => throw new ArgumentException("No sound document for " + baseId, nameof(baseId)),
         };
         project.Name = Stem(baseId);
@@ -395,6 +403,67 @@ internal static class GameSoundLibrary
         p.Order.Add(0);
         Jingle(p, "City thrives", "C5:2 E5:2 G5:2 C5:2 E5:2 G5:2 B5:10");
         Jingle(p, "City falls", "G4:4 E4:4 C4:4 G3:12");
+        return p;
+    }
+
+    /// <summary>Board game: a calm thoughtful tune in G, a disc placed, discs flipped, a pass, a refused move and three endings.</summary>
+    private static SoundProject Flip()
+    {
+        var p = Project(96, Voice("Soft pulse", SoundWaveform.Pulse, 180, 9, 120, 0.25));
+        Song(p,
+        [
+            "G4:4 B4:2 D5:2 B4:4 G4:4 | A4:4 C5:2 E5:2 C5:4 A4:4 | B4:4 D5:2 G5:2 D5:4 B4:4 | A4:6 F#4:2 G4:8",
+            "E4:4 G4:2 B4:2 G4:4 E4:4 | F#4:4 A4:2 C5:2 A4:4 F#4:4 | G4:4 B4:2 D5:2 C5:4 A4:4 | G4:12 r:4",
+        ], [0, 1]);
+        p.Effects.Add(Fx("Place", SoundWaveform.Pulse, 520, 400, 50));
+        p.Effects.Add(Fx("Flip", SoundWaveform.Pulse, 700, 1000, 80));
+        p.Effects.Add(Fx("Pass", SoundWaveform.Triangle, 330, 250, 120));
+        p.Effects.Add(Fx("Illegal", SoundWaveform.Pulse, 150, 120, 100));
+        Jingle(p, "Win", "G4:2 B4:2 D5:2 G5:2 D5:2 G5:10");
+        Jingle(p, "Lose", "D5:4 B4:4 G4:4 D4:8");
+        Jingle(p, "Draw", "G4:4 D5:4 G4:8");
+        return p;
+    }
+
+    /// <summary>Card table: a light swinging lounge tune in C, a dealt card, a chip, stand, push, loss and bust, and four jingles.</summary>
+    private static SoundProject TwentyOne()
+    {
+        var p = Project(112, Voice("Lounge pulse", SoundWaveform.Pulse, 130, 10, 90, 0.5));
+        Song(p,
+        [
+            "C4:2 E4:2 G4:2 E4:2 A4:2 G4:2 E4:2 C4:2 | D4:2 F4:2 A4:2 F4:2 B4:2 A4:2 F4:2 D4:2 | E4:2 G4:2 B4:2 G4:2 C5:2 B4:2 G4:2 E4:2 | D4:2 F4:2 G4:2 B4:2 C5:8",
+            "A4:2 C5:2 E5:2 C5:2 F5:2 E5:2 C5:2 A4:2 | G4:2 B4:2 D5:2 B4:2 E5:2 D5:2 B4:2 G4:2 | F4:2 A4:2 C5:2 A4:2 D5:2 C5:2 A4:2 F4:2 | G4:2 B4:2 D5:2 G4:2 C5:8",
+        ], [0, 1]);
+        p.Effects.Add(Fx("Deal", SoundWaveform.Noise, 900, 400, 40));
+        p.Effects.Add(Fx("Chip", SoundWaveform.Pulse, 1760, 1760, 50));
+        p.Effects.Add(Fx("Push", SoundWaveform.Triangle, 440, 440, 120));
+        p.Effects.Add(Fx("Lose", SoundWaveform.Pulse, 250, 150, 200));
+        p.Effects.Add(Fx("Bust", SoundWaveform.Noise, 300, 80, 250));
+        Jingle(p, "Win", "C5:2 E5:2 G5:2 C5:8");
+        Jingle(p, "Natural", "C5:2 E5:2 G5:2 C5:2 E5:2 G5:2 B5:10");
+        Jingle(p, "Goal", "G4:2 C5:2 E5:2 G5:2 E5:2 G5:2 C5:2 B5:10");
+        Jingle(p, "Broke", "E4:4 C4:4 A3:4 E3:8");
+        return p;
+    }
+
+    /// <summary>Slot machine: a bright bouncy tune, a click, a hold, a spin whirr, a reel stop, a win and three jingles.</summary>
+    private static SoundProject Reels()
+    {
+        var p = Project(136, Voice("Bell pulse", SoundWaveform.Pulse, 100, 10, 70, 0.25));
+        Song(p,
+        [
+            "E5:2 G5:2 E5:2 C5:2 E5:2 G5:2 B5:4 | D5:2 F5:2 D5:2 B4:2 D5:2 F5:2 A5:4 | C5:2 E5:2 C5:2 A4:2 C5:2 E5:2 G5:4 | F4:2 A4:2 C5:2 F5:2 E5:8",
+            "C5:2 C5:2 G4:2 C5:2 E5:2 C5:2 G5:4 | B4:2 B4:2 G4:2 B4:2 D5:2 B4:2 F5:4 | A4:2 A4:2 F4:2 A4:2 C5:2 A4:2 E5:4 | G4:4 B4:4 D5:4 G5:4",
+        ], [0, 1]);
+        p.Effects.Add(Fx("Click", SoundWaveform.Pulse, 1200, 900, 30));
+        p.Effects.Add(Fx("Hold", SoundWaveform.Pulse, 800, 800, 50));
+        p.Effects.Add(Fx("Spin", SoundWaveform.Saw, 200, 900, 600));
+        p.Effects.Add(Fx("Stop", SoundWaveform.Pulse, 300, 200, 50));
+        p.Effects.Add(Fx("Win", SoundWaveform.Pulse, 880, 1320, 180));
+        p.Effects.Add(Fx("Error", SoundWaveform.Pulse, 200, 160, 100));
+        Jingle(p, "Big win", "C5:2 E5:2 G5:2 C5:2 E5:2 G5:2 B5:10");
+        Jingle(p, "Jackpot", "G4:2 C5:2 E5:2 G5:2 E5:2 G5:2 C5:2 E5:2 B5:12");
+        Jingle(p, "Out of credits", "E4:4 C4:4 A3:4 E3:8");
         return p;
     }
 }

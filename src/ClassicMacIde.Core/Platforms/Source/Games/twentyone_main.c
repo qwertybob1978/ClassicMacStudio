@@ -2,6 +2,12 @@
 #include <stdio.h>
 #include <string.h>
 #include "twentyone_engine.h"
+#if RETRO_GRAPHICS
+#include "game_sound.h"
+#else
+#define retro_sfx(id) ((void)0)
+#define retro_music(on) ((void)0)
+#endif
 
 #include "table_ui.h"
 
@@ -20,6 +26,12 @@
 #define YOU_ROW 7
 #define MSG_ROW 9
 #define HELP_ROW 12
+#endif
+
+#if RETRO_GRAPHICS
+#define RETRO_TEXT_BEEP() ((void)0)
+#else
+#define RETRO_TEXT_BEEP() retro_beep()
 #endif
 
 static unsigned long idle_frames;
@@ -120,11 +132,29 @@ static void draw(void)
     ui_present();
 }
 
+/* The effect of what one key did: the card or chip, then the result of a finished round or session. */
+static void table_sound(unsigned char phase_before, unsigned char hand_before, long bet_before)
+{
+    if (phase != phase_before && (phase == BJ_ROUND_OVER || phase == BJ_SESSION_OVER)) {
+        if (phase == BJ_SESSION_OVER) retro_sfx(session_end == BJ_END_WIN ? SFX_JINGLE_GOAL : SFX_JINGLE_BROKE);
+        else if (round_result == BJ_NATURAL) retro_sfx(SFX_JINGLE_NATURAL);
+        else if (round_result == BJ_WIN || round_result == BJ_DEALER_BUST) retro_sfx(SFX_JINGLE_WIN);
+        else if (round_result == BJ_PUSH) retro_sfx(SFX_PUSH);
+        else if (round_result == BJ_BUST) retro_sfx(SFX_BUST);
+        else retro_sfx(SFX_LOSE);
+    } else if (hand_size[0] != hand_before) retro_sfx(SFX_DEAL);
+    else if (phase == BJ_BET && bet != bet_before) retro_sfx(SFX_CHIP);
+    else if (phase != phase_before && phase == BJ_PLAY) retro_sfx(SFX_DEAL);
+}
+
 int main(void)
 {
     int key, running = 1;
+    unsigned char phase_before, hand_before;
+    long bet_before;
     if (!retro_open("Twenty-One Table")) return 1;
     draw_menu();
+    retro_music(1);
     while (running) {
         key = retro_poll_key();
         if (!key) {
@@ -151,11 +181,12 @@ int main(void)
             }
             continue;
         }
+        phase_before = phase; hand_before = hand_size[0]; bet_before = bet;
         switch (key) {
         case 'a': case 'A': bj_change_bet(-1); break;
         case 'd': case 'D':
             if (phase == BJ_BET) bj_change_bet(1);
-            else if (bj_double()) { retro_beep(); }
+            else if (bj_double()) { RETRO_TEXT_BEEP(); }
             break;
         case 'h': case 'H': bj_hit(); break;
         case 's': case 'S': bj_stand(); break;
@@ -169,7 +200,12 @@ int main(void)
             }
             break;
         }
+#if RETRO_GRAPHICS
+        table_sound(phase_before, hand_before, bet_before);
+#else
+        (void)phase_before; (void)hand_before; (void)bet_before;
         if (phase == BJ_ROUND_OVER && round_result == BJ_NATURAL) retro_beep();
+#endif
         draw();
     }
     retro_close();
