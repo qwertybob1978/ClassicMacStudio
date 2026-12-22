@@ -14,6 +14,7 @@ public partial class HelpWindow : Window
     private static readonly HelpDocument[] Documents =
     [
         new("Getting started", "ClassicMacIde.App.Help.README.md"),
+        new("User manual (editors, Music designer)", "ClassicMacIde.App.Help.UserManual.md"),
         new("IDE and components", "ClassicMacIde.App.Help.DeveloperManual.md"),
         new("C and Retro68", "ClassicMacIde.App.Help.CLanguage.md"),
     ];

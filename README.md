@@ -117,7 +117,8 @@ shows a built application running in Mini vMac with the Mac SE / System 7.5.5 se
 ![The Sound tab with the built-in C64 test tune loaded](docs/images/sound-import.png)
 
 The Sound tab imports `.mid` and ProTracker `.mod` files onto the voices of the chosen chip and ships an original
-test tune for every platform (see the [user manual](docs/userManual.md)).
+test tune for every platform (see the [user manual](docs/userManual.md)). It is a Music designer with its own ribbon tab,
+inspector, instrument and mixer panes and MIDI keyboard recording.
 
 ### Tool directories
 

@@ -15,6 +15,7 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\README.md" LogicalName="ClassicMacIde.App.Help.README.md" />
     <EmbeddedResource Include="..\..\docs\developerManual.md" LogicalName="ClassicMacIde.App.Help.DeveloperManual.md" />
+    <EmbeddedResource Include="..\..\docs\userManual.md" LogicalName="ClassicMacIde.App.Help.UserManual.md" />
     <EmbeddedResource Include="..\..\docs\classic-c-language.md" LogicalName="ClassicMacIde.App.Help.CLanguage.md" />
   </ItemGroup>
 

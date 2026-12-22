@@ -32,6 +32,20 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void TheMusicDesignerIsOnlyOfferedWhereThePlatformHasSound()
+    {
+        foreach (var platform in Platforms)
+        {
+            var capable = EditorLayouts.Capabilities(platform).Sound;
+            var everything = EditorLayouts.Resolve(platform, ProjectKind.Game, GameProfile.RealTime, new EditorPrefs(EditorIds.All, []));
+            Assert.Equal(capable, everything.Sound);
+            var plan = DockLayouts.DefaultPlan(ProjectKind.Game, everything);
+            Assert.Equal(capable, plan.VisibleEditors.Contains(EditorIds.Sound));
+            Assert.All(DockIds.MusicPanes, id => Assert.False(plan.Tool(id).Visible)); // they follow the document, not the plan
+        }
+    }
+
+    [Fact]
     public void GamesDefaultToAssetEditorsAndApplicationsToTheDesigner()
     {
         foreach (var platform in Platforms)

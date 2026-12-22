@@ -33,6 +33,15 @@ internal static class SmokeTest
 
             var windows = new List<Window>();
             var main = Track(new MainWindow(), windows);
+            // Optional: CLASSICMACSTUDIO_SMOKE_SIZE=<width>x<height> sizes the window (screenshots).
+            var size = (Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_SIZE") ?? "").Split('x');
+            if (size.Length == 2 && double.TryParse(size[0], out var shotWidth) && double.TryParse(size[1], out var shotHeight))
+            {
+                main.WindowState = WindowState.Normal;
+                main.Width = shotWidth;
+                main.Height = shotHeight;
+            }
+
             main.Show();
             Pump();
             if (commandLine.ProjectPath is not null)
@@ -64,6 +73,13 @@ internal static class SmokeTest
             if (!string.IsNullOrWhiteSpace(tabName) && !main.SelectEditorByName(tabName))
             {
                 throw new InvalidOperationException($"The editor '{tabName}' is not shown in this project.");
+            }
+
+            // Optional for the Sound editor: CLASSICMACSTUDIO_SMOKE_TUNE=1 loads the test tune, CLASSICMACSTUDIO_SMOKE_MUSICVIEW=0|1|2 picks Pattern / Piano roll / Waveform.
+            if (Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_TUNE") == "1" || Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_MUSICVIEW") is not null)
+            {
+                main.SmokePrepareMusicShot(Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_TUNE") == "1", int.TryParse(Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_MUSICVIEW"), out var view) ? view : 0);
+                Pump();
             }
 
             var shot = Environment.GetEnvironmentVariable("CLASSICMACSTUDIO_SMOKE_SHOT");

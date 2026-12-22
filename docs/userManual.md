@@ -124,6 +124,66 @@ included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game m
   **Save** to keep the result as a `.cmsound` file.
 
 ![Sound tab with the C64 test tune](images/sound-import.png)
+### The Music designer (Sound editor)
+
+![The Music designer for a C64 project: pattern grid, Music ribbon tab, Instruments, Music Inspector and Mixer](images/music-designer-c64.png)
+
+The Sound editor is a designer like the Form and Flow designers. While its document is the active one, the **Music** ribbon
+tab appears and three panes open around the tracker; when you switch to another editor they close again.
+
+- **Document.** A large pattern grid (channels are columns, rows are lines: note, instrument, volume, effect letter and
+  parameter) with the pattern selector, the row count and the **order list** (pattern numbers in play order) above it.
+  The tabs *Piano roll* and *Waveform* show the selected pattern as coloured notes (one colour per channel) and as the
+  rendered waveform of the chip model.
+- **Music ribbon tab.**
+  - *Transport*: Play (whole song), Pattern, Stop, **Loop**, **Entry** (piano keys write notes; off = they only play),
+    **Step** (rows the cursor advances after an entry, 0-8), BPM +5 / -5.
+  - *Edit*: Undo, Redo, Cut, Copy, Paste, transpose +1 / -1 / +12 / -12, **Fade** (linear volume between the first and last
+    note of the selection) and Clear.
+  - *Pattern*: Add, Duplicate, Clear, Insert row, Delete row and Rows +4 (any length 1-64 in the Rows box).
+  - *Song*: Import (MIDI or MOD), Test tune, Load, Save, export format and Export, SID (builds the C64 `.prg`/`.sid`).
+  - *Instruments*: New, Clone, Preview and Chip preset (rebuilds every instrument for the chosen chip).
+  - *MIDI keyboard*: see below.
+- **Music Inspector** (right): song properties (name, sound chip, sound card, tempo, speed, generic synth), the selected
+  instrument with the editor of the chip (SID registers and filter, OPL operators, Paula sample, AY, speaker, Mac snd), the
+  effects the chip implements, the MIDI settings and the sound-effect editor.
+- **Instruments** (left, next to Project): the list of instruments with New / Clone / Delete / Play, and a preview of the
+  envelope (or the Paula sample).
+- **Mixer and keyboard** (bottom): per channel Mute, Solo and a 0-15 fader, and an on-screen piano. Clicking a key plays it
+  and, with Entry on, writes it at the cursor. The mixer state is saved in the `.cmsound` file.
+- **Window menu**: Music Inspector, Instruments and Music Mixer and keyboard can be shown or hidden by hand; Window >
+  Layout resets, saves and loads the arrangement as for every other editor.
+
+Keyboard entry: Z-M and Q-P are piano keys, F1-F8 set the octave, arrows move, Tab changes channel, hex digits fill the
+instrument, volume and parameter columns, letters fill the effect column, Del clears, Ins inserts and Ctrl+Del deletes a
+row, Ctrl+C/X/V copy, cut and paste, Ctrl+Up/Down transpose, Ctrl+I fades the volume, Shift+arrows select, Space plays.
+
+![The Music designer for an Amiga project (Paula samples)](images/music-designer-amiga.png)
+
+![The Music designer for a DOS project (PC speaker, OPL cards); the dark theme with the piano roll](images/music-designer-dos.png)
+
+![Dark theme, piano roll view](images/music-designer-dark-piano-roll.png)
+
+#### Recording from a MIDI keyboard
+
+The MIDI input uses the Windows multimedia API; any class-compliant keyboard or a virtual MIDI port works. Choose the
+device in the *MIDI keyboard* group of the Music ribbon tab or in the Music Inspector (Rescan looks again; a keyboard that
+is plugged in or removed while the editor is open is noticed within two seconds). With no device the controls are disabled
+and the tooltip says so. The settings are kept per user.
+
+- **Live play and step entry.** Notes you play sound through the chip model of the preview. With *Step entry* on they are
+  written at the cursor and the cursor advances by the Step value; the notes of a chord go to the next channels of the same
+  row; key velocity sets the volume column; releasing the keys writes OFF in the next empty cell. Program change n selects
+  instrument n. Optionally CC 7 sets the volume of the cursor channel and CC 20-27 mute channels 1-8.
+- **Recording.** *Record* plays a count-in (none, 1, 2, 4 or 8 beats, with a click), then the selected pattern or the whole
+  song (Record into) with an optional metronome while you play. Notes are quantised to 1, 2 or 4 rows; polyphony is spread
+  over the chip's voices with the same priority rules as the MIDI import (the highest and longest notes survive, extra
+  voices are dropped and the status line says how many); the sustain pedal holds releases; the mod wheel writes a vibrato
+  effect where the chip has one. *Overdub* keeps the existing notes, *Replace* clears the recorded range first. The
+  take is one Undo step. Latency (ms) shifts the played times. While recording you hear the song and the click, not
+  your own keys; pitch bend is not recorded.
+- The activity light next to the device blinks with every message.
+
 - **Map strategy**: hex or province maps for the strategy game.
 - **Rules**: a pack of puzzle levels, board set-ups or a card deal. Pick the kind (Sokoban, Sliding tiles, Board, Cards),
   draw the levels as text and press *Check with solver*: every Sokoban and sliding-tile level is searched, an

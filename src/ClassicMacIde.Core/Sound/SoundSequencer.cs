@@ -197,7 +197,7 @@ public static class SoundSequencer
                     if (s.Fx == SoundFx.Retrigger && (s.Param & 15) > 0 && tick > 0 && tick % (s.Param & 15) == 0) { trigger = true; s.SinceTrigger = 0; }
                     frame.Channels[c] = new ChannelTick
                     {
-                        Gate = gate, Trigger = trigger && Enabled(c), Instrument = s.Instrument, Note = s.Note + offset, Volume = Math.Clamp(s.Volume, 0, 15),
+                        Gate = gate, Trigger = trigger && Enabled(c), Instrument = s.Instrument, Note = s.Note + offset, Volume = Math.Clamp(s.Volume * SoundMixer.Gain(project, c), 0, 15),
                         TicksSinceTrigger = s.SinceTrigger, PulseAdd = s.PulseAdd, CutoffAdd = s.CutoffAdd, PulseSet = s.PulseSet, CutoffSet = s.CutoffSet,
                     };
                     s.SinceTrigger++;
