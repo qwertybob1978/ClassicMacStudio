@@ -198,7 +198,7 @@ void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
             unsigned char c = pixels[row * 8 + col];
             unsigned char bit = (unsigned char)(0x80 >> col);
             if (c == RETRO_TRANSPARENT) continue;
-            c &= 15;
+            c &= 31;
             mask |= bit;
             for (p = 0; p < GFX_DEPTH; ++p) if (c & (1 << p)) planes[p] |= bit;
         }
@@ -439,6 +439,15 @@ void retro_gfx_beep(void)
 }
 
 #ifdef RETRO_HCM
+#ifdef RETRO_HCM
+/* Loads the 32 colours of a picture (2 bytes per pen: red, then green and blue nybbles). The interface pens stay the same. */
+void retro_gfx_amiga_palette(const unsigned char *rgb4)
+{
+    unsigned char i;
+    for (i = 0; i < 32; ++i) SetRGB4(&screen->ViewPort, i, rgb4[i * 2], rgb4[i * 2 + 1] >> 4, rgb4[i * 2 + 1] & 15);
+}
+#endif
+
 void retro_gfx_amiga_note(unsigned short period, unsigned short frames)
 {
     /* A 16-byte waveform repeats at the requested pitch. Paula's PAL clock is 3.55 MHz. */

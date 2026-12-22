@@ -1,20 +1,43 @@
 #include "retro_gfx_game.h"
 #include "hcm_art.h"
 
+static unsigned char hcm_shift(void)
+{
+    return hcm_page == HCM_TITLE || hcm_page == HCM_BRIEF || hcm_page == HCM_ROOM || hcm_page == HCM_EXHIBIT ||
+        hcm_page == HCM_CONFIRM || hcm_page == HCM_RESULT ? 9 : 0;
+}
+
 static void hcm_line(unsigned char row, unsigned char tone, const char *text)
 {
     static const unsigned char colors[] = { RETRO_WHITE, RETRO_YELLOW, RETRO_CYAN };
-    if (row >= 7 && hcm_page == HCM_GALLERY) row += 3;
-    if (row >= 14) row += 1;
-    if (row >= 10) row += 1;
+    if (row > 0) row += hcm_shift();
     retro_gfx_text(1, row, colors[tone], text);
+}
+
+/* The side panel next to a picture: 14 columns from column 18, rows 1 to 9. */
+static void hcm_side(unsigned char row, unsigned char tone, const char *text)
+{
+    static const unsigned char colors[] = { RETRO_WHITE, RETRO_YELLOW, RETRO_CYAN };
+    char line[15];
+    unsigned char i = 0;
+    while (text[i] && i < 14) { line[i] = text[i]; ++i; }
+    line[i] = 0;
+    retro_gfx_text(18, (unsigned char)(1 + row), colors[tone], line);
+}
+
+/* A meter of the minutes left: green, yellow, red. */
+static void hcm_bar(unsigned char value, unsigned char total)
+{
+    short width = (short)((unsigned short)value * 100 / (total ? total : 1));
+    retro_gfx_frame(143, 32, 106, 8, RETRO_LIGHT_GREY);
+    retro_gfx_fill(146, 35, width, 2, width > 50 ? RETRO_GREEN : width > 25 ? RETRO_YELLOW : RETRO_RED);
 }
 
 static void hcm_clear(void)
 {
     retro_gfx_clear(RETRO_BLACK);
     retro_gfx_fill(0, 0, 256, 2, RETRO_CYAN);
-    retro_gfx_fill(0, 180, 256, 2, RETRO_YELLOW);
+    retro_gfx_fill(0, 188, 256, 2, RETRO_YELLOW);
 }
 
 static void hcm_picture(unsigned char id, unsigned char col, unsigned char row)
@@ -45,24 +68,22 @@ static void hcm_picture(unsigned char id, unsigned char col, unsigned char row)
     }
 }
 
+#if defined(HCM_PICTURE_PALETTES) && !defined(RETRO_TEST_HOOKS)
+/* The Amiga loads each picture's own 32 colours; the 8 interface pens never change. */
+void retro_gfx_amiga_palette(const unsigned char *rgb4);
+#define hcm_set_palette(id) retro_gfx_amiga_palette(hcm_picture_rgb4 + (unsigned)(id) * 64)
+#else
+#define hcm_set_palette(id) ((void)0)
+#endif
+
+/* Pictures: places 0..6, the title, the computers and the media (see hcm_art.h). A picture of width 0 is not in this edition. */
 static void hcm_illustrate(unsigned char id)
 {
-    unsigned char width = hcm_pictures[id].width;
-    unsigned char row = id >= HCM_PICTURE_MEDIA ? 5 : 3;
-    unsigned char col = (32 - width) / 2;
-    unsigned char color = RETRO_LIGHT_BLUE;
-
-    if (id < HCM_PICTURE_TITLE) {
-        static const unsigned char walls[] = { RETRO_ORANGE, RETRO_CYAN, RETRO_PURPLE };
-        short floor = 24 + 8 * hcm_pictures[id].height;
-        color = walls[id];
-        retro_gfx_frame(8, 23, 240, floor - 22, color);
-        retro_gfx_frame(12, 29, 48, floor - 35, color);
-        retro_gfx_frame(196, 29, 48, floor - 35, color);
-        retro_gfx_line(8, floor, 1, floor + 7, color);
-        retro_gfx_line(247, floor, 254, floor + 7, color);
-    }
-    hcm_picture(id, col, row);
+    unsigned char width = hcm_pictures[id].width, height = hcm_pictures[id].height;
+    if (!width) return;
+    hcm_set_palette(id);
+    retro_gfx_frame(7, 7, 130, 73, RETRO_LIGHT_BLUE);
+    hcm_picture(id, (unsigned char)(1 + (16 - width) / 2), (unsigned char)(1 + (9 - height) / 2));
 }
 
 static int hcm_open(const char *title)

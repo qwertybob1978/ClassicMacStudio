@@ -3,157 +3,781 @@
   "Name": "hcm_rooms",
   "ScreenWidth": 256,
   "ScreenHeight": 192,
-  "Start": "workbench",
+  "Start": "gallery70",
   "Items": [
     {
-      "Name": "Workbench exhibit",
-      "Description": "Dossier entry"
+      "Name": "70s panel",
+      "Description": "1970s panel: Apple II 1977, Atari 800 1979, IBM 5110 1978. Storage was tape, cartridge or a big floppy."
     },
     {
-      "Name": "Jo's account",
-      "Description": "Dossier entry"
+      "Name": "Sleeve display",
+      "Description": "A display of sleeves."
     },
     {
-      "Name": "Bedroom exhibit",
-      "Description": "Dossier entry"
+      "Name": "Jo's remark",
+      "Description": "Jo: Ask me about any exhibit."
     },
     {
-      "Name": "Sam's account",
-      "Description": "Dossier entry"
+      "Name": "80s panel",
+      "Description": "1980s panel: home computers came with tape decks and small disk drives. Cartridges played games."
     },
     {
-      "Name": "Multimedia exhibit",
-      "Description": "Dossier entry"
+      "Name": "Joystick table",
+      "Description": "Joysticks and paddles on the table. A joystick plug is not a storage connector."
     },
     {
-      "Name": "Lee's account",
-      "Description": "Dossier entry"
+      "Name": "Sam's remark",
+      "Description": "Sam: I come here every week."
+    },
+    {
+      "Name": "90s panel",
+      "Description": "1990s panel: CD-ROM arrived and 3.5-inch disks stayed. Consoles moved to discs."
+    },
+    {
+      "Name": "Console corner",
+      "Description": "A console corner: discs spin and a joypad lies on the sofa. No floppy slots in sight."
+    },
+    {
+      "Name": "Lee's remark",
+      "Description": "Lee: Every exhibit here still works."
+    },
+    {
+      "Name": "Catalogue rack",
+      "Description": "Catalogue rack: a spare-parts list. Media are sorted by size and by shape."
+    },
+    {
+      "Name": "Bargain bin",
+      "Description": "A bargain bin of odds and ends."
+    },
+    {
+      "Name": "Mira's remark",
+      "Description": "Mira: We sell sleeves, cables and old catalogues."
+    },
+    {
+      "Name": "Order slip",
+      "Description": "An order slip."
+    },
+    {
+      "Name": "Format chart",
+      "Description": "A format chart."
+    },
+    {
+      "Name": "Magazines",
+      "Description": "Magazines: an advert for a computer that does everything. It does not say what the box reads."
+    },
+    {
+      "Name": "Ines's remark",
+      "Description": "Ines: Our manuals are on the left, magazines on the right."
+    },
+    {
+      "Name": "Loan card",
+      "Description": "A loan card."
+    },
+    {
+      "Name": "Drive shelf",
+      "Description": "Drive shelf: a tape deck, a 5.25-inch drive, a 3.5-inch drive and a CD tray, all dusty."
+    },
+    {
+      "Name": "Loupe check",
+      "Description": "A package under a loupe."
+    },
+    {
+      "Name": "Ruud's remark",
+      "Description": "Ruud: Bring me a medium and I will tell you what it is."
+    },
+    {
+      "Name": "Bench test",
+      "Description": "A test bench."
+    },
+    {
+      "Name": "Notice board",
+      "Description": "Notice board: 'Museum closes at six. Please return every medium to its sleeve.'"
+    },
+    {
+      "Name": "Visitor's remark",
+      "Description": "A visitor: Lovely cafe, lovely museum."
+    },
+    {
+      "Name": "Noor's remark",
+      "Description": "Noor: I only know the gossip."
+    },
+    {
+      "Name": "Guest book",
+      "Description": "A guest book."
     }
   ],
   "Scenes": [
     {
-      "Name": "workbench",
+      "Name": "gallery70",
       "Background": "hcm.cmsprites",
       "Hotspots": [
         {
+          "Name": "1 Read the wall panels",
+          "X": 8,
+          "Y": 56,
+          "Width": 160,
+          "Height": 8,
+          "Take": "70s panel",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "2 Study the sleeves",
+          "X": 8,
+          "Y": 64,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Sleeve display",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "3 Ask Jo, conservator",
+          "X": 8,
+          "Y": 72,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Jo's remark",
+          "Use": "t",
+          "Look": "Add evidence to your notebook."
+        },
+        {
           "Name": "2",
-          "X": 88,
-          "Y": 112,
+          "X": 176,
+          "Y": 16,
           "Width": 72,
           "Height": 8,
-          "Goto": "bedroom",
-          "Look": "Walk to another era."
+          "Goto": "gallery80",
+          "Look": "Walk to 1980s Gallery."
         },
         {
           "Name": "3",
-          "X": 168,
-          "Y": 112,
+          "X": 176,
+          "Y": 24,
           "Width": 72,
           "Height": 8,
-          "Goto": "multimedia",
-          "Look": "Walk to another era."
+          "Goto": "gallery90",
+          "Look": "Walk to 1990s Gallery."
         },
         {
-          "Name": "e Examine",
-          "X": 8,
-          "Y": 128,
-          "Width": 144,
+          "Name": "4",
+          "X": 176,
+          "Y": 32,
+          "Width": 72,
           "Height": 8,
-          "Take": "Workbench exhibit",
-          "Look": "Add evidence to your dossier."
+          "Goto": "shop",
+          "Look": "Walk to The Shop."
         },
         {
-          "Name": "v Visitor",
-          "X": 8,
-          "Y": 136,
-          "Width": 144,
+          "Name": "5",
+          "X": 176,
+          "Y": 40,
+          "Width": 72,
           "Height": 8,
-          "Take": "Jo's account",
-          "Look": "Add evidence to your dossier."
+          "Goto": "library",
+          "Look": "Walk to Museum Library."
+        },
+        {
+          "Name": "6",
+          "X": 176,
+          "Y": 48,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "repair",
+          "Look": "Walk to Repair Area."
+        },
+        {
+          "Name": "7",
+          "X": 176,
+          "Y": 56,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "cafe",
+          "Look": "Walk to The Cafe."
         }
       ]
     },
     {
-      "Name": "bedroom",
+      "Name": "gallery80",
       "Background": "hcm.cmsprites",
       "Hotspots": [
         {
-          "Name": "1",
+          "Name": "1 Read the program wall",
           "X": 8,
-          "Y": 112,
+          "Y": 56,
+          "Width": 160,
+          "Height": 8,
+          "Take": "80s panel",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "2 Check the joystick table",
+          "X": 8,
+          "Y": 64,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Joystick table",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "3 Ask Sam, club visitor",
+          "X": 8,
+          "Y": 72,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Sam's remark",
+          "Use": "t",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "1",
+          "X": 176,
+          "Y": 8,
           "Width": 72,
           "Height": 8,
-          "Goto": "workbench",
-          "Look": "Walk to another era."
+          "Goto": "gallery70",
+          "Look": "Walk to 1970s Gallery."
         },
         {
           "Name": "3",
-          "X": 168,
-          "Y": 112,
+          "X": 176,
+          "Y": 24,
           "Width": 72,
           "Height": 8,
-          "Goto": "multimedia",
-          "Look": "Walk to another era."
+          "Goto": "gallery90",
+          "Look": "Walk to 1990s Gallery."
         },
         {
-          "Name": "e Examine",
-          "X": 8,
-          "Y": 128,
-          "Width": 144,
+          "Name": "4",
+          "X": 176,
+          "Y": 32,
+          "Width": 72,
           "Height": 8,
-          "Take": "Bedroom exhibit",
-          "Look": "Add evidence to your dossier."
+          "Goto": "shop",
+          "Look": "Walk to The Shop."
         },
         {
-          "Name": "v Visitor",
-          "X": 8,
-          "Y": 136,
-          "Width": 144,
+          "Name": "5",
+          "X": 176,
+          "Y": 40,
+          "Width": 72,
           "Height": 8,
-          "Take": "Sam's account",
-          "Look": "Add evidence to your dossier."
+          "Goto": "library",
+          "Look": "Walk to Museum Library."
+        },
+        {
+          "Name": "6",
+          "X": 176,
+          "Y": 48,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "repair",
+          "Look": "Walk to Repair Area."
+        },
+        {
+          "Name": "7",
+          "X": 176,
+          "Y": 56,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "cafe",
+          "Look": "Walk to The Cafe."
         }
       ]
     },
     {
-      "Name": "multimedia",
+      "Name": "gallery90",
       "Background": "hcm.cmsprites",
       "Hotspots": [
         {
-          "Name": "1",
+          "Name": "1 Read the disc wall",
           "X": 8,
-          "Y": 112,
+          "Y": 56,
+          "Width": 160,
+          "Height": 8,
+          "Take": "90s panel",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "2 Look at the consoles",
+          "X": 8,
+          "Y": 64,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Console corner",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "3 Ask Lee, curator",
+          "X": 8,
+          "Y": 72,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Lee's remark",
+          "Use": "t",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "1",
+          "X": 176,
+          "Y": 8,
           "Width": 72,
           "Height": 8,
-          "Goto": "workbench",
-          "Look": "Walk to another era."
+          "Goto": "gallery70",
+          "Look": "Walk to 1970s Gallery."
         },
         {
           "Name": "2",
-          "X": 88,
-          "Y": 112,
+          "X": 176,
+          "Y": 16,
           "Width": 72,
           "Height": 8,
-          "Goto": "bedroom",
-          "Look": "Walk to another era."
+          "Goto": "gallery80",
+          "Look": "Walk to 1980s Gallery."
         },
         {
-          "Name": "e Examine",
-          "X": 8,
-          "Y": 128,
-          "Width": 144,
+          "Name": "4",
+          "X": 176,
+          "Y": 32,
+          "Width": 72,
           "Height": 8,
-          "Take": "Multimedia exhibit",
-          "Look": "Add evidence to your dossier."
+          "Goto": "shop",
+          "Look": "Walk to The Shop."
         },
         {
-          "Name": "v Visitor",
-          "X": 8,
-          "Y": 136,
-          "Width": 144,
+          "Name": "5",
+          "X": 176,
+          "Y": 40,
+          "Width": 72,
           "Height": 8,
-          "Take": "Lee's account",
-          "Look": "Add evidence to your dossier."
+          "Goto": "library",
+          "Look": "Walk to Museum Library."
+        },
+        {
+          "Name": "6",
+          "X": 176,
+          "Y": 48,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "repair",
+          "Look": "Walk to Repair Area."
+        },
+        {
+          "Name": "7",
+          "X": 176,
+          "Y": 56,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "cafe",
+          "Look": "Walk to The Cafe."
+        }
+      ]
+    },
+    {
+      "Name": "shop",
+      "Background": "hcm.cmsprites",
+      "Hotspots": [
+        {
+          "Name": "1 Browse the catalogue",
+          "X": 8,
+          "Y": 56,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Catalogue rack",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "2 Check the bargain bin",
+          "X": 8,
+          "Y": 64,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Bargain bin",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "3 Ask Mira at the till",
+          "X": 8,
+          "Y": 72,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Mira's remark",
+          "Use": "t",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "4 Read Bob's order slip",
+          "X": 8,
+          "Y": 80,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Order slip",
+          "Use": "e",
+          "Look": "Mira has not shown you the slip yet. Ask her at the till first.",
+          "Needs": "Mira's remark"
+        },
+        {
+          "Name": "1",
+          "X": 176,
+          "Y": 8,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery70",
+          "Look": "Walk to 1970s Gallery."
+        },
+        {
+          "Name": "2",
+          "X": 176,
+          "Y": 16,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery80",
+          "Look": "Walk to 1980s Gallery."
+        },
+        {
+          "Name": "3",
+          "X": 176,
+          "Y": 24,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery90",
+          "Look": "Walk to 1990s Gallery."
+        },
+        {
+          "Name": "5",
+          "X": 176,
+          "Y": 40,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "library",
+          "Look": "Walk to Museum Library."
+        },
+        {
+          "Name": "6",
+          "X": 176,
+          "Y": 48,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "repair",
+          "Look": "Walk to Repair Area."
+        },
+        {
+          "Name": "7",
+          "X": 176,
+          "Y": 56,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "cafe",
+          "Look": "Walk to The Cafe."
+        }
+      ]
+    },
+    {
+      "Name": "library",
+      "Background": "hcm.cmsprites",
+      "Hotspots": [
+        {
+          "Name": "1 Skim the format chart",
+          "X": 8,
+          "Y": 56,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Format chart",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "2 Leaf through magazines",
+          "X": 8,
+          "Y": 64,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Magazines",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "3 Ask Ines, librarian",
+          "X": 8,
+          "Y": 72,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Ines's remark",
+          "Use": "t",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "4 Check Bob's loan card",
+          "X": 8,
+          "Y": 80,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Loan card",
+          "Use": "e",
+          "Look": "Ines keeps the loan cards behind the desk. Ask her first.",
+          "Needs": "Ines's remark"
+        },
+        {
+          "Name": "1",
+          "X": 176,
+          "Y": 8,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery70",
+          "Look": "Walk to 1970s Gallery."
+        },
+        {
+          "Name": "2",
+          "X": 176,
+          "Y": 16,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery80",
+          "Look": "Walk to 1980s Gallery."
+        },
+        {
+          "Name": "3",
+          "X": 176,
+          "Y": 24,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery90",
+          "Look": "Walk to 1990s Gallery."
+        },
+        {
+          "Name": "4",
+          "X": 176,
+          "Y": 32,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "shop",
+          "Look": "Walk to The Shop."
+        },
+        {
+          "Name": "6",
+          "X": 176,
+          "Y": 48,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "repair",
+          "Look": "Walk to Repair Area."
+        },
+        {
+          "Name": "7",
+          "X": 176,
+          "Y": 56,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "cafe",
+          "Look": "Walk to The Cafe."
+        }
+      ]
+    },
+    {
+      "Name": "repair",
+      "Background": "hcm.cmsprites",
+      "Hotspots": [
+        {
+          "Name": "1 Look at the drive shelf",
+          "X": 8,
+          "Y": 56,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Drive shelf",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "2 Inspect the package",
+          "X": 8,
+          "Y": 64,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Loupe check",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "3 Ask Ruud, technician",
+          "X": 8,
+          "Y": 72,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Ruud's remark",
+          "Use": "t",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "4 Test it on the bench",
+          "X": 8,
+          "Y": 80,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Bench test",
+          "Use": "e",
+          "Look": "Ruud wants a good look at the package under the loupe first.",
+          "Needs": "Loupe check"
+        },
+        {
+          "Name": "1",
+          "X": 176,
+          "Y": 8,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery70",
+          "Look": "Walk to 1970s Gallery."
+        },
+        {
+          "Name": "2",
+          "X": 176,
+          "Y": 16,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery80",
+          "Look": "Walk to 1980s Gallery."
+        },
+        {
+          "Name": "3",
+          "X": 176,
+          "Y": 24,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery90",
+          "Look": "Walk to 1990s Gallery."
+        },
+        {
+          "Name": "4",
+          "X": 176,
+          "Y": 32,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "shop",
+          "Look": "Walk to The Shop."
+        },
+        {
+          "Name": "5",
+          "X": 176,
+          "Y": 40,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "library",
+          "Look": "Walk to Museum Library."
+        },
+        {
+          "Name": "7",
+          "X": 176,
+          "Y": 56,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "cafe",
+          "Look": "Walk to The Cafe."
+        }
+      ]
+    },
+    {
+      "Name": "cafe",
+      "Background": "hcm.cmsprites",
+      "Hotspots": [
+        {
+          "Name": "1 Read the notice board",
+          "X": 8,
+          "Y": 56,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Notice board",
+          "Use": "e",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "2 Chat with a visitor",
+          "X": 8,
+          "Y": 64,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Visitor's remark",
+          "Use": "t",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "3 Ask Noor, curator's pal",
+          "X": 8,
+          "Y": 72,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Noor's remark",
+          "Use": "t",
+          "Look": "Add evidence to your notebook."
+        },
+        {
+          "Name": "4 Open the guest book",
+          "X": 8,
+          "Y": 80,
+          "Width": 160,
+          "Height": 8,
+          "Take": "Guest book",
+          "Use": "e",
+          "Look": "The guest book is behind the counter. Chat with a visitor first.",
+          "Needs": "Visitor's remark"
+        },
+        {
+          "Name": "1",
+          "X": 176,
+          "Y": 8,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery70",
+          "Look": "Walk to 1970s Gallery."
+        },
+        {
+          "Name": "2",
+          "X": 176,
+          "Y": 16,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery80",
+          "Look": "Walk to 1980s Gallery."
+        },
+        {
+          "Name": "3",
+          "X": 176,
+          "Y": 24,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "gallery90",
+          "Look": "Walk to 1990s Gallery."
+        },
+        {
+          "Name": "4",
+          "X": 176,
+          "Y": 32,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "shop",
+          "Look": "Walk to The Shop."
+        },
+        {
+          "Name": "5",
+          "X": 176,
+          "Y": 40,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "library",
+          "Look": "Walk to Museum Library."
+        },
+        {
+          "Name": "6",
+          "X": 176,
+          "Y": 48,
+          "Width": 72,
+          "Height": 8,
+          "Goto": "repair",
+          "Look": "Walk to Repair Area."
         }
       ]
     }
