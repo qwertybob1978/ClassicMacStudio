@@ -5,12 +5,19 @@ ClassicStudio is a Windows WPF IDE for writing C programs and games for classic 
 only for the Macintosh. I decided to merge x86Studio and ClassicMacStudio for a more modular architecture allowing for
 even more platforms.
 
-Why? Because I am a retro computer collector and having those machines makes me
+The IDE consists of many (and the list is growing) example mini-games. They are meant to be simple and understandable.
+In my repo there is an analysis of all game types that have been made, summarized in a number of **archetypes**.
+Each archetype should be represented by at least one sample game, it is used as **Proof of Concept** to demonstrate and teach.
+
+**Why this project ?** Because I am a retro computer collector and having those machines makes me
 wonder if I can actually do something useful with them, such as writing a game 
 for them. Secondly, I share this to help my fellow collectors to enjoy their systems
 more too. That's also the reason this software is released under GPLv3. It prevents commercial use, as
 it would defeat the purpose. RetroComputing is about sharing the fun, so feel free to fork and make your 
 own version, but even better - create it within the scope of this project by joining.
+
+If you like this project, and want to contribute other than programming:
+[support by buying me a coffee ](https://www.paypal.com/donate/?hosted_button_id=JGSPTGV6QTP8W)
 
 The code is C / C++ only (depending on compiler and platform support) - the reason is obvious: I find 
 it has the greatest precense in all platforms I like, C is everywhere and it still a worthy platform to learn.
