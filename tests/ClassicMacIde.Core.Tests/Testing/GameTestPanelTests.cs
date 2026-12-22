@@ -125,6 +125,42 @@ public sealed class GameTestPanelTests
     }
 
     [GameHostFact]
+    public void WorkshopWorkspacesPlayEverySavedEndingUsingTheirOwnAssets()
+    {
+        foreach (var (platform, hardware, template, stem) in new[]
+        {
+            ("cpm-z80", "c128-cpm", "bellroot-caravan", "bellroot"),
+            ("apple2", "apple-iie", "floodplain-signals", "floodplain"),
+            ("c64", "c64-pal", "kiln-circuit+gfx", "kiln_circuit"),
+            ("c64", "c64-pal", "glass-archive+gfx", "glass_archive"),
+        })
+        {
+            var project = Path.Combine(Root, platform + "-" + template);
+            ExampleGames.Create(platform, template, project, hardware);
+            var plan = GameTestGenerator.ForProject(project, "src")!;
+            Assert.Null(plan.Note);
+            Assert.True(File.Exists(Path.Combine(project, "assets", "sound", stem + ".cmsound")));
+            var saved = GameTestGenerator.LoadSaved(project);
+            Assert.Equal(new[] { "lose", "quit", "win" }, saved.Select(script => script.Ending.Id).Order());
+            var driver = new HostGameTestDriver(plan.Sources, Path.Combine(project, "build", "host"));
+            Assert.All(GameTestRunner.RunAll(saved, driver),
+                result => Assert.True(result.Status == GameTestStatus.Passed, $"{result.Script.Name}: {result.Message}"));
+        }
+    }
+
+    [GameHostFact]
+    public void KilnCircuitRunsTheLocalTwoPlayerMode()
+    {
+        var driver = Driver("kiln-circuit", "kiln-local");
+        var keys = "me" + string.Concat(Enumerable.Repeat(new string('j', 24) + new string('u', 120) + new string('.', 36), 4));
+        var script = new GameTestScript { Name = "kiln-local", Game = "kiln-circuit", Steps = GameTestStep.FromKeyScript(keys) };
+        var snapshot = driver.Play(script, script.Steps.Count);
+        Assert.Equal("1", snapshot.State["versus"]);
+        Assert.Equal("2", snapshot.State["basalt"]);
+        Assert.Equal("lose", snapshot.Ending);
+    }
+
+    [GameHostFact]
     public void HcmNotebookRetainsEvidenceAndTheClockChargesOnlyForActions()
     {
         var driver = Driver("hcm", "hcm-notebook");

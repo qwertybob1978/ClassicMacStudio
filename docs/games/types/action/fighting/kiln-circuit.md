@@ -23,7 +23,13 @@ The punch starts quickly, the kick reaches farther and each fighter gets two spa
 1. Select **File > New**, choose a graphical hardware profile, then choose **Game > Kiln Circuit (graphics)**.
 2. Open **game.cmdata** in Data to adjust competitor health, move bonuses, block strength and CPU cadence and guard rates. Save the table. The stage tiles and both fighters' poses are in **cast.cmsprites**. Pick a sprite and frame, paint, then choose **Save dataset**.
 3. Open **rig.cmanim** in Animation. Edit the duration and boxes of the idle, punch, kick, block and special states. Save to apply the boxes and timings to both fighters. Each fighter mirrors the same authored rig.
-4. Open **score.cmsound** in the Music designer to change the furnace loop and the UI, hit and ending cues. Save as **score**. Save changes to default CPU difficulty, mode, bindings and sound in **controls.cmcfg**.
+4. Open **kiln_circuit.cmsound** in the Music designer to change the furnace loop and the UI, hit and ending cues. Save as **kiln_circuit**. Save changes to default CPU difficulty, mode, bindings and sound in **controls.cmcfg**.
 5. Use **Build & Run** to compile and play. Open **Window > Editors > Tests** and run **win**, **lose** and **quit**.
 
-The C64 and enhanced Apple IIe use the same collision rules with hardware-dependent colour rendering. The guest beeper plays the score rhythm and cue timing. The Music designer plays the authored pitches and sweeps.
+The C64 and enhanced Apple IIe retain the same collision rules and use their native colour limits.
+
+## Sound
+
+Open `kiln_circuit.cmsound` in the Music designer to preview or edit the **Firing Line** loop, the effects and the three ending jingles. Save the document under the same name. The next **Build & Run** regenerates `src/game_sound.h`. Menu changes, landed hits, the start of a fresh heat and the final seconds of the clock each have a cue. Victory, defeat and quitting each play a jingle.
+
+Press **V** in a graphical edition to toggle mute. **Sound** in Config sets the initial state. The Mac, DOS, Amiga and C64 graphical editions play the loop and cues. The Apple II speaker plays the cues.

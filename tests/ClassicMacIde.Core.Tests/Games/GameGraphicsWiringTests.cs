@@ -1,6 +1,7 @@
 using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Platforms.Source;
 using ClassicMacIde.Core.Platforms.Toolchains;
+using ClassicMacIde.Core.Sound;
 
 namespace ClassicMacIde.Core.Tests.Games;
 
@@ -43,8 +44,44 @@ public sealed class GameGraphicsWiringTests : IDisposable
             }
         }
 
-        Assert.True(PortableGameTemplate.GraphicsTemplates.Count >= 18);
+        Assert.Equal(24, PortableGameTemplate.GraphicsTemplates.Count);
+        Assert.Equal(24, PortableGameTemplate.GraphicsTemplates.Select(template => template.Id).Distinct().Count());
         Assert.All(PortableGameTemplate.GraphicsTemplates, t => Assert.EndsWith(" (graphics)", t.DisplayName));
+    }
+
+    [Theory]
+    [InlineData(PortableGameTemplate.BellrootId, true)]
+    [InlineData(PortableGameTemplate.FloodplainId, true)]
+    [InlineData(PortableGameTemplate.KilnId, false)]
+    [InlineData(PortableGameTemplate.GlassId, false)]
+    public void WorkshopGamesOfferGraphicsAndTextOnTheIntendedProfiles(string id, bool hasTextEdition)
+    {
+        var graphics = id + PortableGameTemplate.GraphicsSuffix;
+        foreach (var (platform, profile) in new[]
+        {
+            ("mac", "mac-se-68k"), ("dos-x86", "dos-80386-vga"), ("amiga", "amiga-1200"),
+            ("c64", "c64-pal"), ("apple2", AppleGraphics.Enhanced128Id),
+        })
+            Assert.Contains(ExampleGames.For(platform, profile), example => example.TemplateId == graphics);
+        Assert.DoesNotContain(ExampleGames.For("apple2", "apple-iie"), example => example.TemplateId == graphics);
+        Assert.DoesNotContain(ExampleGames.For("cpm-z80"), example => example.TemplateId == graphics);
+        Assert.Equal(hasTextEdition, ExampleGames.For("apple2", "apple-iie").Any(example => example.TemplateId == id));
+        Assert.Equal(hasTextEdition, ExampleGames.For("cpm-z80").Any(example => example.TemplateId == id));
+    }
+
+    [Fact]
+    public void BuildRegeneratesWorkshopSoundFromTheSavedScore()
+    {
+        ExampleGames.Create("mac", "bellroot-caravan+gfx", _root);
+        var source = Path.Combine(_root, "src");
+        var header = Path.Combine(source, GameSoundExporter.FileName);
+        var initial = File.ReadAllText(header);
+        var path = Path.Combine(_root, "assets", "sound", "bellroot.cmsound");
+        var score = SoundProject.Load(path);
+        score.Patterns[0].Channels[0][0].Pitch += 2;
+        score.Save(path);
+        Assert.Contains(GameSoundExporter.FileName, MacProjectSourceWriter.WriteStandaloneGameBuild(source, "Game"));
+        Assert.NotEqual(initial, File.ReadAllText(header));
     }
 
     [Fact]

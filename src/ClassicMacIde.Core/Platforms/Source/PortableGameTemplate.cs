@@ -225,7 +225,8 @@ internal static class PortableGameTemplate
 
         string[] gameFiles = WorkshopGameAssets.Stem(baseId) is { } workshopStem
             ? [workshopStem + "_main.c", workshopStem + "_engine.h", "expedition_view.h", "expedition_loop.h", "retro_input.h", "retro_input.c",
-                .. baseId == KilnId ? [] : new[] { "expedition_grid.h" }]
+                .. baseId == KilnId ? [] : new[] { "expedition_grid.h" },
+                .. baseId is BellrootId or KilnId ? new[] { "expedition_rng.h" } : []]
             : baseId switch
         {
             HarborId => ["harbor_main.c", "management_engine.h", "harbor.cmdata"],
@@ -316,10 +317,11 @@ internal static class PortableGameTemplate
             // The table (tile map, segments, bumpers, lanes, flippers, tuning, scores, bonus) is one data set.
             sources["pinball_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources["pinball.cmdata"]));
         }
-        if (graphics && GameSoundLibrary.Games.Contains(baseId))
+        if ((graphics || WorkshopGameAssets.IsTextGame(baseId)) && GameSoundLibrary.Games.Contains(baseId))
         {
             // The game's tune and effects: the sound document (opens in the Music designer) and the header exported from it.
-            var sound = GameSoundLibrary.Create(baseId, PlatformOfBackend(backend));
+            var sound = GameSoundLibrary.Create(baseId, WorkshopGameAssets.Stem(baseId) is not null
+                ? WorkshopGameAssets.PlatformFor(backend, hardwareId) : PlatformOfBackend(backend));
             sources[GameSoundLibrary.Stem(baseId) + ".cmsound"] = sound.ToJson();
             var silent = GameSoundLibrary.SilentBecause(baseId, backend);
             sources[GameSoundExporter.FileName] = GameSoundExporter.Header(sound, silent);

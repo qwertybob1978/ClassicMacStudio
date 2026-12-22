@@ -244,7 +244,8 @@ public sealed class GameTestPane : UserControl
         {
             var results = await Task.Run(() =>
             {
-                _plan ??= GameTestGenerator.ForProject(project, source);
+                if (_plan is null || _plan.Sources.ContainsKey("expedition_loop.h"))
+                    _plan = GameTestGenerator.ForProject(project, source);
                 var work = Path.Combine(Path.GetTempPath(), "cms-game-tests", Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(project.ToLowerInvariant())))[..12]);
                 var driver = new HostGameTestDriver(_plan?.Sources ?? new Dictionary<string, string>(), work);
                 return GameTestRunner.RunAll(rows.Select(row => row.Script).ToArray(), driver);
@@ -255,7 +256,7 @@ public sealed class GameTestPane : UserControl
             var skipped = results.Count(result => result.Status == GameTestStatus.Skipped);
             _status.Text = $"{passed} passed, {failed} failed, {skipped} skipped of {results.Count} scripts.";
         }
-        catch (Exception error) when (error is IOException or InvalidOperationException or TimeoutException)
+        catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException or System.Text.Json.JsonException or InvalidOperationException or TimeoutException)
         {
             _status.Text = "The run failed: " + error.Message;
         }

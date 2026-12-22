@@ -122,6 +122,10 @@ sprite editor; only C64, Amiga and Apple II have a charset editor) and what the 
 | Racing game | Track, Sprites, Palette, Data, Sound |
 | Vector arena | Mesh, Palette, Sound |
 | City simulation (Metro Planner) | Sprites, Palette, Data, Sound |
+| Party RPG | Tiles, Sprites, Palette, Data, Scenes, Sound, Config |
+| Grid tactics | Tiles, Sprites, Palette, Data, Sound, Config |
+| Fighting | Sprites, Palette, Data, Animation, Sound, Config |
+| Stealth | Tiles, Sprites, Palette, Data, Entities, Sound, Config |
 | Roguelike | Generator, Tiles, Charset, Palette, Sound |
 | Text or character game (C64, Apple II, Amiga) | Charset, Tiles, Palette, Data, Sound |
 | Turn-based sports, management game | Sprites, Palette, Data, Sound |
@@ -731,31 +735,31 @@ waves, which you can extend as a design aid. Each game has a manual under `docs/
 
 1. In **File > New**, choose your hardware and **Game > Bellroot Caravan**. Choose **(graphics)** when offered.
 2. Open **village**, **moor** and **cistern** in Tiles. Paint and save the maps. Edit and save **game.cmdata** for combat, levelling and the shop, and **bell_story.cmscene** for dialogue.
-3. Open **score.cmsound** in the Music designer. Edit and preview the loop or effects, then save as **score**. Open **controls.cmcfg** to change bindings or mute guest sound.
+3. Open **bellroot.cmsound** in the Music designer. Edit and preview the loop or effects, then save as **bellroot**. Open **controls.cmcfg** to change bindings or mute guest sound.
 4. Choose **Build & Run**. Walk to the keeper and press **E**. Open **Window > Editors > Tests** to run **win**, **lose** and **quit**. [Bellroot Caravan manual](games/types/role-playing/party/bellroot-caravan.md)
 
 ### Floodplain Signals
 
 1. In **File > New**, choose your hardware and **Game > Floodplain Signals**. Choose **(graphics)** when offered.
 2. Edit and save **station**, **causeway** and **weir** in Tiles. In Data, change a class, deployment or objective in **game.cmdata** and save.
-3. Edit **score.cmsound** in the Music designer and save as **score**. Edit and save **controls.cmcfg** for bindings and sound.
+3. Edit **floodplain.cmsound** in the Music designer and save as **floodplain**. Edit and save **controls.cmcfg** for bindings and sound.
 4. Choose **Build & Run**. Press **E** on a friendly unit to issue orders and **N** to end a turn. In **Tests**, run **win**, **lose** and **quit**. [Floodplain Signals manual](games/types/strategy/tactics/floodplain-signals.md)
 
 ### Kiln Circuit
 
 1. In **File > New**, choose supported graphical hardware and **Game > Kiln Circuit (graphics)**.
 2. Edit the stage or poses in **cast.cmsprites** and choose **Save dataset**. Edit health, moves and difficulty in **game.cmdata**. Change hit and hurt boxes in **rig.cmanim**. Save the Data and Animation documents.
-3. Open **score.cmsound**, edit the furnace loop or cues, then save as **score**. Save input mapping and default match options in **controls.cmcfg**.
+3. Open **kiln_circuit.cmsound**, edit the furnace loop or cues, then save as **kiln_circuit**. Save input mapping and default match options in **controls.cmcfg**.
 4. Choose **Build & Run**. Press **M** for two-player mode or **H** for CPU difficulty, then **E** to start. In **Tests**, run **win**, **lose** and **quit**. [Kiln Circuit manual](games/types/action/fighting/kiln-circuit.md)
 
 ### Glass Archive
 
 1. In **File > New**, choose supported graphical hardware and **Game > Glass Archive (graphics)**.
 2. Edit and save **intake**, **stacks** and **gallery** in Tiles. Edit guard waypoints and vision in **guards.cments**. Save the entity file and adjust the floor settings in **game.cmdata**.
-3. Edit **score.cmsound** in the Music designer. Save as **score**, then save binding or sound changes in **controls.cmcfg**.
+3. Edit **glass_archive.cmsound** in the Music designer. Save as **glass_archive**, then save binding or sound changes in **controls.cmcfg**.
 4. Choose **Build & Run**. Use **WASD** to move and **E** to wait. In **Tests**, run **win**, **lose** and **quit**. [Glass Archive manual](games/types/action/stealth/glass-archive.md)
 
-The IDE regenerates the runtime tables from saved asset documents for Build & Run and host tests. Keep the asset names, columns, state names and tile IDs that the engines reference. For text targets the maps still open in Tiles. The guest beeper follows the score's rhythm. Use the Music designer to preview pitched music and sound effects.
+The IDE regenerates the runtime tables from saved asset documents for Build & Run and host tests. Keep the asset names, columns, state names and tile IDs that the engines reference. For text targets the maps still open in Tiles. The sound documents include original loops, effects and ending jingles. Graphical editions use the shared sound layer, with effects only on Apple II. Text editions keep their scores editable and playable in the Music designer.
 ## Table games: board, cards and casino
 
 Three examples use the Rules and Data editors instead of a level map. Pick the template in New Project (each also has a

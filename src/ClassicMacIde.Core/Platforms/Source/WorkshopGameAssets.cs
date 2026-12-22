@@ -47,12 +47,10 @@ public static class WorkshopGameAssets
         if (Stem(game) is null) return;
         var platform = PlatformFor(backend, hardware);
         var compact = Compact(platform);
-        if (backend == "retro_gfx_c64.c") files[backend] = $"#define RETRO_C64_MAX_TILES {ArtLimit}\n" + files[backend];
+        if (backend == "retro_gfx_c64.c") files[backend] = $"#define RETRO_C64_MAX_TILES {ArtLimit}\n#define SAVE_POOL 4\n" + files[backend];
         if (backend == "retro_gfx_apple2.c") files[backend] = $"#define RETRO_A2_MAX_TILES {ArtLimit}\n" + files[backend];
-        if (platform == "cpm-z80") files["main.c"] = "#define WORKSHOP_UNTIMED 1\n" + files["main.c"];
         files["game.cmdata"] = WorkshopGameContent.Data(game, compact).ToJson();
         files["controls.cmcfg"] = WorkshopGameContent.Controls(game, platform).ToJson();
-        files["score.cmsound"] = WorkshopGameContent.Sound(game).ToJson();
         var palette = RetroPalette.Commodore64.Colors;
         if (PaletteCapabilities.For(platform).CanEditColors)
             files["palette.cmspal"] = new PaletteDocument(platform, PaletteCapabilities.For(platform).ModeId, palette).ToJson();
@@ -127,15 +125,22 @@ public static class WorkshopGameAssets
         files.Add("cfg_controls.c", cfg.Source);
         Header("expedition_data.h", DataTableExporters.ToC(data));
 
-        var sound = SoundProject.FromJson(Read("score.cmsound"));
-        Header("expedition_audio.h", ExportAudio(sound));
+        var sound = SoundProject.FromJson(Read(GameSoundLibrary.Stem(game) + ".cmsound"));
+        EditorAssetExport.RequireValid(GameSoundExporter.Problems(sound));
+        var effects = GameSoundExporter.Effects(sound);
+        var requiredCues = new[] { "UI", "Hit", "Pickup", "Alarm", "Jingle Victory", "Jingle Defeat", "Jingle Quit" };
+        if (requiredCues.Except(effects.Select(effect => effect.Name), StringComparer.Ordinal).Any())
+            throw new InvalidDataException("Keep the four named game effects and the Victory, Defeat and Quit jingles.");
+        var backend = PortableGameTemplate.GraphicsBackend(platform);
+        var silent = backend is null ? null : GameSoundLibrary.SilentBecause(game, backend);
+        Header(GameSoundExporter.FileName, GameSoundExporter.Header(sound, silent));
         var palette = read("palette.cmspal") is { } ink ? PaletteDocument.FromJson(ink).Colors : RetroPalette.Commodore64.Colors;
         if (palette.Count != 16) throw new InvalidDataException("The game palette needs 16 entries.");
         var remap = WorkshopGameArt.Remap(palette);
         var maps = new StringBuilder("typedef struct { unsigned char width, height; const unsigned char *cells;\n" +
             "#if RETRO_GRAPHICS\nconst unsigned char (*pixels)[64];\n#endif\n} ExpeditionMap;\n");
         var mapRows = new StringBuilder();
-        var bytes = config.StaticBytes() + sound.Order.Sum(index => sound.Patterns[index].Rows) +
+        var bytes = config.StaticBytes() + GameSoundExporter.Song(sound).Length + effects.Sum(effect => effect.Data.Length + 2) +
             data.Tables.Sum(t => t.Rows.Count * DataTableExporters.RowSize(data, t) +
                 t.Rows.Sum(row => row.Where((_, col) => t.Columns[col].Type == DataColumnType.String).Sum(s => s.Length + 1)));
         foreach (var (name, rows) in WorkshopGameContent.Maps(game, Compact(platform)))
@@ -198,20 +203,6 @@ public static class WorkshopGameAssets
         EditorAssetExport.RequireValid(errors);
         files["expedition_data.h"] += $"\n/* {EditorAssetExport.SizeLine(bytes, platform)}. */\n";
         return files;
-    }
-
-    private static string ExportAudio(SoundProject sound)
-    {
-        if (sound.Effects.Count != 6 || sound.Order.Count == 0 || sound.Order.Sum(i => sound.Patterns[i].Rows) > 1024)
-            throw new InvalidDataException("Keep six cues and a score of up to 1024 ordered rows.");
-        var rows = sound.Order.SelectMany(i => sound.Patterns[i].Channels[0]).Select(note => note.Pitch >= 0 ? (byte)(note.Pitch + 1) : (byte)0);
-        var loop = sound.Order.Take(Math.Max(0, sound.LoopIndex)).Sum(i => sound.Patterns[i].Rows);
-        var frames = Math.Clamp(SoundSequencer.TicksPerRow(sound, sound.Tempo), 4, 90);
-        var duration = sound.Effects.Select(e => (byte)Math.Clamp(e.DurationMs / 20, 4, 45)).ToArray();
-        return $"#define TUNE_TICKS {frames}\n#define TUNE_LOOP {loop}\n" +
-            $"static const unsigned char tune[] = {{ {WorkshopGameContent.Digits(rows)} }};\n" +
-            $"static const unsigned char cue_length[] = {{ {WorkshopGameContent.Digits(duration)} }};\n" +
-            $"static const unsigned char cue_gap[] = {{ {WorkshopGameContent.Digits(duration.Select((d, i) => i < 2 ? (byte)0 : (byte)(d / 2)))} }};\n";
     }
 
     private static string ExportPatrols(EntityDocument entities)

@@ -1,9 +1,9 @@
 ﻿namespace ClassicMacIde.Core.Sound;
 
-/// <summary>Which platforms get the Sound tab and which exporters each one offers.</summary>
+/// <summary>Sound authoring and preview availability, plus the hardware exports each platform offers.</summary>
 public static class SoundEditorAvailability
 {
-    public static bool IsVisible(string platformId) => Formats(platformId).Count > 0;
+    public static bool IsVisible(string platformId) => platformId == "cpm-z80" || Formats(platformId).Count > 0;
 
     public static IReadOnlyList<SoundExportFormat> Formats(string platformId) => platformId switch
     {

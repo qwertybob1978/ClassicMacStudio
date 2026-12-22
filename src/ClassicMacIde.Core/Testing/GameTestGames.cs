@@ -133,8 +133,9 @@ public static class GameTestGames
 
             if (workshop)
             {
-                var backend = files.Keys.First(name => name.StartsWith("retro_gfx_") && name.EndsWith(".c") ||
-                    name.StartsWith("retro_game_") && name.EndsWith(".c"));
+                var backend = files.Keys.FirstOrDefault(name => name.EndsWith(".c", StringComparison.Ordinal) &&
+                    (name.StartsWith("retro_gfx_", StringComparison.Ordinal) || name.StartsWith("retro_game_", StringComparison.Ordinal)))
+                    ?? "";
                 var projectFile = Directory.EnumerateFiles(projectDirectory, "*.cmideproj").FirstOrDefault();
                 var hardware = projectFile is null ? null : ClassicMacProjectSerializer.Load(projectFile, ClassicMacWidgetCatalog.CreateRegistry()).TargetProfileId;
                 foreach (var (name, code) in WorkshopGameAssets.ExportProject(game.Id, projectDirectory, Path.GetFileName(folder),

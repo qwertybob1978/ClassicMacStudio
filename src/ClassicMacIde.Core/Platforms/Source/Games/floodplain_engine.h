@@ -23,7 +23,7 @@ static int occupied(int x, int y)
 
 static int distance(int x, int y, const Unit *unit)
 {
-    return magnitude(x - unit->x) + magnitude(y - unit->y);
+    return abs(x - unit->x) + abs(y - unit->y);
 }
 
 static void reachable(const Unit *unit)
@@ -65,7 +65,7 @@ static void strike(Unit *attacker, Unit *target)
 {
     target->hp = (unsigned char)greater(0, target->hp - damage(attacker, target));
     attacker->spent = 2;
-    SFX(HIT);
+    retro_sfx(SFX_HIT);
 }
 
 static void enemy_order(Unit *unit)
@@ -144,20 +144,25 @@ static void check_objective(void)
         else {
             ++scenario;
             load_scenario();
-            SFX(PICKUP);
+            retro_sfx(SFX_PICKUP);
         }
     }
 }
 
 static int game_step(unsigned int input)
 {
-    int i, d, at;
+    int i, d, at, next_x, next_y;
     Unit *unit;
     if (!input) return 0;
     d = direction(input);
     if (d >= 0) {
-        cx = greater(0, lesser(expedition_maps[scenario].width - 1, cx + grid_dx[d]));
-        cy = greater(0, lesser(expedition_maps[scenario].height - 1, cy + grid_dy[d]));
+        next_x = cx + grid_dx[d];
+        next_y = cy + grid_dy[d];
+        if (next_x >= 0 && next_x < expedition_maps[scenario].width &&
+            next_y >= 0 && next_y < expedition_maps[scenario].height) {
+            cx = next_x;
+            cy = next_y;
+        }
     }
     if (HAS(end)) {
         for (i = 0; i < count; ++i) if (units[i].hp && units[i].side) enemy_order(&units[i]);
@@ -165,13 +170,13 @@ static int game_step(unsigned int input)
         selected = -1;
         ++turn;
         notice = "New turn. Select an ally.";
-        if (turn == scenarios[scenario].limit) SFX(ALARM);
+        if (turn == scenarios[scenario].limit) retro_sfx(SFX_ALARM);
     } else if (HAS(act)) {
         at = occupied(cx, cy);
         if (at >= 0 && !units[at].side && units[at].spent < 2) {
             selected = at;
             notice = "Choose a tile or a target.";
-            SFX(UI);
+            retro_sfx(SFX_UI);
         } else if (selected >= 0) {
             unit = &units[selected];
             if (at >= 0 && units[at].side && distance(cx, cy, unit) <= classes[unit->kind].range) {

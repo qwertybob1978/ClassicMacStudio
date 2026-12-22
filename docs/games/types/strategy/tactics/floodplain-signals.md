@@ -15,7 +15,13 @@ Reed Station and Beacon Weir require moving a unit onto the flag. At Sunken Caus
 1. Select **File > New**, choose your platform and hardware, then choose **Game > Floodplain Signals**. Select **(graphics)** for the graphical edition.
 2. Open **station**, **causeway**, and **weir** in Tiles. Paint and save each map. IDs are ground 0, wall 1, reeds 2, embankment 3 and flag 4. Maps can be 8×8 through 16×12.
 3. Open **game.cmdata** in Data. Edit unit classes, turn limits and objective types, then adjust the deployment coordinates. Keep the starter table schema and save.
-4. Edit the unit art in **cast.cmsprites** and press **Save dataset**. Edit **score.cmsound** in the Music designer for the reed signal loop and UI, strike, objective pickup, alarm, victory and defeat cues. Save it as **score**. Edit and save **controls.cmcfg** for bindings and sound.
+4. Edit the unit art in **cast.cmsprites** and press **Save dataset**. Edit **floodplain.cmsound** in the Music designer for the reed signal loop and UI, strike, objective pickup, alarm, victory and defeat cues. Save it as **floodplain**. Edit and save **controls.cmcfg** for bindings and sound.
 5. Use **Build & Run** to regenerate the tables and play. Open **Window > Editors > Tests** and run the saved **win**, **lose** and **quit** scripts.
 
-The C64, Apple II and CP/M use fewer rival units per map. CP/M uses text. The guest beeper follows the authored rhythm and cue timing. The Music designer plays the full pitches and sweeps.
+The C64, Apple II and CP/M use fewer rival units per map. CP/M uses text.
+
+## Sound
+
+Open `floodplain.cmsound` in the Music designer to preview or edit the **Reed Signals** loop, the effects and the three ending jingles. Save the document under the same name. The next **Build & Run** regenerates `src/game_sound.h`. Unit selection, strikes, securing an objective and reaching the last turn each have a cue. Victory, defeat and quitting each play a jingle.
+
+Press **M** in a graphical edition to toggle mute. **Sound** in Config sets the initial state. The Mac, DOS, Amiga and C64 graphical editions play the loop and cues. The Apple II speaker plays the cues. Text editions include the score for editing and preview in the IDE.

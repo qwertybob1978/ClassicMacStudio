@@ -1,5 +1,6 @@
 #ifndef CMS_KILN_CIRCUIT_ENGINE_H
 #define CMS_KILN_CIRCUIT_ENGINE_H
+#include "expedition_rng.h"
 #include "expedition_data.h"
 #include "expedition_fight.h"
 
@@ -9,7 +10,8 @@ typedef struct {
 } Fighter;
 static Fighter fighters[2];
 static unsigned short seed = 261;
-static int started, versus, difficulty, tick, pause, clock_left;
+static int started, versus, difficulty, pause, clock_left;
+static unsigned short tick;
 static const char *result;
 
 static void state(Fighter *f, int pose)
@@ -54,7 +56,7 @@ static unsigned int cpu(void)
     if (tick % opponents[difficulty].cadence) return 0;
     roll = random16(&seed);
     dist = fighters[1].x - fighters[0].x;
-    if (dist > 10) return ACTION(left);
+    if (dist > 8) return ACTION(left);
     if (roll % 100U < opponents[difficulty].guard) return ACTION(block);
     choice = (int)(roll % 3U);
     if (choice == 0 && fighters[1].special) return ACTION(special);
@@ -132,7 +134,7 @@ static void impact(int i, const RIG_Attack *attack)
         target->stun = attack->hit_stun;
         state(target, RIG_STATE_IDLE);
     }
-    SFX(HIT);
+    retro_sfx(SFX_HIT);
 }
 
 static void advance(Fighter *f)
@@ -148,23 +150,30 @@ static void advance(Fighter *f)
 static int game_step(unsigned int input)
 {
     const RIG_Attack *left, *right;
-    int winner;
+    int winner, x0, x1, hp0, hp1, sprite0, sprite1, second_left;
     unsigned int second = retro_input_actions(2);
     if (second & ACTION(quit)) { ending = GAME_QUIT; return 1; }
     if (!started) {
         input |= second & (ACTION(mode) | ACTION(harder));
-        if (HAS(mode)) { versus = !versus; SFX(UI); }
-        if (HAS(harder)) { difficulty = (difficulty + 1) % OPPONENTS_COUNT; SFX(UI); }
-        if (HAS(act)) { started = 1; SFX(UI); }
+        if (HAS(mode)) { versus = !versus; retro_sfx(SFX_UI); }
+        if (HAS(harder)) { difficulty = (difficulty + 1) % OPPONENTS_COUNT; retro_sfx(SFX_UI); }
+        if (HAS(act)) { started = 1; retro_sfx(SFX_UI); }
         return input != 0;
     }
     if (pause) {
         if (--pause == 0) {
             round_start();
-            SFX(PICKUP);
+            retro_sfx(SFX_PICKUP);
         }
         return pause == 0;
     }
+    x0 = fighters[0].x;
+    x1 = fighters[1].x;
+    hp0 = fighters[0].hp;
+    hp1 = fighters[1].hp;
+    sprite0 = frame(&fighters[0])->sprite_frame;
+    sprite1 = frame(&fighters[1])->sprite_frame;
+    second_left = (clock_left + 59) / 60;
     ++tick;
     command(0, input);
     command(1, versus ? second : cpu());
@@ -175,14 +184,14 @@ static int game_step(unsigned int input)
         fighters[0].hp = greater(0, fighters[0].hp - right->damage);
         fighters[1].hp = greater(0, fighters[1].hp - left->damage);
         fighters[0].hit = fighters[1].hit = 1;
-        SFX(HIT);
+        retro_sfx(SFX_HIT);
     } else {
         impact(0, left);
         impact(1, right);
     }
     advance(&fighters[0]);
     advance(&fighters[1]);
-    if (--clock_left == 120) SFX(ALARM);
+    if (--clock_left == 120) retro_sfx(SFX_ALARM);
     if (!fighters[0].hp || !fighters[1].hp || !clock_left) {
         if (fighters[0].hp == fighters[1].hp) result = "Even heat. Replay the round.";
         else {
@@ -191,9 +200,12 @@ static int game_step(unsigned int input)
             if (++fighters[winner].rounds == 2) ending = winner ? GAME_LOSE : GAME_WIN;
         }
         pause = 35;
-        SFX(UI);
+        retro_sfx(SFX_UI);
     }
-    return 1;
+    return pause || x0 != fighters[0].x || x1 != fighters[1].x ||
+        hp0 != fighters[0].hp || hp1 != fighters[1].hp ||
+        sprite0 != frame(&fighters[0])->sprite_frame || sprite1 != frame(&fighters[1])->sprite_frame ||
+        second_left != (clock_left + 59) / 60;
 }
 
 static void silhouette(int i)

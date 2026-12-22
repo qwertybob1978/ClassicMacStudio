@@ -21,7 +21,6 @@ public partial class MainWindow
 
     private static readonly SpriteFormat[] SpriteFormats =
     [
-        new("portable", "Portable game tile 8x8 (16 colors)", 8, 8, 16, RetroPalette.Commodore64),
         new("c64", "C64 sprite, hires 24x21", 24, 21, 2, RetroPalette.Commodore64),
         new("c64", "C64 sprite, multicolor 12x21", 12, 21, 4, RetroPalette.Commodore64),
         new("amiga", "Amiga sprite 16x16 (4 colors)", 16, 16, 4, RetroPalette.GrayRamp(4)),
@@ -36,6 +35,7 @@ public partial class MainWindow
         new("dos-x86", "VGA sprite 16x16 (16 colors)", 16, 16, 16, RetroPalette.GrayRamp(16)),
         new("mac", "Mac game tile 8x8 (16 logical colors)", 8, 8, 16, RetroPalette.Commodore64),
         new("mac", "Mac game sprite 16x16 (16 logical colors)", 16, 16, 16, RetroPalette.Commodore64),
+        new("portable", "Portable game tile 8x8 (16 colors)", 8, 8, 16, RetroPalette.Commodore64),
     ];
 
     private TabItem? _spritesTab;

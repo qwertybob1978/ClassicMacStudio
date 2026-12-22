@@ -1212,9 +1212,13 @@ static asset budget.
 | `kiln_circuit_engine.h` | Move rows select animation states. The frame determines active boxes and attack data. | Mirrored rectangles are intersected before resolving either fighter's hit. CPU cadence and block odds come from the difficulty table. |
 | `glass_archive_engine.h` | Floor rows set starting positions, route masks, noise and alarm duration. | Guards step toward waypoints or react to noise and visible players. An integer cone test and Bresenham ray determine visibility. |
 
-`score.cmsound` has the loop and six ordered cues. The beeper adapter exports the score's onset rhythm and cue timing.
-The frame loop suppresses gameplay sound in `RETRO_TEST_HOOKS` builds. The Tests pane plays `.cmtest` scripts through
-ordinary input and checks engine state and the ending ID.
+Each game registers its original score and cues in `GameSoundLibrary`. `WorkshopGameAssets` regenerates
+`game_sound.h` via `GameSoundExporter` when the score is saved and the game is built. `expedition_loop.h` starts the
+loop and dispatches victory, defeat and quit jingles. Engines trigger gameplay cues at the state change. Because
+`retro_input.c` reads keys in another translation unit, the shared loop passes the key to `retro_sound_key()`.
+Kiln Circuit reserves V for mute and uses M for match mode. The game test build compiles the sound calls to no-ops.
+The Tests pane plays `.cmtest` scripts through ordinary input and checks engine state and the ending ID.
+
 
 ### Game test scripts and the Tests pane
 

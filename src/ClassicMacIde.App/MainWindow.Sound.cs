@@ -139,7 +139,7 @@ public partial class MainWindow
         _soundUpdating = false;
         if (_soundChipBox.SelectedItem is SoundChip chip && _sound.ChipId != chip.Id) { _sound.ChipId = chip.Id; }
         RefreshCardList();
-        _soundTab.Visibility = formats.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _soundTab.Visibility = SoundEditorAvailability.IsVisible(_platform.Id) ? Visibility.Visible : Visibility.Collapsed;
         BuildInstrumentFields();
         BuildSoundGrid();
     }
@@ -686,7 +686,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Smoke-test check: the tab shows for platforms with a sound chip only, builds its grid and instrument editor, and cursor/undo work.</summary>
+    /// <summary>Smoke-test check for tab visibility, instrument editing, cursor and undo.</summary>
     internal string? SelfTestSound(string? soundShot = null)
     {
         var original = _platform;
@@ -702,9 +702,9 @@ public partial class MainWindow
                     return $"{id}: wrong Sound tab visibility.";
                 }
 
-                if (SoundEditorAvailability.IsVisible(id) && (_soundChipBox!.Items.Count == 0 || _soundInstrumentPanel!.Children.Count == 0))
+                if (_soundChipBox!.Items.Count != SoundChips.For(id).Count || _soundInstrumentPanel!.Children.Count == 0)
                 {
-                    return $"{id}: Sound tab has no chip or instrument editor.";
+                    return $"{id}: Sound tab has the wrong chips or no instrument editor.";
                 }
             }
 

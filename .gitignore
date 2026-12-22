@@ -100,6 +100,16 @@ docs/feature-port-plan.md
 # Local ROMs and system disk images (not redistributable)
 images/
 
+# Original host captures used by the four game manuals.
+!/docs/images/
+/docs/images/*
+!/docs/images/games/
+/docs/images/games/*
+!/docs/images/games/bellroot-caravan.png
+!/docs/images/games/floodplain-signals.png
+!/docs/images/games/kiln-circuit.png
+!/docs/images/games/glass-archive.png
+
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md
 docs/game-type-coverage.md

@@ -1,7 +1,6 @@
 using System.Globalization;
 using ClassicMacIde.Core.Assets;
 using ClassicMacIde.Core.Data;
-using ClassicMacIde.Core.Sound;
 
 namespace ClassicMacIde.Core.Platforms.Source;
 
@@ -232,40 +231,6 @@ internal static class WorkshopGameContent
         }
         return cfg;
     }
-
-    internal static SoundProject Sound(string game)
-    {
-        var (name, tempo, notes) = game switch
-        {
-            PortableGameTemplate.BellrootId => ("Bell Road", 100, new[] { 57, -1, 60, 64, 67, -1, 64, 62, 55, 59, -1, 62, 64, 62, 60, -1 }),
-            PortableGameTemplate.FloodplainId => ("Reed Signals", 124, new[] { 48, 48, -1, 55, 50, 50, -1, 57, 48, 55, 60, -1, 58, 55, -1, -1 }),
-            PortableGameTemplate.KilnId => ("Firing Line", 152, new[] { 45, 50, 45, -1, 53, 50, -1, 55, 43, 48, 51, 48, -1, 50, 45, -1 }),
-            _ => ("Glass Footsteps", 82, new[] { 52, -1, -1, 59, 55, -1, 54, -1, 50, -1, 57, -1, -1, 53, 52, -1 }),
-        };
-        var sound = new SoundProject { Name = "score", Tempo = tempo, RowsPerBeat = 2, ChannelCount = 1, LoopIndex = 0 };
-        sound.Instruments.Add(new() { Name = name, Waveform = SoundWaveform.Triangle, DecayMs = 85, ReleaseMs = 45 });
-        var phrase = SoundPattern.Create(name, notes.Length * 2, 1);
-        for (var i = 0; i < notes.Length; ++i)
-        {
-            phrase.Channels[0][i * 2].Pitch = notes[i];
-            phrase.Channels[0][i * 2 + 1].Pitch = SoundNote.Off;
-        }
-        sound.Patterns.Add(phrase);
-        sound.Order.Add(0);
-        sound.Effects =
-        [
-            Cue("UI", 660, 760, 80),
-            Cue("Hit", 180, 90, 130),
-            Cue("Pickup", 500, 930, 180),
-            Cue("Alarm", 900, 420, 270),
-            Cue("Victory", 420, 1250, 360),
-            Cue("Defeat", 370, 75, 440),
-        ];
-        return sound;
-    }
-
-    private static SoundEffect Cue(string name, int start, int end, int time) =>
-        new() { Name = name, StartHz = start, EndHz = end, DurationMs = time };
 
     internal static string Digits(IEnumerable<byte> values) =>
         string.Join(", ", values.Select(value => value.ToString(CultureInfo.InvariantCulture)));

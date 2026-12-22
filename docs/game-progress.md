@@ -38,6 +38,9 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Fighting (`FIGHTING`) | Done | Kiln Circuit | [Kiln Circuit](games/types/action/fighting/kiln-circuit.md) |
 | Stealth (`STEALTH`) | Done | Glass Archive | [Glass Archive](games/types/action/stealth/glass-archive.md) |
 
+Bellroot Caravan, Floodplain Signals, Kiln Circuit and Glass Archive use the shared sound layer, with editable
+Music designer scores, gameplay cues and ending jingles. The Apple II graphical editions play effects through the speaker.
+
 ## Open, by number of game types
 
 | Archetype | Types | Needs |

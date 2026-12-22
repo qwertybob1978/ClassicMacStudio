@@ -15,7 +15,13 @@ Blue floor marks show current vision. Walls block sight and purple alcoves hide 
 1. Select **File > New**, choose a graphical hardware profile, then choose **Game > Glass Archive (graphics)**.
 2. In Tiles, open **intake**, **stacks**, and **gallery**. Edit and save the layouts. IDs are floor 0, wall 1, keycard 2, lift 3, alcove 4 and grate 5.
 3. Open **guards.cments** in Entities. Edit the waypoint polylines, vision distance and half-angle. Waypoints are in pixels and snap to the 8-pixel grid at build time. Save the file. Open **game.cmdata** in Data, adjust starts, active route masks, hearing distance or alarm duration, then save.
-4. Open **cast.cmsprites** to edit the runner and guard art. Use **Save dataset** to apply your changes. Open **score.cmsound** to edit the quiet gallery loop, UI, hit, card pickup, alarm, victory and defeat cues. Save as **score**. Save binding and sound changes in **controls.cmcfg**.
+4. Open **cast.cmsprites** to edit the runner and guard art. Use **Save dataset** to apply your changes. Open **glass_archive.cmsound** to edit the quiet gallery loop, UI, hit, card pickup, alarm, victory and defeat cues. Save as **glass_archive**. Save binding and sound changes in **controls.cmcfg**.
 5. Use **Build & Run** to regenerate the tables and launch. Open **Window > Editors > Tests** and run the saved **win**, **lose** and **quit** scripts.
 
-The C64 and enhanced Apple IIe editions use one guard per floor. The guest beeper plays the score rhythm and cue timing. The Music designer plays the authored pitches and sweeps.
+The C64 and enhanced Apple IIe editions use one guard per floor.
+
+## Sound
+
+Open `glass_archive.cmsound` in the Music designer to preview or edit the **Glass Footsteps** loop, the effects and the three ending jingles. Save the document under the same name. The next **Build & Run** regenerates `src/game_sound.h`. Keycards, lift transitions, alarms and getting caught each have a cue. Victory, defeat and quitting each play a jingle.
+
+Press **M** in a graphical edition to toggle mute. **Sound** in Config sets the initial state. The Mac, DOS, Amiga and C64 graphical editions play the loop and cues. The Apple II speaker plays the cues.

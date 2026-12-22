@@ -14,8 +14,8 @@ static const char *notice;
 static int sight_line(int ax, int ay, int bx, int by)
 {
     int dx, dy, sx, sy, err, twice;
-    dx = magnitude(bx - ax);
-    dy = -magnitude(by - ay);
+    dx = abs(bx - ax);
+    dy = -abs(by - ay);
     sx = ax < bx ? 1 : -1;
     sy = ay < by ? 1 : -1;
     err = dx + dy;
@@ -34,7 +34,7 @@ static int sees(const Guard *guard, const PatrolSpec *spec, int px, int py)
     dx = px - guard->x;
     dy = py - guard->y;
     forward = dx * grid_dx[guard->facing] + dy * grid_dy[guard->facing];
-    sideways = magnitude(dx * grid_dy[guard->facing] - dy * grid_dx[guard->facing]);
+    sideways = abs(dx * grid_dy[guard->facing] - dy * grid_dx[guard->facing]);
     return forward > 0 && forward <= spec->range && sideways * 16 <= forward * spec->slope &&
         sight_line(guard->x, guard->y, px, py);
 }
@@ -55,7 +55,7 @@ static void follow(Guard *guard, const PatrolSpec *spec, int noise)
         ty = spec->points[guard->point * 2 + 1];
     }
     if ((alarm && sees(guard, spec, x, y) && terrain(level, x, y) != 4) ||
-        (noise && magnitude(guard->x - x) + magnitude(guard->y - y) <= floors[level].hearing)) {
+        (noise && abs(guard->x - x) + abs(guard->y - y) <= floors[level].hearing)) {
         tx = x;
         ty = y;
     }
@@ -113,22 +113,22 @@ static int game_step(unsigned int input)
     if (found) {
         card = 1;
         notice = "Card acquired. Find the lift.";
-        SFX(PICKUP);
+        retro_sfx(SFX_PICKUP);
     }
     seen = 0;
     for (i = 0; i < PATROL_COUNT; ++i) {
         if (!(floors[level].guards & (1 << i))) continue;
         if (guards[i].x == x && guards[i].y == y) {
             ending = GAME_LOSE;
-            SFX(HIT);
+            retro_sfx(SFX_HIT);
             break;
         }
         follow(&guards[i], &patrols[i], noise);
-        if (guards[i].x == x && guards[i].y == y) { ending = GAME_LOSE; SFX(HIT); }
+        if (guards[i].x == x && guards[i].y == y) { ending = GAME_LOSE; retro_sfx(SFX_HIT); }
         if (id != 4 && sees(&guards[i], &patrols[i], x, y)) seen = 1;
     }
     if (seen || noise) {
-        if (!alarm) SFX(ALARM);
+        if (!alarm) retro_sfx(SFX_ALARM);
         alarm = greater(alarm, floors[level].alarm);
         notice = seen ? "Spotted! Break line of sight." : "Grate rattles. Guards turn.";
     } else if (alarm) --alarm;
@@ -137,7 +137,7 @@ static int game_step(unsigned int input)
         else {
             ++level;
             load_floor();
-            SFX(UI);
+            retro_sfx(SFX_UI);
         }
     }
     return 1;

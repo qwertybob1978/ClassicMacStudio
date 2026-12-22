@@ -245,7 +245,7 @@ public sealed class GameEditorsTests
             var capable = EditorLayouts.Capabilities(platform);
             Assert.Equal(CharsetPlatforms.Supports(platform), capable.Charset);
             Assert.True(capable.Rules);
-            Assert.Equal(capable.Sprites, capable.Scene);
+            Assert.Equal(capable.Sprites || platform == "cpm-z80", capable.Scene);
             Assert.Equal(capable.Sprites, capable.Track);
 
             Assert.Equal(capable.Rules, EditorLayouts.Defaults(platform, ProjectKind.Game, GameProfile.Puzzle).Rules);

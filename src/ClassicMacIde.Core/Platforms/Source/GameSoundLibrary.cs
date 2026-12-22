@@ -30,6 +30,8 @@ internal static class GameSoundLibrary
         PortableGameTemplate.PongDuelId, PortableGameTemplate.MetroId, PortableGameTemplate.PinballBaseId,
         PortableGameTemplate.FlipId, PortableGameTemplate.TwentyOneId, PortableGameTemplate.ReelsId, PortableGameTemplate.RaceBaseId,
         PortableGameTemplate.CometBaseId,
+        PortableGameTemplate.BellrootId, PortableGameTemplate.FloodplainId,
+        PortableGameTemplate.KilnId, PortableGameTemplate.GlassId,
     ];
 
     /// <summary>
@@ -68,6 +70,8 @@ internal static class GameSoundLibrary
         PortableGameTemplate.ReelsId => "reels",
         PortableGameTemplate.RaceBaseId => "race",
         PortableGameTemplate.CometBaseId => "comet",
+        PortableGameTemplate.BellrootId or PortableGameTemplate.FloodplainId or PortableGameTemplate.KilnId or PortableGameTemplate.GlassId =>
+            WorkshopGameAssets.Stem(baseId)!,
         _ => "hcm",
     };
 
@@ -95,6 +99,8 @@ internal static class GameSoundLibrary
             PortableGameTemplate.ReelsId => Reels(),
             PortableGameTemplate.RaceBaseId => Race(),
             PortableGameTemplate.CometBaseId => Comet(),
+            PortableGameTemplate.BellrootId or PortableGameTemplate.FloodplainId or PortableGameTemplate.KilnId or PortableGameTemplate.GlassId =>
+                WorkshopScore(baseId),
             _ => throw new ArgumentException("No sound document for " + baseId, nameof(baseId)),
         };
         project.Name = Stem(baseId);
@@ -165,6 +171,42 @@ internal static class GameSoundLibrary
 
     private static SoundEffect Fx(string name, SoundWaveform wave, double from, double to, int ms, int volume = 15) =>
         new() { Name = name, Waveform = wave, StartHz = from, EndHz = to, DurationMs = ms, Volume = volume, DecayMs = Math.Max(10, ms / 2), ReleaseMs = 20 };
+
+    private static SoundProject WorkshopScore(string game)
+    {
+        var (tempo, voice, wave, phraseA, phraseB, victory, defeat) = game switch
+        {
+            PortableGameTemplate.BellrootId => (100, "Bell Road", SoundWaveform.Triangle,
+                "A3:4 C4:2 E4:2 G4:4 r:4 | E4:4 D4:2 G3:2 B3:4 D4:4",
+                "C4:4 E4:4 A4:4 E4:4 | G4:4 E4:2 D4:2 C4:4 r:4",
+                "A4:2 C5:2 E5:2 G5:5", "E4:3 C4:3 A3:5"),
+            PortableGameTemplate.FloodplainId => (124, "Reed Signals", SoundWaveform.Pulse,
+                "C3:2 C3:2 r:4 G3:4 r:4 | D3:2 D3:2 r:4 A3:4 r:4",
+                "C3:2 G3:2 C4:4 r:4 Bb3:2 G3:2 | D3:4 F3:4 G3:4 r:4",
+                "C4:2 G4:2 C5:2 D5:2 G5:3", "G3:2 F3:2 Db3:3 C3:4"),
+            PortableGameTemplate.KilnId => (152, "Firing Line", SoundWaveform.Saw,
+                "A2:2 D3:2 A2:2 r:2 F3:2 D3:2 r:2 G3:2 | G2:2 C3:2 Eb3:2 C3:2 r:2 D3:2 A2:2 r:2",
+                "D3:2 F3:2 A3:4 F3:2 D3:2 C3:2 r:2 | Eb3:2 G3:2 A3:2 G3:2 F3:4 A2:2 r:2",
+                "D4:2 F4:2 G4:2 D5:2 F5:3", "A3:2 F3:2 Eb3:2 D3:5"),
+            _ => (82, "Glass Footsteps", SoundWaveform.Triangle,
+                "E3:4 r:4 B3:3 G3:2 F#3:3 | D3:4 r:4 A3:4 r:4",
+                "C3:4 E3:2 G3:2 C4:3 r:5 | F3:4 E3:4 C3:4 r:4",
+                "E4:2 G4:2 B4:2 E5:4", "B3:2 Gb3:2 F3:3 E3:3"),
+        };
+        var project = Project(tempo, Voice(voice, wave, 85, 8, 45, 0.35));
+        Song(project, [phraseA, phraseB], [0, 0, 1, 0]);
+        project.Effects.AddRange(
+        [
+            Fx("UI", SoundWaveform.Pulse, 660, 760, 80),
+            Fx("Hit", SoundWaveform.Noise, 180, 90, 130),
+            Fx("Pickup", SoundWaveform.Triangle, 500, 930, 180),
+            Fx("Alarm", SoundWaveform.Pulse, 900, 420, 270),
+        ]);
+        Jingle(project, "Victory", victory);
+        Jingle(project, "Defeat", defeat);
+        Jingle(project, "Quit", "E4:2 B3:3");
+        return project;
+    }
 
     // ---------------------------------------------------------------- the games
 

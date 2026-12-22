@@ -18,7 +18,7 @@ internal static class EditorGameScripts
                 _ => "q",
             },
             PortableGameTemplate.FloodplainId => ending switch { "win" => "eddddeedddenaaaedenaedeedddde", "lose" => new string('n', 30), _ => "q" },
-            PortableGameTemplate.KilnId => ending switch { "win" => KilnWin, "lose" => "e" + new string('.', 600), _ => "q" },
+            PortableGameTemplate.KilnId => ending switch { "win" => KilnWin, "lose" => "e" + new string('.', 720), _ => "q" },
             PortableGameTemplate.GlassId => ending switch
             {
                 "win" => new string('d', 22) + "sssssdddwwwwwdd",

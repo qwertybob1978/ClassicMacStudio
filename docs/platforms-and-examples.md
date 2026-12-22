@@ -19,7 +19,9 @@ The same IDE builds for the Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II
 | [Glass Archive](games/types/action/stealth/glass-archive.md) | Graphics | Graphics | Graphics | Compact graphics | Compact graphics | ? | ? |
 
 The keyboard is the default on every target. Config exposes joystick or paddle bindings where the platform supports
-them. The graphics columns describe template availability. The screenshots in the linked manuals are host captures.
+them. Graphical editions use the shared sound layer, with effects only on Apple II. The graphics columns describe
+template availability. All four DOS VGA editions and both DOS text editions passed the Open Watcom build. The
+screenshots in the linked manuals are host captures.
 
 ## Desktop application example: Spreadsheet
 

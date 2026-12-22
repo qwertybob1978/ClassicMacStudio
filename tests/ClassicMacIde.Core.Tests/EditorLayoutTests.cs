@@ -21,7 +21,9 @@ public sealed class EditorLayoutTests
                 var layout = EditorLayouts.Defaults(platform, ProjectKind.Game, profile, hardware);
                 Assert.Equal(profile == GameProfile.Vector && capable.Mesh, layout.Mesh);
                 Assert.Equal(profile == GameProfile.Roguelike, layout.Generator);
-                Assert.Equal(profile == GameProfile.Arcade || profile == GameProfile.Sports || profile == GameProfile.Board, layout.Config);
+                GameProfile[] withConfig = [GameProfile.Arcade, GameProfile.Sports, GameProfile.Board, GameProfile.PartyRpg,
+                    GameProfile.GridTactics, GameProfile.Fighting, GameProfile.Stealth];
+                Assert.Equal(withConfig.Contains(profile), layout.Config);
             }
         }
         Assert.False(EditorLayouts.Capabilities("apple2", "apple-iie").Mesh);
@@ -90,11 +92,11 @@ public sealed class EditorLayoutTests
     [Fact]
     public void EntityAndAnimationEditorsOnlyAppearForGamesThatUseThem()
     {
-        GameProfile[] withEntities = [GameProfile.RealTime, GameProfile.Arcade, GameProfile.Scroller, GameProfile.TopDown];
+        GameProfile[] withEntities = [GameProfile.RealTime, GameProfile.Arcade, GameProfile.Scroller, GameProfile.TopDown, GameProfile.Stealth];
         foreach (var game in GameProfile.All)
         {
             Assert.Equal(withEntities.Contains(game), game.Editors.Contains(EditorIds.Entities));
-            Assert.Equal(game == GameProfile.RealTime, game.Editors.Contains(EditorIds.Animation));
+            Assert.Equal(game == GameProfile.RealTime || game == GameProfile.Fighting, game.Editors.Contains(EditorIds.Animation));
         }
 
         // The tile editor belongs to the games whose levels or rooms are tile maps.
@@ -168,6 +170,28 @@ public sealed class EditorLayoutTests
             var layout = EditorLayouts.Resolve(platform, ProjectKind.Game, GameProfile.Pinball, EditorPrefs.Empty);
             Assert.Equal(EditorIds.All.Where(id => wanted.Contains(id) && capable.Has(id)), EditorIds.All.Where(layout.Has));
             Assert.False(layout.Rules || layout.Scene || layout.Hex || layout.Entities || layout.Track || layout.Charset || layout.Animation || layout.Flow || layout.Designer, platform);
+        }
+    }
+
+    [Fact]
+    public void WorkshopGamesDefaultToTheirOwnAssetEditors()
+    {
+        var common = new[] { EditorIds.Data, EditorIds.Config, EditorIds.Sound, EditorIds.Tests };
+        foreach (var platform in Platforms)
+        {
+            var capable = EditorLayouts.Capabilities(platform);
+            foreach (var (profile, extras) in new (GameProfile, string[])[]
+            {
+                (GameProfile.PartyRpg, [EditorIds.Tiles, EditorIds.Scene]),
+                (GameProfile.GridTactics, [EditorIds.Tiles]),
+                (GameProfile.Fighting, [EditorIds.Animation]),
+                (GameProfile.Stealth, [EditorIds.Tiles, EditorIds.Entities]),
+            })
+            {
+                var wanted = common.Concat(extras).Concat([EditorIds.Sprites, EditorIds.Palette]).ToHashSet();
+                var layout = EditorLayouts.Defaults(platform, ProjectKind.Game, profile);
+                Assert.Equal(EditorIds.All.Where(id => wanted.Contains(id) && capable.Has(id)), EditorIds.All.Where(layout.Has));
+            }
         }
     }
 

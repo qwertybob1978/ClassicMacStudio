@@ -299,7 +299,7 @@ public static class EditorLayouts
             Data: DataEditorVisibility.IsVisible(platformId),
             Animation: AnimationEditorAvailability.IsAvailable(platformId),
             Entities: EntityEditorVisibility.IsVisible(platformId),
-            Sound: SoundEditorAvailability.IsVisible(platformId) || platformId == "cpm-z80",
+            Sound: SoundEditorAvailability.IsVisible(platformId),
             Hex: HexEditorPlatforms.IsVisible(platformId),
             Rules: DataEditorVisibility.IsVisible(platformId),
             Scene: platform.Sprites || platformId == "cpm-z80",

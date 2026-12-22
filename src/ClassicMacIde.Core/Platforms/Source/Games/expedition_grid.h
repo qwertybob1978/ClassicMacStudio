@@ -1,7 +1,22 @@
 #ifndef CMS_EXPEDITION_GRID_H
 #define CMS_EXPEDITION_GRID_H
 
+#include <stdlib.h>
 #include "expedition_maps.h"
+
+static void cell(int x, int y, int id, char glyph)
+{
+#if RETRO_GRAPHICS
+    (void)glyph;
+    tile(x, y, id);
+#else
+    char line[2];
+    (void)id;
+    line[0] = glyph;
+    line[1] = 0;
+    TEXT(x, y, 1, line);
+#endif
+}
 
 static const signed char grid_dx[4] = { 0, 0, -1, 1 };
 static const signed char grid_dy[4] = { -1, 1, 0, 0 };

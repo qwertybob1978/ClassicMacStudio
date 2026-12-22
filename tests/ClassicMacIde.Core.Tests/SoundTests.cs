@@ -137,7 +137,8 @@ public sealed class SoundTests
             Assert.NotEmpty(SoundExporters.Export(p, format));
         }
 
-        Assert.False(SoundEditorAvailability.IsVisible("cpm-z80"));
+        Assert.True(SoundEditorAvailability.IsVisible("cpm-z80"));
+        Assert.Empty(SoundEditorAvailability.Formats("cpm-z80"));
         Assert.All(new[] { "c64", "amiga", "apple2", "dos-x86", "mac" }, id => Assert.True(SoundEditorAvailability.IsVisible(id)));
         Assert.Contains(SoundChips.For("dos-x86"), c => c.Id == "opl2");
         Assert.Equal(7493, SoundChips.ById("sid6581")!.PitchRegister(69));
