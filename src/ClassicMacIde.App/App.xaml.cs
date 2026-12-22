@@ -13,7 +13,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        ThemeManager.Apply(IdeTheme.Light);
+        var storedTheme = new ClassicMacIdeSettingsStore(ClassicMacIdeSettingsStore.DefaultPath()).Load().Theme;
+        ThemeManager.Install(storedTheme);
         var commandLine = ClassicMacCommandLine.Parse(e.Args);
 
         if (commandLine.SmokeTest)

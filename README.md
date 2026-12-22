@@ -64,8 +64,14 @@ The IDE includes:
   physical Mac operation remains unverified.
 - Build & Run workflows using Retro68, WSL, Mini vMac or Basilisk II, and a
   disposable System 7 volume. Build & Test uses Mini vMac and its HFS mailbox.
-- Offline in-IDE help. Open **Help → IDE Help** for the setup guide, developer
-  manual, and the C/Retro68 language reference.
+- Offline in-IDE help with a searchable contents tree built from the manuals
+  (user and developer manuals, language reference, every example game). Open
+  **Help → IDE Help**, or press **F1** for the topic of the editor or pane you
+  are in.
+- Light, dark and custom themes (**Window → Theme**) that style the whole IDE,
+  docking panes, editors and dialogs; the choice is remembered.
+
+![Dark theme](docs/images/theme-dark.png)
 
 Compatibility is deliberately conservative. The Mac SE / System 7.5.5 profile
 has a visible application launch in Mini vMac. Generated color QuickDraw smoke
@@ -146,7 +152,7 @@ This repository is licensed under GNU GPLv3; see [LICENSE](LICENSE).
   and development).
 - .NET 10 SDK (the IDE is a WPF `net10.0-windows` application).
 - WSL 2 with an Ubuntu distribution, `git`, CMake, and the packages listed in
-  [Retro68 setup](#build-the-retro68-toolchain).
+  [Retro68 setup](#1-install-wsl-ubuntu-and-build-retro68).
 - Retro68's 68k GCC and Rez tools built under the WSL user's home directory.
 - For Mac SE runs, a Mini vMac build configured for a Macintosh SE. For color
   profile runs, the Basilisk II Windows build and the corresponding Color

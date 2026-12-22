@@ -22,6 +22,38 @@ This manual explains how to do things in the IDE. For architecture, file formats
    Macs); File > Quit (Command-Q) or the close box leaves it. *Build & Test* is only for System 7 forms.
 5. Choose the project file name. The IDE creates the workspace folders described below.
 
+### Platforms
+
+| Platform | Language and toolchain | Emulator | Forms and graphics |
+|---|---|---|---|
+| Macintosh (68k System 7) | C with Retro68 | Mini vMac (Plus, SE), Basilisk II (colour) | widget designer on System 7 controls, or an LVGL form; QuickDraw graphics |
+| MS-DOS (8088 to 386) | C with Open Watcom | DOSBox-X, PCem | widget designer; VGA, CGA 320 or 640, Hercules |
+| Commodore Amiga | C with amiga-gcc | WinUAE | widget designer on Intuition; Amiga graphics |
+| Commodore 64 and 128 | C with cc65 | VICE | **petwin** text-mode forms (40 columns, 80 on the C128 VDC); sprite and charset graphics. The graphical form runtime **gfxwin** is the hi-res counterpart of petwin; it is listed in the wizard for projects whose build includes it |
+| Apple II | C with cc65 | AppleWin | text and Hi-Res graphics |
+| CP/M | C with Z88DK | the C128 in Z80 mode | 80-column console programs |
+
+The platform decides which editors can exist (see below), which sprite, tile and sound formats the editors offer and
+which emulator **Build & Run** starts. Tools and ROMs are never included; see **Tools > Options**.
+
+### Application or game
+
+A **Desktop** project is an application: a form with widgets, handlers in C and the designer. A **Game** project gets
+the editors of its game type (graphic adventure, racing game, real-time action game and so on) and the Tests pane.
+Both kinds use the same workspace folders, and **Window > Editors** adds an editor of the other kind when you need it.
+
+### Example projects
+
+The wizard offers working examples, copied whole into your project so you can change them.
+
+- **Example games**: Depot Shift (Sokoban puzzle), Touchline Cup (turn-based football), Breakwater Ledger (trade
+  management), Watershed Councils (turn-based strategy), the Switchboard puzzle, and the real-time games Cellar Chase,
+  Starfall Guard, Ember Ledges, Canyon Strike and Torchlight Crypt. Each has a manual under *Game manuals* in this help.
+- **Example applications**: Blank window, Click counter, Alert demo, Stopwatch (timer demo), Launch counter
+  (preferences demo), the serial terminal and, on the C64, a petwin text-mode form; the other platforms offer a hello
+  program. Larger example applications such as a word processor and a spreadsheet are listed by the wizard as soon as
+  your build includes them.
+
 ## 2. The workspace
 
 ```
@@ -97,20 +129,85 @@ Each project also remembers the layout you left it with (`docking.cmlayout` next
 to it; a project you never rearranged writes no file. Editors your project does not use stay hidden whatever a loaded
 layout says.
 
+### Tool panes
+
+The code editor and the four tool panes of the docking workspace:
+
+### Code editor
+
+The **Code** document edits the source file you opened from the Project pane, with C syntax colours, completion and
+error markers (**Run > Check Code**). **File > Save File** writes it.
+
+### Project pane
+
+The **Project** pane shows the target profile (screen size, colour mode, CPU), the component tree of the open form and
+the files of the project. Double-click a source file to open it in the Code editor.
+
+### Components pane
+
+The **Components** pane (only with the widget designer) lists the non-visual components you can drop on a form: timers,
+alerts, preferences, serial ports and so on.
+
+### Inspector
+
+The **Inspector** (only with the widget designer) shows the **Properties** and the **Events** of the selected widget or
+of the form. Double-click an event to create its C handler.
+
+### Output pane
+
+The **Output** pane shows the build output, the memory report, the Problems list and the assistant. It opens by itself
+on a build.
+
+### Themes
+
+**Window > Theme** switches between Light, Dark and any custom theme from `%APPDATA%\ClassicMacStudio\themes`
+(`*.theme.json`: id, name, dark flag and colour tokens). Everything follows the choice at once: the docking panes and
+tabs, ribbon, menus, every editor, all dialogs and this help. The choice is saved and applied before the first window
+opens.
+
+![Light theme](images/theme-light.png)
+![Dark theme](images/theme-dark.png)
+
 ## 4. Build and run
 
 **Run** selects the emulator for the platform (WinUAE, VICE, AppleWin, DOSBox-X or PCem, Mini vMac or Basilisk II).
-**Build & Run** compiles with the platform's toolchain and starts the emulator. The toolchains and emulators are not
+**Build & Run** compiles with the platform's toolchain and starts the emulator: Retro68 and Mini vMac or Basilisk II
+for the Macintosh, Open Watcom and DOSBox-X or PCem for DOS, amiga-gcc and WinUAE for the Amiga, cc65 and VICE for the
+Commodore 64 and 128, cc65 with AppleCommander and AppleWin for the Apple II, Z88DK and a CP/M machine for CP/M.
+**Build & Test** (Macintosh forms) runs a scenario. **Stop Emulator** ends the run. **Run > Deploy to Disk Image**
+writes the program to a disk image and **Run > Clean Build Output** empties `build/`. The toolchains and emulators are not
 included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game manuals are under `docs/games/`.
 
 ## 5. Editing assets
 
-- **Sprites**: pick a format for the machine, draw, then *Save dataset* / *Load dataset*; *Export* writes C data for the
+### Widget designer
+
+For applications. Choose the target profile in the ribbon, then add widgets from the **Widgets** ribbon (buttons, labels,
+text fields, lists, checkboxes and, on the platforms that have them, data and media controls) and drag them on the form.
+Move, resize and align them (**Design** ribbon, grid and snap, rulers, Ctrl+D duplicates, Ctrl+Z undoes). The Inspector
+sets properties and binds events to C handlers; the IDE generates `designer_form.h/.c` and keeps your `user_events.c`.
+The preview draws the form like the target machine does.
+
+### Flow editor
+
+A node graph for text games: **Start**, **Room**, **Choice** and **Ending** nodes joined by links. Pick a node type in
+the Flow ribbon, click on the canvas, drag from a node's output to another node. The graph is saved in
+`flow.graph.json` beside the project file on every edit, and **Generate** turns it into the C code of the text game.
+
+### Sprites
+
+Pick a format for the machine, draw, then *Save dataset* / *Load dataset*; *Export* writes C data for the
   platform's hardware format. Games from the wizard already contain their art in `assets/sprites`; the Sprites tab loads it when you open the project.
-- **Data**: edit tables (levels, teams, goods) in a grid; *Validate* checks them (the Depot Shift level pack is solved
+
+### Data
+
+Edit tables (levels, teams, goods) in a grid; *Validate* checks them (the Depot Shift level pack is solved
   by a search). The game's headers are generated from the table.
-- **Sound**: a tracker for the platform's sound chip (SID, Paula, OPL, speaker, Mac snd). Two buttons fill the song
-  quickly:
+
+### Sound
+
+A tracker for the platform's sound chip (SID, Paula, OPL, speaker, Mac snd). Two buttons fill the song quickly:
+
   - **Test tune** replaces the song with the built-in original eight-bar tune, reduced to the voices of the selected
     chip (SID 3, AY 3, Paula 4, PC speaker 1, Apple II speaker 1, Mac 1, OPL 8). Use it to check that the chip, the
     sound card and the player work on a machine before you compose.
@@ -120,23 +217,61 @@ included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game m
     plus a bonus for high notes and long notes, so the melody survives). MIDI percussion (channel 10) is skipped and
     tempo changes only change the row timing. For a MOD the sample names, loops and volumes become instruments (Paula
     plays the real samples); slides, vibrato and Bxx jumps are not imported. The status line lists what was dropped.
-  Both replace the current patterns and instruments (Undo restores them) and keep your sound effects. Use
+
+Both replace the current patterns and instruments (Undo restores them) and keep your sound effects. Use
   **Save** to keep the result as a `.cmsound` file.
 
 ![Sound tab with the C64 test tune](images/sound-import.png)
-- **Map strategy**: hex or province maps for the strategy game.
-- **Rules**: a pack of puzzle levels, board set-ups or a card deal. Pick the kind (Sokoban, Sliding tiles, Board, Cards),
+
+### Tiles
+
+Tile sets and tile maps in the machine's format. Draw each tile as pixels, paint the map with the selected tile, copy and
+paste tiles, flip or shift them, then *Save* (`assets/tiles`) or *Export C*. The format list only offers tiles the
+selected machine can show.
+
+### Palette
+
+Only on machines with programmable colours: edit the palette entries, import a palette from a file and use it for the
+sprites and tiles.
+
+### Animation
+
+Action games: character states, frame sequences with hit, hurt and push boxes, transitions and a move list, with a
+preview that plays them and an onion-skin view. Stored as `.cmanim` beside the sprite dataset it uses; *Export C* writes
+the tables for the machine's tick rate (50 Hz PAL or 60 Hz NTSC).
+
+### Entities
+
+Monster and enemy types, paths, spawn waves, boss phases and patrols for a level. Click on the canvas to add path
+points, scrub or play the simulation on the timeline, and export the tables (`assets/entities/*.cments`).
+
+### Map strategy
+
+Hex or province maps for the strategy game.
+
+### Rules
+
+A pack of puzzle levels, board set-ups or a card deal. Pick the kind (Sokoban, Sliding tiles, Board, Cards),
   draw the levels as text and press *Check with solver*: every Sokoban and sliding-tile level is searched, an
   impossible level is reported and the shortest solution becomes the level's par. *Export C* writes the tables
   (`name.rules.h`); *Save* writes `assets/rules/name.cmrules`.
-- **Scenes**: the rooms of a graphic adventure. Drag on the screen to draw a hotspot; set what Look and Use say, which
+
+### Scenes
+
+The rooms of a graphic adventure. Drag on the screen to draw a hotspot; set what Look and Use say, which
   item it Takes, which item it Needs and which scene it leads to (Goto). *Playthrough check* plays every room with every
   item you can get and lists rooms never reached, items never obtainable and hotspots that can never be used. Items and
   the screen size are in the JSON panel. Saves `assets/scenes/name.cmscene`; *Export C* writes `name.scene.h`.
-- **Track**: a pseudo-3D racing circuit as a list of segments (length, curve, hill). The view shows the road ahead of
+
+### Track
+
+A pseudo-3D racing circuit as a list of segments (length, curve, hill). The view shows the road ahead of
   the position slider and a plan of the lap. Roadside objects, checkpoints, rival cars, laps and road width are in the
   JSON panel. Saves `assets/tracks/name.cmtrack`; *Export C* writes `name.track.h`.
-- **Charset** (C64, C128, Apple II, Amiga): the sheet of characters on the left, the selected character as a pixel grid
+
+### Charset
+
+For the C64, C128, Apple II and Amiga: the sheet of characters on the left, the selected character as a pixel grid
   on the right. Left click paints, right click erases; Commodore machines also have multicolour characters (choose the
   ink). The Apple II character is 7 pixels wide. *Export C* writes `name.charset.h` and a raw `name.chr` in the
   platform's bit order; *Save* writes `assets/charsets/name.cmchars`.
@@ -212,3 +347,20 @@ Each real-time game opens the editors that fit it (Window > Editors changes that
 Edit a table in the Data editor, save, and **Build and Run**: the table is exported to `<game>_data.h` and the game reads
 it. The Entities editor opens a starter file (`assets/entities/*.cments`) with the game's monster or enemy types and
 waves, which you can extend as a design aid. Each game has a manual under `docs/games/types/` with its controls.
+
+## Using the help
+
+**Help > IDE Help** opens the help window; **F1** opens it on the topic of the editor or pane you are working in (the
+Sprites editor, the Output pane, the Tests pane and so on).
+
+- The **contents tree** on the left is built from the headings of the manuals: this user manual, the developer manual,
+  the language reference (*C for Classic Macintosh with Retro68*), the toolchain and compatibility notes and the manual of
+  every example game. Click a heading to read it; use the arrows to open or close a book.
+- The **search box** above the tree lists every topic that contains all the words you typed, best match first. Clear it
+  to see the tree again.
+- A link in a topic opens the topic it points to; **Back** and **Forward** step through the topics you read. Links to
+  web pages open in your browser.
+- The help follows the IDE theme (**Window > Theme**).
+
+![The help window in the light theme](images/help-window.png)
+![The help window in the dark theme](images/help-window-dark.png)

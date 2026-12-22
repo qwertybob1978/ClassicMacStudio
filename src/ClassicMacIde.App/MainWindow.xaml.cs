@@ -190,7 +190,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            new HelpWindow { Owner = this }.ShowDialog();
+            OpenHelp(null);
         }
         catch (InvalidOperationException error)
         {

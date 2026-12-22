@@ -13,9 +13,17 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\..\README.md" LogicalName="ClassicMacIde.App.Help.README.md" />
-    <EmbeddedResource Include="..\..\docs\developerManual.md" LogicalName="ClassicMacIde.App.Help.DeveloperManual.md" />
-    <EmbeddedResource Include="..\..\docs\classic-c-language.md" LogicalName="ClassicMacIde.App.Help.CLanguage.md" />
+    <!-- The help is built from the manuals' headings; the manuals stay the single source of the text. -->
+    <EmbeddedResource Include="..\..\README.md" LogicalName="Help/README.md" />
+    <EmbeddedResource Include="..\..\docs\userManual.md" LogicalName="Help/docs/userManual.md" />
+    <EmbeddedResource Include="..\..\docs\developerManual.md" LogicalName="Help/docs/developerManual.md" />
+    <EmbeddedResource Include="..\..\docs\classic-c-language.md" LogicalName="Help/docs/classic-c-language.md" />
+    <EmbeddedResource Include="..\..\docs\toolchain-and-emulators.md" LogicalName="Help/docs/toolchain-and-emulators.md" />
+    <EmbeddedResource Include="..\..\docs\compatibility-matrix.md" LogicalName="Help/docs/compatibility-matrix.md" />
+    <EmbeddedResource Include="..\..\docs\serial-agent-deployment.md" LogicalName="Help/docs/serial-agent-deployment.md" />
+    <EmbeddedResource Include="..\..\docs\serial-agent-manual.md" LogicalName="Help/docs/serial-agent-manual.md" />
+    <EmbeddedResource Include="..\..\docs\serial-agent-protocol.md" LogicalName="Help/docs/serial-agent-protocol.md" />
+    <EmbeddedResource Include="..\..\docs\games\**\*.md" LogicalName="Help/docs/games/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <PropertyGroup>
