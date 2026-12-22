@@ -430,6 +430,50 @@ ROM and disk image folder.
 
 ![Tools > Options](images/tool-options.png)
 
+The **DOS mouse driver** row (environment variable `CLASSICSTUDIO_DOS_MOUSE`) is optional: it points at a folder with a
+mouse driver you supply, see "Mouse in DOS programs" below.
+
+### Mouse in DOS programs
+
+DOS programs built with the IDE (the FreeRTOS/LVGL form applications and the portable games) read the mouse through the
+standard **INT 33h** driver interface, so any mouse driver works. A pointer arrow is drawn while a mouse is present, and
+**the keyboard keeps working when there is none** (the program simply sees "no mouse").
+
+- **LVGL forms** (Hercules 720 x 348, CGA 640 x 200): buttons, check boxes and the other widgets are clicked; the
+  pointer is a small block that follows the mouse.
+- **Graphics games** (VGA, CGA, Hercules): the pointer is drawn into the 256 x 192 game frame. A left click gives the
+  Space key (fire/confirm), a right click gives `E`. In **Breakwater Ledger** and **Depot Shift** the command lines at
+  the bottom are clickable (click `B BUY`, `U UNDO`, ...). Games that read the pointer directly use `retro_gfx_mouse()`.
+- **Character games** (`retro_game`): a pointer arrow is drawn on the Hercules page; in **Switchboard** a click on a
+  lamp moves the cursor there and toggles it.
+- **Spreadsheet** (VGA 640 x 480): click a cell or drag to select a range, click a toolbar button (New, Open, Save,
+  Sum, Clear, number formats, Down/Right fill, column width, Chart, Quit).
+- **Word processor** (80-column text mode, any PC display): click a menu title and then an item, click a toolbar
+  button (Open, Save, B, I, U, alignment, Find, Repl, Count), or click in the text to put the caret there.
+- **Hercules and calibration.** On real hardware nothing needs calibrating: the programs trust the driver and only apply
+  the fixed mapping INT 33h defines (the driver sees Hercules graphics as text mode and reports a 640 x 200 space, which
+  is mapped onto 720 x 348). Calibration exists for **emulators only**, where host mouse integration can report positions
+  the real driver never would. Runs started from the IDE in DOSBox-X set `CSEMU=1` for the program; then **F9** in a
+  Hercules graphics program starts a two-click calibration (click the two `+` marks), stored in `MOUSE.CAL` beside the
+  program. Without `CSEMU=1` or a `MOUSE.CAL` file, F9 does nothing and is not shown.
+
+**DOSBox-X** has a built-in driver, so the mouse works without any setup (click in the window to capture the pointer, or
+use `mouse_emulation = integration` in DOSBox-X's own settings). If you supply a driver (below), the IDE mounts its folder
+as drive D:, turns the built-in driver off, gives the guest a serial mouse on COM1 and starts the driver before your
+program.
+
+**PCem** runs a real machine, so the guest needs a driver. Supply one and Run prepares `build/pcem-mouse/` in your
+project: the driver file, `mouse.img` (a 1.44 MB floppy with the driver, to attach in PCem as a floppy disk) and
+`AUTOEXEC.ADD` (the line `B:\MOUSE.EXE` to add to the guest's `AUTOEXEC.BAT`; change the drive letter if you mount the
+floppy elsewhere). In PCem's machine settings choose a serial or PS/2 mouse. The IDE never changes your PCem disks.
+
+**Supplying a driver.** Put `MOUSE.COM` or `MOUSE.EXE` (or `MOUSE.SYS`, PCem only, loaded with a `DEVICE=` line in
+`CONFIG.SYS`) in a folder and set it in **Tools > Options > DOS mouse driver**, or set `CLASSICSTUDIO_DOS_MOUSE`. The
+folder `.local-tools/dos-mouse` is also checked. The driver is **never shipped, committed or put in an installer**.
+Free choice: CuteMouse/CTMouse (GPL, from its project site). The Microsoft Mouse driver 11.0 (`MOUSE.EXE`, on the
+"Microsoft Mouse 11.0 (3.5)" disk image on the WinWorld abandonware archive) also works: it was tested here in DOSBox-X
+with a serial mouse. You download and install it yourself; check that its licence allows your use.
+
 ## 7. Game tests (Tests pane)
 
 The Tests pane plays your game by script and tells you whether each ending can still be reached. Use it after you change

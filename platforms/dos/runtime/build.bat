@@ -213,7 +213,7 @@ call "%WATCOM%\owsetenv.bat" >nul
 if errorlevel 1 exit /b 2
 pushd "%OUTPUT%"
 if errorlevel 1 exit /b 2
-wcl -q -bt=dos -0 -ml -os -i="%PROJECT%\generated" -fe=FRTOSGUI.EXE "%PROJECT%\generated\sheet.c" "%PROJECT%\generated\ss_dos.c"
+wcl -q -bt=dos -0 -ml -os -i="%PROJECT%\generated" -i="%~dp0." -fe=FRTOSGUI.EXE "%PROJECT%\generated\sheet.c" "%PROJECT%\generated\ss_dos.c"
 if errorlevel 1 goto :BuildFailed
 popd
 echo Built "%OUTPUT%\FRTOSGUI.EXE" (spreadsheet, VGA 640x480).
@@ -251,7 +251,7 @@ call "%WATCOM%\owsetenv.bat" >nul
 if errorlevel 1 exit /b 2
 pushd "%OUTPUT%"
 if errorlevel 1 exit /b 2
-wcl -q -za99 -bt=dos -0 -ml -os -i="%PROJECT%\generated" -fe=FRTOSGUI.EXE ^
+wcl -q -za99 -bt=dos -0 -ml -os -i="%PROJECT%\generated" -i="%~dp0." -fe=FRTOSGUI.EXE ^
     "%PROJECT%\generated\wp_dos_text.c" "%PROJECT%\generated\wp_core.c"
 if errorlevel 1 goto :BuildFailed
 popd

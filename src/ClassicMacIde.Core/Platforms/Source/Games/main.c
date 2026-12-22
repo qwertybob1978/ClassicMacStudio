@@ -69,7 +69,21 @@ int main(void)
     reset_board();
     draw_screen(x, y);
     for (;;) {
+#if defined(__DOS__)
+        {
+            /* A click on a lamp moves the cursor there and toggles it (the lamps sit at column 2 + 3x, row 4 + y). */
+            unsigned char cx, cy;
+            if (retro_mouse_click(&cx, &cy) && cx >= 1 && cx < 1 + 3 * BOARD_SIZE && cy >= 4 && cy < 4 + BOARD_SIZE) {
+                x = (unsigned char)((cx - 1) / 3);
+                y = (unsigned char)(cy - 4);
+                key = ' ';
+            } else {
+                key = retro_poll_key();
+            }
+        }
+#else
         key = retro_poll_key();
+#endif
         if (!key) {
             retro_wait_frame();
             continue;

@@ -165,6 +165,12 @@ internal static class PortableGameTemplate
         string[] common = graphics
             ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", backend, .. baseId == HcmId ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
             : ["retro_game.h", backend, drawing, .. baseId == HcmId ? new[] { "retro_gfx_game.h" } : []];
+        if (backend is "retro_game_dos.c" or "retro_gfx_dos.c")
+        {
+            // The DOS backends read the mouse through the shared INT 33h module.
+            common = [.. common, "dos_mouse.h"];
+        }
+
         foreach (var fileName in gameFiles.Concat(common))
         {
             using var stream = assembly.GetManifestResourceStream($"ClassicMacIde.Games.{fileName}")

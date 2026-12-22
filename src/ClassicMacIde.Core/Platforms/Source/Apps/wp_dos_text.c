@@ -8,6 +8,8 @@
  * Keys: cursors, Home, End, PgUp, PgDn; Backspace, Delete; F10 menu; Ctrl+S save, Ctrl+O open, Ctrl+N new,
  * Ctrl+B bold, Ctrl+T italic, Ctrl+U underline, Ctrl+F find, Ctrl+G find again, Ctrl+R replace, Ctrl+W word count,
  * Ctrl+A select all, Ctrl+Q quit. Shift is not available through getch, so Ctrl+K starts / stops marking a block.
+ * Mouse (INT 33h through dos_mouse.h, optional): click a menu title or item, a toolbar button, or the text to put the
+ * caret there. Without a driver the keyboard does everything.
  */
 #include <conio.h>
 #include <dos.h>
@@ -17,6 +19,7 @@
 #include <string.h>
 #include "wp_config.h"
 #include "wp_core.h"
+#include "dos_mouse.h"
 
 #define COLS 80
 #define TEXT_TOP 3
@@ -47,7 +50,7 @@ static char with_text[32];
 static char message[40];
 static unsigned char quit;
 static unsigned char mark;
-static unsigned char mouse_present;
+static DosMouse mouse;
 static unsigned char mono;
 static unsigned short far *video;
 
@@ -103,13 +106,9 @@ static void init_video(void)
         int86(0x10, &r, &r);
     }
     video = (unsigned short far *)MK_FP(mono ? 0xB000 : 0xB800, 0);
-    r.x.ax = 0;
-    int86(0x33, &r, &r);
-    mouse_present = (unsigned char)(r.x.ax != 0);
-    if (mouse_present) {
-        r.x.ax = 1;
-        int86(0x33, &r, &r);
-    }
+    /* The driver draws its pointer in the text cells; read_key() shows it while waiting and hides it again before the
+     * program draws, so it never leaves marks. No driver: dosmouse_reset() says so and nothing else changes. */
+    dosmouse_reset(&mouse);
 }
 
 static unsigned char style_attr(unsigned char style)
@@ -270,28 +269,24 @@ static void redraw(void)
 /* Returns a key (an extended key is 0x100 + scan code) or 0 when the mouse made the decision. */
 static unsigned short read_key(unsigned char *mouse_x, unsigned char *mouse_y, unsigned char *clicked)
 {
-    union REGS r;
-    unsigned char down = 0;
     *clicked = 0;
+    dosmouse_show(&mouse);
     for (;;) {
         if (kbhit()) {
             int c = getch();
+            dosmouse_hide(&mouse);
             if (c == 0) return (unsigned short)(0x100 | getch());
             return (unsigned short)c;
         }
-        if (mouse_present) {
-            r.x.ax = 3;
-            int86(0x33, &r, &r);
-            if (r.x.bx & 1) {
-                if (!down) {
-                    down = 1;
-                    *mouse_x = (unsigned char)(r.x.cx / 8);
-                    *mouse_y = (unsigned char)(r.x.dx / 8);
-                    *clicked = 1;
-                    return 0;
-                }
-            } else {
-                down = 0;
+        if (mouse.present) {
+            dosmouse_poll(&mouse);
+            if (mouse.pressed & DOSMOUSE_LEFT) {
+                /* 80 column text mode: one cell is 8 virtual pixels wide and high */
+                *mouse_x = (unsigned char)dosmouse_text_cell(mouse.x, COLS);
+                *mouse_y = (unsigned char)dosmouse_text_cell(mouse.y, 80);
+                *clicked = 1;
+                dosmouse_hide(&mouse);
+                return 0;
             }
         }
     }
@@ -506,14 +501,28 @@ static void toolbar_click(unsigned char x)
     static const unsigned char acts[11] = {
         ACT_OPEN, ACT_SAVE, ACT_BOLD, ACT_ITALIC, ACT_UNDER, ACT_LEFT, ACT_CENTER, ACT_RIGHT, ACT_FIND, ACT_REPLACE, ACT_COUNT
     };
-    unsigned char i;
-    for (i = 0; i < 11; ++i) {
-        unsigned char end = (unsigned char)(i == 10 ? toolbar_x[11] : toolbar_x[i + 1]);
-        if (x >= toolbar_x[i] && x < end) {
-            act(acts[i]);
-            return;
-        }
+    short starts[11];
+    short i = 0;
+    for (; i < 11; ++i) starts[i] = toolbar_x[i];
+    i = dosmouse_span_index(x, starts, 11, toolbar_x[11]);
+    if (i >= 0) act(acts[i]);
+}
+
+/* A click in the text area puts the caret under the pointer (and drops a selection). */
+static void text_click(unsigned char x, unsigned char y)
+{
+    unsigned int row = top_row + (unsigned int)(y - TEXT_TOP);
+    unsigned int s = wp_row_start(&doc, WIDTH, row);
+    unsigned int col = 0;
+    unsigned int pos;
+    if (s != WP_NONE) {
+        unsigned int pad = row_pad(s, content_end(s, wp_next_line(&doc, s, WIDTH)));
+        col = x > 1 + pad ? x - 1 - pad : 0;
     }
+    pos = wp_pos_at(&doc, WIDTH, row, col);
+    wp_select(&doc, pos, pos);
+    doc.cursor = pos;
+    doc.goal = WP_NONE;
 }
 
 static void edit_key(unsigned short k)
@@ -578,6 +587,8 @@ int main(void)
                 }
             } else if (my == 1) {
                 toolbar_click(mx);
+            } else if (my >= TEXT_TOP && my < TEXT_TOP + TEXT_ROWS) {
+                text_click(mx, my);
             }
         } else {
             edit_key(k);

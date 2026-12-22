@@ -105,6 +105,7 @@ public class GfxBackendCompileTests
                  {
                      Path.Combine(games, "retro_gfx.h"), Path.Combine(games, "retro_game.h"),
                      Path.Combine(games, "retro_gfx_dos.c"), Path.Combine(root, "tests", "gfx", "retro_gfx_test.c"),
+                     Path.Combine(root, "platforms", "dos", "runtime", "dos_mouse.h"),
                  })
         {
             File.Copy(file, Path.Combine(work, Path.GetFileName(file)));
