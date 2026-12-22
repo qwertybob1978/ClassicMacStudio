@@ -151,7 +151,7 @@ internal static class PortableGameTemplate
             LedgeBaseId => ["ledge_main.c", "ledge_engine.h", "ledge.cmdata"],
             CanyonBaseId => ["canyon_main.c", "canyon_engine.h", "canyon.cmdata", "canyon.cments"],
             CryptBaseId => ["crypt_main.c", "crypt_engine.h", "crypt.cmdata", "crypt.cments"],
-            HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene", "hcm_rules.cmrules",
+            HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",
                 .. graphics ? [] : new[] { "hcm_terminal.h" }],
             _ => ["main.c", "puzzle_level.h"],
         };

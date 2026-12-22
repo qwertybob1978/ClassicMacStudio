@@ -856,8 +856,8 @@ codes. Define `HCM_ANSI_TERMINAL` in the CP/M backend to use an ANSI terminal.
 
 `HcmTemplateAssets` exports the runtime headers from the workspace assets. The six scene inventory
 entries are the six dossier slots. Scene hotspots use their first character as the command key.
-`hcm.cmdata` has the indexed media, machines, cases, rooms and six clue rows per case. Rules export the
-clock budget and the four action costs. Use the Data, Scenes and Rules **Export C** commands to
+`hcm.cmdata` has the indexed media, machines, cases, rooms and six clue rows per case. The one-row
+`tuning` table holds the clock budget and the four action costs. Use the Data and Scenes **Export C** commands to
 refresh the headers in the source folder. The compact templates keep one case and all three rooms.
 
 The sprite exporter writes 8×8 tiles from the reduced indexed dataset. Apple II packs dithered 1-bit
@@ -867,7 +867,7 @@ and other DOS adapters remap it to their narrower palettes. Mac uses a System 7 
 the graphics backend's ordered dither in monochrome. The sound project holds the title motif and
 the template exports target pitch tables.
 
-`GameProfile.MuseumMystery` is detected by `hcm_engine.h` and enables Scenes, Data, Rules, Sprites,
+`GameProfile.MuseumMystery` is detected by `hcm_engine.h` and enables Scenes, Data, Sprites,
 Palette and Sound where supported. The template creates one `.cmtest` per ending. Both editions use
 their own sources in the host driver. See the [HCM manual](games/types/adventure/investigation/hcm.md)
 and [sources note](games/types/adventure/investigation/SOURCES.md).

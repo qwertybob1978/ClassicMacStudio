@@ -2,7 +2,6 @@
 #define CMS_HCM_ENGINE_H
 
 #include "hcm_data.h"
-#include "hcm_rules.rules.h"
 #include "hcm_rooms.scene.h"
 
 #if HCM_ROOMS_ITEMS != 6 || GALLERIES_COUNT != HCM_ROOMS_SCENES || CLUES_COUNT != CASES_COUNT * HCM_ROOMS_ITEMS
@@ -10,9 +9,6 @@
 #endif
 #if CASES_COUNT < 1 || CASES_COUNT > 3 || MEDIA_COUNT > 6 || MACHINES_COUNT > 6
 #error HCM supports up to three cases and six choices per attachment screen.
-#endif
-#if HCM_RULES_RULE_MINUTES < 1 || HCM_RULES_RULE_MINUTES > 99
-#error The closing clock holds 1 to 99 minutes.
 #endif
 
 enum HcmPage { HCM_TITLE, HCM_GALLERY, HCM_DOSSIER, HCM_MEDIA, HCM_MACHINE, HCM_CONFIRM, HCM_RESULT };
@@ -27,7 +23,7 @@ static void hcm_start(unsigned char file)
     hcm_case = file;
     hcm_page = HCM_GALLERY;
     hcm_room = HCM_ROOMS_START;
-    hcm_minutes = HCM_RULES_RULE_MINUTES;
+    hcm_minutes = tuning[0].minutes;
     hcm_seen = 0;
     hcm_note = 0;
     hcm_latest = HCM_ROOMS_NONE;
@@ -58,12 +54,12 @@ static int hcm_gallery_action(int key)
         needs = hcm_rooms_hot_needs[spot];
         if (needs != HCM_ROOMS_NONE && !(hcm_seen & (1u << needs))) return 0;
         if (next != HCM_ROOMS_NONE) {
-            if (hcm_spend(HCM_RULES_RULE_TRAVEL)) {
+            if (hcm_spend(tuning[0].travel)) {
                 hcm_room = next;
                 hcm_latest = HCM_ROOMS_NONE;
             }
         } else if (clue != HCM_ROOMS_NONE) {
-            cost = key == 'e' ? HCM_RULES_RULE_EXAMINE : HCM_RULES_RULE_TALK;
+            cost = key == 'e' ? tuning[0].examine : tuning[0].talk;
             if (hcm_spend(cost)) {
                 hcm_seen |= 1u << clue;
                 hcm_note = hcm_latest = clue;
@@ -118,7 +114,7 @@ static int hcm_step(int key)
     case HCM_CONFIRM:
         if (key == 'b') hcm_page = HCM_MACHINE;
         else if (key == 'y' || key == '\r') {
-            if (hcm_spend(HCM_RULES_RULE_ATTACH)) {
+            if (hcm_spend(tuning[0].attach)) {
                 hcm_ending = hcm_medium == cases[hcm_case].medium &&
                     hcm_computer == cases[hcm_case].machine ? HCM_WIN : HCM_WRONG_PAIR;
                 hcm_page = HCM_RESULT;

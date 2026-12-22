@@ -3,6 +3,40 @@
   "Version": 1,
   "Tables": [
     {
+      "Name": "tuning",
+      "Columns": [
+        {
+          "Name": "minutes",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "travel",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "examine",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "talk",
+          "Type": "UInt8"
+        },
+        {
+          "Name": "attach",
+          "Type": "UInt8"
+        }
+      ],
+      "Rows": [
+        [
+          "20",
+          "3",
+          "2",
+          "3",
+          "2"
+        ]
+      ]
+    },
+    {
       "Name": "media",
       "Columns": [
         {

@@ -89,8 +89,9 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile Adventure { get; } = new("adventure-scene", "Graphic adventure",
         [EditorIds.Scene, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
+    /// <summary>Investigation adventure: rooms are Scenes, clues, computers and tuning are Data tables; no level-pack Rules editor.</summary>
     public static GameProfile MuseumMystery { get; } = new("museum-mystery", "Museum mystery",
-        [EditorIds.Scene, EditorIds.Data, EditorIds.Rules, EditorIds.Sprites, EditorIds.Palette, EditorIds.Sound]);
+        [EditorIds.Scene, EditorIds.Data, EditorIds.Sprites, EditorIds.Palette, EditorIds.Sound]);
 
     public static GameProfile Racing { get; } = new("racing-track", "Racing",
         [EditorIds.Track, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);

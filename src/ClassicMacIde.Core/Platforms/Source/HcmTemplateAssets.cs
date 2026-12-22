@@ -24,7 +24,6 @@ internal static class HcmTemplateAssets
 
         files["hcm_data.h"] = DataTableExporters.ToC(data);
         files["hcm_rooms.scene.h"] = SceneDocument.FromJson(files["hcm_rooms.cmscene"]).ToC(backend);
-        files["hcm_rules.rules.h"] = RulesPack.FromJson(files["hcm_rules.cmrules"]).ToC(backend);
         var tune = CreateTune();
         files["hcm.cmsound"] = tune.ToJson();
         files["hcm_config.h"] = graphics ? "/* Graphical HCM. */\n" : "#define HCM_TEXT 1\n";

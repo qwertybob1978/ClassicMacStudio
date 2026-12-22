@@ -7,8 +7,8 @@
    in the dossier. Keep each clue to three lines of 29 characters after word wrapping.
 3. Save the table, choose **Export C** and rebuild. Visit the 1970s exhibit, press **E** and then **N**
    to check the revised wording appears in the dossier.
-4. Open `assets/rules/hcm_rules.cmrules` from the Assets tree. Change `minutes` from 20 to 21, then choose
-   **Export C**. Run the scripts in **Window → Editors → Tests** and check the recorded state.
+4. In the same table file, open the one-row `tuning` table. Change `minutes` from 20 to 21, then choose
+   **Export C**. Run the scripts in **Window -> Editors -> Tests** and check the recorded state.
    If you raise the budget further, add another gallery move to the closing-time script.
 5. Open `assets/scenes/hcm_rooms.cmscene` to see which hotspots lead to other galleries and
    which give a dossier entry. Use **Validate** and **Export C** after editing the room links.
