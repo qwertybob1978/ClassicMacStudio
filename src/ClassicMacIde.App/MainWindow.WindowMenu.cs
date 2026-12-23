@@ -118,7 +118,13 @@ public partial class MainWindow
                 ShowGameTests();
                 break;
             case var pane when DockIds.AssetPanes.Contains(pane):
-                var editor = new[] { EditorIds.Mesh, EditorIds.Generator, EditorIds.Config }.First(candidate => PanelPlacement.Relevant(candidate, pane));
+                var editor = new[] { EditorIds.Mesh, EditorIds.Generator, EditorIds.Config, EditorIds.Level }.FirstOrDefault(candidate => PanelPlacement.Relevant(candidate, pane));
+                if (editor is null)
+                {
+                    StatusText.Text = $"No editor owns the pane '{pane}'.";
+                    return;
+                }
+
                 ShowIdeWindow(editor);
                 WorkspaceTabs.ActivateTool(pane);
                 break;

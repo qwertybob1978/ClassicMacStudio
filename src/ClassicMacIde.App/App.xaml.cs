@@ -11,24 +11,25 @@ namespace ClassicMacIde.App;
 public partial class App : Application
 {
     /// <summary>
-    /// Menu dropdowns open right-aligned (their right edge under the right edge of the menu header). WPF reads this
-    /// from the system setting (<c>SystemParameters.MenuDropAlignment</c>), which has no public setter.
+    /// Menu dropdowns open below their header with the left edges aligned, as in Windows applications. WPF mirrors the
+    /// dropdown to the left when the system setting <c>SystemParameters.MenuDropAlignment</c> is on (Windows' "right-handed
+    /// menu" pen setting), which has no public setter.
     /// </summary>
-    private static void AlignMenuDropdownsRight()
+    private static void AlignMenuDropdownsLeft()
     {
-        if (SystemParameters.MenuDropAlignment)
+        if (!SystemParameters.MenuDropAlignment)
         {
             return;
         }
 
         typeof(SystemParameters).GetField("_menuDropAlignment", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
-            ?.SetValue(null, true);
+            ?.SetValue(null, false);
     }
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        AlignMenuDropdownsRight();
+        AlignMenuDropdownsLeft();
         AppIcon.Install();
         var storedTheme = new ClassicMacIdeSettingsStore(ClassicMacIdeSettingsStore.DefaultPath()).Load().Theme;
         ThemeManager.Install(storedTheme);
