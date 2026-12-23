@@ -18,12 +18,13 @@
 #define VIC_BANK 0
 #define CURSOR_PTR 0
 #elif defined(__C128__)
-#define SCREEN ((unsigned char *)0xBC00)
+/* The cc65 C128 stack occupies $B800-$BFFF, so the screen, sprite and character set stay below it. */
+#define SCREEN ((unsigned char *)0xAC00)
 #define CHARS ((unsigned char *)0xB000)
-#define CURSOR ((unsigned char *)0xB800)
-#define VIC_ADDR 0xFC
+#define CURSOR ((unsigned char *)0xA800)
+#define VIC_ADDR 0xBC
 #define VIC_BANK 1
-#define CURSOR_PTR 224
+#define CURSOR_PTR 160
 #else
 #define SCREEN ((unsigned char *)0x8C00)
 #define CHARS ((unsigned char *)0xA000)
@@ -38,6 +39,18 @@
 extern unsigned char _BSS_RUN__, _BSS_SIZE__;
 static unsigned int rows[25];
 static unsigned char bank, ctrl1, ctrl2, addr, colors[4];
+#ifdef __C128__
+/* The kernal IRQ rewrites the VIC text registers (screen editor, cursor, keyboard scan). The battle replaces it with a
+   handler that only acknowledges the CIA and VIC and returns through the kernal's own exit; the game scans the keys itself. */
+static unsigned int saved_irq;
+static void mars_irq(void)
+{
+    __asm__("lda $dc0d");
+    __asm__("lda $d019");
+    __asm__("sta $d019");
+    __asm__("jmp $ff33");
+}
+#endif
 static unsigned char mono_ink(unsigned char color)
 {
     static const unsigned char palette[16] = {0,1,2,3,4,5,6,7,2,2,2,6,1,5,3,1};
@@ -53,6 +66,8 @@ int retro_gfx_open(const char *title)
     /* The native screen editor restores its VIC text registers in the IRQ.
        During the battle the game owns the display and scans the keyboard itself. */
     __asm__("sei");
+    saved_irq = *(volatile unsigned int *)0x0314;
+    *(volatile unsigned int *)0x0314 = (unsigned int)&mars_irq;
 #endif
     bank = REG(0xDD00); ctrl1 = REG(0xD011); ctrl2 = REG(0xD016); addr = REG(0xD018);
     for (i = 0; i < 4; ++i) colors[i] = REG(0xD020u + i);
@@ -89,6 +104,7 @@ void retro_gfx_close(void)
     REG(0xDD00) = bank; REG(0xD018) = addr; REG(0xD011) = ctrl1; REG(0xD016) = ctrl2;
     for (i = 0; i < 4; ++i) REG(0xD020u + i) = colors[i];
 #ifdef __C128__
+    *(volatile unsigned int *)0x0314 = saved_irq;
     __asm__("cli");
 #endif
     clrscr();
