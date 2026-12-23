@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 namespace ClassicMacIde.Core.Ai;
 
 /// <summary>The Anthropic Messages API.</summary>
-public sealed class AnthropicProvider : IAiProvider
+public sealed class AnthropicProvider : IStreamingAiProvider
 {
     public const string DefaultModel = "claude-sonnet-5-5";
     public const string DefaultEndpoint = "https://api.anthropic.com/v1/messages";
@@ -50,6 +50,31 @@ public sealed class AnthropicProvider : IAiProvider
         }
 
         return ParseResponse(text);
+    }
+
+    public async Task<AiResponse> CompleteStreamingAsync(
+        string systemPrompt, IReadOnlyList<AiMessage> messages, IReadOnlyList<AiToolDefinition> tools,
+        Action<string> onText, CancellationToken cancellationToken)
+    {
+        var body = BuildRequest(systemPrompt, messages, tools);
+        body["stream"] = true;
+        using var request = new HttpRequestMessage(HttpMethod.Post, _endpoint)
+        {
+            Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Add("x-api-key", _apiKey);
+        request.Headers.Add("anthropic-version", "2023-06-01");
+        await using var stream = await SseReader.OpenAsync(_http, request, DescribeError, cancellationToken).ConfigureAwait(false);
+        var accumulator = new AnthropicStreamAccumulator(onText);
+        await foreach (var item in SseReader.ReadAsync(stream, cancellationToken).ConfigureAwait(false))
+        {
+            if (SseReader.ParseData(item.Data) is { } evt)
+            {
+                accumulator.Feed(evt);
+            }
+        }
+
+        return accumulator.Build();
     }
 
     internal JsonObject BuildRequest(

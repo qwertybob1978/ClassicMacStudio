@@ -46,6 +46,25 @@ public sealed record ClassicMacIdeSettings
     /// <summary>Base URL for the OpenAI-compatible provider (for example a local server).</summary>
     public string AiBaseUrl { get; init; } = "https://api.openai.com/v1";
 
+    /// <summary>Per provider id (see <c>AiProviderCatalog</c>): the model and base URL last used with it, so switching providers keeps each setup.</summary>
+    public IReadOnlyDictionary<string, AiConnectionSetting> AiConnections { get; init; } =
+        new Dictionary<string, AiConnectionSetting>();
+
+    /// <summary>Ids of the selected assistant personality levels (see <c>AiPersonalityCatalog</c>).</summary>
+    public IReadOnlyList<string> AiPersonalities { get; init; } = ["helpful", "descriptive", "retro"];
+
+    /// <summary>Whether the animated assistant pet Codifractic is shown in the Assistant pane.</summary>
+    public bool AiShowPet { get; init; }
+
+    /// <summary>Whether the assistant may read and edit the open project (every edit still needs approval).</summary>
+    public bool AiProjectTools { get; init; } = true;
+
+    /// <summary>
+    /// The address feedback and crash reports are mailed to. Empty by default: with no address the feedback form and the crash
+    /// dialog only offer copying or saving the report. Set it in Tools &gt; Options or here.
+    /// </summary>
+    public string FeedbackEmail { get; init; } = string.Empty;
+
     /// <summary>Address (name or IP) of the Commodore 64 Ultimate the "Run on hardware" command deploys to. The network password is not here: it is in the credential store.</summary>
     public string UltimateAddress { get; init; } = string.Empty;
 
@@ -246,6 +265,10 @@ public sealed class ClassicMacIdeSettingsStore
                 settings.RecentProjectOpened ?? new Dictionary<string, DateTimeOffset>(),
                 StringComparer.OrdinalIgnoreCase),
             ToolPaths = settings.ToolPaths ?? new Dictionary<string, string>(),
+            AiProvider = Ai.AiProviderCatalog.Normalize(settings.AiProvider),
+            AiConnections = settings.AiConnections ?? new Dictionary<string, AiConnectionSetting>(),
+            AiPersonalities = Ai.AiPersonalityCatalog.Resolve(settings.AiPersonalities).Select(item => item.Id).ToArray(),
+            FeedbackEmail = (settings.FeedbackEmail ?? string.Empty).Trim(),
         };
     }
 
@@ -266,3 +289,6 @@ public sealed class ClassicMacIdeSettingsStore
         }
     }
 }
+
+/// <summary>The model and endpoint remembered for one assistant provider. No secrets: keys are in the credential store.</summary>
+public sealed record AiConnectionSetting(string Model = "", string BaseUrl = "");
