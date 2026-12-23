@@ -396,7 +396,7 @@ editor: for 8 SIDs split the range on A7 and A8; see the [platform specification
 and `-sid2address 0xd420` and so on. A `.sid` file is written for up to two SIDs only. Game sound: when the song reserves effect voices
 and has several tracks, **Game sound** export writes the multi-voice data and the SID count into the game; re-export and rebuild.
 
-**Worked example: an 8-SID song (Commodore 64 Ultimate).** The full walk-through, with a ready project under *Help > Create 8-SID music tutorial project* (choose Grieg, Bach or the original Neon Horizon), is the [sound tutorial](sound-tutorial.md). In short, to see all 24 voices at work without writing a song:
+**Worked example: an 8-SID song (Commodore 64 Ultimate).** The full walk-through, with a ready project under *Help > Create 8-SID music tutorial project* (choose Grieg, Bach or the original Neon Horizon; the submenu also opens the CSDb page of the third-party 8-SID demo *The Tuneful Eight*, which is not bundled), is the [sound tutorial](sound-tutorial.md). In short, to see all 24 voices at work without writing a song:
 1. *File > New Project*, platform **Commodore 64 Ultimate**, template **Depot Shift (graphics)**. The game ships a tune in
    `assets/sound/depot.cmsound`; double-click it to open the Music designer.
 2. In the *Voices* group set **SIDs** to **8** and tick **Reserve effect voices**. The tooltip of the Voices text now lists the eight

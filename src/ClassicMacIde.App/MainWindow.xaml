@@ -243,6 +243,8 @@
                     <MenuItem Header="_Grieg: In the Hall of the Mountain King (public domain)" Tag="grieg-mountain-king" Click="SoundTutorial_Click" />
                     <MenuItem Header="_Bach: Prelude No. 1 in C (public domain)" Tag="bach-wtk1-prelude1" Click="SoundTutorial_Click" />
                     <MenuItem Header="_Neon Horizon (original, rhythmic, several themes)" Tag="neon-horizon" Click="SoundTutorial_Click" />
+                    <Separator />
+                    <MenuItem Header="The _Tuneful Eight, an 8-SID demo to hear on a C64 Ultimate (opens CSDb, not bundled)..." Click="TunefulEight_Click" />
                 </MenuItem>
                 <MenuItem Header="Install _tools (download emulators and compilers)..." Click="InstallTools_Click" />
                 <MenuItem Header="Send _feedback..." Click="SendFeedback_Click"

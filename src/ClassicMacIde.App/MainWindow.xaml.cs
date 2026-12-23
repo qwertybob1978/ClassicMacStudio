@@ -207,6 +207,22 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Help &gt; Create 8-SID music tutorial project &gt; The Tuneful Eight: the demo is copyrighted scene work without a
+    /// redistribution licence, so it is not bundled; the page of its release (download, readme, Ultimate configuration) opens in the browser.
+    /// </summary>
+    private void TunefulEight_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://csdb.dk/release/?id=182735") { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            MessageBox.Show(this, "The browser could not be opened. The page is https://csdb.dk/release/?id=182735", "ClassicStudio", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
     /// <summary>Help &gt; Install tools: runs the tool installer script in its own console (it shows a disclaimer first).</summary>
     private void InstallTools_Click(object sender, RoutedEventArgs e)
     {
