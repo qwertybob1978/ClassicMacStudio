@@ -36,6 +36,8 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
 
   <img src="docs/images/overview/mars-conquest-hercules.png" width="480" alt="Mars Conquest on the Hercules graphics page: a selected unit with its health and its order panel">
 
+  <img src="docs/images/overview/mars-conquest-mac-plus.png" width="480" alt="Mars Conquest on the Macintosh Plus in full-screen 1-bit graphics: a selected Fornax with its health and the Fossor it trains">
+
   <img src="docs/images/overview/mars-conquest-dos-vga-preview.png" width="384" alt="The DOS VGA command post in the ClassicStudio host preview">
 
 - **Start** from a wizard that lists your last 20 projects or creates a new one; menus and target profiles show only what the open platform needs.

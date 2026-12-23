@@ -8,6 +8,8 @@ Elomus Aurelianus has a charter to mine ferrite on Mars. The Ceres Syndicate alr
 
 ![The Hercules edition: a selected Legionary with its health in the status line and the unit order panel](../../../../images/overview/mars-conquest-hercules.png)
 
+![The Macintosh Plus edition: a selected Fornax with its health and the Fossor it trains](../../../../images/overview/mars-conquest-mac-plus.png)
+
 The Hercules and Macintosh Plus, SE and Classic editions run full screen in the native 1-bit graphics mode with art drawn for that resolution (see the editions table below).
 
 ## Start a campaign
