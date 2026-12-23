@@ -17,8 +17,16 @@ static unsigned char mars_ui_alert, mars_dust, mars_phase, mars_mute;
 #if defined(MARS_EDITION_IIE) && defined(__CC65__)
 #pragma bss-name(push, "LOWBSS")
 #endif
+#ifdef MARS_NATIVE_MONO
+/* Native 1-bit screens: one slot per visible 16 x 16 cell; bit 8 marks the cursor and bit 9 a selected unit. */
+#define MARS_VIEW_CELLS (MARS_VIEW_COLS * MARS_VIEW_ROWS)
+static unsigned short mars_shown[MARS_VIEW_CELLS];
+#else
 #define MARS_VIEW_CELLS (24 * 21)
-#if defined(MARS_EDITION_VIC) && defined(__C64__) && !defined(RETRO_TEST_HOOKS)
+#endif
+#if defined(MARS_NATIVE_MONO)
+/* mars_shown is defined above. */
+#elif defined(MARS_EDITION_VIC) && defined(__C64__) && !defined(RETRO_TEST_HOOKS)
 /* The slot lies above the VIC-II banks used by this edition and below cc65's stack. */
 #define mars_shown ((unsigned char *)0xC000u)
 #else
@@ -27,7 +35,7 @@ static unsigned char mars_shown[MARS_VIEW_CELLS];
 #if defined(MARS_EDITION_IIE) && defined(__CC65__)
 #pragma bss-name(pop)
 #endif
-#ifndef MARS_NATIVE_VIC
+#if !defined(MARS_NATIVE_VIC) && !defined(MARS_NATIVE_MONO)
 static unsigned char mars_pixels8[64];
 #endif
 static unsigned char mars_radar_row;
@@ -36,9 +44,14 @@ static unsigned char mars_song_wait, mars_fx_wait;
 
 static void mars_clear_view(void)
 {
+#ifdef MARS_NATIVE_MONO
+    memset(mars_shown, 255, sizeof(mars_shown));
+#else
     memset(mars_shown, 255, MARS_VIEW_CELLS);
+#endif
 }
 
+#ifndef MARS_NATIVE_MONO
 static void mars_text_num(unsigned char col, unsigned char row, const char *label, unsigned short value,
                           unsigned char color, unsigned char width)
 {
@@ -51,6 +64,7 @@ static void mars_text_num(unsigned char col, unsigned char row, const char *labe
     do { line[--pos] = (char)('0' + value % 10); value /= 10; } while (value && pos > at);
     retro_gfx_text(col, row, color, line);
 }
+#endif /* !MARS_NATIVE_MONO */
 
 static unsigned char mars_art_for(unsigned int cell)
 {
@@ -76,9 +90,10 @@ static unsigned char mars_art_for(unsigned int cell)
     return tile == 7 ? (unsigned char)(MARS_ART_DUST + mars_dust) : tile;
 }
 
+
 static void mars_load_tiles(void)
 {
-#ifndef MARS_NATIVE_VIC
+#if !defined(MARS_NATIVE_VIC) && !defined(MARS_NATIVE_MONO)
     unsigned char tile, i, data;
     for (tile = 0; tile < MARS_ART_COUNT; ++tile) {
         for (i = 0; i < 32; ++i) {
@@ -111,6 +126,7 @@ static void mars_cursor_move(int dx, int dy)
         mars_cursor_y < mars_view_y || mars_cursor_y >= mars_view_y + mars_rows) mars_center(mars_cursor_x, mars_cursor_y);
 }
 
+#ifndef MARS_NATIVE_MONO
 static void mars_map_view(void)
 {
     unsigned char x, y, tile, cx = mars_cursor_x, cy = mars_cursor_y;
@@ -189,6 +205,8 @@ static void mars_status(unsigned char row, unsigned char color)
     mars_text_num(8, row, "FERRITE", mars_sides[0].mined, color, 13);
     mars_text_num(22, row, "HQ", mars_actors[mars_heads[0]].hp, color, 8);
 }
+
+#endif /* !MARS_NATIVE_MONO */
 
 static const unsigned char *mars_mission_song(void)
 {

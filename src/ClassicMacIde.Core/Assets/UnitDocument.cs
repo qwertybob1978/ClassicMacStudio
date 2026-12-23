@@ -27,6 +27,9 @@ public sealed class UnitDocument
 
     public int Version { get; set; } = CurrentVersion;
     public string SpriteSet { get; set; } = "mars.cmsprites";
+
+    /// <summary>Pixels per footprint cell: 8 for the colour editions, 16 for the native 1-bit editions.</summary>
+    public int CellSize { get; set; } = 8;
     public List<UnitBlueprint> Units { get; set; } = [];
 
     public string ToJson() => JsonSerializer.Serialize(this, GameAssetJson.CamelCaseOptions);
@@ -38,6 +41,7 @@ public sealed class UnitDocument
     {
         if (Units is null || Units.Count is < 1 or > 64 || Units.Any(u => u is null))
             return ["Use 1 to 64 unit definitions."];
+        if (CellSize is not (8 or 16)) return ["Use a cell size of 8 or 16 pixels."];
         var errors = new List<string>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var u in Units)
@@ -56,7 +60,7 @@ public sealed class UnitDocument
     /// <summary>Composites the named sprite layers with palette index zero transparent.</summary>
     public IndexedBitmap Compose(UnitBlueprint unit, SpriteDataset sprites, int frame = 0)
     {
-        var pixels = new IndexedBitmap(unit.Width * 8, unit.Height * 8, 16);
+        var pixels = new IndexedBitmap(unit.Width * CellSize, unit.Height * CellSize, 16);
         foreach (var layer in unit.Layers)
         {
             if (sprites.Sprites.FirstOrDefault(s => s.Name == layer.Sprite) is not { Frames.Count: > 0 } sprite) continue;

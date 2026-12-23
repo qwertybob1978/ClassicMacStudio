@@ -4,8 +4,19 @@ using ClassicMacIde.Core.Data;
 
 namespace ClassicMacIde.Core.Platforms.Source;
 
-internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool Compact, bool Mono)
+/// <summary>
+/// One Mars Conquest edition. <c>Mono</c> marks every 1-bit screen; <c>Native</c> marks the ones that get dedicated 1-bit art and
+/// a full-screen native renderer (repository rule 6): the Hercules card (720 x 348) and the compact Macintosh (512 x 342).
+/// </summary>
+internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool Compact, bool Mono, bool Native = false)
 {
+    internal int ScreenWidth => Id == "mac" ? 512 : 720;
+    internal int ScreenHeight => Id == "mac" ? 342 : 348;
+
+    /// <summary>Visible map cells of the native layouts (16 x 16 pixel cells).</summary>
+    internal int ViewColumns => Id == "mac" ? 24 : 35;
+    internal int ViewRows => Id == "mac" ? 20 : 21;
+
     internal static MarsEdition For(string backend, string? hardware)
     {
         if (backend == "retro_gfx_host.c" && hardware is not null)
@@ -20,7 +31,7 @@ internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool
         return backend switch
         {
             "retro_gfx_mac.c" when hardware is null || hardware.Contains("plus") || hardware.Contains("-se-") ||
-                hardware.Contains("classic-") && !hardware.Contains("color") => new("mac", 48, 32, 12, false, true),
+                hardware.Contains("classic-") && !hardware.Contains("color") => new("mac", 64, 48, 12, false, true, true),
             "retro_gfx_mac.c" => new("mac", 64, 48, 12, false, false),
             "retro_gfx_amiga.c" => new("amiga", 64, 48, 12, false, false),
             "retro_gfx_c64.c" when hardware is PlatformFamily.UltimateU64 or PlatformFamily.UltimateElite2 => new("ultimate", 64, 48, 12, false, false),
@@ -29,6 +40,7 @@ internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool
             "retro_gfx_apple2.c" => new("iie", 32, 20, 4, true, false),
             "retro_gfx_dos.c" when hardware is "dos-8088-cga-320-palette0" or "dos-8088-cga-320-palette1" =>
                 new("dos", 48, 32, 12, false, false),
+            "retro_gfx_dos.c" when hardware == "dos-8088-hercules" => new("dos", 48, 32, 12, false, true, true),
             "retro_gfx_dos.c" when hardware != "dos-80386-vga" => new("dos", 48, 32, 12, false, true),
             _ => new("dos", 64, 48, 12, false, false),
         };

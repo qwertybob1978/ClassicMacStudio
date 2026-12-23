@@ -12,6 +12,30 @@
 extern void retro_mars_vic_lock(void);
 #endif
 
+/* Pointer geometry in screen pixels. The 8-pixel-cell editions use the defaults; the native 1-bit editions
+ * (mars_mono.h) define their own: 16-pixel cells, a map window at the top left and a wider side panel. */
+#ifndef MARS_CELL
+#define MARS_CELL 8
+#endif
+#ifndef MARS_MAP_X_PX
+#define MARS_MAP_X_PX (mars_map_left * 8)
+#endif
+#ifndef MARS_MAP_Y_PX
+#define MARS_MAP_Y_PX (mars_map_top * 8)
+#endif
+#ifndef MARS_PANEL_X
+#define MARS_PANEL_X 192
+#endif
+#ifndef MARS_MENU_Y
+#define MARS_MENU_Y (MARS_MENU_ROW * 8)
+#endif
+#ifndef MARS_MENU_END
+#define MARS_MENU_END 160
+#endif
+#ifndef MARS_MENU_ROW_H
+#define MARS_MENU_ROW_H 8
+#endif
+
 #if !MARS_COMPACT && !defined(MARS_EDITION_ULTIMATE)
 static unsigned char mars_drag, mars_drag_x, mars_drag_y, mars_mouse_buttons;
 #endif
@@ -60,7 +84,7 @@ static unsigned char mars_pointer_event(void)
     unsigned char pressed = buttons & (unsigned char)~mars_mouse_buttons;
     unsigned char release = mars_mouse_buttons & (unsigned char)~buttons;
     unsigned char handled = pressed != 0 || release != 0;
-    unsigned char left = mars_map_left * 8, top = mars_map_top * 8;
+    short left = MARS_MAP_X_PX, top = MARS_MAP_Y_PX;
     unsigned char col, row, n, i;
     unsigned int cell;
     mars_mouse_buttons = buttons;
@@ -69,19 +93,23 @@ static unsigned char mars_pointer_event(void)
         mars_cursor_x = (unsigned char)((x - MARS_RADAR_X) * mars_size / MARS_RADAR_SPAN);
         mars_cursor_y = (unsigned char)((y - MARS_RADAR_Y) * mars_size / MARS_RADAR_SPAN);
         mars_center(mars_cursor_x, mars_cursor_y);
-    } else if (pressed & 1 && x >= 192 && y >= MARS_MENU_ROW * 8 && y < 160) {
+    } else if (pressed & 1 && x >= MARS_PANEL_X && y >= MARS_MENU_Y && y < MARS_MENU_END) {
         if (!mars_menu) mars_menu = 1;
         else {
-            row = (unsigned char)(y / 8 - MARS_MENU_ROW);
+            row = (unsigned char)((y - MARS_MENU_Y) / MARS_MENU_ROW_H);
             n = 0;
             for (i = 1; i < TECH_COUNT; ++i) {
                 if (i == MARS_RAIDER || i == MARS_DRILL_RIG) continue;
+#ifdef MARS_LIST_ROWS
+                /* The native list scrolls with the choice (mars_menu_draw). */
+                if (mars_choice >= MARS_LIST_ROWS && i < mars_choice - MARS_LIST_ROWS + 1) continue;
+#endif
                 if (n++ == row) { mars_choice = i; mars_pick_build(); break; }
             }
         }
-    } else if (x >= left && y >= top && x < left + mars_columns * 8 && y < top + mars_rows * 8) {
-        col = (unsigned char)((x - left) / 8 + mars_view_x);
-        row = (unsigned char)((y - top) / 8 + mars_view_y);
+    } else if (x >= left && y >= top && x < left + mars_columns * MARS_CELL && y < top + mars_rows * MARS_CELL) {
+        col = (unsigned char)((x - left) / MARS_CELL + mars_view_x);
+        row = (unsigned char)((y - top) / MARS_CELL + mars_view_y);
         if (col >= mars_size || row >= mars_size) return handled;
         if (buttons || release) { mars_cursor_x = col; mars_cursor_y = row; }
         if (pressed & 1) {
@@ -103,6 +131,7 @@ static unsigned char mars_pointer_event(void)
 #define mars_pointer_event() 0
 #endif
 
+#ifndef MARS_NATIVE_MONO
 static void mars_overview_draw(void)
 {
     unsigned char x, y, color;
@@ -121,6 +150,7 @@ static void mars_overview_draw(void)
     retro_gfx_frame((short)(64 + mars_cursor_x * 2), (short)(26 + mars_cursor_y * 2), 4, 4, 1);
     retro_gfx_text(0, 0, 7, "SURVEY MAP    V TO RETURN");
 }
+#endif
 
 static void mars_input(unsigned int keys, int key)
 {
@@ -177,6 +207,7 @@ static void mars_input(unsigned int keys, int key)
 #endif
 }
 
+#ifndef MARS_NATIVE_MONO
 static void mars_briefing(const char *const *lines)
 {
     unsigned char row = 7, i = 0;
@@ -189,6 +220,7 @@ static void mars_briefing(const char *const *lines)
     retro_gfx_text(1, 22, 7, "ENTER CONTINUE     Q QUIT");
     retro_gfx_present();
 }
+#endif
 
 static int mars_wait_key(void)
 {

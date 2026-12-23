@@ -7,6 +7,7 @@ internal static class MarsArt
 {
     internal static SpriteDataset Create(MarsEdition edition, TechDocument tech, out UnitDocument units)
     {
+        if (edition.Native) return MarsMonoArt.Create(edition, tech, out units);
         var art = new SpriteDataset { PlatformId = edition.Platform, PaletteOverridesLegacy = true };
         uint[] colors =
         [

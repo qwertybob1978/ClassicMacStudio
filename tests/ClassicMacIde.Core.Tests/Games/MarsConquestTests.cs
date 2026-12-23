@@ -10,7 +10,7 @@ public class MarsConquestTests
     private const string Template = "mars-conquest+gfx";
 
     [Theory]
-    [InlineData("mac", "mac-plus-68k", 48, 32, 18)]
+    [InlineData("mac", "mac-plus-68k", 64, 48, 18)]
     [InlineData("mac", "mac-color-classic-68k", 64, 48, 18)]
     [InlineData("dos-x86", "dos-8088-hercules", 48, 32, 18)]
     [InlineData("dos-x86", "dos-8088-cga-320-palette1", 48, 32, 18)]
@@ -50,6 +50,66 @@ public class MarsConquestTests
         Assert.Equal(5, files.Keys.Count(n => n.EndsWith(".cmtest", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData("dos-x86", "dos-8088-hercules", "retro_gfx_dos.c", "mars_herc.c", 720, 348, 35, 21)]
+    [InlineData("mac", "mac-plus-68k", "retro_gfx_mac.c", "mars_mac1.c", 512, 342, 24, 20)]
+    [InlineData("mac", "mac-se-68k", "retro_gfx_mac.c", "mars_mac1.c", 512, 342, 24, 20)]
+    public void OneBitEditionsAreNativeFullScreenWithTheirOwnArt(string platform, string hardware, string backend, string renderer,
+        int width, int height, int columns, int rows)
+    {
+        var files = PortableGameTemplate.ReadSourceFiles(backend, Template, hardware);
+        var edition = files["mars_edition.h"];
+        Assert.Contains("#define MARS_NATIVE_MONO 1", edition);
+        Assert.Contains($"#define MARS_SCREEN_W {width}", edition);
+        Assert.Contains($"#define MARS_SCREEN_H {height}", edition);
+        Assert.Contains($"#define MARS_VIEW_COLS {columns}", edition);
+        Assert.Contains($"#define MARS_VIEW_ROWS {rows}", edition);
+        Assert.Contains("native", files["mars_target.h"], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("MONO_W " + width, files["mars_target.h"]);
+
+        // The backend file is the Mars renderer: no portable 256 x 192 canvas, no scaling or dithering, no CGA or colour mode.
+        var native = files[backend];
+        Assert.DoesNotContain("GFX_HERC", native);
+        Assert.DoesNotContain("GFX_CGA", native);
+        Assert.DoesNotContain("RETRO_GFX_WIDTH", native);
+        Assert.DoesNotContain("gfx_luma", native);
+        Assert.DoesNotContain("gfx_scale", native);
+        Assert.Contains("mars_mono_screen", native);
+        Assert.False(files.ContainsKey("retro_gfx_dirty.h"));
+        Assert.DoesNotContain("RETRO_MARS_PALETTE", native);
+        Assert.False(files.ContainsKey("mars_palette.h"));
+        Assert.False(files.ContainsKey("mars.cmspal"));
+        Assert.Contains(platform == "mac" ? "NewWindow" : "0xB000", native);
+        Assert.Equal(EditorAssetExport.RuntimeFile(renderer), native);
+
+        // The art is the 1-bit set: 16 x 16 cells, two hand-built frames (friendly, hostile) for every unit and building.
+        var sprites = SpriteDataset.FromJson(files["mars.cmsprites"]);
+        Assert.All(sprites.Sprites, sprite => Assert.Equal(2, sprite.ColorCount));
+        Assert.Contains(sprites.Sprites, s => s.Name == "castrum_body" && s.Width == 32 && s.Height == 32 && s.Frames.Count == 2);
+        Assert.Contains(sprites.Sprites, s => s.Name == "legionary_body" && s.Width == 16 && s.Frames.Count == 2);
+        Assert.Contains(sprites.Sprites, s => s.Name == "sand" && s.Width == 16 && s.Frames[0].Get(0, 0) is 0 or 1);
+        var units = UnitDocument.FromJson(files["mars.cmunit"]);
+        Assert.Equal(16, units.CellSize);
+        Assert.Empty(units.Validate(sprites));
+        Assert.DoesNotContain("static const unsigned char mars_pixels8", files["mars_art.h"]);
+        Assert.Contains("16 x 16", files["mars_art.h"]);
+        Assert.Contains("mars_pixels[MARS_ART_COUNT][32]", files["mars_art.h"]);
+        Assert.NotEqual(files["mars_art.h"], PortableGameTemplate.ReadSourceFiles("retro_gfx_dos.c", Template, "dos-80386-vga")["mars_art.h"]);
+    }
+
+    [Fact]
+    public void TheColourAndCgaEditionsKeepTheSharedBackends()
+    {
+        foreach (var (backend, hardware) in new[] { ("retro_gfx_dos.c", "dos-80386-vga"), ("retro_gfx_dos.c", "dos-8088-cga-320-palette1"),
+                     ("retro_gfx_dos.c", "dos-8088-cga-640"), ("retro_gfx_mac.c", "mac-color-classic-68k") })
+        {
+            var files = PortableGameTemplate.ReadSourceFiles(backend, Template, hardware);
+            Assert.DoesNotContain("MARS_NATIVE_MONO", files["mars_edition.h"]);
+            Assert.Contains("RETRO_GFX_WIDTH", files[backend]);
+            Assert.True(files.ContainsKey("mars_palette.h"));
+        }
+    }
+
     [Fact]
     public void CompactProfilesAndFullProfilesHaveTheirOwnMaps()
     {
@@ -78,6 +138,8 @@ public class MarsConquestTests
     [Theory]
     [InlineData("dos-80386-vga")]
     [InlineData("c64-pal")]
+    [InlineData("dos-8088-hercules")]
+    [InlineData("mac-plus-68k")]
     public void EndingScriptsReachTheirConditionsDeterministically(string profile)
     {
         if (HostGameTestDriver.FindGcc() is null) return;

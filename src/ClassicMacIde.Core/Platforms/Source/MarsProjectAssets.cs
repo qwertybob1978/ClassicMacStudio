@@ -19,13 +19,24 @@ public static class MarsProjectAssets
         files["mars.cmtech"] = tech.ToJson();
         files["mars.cmunit"] = units.ToJson();
         files["mars.cmsprites"] = art.ToJson();
-        files["mars.cmspal"] = new PaletteDocument(edition.Platform, PaletteCapabilities.For(edition.Platform).ModeId, art.Palette).ToJson();
+        if (!edition.Native) files["mars.cmspal"] = new PaletteDocument(edition.Platform, PaletteCapabilities.For(edition.Platform).ModeId, art.Palette).ToJson();
         files["mars.cmsound"] = GameSoundLibrary.Create(PortableGameTemplate.MarsId, edition.Platform).ToJson();
         files["mars.cmcfg"] = MarsContent.Controls(edition).ToJson();
         for (var i = 0; i < MarsContent.MapNames.Length; i++)
             files[MarsContent.MapNames[i] + ".cmlevel"] = MarsContent.Map(edition, i).ToJson();
 
-        files["mars_target.h"] = EditorAssetExport.RuntimeFile($"mars_{(edition.Id == "c128" ? "vic" : edition.Id)}.h");
+        files["mars_target.h"] = EditorAssetExport.RuntimeFile(edition.Native ? "mars_mono.h" : $"mars_{(edition.Id == "c128" ? "vic" : edition.Id)}.h");
+        if (edition.Native)
+        {
+            // The 1-bit editions draw natively (mars_mono.h): the project's graphics backend is the Mars specific Hercules or
+            // Macintosh renderer, not the portable 256 x 192 canvas.
+            files["mars_mono_font.h"] = EditorAssetExport.RuntimeFile("mars_mono_font.h");
+            if (backend == "retro_gfx_dos.c") files[backend] = EditorAssetExport.RuntimeFile("mars_herc.c");
+            else if (backend == "retro_gfx_mac.c") files[backend] = EditorAssetExport.RuntimeFile("mars_mac1.c");
+            files.Remove("retro_gfx_dirty.h");
+            files.Remove("retro_gfx_fps.h");
+        }
+
         files["mars_edition.h"] = EditionHeader(edition);
         if (edition.Id == "ultimate" && backend != "retro_gfx_host.c")
             files["main.c"] = "#ifdef __CC65__\n#include \"u64_reu.h\"\n#include \"u64_turbo.h\"\n#include \"u64_detect.h\"\n#endif\n" + files["main.c"];
@@ -39,9 +50,9 @@ public static class MarsProjectAssets
             files[backend] = EditorAssetExport.RuntimeFile("mars_hgr.c");
             files["retro_aux.h"] = EditorAssetExport.RuntimeFile("retro_aux.h");
         }
-        if (backend is "retro_gfx_mac.c" or "retro_gfx_amiga.c")
+        if (backend is "retro_gfx_mac.c" or "retro_gfx_amiga.c" && !edition.Native)
             files[backend] = "#define RETRO_MARS_POINTER 1\n" + files[backend];
-        if (backend is "retro_gfx_mac.c" or "retro_gfx_amiga.c" or "retro_gfx_dos.c")
+        if (backend is "retro_gfx_mac.c" or "retro_gfx_amiga.c" or "retro_gfx_dos.c" && !edition.Native)
             files[backend] = "#define RETRO_MARS_PALETTE 1\n" + files[backend];
 
         foreach (var (name, value) in Export(edition, files.GetValueOrDefault)) files[name] = value;
@@ -55,11 +66,20 @@ public static class MarsProjectAssets
         #define MARS_SLICE {edition.Slice}
         #define MARS_COMPACT {(edition.Compact ? 1 : 0)}
         #define MARS_MONO {(edition.Mono ? 1 : 0)}
+        {NativeLines(edition)}
         #define MARS_EDITION_{edition.Id.ToUpperInvariant()} 1
         #if defined(__CC65__) && (defined(MARS_EDITION_VIC) || defined(MARS_EDITION_C128) || defined(MARS_EDITION_ULTIMATE))
         #define MARS_NATIVE_VIC 1
         #endif
         """) + "\n";
+
+    private static string NativeLines(MarsEdition edition) => !edition.Native ? "" : FormattableString.Invariant($"""
+        #define MARS_NATIVE_MONO 1
+        #define MARS_SCREEN_W {edition.ScreenWidth}
+        #define MARS_SCREEN_H {edition.ScreenHeight}
+        #define MARS_VIEW_COLS {edition.ViewColumns}
+        #define MARS_VIEW_ROWS {edition.ViewRows}
+        """);
 
     public static IReadOnlyList<string> Refresh(string project, string sourceFolder)
     {
@@ -78,7 +98,8 @@ public static class MarsProjectAssets
         var profile = target.Contains("#define MARS_EDITION_ULTIMATE 1", StringComparison.Ordinal) ? PlatformFamily.UltimateU64 :
             target.Contains("#define MARS_EDITION_C128 1", StringComparison.Ordinal) ? "c128-native-40" :
             target.Contains("MARS_MONO 1", StringComparison.Ordinal) ? "mac-plus-68k" : "dos-80386-vga";
-        if (backend == "retro_gfx_dos.c" && profile == "mac-plus-68k") profile = "dos-8088-hercules";
+        if (backend == "retro_gfx_dos.c" && profile == "mac-plus-68k")
+            profile = target.Contains("MARS_NATIVE_MONO 1", StringComparison.Ordinal) ? "dos-8088-hercules" : "dos-8088-cga-640";
         else if (backend == "retro_gfx_dos.c" && target.Contains("MARS_SIZE 48", StringComparison.Ordinal))
             profile = "dos-8088-cga-320-palette1";
         var edition = MarsEdition.For(backend!, profile);
@@ -157,7 +178,7 @@ public static class MarsProjectAssets
         {
             if (row[1].Length > 600 || row[1].Any(c => c is < ' ' or > '~'))
                 throw new InvalidDataException($"Story line '{row[0]}' needs up to 600 printable ASCII characters.");
-            tableText.Append(GameAssetJson.Strings("mars_story_" + row[0], Wrap(row[1], 29).Append("").ToArray()));
+            tableText.Append(GameAssetJson.Strings("mars_story_" + row[0], Wrap(row[1], edition.Native ? (edition.Id == "mac" ? 56 : 76) : 29).Append("").ToArray()));
         }
         Line($"#endif");
         Header("mars_data.h", tableText.ToString());
@@ -234,46 +255,52 @@ public static class MarsProjectAssets
 
         var artRows = new List<byte[]>();
         var artText = new StringBuilder();
-        var palette = PaletteDocument.FromJson(Read("mars.cmspal")).Colors;
-        if (palette.Count != 16) throw new InvalidDataException("Mars needs a 16-entry palette.");
-        Header("mars_palette.h", "static const unsigned char mars_rgb[16][3] = {\n" +
-            string.Join("\n", palette.Select(c => FormattableString.Invariant($"    {{ {c.Red}, {c.Green}, {c.Blue} }},"))) + "\n};\n");
+        var unitCell = edition.Native ? MarsMonoArt.Cell : 8;
+        if (edition.Native && unit.CellSize != unitCell) throw new InvalidDataException("The 1-bit unit set uses 16 pixel cells.");
+        var palette = edition.Native ? [] : PaletteDocument.FromJson(Read("mars.cmspal")).Colors;
+        if (!edition.Native && palette.Count != 16) throw new InvalidDataException("Mars needs a 16-entry palette.");
+        if (!edition.Native)
+            Header("mars_palette.h", "static const unsigned char mars_rgb[16][3] = {\n" +
+                string.Join("\n", palette.Select(c => FormattableString.Invariant($"    {{ {c.Red}, {c.Green}, {c.Blue} }},"))) + "\n};\n");
         // Map the edited RGB palette to the logical pens before C64/IIe convert their native tiles.
-        var remap = LogicalPens(palette, sprites.Palette, edition);
+        var remap = edition.Native ? new int[16] : LogicalPens(palette, sprites.Palette, edition);
         foreach (var name in MarsContent.TileNames)
-            artRows.Add(Pixels(FindSprite(name).Frames[0], 0, 0, enemy: false, remap));
+            artRows.Add(Cell(FindSprite(name).Frames[0], 0, 0, enemy: false));
         foreach (var extra in new[] { "heading_eagle", "effect_smoke", "effect_blast", "selection" })
         {
             artText.Append(CultureInfo.InvariantCulture, $"#define MARS_ART_{extra.ToUpperInvariant()} {artRows.Count}\n");
-            artRows.Add(Pixels(FindSprite(extra).Frames[0], 0, 0, enemy: false, remap));
+            artRows.Add(Cell(FindSprite(extra).Frames[0], 0, 0, enemy: false));
         }
         artText.Append(CultureInfo.InvariantCulture, $"#define MARS_ART_DUST {artRows.Count}\n");
         for (var i = 0; i < 4; i++)
         {
             var frames = FindSprite("ferrite").Frames;
-            artRows.Add(Pixels(frames[i % frames.Count], 0, 0, enemy: false, remap));
+            artRows.Add(Cell(frames[i % frames.Count], 0, 0, enemy: false));
         }
         artText.Append("static const unsigned char mars_stamp[TECH_COUNT][2] = {\n");
         foreach (var node in tech.Nodes)
         {
             var bp = blueprints[node.Id];
             var first = artRows.Count;
-            var centered = unit.Compose(bp, sprites, 2);
+            var centered = unit.Compose(bp, sprites, edition.Native ? 0 : 2);
+            var hostile = edition.Native ? unit.Compose(bp, sprites, 1) : centered;
             var extent = bp.Width * bp.Height;
             var compactStamp = edition.Compact || edition.Id == "ultimate";
             for (var team = 0; team < (compactStamp ? 1 : 2); team++)
             for (var tile = 0; tile < (compactStamp ? 1 : extent); tile++)
             {
                 var mini = compactStamp && extent > 1 ? Downsample(centered) : centered;
-                artRows.Add(Pixels(mini, tile % bp.Width * 8, tile / bp.Width * 8, team != 0, remap));
+                artRows.Add(Cell(team != 0 ? hostile : mini, tile % bp.Width * unitCell, tile / bp.Width * unitCell, team != 0));
             }
             artText.Append(CultureInfo.InvariantCulture, $"    {{ {first}, {(compactStamp ? first : first + extent)} }},\n");
         }
         artText.Append("};\n");
         if (artRows.Count >= 128) throw new InvalidDataException("The tile atlas must fit 127 tile IDs.");
         Header("mars_art_count.h", FormattableString.Invariant($"#define MARS_ART_COUNT {artRows.Count}\n"));
-        artText.Append("#include \"mars_art_count.h\"\n#ifndef MARS_NATIVE_VIC\nstatic const unsigned char mars_pixels[MARS_ART_COUNT][32] = {\n");
-        foreach (var row in artRows) artText.Append($"    {{ {Numbers(Pack(row).Select(b => (int)b))} }},\n");
+        artText.Append("#include \"mars_art_count.h\"\n#ifndef MARS_NATIVE_VIC\n");
+        if (edition.Native) artText.Append("/* 1-bit 16 x 16 cells: 16 rows of two bytes, bit 7 is the leftmost pixel, 1 = ink. */\n");
+        artText.Append("static const unsigned char mars_pixels[MARS_ART_COUNT][32] = {\n");
+        foreach (var row in artRows) artText.Append($"    {{ {Numbers((edition.Native ? row : Pack(row)).Select(b => (int)b))} }},\n");
         Header("mars_art.h", artText.Append("};\n#endif\n").ToString());
         if (edition.Platform == "c64")
         {
@@ -317,8 +344,9 @@ public static class MarsProjectAssets
         return result;
 
         void Header(string name, string text) => result[name] = LicenseHeader.Apply(name, EditorAssetExport.Normalize(text));
-        DatasetSprite FindSprite(string name) => sprites.Sprites.FirstOrDefault(sprite => sprite.Name == name && sprite.Width == 8 && sprite.Height == 8 &&
-            sprite.Frames.Count != 0) ?? throw new InvalidDataException($"Missing 8 by 8 sprite '{name}'.");
+        DatasetSprite FindSprite(string name) => sprites.Sprites.FirstOrDefault(sprite => sprite.Name == name && sprite.Width == unitCell && sprite.Height == unitCell &&
+            sprite.Frames.Count != 0) ?? throw new InvalidDataException($"Missing {unitCell} by {unitCell} sprite '{name}'.");
+        byte[] Cell(IndexedBitmap image, int left, int top, bool enemy) => edition.Native ? Pixels1(image, left, top) : Pixels(image, left, top, enemy, remap);
         string Sequence(string input, string name)
         {
             var actors = input.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -406,6 +434,16 @@ public static class MarsProjectAssets
             glyph[y] = (byte)((glyph[y] << 2) | (ink switch { 0 => 0, 9 => 1, 8 => 2, _ => 3 }));
         }
         return (glyph, (byte)(color | 8));
+    }
+
+    /// <summary>One 16 x 16 cell of the 1-bit art: two bytes per row, bit 7 leftmost, 1 = ink.</summary>
+    private static byte[] Pixels1(IndexedBitmap image, int left, int top)
+    {
+        var rows = new byte[32];
+        for (var y = 0; y < MarsMonoArt.Cell; y++)
+        for (var x = 0; x < MarsMonoArt.Cell; x++)
+            if (image.Get(left + x, top + y) != 0) rows[y * 2 + x / 8] |= (byte)(0x80 >> (x % 8));
+        return rows;
     }
 
     private static byte[] Pixels(IndexedBitmap image, int left, int top, bool enemy, int[] remap)
