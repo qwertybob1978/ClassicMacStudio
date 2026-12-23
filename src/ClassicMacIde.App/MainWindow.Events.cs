@@ -250,10 +250,9 @@ public partial class MainWindow
                 StringComparison.OrdinalIgnoreCase)
             ? CodeEditor.Text
             : File.ReadAllText(sourcePath);
-        var updatedSource = DesignerEventCodeSynchronizer.EnsureHandlerImplementation(
-            source,
-            handlerName,
-            _formTypeName);
+        var updatedSource = UsesParameterlessHandlers
+            ? DesignerEventCodeSynchronizer.EnsureVoidHandlerImplementation(source, handlerName)
+            : DesignerEventCodeSynchronizer.EnsureHandlerImplementation(source, handlerName, _formTypeName);
         if (!string.Equals(source, updatedSource, StringComparison.Ordinal))
         {
             File.WriteAllText(
@@ -277,8 +276,17 @@ public partial class MainWindow
         RefreshProjectTree();
     }
 
+    /// <summary>The C64 petwin and gfxwin forms call handlers as <c>void name(void)</c>; the Mac and LVGL forms pass the form and an item.</summary>
+    private bool UsesParameterlessHandlers =>
+        AssetPlatformId == "c64" && _formTypeName is "GfxWinForm" or "MainForm";
+
     private void UpdateBoundEventHandlerFormTypes(string oldFormTypeName, string newFormTypeName)
     {
+        if (UsesParameterlessHandlers)
+        {
+            return;
+        }
+
         var handlerNames = _controls
             .SelectMany(control => control.Model.Events.Values)
             .Concat(_nonVisualComponents.SelectMany(component => component.Events.Values))

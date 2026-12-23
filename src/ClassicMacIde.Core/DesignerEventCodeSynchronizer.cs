@@ -58,6 +58,30 @@ public static class DesignerEventCodeSynchronizer
             "}\n";
     }
 
+    /// <summary>
+    /// For the C64 forms (petwin, gfxwin) whose handlers take no parameters: adds <c>void name(void)</c> when no function of
+    /// that name exists. A function that already exists is left alone whatever its signature, because the user owns it.
+    /// </summary>
+    public static string EnsureVoidHandlerImplementation(string source, string handlerName)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ValidateIdentifier(handlerName, nameof(handlerName));
+        foreach (Match declaration in FunctionDeclarationPattern.Matches(source))
+        {
+            if (string.Equals(declaration.Groups["name"].Value, handlerName, StringComparison.Ordinal) &&
+                declaration.Groups["terminator"].Value == "{")
+            {
+                return source;
+            }
+        }
+
+        return source.TrimEnd() + "\n\n" +
+            $"void {handlerName}(void)\n" +
+            "{\n" +
+            "    /* Add application-specific action here. */\n" +
+            "}\n";
+    }
+
     /// <summary>Updates bound handler parameter types when the project's form type changes.</summary>
     public static string UpdateHandlerFormTypes(
         string source,
