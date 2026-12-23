@@ -54,6 +54,8 @@ The text below is the game's intro and briefing text. Store it in a data asset (
 | ballista | Ballista | long-range artillery | 450 | 20 | 140 | 22 | 8 | 0.8 | Collegium |
 | aquila | Aquila | heavy tank (mission 2 only) | 800 | 30 | 600 | 26 | 5 | 0.9 | Collegium |
 
+Infantry units are **squads** (a Legionary or Sagittarius unit shows 1 to 3 soldiers; one hit point pool split over the members, the picture shrinks as men fall), defined in the Unit editor with its `members` and formation tables. Vehicles are layered units (tracks, hull, turret); a later naval or airborne mission can reuse the same format.
+
 The Ceres Syndicate uses reskinned equivalents (same stats table, a second palette) plus two own units: **Drill Rig** (harvester) and **Raider** (fast vehicle). Pacing numbers (income about 40 credits per minute per harvester, 3,000 credits for mission 1, 9,000 for mission 2 including the Syndicate's share) give about 15 minutes of play if the player harvests with 2 to 3 Fossors by minute 4. Tune in the data tables, not in code.
 
 ### 2.4 Tech tree (editable in the Tech editor)

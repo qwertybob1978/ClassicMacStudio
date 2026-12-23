@@ -1,11 +1,13 @@
 # Specification: Unit editor (`unit`, `.cmunit`)
 
-A WYSIWYG editor that assembles a **functional unit** from layered art and data: a tank is a track set, a hull and a turret, each drawn for every facing, with smoke, fire, firing and explosion animations that are attached to points of the unit and triggered by its state. The editor adds the functional data (footprint, movement class, hit points, weapons, tile properties) to the art, so the same unit document drives the picture, the game rules and the Level editor's object palette. Read first: [editor-specs.md](../editor-specs.md) section 1 (the contract) and 1.7, [mars-conquest.md](../game-specs/mars-conquest.md) (the first user). Related: [Level editor](level-editor.md), [Tech editor](tech-editor.md), [Terrain editor](terrain-editor.md).
+A WYSIWYG editor that assembles a **functional unit** from layered art and data. The tank used in the examples below is only one case. A unit is any object that moves, fights or works, of any size and structure: a **single vehicle** (tracks, hull and turret), a **squad of one to three or more soldiers** (as in Dune II, where an infantry unit shows up to three men), a **ship** with several cannons, a harvester with a dust cloud, an aircraft, a walker, a building with a rotating turret. Each part is drawn for every facing, and smoke, fire, firing and explosion animations are attached to points of the unit and triggered by its state. The editor adds the functional data (footprint, movement class, hit points, weapons, tile properties) to the art, so the same unit document drives the picture, the game rules and the Level editor's object palette. Read first: [editor-specs.md](../editor-specs.md) section 1 (the contract) and 1.7, [mars-conquest.md](../game-specs/mars-conquest.md) (the first user). Related: [Level editor](level-editor.md), [Tech editor](tech-editor.md), [Terrain editor](terrain-editor.md).
 
 ## 1. Purpose
 
-* Make a unit from **stacked layers**: base (tracks or wheels), body, turret, effects (smoke, fire, muzzle flash, explosion), each with its own facings and animation, drawn from the project's sprites and tiles.
-* Let the turret rotate **independently** of the hull (a tank), and let effects be attached to **anchor points** that move with the facing (the muzzle, the exhaust).
+* Make a unit from **stacked layers**: base (tracks, wheels, wake), body, one or more turrets, effects (smoke, fire, muzzle flash, explosion), each with its own facings and animation, drawn from the project's sprites and tiles.
+* Make a unit from **several members**: a squad of 1 to N soldiers, each member a small unit of its own with a formation position, its own walk animation phase and its own hit points, so a squad shrinks from three men to two to one as it takes damage and the picture changes with it.
+* Support **any size**: from a single 8 x 8 soldier to a ship of 8 x 3 tiles or more; the footprint, the pivot and the sprite sheet of every part are independent.
+* Let each **mount** (a turret, a cannon, a gun) rotate **independently** of the hull inside its own firing arc (a tank has one; a ship has several, some fixed to the broadside and some in rotating turrets), and let effects be attached to **anchor points** that move with the facing (muzzle, exhaust, bow wave).
 * Recolour by team with a palette remap, so one set of art serves every side.
 * Carry the functional data the engine needs: footprint, movement class, speed, hit points, weapons, vision, cost links to the Tech editor, and per-tile properties (passable, cost, buildable) for the tiles this unit uses or occupies.
 * Preview and test: spin the unit and the turret, play every state, see it on the terrain tiles, and report the memory it costs per platform.
@@ -64,15 +66,54 @@ A WYSIWYG editor that assembles a **functional unit** from layered art and data:
 * **Emitters** attach a clip to an anchor when a condition holds: a state (`state:move`), a hit-point threshold (`hp<33`), an event (`event:fire`, `event:die`, `event:hit`), or always. The conditions are a closed registry (no scripting).
 * **`footprint`** in tiles and **`movement`** class (`foot`, `wheeled`, `tracked`, `hover`, `air`) which the Level editor's validation and the game's pathfinding read; **`tileData`** records what the unit does to the cells it occupies and which terrain tiles it may be drawn on.
 * **`tech`** links the unit to its node in the `.cmtech` document (cost and prerequisites live in the Tech editor and the Data tables, not here; the editor shows them read-only and links to them).
-* Limits: 64 units per document, 12 layers per unit, 32 anchors, 24 clips, 8 emitters; the validator reports what the target platform cannot hold.
+* Limits: 64 units per document, 12 layers per unit, 8 members, 8 mounts, 32 anchors, 24 clips, 8 emitters; the validator reports what the target platform cannot hold.
 * The reader rejects unknown references (a frame name not in the sprite document, an anchor or clip not defined), duplicate ids and out-of-range values; the writer is deterministic.
+
+### 3.1 Unit archetypes the format must express (all from the same document)
+
+| Archetype | Example | How it is described |
+|---|---|---|
+| Single vehicle | tank, harvester, scout car | one member; layers `base`, `body`, `turret`; one mount |
+| Squad | 1 to 3 (or more) soldiers, a Dune II style infantry unit | `members: N` with a formation table per facing; each member has the same layers (`legs`, `torso`, `weapon`) with its own animation phase offset; hit points per unit are split over the members (`hpPerMember`), and losing a member drops the picture to the next formation (`formations[count]`) |
+| Ship | gunboat, cruiser with 4 cannons | one member; layers `hull`, `deck`, `wake` (animated by speed); **several mounts**, each with an anchor per facing, a firing arc and its own facing; some mounts are `fixed` (broadside guns that fire to the side, not independent) |
+| Aircraft | helicopter with a rotor | layers with a continuously animated `rotor` clip that does not depend on the facing, a shadow layer drawn on the ground |
+| Walker or large boss | a 6 x 4 tile mech | large `footprint`, several mounts, damage states that swap layers (an arm blown off) |
+| Static emplacement | turret on a building | no `movement`, one mount, a base layer; shares the format so the Level editor treats it as an object |
+
+### 3.2 Schema additions for these cases
+
+```json
+{ "id": "legion_squad", "class": "infantry", "footprint": [1, 1], "movement": "foot",
+  "members": { "max": 3, "hpPerMember": 50,
+    "formations": { "3": [[-3,-2],[3,-2],[0,3]], "2": [[-3,0],[3,0]], "1": [[0,0]] },
+    "formationPerFacing": false, "phaseStep": 2 },
+  "layers": [ { "name": "legs",  "role": "base", "frames": { "move": ["leg0","leg1","leg2","leg3"], "idle": ["leg0"] }, "perFacing": true },
+              { "name": "torso", "role": "body", "frames": { "idle": ["man"], "fire": ["man_f0","man_f1"] }, "perFacing": true } ],
+  "deathClip": "soldier_fall", "perMemberDeath": true }
+
+{ "id": "gunship", "class": "ship", "footprint": [6, 2], "movement": "naval",
+  "layers": [ { "name": "wake",  "role": "base", "frames": { "move": ["wk0","wk1","wk2"], "idle": [] }, "perFacing": true, "speedScaled": true },
+              { "name": "hull",  "role": "body", "frames": { "idle": ["hull"] }, "perFacing": true },
+              { "name": "bridge","role": "body", "frames": { "idle": ["bridge"] }, "perFacing": true } ],
+  "mounts": [ { "id": "bow",   "layer": "turret_f", "anchor": "mount_bow",   "independent": true,  "arc": [-120, 120], "turnSpeed": 4, "weapon": "cannon" },
+              { "id": "stern", "layer": "turret_a", "anchor": "mount_stern", "independent": true,  "arc": [60, 300],   "turnSpeed": 4, "weapon": "cannon" },
+              { "id": "port",  "anchor": "mount_port", "independent": false, "fixedAngle": -90, "weapon": "broadside" },
+              { "id": "star",  "anchor": "mount_star", "independent": false, "fixedAngle":  90, "weapon": "broadside" } ] }
+```
+
+* **`members`** (optional, default one member): `max` members, `formations[count]` gives each member's pixel offset from the unit's centre, optionally per facing (`formationPerFacing`), `phaseStep` offsets each member's animation frame so they do not march in lockstep, `hpPerMember`, `perMemberDeath` plays the death clip at the lost member's position. Each member draws the same layer stack.
+* **`mounts`** replace the single `turret` layer when a unit has several: each has its own anchor per facing, whether it turns independently (`independent`) within an `arc`, a `turnSpeed` (units of facing per tick), a `fixedAngle` for hull-fixed guns, a draw layer, its own muzzle anchor and its weapon. A unit with one mount behaves like the tank of section 3.
+* **`footprint`** is any width and height in tiles (1 x 1 up to 16 x 16); sprite parts may be larger than the footprint (a tall ship mast) and draw over neighbouring cells with a `drawOverflow` rectangle that the Level editor uses for selection and layering.
+* **Damage states** (`damageStates`: thresholds with layer swaps, extra emitters, and speed or weapon penalties) express a ship listing, a walker losing an arm, a squad man down.
+* **Sizes in the memory budget** are computed from the real frame sizes (section 5), so a 48 x 24 pixel ship is costed correctly against a 8 x 8 soldier.
 
 ## 4. Editor UI
 
 ### 4.1 Layout
 
-* **Unit list** (left): add, duplicate, rename, delete; a thumbnail of each unit at the current facing.
-* **Preview** (centre): the composed unit on a selectable ground tile (or a checker of terrain tiles from the tile matrix) at zoom 1x to 8x, in the target platform's colours and dither. Controls: **hull facing** dial (click or drag, or `Left`/`Right`), **turret facing** dial (separate, `Q`/`E`), team colour selector, state buttons (idle, move, fire, damaged 66, damaged 33, dying), play and pause, speed, step frame, onion skin of the previous facing, anchor markers and footprint overlay toggles. A **rotation test** button spins the hull through all facings and the turret independently, to check that every facing aligns.
+* **Unit list** (left): add, duplicate, rename, delete; a thumbnail of each unit at the current facing; templates to start from (single vehicle, squad, ship, aircraft, emplacement).
+* **Preview** (centre): the composed unit on a selectable ground tile (or a checker of terrain tiles from the tile matrix) at zoom 1x to 8x, in the target platform's colours and dither. Controls: **hull facing** dial (click or drag, or `Left`/`Right`), **mount facing** dial for the selected mount (separate, `Q`/`E`, with the arc drawn as a wedge and mounts listed beside it, so a ship's four cannons are rotated one by one or together), team colour selector, state buttons (idle, move, fire, damaged 66, damaged 33, dying), play and pause, speed, step frame, onion skin of the previous facing, anchor markers and footprint overlay toggles. A **rotation test** button spins the hull through all facings and every mount independently, to check that every facing aligns, and a **size check** overlay shows the footprint cells and the sprite overflow.
+* **Members panel** (squads): the member count slider (1 to max) shows the formation for that count, each member's position is dragged on the preview, "damage a member" plays the member loss.
 * **Layer panel** (right): the stack as a list (drag to reorder, visibility, solo, lock), each layer's role, per-state frame lists, pivot offset and per-facing draw order. A frame picker uses the shared tile matrix and the sprite list.
 * **Facings grid:** a grid of every facing of the selected layer (8 or 16 cells, mirrored ones greyed with a link icon), click a cell to open that frame in the Sprites editor; a "generate from N, NE, E" helper rotates or mirrors to fill the rest (the artist then cleans up).
 * **Anchors tab:** drag the anchor on the preview for each facing; "interpolate from first and last" fills the others along a circle for rotating anchors such as the muzzle; numeric fields for exact values.
@@ -97,6 +138,7 @@ Stacking layers at run time costs a draw call per layer per unit per frame, whic
 
 * **Baking is exact:** `UnitCompositor` produces the frame set; its output is what the preview shows and what `units_art.h` contains; a test compares the C# compositor with the C reference `retro_unit.c` (draw layered versus baked equals).
 * **Effects** (smoke, fire, muzzle, explosion) are always drawn as separate overlay sprites on anchors (they are few, short and shared), and are dropped on the weakest platforms by a `quality` level (`full`, `reduced` keeps explosion and muzzle only, `none`), exposed in the Data table so the Config editor can offer it.
+* **Squads** multiply the draw cost by the member count: baked mode stores the **whole formation** per member count (3, 2, 1) so a squad is still one sprite draw; layered mode draws each member (3 to 6 draws). Ships are costed by frame size: a 48 x 24 pixel hull with 8 facings is 8 x 144 bytes per pixel-byte layout, and several mounts add one small frame set each, not a combinatorial product, because mounts are always drawn as separate layers in `layered` and `hybrid` modes (baked mode multiplies mount facings and is usually refused for ships on the 8-bit machines).
 * The memory read-out lists per platform: frames, bytes for baked, layered and hybrid, the chosen mode, and what the unit cap becomes (for example 48 units at 16 x 16 in the 128 KB edition). Over-budget is an error for that platform.
 * The **team recolour** is done by palette remap at draw time where the hardware allows (VGA palette, Amiga colour registers) or baked per team where it does not.
 
@@ -126,6 +168,7 @@ Errors: a frame, anchor or clip name that does not exist; a layer with fewer fac
 
 * Model: round trip, deterministic writer, every rejection case of section 3, mirror expansion (8 facings from 5 stored).
 * Compositor: golden frames (hand-checked small units) for baked, layered and hybrid; layered equals baked; per-facing draw order; team remap; the C reference equals the C# output through a compiled harness (skipped without gcc).
+* Squads: formation per member count, member loss changes the picture and the hit points, per-member death clip at the right position; ships: each mount rotates within its arc and fires from its own muzzle anchor, fixed broadside guns do not rotate.
 * Emitters and clips: a state sequence produces the expected emitter activations frame by frame (move, hp thresholds, fire event, die event).
 * Memory: the budget calculator against hand-computed numbers; the reduction suggestions.
 * Exporter: golden `units.h` for the Mars units; a `gcc -std=c89 -pedantic` compile of the headers plus a driver that draws a unit into the host backend and compares the frame hash with the preview.
@@ -135,4 +178,4 @@ Errors: a frame, anchor or clip name that does not exist; a layer with fewer fac
 
 ## 9. Definition of done
 
-editor-specs.md section 6, plus: Mars Conquest's units are `.cmunit` assets (tank with tracks, hull, turret in all directions, smoke, fire, muzzle flash and explosion clips) and no unit art composition or unit data is left in C source; the Level editor lists the units in its object palette; the user manual has "Building a unit" step by step with screenshots of our own output; the developer manual documents the format, the compositing modes and the memory formulas; `game-progress.md` updated.
+editor-specs.md section 6, plus: Mars Conquest's units are `.cmunit` assets (tank with tracks, hull, turret in all directions; a squad of up to three soldiers; smoke, fire, muzzle flash and explosion clips) and no unit art composition or unit data is left in C source; the Level editor lists the units in its object palette; the user manual has "Building a unit" step by step with screenshots of our own output; the developer manual documents the format, the compositing modes and the memory formulas; `game-progress.md` updated.
