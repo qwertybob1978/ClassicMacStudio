@@ -73,7 +73,7 @@ Music designer scores, gameplay cues and ending jingles. The Apple II graphical 
 |---|---|
 | Track editor extensions, hex-map editor | racing, hex wargames |
 
-Every example above has music and sound effects through the shared sound layer ([developer manual](developerManual.md)), authored in the Music designer; the 6502 editions that have no room (Watershed Councils on the C64 and Apple II 128K, Breakwater Ledger, Ember Ledges and the three table games and Comet Courier on the Apple II, HCM on the C64) are silent, and the Apple II plays effects only.
+Graphical editions use the shared sound layer where it fits ([developer manual](developerManual.md)), authored in the Music designer; the 6502 editions that have no room (Watershed Councils on the C64 and Apple II 128K, Breakwater Ledger, Ember Ledges and the three table games and Comet Courier on the Apple II, HCM on the C64) are silent, and the Apple II plays effects only.
 
 The implementation contract for Mesh, Generator and Config is in the [editor specifications](editor-specs.md).
 

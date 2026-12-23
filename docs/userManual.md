@@ -1,7 +1,7 @@
 # ClassicStudio User Manual
 
 This manual explains how to do things in the IDE. For architecture, file formats and extension points see the
-[developer manual](developerManual.md). The [README](../README.md) shows the same game running on every platform.
+[developer manual](developerManual.md). The [example gallery](platforms-and-examples.md) shows the same game across several targets.
 
 ## Install and start
 
@@ -29,73 +29,42 @@ When the IDE starts without a project it shows the **start wizard** (the rainbow
 
 ### What the menus show per platform
 
-The IDE only offers choices that make sense for the open project. The **Target profile** list holds only the machines
-of the project's platform (Macintosh models for a Mac project, Amiga models for an Amiga project, VGA/CGA/Hercules
-display adapters for DOS, and so on). The Mini vMac / Basilisk II choice, *Check Code*, *Deploy to Disk Image*,
-*Build & Test* and the *Serial Agent Connection* window are Macintosh-only and are hidden for every other platform;
-*Native preview* appears for DOS. With no project open only the neutral items are shown and *Clean Build Output* is
-disabled with a tooltip that says why.
+The **Target profile** list holds the machines of the open project's platform. The IDE uses platform
+and project capabilities to show commands, enable them and explain unavailable actions in tooltips.
+See [Platforms](#platforms) for the controls and run options of each target.
 
 ## 1. Create a project
 
-1. **File > New** (or **Create a new project** in the start wizard). Pick a **platform** (Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II, CP/M).
-2. Pick the OS **version** and the **hardware** (target profile). For DOS the card decides the graphics mode:
-   VGA, CGA 320 or 640, Hercules. Steps with a single choice are skipped.
-3. Pick the **software type**: *Desktop* (an application with forms and widgets) or *Game*.
-4. Pick a **template**. Games come as a text version and as a graphical version ("(graphics)"). The example games
-   (Depot Shift, Touchline Cup, Breakwater Ledger, Watershed Councils, the portable puzzle) come as text and graphics; the
-   real-time games (Cellar Chase maze chase, Starfall Guard fixed shooter, Ember Ledges platformer, Comet Courier side-scrolling platformer, Canyon Strike scrolling
-   shooter, Torchlight Crypt top-down adventure, Orbit Pinball scrolling pinball, Sunset Circuit pseudo-3D racing) only as graphics, because they need the frame loop. On the Apple II, Watershed Councils, Comet Courier, Canyon Strike and Torchlight Crypt are
-   offered only for the **Apple IIe (enhanced), 128 KB + Language Card** hardware profile (pick it in the wizard's hardware step;
-   the plain Apple II profiles do not have the program memory). The build then adds a second disk file, `GAME.LCX`, that the
-   program loads into the language card at start; keep it on the disk next to the game. All of them are
-   templates: the whole example workspace is copied into your project, including its assets, so you can change it. The template page shows a screenshot of the selected game or desktop application below its description (our own captures; templates without a capture show only the description).
-   On the Macintosh, desktop applications offer two templates families: System 7 controls (native dialogs) and
-   **LVGL form**, a window built from LVGL widgets. The **Widgets** ribbon of an LVGL form lists the same groups as on
-   DOS and the Amiga (controls, data, media, containers); drag them onto the form like any other widget.
-   *Build & Run* compiles LVGL with Retro68 and starts the form in Mini vMac (Plus and SE) or Basilisk II (colour
-   Macs); File > Quit (Command-Q) or the close box leaves it. *Build & Test* is only for System 7 forms.
-5. The last page asks for the project **name** and the **location**. The IDE creates a folder named after the project
-   there, with the workspace folders described below.
-
-Graphical games can show a frame counter in the upper-right corner for performance checks. It is off by default.
-Set the `RETRO_FPS` CMake option for Mac builds or the `RETRO_FPS=1` environment variable before building the other
-graphical editions. The Apple II counter shows frames presented. Other graphical editions display a sampled frame rate.
-See the platform switches and verification status in the [improvement manual](../docs/improvement-manual.md).
+1. Open **File > New** or choose **Create a new project** in the start wizard.
+2. Pick the **platform**, OS **version** and **hardware**. The wizard skips steps with a single choice.
+3. Pick the **software type** and a **template**. The profile filters the available templates. The template page shows a screenshot of the selected game or desktop application below its description (our own captures; templates without a capture show only the description).
+4. Enter the project name and location. The IDE creates a named workspace and copies the template sources and assets.
 
 ### Platforms
 
-| Platform | Language and toolchain | Emulator | Forms and graphics |
-|---|---|---|---|
-| Macintosh (68k System 7) | C with Retro68 | Mini vMac (Plus, SE), Basilisk II (colour) | widget designer on System 7 controls, or an LVGL form; QuickDraw graphics |
-| MS-DOS (8088 to 386) | C with Open Watcom | DOSBox-X, PCem | widget designer; VGA, CGA 320 or 640, Hercules |
-| Commodore Amiga | C with amiga-gcc | WinUAE | widget designer on Intuition; Amiga graphics |
-| Commodore 64 and 128 | C with cc65 | VICE | **petwin** text-mode forms (40 columns, 80 on the C128 VDC); sprite and charset graphics. The graphical form runtime **gfxwin** is the hi-res counterpart of petwin; choose the template **Graphical form (gfxwin)** (see the gfxwin section below) |
-| Commodore 64 Ultimate | C with cc65 (the C64 builders) | VICE with a 16 MB REU, or the device itself | the same forms, graphics and editors as the C64, plus turbo, REU and cartridge modules (see [Commodore 64 Ultimate](#commodore-64-ultimate)) |
-| Apple II | C with cc65 | AppleWin | text and Hi-Res graphics |
-| CP/M | C with Z88DK | the C128 in Z80 mode | 80-column console programs |
+| Platform | Toolchain and run target |
+|---|---|
+| [Macintosh](platforms/macintosh.md) | Retro68, Mini vMac or Basilisk II for 68k, PowerPC candidate |
+| [MS-DOS / PC](platforms/dos-pc.md) | Open Watcom, DOSBox-X or PCem, FreeRTOS/LVGL forms |
+| [Amiga](platforms/amiga.md) | amiga-gcc, WinUAE |
+| [Commodore 64 / 128](platforms/commodore-64.md) | cc65, VICE |
+| [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
+| [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
+| [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
 
-The platform decides which editors can exist (see below), which sprite, tile and sound formats the editors offer and
-which emulator **Build & Run** starts. Tools and ROMs are never included; see **Tools > Options**.
+The platform sets the available editors and asset formats. The hardware profile determines the
+display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.
 
 ### Application or game
 
-A **Desktop** project is an application: a form with widgets, handlers in C and the designer. A **Game** project gets
-the editors of its game type (graphic adventure, racing game, real-time action game and so on) and the Tests pane.
-Both kinds use the same workspace folders, and **Window > Editors** adds an editor of the other kind when you need it.
+A **Desktop application** can start as a form, a console program or a complete example app.
+A **Game** gets the editors for its game type and a Tests pane. Both use the same workspace format.
 
 ### Example projects
 
-The wizard offers working examples, copied whole into your project so you can change them.
-
-- **Example games**: Depot Shift (Sokoban puzzle), Touchline Cup (turn-based football), Breakwater Ledger (trade
-  management), Watershed Councils (turn-based strategy), the Switchboard puzzle, and the real-time games Cellar Chase,
-  Starfall Guard, Ember Ledges, Comet Courier, Canyon Strike, Torchlight Crypt, Orbit Pinball and Sunset Circuit (pseudo-3D racing). Each has a manual under *Game manuals* in this help.
-- **Example applications**: Blank window, Click counter, Alert demo, Stopwatch (timer demo), Launch counter
-  (preferences demo), the serial terminal and, on the C64, a petwin text-mode form; the other platforms offer a hello
-  program. Larger example applications are the **Word processor** (every platform; see *Word processor examples* below), the
-  **Spreadsheet** (every platform; see *Spreadsheet example* below) and, on the C64 and C128, the **Graphical form
-  (gfxwin)** (see *Graphical form (gfxwin)* below).
+Use [Platforms, examples and tests](platforms-and-examples.md) to find editable examples and
+learn how to run a game test. The platform guides describe which templates the wizard offers.
+Game manuals are available in the **Game manuals** group in Help.
 
 ## 2. The workspace
 
@@ -116,8 +85,8 @@ still open.
 
 ## 3. Which editors you see
 
-The IDE only shows editors that make sense. Two things decide it: what the platform can do (a CP/M text game has no
-sprite editor; only C64, Amiga and Apple II have a charset editor) and what the project is.
+The IDE filters editors by platform capabilities and the project's type. The table shows common defaults
+for profiles that support the listed editors.
 
 | Project | Editors shown by default |
 |---|---|
@@ -133,7 +102,7 @@ sprite editor; only C64, Amiga and Apple II have a charset editor) and what the 
 | Fighting | Sprites, Palette, Data, Animation, Sound, Config |
 | Stealth | Tiles, Sprites, Palette, Data, Entities, Sound, Config |
 | Roguelike | Generator, Tiles, Charset, Palette, Sound |
-| Text or character game (C64, Apple II, Amiga) | Charset, Tiles, Palette, Data, Sound |
+| Text or character game with charset graphics | Charset, Tiles, Palette, Data, Sound |
 | Turn-based sports, management game | Sprites, Palette, Data, Sound |
 | Map strategy game | Sprites, Palette, Data, Sound, Map strategy |
 | Real-time action game | Sprites, Tiles, Palette, Data, Animation, Entities, Sound |
@@ -209,7 +178,7 @@ The code editor and the four tool panes of the docking workspace:
 ### Code editor
 
 The **Code** document edits the source file you opened from the Project pane, with C syntax colours, completion and
-error markers (**Run > Check Code**). **File > Save File** writes it.
+error markers on targets with **Run > Check Code**. **File > Save File** writes it.
 
 ### Project pane
 
@@ -243,69 +212,22 @@ opens.
 
 ## 4. Build and run
 
-**Run** selects the emulator for the platform (WinUAE, VICE, AppleWin, DOSBox-X or PCem, Mini vMac or Basilisk II).
-**Build & Run** compiles with the platform's toolchain and starts the emulator: Retro68 and Mini vMac or Basilisk II
-for the Macintosh, Open Watcom and DOSBox-X or PCem for DOS, amiga-gcc and WinUAE for the Amiga, cc65 and VICE for the
-Commodore 64 and 128, cc65 with AppleCommander and AppleWin for the Apple II, Z88DK and a CP/M machine for CP/M.
-For a Commodore 64 Ultimate project **Run > Run on Hardware** builds and sends the program to the device (see below). **Build & Test** (Macintosh forms) runs a scenario. **Stop Emulator** ends the run. **Run > Deploy to Disk Image**
-writes the program to a disk image and **Run > Clean Build Output** deletes the project's `.build` folder (the compiled forms and disk images of the Macintosh targets). The toolchains and emulators are not
-included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game manuals are under `docs/games/`.
+Choose a hardware profile available to the project. Set up its compiler and emulator or hardware as
+described under [Platforms](#platforms), then use **Build & Run**. Watch **Output** for compiler
+diagnostics and launch information. Follow the platform guide for guest startup when an extra step
+is required. **Stop Emulator** ends an IDE-managed run.
 
-**Macintosh System disk.** Before it starts Mini vMac or Basilisk II, Build & Run picks a System disk that works for the
-selected target from the Mac images folder (**Tools > Options > Mac ROMs and disk images**, otherwise `images/` in the
-workspace). It prefers `OS_755_2GB.dsk` (System 7.5.5, all four Mac targets); the minimal `System7_0_1.img` is used only
-for the Mac Plus, because a "Minimal" System install does not start on other models and would show *"This startup disk
-was created with 'Minimal' software and will not work on this Macintosh model"*. When no compatible disk (or ROM) is
-found, the build stops before the emulator starts and the output names the missing file and the folder to put it in.
-**Amiga.** Build & Run starts the program by itself on every Amiga profile: you land in the running program, not in
-Workbench. The `build` folder is mounted in WinUAE as the volume `Project` (DH1:) and contains the program, a generated
-Workbench icon (`<program>.info`) and `s/Startup-Sequence`. Machines with Kickstart 2.0 or newer boot from that folder;
-the Amiga 500/2000 class with Kickstart 1.3 boot a small floppy the IDE generates (`amiga-run-boot.adf`) that runs
-`DH1:<program>`, and the program is linked for Kickstart 1.3. Your own Amiga Forever ROMs are read in place; nothing from
-them is copied into the project.
-
-## Commodore 64 Ultimate
-
-The Commodore 64 Ultimate (the Ultimate 64 family) is a C64 in an FPGA with a CPU clock of up to 48 MHz (64 MHz on the Elite-II), a RAM expansion of up to 16 MB and cartridge images that run from the device. In ClassicStudio it is its own platform, **Commodore 64 Ultimate**, because programs that use these features are not original C64 programs. Its graphics are the VIC-II graphics and its sound is the SID, so the editors, the fixed 16-colour palette, the sprite and tile formats and the sound chips are exactly those of the C64. Nothing is bundled: install cc65 and VICE as for the C64 (see [toolchain and emulator setup](toolchain-and-emulators.md)).
-
-**Create a project.** File > New > Platform **Commodore 64 Ultimate**, then one of the three hardware profiles:
-
-| Profile | Meaning |
-|---|---|
-| Commodore 64 Ultimate / Ultimate 64 (`c64u-u64`) | speed table of the U64 (1 to 48 MHz), REU up to 16 MB |
-| Ultimate 64 Elite-II (`c64u-elite2`) | speed table of the Elite-II (1 to 64 MHz); the build adds `-DU64_BOARD_ELITE2=1` |
-| Commodore 64 Ultimate at 1 MHz, no REU (`c64u-stock`) | behaves as a PAL C64 with the Ultimate's deployment: the compatible build of a game |
-
-The wizard offers everything it offers for the C64: the same desktop applications (text screen, petwin and gfxwin forms, word processor, spreadsheet) and the same games, graphical or text. They build for the Ultimate exactly as for the C64 (the build only adds `-DC64U=1`); the advanced editions that use the extra clock and memory come later ([platform specification](platform-specs/c64-ultimate.md)).
-
-**Runtime modules.** Every Commodore 64 Ultimate project gets the headers and sources `u64_detect`, `u64_turbo`, `u64_reu`, `u64_bank`, `u64_overlay` and `u64_frame` in its `src` folder. Only the modules your sources include (`#include "u64_turbo.h"`) are compiled and linked, so a program that does not use them does not grow.
-
-* `u64_present()` finds out whether the turbo registers are writable (the firmware's turbo mode must be "U64 Turbo Registers" or "TurboEnable Bit" in the Ultimate menu).
-* `u64_turbo_set(index)`, `u64_turbo_for_mhz(board, mhz)`, `u64_turbo_restore()`: set the CPU speed; the same index means a different clock on the two boards, so use `U64_DEFAULT_BOARD` (set by the profile) and call restore before leaving the program. `u64_measure_mhz()` measures the real clock over one video frame.
-* `reu_present()`, `reu_banks()`, `reu_stash()`, `reu_fetch()`, `reu_swap()`, `reu_verify()`: the REU by DMA.
-* `bank_select(n)` (EasyFlash) and `bank_select_md(n)` (Magic Desk), `overlay_load(id)` and the `U64_OVERLAY_CALL` macros: the interface of the large-program models; the tooling that builds overlays and asset directories follows in phase 2.
-* `wait_frame()`, `work_budget(mhz)`, `work_units(...)`: pace the game from the VIC raster, never from counted CPU cycles, and scale the work per frame to the measured clock.
-
-**Emulator.** Build & Run starts VICE (x64sc) with a 16 MB REU (`-reu -reusize 16384`; the 1 MHz profile has none) so logic, memory use and the REU can be tested on the PC. When the project has a cartridge, VICE starts it with `-cartcrt` (put a prebuilt `cartridge.bin` in `src` and the build writes an EasyFlash image `build/<name>.crt` with sub type 1). **VICE does not emulate the Ultimate's turbo registers**: the turbo calls are accepted and ignored and the program runs at 1 MHz. Test speed on the device (or in VICE warp mode).
-
-**Run on hardware.** *Run > Commodore 64 Ultimate Settings...* asks for the device address (name or IP), the board model (`u64` or `elite2`), the requested speed index (shown in MHz for the chosen board; it is only sent to the device when you tick "Send the speed to the device before running") and the network password. The password is stored in the Windows Credential Manager, never in the project, the settings file or the Output pane. **Test connection** calls `GET /v1/info` and shows the product and firmware version (firmware older than 3.12 cannot use a network password). Then:
-
-* **Run on Hardware** builds, then sends the program (`POST /v1/runners:run_prg`) and starts it. If the device does not accept an upload, the IDE uses the file route (`PUT /v1/runners:run_prg?file=...`) with the optional "file on the device" path from the settings (a copy on the device's USB stick or in `/flash`).
-* **Run Cartridge on Hardware** sends the project's `.crt` (`POST /v1/runners:run_crt`).
-* **Reset Hardware** calls `PUT /v1/machine:reset`.
-
-Messages are explicit: a 403 means the password is missing or wrong, a timeout or refused connection names the address, and an error reported by the device is shown as it comes. These commands are only shown for Commodore 64 Ultimate projects. **The deployment was written from the vendor documentation and tested against a fake server; no real device was available.** The first run on a device should follow the [hardware checklist](./hardware-checklist-c64u.md), which also lists what could not be verified (the upload form of the POST body, the cartridge size limit, the behaviour of the raster under turbo).
-
-**Cartridges.** The IDE contains a cartridge writer for the VICE `.crt` format (EasyFlash, Magic Desk, normal 8 KB) used by the build above; large programs that run from a cartridge are part of phase 2.
+The **Run** menu shows additional operations according to the project's capabilities.
+Use **Window > Editors > Tests** for the shared host game tests.
 
 ## 5. Editing assets
 
 ### Widget designer
 
-For applications. Choose the target profile in the ribbon, then add widgets from the **Widgets** ribbon (buttons, labels,
+For applications and games with a supported form backend. Choose the target profile in the ribbon, then add widgets from the **Widgets** ribbon (buttons, labels,
 text fields, lists, checkboxes and, on the platforms that have them, data and media controls) and drag them on the form.
 Move, resize and align them (**Design** ribbon, grid and snap, rulers, Ctrl+D duplicates, Ctrl+Z undoes). The Inspector
-sets properties and binds events to C handlers; the IDE generates `designer_form.h/.c` and keeps your `user_events.c`.
+sets properties and binds events to C handlers. The generator updates the platform's form sources and preserves editable handlers.
 The preview draws the form like the target machine does.
 
 ### Flow editor
@@ -372,7 +294,7 @@ read those legacy maps. Use **Import .tiles.json** or **Export .tiles.json** to 
    **New**. To bring in an existing C map, choose **Import C**, select the array, and enter the width if it is a
    flat byte array. Select a tile and open **Tile mapping** to connect imported values to project artwork.
 2. Use **Fit**, the mouse wheel and middle-button drag to navigate. Click the minimap to centre the view there.
-   Pick a tile from **Level tiles**, search by ID or name, or press **1?9** with the map focused. Click with **Alt**
+   Pick a tile from **Level tiles**, search by ID or name, or press **1–9** with the map focused. Click with **Alt**
    to pick the tile from the map.
 3. Paint with Pencil, Line, Rectangle, FilledRectangle, or Fill. Right-click erases. Hold **Shift** to constrain a
    shape or **Ctrl** with Pencil or Fill to replace matching cells across the layer. With Select, drag a rectangle
@@ -466,7 +388,6 @@ tab appears and three panes open around the tracker; when you switch to another 
 files (Bach's C major prelude from the Mutopia Project, and two CC0 pieces from OpenGameArt). A pick is imported onto the
 voices of the selected chip exactly like **Import**; the licence is shown in the status line and recorded in
 `MUSIC-EXAMPLES-LICENSES.md`.
-
 
 **Sound in the example games.** The graphical editions of the example games (Depot Shift, Touchline Cup, Breakwater Ledger,
 Watershed Councils, Cellar Chase, Starfall Guard, Ember Ledges, Canyon Strike, Torchlight Crypt and HCM) play an original
@@ -606,66 +527,16 @@ folder is created in the workspace the first time you save.
 
 ## 6. Tool directories (Tools > Options)
 
-The IDE does not ship compilers, emulators, ROMs or disk images. **Tools > Options** lists one folder per third-party
-tool or asset root: Retro68 and the WSL distribution, Open Watcom, FreeRTOS, MinGW, DOSBox-X, PCem and its ROMs, cc65,
-VICE, Z88DK, AppleWin, AppleCommander, the CP/M system disk, WinUAE, the Amiga files, Mini vMac, Basilisk II and the Mac
-ROM and disk image folder.
+Set the compiler, run tools and any required media folders for your project. See
+[Installing tools](installing-tools.md) for path precedence and [Platforms](#platforms)
+for the settings used by each target.
 
-- Type a folder or press **...** to browse. Leave a row empty to use the tool's environment variable (for example
-  `CC65_HOME`, `WATCOM`, `DOSBOX_X`) or the auto-detected default (`.local-tools` next to the IDE, the usual install
-  folders).
-- The order is always **setting, then environment variable, then default**.
-- The dot shows the result: green = the folder holds the tool, red = the folder you typed is not valid (a red setting is
-  skipped so a working environment variable still applies), grey = nothing found, blue = a path inside WSL that Windows
-  cannot check.
-- The folders are saved per user in `%LOCALAPPDATA%\ClassicStudio\settings.json`, never in a project, so a project
-  can be shared without your machine paths.
+- Type a folder or press **...** to browse. An empty row uses the environment variable or an auto-detected location.
+- Green means the tool was found, red means the typed path is invalid, and grey means no tool was found.
+  Blue indicates a Linux path that Windows cannot check.
+- Settings live in `%LOCALAPPDATA%\ClassicStudio\settings.json` per user.
 
 ![Tools > Options](images/tool-options.png)
-
-The **DOS mouse driver** row (environment variable `CLASSICSTUDIO_DOS_MOUSE`) is optional: it points at a folder with a
-mouse driver you supply, see "Mouse in DOS programs" below.
-
-### Mouse in DOS programs
-
-DOS programs built with the IDE (the FreeRTOS/LVGL form applications and the portable games) read the mouse through the
-standard **INT 33h** driver interface, so any mouse driver works. A pointer arrow is drawn while a mouse is present, and
-**the keyboard keeps working when there is none** (the program simply sees "no mouse").
-
-- **LVGL forms** (Hercules 720 x 348, CGA 640 x 200): buttons, check boxes and the other widgets are clicked; the
-  pointer is a small block that follows the mouse.
-- **Graphics games** (VGA, CGA, Hercules): the pointer is drawn into the 256 x 192 game frame. A left click gives the
-  Space key (fire/confirm), a right click gives `E`. In **Breakwater Ledger** and **Depot Shift** the command lines at
-  the bottom are clickable (click `B BUY`, `U UNDO`, ...). Games that read the pointer directly use `retro_gfx_mouse()`.
-- **Character games** (`retro_game`): a pointer arrow is drawn on the Hercules page; in **Switchboard** a click on a
-  lamp moves the cursor there and toggles it.
-- **Spreadsheet** (VGA 640 x 480): click a cell or drag to select a range, click a toolbar button (New, Open, Save,
-  Sum, Clear, number formats, Down/Right fill, column width, Chart, Quit).
-- **Word processor** (80-column text mode, any PC display): click a menu title and then an item, click a toolbar
-  button (Open, Save, B, I, U, alignment, Find, Repl, Count), or click in the text to put the caret there.
-- **Hercules and calibration.** On real hardware nothing needs calibrating: the programs trust the driver and only apply
-  the fixed mapping INT 33h defines (the driver sees Hercules graphics as text mode and reports a 640 x 200 space, which
-  is mapped onto 720 x 348). Calibration exists for **emulators only**, where host mouse integration can report positions
-  the real driver never would. Runs started from the IDE in DOSBox-X set `CSEMU=1` for the program; then **F9** in a
-  Hercules graphics program starts a two-click calibration (click the two `+` marks), stored in `MOUSE.CAL` beside the
-  program. Without `CSEMU=1` or a `MOUSE.CAL` file, F9 does nothing and is not shown.
-
-**DOSBox-X** has a built-in driver, so the mouse works without any setup (click in the window to capture the pointer, or
-use `mouse_emulation = integration` in DOSBox-X's own settings). If you supply a driver (below), the IDE mounts its folder
-as drive D:, turns the built-in driver off, gives the guest a serial mouse on COM1 and starts the driver before your
-program.
-
-**PCem** runs a real machine, so the guest needs a driver. Supply one and Run prepares `build/pcem-mouse/` in your
-project: the driver file, `mouse.img` (a 1.44 MB floppy with the driver, to attach in PCem as a floppy disk) and
-`AUTOEXEC.ADD` (the line `B:\MOUSE.EXE` to add to the guest's `AUTOEXEC.BAT`; change the drive letter if you mount the
-floppy elsewhere). In PCem's machine settings choose a serial or PS/2 mouse. The IDE never changes your PCem disks.
-
-**Supplying a driver.** Put `MOUSE.COM` or `MOUSE.EXE` (or `MOUSE.SYS`, PCem only, loaded with a `DEVICE=` line in
-`CONFIG.SYS`) in a folder and set it in **Tools > Options > DOS mouse driver**, or set `CLASSICSTUDIO_DOS_MOUSE`. The
-folder `.local-tools/dos-mouse` is also checked. The driver is **never shipped, committed or put in an installer**.
-Free choice: CuteMouse/CTMouse (GPL, from its project site). The Microsoft Mouse driver 11.0 (`MOUSE.EXE`, on the
-"Microsoft Mouse 11.0 (3.5)" disk image on the WinWorld abandonware archive) also works: it was tested here in DOSBox-X
-with a serial mouse. You download and install it yourself; check that its licence allows your use.
 
 ## 7. Game tests (Tests pane)
 
@@ -696,35 +567,6 @@ signal to adjust the script, or the game.
 Game tests need gcc. Without it the pane still generates and exports scripts; running them is skipped with a message.
 The text variants of a game are tested through the graphical build of the same engine.
 
-## Graphical form (gfxwin) on the C64 and C128
-
-The **Graphical form (gfxwin)** template (New project > Commodore 64 > any hardware profile > Desktop application) creates a
-GEOS-like pixel-graphics form. It is available on every C64 and C128 profile; the generated programme always uses the
-VIC-II hires bitmap (320 x 200, one colour pair per 8 x 8 cell) except on **Commodore 128 (native) VDC 80 columns**, where
-it draws into the VDC 640 x 200 monochrome bitmap. The text-mode template (petwin) stays available on the text profiles.
-
-1. Create the project. It contains a working sample: menu bar, status line, two desktop icons and a *Settings* window with
-   a text field, panel, check box, radio buttons, drop-down, list box, slider, progress bar and two buttons.
-2. Open the **Designer**. The *Widgets* ribbon shows the graphical widgets; positions snap to the 8-pixel cell grid.
-   Widgets inside a window belong to that window. The Inspector edits text, items and values; the Events tab binds
-   handlers such as `OnClick`, `OnChange`, `OnSelect`.
-3. **Text always fits.** Labels are measured with the real bitmap font. A widget that is narrower than its text is widened
-   to fit when the sources are generated (a button needs the text width plus 12 pixels, a check box 14 pixels, and so on).
-4. **Build and run** compiles with cc65 and starts VICE (x64sc for the C64 profiles, x128 for the C128 profiles). The
-   handlers live in `src/user_events.c`; the generated `src/gfxwin_form.c` is rewritten on every build.
-
-Using the form: cursor keys move the focus, RETURN or SPACE operates a widget, **F1** opens the menu bar (cursor keys and
-RETURN choose, STOP closes). A joystick in port 2 or a 1351 mouse in port 1 moves the pointer; the fire or left button
-clicks. In a text field type to append, DEL deletes. On the C128 VDC profile *Quit* returns to the start-up screen
-(the bitmap replaces the VDC character set, so the machine re-initialises its screens).
-
-| Menu bar | Dialog | C128 VIC-II 40 columns |
-|---|---|---|
-| ![Menu](images/gfxwin-c64-menu.png) | ![Dialog](images/gfxwin-c64-dialog.png) | ![C128 VIC](images/gfxwin-c128-vic.png) |
-
-Limits: the C64 colour attributes are per 8 x 8 cell, so widgets are cell aligned; the VDC bitmap has one ink and one paper
-colour. Multicolour and text *profiles* still run the form in hires mode. The form designer for the CP/M (Z80) C128
-profiles and for Apple II text applications is not available yet.
 ## HCM museum mystery
 
 1. Choose **File → New Project**, select your platform and machine, then pick **Game** and **HCM**
@@ -745,38 +587,13 @@ profiles and for Apple II text applications is not available yet.
 
 [HCM manual, clue map and controls](games/types/adventure/investigation/hcm.md)
 
-## Spreadsheet example (all platforms)
+## Spreadsheet example
 
-1. File > New Project, pick the platform and hardware, choose the software type **Desktop application** and the
-   template **Spreadsheet**. Spreadsheets are offered on the Mac, MS-DOS (VGA display), Amiga, Commodore 64 and 128,
-   Apple II and CP/M.
-2. The workspace holds `src/` with the shared engine (`sheet.c`, `sheet.h`) and the user interface of the platform
-   (Mac `ss_mac.c`, DOS `ss_dos.c`, Amiga `main.c`, 8-bit and CP/M `ss_text.c` with `main.c` and a terminal layer).
-3. Build & Run compiles it with the platform toolchain and starts the emulator. Mac: menus File/Edit/Format/Chart and
-   a toolbar; click cells or drag to select, type to edit, the formula bar shows the active cell. DOS and Amiga: the
-   same with a clickable toolbar, F2 edit, F5 go to, F9 chart. C64, C128, Apple II, CP/M: cursor keys move, typing
-   edits, `=` starts a formula, `/` opens the command menu (`/S` save, `/L` load, `/B` blank, `/C` clear, `/F`
-   format, `/R` replicate, `/W` width, `/G` go to, `/V` chart, `/Q` quit).
-4. The CP/M version asks for the terminal type at start (ANSI/VT100 or ADM-31 for the C128 CP/M screen).
-5. On the Amiga the program uses the IEEE math library; the IDE mounts your Workbench folder read-only for the run
-   (from the Amiga Forever files folder) so the library is found. Nothing is copied.
-
-6. **Amiga high resolution.** Pick a hardware profile whose screen is 640 pixels wide and at least 480 high (for example
-   *Amiga 1200 (AGA) - 640 x 512, Hires interlaced 256 colors*; the A4000 and the interlaced / productivity profiles of
-   the ECS machines also qualify). The spreadsheet then opens a 640 x 512 interlaced screen with taller cells and
-   toolbar (28 rows at a time instead of 18), the word processor a 640 x 512 page with larger type and a one-row
-   toolbar. The 320 x 256 "Amiga 1200" profile, the Amiga 500, 500 Plus, 600 and 2000 profiles keep the compact
-   versions. Shortcuts: Ctrl-S or F4 save, Ctrl-O or F3 open, Ctrl-N new, Esc quit; type a path such as `RAM:Sheet.txt`
-   or `DH0:Work/Sales.txt` (a plain name is saved next to the program).
-7. **Check Save and Open.** Open `src/ss_config.h` (spreadsheet) or `src/wp_config.h` (word processor) and remove the
-   comment marks around `#define SS_SELFTEST` / `#define WP_SELFTEST`, then Build & Run: at start-up the program
-   saves a test file, clears the sheet or document, loads the file again and shows SELFTEST PASS or SELFTEST FAIL on
-   the status line. Run it twice to see "loaded old file": the data survived the restart. Put the comment marks back
-   for normal use.
-
-What fits on each machine differs (for example 26 x 100 cells on the Mac, DOS and Amiga, 8 x 16 on the Apple II).
-See [Spreadsheet formulas and file format](spreadsheet-formulas.md) for the formula language, error values and the
-save format. Numbers always show completely or as `###`, and toolbar labels fit their buttons (both are tested).
+Choose **Desktop application > Spreadsheet** on a supported profile. The workspace includes the shared
+`sheet.c` / `sheet.h` engine and its platform frontend. Build and run the project, select a cell
+and enter text, a number or a formula. See the [formula and file format reference](spreadsheet-formulas.md),
+the [save and open procedure](platforms-and-examples.md#save-and-open-are-tested) and the [platform guides](#platforms)
+for display limits and controls.
 
 ## Real-time game templates and their editors
 
@@ -876,31 +693,12 @@ Each has a Tests pane entry with a script per ending (win, lose, quit; draw for 
 
 ## Word processor examples
 
-Every platform offers a word processor as a desktop template: **File > New**, choose the platform, version and hardware,
-software type **Desktop application**, template **Word processor**. The new workspace holds `src/` (the portable core
-`wp_core.c/.h`, the platform program and `wp_config.h` with the document capacity of the target), a `welcome.wps`
-sample, `assets/`, `docs/` and `build/`. **Build and run** compiles it with the toolchain of the platform and starts the
-emulator. The program opens with a short styled welcome page.
-
-Common to all platforms: type to insert, Backspace and Delete, cursor keys, Home and End, find, find again, replace all,
-word count, bold, italic, underline, left / centre / right alignment, open and save. The document format is text with
-style markers, so a `.wps` file can be read by any editor. To check open and save on your machine, remove the comment marks
-around `#define WP_SELFTEST` in `src/wp_config.h` and Build & Run: the program saves, clears and reloads a test document and
-shows SELFTEST PASS or FAIL in its status line (see *Spreadsheet example*, step 7).
-
-| Platform | Use |
-|---|---|
-| Macintosh | Use the menus or the toolbar (open, save, bold, italic, underline, left, centre, right, smaller, larger, find, count). Edit > Find... opens the find and replace dialog. Fonts and sizes are in the Font and Size menus. Files are saved as TEXT files with the creator code MWPR. |
-| MS-DOS (LVGL) | Click the toolbar buttons or use the keys: Ctrl+B, Ctrl+T, Ctrl+U, Ctrl+F find, Ctrl+G find again, Ctrl+R replace, Ctrl+S save, Ctrl+O open, Ctrl+K marks a block. Esc leaves. Hercules (720x348) and CGA 640x200 build; other DOS profiles are design-only. |
-| MS-DOS (text mode) | Template "Word processor (text mode)". F10 or a mouse click opens the menu bar, the toolbar line is clickable, styles use the text attributes (bright, cyan, underline). Runs on every PC display. |
-| Amiga | On a high-resolution profile (640 x 480 or larger, for example the A1200 640 x 512 interlaced profile) the page is 640 x 512 with a one-row toolbar, 64 columns by 17 rows and 32,000 characters; the other profiles keep the 320 x 256 page. Toolbar buttons or Ctrl+B, Ctrl+E (italic), Ctrl+U, Ctrl+N, Ctrl+F, Ctrl+G, Ctrl+K, Ctrl+O, Ctrl+P, Ctrl+W, Ctrl+A, Ctrl+D. Esc leaves. |
-| Commodore 64 / 128 | F1 opens the menu bar, F3 moves into the toolbar row, F2 marks a block, Commodore+B / I / U change the style. The 40-column toolbar omits replace and count (use the Edit and Tools menus). Files are written as sequential files (`@0:name,s,w`). |
-| Apple II | Esc opens the MouseText menu bar (left / right menu, up / down item, Return runs it). Open-Apple shortcuts: S save, O open, N new, Q quit, B bold, I italic, U underline, F find, G find again, R replace, W word count, 1 2 3 alignment, A select all. Styled text is shown in inverse video. Needs an enhanced //e, //c or IIgs (80-column card and MouseText). |
-| CP/M | WordStar commands: Ctrl+S D E X move the cursor, Ctrl+G delete, Ctrl+Y delete line, Ctrl+Q S / D line start / end, Ctrl+Q F find, Ctrl+Q A replace, Ctrl+L find again, Ctrl+K S save, Ctrl+K D save and exit, Ctrl+K X exit, Ctrl+K R read a file, Ctrl+K B / K mark a block, Ctrl+P B / Y / S bold / italic / underline, Ctrl+O L / C / R align, Ctrl+J help. Needs an ANSI / VT100 terminal (the C128 CP/M console uses its ADM-31 codes). |
-
-The document capacity differs per target (30,000 characters on the Mac, 24,000 on the Amiga, 20,000 in DOS text mode, 10,000
-on CP/M, 6,000 on the Apple II (a bigger buffer leaves no heap for ProDOS to save), 6,000 on the C64 and in LVGL DOS, 3,000 on the C128 native build because cc65 limits the
-program to one 35 KB bank). Raise or lower `WP_CAPACITY` in `src/wp_config.h`.
+Choose **Desktop application > Word processor** on a supported profile. The workspace contains the
+portable C core, a platform frontend, `wp_config.h` and an editable welcome document.
+The app supports editing, selection, find and replace, word count, alignment and character styles.
+A `.wps` document is text with style markers. The [platform guides](#platforms) list shortcuts,
+capacity and the available UI. See the [save and open procedure](platforms-and-examples.md#save-and-open-are-tested)
+for the template's self-test.
 
 ## About box and support
 

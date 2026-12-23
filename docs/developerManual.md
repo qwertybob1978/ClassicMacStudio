@@ -31,300 +31,32 @@ package versions, Inno Setup version and script parameters. The checksum describ
 
 ## Scope and compatibility
 
-This IDE runs on Windows and generates Macintosh 68k applications. A
-Macintosh SE / System 7.5.5 app launch was verified in Mini vMac, and generated
-color QuickDraw smoke apps were launched with Color Classic and PowerBook ROMs
-in Basilisk II. The designer stores widget geometry in target-screen pixels.
+ClassicStudio is a Windows WPF IDE with shared project and asset formats and target-specific C
+backends. A platform supplies wizard profiles, templates, editors, a toolchain and a run workflow.
+See the [compatibility matrix](compatibility-matrix.md) for the scope of the recorded evidence.
 
-| Target profile | Designer display | State |
-|---|---|---|
-| Macintosh SE | 512 × 342, 1-bit monochrome | Mini vMac app launch verified on the System 7.5.5 setup |
-| Macintosh Color Classic | 512 × 384, 8-bit color | Basilisk II Color QuickDraw smoke app rendered; exact hardware profile remains a candidate |
-| PowerBook 165c | 640 × 400, 8-bit color LCD | Basilisk II Color QuickDraw smoke app rendered; exact hardware profile remains a candidate |
-
-Select **Run → Mini vMac** for the Mac SE, or **Run → Basilisk II** for the two
-color profiles. Build & Test remains limited to Mini vMac and Mac SE. Basilisk
-II ran with generic model ID 5 (Mac IIci), using the Color Classic or
-PowerBook ROM and target-sized 8-bit display windows; it does not emulate
-those exact hardware models. These app runs validate generated color drawing
-in that setup, not full hardware or application compatibility. MAME recognizes
-the exact color models, but the additional firmware needed to boot them is not
-present locally. MAME reports 640 × 480 output geometry for the PowerBook, so
-its mapping to the native 640 × 400 LCD remains unverified.
-
-The eight-widget showcase builds with Retro68 and has completed a Mini vMac
-Build & Test run on the Mac SE/System 7.5.5 profile. Guest telemetry reported
-all eight widget types and handled clicks for all seven interactive types.
-Pixel-by-pixel visual comparison against a physical System 7 desktop remains
-pending.
-
-The built-in catalog contains the classic System 7 controls listed below. It
-does not include custom CDEFs, appearance-era controls, or later convenience
-widgets.
-
-| Widget | Classic implementation | Designer properties |
-|---|---|---|
-| Static Text | DITL `StaticText` | Text |
-| Editable Text | DITL `EditText` | Text |
-| Push Button | DITL `Button` | Text |
-| Checkbox | DITL `CheckBox` | Text, checked |
-| Radio Button | DITL `RadioButton` | Text, group, selected |
-| Popup Menu | DITL button plus a `MENU` resource and `PopUpMenuSelect` | Text, menu items, selected index |
-| List Box | DITL `UserItem` initialized with List Manager | Items, selected index |
-| Scrollbar | DITL `UserItem` initialized with Control Manager `NewControl` | Minimum, maximum, value |
-
-The **Graphics** palette is separate from the control palette and contains
-QuickDraw primitives:
-
-| Primitive | Variants | Guest drawing API |
-|---|---|---|
-| Line | Line | `MoveTo` / `LineTo` |
-| Rectangle | Outline, solid, dithered | `FrameRect`, `PaintRect`, `FillRect` |
-| Circle / oval | Outline, solid, dithered | `FrameOval`, `PaintOval`, `FillOval` |
-| Arc | Outline, solid, dithered | `FrameArc`, `PaintArc`, `FillArc` |
-
-Graphics are ordinary designer instances with target-pixel bounds. Circles
-become ovals when resized to a non-square aspect ratio. Arc properties are
-`startAngle` (0–359 degrees) and `sweepAngle` (1–359 degrees). Color-target
-graphics expose a `Color` property in `#RRGGBB` form; dithered variants also
-expose `Dither background`. The generated Color QuickDraw draw procedure uses
-`RGBForeColor`/`RGBBackColor` and QuickDraw's `qd.gray` pattern. These color
-properties are hidden for monochrome targets, which keep black drawing and the
-standard black/white dither. Native Dialog Manager controls continue to follow
-the guest system appearance; they do not have per-widget RGB properties.
-The guest uses DITL `UserItem` draw procedures and standard QuickDraw calls; no
-custom CDEF resource is required.
-
-Line instances store `startX`, `startY`, `endX`, and `endY` as percentages of
-their bounding box. Drag either endpoint grip to change the line's slope; the
-designer expands or rebases the box as needed while keeping both endpoints
-inside the form.
-
-Popup menus use the Menu Manager rather than a popup CDEF resource. The list
-widget creates its list with the List Manager; the standalone scrollbar uses a
-Control Manager scrollbar. These implementations avoid requiring custom system
-extensions.
+| Platform | Toolchain and run target |
+|---|---|
+| [Macintosh](platforms/macintosh.md) | Retro68, Mini vMac or Basilisk II for 68k, PowerPC candidate |
+| [MS-DOS / PC](platforms/dos-pc.md) | Open Watcom, DOSBox-X or PCem, FreeRTOS/LVGL forms |
+| [Amiga](platforms/amiga.md) | amiga-gcc, WinUAE |
+| [Commodore 64 / 128](platforms/commodore-64.md) | cc65, VICE |
+| [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
+| [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
+| [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
 
 ## Architecture
 
-The Core project owns immutable designer instances, widget metadata, registry
-validation, target constraints, the test bridge protocol, and the Macintosh
-resource/source generator. The WPF application renders the registry's preview
-IDs, edits the shared designer model, and submits that model to the generator.
-Each widget definition supplies a guest code-generation strategy; optional
-strategy hooks contribute resources, declarations, initialization, simulated
-test actions, event handling, runtime bounds updates, and cleanup.
+`RetroPlatformCatalog` registers the platform modules. `IRetroPlatform` supplies hardware profiles,
+software types and templates, and `IDesignerPlatform` supplies form capabilities. The WPF shell applies the
+selected platform and profile to the workspace. `PlatformRelevance` controls command visibility,
+`PlatformEditors` supplies editor capabilities and `EditorLayout` chooses the defaults for a project.
 
-```mermaid
-flowchart LR
-    UI[WPF designer] -->|creates and edits| Model[DesignerControl]
-    UI -->|resolves| Registry[DesignerWidgetRegistry]
-    Registry --> Definition[DesignerWidgetDefinition]
-    Definition --> Category[Controls or Graphics palette]
-    Definition --> Preview[WPF preview renderer]
-    Definition --> Strategy[IMacWidgetCodeGenerator]
-    Model --> Generator[MacFormCodeGenerator]
-    Model -->|event bindings| EventCode[DesignerEventCodeSynchronizer]
-    EventCode --> UserSource[user_events.c]
-    Model -->|OnClick dispatch| Generator
-    Strategy --> Generator
-    Generator --> Rez[DITL and Rez resources]
-    Generator --> C[68k C application]
-    Generator --> Bindings[Stable-ID component accessors]
-    Rez --> Retro68[Retro68 build]
-    C --> Retro68
-    Retro68 --> HFS[Application HFS disk]
-    HFS --> MiniVmac[Mini vMac]
-    HFS --> Basilisk[Basilisk II]
-```
-
-### Designer model and catalog
-
-`DesignerControl` is an immutable instance with a stable ID, widget type ID,
-display text, target-pixel bounds, an immutable string property map, and an
-immutable event-to-handler map. `WithText`, `WithGeometry`, `WithProperty`, and
-`WithEvent` return updated copies while preserving the other designer state.
-The registry resolves a widget type, creates instances using its defaults, and
-checks minimum size, property values, and event bindings before generation.
-
-`DesignerWidgetDefinition` is the palette and schema entry: stable ID, display
-name, preview renderer ID, default/minimum size, default text, interactivity,
-property and event schemas, toolbox category, accessor capabilities, and guest generator.
-`ClassicMacWidgetCatalog.CreateRegistry` creates both the standard controls and
-QuickDraw graphics. Applications may create another registry and register
-additional definitions without changing the existing definitions.
-
-The designer provides an adjustable 2–64 pixel dot grid, optional snap-to-grid,
-Ctrl-click multi-selection, edge alignment, and eight Visual Studio-style
-resize grips for a single selected widget. Directional cursors indicate the
-edge or corner being dragged. Grips are available while selected; dragging the
-widget body in Select / Move preserves group spacing. Resizing respects each
-widget's minimum size and form bounds. Graphic lines additionally show two
-independent endpoint grips. The preview renders graphics in the selected
-target's color mode and requests the classic Chicago font; Windows may
-substitute a local fallback font, so the preview is not a bit-exact
-reproduction of Apple's original font rasterization.
-
-```mermaid
-classDiagram
-    class DesignerControl {
-        +Id
-        +WidgetTypeId
-        +Text
-        +X
-        +Y
-        +Width
-        +Height
-        +Properties
-        +Events
-        +WithText()
-        +WithGeometry()
-        +WithProperty()
-        +WithEvent()
-    }
-    class DesignerWidgetRegistry {
-        +Register(definition)
-        +GetRequired(widgetTypeId)
-        +CreateControl(...)
-        +ValidateControl(control)
-    }
-    class DesignerWidgetDefinition {
-        +Id
-        +PreviewRendererId
-        +DefaultWidth
-        +DefaultHeight
-        +MinimumWidth
-        +MinimumHeight
-        +Properties
-        +Events
-        +CodeGenerator
-    }
-    class IMacWidgetCodeGenerator {
-        <<interface>>
-        +AppendResourceItem()
-        +AppendAdditionalResources()
-        +AppendDeclarations()
-        +AppendInitialization()
-        +AppendTestInteraction()
-        +AppendEventHandling()
-        +AppendControlBoundsSetter()
-        +AppendCleanup()
-    }
-    DesignerWidgetRegistry o-- DesignerWidgetDefinition
-    DesignerWidgetDefinition --> IMacWidgetCodeGenerator
-    DesignerControl --> DesignerWidgetDefinition : WidgetTypeId
-```
-
-### Generation and execution
-
-The generator validates IDs, resource strings, widget properties, minimum
-geometry, and the target form bounds before producing a DLOG/DITL resource,
-guest C source, and CMake project. DITL coordinates include the dialog title-bar
-offset; designer coordinates remain relative to the form content.
-
-`designer_form.c` exposes `MacStudioRunForm()`, which initializes the Toolbox,
-creates designer widgets, calls `MacStudioFormDidLoad()`, and then enters the
-dialog event loop. The editable `main.c` owns `main()` and the form-load hook;
-the generated C header defines the configurable form type (default
-`MainForm`) as an alias for `DialogPtr`. `main.c` is created only when absent,
-so builds do not overwrite user code. `user_events.c` is also preserved across
-regeneration.
-
-```mermaid
-flowchart TD
-    Entry[Editable main.c] -->|main| Runtime[MacStudioRunForm]
-    Runtime --> Init[Initialize Toolbox and widgets]
-    Init --> Hook[MacStudioFormDidLoad]
-    Hook --> Loop[Dialog event loop]
-    Loop -->|unbound legacy click| Legacy[user_events.c callback]
-    Loop -->|bound OnClick| Handler[Named user_events.c handler]
-```
-
-### Object Inspector events
-
-The event editor follows the Delphi 7 / C++Builder Object Inspector workflow:
-select a visual component, inspect its **Events** page, and double-click the
-handler value to create or open its implementation. The selected interactive
-widget switches the inspector to Events, where the built-in controls expose
-`OnClick`. This mirrors the Object Inspector's event-handler flow described in
-the [Embarcadero event-handler guide](https://docwiki.embarcadero.com/RADStudio/Sydney/en/Event_Handlers)
-and [Events page reference](https://docwiki.embarcadero.com/RADStudio/Athens/en/Events_page).
-
-`DesignerControl.Events` persists the event name and C handler identifier in
-the project JSON; legacy schema-1 controls without an `events` field load with
-no binding. `DesignerWidgetDefinition.Events` describes which events a widget
-supports, allowing the inspector to add events without changing its layout.
-The current Macintosh runtime generates `OnClick`; an unbound control retains
-the older `MacStudioUserControlClicked` callback for compatibility.
-
-Enter a handler name and press **Go**, or double-click the value. The IDE
-validates the name, adds a no-op implementation to `src/user_events.c` only if
-one does not exist, saves the project binding, and opens the implementation.
-For example:
-
-```c
-void RunButtonClick(MainForm form, short item)
-{
-    Rect bounds;
-    if (MacStudioGetControlBounds(form, "run-button", &bounds) == noErr)
-    {
-        bounds.left += 8;
-        bounds.right += 8;
-        MacStudioSetControlBounds(form, "run-button", &bounds);
-    }
-}
-```
-
-`designer_form.h` declares bound handlers using the selected form type and the
-Dialog Manager item number. Generated dispatch invokes the bound method
-directly; handlers with the same name can be shared by multiple controls.
-Renaming the form type updates bound handler prototypes and implementations.
-The binding is persisted with the visual model, while the implementation
-remains user-owned and is never replaced by form generation.
-
-The generated application initializes the Dialog, Control, List, and Menu
-Managers as needed. Its interactive event loop dispatches dialog actions to
-widget handlers and stays open while the form is running; close an IDE-owned
-session with **Stop Emulator**. In
-`Build & Test`, the host stages a versioned request file on a disposable HFS
-volume. The guest exercises registered widget test actions and writes form,
-widget type, bounds, events, and errors to telemetry. The generated test actions
-also check editable-text round-tripping, checkbox/radio state, popup/list
-selection, and scrollbar values. Mini vMac locks mounted
-disk images exclusively, so the existing host workflow uses the screen marker
-to detect completion, stops the emulator, and then extracts the mailbox.
-
-Mini vMac's FAQ states that the emulator does not currently support networking
-and its emulated serial ports have nothing attached. The IDE therefore uses
-disk-image transfer and the guest mailbox rather than assuming live TCP/IP or
-serial IPC. Source: [Mini vMac FAQ](https://www.gryphel.com/c/minivmac/faq.html).
-
-### Emulator selection and run support
-
-**Amiga runs (`WinUaeRunner`).** `CreateLaunch` writes `build/winuae-run.uae`, `s/Startup-Sequence` (`DH1:<program>`,
-`AmigaBootMedia.StartupSequence`) and `<program>.info` (`AmigaBootMedia.CreateToolIcon`, an original WBTOOL DiskObject)
-next to the program, which is mounted as `DH1:Project`. Kickstart 2.0+ machines (A500+, A600, A1200, A3000, A4000) autoboot
-that folder (bootpri 0). `AmigaMachine.BootsFromFolder` is false for Kickstart 1.3 (A500): `AmigaBootMedia.CreateBootDisk`
-generates an original 880 KB OFS floppy (boot block that only starts dos.library, root/bitmap blocks, `s/Startup-Sequence`)
-attached as `floppy0`, and `SourceBuildPlan` links those builds with `-mcrt=nix13` because the default libnix startup
-needs utility.library (not in 1.3). Config keys: `cpu_24bit_addressing` (false from the 68020 up) and
-`chipset_compatible=A3000` for the A3000 ROM. No Cloanto disk is referenced or copied. Tests: `AmigaBootMediaTests`.
-
-The **Run** menu selects an emulator independently of the designer target:
-
-- **Mini vMac (Mac SE)** runs the 512 × 342, 1-bit Mac SE profile and supports
-  Build & Test through its System 7.5.5 mailbox.
-- **Basilisk II (Color Classic / PowerBook)** runs the 512 × 384 Color Classic
-  and 640 × 400 PowerBook 165c profiles. The IDE uses model ID 5, an 8-bit
-  window, and the matching local ROM image. These profiles are enabled for
-  Build & Run but are not certified as exact machine emulation.
-
-Build & Run extracts the Apple_HFS partition to a disposable volume, installs
-the generated app in System 7 Startup Items, and launches the emulator with
-that volume and the application disk attached. The source disk and ROM are
-never modified. Basilisk II's generic machine model and display mapping can
-differ from real Color Classic or PowerBook hardware; use a physical target or
-an exact-model emulator to make hardware compatibility claims.
+`ClassicMacProject` stores the shared project model. The selected backend writes a workspace and produces
+the inputs for its compiler. `SourceBuildPlan` serves the cc65, Z88DK and Amiga targets, while Macintosh and
+DOS have their own integration paths. Platform guides document the generator and runtime details. The
+[portable LVGL and FreeRTOS workflow](platforms/dos-pc.md#portable-lvgl-and-freertos-workflow) describes
+the shared widget generator and links to the Macintosh and Amiga drivers.
 
 ## Projects, files, and code
 
@@ -353,16 +85,6 @@ Loading validates the target, widget schema, unique IDs, event bindings,
 component properties and references, and form bounds before changing the
 designer.
 
-Click the empty form canvas to select the form and edit form-level properties.
-The inspector controls the title bar, grow/resize, close and zoom boxes,
-title-bar dragging, launch visibility, centering, initial client size, and
-screen position. A titleless form cannot use title-bar controls. Resizable
-forms generate a classic grow box and handle grow, zoom, drag, and close events;
-closing the window runs normal component cleanup. Width and height are limited
-to the selected target's usable screen area, and controls must remain within
-the configured client bounds. Hidden-on-launch forms remain visible in the
-designer so they can still be edited.
-
 The Project Explorer shows the project folder and expands directories on
 demand. It omits build output and VCS internals. Double-click a text file to
 open it in the AvalonEdit editor; C and Rez files use C++ syntax highlighting,
@@ -371,195 +93,11 @@ matching definitions when available. Generated `designer_form.c`,
 `designer_form.h`, `designer_form.r`, and `CMakeLists.txt` are read-only in the
 editor.
 
-The project creates editable `src/main.c` and `src/user_events.c` files if they
-are absent. The Project Explorer exposes them immediately, and the AvalonEdit
-tab can open and save them; generated `designer_form.c`, `designer_form.h`,
-`designer_form.r`, and `CMakeLists.txt` remain read-only. Build & Run writes
-generated form sources under `src` and builds into `.build`, preserving both
-user files.
-
-Use `MacStudioFormDidLoad(DialogPtr form)` in `main.c` to initialize or position
-widgets after the generated controls exist. `designer_form.h` defines the
-project's configurable C form type and stable-ID accessors. The generic
-`MacStudioSetControlBounds` and per-widget named `...Bounds` setters accept a
-`Rect` relative to the content area, validate it against the target form, and
-update the corresponding native control, list, scrollbar, or QuickDraw item.
-The getters and setters return `noErr` on success and `paramErr` for invalid
-IDs, bounds, or unsupported items. For example:
-
-```c
-void MacStudioFormDidLoad(DialogPtr form)
-{
-    Rect bounds;
-    if (MacStudioGetControlrun_002DbuttonBounds(form, &bounds) == noErr)
-    {
-        bounds.left += 8;
-        bounds.right += 8;
-        MacStudioSetControlrun_002DbuttonBounds(form, &bounds);
-    }
-}
-```
-
-The event loop invokes a bound `OnClick` handler for controls with an assigned
-method. Unbound controls still reach
-`MacStudioUserControlClicked(DialogPtr dialog, const char *controlId, short item)`
-in `user_events.c`, including Build & Test actions. Keep click behavior in that
-file so designer regeneration does not overwrite it. Include `designer_form.h`
-to use generated component accessors. Stable IDs mean handlers do not depend
-on item numbers that can change when controls are reordered:
-
-```c
-short checked;
-if (MacStudioGetControlValue(dialog, "include-details", &checked) == noErr && checked)
-{
-    /* Checkbox is enabled. */
-}
-```
-
-For every component, `designer_form.h` generates a stable-ID macro and named
-bounds getters and setters. Text-bearing and value-bearing widgets receive
-matching accessors, for example
-`MacStudioGetControlinclude_002DdetailsValue` for the stable ID
-`include-details`. Non-alphanumeric ID characters are encoded in the generated
-C symbol. The generic API remains available for dynamic IDs. Bounds are
-reported relative to the form content area, excluding the title bar.
-
-The legacy callback receives a stable component ID and can keep shared
-dispatch logic by comparing that ID. A bound handler is component-specific and
-can use its generated named accessors directly:
-
-```c
-if (strcmp(controlId, MACSTUDIO_ID_CONTROLINCLUDE_002DDETAILS) == 0)
-{
-    short checked;
-    if (MacStudioGetControlinclude_002DdetailsValue(dialog, &checked) == noErr && checked)
-    {
-        /* Respond to the checked component. */
-    }
-}
-```
-
 ### Nonvisual components
 
-The **Components** palette follows the Delphi/C++Builder nonvisual component
-pattern. Instances appear in the component tray, expose their properties and
-events in the inspector, and are saved with the project. Menu items generate
-native Menu Manager resources and dispatch a bound `OnClick` handler. A
-Standard File component exposes `MacStudioFileLoad` and `MacStudioFileSave`;
-file-operation failures dispatch `OnError`, while canceling a Standard File
-dialog returns `-128` without treating cancellation as an error.
-
-| Component | Configurable properties | Events |
-|---|---|---|
-| Standard File | Open/save prompts, default name, four-character file type | `OnError` |
-| Menu Item | Menu title, caption, optional shortcut, enabled state | `OnClick` |
-| Serial Port | Modem/Printer port, 300–57600 baud, 7/8 data bits, parity, 1/2 stop bits, flow control | `OnDataAvailable`, `OnError` |
-| Protocol Transfer | Required serial component reference, XMODEM/XMODEM-CRC/XMODEM-1K/ZMODEM, 1–120 second timeout, ZMODEM file name | `OnProgress`, `OnComplete`, `OnError` |
-
-A Serial Port component configures the built-in Modem or Printer serial driver.
-`MacStudioSerialOpen`, `MacStudioSerialClose`, `MacStudioSerialRead`, and
-`MacStudioSerialWrite` operate on its configured port; I/O failures dispatch
-`OnError`. The generated event loop polls `SerGetBuf` and dispatches
-`OnDataAvailable` when bytes are waiting. Only one component may claim each
-physical port in a project. `MacStudioSerialOpen` opens the selected Macintosh
-serial input and output drivers and retains their returned reference numbers
-for reset, read, write, and close operations. Mini vMac does not provide
-serial-device passthrough. Basilisk II has been verified with the configured
-VSPE pair COM30 (IDE) and COM31 (Serial A / Modem) at 9600 baud, 8-N-1, with
-ASCII traffic in both directions. This confirms the emulator path only; real
-hardware still requires a suitable serial adapter and null-modem cable.
-
-### IDE serial terminal and demo project
-
-Open **Window → Serial Terminal** to show the separate host-side terminal.
-Select the COM port paired with the guest endpoint, choose the baud rate, and
-connect. The terminal uses ASCII, 8 data bits, no parity, one stop bit, and
-no flow control. Enter a line and press **Send** or Enter to transmit it with
-a carriage return; incoming carriage returns are displayed as new lines.
-
-The **Basilisk COM port** and **Guest port** fields configure the other endpoint
-for future Basilisk II runs. Serial A is the Macintosh Modem port and serial B
-is the Printer port. **Apply to Basilisk** saves the selected COM endpoint in
-the IDE session; **Build & Run** passes it to Basilisk II as `--seriala` or
-`--serialb`. The IDE-side COM port and Basilisk-side COM port must be different
-members of the same virtual null-modem pair. The IDE does not install a driver
-or create that pair. On Windows, [com0com](https://com0com.sourceforge.net/)
-can be used to create the virtual null-modem pair; assign one endpoint to the
-IDE terminal and the paired endpoint to Basilisk II. If com0com is unsupported
-on the Windows version in use, [Eterlogic Virtual Serial Ports Emulator
-(VSPE)](https://eterlogic.com/Products.VSPE_Download.html) is another option;
-check its current Windows support and licensing. A physical serial connection
-with a suitable null-modem cable can be used instead.
-
-The loadable Color Classic example is
-[SerialTerminal.cmideproj](../tutorial/samples/serial-terminal/SerialTerminal.cmideproj).
-Its `SerialPort1` component opens the Modem port at 9600 baud, 8-N-1. The
-editable `main.c` opens the serial component when the form loads, and
-`user_events.c` implements Send, Clear, receive, and error handlers. Open the
-project, apply the guest COM endpoint in the terminal window, connect the
-paired IDE endpoint, and choose **Run → Basilisk II** before **Build & Run**.
-The project is usable without a COM pair, but its guest connection cannot be
-tested until a real or virtual serial link is available.
-
-Protocol Transfer components expose the `serialPortId`, `protocol`,
-`timeoutSeconds`, and `fileName` properties. The protocol options are XMODEM
-checksum, XMODEM CRC, XMODEM-1K, and ZMODEM. The serial reference is required
-and must name a Serial Port component in the same project. ZMODEM's file name
-must be printable ASCII and no longer than 63 characters. These properties and
-the `OnProgress`, `OnComplete`, and `OnError` events persist with the project.
-
-The generated API is declared in `designer_form.h`:
-
-```c
-short MacStudioProtocolSend(
-    const char *componentId, const unsigned char *data, long length);
-short MacStudioProtocolReceive(
-    const char *componentId, unsigned char *data, long capacity, long *length);
-short MacStudioProtocolGetProgress(
-    const char *componentId, short *percentage);
-```
-
-Send and receive are synchronous and use the referenced Serial Port component.
-The runtime opens that serial component on demand and leaves it open after a
-transfer. Configure both endpoints with compatible baud, data bits, parity,
-stop bits, and flow control. Pass the transfer component's stable ID, or use
-its generated component-ID macro. Receive buffers are caller-owned; insufficient
-capacity fails with `memFullErr` rather than overrunning the buffer. A valid
-transfer reports `OnProgress` as the percentage changes, `OnComplete` only
-after a successful protocol exchange, and `OnError` for runtime/configuration
-or protocol failures. Invalid API pointers and unknown component IDs return
-`paramErr`.
-
-XMODEM supports checksum and CRC 128-byte blocks, and CRC 1024-byte XMODEM-1K
-blocks. The runtime validates block numbers, complements and checksums, retries
-failed blocks, handles cancellation and timeout, and acknowledges EOT. XMODEM
-does not transmit the original file length, so the receiver strips trailing
-`0x1A` padding bytes; a binary file that legitimately ends in those bytes
-cannot be distinguished from padding by this API.
-
-ZMODEM supports the generated memory-buffer, single-file transfer flow:
-ZHEX and ZBIN16/32 headers, CRC-16/CRC-32 data subpackets, ZDLE escaping,
-metadata, ZRPOS recovery, ZEOF, and the ZFIN/OO session close. CRC-32 data is
-used only when the peer advertises CANFC32; otherwise the sender uses CRC-16.
-The receiver advertises CRC-32 support. It accepts one file per API call and
-does not implement batch sessions, resume persistence, conversion modes,
-attention sequences, or arbitrary ZMODEM extensions. Receive has no output
-path; its caller must store the returned buffer. The configured `fileName`
-is ZMODEM transfer metadata only.
-
-The XMODEM and ZMODEM byte engines passed host serial-loopback tests, and a
-generated transfer-enabled project compiled and linked with the 68k Retro68
-toolchain. The loopback validates protocol exchange between two instances of
-this implementation, not third-party modem interoperability. Mini vMac does
-not expose serial passthrough, so validate hardware-level serial behavior with
-a real Macintosh or an emulator backend that exposes a serial connection.
-
-Text accessors read or update Pascal strings on static text, editable text, and
-standard button controls. Value accessors support checkbox/radio state (`0` or
-`1`), zero-based popup and list selection, and scrollbar position. A list getter
-returns `-1` when there is no selection; its setter accepts `-1` to clear the
-selection. Invalid IDs, unsupported properties, and out-of-range values return
-`paramErr`; successful operations return `noErr`.
+Components and event bindings are part of the shared project model. The
+[Macintosh runtime guide](platforms/macintosh.md#native-form-components) documents the implementation
+and the native component catalog.
 
 ## Editing, settings, and startup
 
@@ -576,8 +114,7 @@ the `GameWorkspace`. Tests: `StartWizardTests`.
 
 **Platform relevance.** `PlatformRelevance` (Core, `Platforms/PlatformRelevance.cs`) is the capability table: for a
 platform id (or null when no project is open) and a `PlatformCommand` it says whether the shell shows, disables or
-hides it. Mac-only: emulator choice, Deploy to Disk Image, Check Code, Build & Test, Serial Agent Connection; Native
-preview is DOS-only. `MainWindow.ApplyPlatformRelevance` applies it (called from `UpdateBuildRunAvailability` and
+hides it. The platform guides list the commands specific to each target. `MainWindow.ApplyPlatformRelevance` applies it (called from `UpdateBuildRunAvailability` and
 `UpdateWindowTitle`). A new platform-specific command adds an enum value and a row in the table, plus a case in
 `PlatformMenuTests`.
 
@@ -642,7 +179,6 @@ keep their names and are only re-parented, so the playback, file and export code
 song: `SoundMixer` (`Sound/SoundMixer.cs`: mute, solo, `ChannelVolumes` 0-15, `Gain`, applied by `SoundSequencer`).
 Pattern edits that are independent of WPF are in `SoundPatternOps` (transpose, volume interpolation, insert/delete row, resize).
 Tests: `MusicDesignerTests`, `DockLayoutTests`; `SelfTestMusicDesigner` runs in the smoke test.
-
 
 **Game sound.** The example games share a small sound layer in `Platforms/Source/Games`: `retro_sound.h` (a frame-driven
 sequencer: `retro_sfx(id)`, `retro_music(on)`, `retro_sound_tick()`, `retro_sound_key()`), the backend call
@@ -734,10 +270,8 @@ memory. The first save over an older file keeps a one-time copy as
 Add one migration step in `ClassicMacProjectSerializer` for each future schema
 change.
 
-**Target profiles.** Which emulators and Build & Test a profile supports is data
-in `MacTargetProfiles` (`SupportedEmulators`, `SupportsBuildAndTest`, `CanBuild`);
-`ApplyTargetProfile()` pushes the selected profile into the UI. Add a profile or
-capability there, not in the window code.
+**Target profiles.** Add hardware profiles and capabilities in the platform module.
+`ApplyTargetProfile()` applies the selected profile to the UI.
 
 **Command line.** `ClassicStudio.exe [project.cmideproj]` opens a project at
 startup. `ClassicStudio.exe --smoke-test [project.cmideproj]` builds every
@@ -753,64 +287,6 @@ also saves a screenshot of the main window.
 `.Inspector`, `.Events`, `.Components`, `.FormProperties`, `.Targets`, `.Build`,
 `.Serial`, `.Panes`, `.Edit`, `.History`, `.Settings`, `.Zoom`, and `.Startup`.
 Do not name a file `*.Designer.cs`; the compiler treats it as generated code.
-
-## Application identity, alerts, timers, and the developer loop
-
-**Application (Finder) settings.** With the form selected, the inspector's
-*Application (Finder)* section sets the creator code, the version (`1.2.3`), a
-version note, the preferred and minimum memory partition, background and 32-bit
-flags, and an optional Finder icon. They generate the `SIZE` and `vers`
-resources and, with an icon, a `BNDL`, `FREF` and a default `ICN#`; the creator
-code is passed to Retro68's `add_application`. A project with no settings
-generates exactly what it always did. The settings are saved in the project
-file (schema 3, `applicationInfo`) and are part of undo. Creator codes made only
-of lowercase letters are reserved by Apple and are rejected.
-
-**Alert component.** An *Alert* component (kind Note, Caution or Stop; message;
-OK or OK/Cancel) generates `ALRT`/`DITL` resources and
-`short MacStudioAlertShow<Name>(const char *message)`, which returns 1 for OK
-and 2 for Cancel. Pass `NULL` to show the designed message.
-
-**Timer component.** A *Timer* component (interval in milliseconds, enabled at
-start) raises `OnTimer` from the event loop using `TickCount()` (60 ticks per
-second, so the resolution is 1/60 s). Its API is
-`MacStudioTimerStart<Name>()`, `MacStudioTimerStop<Name>()` and
-`MacStudioTimerSetInterval<Name>(long ms)`. A project with a timer makes
-`WaitNextEvent` sleep one tick instead of thirty so the timer stays accurate.
-
-**New Project wizard.** *File -> New Project* offers templates (Blank window,
-Click counter, Alert demo) and a target profile. Templates bring their own
-`user_events.c`; existing files are never overwritten. Every template that has
-widgets is compiled with Retro68 by the test suite.
-
-**Problems and build output.** The bottom pane has *Output*, *Memory* and
-*Problems* tabs. After a build, compiler, Rez, linker and CMake messages are
-parsed into the Problems list; double-click (or press Enter) to open the file at
-that line. The *Memory* tab measures the linked program with Retro68's `size`
-tool and compares code, globals and an allowance for the stack with the `SIZE`
-partition. The free-heap figure is an estimate. *Run -> Check C_ode* looks for
-common mistakes in your C files: a C string passed where a Pascal string is
-expected (`PASCAL001`), an endless loop that never calls `WaitNextEvent`
-(`LOOP001`), `printf`-style console output (`IO001`) and over-long Pascal
-literals (`PSTR001`). These are text heuristics, not a compiler.
-
-**Builds, cleaning and disk images.** Generated files are rewritten only when
-their content changes, so an unchanged project does not recompile. *Run ->
-Clean Build Output* deletes only the project's `.build` folder. *Run -> Deploy
-to Disk Image* copies the last build into an HFS image (`.dsk`, `.hda`, `.img`)
-using Retro68's `hmount`/`hcopy`, replacing a file of the same name; the image is
-modified in place, so close any emulator that has it open.
-
-**Source control.** *Window -> Source Control* shows the changed files of the
-Git repository that contains the project, a diff, stage/unstage, commit, and
-history. It warns before staging ROMs, disk images, keys and local tool folders.
-It never pushes.
-
-**Compile tests.** The test suite generates every shipped sample and template and
-builds it with the Retro68 68k toolchain in WSL (about a minute). They are skipped
-when the toolchain is absent; set `CMS_REQUIRE_RETRO68=1` to make that a failure.
-Notes for WSL calls: `wsl.exe` expands `$VARIABLES` in an outer shell, so spell
-`$HOME/retro68-build/...` out in every command instead of assigning it to a variable.
 
 ## MCP server for AI assistants
 
@@ -867,124 +343,6 @@ bounded tool-calling loop and an approval callback) and is tested with fake HTTP
 provider. It was also run end to end in the IDE against a local fake OpenAI-compatible server; it has not been
 tried against the live services.
 
-## DOS mouse support (INT 33h)
-
-`platforms/dos/runtime/dos_mouse.h` is one header, original code written from the public INT 33h documentation, with two
-parts. The **pure logic** (compiled with `-DDOSMOUSE_NO_HW` it has no DOS calls) holds the `DosMouse` state,
-`dosmouse_native_x` (the driver doubles x in 320-pixel modes), `dosmouse_text_cell` (80/40 columns: 8/16 virtual pixels
-per cell), `dosmouse_logical` with a `DosMouseMap` (origin and num/den scale from native pixels to the 256 x 192 game
-frame, per display mode), `dosmouse_hit`, `dosmouse_edges`, hotspots (`dosmouse_find_hotspot`), the per-mode table
-`dosmouse_modes` (virtual versus native size for text, CGA, EGA, VGA, Hercules) with `dosmouse_to_native`,
-`dosmouse_scale`, `dosmouse_integrate`/`dosmouse_follow` (motion counters, with the absolute position as the fallback) and
-`dosmouse_cal_map` (two-corner calibration). The **hardware part** wraps the calls: `dosmouse_reset` (vector check, AX=0),
-show/hide (1, 2), `dosmouse_poll` (3, with press and release edges), set position (4), range (7, 8), motion counters (0Bh),
-mickey ratio (0Fh), text cursor (0Ah). Without a driver `dosmouse_reset` returns 0 and `present` stays 0; every call is then
-a no-op.
-
-Users of the module: `retro_gfx_dos.c` (pointer arrow with save-under drawn in the frame, `retro_gfx_mouse()`,
-`retro_gfx_mouse_hotspots()` with `RETRO_GFX_HOT`, click to key mapping in `retro_gfx_poll_key()`, emulator-only F9 Hercules
-calibration stored in `MOUSE.CAL`), `retro_game_dos.c` (XOR pointer on the Hercules page, `retro_mouse_click()`), and
-`platforms/dos/runtime/gui.c` (LVGL pointer input device and a cursor object). The header is embedded in the Core assembly
-(`ClassicMacIde.Games.dos_mouse.h`) and `PortableGameTemplate.ReadSourceFiles` adds it to DOS game projects.
-
-Hercules graphics is programmed directly, so the BIOS (and therefore the driver) still sees text mode: AX=3 returns the
-640 x 200 text space in whole cells, and DOSBox-X in integration mode reports no mickeys. The programs map it with the fixed table
-(`dosmouse_modes`, "text80x25" to "herc720x348"), which real hardware needs too. Workarounds are **emulator-only**,
-selected by `dosmouse_emulator()` (DOS variable `CSEMU=1`, which `DosboxXRunner` sets in the AUTOEXEC, or a `MOUSE.CAL`
-file; PCem is treated like real hardware): `dosmouse_follow` (motion counters with scaled absolute fallback),
-`dosmouse_set_ratio`, `MOUSE.CAL` loading and the F9 calibration. Real hardware never calls `AX=7/8` or calibrates.
-
-The **user-supplied driver** is `DosMouseDriver` (`ClassicMacIde.Core/Platforms/Dos/DosMouseDriver.cs`): found through the
-`dos-mouse` tool directory (setting, `CLASSICSTUDIO_DOS_MOUSE`, `.local-tools/dos-mouse[/driver]`). `DosboxXRunner.CreateConfig`
-adds `mount d`, `int33 = false`, `serial1 = serialmouse` and the start line when a driver is given and adds nothing without
-one. `PcemRunner.CreateLaunch` calls `PrepareForPcem`, which writes `build/pcem-mouse/` (driver copy, `mouse.img` as a
-FAT12 floppy built by `Fat12Floppy`, `AUTOEXEC.ADD`). Nothing is written to the sources, so the driver cannot end up in git
-(`build/` and `.local-tools/` are ignored).
-
-The DOS desktop apps (`Platforms/Source/Apps/ss_dos.c`, `wp_dos_text.c`) use the same module: hit testing goes through
-`dosmouse_span_index` (toolbar buttons), `dosmouse_col_at`/`dosmouse_row_at` (spreadsheet cells) and `wp_pos_at` in the
-portable `wp_core.c` (click to caret, tested in `wp_core_test.c`). Their `build.bat` lines add the runtime folder to the
-include path (`-i="%~dp0."`) for `dos_mouse.h`. `scripts/windows/dos-app-mouse-live-test.ps1 -App sheet|wp` builds and
-clicks them in DOSBox-X.
-
-Tests: `tests/dos-mouse/dosmouse_logic_test.c` (table of scaling per video mode including Hercules, hit testing, hotspots,
-calibration) is compiled with Open Watcom for the host and run by `DosMouseTests`; the same file checks the driver
-configuration (present and absent), the PCem floppy image and that the mouse-enabled games build with Open Watcom in each
-mode. `scripts/windows/dos-mouse-live-test.ps1 -Mode GFX_HERC [-Calibrate] [-Relative] [-UserDriver <folder>]` runs the
-graphics test program in DOSBox-X, moves the host pointer, clicks and saves screenshots.
-
-## Emulator tests, scenarios, standard menus and preferences
-
-### Where the emulators and disks come from
-
-Nothing here is committed. Put these in place (all paths are git-ignored):
-
-| Item | Location |
-|---|---|
-| Mac ROM set | `images/` with the same sub-folders as the original set (`128KB ROMs`, `256KB ROMs`, ...) |
-| Mini vMac, Plus build | `.local-tools/emulators/MiniVmac-Plus/Mini vMac.exe` |
-| Mini vMac, SE build | `.local-tools/emulators/MiniVmac-SE/Mini vMac.exe` |
-| System 7 disk | `images/OS_755_2GB.dsk` (partitioned), or `images/System7_0_1.img` (raw HFS) |
-
-`Core/MacBootDisks.cs` holds the model/disk compatibility table (`Catalog`: file name, description, compatible profile
-ids, best first; `DefaultRomRelativePath` per profile). `MacBootDisks.Select(profileId, imagesRoot)` returns a
-`MacBootSetup` (disk, ROM or an error that names the missing file and the Tools > Options folder);
-`ResolveImagesRoot` honours the `mac-roms` tool directory. `MainWindow.Build.cs` and `MacGuestTestRunner` call it
-before launching and pass the result as `-DiskImagePath` / `-RomImagePath` (`MacBuildRunCommand`); the script
-`build-and-run-mac-se.ps1` applies the same table when it is run without `-DiskImagePath`. A new System image or model
-is one catalogue entry (tests: `MacBootDisksTests`).
-
-The tested combination is the **Macintosh Plus** profile (`mac-plus-68k`): Mini vMac Plus build, the Plus v3
-ROM and a System 7.0.1 raw volume. That System 7.0.1 image is a "Minimal" install for the Plus and stops with
-a "Minimal software" message on the SE build, so the SE profile needs its own System 7.5.5 image. The run
-scripts accept raw HFS volumes, create `:System Folder:Startup Items` when it is missing, check the ROM hash
-for the profile and pick the emulator folder per profile. `.gitattributes` keeps the WSL scripts on LF.
-
-### Build & Test mailbox protocol
-
-The host writes `MacStudio.in` onto the disposable System volume; the app reads it at start, runs the
-commands and writes `MacStudio.out`. Commands (one per line, header `MACSTUDIO/2`): `QUERY_FORM`,
-`CLICK|id`, `GET_TEXT|id` (answers `TEXT|id|value`), `WAIT|ticks` (runs the event loop so timers fire),
-`MENU|menuId|item` (answers an `EVENT|MENU|Menu_<id>_<item>` record) and `QUIT`. A modal alert answers its
-default button during a test session instead of waiting for a person. The host finds the completion marker by
-searching the lower part of the guest screen, so any form size or window kind works.
-
-### Scenario files and `cms-test`
-
-A scenario is JSON: a name and steps `click`, `wait`, `menu` (`[menuId, item]`) and `expectText`
-(`{ "control", "equals" }`). `MacGuestScenario` parses and validates it, `MacGuestTestRunner` generates the
-sources, builds, runs them in the emulator and compares the telemetry, and `ToJUnitXml` writes the report.
-
-```
-cms-test init <project.cmideproj>      # writes scenarios/default.scenario.json (one click per control)
-cms-test run  <project.cmideproj> [--scenario f.json]... [--junit report.xml] [--workspace dir] [--profile id]
-```
-
-Exit code 0 means every scenario passed, 1 a scenario failed, 2 a usage or setup error. Without `--scenario`
-it runs `scenarios/*.scenario.json`, or the default click-everything scenario.
-
-The xunit class `EmulatorGuestTests` and `MacGuestScenarioTests` run real emulator sessions (about a minute
-each) and are skipped when the prerequisites are missing; set `CMS_REQUIRE_EMULATOR=1` to make that a failure.
-
-### Standard Menus and Preferences components
-
-**Standard Menus** (`standard-menus`) adds an Apple menu (About plus desk accessories), an optional File menu
-with Quit (Cmd-Q) and an optional Edit menu (Cmd-Z/X/C/V) wired to the dialog's active text field through
-TextEdit and the scrap. Cmd keys go through `MenuKey`. `HandleDesignerMenuChoice` dispatches menu choices from
-the menu bar, Cmd keys and test requests, and also serves Menu Item components.
-
-**Preferences** (`preferences`) generates a struct of typed settings from `name:type:default` entries separated
-by semicolons (`int`, `bool`, `string`), with `MacStudioPrefsLoad<Id>()`, `MacStudioPrefsSave<Id>()` and
-`MacStudioPrefsDefaults<Id>()`. The file lives in the System Folder's Preferences folder (the application
-folder without Folder Manager) and is loaded when the form starts.
-
-The wizard also offers a *Stopwatch* (Timer) and a *Launch counter* (Preferences) template.
-
-### Debugging in MAME
-
-See `docs/debug-architecture.md`. `scripts/wsl/mame-debug.sh` runs a built app in MAME's Macintosh Plus and
-stops at a named function through the gdb stub; `scripts/wsl/mame-prepare.py` builds the ROM set and a
-bootable SCSI image. The integration test is `MameDebugTests`.
 ## Workspaces, game profiles and editor layouts
 
 `GameWorkspace` (Core/Platforms) defines the project folder layout and `Scaffold` creates it for every new project:
@@ -1145,27 +503,6 @@ Tests. `GameTestGames` lists the endings `win`, `timeup`, `place` and `wrecked` 
   DOS and Amiga builds and overflows the C64 (`$8800` limit) and the Apple II 128 KB layout, so `PortableGameTemplate.Fits`
   does not offer it on `c64` and `apple2`; CP/M has no graphics backend.
 
-#### Apple IIe enhanced 128 KB profile (`Apple128k.cs`)
-
-The 64 KB link (`--start-addr 0x4000`, HIMEM `$9600`) leaves about 21 KB. The profile builds with the cc65 `apple2enh` target
-(65C02 library, smaller) and a custom linker config `apple2enh-128k.cfg` (derived from the cc65 `apple2enh.cfg`) that adds a
-segment `LCX` in its own output file `%O.lcx` at `$D400`, size `$0C00`. `SourceBuildPlan` writes the config, compiles with
-`-DRETRO_A2_LCX=1` and puts the file on the disk as `GAME.LCX` (`AppleCommanderTool.CreateBinaryStep`, `-p ... bin 0x4000`).
-`retro_gfx_apple2.c` places the cold graphics code (`cls7` to `define_tile`) and tables (recipe, rank, c0tab, font) in `LCX`
-with `#pragma code-name/rodata-name`. At start `retro_gfx_open` reads `GAME.LCX` with raw ProDOS MLI calls (a 7-byte stub at
-`$0300`; OPEN, READ, CLOSE, plus GET_PREFIX/ON_LINE/SET_PREFIX when no prefix is set; MLI buffers reuse Hi-Res page 1 before
-it is shown) and copies it to Language Card bank 2 (`$C083` twice to write, `$C080` to read RAM). Only `$D400-$DFFF` of bank 2
-is free under ProDOS 8, hence the 3072-byte limit (image is about 2.6 KB). cc65 stdio was not used: it costs about 2 KB.
-ProDOS file names are at most 15 characters and start with a letter (`SourceBuildPlan` truncates). Code cannot run from
-auxiliary memory, so `retro_aux.h` (shipped into 128K graphical projects) only offers a data API for the 64 KB auxiliary
-bank: `retro_aux_present()` (atomic RAMWRT probe, the cc65 `a2e_auxmem_emd` driver does not probe), `retro_aux_open()`,
-`retro_aux_write/read` (190 pages of 256 bytes) for large spreadsheet grids or word-processor buffers. Games may define
-`RETRO_GFX_LINE_CACHE` (Crypt and Canyon do) so unchanged HUD lines are not redrawn, which removes sprite flicker caused by
-`retro_gfx_text` lifting software sprites. Tests: `Apple128kTests` (profile, Fits, launch args, linker config, link tests
-that skip without cc65). Sources: see THIRD-PARTY-NOTICES.md. Tests: the host harness plays each engine (`GameHostTests`), `LiveGameBuildTests`
-(env `CMS_LIVE_GAMES`) builds a workspace through `SourceBuildPlan` and writes the runner's launch command, and
-`CMS_EXPORT_GAME_SOURCES` writes the sources for manual cross-compiler checks.
-
 ### HCM museum mystery
 
 `PortableGameTemplate.Hcm` and its graphical variant share `hcm_engine.h` (the engine: 12 pages, the minute
@@ -1235,7 +572,6 @@ loop and dispatches victory, defeat and quit jingles. Engines trigger gameplay c
 `retro_input.c` reads keys in another translation unit, the shared loop passes the key to `retro_sound_key()`.
 Kiln Circuit reserves V for mute and uses M for match mode. The game test build compiles the sound calls to no-ops.
 The Tests pane plays `.cmtest` scripts through ordinary input and checks engine state and the ending ID.
-
 
 ### Game test scripts and the Tests pane
 
@@ -1374,17 +710,6 @@ The Config test covers input masks and options-file corruption. `--smoke-test` o
 
 ## Word processor examples (portable core and platform interfaces)
 
-*Amiga high resolution and the self-test.* On a profile 640 pixels wide and at least 480 high
-(`SpreadsheetApp.IsAmigaHighResolution`) the Amiga template writes `WP_HIRES` into `wp_config.h` and a `gui_config.h`
-(`GUI_WIDTH 640`, `GUI_HEIGHT`, `GUI_INTERLACE`); `platforms/amiga/runtime/amiga_gui.c` includes `gui_config.h` when the project
-has one and opens a `HIRESLACE` PAL screen (`0x00029004`), and `wp_amiga.c` then uses Montserrat 16 / 18 with 64 x 17 rows
-and a one-row 30 pixel toolbar. `amiga_gui.c` now calls `SetChipRev(SETCHIPREV_BEST)` before opening the screen: on an AGA
-machine graphics.library starts in ECS compatible mode and refuses 8 bitplanes (and 5 bitplanes in hires) with
-`OSERR_TOODEEP`, which made every LVGL program on the A1200 silently fall back to 32 colours. The runtime also returns
-21, 22 or 23 when the screen, window or frame buffer cannot be created. `WP_SELFTEST` (`wp_config.h`) runs
-`wp_selftest.h` (all platforms) or the equivalent code in `wp_amiga.c`; both save, clear, load and compare, and load the
-file of an earlier run when it exists.
-
 `Platforms/Source/Apps/WordProcessorTemplate.cs` registers the `word-processor` (and DOS `word-processor-text`) desktop
 templates for every platform (`For`, `Describe`, `Create`, `CreateWorkspace`). `MacRetroPlatform`, `DosRetroPlatform`
 and `SourceRetroPlatform` call it with one line each. The C sources are embedded resources
@@ -1407,21 +732,6 @@ overlap or leaving the screen), and compile tests per toolchain that skip when i
 `MacWorkspaceCompilesWithRetro68`, `DosWorkspaceCompilesWithOpenWatcom`, `DosTextModeWorkspaceCompilesWithOpenWatcom`).
 `LiveAppBuildTests` (with `CMS_LIVE_APPS=<platform>:<profile>`, `CMS_REPO_ROOT`, `CMS_LIVE_OUT`) builds the workspaces
 through `SourceBuildPlan` and writes `launch.txt` for a manual run.
-## Commodore 64 Ultimate (`c64u`)
-
-The specification is [platform-specs/c64-ultimate.md](platform-specs/c64-ultimate.md); this section is how phase 1 is built. Items about memory models are marked **planned** (phase 2).
-
-**Platform definition.** `c64u` is a normal platform in `RetroPlatformCatalog` (a `SourceRetroPlatform` over `DescribedRetroPlatform.CreateCommodore64Ultimate()`), with the hardware profiles `c64u-u64`, `c64u-elite2` and `c64u-stock` (ids in `PlatformFamily`). `PlatformFamily.Base(id)` maps `c64u` to `c64`: every code path that is decided by the VIC-II, the SID or the asset formats asks for the base platform (`PlatformEditors`, `PaletteCapabilities`, `EditorAssetExport`, the Charset, Mesh, Hex, Animation, Entity, Config and Sound availability tables, `PortableGameTemplate.GraphicsBackend` and `Fits`, the petwin and gfxwin support, the word processor and spreadsheet sources). The main window reads the same through `AssetPlatformId`. New C64-keyed code must use `PlatformFamily.Base`; the c64u hardware ids are listed in `EditorLayoutTests` (`Platforms`) so the layouts are compared with the C64. The wizard templates are shared with the C64 (`CommodoreTemplates()`), so everything offered on the C64 is offered on `c64u` and builds to the same bytes (a test compares the PRGs).
-
-**Build.** `SourceBuildPlan` reuses the C64 cc65 path for `c64u` and adds `-DC64U=1` (`-DU64_BOARD_ELITE2=1` for the Elite-II profile) through `Cc65Toolchain.CreateBuild(..., defines)`. A project's `src/cartridge.bin`, when present, gets an EasyFlash image (`CrtWriter.EasyFlash`, sub type 1) as a post step and `SourceBuildPlan.CartridgePath`; the runner passes it to VICE. `UltimateRuntime.SelectSources` compiles the `u64_*.c` modules only when a compiled source includes their header (a module's dependencies are followed).
-
-**Runtime modules** (`Platforms/Source/Ultimate/*.c|h`, embedded as `ClassicMacIde.Ultimate.*`, copied into every c64u project by `SourceRetroPlatform.CreateProject`). cc65 C89 with a little inline assembler only in `u64_measure_mhz`. `u64_detect`: writability test of `$D031`. `u64_turbo`: the two speed tables, `u64_turbo_for_mhz` (next lower speed), set/get/restore (the first set remembers the old register value), and the measuring loop (a fixed-cycle block counted until the raster crosses line 248 again: one PAL frame). `u64_reu`: `$DF00` registers, commands `$90` stash, `$91` fetch, `$92` swap, `$93` verify, 64 KB chunking, a wrap-around capacity probe that restores what it touches. `u64_bank`: `$DE00` for EasyFlash and Magic Desk (the EasyFlash mode register `$DE02` is only named: the values are **verify on hardware**). `u64_overlay`: an overlay table registered at run time, `overlay_load`, the trampoline macros (**planned**: the generated table and the linker configurations). `u64_frame`: `wait_frame()` on raster line `$F8`, `work_budget`, `work_units`. The pure logic (speed tables, index mapping, the 24-bit address helper, the frame budget, the bank register value) is tested in the sim65 simulator that ships with cc65 (`UltimateRuntimeTests`), and the tables are compared with `UltimateBoards` in C#. Every module is also compiled and all modules are linked for the c64 target. The measuring loop was checked in VICE (1 MHz reads 1; VICE steals badline cycles, so it reads a few percent low); turbo speeds are on the hardware checklist.
-
-**CRT format** (`CrtWriter`). VICE `.crt`: 64-byte header (`C64 CARTRIDGE   `, header length `0x40`, version `0x0100`, hardware type, EXROM, GAME, sub type, 32-byte name; all big endian), then CHIP packets (`CHIP`, packet length, chip type, bank, load address, size, data). EasyFlash (type 32) is written as one ROML (`$8000`) and one ROMH (`$A000`) 8 KB packet per bank (chip type 2, flash), up to 64 banks, EXROM 1 and GAME 0 (Ultimax start), sub type 0 or 1 (sub type 1 keeps `$DF00-$DF1F` free for the REU). Magic Desk (type 19) is one 8 KB packet per bank at `$8000`, EXROM 0 and GAME 1. `CrtWriter.Read` decodes an image; `SampleEasyFlash` is a tiny Ultimax cartridge that cycles the border (used by the tests, also in VICE).
-
-**Runners.** `ViceRunner("c64u")` starts x64sc with `-reu -reusize 16384` (not for `c64u-stock`) and `-cartcrt` when `EmulatorRunRequest.CartridgePath` exists, else `-autostart`; VICE has no turbo emulation. `UltimateRunner` (Core, `Platforms/Ultimate`) is the REST client (HTTP, `X-Password`, timeouts 15 s): `GetInfoAsync`, `RunPrgAsync` (POST body, fallback to `PUT ...?file=`), `RunCrtAsync`, `RunPrgFileAsync`, `ResetAsync`, `SetConfigAsync`; failures are `UltimateDeviceException` with a kind (403 is `Unauthorized`, timeouts `Timeout`). The password is passed in by the caller, put only in the request header, and never appears in the log callback or in a message. The App keeps it in `CredentialStore` (`ClassicStudio/ultimate-password`); the other values are `ClassicMacIdeSettings.Ultimate*`. `PlatformCommand.RunOnHardware` is shown only for `c64u`. `FakeUltimate` in `UltimateRunnerTests` is a local HTTP listener that records method, path, query, header and body.
-
-**Memory models (planned, phase 2).** `flat` (the existing PRG), `reu` (resident core plus overlays and assets in the REU), `crt` and `crt+reu` (EasyFlash, assets streamed to the REU) as in the specification. Phase 1 ships only the module interfaces and the CRT writer; the asset directory exporter, the overlay table generator, the linker configurations, the decompressor and the `c64u` output formats of the exporters are not built yet.
 
 ## Table games (board, cards, casino)
 
@@ -1521,8 +831,6 @@ the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by
   by the `:BuildSheet` branch of `platforms/dos/runtime/build.bat`), `ss_amiga.c` (installed as `main.c`, needs `-lm`),
   and `ss_text.c` + `ss_term_cc65.c` / `ss_term_cpm.c` (shared character UI for cc65 and Z88DK targets). On Apple II the
   cc65 build selects `apple2enh` with a 768-byte C stack when `ss_term_cc65.c` is in the sources.
-* The Amiga run configuration mounts `Shared\dir\System` of the Amiga Forever folder read-only as `DH2:` and the
-  generated startup sequence adds its `Libs` to `LIBS:` (`WinUaeRunner`).
 * `ss_term_cc65.c` can be built with `-DSS_DEMO` and an `ss_demo.h` defining `SS_DEMO_KEYS` to feed scripted keys for
   screenshots (test builds only).
 * Tests: `tests/ClassicMacIde.Core.Tests/Apps/sheet_selftest.c` (host gcc, also run on sim65 and z88dk-ticks by hand;
@@ -1531,11 +839,6 @@ the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by
   toolbar fits the screen. The cc65 and Z88DK builds are in `SourcePlatformTests` style theory
   `TemplatesCreateProjectsThatBuildWithTheInstalledToolchain`.
 * The file format and formula language are documented in [spreadsheet-formulas.md](spreadsheet-formulas.md).
-* **Amiga variants.** `SpreadsheetApp.IsAmigaHighResolution(profile)` is true for a profile 640 pixels wide and at least 480
-  high. The template then writes `ss_config.h` with `SS_HIRES_LACE` and `SS_SCREEN_H`; `ss_amiga.c` selects the geometry
-  from those defines (640 x 512 `HIRES | LACE`, 14 pixel cells, 30 pixel toolbar, 28 rows, status line of 16 pixels),
-  otherwise the 640 x 256 layout. Every other platform gets an `ss_config.h` that only holds the self-test switch.
-  The toolbar widths are checked by `ToolbarLabelsFitTheirButtons` for both variants.
 * **File tests.** `sheet_selftest.c` runs `test_save_load_full` (every cell, format, width and value of a 26 x 100 sheet,
   and byte-stable re-saving) in three builds: double, `-DSS_FIXED` and `-DSS_FIXED -DSS_FORCE_RAWIO`, the last one
   compiling the `open` / `read` / `write` file code of the cc65 machines on the host. That test found a real fault: the
@@ -1544,155 +847,26 @@ the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by
   test inline with a full snapshot) saves the sheet to `SS_TEST_FILE`, clears it, loads it and compares a checksum of all
   cells. It runs when `ss_config.h` defines `SS_SELFTEST`. If the file already exists it is loaded instead of written
   (a restart check). The word processors do the same through `wp_selftest.h` (`WP_SELFTEST` in `wp_config.h`).
-* **Apple II memory.** cc65's ProDOS `open()` takes a 1 KB page-aligned buffer from the heap. The spreadsheet program is
-  linked below HIMEM ($9600) with a 768 byte C stack, so `sheet.h` keeps the Apple II grid at 8 x 16 and the pool at 512
-  bytes (about 1.3 KB of heap stay free); a larger grid made Save fail with ENOMEM (`errno` 2, `_oserror` 0).
-
-## gfxwin: graphical forms on the C64 and C128
-
-`platforms/c64/gfxwin` is the C runtime (embedded in `ClassicMacIde.Core` as `gfxwin/*`; one source). The Core side is in
-`Platforms/Source/Gfxwin`:
-
-| File | Role |
-|---|---|
-| `GfxWinWidgetCatalog.cs` | the `gw-*` widgets as a `DesignerWidgetRegistry` (ribbon kinds set explicitly, events `OnClick/OnChange/OnSelect`) |
-| `GfxWinAssets.cs` | parses `gfxwin_font.h` and `gfxwin_icons.h` (the same files cc65 compiles), `TextWidth`, runtime file reader |
-| `GfxWinLayout.cs` | `RequiredWidth` / `Fits` / `FittedWidth`: text-fits-widget rules used by the generator and the tests |
-| `GfxWinCodeGenerator.cs` | `gfxwin_cfg.h`, `gfxwin_form.c/.h`, `user_events.h`, handler stubs; widens narrow widgets |
-| `GfxWinRenderer.cs` | one-bit pictures of widgets for the WPF preview (`MainWindow.GfxWinPreview.cs`) and the tests |
-| `GfxWinFormSupport.cs` | `GfxWinForm` (template id `gfxwin-form`, form type name `GfxWinForm`), `GfxWinFormSupport`, `C64FormSupport` |
-
-The C64 platform registers `C64FormSupport`, which routes petwin and gfxwin by template id and by the project's form type
-name; `ISourceFormSupport.OffersTemplate` hides the petwin template on bitmap profiles. As on the Mac LVGL form, the
-form type name decides the widget registry when a project is opened (`GfxWinForm.IsGfxWinProjectJson`,
-`MacLvglForm.RegistryForProjectJson` for the CLI and MCP server). The Designer and Flow editors appear through the usual
-`EditorLayouts` rule (the C64 platform has a widget registry).
-
-Runtime layering: `gfxwin.c` (clipped primitives, text, widgets, window stack, event loop) calls the hardware layer
-`gfxwin_hw.c`, which implements `gwb_span`, `gwb_bits`, `gwb_attr`, `gwb_pointer` for the VIC-II (bitmap `$A000`, colour
-RAM `$8C00`, sprite pointer data `$8800`) or the VDC (`GW_VDC 1`, 80 bytes per scan line, R25 bitmap bit). `gfxwin_cfg.h`
-is generated per profile and selects the backend. Damage repair is a repaint of a clip rectangle from the window stack.
-Strings are PETSCII as cc65 compiles them; `glyph_of` maps them to the ASCII font. On the C128 the KERNAL interrupt
-rewrites the VIC-II registers unless `GRAPHM ($D8)` is `$20` and `VM2 ($0A2D)` holds the screen/bitmap base; the backend
-sets both. VICE x128 runs: `-80col` for the VDC profile, `-40col` for the VIC-II profile; screenshots of the VIC-II
-screen use `-exitscreenshotvicii`.
-
-Tests: `tests/ClassicMacIde.Core.Tests/Gfxwin/GfxWinTests.cs` (registry, generator, template on every profile, fit rules,
-cc65 builds for C64/C128 VIC/C128 VDC, and `LiveBuildThroughTheIdePipeline`, which builds a sample into
-`GFXWIN_LIVE_DIR` for a VICE run). Not done: a form designer for the `cpm-z80` platform (C128 Z80 mode) and Apple II.
-
 ## Adding a widget
 
-1. Choose a stable lowercase ID and add a `DesignerWidgetDefinition` with
-   target-pixel defaults/minimums and typed property editor metadata.
-2. Register the definition in the selected `DesignerWidgetRegistry`.
-3. Add a preview renderer for `PreviewRendererId` to the WPF preview factory.
-   Render monochrome black and white, and keep the preview within the supplied
-   target pixel bounds.
-4. Implement `MacWidgetCodeGenerator` for resource syntax and any additional
-   Rez resources, initialization, event handling, Build & Test interaction, and
-   cleanup. Leave unused hooks empty.
-5. Add registry, generator, and bridge tests. If the widget is interactive,
-   ensure its Build & Test action is routed through the same guest handler as a
-   normal user action.
-6. Build and exercise a form containing the widget on the intended emulator and
-   operating-system profile before describing the target as verified.
-
-Widget C and Rez extensions must use APIs present in the classic Toolbox and
-Retro68's `Multiverse.h`/`Multiverse.r`. Some Control and List Manager APIs are
-declared only in the umbrella header in the installed Retro68 interface set.
-
-## LVGL on the classic Macintosh
-
-The Mac LVGL form (`MacLvglForm`, template id `lvgl-form`) reuses the shared LVGL pieces: the widget catalogue
-(`FreeRTOSx86WidgetCatalog`) and the code generator (`AmigaLvglForm.GenerateForm` over `FreeRTOSx86GuiCodeGenerator`).
-A project is marked by form type name `LvglForm` (`MacLvglForm.IsLvglProject`); loaders pick its registry with
-`MacLvglForm.RegistryForProjectJson`, and the IDE passes it to `ApplyPlatform` so palette and Widgets ribbon show the
-LVGL groups. Such a project has `src/form.c` (generated, `form_create()`) and a generated `CMakeLists.txt`, but no
-`main.c`/`user_events.c`: `platforms/mac/runtime/mac_gui.c` supplies `main()`.
-
-The driver (`platforms/mac/runtime`) renders LVGL into a 24-line partial buffer; the flush callback converts the area
-into a full-frame off-screen image (1 bpp, bit inverted because QuickDraw 1 is black; or 8-bit RGB332 with a matching
-colour table) and `CopyBits` blits it to a document window. Input: `GetMouse`/`Button`, keyDown events (arrows, Return,
-Delete, Tab) into a default LVGL group. Tick: `TickCount`. `lv_conf.h` is LVGL 8.3 with all widgets, big-endian;
-`LV_COLOR_DEPTH` (1 or 8) comes from the target profile through the CMake file, `lvgl_size.r` sets a 2 MB partition
-and `main()` reserves 48 KB of stack. LVGL itself is referenced in place (`platforms/dos/runtime/third_party/lvgl-v8.3`);
-`scripts/wsl/build-hello-mac.sh` passes `CLASSICMAC_RUNTIME_DIR` and `LVGL_DIR` to CMake.
-
-Verified: 1-bit build run in Mini vMac (Mac Plus, mouse and click on widgets). Compile-only: the 8-bit colour path
-(Color Classic/PowerBook profiles), not yet run in Basilisk II; the SE ROM with the available System 7.0.1 "Minimal"
-disk does not boot, so the Plus profile was used.
-
-## MacStudio Serial Agent menus
-
-The System 7 MacStudio Agent has **Port**, **Baud Rate**, and **Agent** menus.
-Choose **Modem (Serial A)** or **Printer (Serial B)** from **Port**, or select a
-supported rate from **Baud Rate**. A successful change closes both drivers for
-the old configuration before opening the selected port and rate, resets the
-serial session, and saves the setting in the Agent application's
-`MacStudio/AgentPort` or `MacStudio/AgentBaudRate` file. If opening the new
-configuration fails, the Agent attempts to reopen the previous configuration.
-
-**Agent → Restart Agent** closes and reopens the current serial connection and
-resets its protocol session without relaunching the Macintosh process.
-**Agent → Diagnose Ports** writes Mac serial-driver open/close and status
-results to `MacStudio/Agent.log` without transmitting probe bytes. **Agent →
-Exit** closes the serial drivers and exits cleanly. Configuration changes,
-restart, diagnostics, and exit are deferred while a package transfer is
-active. After a successful handshake, the Agent log also includes a compact
-host OS/runtime/COM-port snapshot. The Windows host separately records
-connection, COM-open, handshake, transfer, and error events under
-`%LOCALAPPDATA%\\ClassicStudio\\Logs\\SerialAgentHost.log`, which can be
-exported with **Save Host Log...**.
-
-The port probe can confirm driver open/status results, not cable continuity,
-RS-422 polarity, or a remote peer. A successful HELLO handshake is required for
-end-to-end confirmation. On a Macintosh Classic, AppleTalk/LocalTalk commonly
-uses the Printer port; disable AppleTalk or move it to another port before
-assigning that port to the Agent.
+Use the selected platform's registry and generator. Add typed designer properties, defaults, minimum bounds,
+a preview renderer and event bindings. Exercise the generated form on the intended target and test normal input.
+See the [Macintosh generator](platforms/macintosh.md#adding-a-widget) for a native resource-backed example.
 
 ## Testing
 
-The isolated control runs reported one control each and `DONE`; the graphics
-showcase reported all ten QuickDraw variants. The full eight-control regression
-reported all seven interactive clicks as `HANDLED`. The IDE-owned Mini vMac
-process stopped after the guest completion marker and mailbox extraction.
-Project format and round-trip validation are covered by
-`ClassicMacProjectTests`; the WPF Release build validates the project explorer,
-graphics palette, and AvalonEdit integration.
-
-The editable form-load hook was also tested in Mini vMac: it moved a button,
-List Manager list, Control Manager scrollbar, and QuickDraw line, then read all
-four updated bounds back successfully. Build & Test reported the moved bounds,
-handled the button event, and returned `DONE`. The screenshot still shows
-residual desktop artifacts, so this is a runtime-behavior pass, not a clean
-visual-fidelity result.
-
-The IDE's **Help → IDE Help** window includes this manual, the C/Retro68
-language guide, and repository setup instructions for offline use.
-
-Run the Core tests with:
+See [Development and validation](development.md) for host, cross-build and guest test scopes.
+`ClassicMacProjectTests` checks the project model and round trips. `EditorLayoutTests` and
+`PlatformMenuTests` check capabilities and commands. The app smoke test exercises the WPF shell
+using a temporary data directory and writes a report on failure.
 
 ```powershell
-dotnet test tests\ClassicMacIde.Core.Tests\ClassicMacIde.Core.Tests.csproj --configuration Release
+src\ClassicMacIde.Appin\Release
+et10.0-windows\ClassicStudio.exe --smoke-test
 ```
 
-Run the IDE startup check after any change to the WPF project:
-
-```powershell
-src\ClassicMacIde.App\bin\Release\net10.0-windows\ClassicStudio.exe --smoke-test
-```
-
-Run the repository's full validation with:
-
-```powershell
-deno task test:all
-```
-
-The full validation also builds the WPF app and runs the Deno feasibility
-checks. Guest compatibility must be established separately by building and
-running generated applications with the intended emulator and target;
-unit tests do not prove System 7 rendering or exact-hardware behavior.
+Use the selected platform guide for guest testing. The [compatibility matrix](compatibility-matrix.md)
+describes the evidence to record before asserting hardware support.
 
 ## Themes
 
@@ -1747,7 +921,7 @@ New games with a new editor or a new engine technique are specified first in `do
 
 ## Tool installer script
 
-`scripts/windows/install-tools.ps1` is a Windows PowerShell 5.1 script. It shows a disclaimer and exits unless the user types `I AGREE`; there is no bypass switch. Each component is an entry in the `$core` (plain download) or `$optional` (winget, WSL) table with a `Setting` (the id of a `ToolDirectoryCatalog` entry), a `Check` that finds the installed folder, and an `Install` block. After installing it merges `ToolPaths` in `settings.json` (honouring `CLASSICSTUDIO_DATA_DIR`, with a timestamped backup). A new tool therefore needs a catalogue entry in `ToolDirectories.cs`, a component entry, a row in [installing-tools.md](installing-tools.md), and, when it needs licensed media, a paragraph in [roms-and-media.md](../docs/roms-and-media.md). `InstallToolsScriptTests` checks that every `Setting` id exists in the catalogue. The installer never downloads ROMs or system disks.
+`scripts/windows/install-tools.ps1` is a Windows PowerShell 5.1 script. It shows a disclaimer and exits unless the user types `I AGREE`; there is no bypass switch. Each component is an entry in the `$core` (plain download) or `$optional` (winget, WSL) table with a `Setting` (the id of a `ToolDirectoryCatalog` entry), a `Check` that finds the installed folder, and an `Install` block. After installing it merges `ToolPaths` in `settings.json` (honouring `CLASSICSTUDIO_DATA_DIR`, with a timestamped backup). A new tool therefore needs a catalogue entry in `ToolDirectories.cs`, a component entry, setup instructions in the [platform guide](installing-tools.md#platforms), and, when it needs licensed media, a paragraph in [roms-and-media.md](../docs/roms-and-media.md). `InstallToolsScriptTests` checks that every `Setting` id exists in the catalogue. The installer never downloads ROMs or system disks.
 
 ## Template previews in the New Project wizard
 

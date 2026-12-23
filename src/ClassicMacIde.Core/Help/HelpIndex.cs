@@ -349,6 +349,11 @@ public static class HelpLibrary
         ("docs/serial-agent-deployment.md", "serial-agent-deployment", "Serial agent deployment", "Manuals"),
         ("docs/serial-agent-manual.md", "serial-agent-manual", "Serial agent connection manual", "Manuals"),
         ("docs/serial-agent-protocol.md", "serial-agent-protocol", "Serial agent protocol", "Manuals"),
+        ("docs/platforms/macintosh.md", "platform-macintosh", "Macintosh", "Platforms"),
+        ("docs/platforms/dos-pc.md", "platform-dos-pc", "MS-DOS / PC", "Platforms"),
+        ("docs/platforms/amiga.md", "platform-amiga", "Amiga", "Platforms"),
+        ("docs/platforms/commodore-64.md", "platform-commodore-64", "Commodore 64 / 128 and CP/M", "Platforms"),
+        ("docs/platforms/apple-ii.md", "platform-apple-ii", "Apple II", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];
 

@@ -22,8 +22,8 @@ files in place and never copies them.
 ## Apple II and Macintosh
 
 Dump the ROM from hardware you own. A real Apple II, IIe or Macintosh holds its ROM in chips or SIMMs that a ROM
-reader or a dump utility running on the machine can copy to a file; this keeps you on the right side of the
-copyright. Store the dump in your own folder.
+reader or a dump utility running on the machine can copy to a file. Use media you are licensed or otherwise
+entitled to use. Store the dump in your own folder.
 
 - Apple II: AppleWin uses the ROM it was built with; to run your own dump, replace the matching ROM through AppleWin's
   configuration. ProDOS 2.4.x disk images (the free system software the build workflow uses as a template) are

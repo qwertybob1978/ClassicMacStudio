@@ -4,7 +4,7 @@ The IDE support for the Commodore 64 Ultimate (`c64u`) was written from the vend
 unit tests against a fake REST server. **No Ultimate device was available during development, so nothing below has been run
 on real hardware.** Run this checklist on a device, record the result next to each line and keep the table up to date. Items marked
 **verify** were not stated in the documentation pages that were read. Back to the [platform specification](platform-specs/c64-ultimate.md)
-and the [user manual](userManual.md#commodore-64-ultimate).
+and the [Commodore 64 Ultimate guide](platforms/commodore-64.md#commodore-64-ultimate).
 
 Before you start: firmware 3.12 or newer (the REST password header), the network password set or empty on purpose, the turbo mode in
 the Ultimate menu set to "U64 Turbo Registers" (or "TurboEnable Bit"), the REU enabled at 16 MB, and the IDE's *Run > Commodore 64 Ultimate

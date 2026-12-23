@@ -1,70 +1,39 @@
-
 # ClassicStudio (formerly known as ClassicMacStudio)
 
-ClassicStudio is a Windows WPF IDE for writing C programs and games for classic computers, and it is no longer
-only for the Macintosh. I decided to merge x86Studio and ClassicMacStudio for a more modular architecture allowing for
-even more platforms. **Recently I received my Thea1200, so I wanted to program for the Amiga as well. This is the latest addition.**
+ClassicStudio is a Windows WPF IDE for writing C programs and games for classic computers. It provides
+one workspace format, visual editors for applications and games, and a Build & Run workflow for each supported target.
 
-The IDE consists of many (and the list is growing) example mini-games. They are meant to be simple and understandable.
-In my repo there is an analysis of all game types that have been made, summarized in a number of **archetypes**.
-Each archetype should be represented by at least one sample game, it is used as **Proof of Concept** to demonstrate and teach.
+The project grew out of the author's interest in programming the machines in their retro collection.
+The example games illustrate game archetypes with small, editable projects that you can use to learn or
+start a new game. Contributions and forks are welcome. [Support the project](https://www.paypal.com/donate/?hosted_button_id=JGSPTGV6QTP8W)
 
-**Why this project?** Because I am a retro computer collector and having those machines makes me
-wonder if I can actually do something useful with them, such as writing a game for them. 
-Secondly, I share this to help my fellow collectors to enjoy their systems more too. 
-That's also the reason this software is released under GPLv3. It prevents commercial use, as
-it would defeat the purpose. 
+## Platforms
 
-RetroComputing is about sharing the fun, so feel free to fork and make your 
-own version, but even better - create it within the scope of this project by joining.
+| Platform | Toolchain and run target |
+|---|---|
+| [Macintosh](docs/platforms/macintosh.md) | Retro68, Mini vMac or Basilisk II for 68k, PowerPC candidate |
+| [MS-DOS / PC](docs/platforms/dos-pc.md) | Open Watcom, DOSBox-X or PCem, FreeRTOS/LVGL forms |
+| [Amiga](docs/platforms/amiga.md) | amiga-gcc, WinUAE |
+| [Commodore 64 / 128](docs/platforms/commodore-64.md) | cc65, VICE |
+| [Commodore 64 Ultimate](docs/platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
+| [Apple II](docs/platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
+| [CP/M on the C128](docs/platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
 
-If you like this project, and want to contribute other than programming:
-[support by buying me a coffee ](https://www.paypal.com/donate/?hosted_button_id=JGSPTGV6QTP8W)
-
-The code is C / C++ only (depending on compiler and platform support) - the reason is obvious: I find 
-it has the greatest presence in all platforms I like, C is everywhere and it is still a worthy platform to learn.
-C is supported on every today's microcontroller, and it is an efficient language I think every serious programmer should know.
-C++ builds on that foundation, and incorporates most of today's principles of code reuse, OOP, design patterns and more.
-
-Do I use AI/LLMs? Yes, but the architecture is strictly under my supervision. AI is a force accelerator and without
-it I could also build it but would take ages longer. The IDE is not the end, it is meant as a creative starting point.
-You can use it to build your own games from scratch, or build upon an example. You can even connect it to AI, as
-I have implemented an MCP server on every level. Whatever you want. 
-
-Summary:
-One workspace format, one set of editors (form/widget designer, sprites, tiles, data, sound
-tracker, map and entity editors) and one Build & Run loop serve these platforms: the classic **Macintosh** (Retro68,
-68k System 7), **Commodore 64 and 128** (cc65, VICE), the **Commodore 64 Ultimate** (cc65, VICE with a 16 MB REU, deployment to the
-device over its network API), **Apple II** (cc65, AppleWin), **Commodore Amiga**
-(amiga-gcc, WinUAE), **MS-DOS PCs** from the 8088 to the 386 and later (Open Watcom, DOSBox-X, PCem) and **CP/M**
-(Z88DK, Commodore 128 Z80 mode). The design goal is a Delphi/C++Builder-style loop: edit a form, bind events to C
-handlers, build, and run in an emulator for the machine. The complete Build & Run path is verified on the monochrome
-Mac SE and has generated color QuickDraw smoke apps running in Basilisk II with Color Classic and PowerBook ROMs; the
-other platforms are shown further down.
-
-DOS programs and games use the **mouse** through the standard INT 33h driver interface (DOSBox-X's built-in driver, or a
-driver you supply such as CuteMouse/CTMouse or the Microsoft Mouse driver; nothing is bundled) and still run keyboard
-only when there is none; see the user manual, "Mouse in DOS programs".
-
-Third-party tools, ROMs and disk images are never shipped: **Tools > Options** holds one directory per tool (Retro68
-in WSL, Open Watcom, DOSBox-X, PCem and its ROMs, VICE, cc65, AppleWin/AppleCommander, Z88DK, WinUAE and the Amiga
-files, Mini vMac, Basilisk II, Mac ROMs and disk images) with a green/red indicator for each.
+The platform guides list project templates, compilers, emulator options, media requirements and compatibility.
+Use **Tools > Options** to configure your local installs.
 
 ## Install
 
 Run the ClassicStudio Windows x64 setup executable. Setup installs for the current user by default and offers an
 all-users install, a Start menu shortcut and an optional desktop shortcut. The framework-dependent setup requires
-the x64 .NET 10 Desktop Runtime. The self-contained setup includes it, see the 1st release installer!
+the x64 .NET 10 Desktop Runtime. The self-contained setup includes it.
 
 See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `scripts/windows/install-tools.ps1` or **Help > Install tools** in the IDE, to download the emulators and compilers and set the IDE paths in one step), or [build the installer](docs/developerManual.md#build-the-windows-installer) from a source checkout.
 
 ## What you can do with it
 
 - **Start** from a wizard that lists your last 20 projects or creates a new one; menus and target profiles show only what the open platform needs.
-- **Design** forms and desktop applications with a widget designer for each platform (System 7 controls, LVGL, PETSCII and
-  pixel-graphics windows), then bind events to C handlers.
-- **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure and
-  more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
+- **Design** forms and desktop applications with the widget designer on supported platforms, then bind events to C handlers. The word processor and spreadsheet use target-specific interfaces.
 - **Play four editable examples** covering party RPGs, grid tactics, fighting and stealth in Bellroot Caravan, Floodplain Signals, Kiln Circuit and Glass Archive, each with editable scores and ending tests.
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure,
   pseudo-3D racing (Sunset Circuit, using the Track editor) and more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
@@ -75,7 +44,7 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
   C64/C128 and enhanced 128 KB Apple IIe. Generator and Config also support 64 KB Apple II and CP/M, with target limits
   documented in the [user manual](docs/userManual.md#generator).
 - **Compose** music in a Music designer with its own ribbon, inspector, instrument and mixer panes, MIDI/MOD import and MIDI keyboard recording. Preview has play/pause/rewind, a selectable output device with an intended-device warning, and bundled MOD/MIDI examples (the MODs are by CityXen, used with credit; licences in `MUSIC-EXAMPLES-LICENSES.md`).
-- **Games with sound**: the graphical example games play an original tune and genre-suited effects (a portable sound layer over the SID, Paula, PC speaker, Mac Sound Manager and Apple II speaker), mute with M, and keep their music in a `.cmsound` document that opens in the Music designer; its Game sound export rewrites `src/game_sound.h`.
+- **Game audio** uses scores and effects from editable `.cmsound` documents. The Music designer exports them to `src/game_sound.h` for editions that support audio.
 - **Test** every ending of a game with generated control scripts, and **run** the result in an emulator for the machine.
 - **Edit game maps and art visually** with the Level editor, tile matrix and seam test. Level imports C maps,
   edits tile, collision and object layers, and exports C headers. Tiles, Sprites and Palette share the game's artwork
@@ -111,19 +80,17 @@ The same game built through the IDE's own pipeline on different machines, and de
 ## Learn more
 
 - [Game archetype progress](docs/game-progress.md): which game types have examples and manuals, and what is still open.
-- [Commodore 64 Ultimate platform](docs/platform-specs/c64-ultimate.md): the `c64u` target (turbo clock, 16 MB REU, large cartridges, network deploy) and the plan for advanced editions of the games. The platform skeleton is implemented (phase 1: wizard entry, build, runtime modules, cartridge writer, VICE with REU, deployment to the device); it was tested in VICE and against a fake server because no device was available: the [hardware checklist](docs/hardware-checklist-c64u.md) is for the first run on a real Ultimate.
+- [Commodore 64 Ultimate specification](docs/platform-specs/c64-ultimate.md) covers the planned advanced editions and implementation phases.
 - [Game specifications](docs/game-specs/mars-conquest.md): build-ready specs for [Mars Conquest](docs/game-specs/mars-conquest.md) (real-time strategy) and [Ridgefall](docs/game-specs/bump-mapped-fps.md) (bump-mapped first-person shooter), written for an LLM or a developer. Editor specifications: [Level](docs/editor-specs/level-editor.md), [Tech](docs/editor-specs/tech-editor.md), [Terrain](docs/editor-specs/terrain-editor.md) and [Unit](docs/editor-specs/unit-editor.md) editors.
-- [Game overview](docs/games-overview.md): one real screenshot of every example game on every target.
+- [Game overview](docs/games-overview.md): captured example games across five emulator profiles.
 - [Improvement manual](docs/improvement-manual.md): where assembler and platform tricks would speed up the games, in general and per platform.
 - [ROMs, system disks and licensed media](docs/roms-and-media.md): how to obtain what the tool installer (`scripts/windows/install-tools.ps1`) never downloads.
-- [WYSIWYG editing plan](docs/wysiwyg-editing.md): which levels have no visual editor yet, and the plan for a level editor and live game view.
-- [Improvement manual](docs/improvement-manual.md) tracks the game rendering changes, optional frame counter, platform switches and pending emulator checks.
+- [WYSIWYG editing plan](docs/wysiwyg-editing.md): current level editing, remaining game conversions and the proposed live game view.
 - [Installing tools](docs/installing-tools.md) for your target platform after setup.
-- [Getting started](docs/getting-started.md): requirements, WSL and Retro68, emulators, building the IDE, first-run checks.
+- [Getting started](docs/getting-started.md): installation, target setup, building the IDE and first-run checks.
 - [User manual](docs/userManual.md): step-by-step tasks for every editor, platform and example.
 - **Orbit Pinball**: an original scrolling pinball table with integer physics, bumpers, lanes, drop targets, tilt and three balls, edited in the Data editor, with sound and ending tests (Macintosh, MS-DOS, Amiga); see its [manual](docs/games/types/action/pinball/scrolling-pinball.md).
-- [Platforms, examples and tests](docs/platforms-and-examples.md): the example games and applications on every platform,
-  workspaces, editor layouts and the game test panel.
+- [Platforms, examples and tests](docs/platforms-and-examples.md): the example games and applications across the target platforms, with workspace and test workflows.
 - [Developer manual](docs/developerManual.md): architecture, file formats and extension points.
 - [Tutorials](tutorial/README.md) and the [documentation index](docs/README.md).
 - [Serial and transfer components](docs/serial-and-transfer.md), the [serial agent](docs/serial-agent-deployment.md) and the

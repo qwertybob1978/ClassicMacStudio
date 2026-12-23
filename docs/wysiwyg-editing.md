@@ -1,13 +1,14 @@
 # WYSIWYG editing at every level: investigation and plan
 
-The goal: the IDE is a what-you-see-is-what-you-get editor at every level of a project: the **application** (screens, forms, HUD), the **level** (the whole map, with tiles, objects and triggers), the **tile** and the **sprite**. This page records what exists today, which games do not yet have a visual editor for their levels, and a concrete plan. It is an investigation and a specification, not finished work. Back to the [developer manual](developerManual.md), the [game progress list](game-progress.md) and the [editor specifications](editor-specs.md) (the contract a new editor must follow).
+The goal: the IDE is a what-you-see-is-what-you-get editor at every level of a project: the **application** (screens, forms, HUD), the **level** (the whole map, with tiles, objects and triggers), the **tile** and the **sprite**. This page records what exists today, which games do not yet have a visual editor for their levels, and a concrete plan. Sections 3 and 5 record the design and planned work. The [user manual](userManual.md#editing-a-level) gives the implemented workflow. Back to the [developer manual](developerManual.md), the [game progress list](game-progress.md) and the [editor specifications](editor-specs.md) (the contract a new editor must follow).
 
 ## 1. What exists today
 
 | Level | Editor | What it does | Gaps |
 |---|---|---|---|
-| Application | **Designer** (widget designer) | WYSIWYG form and toolbar layout for desktop applications (Mac, DOS, LVGL targets, gfxwin forms on C64/C128). | Not offered for games, so a game project shows no Designer at all. Title screens, menus and HUDs are code. |
+| Application | **Designer** (widget designer) | WYSIWYG form and toolbar layout on targets with a form backend. | Games can enable the Designer via Window > Editors on supported platforms. Game HUDs and title screens drawn by the game engine remain in code. |
 | Application | **Flow** (node editor) | Events and actions for desktop applications. | Desktop applications only. |
+| Level | **Level** | Imports C maps, edits tile, foreground, collision and object layers, validates and exports C. | Games must read the exported data to use it at runtime. |
 | Level | **Tiles** | Tile set editor plus a painted tile map (pencil, right click erases, flood fill, optional 3 screens wide). | Fixed small map sizes (12 x 8 for the expedition games), no zoom or pan, no layers, no objects, no selection, copy or paste, no undo for the map, the palette is a strip beside the pixel editor rather than a toolbar. |
 | Level | **Entities** | Places entities on a level sized from a tile map (it can load a saved tile map as a background). | Only for the games that read `.cments`; the map and the entities are separate documents. |
 | Level | **Hex**, **Track**, **Scene**, **Mesh**, **Generator** | Visual editors for the Watershed hex map, the racing road, the HCM rooms, vector meshes and level generator recipes. | Each is specific to one game type. |
@@ -16,11 +17,11 @@ The goal: the IDE is a what-you-see-is-what-you-get editor at every level of a p
 
 ## 2. Which game levels cannot be edited visually yet
 
-Found by reading how each example stores its level.
+The table describes the runtime asset each example currently reads. The Level editor can import supported C arrays from existing workspaces.
 
 | Game | Where the level lives | Visual editor today | Needs |
 |---|---|---|---|
-| Cellar Chase | 17 string rows in `maze_engine.h` (C source) | none | Level editor with import and export |
+| Cellar Chase | `assets/levels/maze.cmlevel` and generated `maze_level.h` | Level | Check new maps with validation and game ending scripts |
 | Ember Ledges | 29 string rows in `ledge_engine.h` | none | Level editor, platform layer |
 | Torchlight Crypt | 80 string rows in `crypt_engine.h` | none | Level editor, rooms and doors |
 | Comet Courier | `level` table in `comet.cmdata`: 96 x 24 world as text rows | Data grid only | Whole map view, tile palette, object placement (gems, foes, springs, key, door) |
@@ -32,11 +33,13 @@ Found by reading how each example stores its level.
 | Watershed, Sunset Circuit, HCM, Vector Arena, Crypt Delve | Hex, Track, Scene, Mesh, Generator | yes | Fine; align the look and the shared tools |
 | Starfall Guard, Pong Duel, the table games, Harbor, Touchline | no spatial level | not needed | none |
 
-The same pattern will repeat in **user projects**. A project like a ghost-chase game with its map written as a C array has no level editor at all, because the IDE does not know where the map is. This is why the plan below starts with import from code.
+For a map stored in a C array, use Import C and select the array explicitly. Update the game to read the exported header if it still uses a different asset.
 
-**Pilot case: Cellar Chase.** The maze is a 27 x 17 grid of string rows in `maze_engine.h` (`maze_rows`): `#` wall, `.` dot, `o` power pellet, `P` the keeper's start, `A` and `B` the two ghosts' starts, a space for floor. A designer cannot see it as a maze, cannot paint walls, and cannot check that every dot is reachable. It is the first level the Level editor must handle: it needs a tile toolbar (wall, dot, pellet, floor), three start markers, a reachability check (every dot reachable from the start, no ghost start inside a wall) and a "play from here" test. The same editor then serves other grid games with the same shape.
+**Pilot case: Cellar Chase.** Before conversion, the maze was a 27 x 17 grid of string rows in `maze_engine.h` (`maze_rows`): `#` wall, `.` dot, `o` power pellet, `P` the keeper's start, `A` and `B` the two ghosts' starts, a space for floor. The shipped level supports painting and reachability validation. The proposed live playtest would start from a selected cell.
 
 ## 3. Plan
+
+This section records the original editor design and remaining integration work. See the [Level editor workflow](userManual.md#editing-a-level) for shipped controls.
 
 ### 3.1 One Level editor for every tile based game (`.cmlevel`)
 
@@ -146,7 +149,7 @@ The pane shows which tier it is using ("Running the game code on the host", "Com
 
 ### 5.4 Tool requirements and licensing
 
-* The host build needs a C compiler. The IDE uses `gcc` when found (the same lookup as `GameHost`: MSYS2 MinGW, PATH, or WSL gcc), and otherwise shows setup help in the pane ("Install MSYS2 MinGW gcc") and falls back to tier 2. Compilers are not bundled; the installer script may offer instructions as it does for other tools.
+* The host build needs a C compiler. The IDE uses `gcc` when found (the same lookup as `GameHost`: MSYS2 MinGW or GCC on PATH), and otherwise shows setup help in the pane ("Install MSYS2 MinGW gcc") and falls back to tier 2. Compilers are not bundled; the installer script may offer instructions as it does for other tools.
 * The compiled preview runs as a separate process with a timeout and a limited working folder, and is killed when the pane closes or the project changes, so a game with an infinite loop cannot freeze the IDE.
 
 ### 5.5 Order of work and tests

@@ -2,7 +2,7 @@
 
 The Commodore 64 Ultimate (the Ultimate 64 family: U64, U64 Elite and Elite-II, Commodore.net C64 Ultimate) is a Commodore 64 built in an FPGA. It runs original software, but it adds a **programmable CPU clock up to 48 MHz (64 MHz on the Elite-II)**, a **RAM expansion (REU) of up to 16 MB**, cartridge images that run from the device (including large banked types), and a network interface with a REST API. Programs that use these are a different kind of program from an original C64 game, so the IDE treats it as its own platform and not as a variant of `c64`. This document is the platform specification and the plan for the games. Read first: [editor-specs.md](../editor-specs.md) section 1 and 5, [developerManual.md](../developerManual.md), [improvement-manual.md](../improvement-manual.md). Back to the [game progress list](../game-progress.md).
 
-Sources: the Ultimate documentation (<https://1541u-documentation.readthedocs.io/en/latest/>, pages on turbo mode, cartridges, the REST API and the quick guide) and the project's own PCem-inspired host emulator for the Ultimate in turbo mode (`c64ultimate_8088_pcem_emulator`), which uses turbo and a 16 MB REU. Items marked **verify on hardware** were not stated in the documentation pages read and must be tested before they are relied on.
+Sources: the Ultimate documentation (<https://1541u-documentation.readthedocs.io/en/latest/>, pages on turbo mode, cartridges, the REST API and the quick guide) and a separate host emulator for the Ultimate in turbo mode, which uses turbo and a 16 MB REU. Items marked **verify on hardware** were not stated in the documentation pages read and must be tested before they are relied on.
 
 ## 1. Hardware facts the platform is built on
 
@@ -118,8 +118,8 @@ Work items, in order: (1) the platform skeleton (section 8, phase 1); (2) tier A
 
 ## 8. Implementation phases
 
-1. **Platform skeleton. Implemented** (tested in VICE and against a fake server; the hardware checklist in [hardware-checklist-c64u.md](../hardware-checklist-c64u.md) is open). `c64u` in the platform catalog with its three hardware profiles; `SourceRetroPlatform` for `c64u` reusing the C64 builders; per-profile editors and palette (same as `c64`); toolchain definitions with `-DC64U=1` and the linker configurations; the VICE runner with the REU options; the `UltimateRunner` (REST client, settings, credential store, test connection) with a fake-server test; `CrtWriter`; the runtime modules of section 4; the hardware checklist document; `PlatformRelevance`, `EditorLayoutTests`, `PlatformEditors` entries; README, user manual, developer manual.
-2. **Memory model tooling:** asset directory exporter, overlay table generator, decompressor, the `c64u` output formats of the exporters.
+1. **Platform skeleton. Implemented** (tested in VICE and against a fake server; the hardware checklist in [hardware-checklist-c64u.md](../hardware-checklist-c64u.md) is open). `c64u` in the platform catalog with its three hardware profiles; `SourceRetroPlatform` for `c64u` reusing the C64 builders; per-profile editors and palette (same as `c64`); the shared C64 linker path with `-DC64U=1`; the VICE runner with the REU options; the `UltimateRunner` (REST client, settings, credential store, test connection) with a fake-server test; `CrtWriter`; the runtime modules of section 4; the hardware checklist document; `PlatformRelevance`, `EditorLayoutTests`, `PlatformEditors` entries; README, user manual, developer manual.
+2. **Memory model tooling:** linker configurations for overlays and cartridges, asset directory exporter, overlay table generator, decompressor, the `c64u` output formats of the exporters.
 3. **Tier A for the existing games.**
 4. **Tier B** for the four held-back games.
 5. **Mars Conquest and Ridgefall** `c64u` editions.
