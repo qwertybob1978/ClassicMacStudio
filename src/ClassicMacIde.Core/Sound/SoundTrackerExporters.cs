@@ -40,21 +40,56 @@ public static class SoundTrackerExporters
     /// <summary>Effects the SID player routine implements (others are dropped with a note in the export).</summary>
     public static readonly IReadOnlyList<int> SidPlayerEffects = [SoundFx.Arpeggio, SoundFx.PortaUp, SoundFx.PortaDown, SoundFx.PositionJump, SoundFx.SetVolume, SoundFx.PatternBreak, SoundFx.SetSpeed, SoundFx.PulseSlide, SoundFx.Retrigger, SoundFx.NoteCut];
 
+    /// <summary>
+    /// The SID player of a song: three voices on one SID (c64sid.s, the original small player) or, when the song is written for
+    /// several SIDs (<see cref="SoundProject.SidCount"/> or more than three tracks), the N-SID player (c64sidn.s) that writes
+    /// every voice through the Commodore 64 Ultimate's multi-SID address map (<see cref="SidLayout"/>).
+    /// </summary>
     public static IReadOnlyList<SoundExportFile> ExportSidPlayer(SoundProject project, string chipId = "sid6581")
     {
         var notes = new List<string>();
         if (project.Order.Count == 0) { throw new ArgumentException("Song has an empty order list."); }
-        if (project.Instruments.Count > 32) { throw new ArgumentException("The SID player supports up to 32 instruments."); }
-        if (project.ChannelCount > 3) { notes.Add($"Channels 4..{project.ChannelCount} are not exported (the SID has 3 voices)."); }
+        var sids = SidLayout.Normalize(Math.Max(project.SidCount, (project.ChannelCount + 2) / 3));
+        var nv = 3 * sids;
+        var multi = sids > 1;
+        if (project.ChannelCount > nv) { notes.Add($"Channels {nv + 1}..{project.ChannelCount} are not exported (the {(multi ? sids + " SIDs have " : "SID has ")}{nv} voices)."); }
+        var budget = VoiceBudgets.For(chipId, sids);
+        var assignment = VoiceAssignment.Resolve(project, budget);
+        // flat voice -> track: the voice a track plays on follows the voice budget when the song reserves effect voices, else track n on voice n
+        var trackOf = Enumerable.Repeat(-1, nv).ToArray();
+        for (var t = 0; t < project.ChannelCount; t++)
+        {
+            if (project.ReserveEffectVoices)
+            {
+                var voice = assignment[t];
+                if (voice.IsEffectReserved) { notes.Add($"Track {t + 1} sits on a voice reserved for sound effects and is not part of the tune."); continue; }
+                if (voice.Slot is { } slot && slot.Index < nv) { trackOf[slot.Index] = t; }
+            }
+            else if (t < nv) { trackOf[t] = t; }
+        }
+
         var used = project.Order.Distinct().OrderBy(i => i).ToList();
         var ntsc = project.FrameHz == 60;
         var clock = ntsc ? SoundTables.SidClockNtsc : SoundTables.SidClockPal;
         var speed = project.Speed > 0 ? project.Speed : SoundSequencer.TicksPerRow(project, project.Tempo);
         var inc = new StringBuilder();
         var droppedFx = new SortedSet<int>();
-        var route = 0;
+        var route = new int[sids];
         SidInstrument? filter = null;
-        var insCount = Math.Max(1, project.Instruments.Count);
+        // Instruments: the SID has no per-voice volume, so a track's balance level scales the sustain; every (instrument, level) pair is one entry.
+        var variants = new List<(int Instrument, int Sustain)>();
+        int Variant(int instrument, int track)
+        {
+            var count = Math.Max(1, project.Instruments.Count);
+            instrument = Math.Min(instrument, count - 1);
+            var ins = instrument < project.Instruments.Count ? project.Instruments[instrument] : new SoundInstrument();
+            var sid = ins.Sid ?? SoundInstrumentConversion.SidFromShared(ins);
+            var sustain = project.ReserveEffectVoices ? MixBalance.ScaleNibble(sid.Sustain, MixBalance.TrackGain(project, budget, track)) : sid.Sustain;
+            var key = (instrument, sustain);
+            var at = variants.IndexOf(key);
+            if (at < 0) { variants.Add(key); at = variants.Count - 1; }
+            return at;
+        }
 
         var patterns = new StringBuilder();
         foreach (var p in used)
@@ -65,9 +100,10 @@ public static class SoundTrackerExporters
             for (var r = 0; r < pattern.Rows; r++)
             {
                 var cells = new List<int>();
-                for (var c = 0; c < 3; c++)
+                for (var v = 0; v < nv; v++)
                 {
-                    var n = c < pattern.Channels.Count ? pattern.Channels[c][r] : new SoundNote();
+                    var c = trackOf[v];
+                    var n = c >= 0 && c < pattern.Channels.Count ? pattern.Channels[c][r] : new SoundNote();
                     var note = n.Pitch == SoundNote.Empty ? 0xFF : n.Pitch == SoundNote.Off ? 0xFE : Math.Clamp(n.Pitch - 12, 0, 95);
                     if (n.Pitch >= 0 && (n.Pitch < 12 || n.Pitch > 107)) { notes.Add($"Pattern {p} row {r}: note {SoundTables.NoteName(n.Pitch)} is outside the SID range and was clamped."); }
                     var fx = n.Effect;
@@ -75,22 +111,40 @@ public static class SoundTrackerExporters
                     if (fx >= 0 && !SidPlayerEffects.Contains(fx)) { droppedFx.Add(fx); fx = -1; param = 0; }
                     if (fx == SoundFx.SetSpeed && param >= 0x20) { notes.Add($"Pattern {p} row {r}: tempo commands are not supported by the SID player (speed only)."); fx = -1; param = 0; }
                     if (fx == SoundFx.SetVolume) { param &= 15; }
-                    if (n.Pitch >= 0 && n.Instrument < project.Instruments.Count && project.Instruments[n.Instrument].Sid is { FilterVoice: true } fv) { route |= 1 << c; filter ??= fv; }
-                    else if (n.Pitch >= 0 && n.Instrument < project.Instruments.Count && project.Instruments[n.Instrument].Sid is null && false) { }
-                    cells.AddRange([note, n.Pitch >= 0 ? Math.Min(n.Instrument, insCount - 1) : 0, fx < 0 ? 0xFF : fx, param]);
+                    if (n.Pitch >= 0 && n.Instrument < project.Instruments.Count && project.Instruments[n.Instrument].Sid is { FilterVoice: true } fv) { route[v / 3] |= 1 << (v % 3); filter ??= fv; }
+                    cells.AddRange([note, n.Pitch >= 0 ? Variant(n.Instrument, c) : 0, fx < 0 ? 0xFF : fx, param]);
                 }
 
                 patterns.AppendLine("        .byte " + string.Join(", ", cells.Select(v => "$" + v.ToString("X2", Inv))));
             }
         }
 
-        inc.AppendLine("; song.inc - generated by ClassicStudio (Sound tab, C64 SID export)");
+        if (variants.Count == 0) { variants.Add((0, project.Instruments.Count > 0 ? (project.Instruments[0].Sid ?? SoundInstrumentConversion.SidFromShared(project.Instruments[0])).Sustain : 10)); }
+        if (variants.Count > 32) { throw new ArgumentException($"The SID player supports up to 32 instrument entries; the song needs {variants.Count} (instruments times track levels). Use fewer instruments or levels."); }
+        inc.AppendLine($"; song.inc - generated by ClassicStudio (Sound tab, C64 SID export, {sids} SID{(sids > 1 ? "s" : string.Empty)})");
         inc.AppendLine($"SONG_SPEED = {speed}");
         inc.AppendLine($"ORDER_LOOP = {Math.Max(0, project.LoopIndex)}");
-        inc.AppendLine($"ROUTE = {route}");
+        if (multi)
+        {
+            inc.AppendLine($"SIDCOUNT = {sids}");
+            inc.AppendLine($"NVOICES = {nv}");
+            inc.AppendLine($"ROWBYTES = {4 * nv}");
+        }
+        else { inc.AppendLine($"ROUTE = {route[0]}"); }
         inc.AppendLine($"FILTER_CUTOFF = {filter?.Cutoff ?? 0}");
         inc.AppendLine($"FILTER_RES = {filter?.Resonance ?? 0}");
         inc.AppendLine($"FILTER_MODE = {(filter?.FilterMode ?? 0) & 7}");
+        if (multi)
+        {
+            var bases = SidLayout.Addresses(sids);
+            inc.AppendLine("sidlo:   .byte " + string.Join(", ", bases.Select(a => "$" + (a & 0xFF).ToString("X2", Inv))));
+            inc.AppendLine("sidhi:   .byte " + string.Join(", ", bases.Select(a => "$" + (a >> 8).ToString("X2", Inv))));
+            inc.AppendLine("routetab: .byte " + string.Join(", ", route));
+            var voiceBase = Enumerable.Range(0, nv).Select(v => SidLayout.VoiceBase(sids, v)).ToList();
+            inc.AppendLine("voicelo: .byte " + string.Join(", ", voiceBase.Select(a => "$" + (a & 0xFF).ToString("X2", Inv))));
+            inc.AppendLine("voicehi: .byte " + string.Join(", ", voiceBase.Select(a => "$" + (a >> 8).ToString("X2", Inv))));
+        }
+
         inc.AppendLine("orderlist:");
         inc.AppendLine("        .byte " + string.Join(", ", project.Order.Select(o => "$" + o.ToString("X2", Inv)).Append("$FF")));
         var maxPat = used.Max() + 1;
@@ -99,20 +153,21 @@ public static class SoundTrackerExporters
         inc.AppendLine("patclo:  .byte " + string.Join(", ", Enumerable.Range(0, maxPat).Select(i => $">({Entry(i)})")));
         inc.AppendLine("patrows: .byte " + string.Join(", ", Enumerable.Range(0, maxPat).Select(i => used.Contains(i) ? project.Patterns[i].Rows : 0)));
         inc.AppendLine("insttab:");
-        for (var i = 0; i < insCount; i++)
+        for (var i = 0; i < variants.Count; i++)
         {
-            var shared = i < project.Instruments.Count ? project.Instruments[i] : new SoundInstrument();
+            var (insIndex, sustain) = variants[i];
+            var shared = insIndex < project.Instruments.Count ? project.Instruments[insIndex] : new SoundInstrument();
             var sid = shared.Sid ?? SoundInstrumentConversion.SidFromShared(shared);
             var wave0 = sid.WaveTable.Count > 0 && sid.WaveTable[0].Waveform != 0 ? sid.WaveTable[0].Waveform : sid.Waveform;
             var wave1 = sid.WaveTable.Count > 1 ? sid.WaveTable[1].Waveform : 0;
-            if (sid.WaveTable.Count > 2 || sid.WaveTable.Any(s => s.Semitones != 0)) { notes.Add($"Instrument {i}: only the first two wave table steps (waveform only) are played by the SID player."); }
-            if (sid.PulseTable.Count > 1) { notes.Add($"Instrument {i}: only the first pulse table step is played."); }
-            if (sid.FilterTable.Count > 0) { notes.Add($"Instrument {i}: filter tables are not played (static filter only)."); }
+            if (sid.WaveTable.Count > 2 || sid.WaveTable.Any(s => s.Semitones != 0)) { notes.Add($"Instrument {insIndex}: only the first two wave table steps (waveform only) are played by the SID player."); }
+            if (sid.PulseTable.Count > 1) { notes.Add($"Instrument {insIndex}: only the first pulse table step is played."); }
+            if (sid.FilterTable.Count > 0) { notes.Add($"Instrument {insIndex}: filter tables are not played (static filter only)."); }
             var ctl = (wave0 << 4) | (sid.Sync ? 2 : 0) | (sid.Ring ? 4 : 0);
             var ctl1 = wave1 == 0 ? 0 : (wave1 << 4) | (sid.Sync ? 2 : 0) | (sid.Ring ? 4 : 0);
             var pwd = sid.PulseTable.Count > 0 ? sid.PulseTable[0].Delta : 0;
-            var bytes = new[] { (sid.Attack << 4) | sid.Decay, (sid.Sustain << 4) | sid.Release, ctl, ctl1, sid.PulseWidth & 0xFF, sid.PulseWidth >> 8, pwd & 0xFF, 0 };
-            inc.AppendLine("        .byte " + string.Join(", ", bytes.Select(v => "$" + v.ToString("X2", Inv))) + $" ; {shared.Name}");
+            var bytes = new[] { (sid.Attack << 4) | sid.Decay, (sustain << 4) | sid.Release, ctl, ctl1, sid.PulseWidth & 0xFF, sid.PulseWidth >> 8, pwd & 0xFF, 0 };
+            inc.AppendLine("        .byte " + string.Join(", ", bytes.Select(v => "$" + v.ToString("X2", Inv))) + $" ; {shared.Name}{(sustain != sid.Sustain ? $" (level: sustain {sustain})" : string.Empty)}");
         }
 
         var lows = new List<int>(); var highs = new List<int>();
@@ -127,14 +182,16 @@ public static class SoundTrackerExporters
         inc.AppendLine("freqhi:  .byte " + string.Join(", ", highs));
         inc.Append(patterns);
         if (droppedFx.Count > 0) { notes.Add("Effects without SID player support were dropped: " + string.Join(", ", droppedFx.Select(SoundFx.Name)) + "."); }
+        if (multi) { notes.Add($"{sids} SIDs at " + string.Join(", ", SidLayout.Addresses(sids).Select(a => "$" + a.ToString("X4", Inv))) + ". On the Commodore 64 Ultimate set: " + SidLayout.SplitSetting(sids) + " (verify on hardware); VICE needs -sidextra " + (sids - 1) + " and -sid2address ... -sid8address."); }
 
+        var player = multi ? "c64sidn" : "c64sid";
         var files = new List<SoundExportFile>
         {
-            Text("c64sid.s", Resource("c64sid.s")),
+            Text(player + ".s", Resource(player + ".s")),
             Text("song.inc", inc.ToString()),
             Text("c64-prg.cfg", SidLinkerConfig(false)),
             Text("c64-sid.cfg", SidLinkerConfig(true)),
-            Text("build-sid.cmd", "@echo off\r\nrem Needs cc65 (ca65/ld65) on PATH.\r\nca65 -o c64sid.o c64sid.s && ld65 -C c64-prg.cfg -o song.prg c64sid.o\r\nca65 -D SIDFILE=1 -o c64sidf.o c64sid.s && ld65 -C c64-sid.cfg -o song.bin c64sidf.o\r\n"),
+            Text("build-sid.cmd", $"@echo off\r\nrem Needs cc65 (ca65/ld65) on PATH.\r\nca65 -o {player}.o {player}.s && ld65 -C c64-prg.cfg -o song.prg {player}.o\r\nca65 -D SIDFILE=1 -o {player}f.o {player}.s && ld65 -C c64-sid.cfg -o song.bin {player}f.o\r\n"),
         };
         if (notes.Count > 0) { files.Add(Text("export-notes.txt", string.Join("\n", notes.Distinct()) + "\n")); }
         return files;
@@ -143,21 +200,28 @@ public static class SoundTrackerExporters
     private static string SidLinkerConfig(bool sid) =>
         $"MEMORY {{\n    LOADADDR: start = ${(sid ? "0FFE" : "07FF")}, size = 2, file = %O;\n    MAIN:     start = ${(sid ? "1000" : "0801")}, size = $6000, file = %O;\n    BSS:      start = $C000, size = $0200;\n}}\nSEGMENTS {{\n    LOADADDR: load = LOADADDR, type = ro;\n    CODE:     load = MAIN, type = ro;\n    BSS:      load = BSS, type = bss;\n}}\n";
 
-    /// <summary>Assembles the exported player with ca65/ld65 from a cc65 bin directory; returns .prg and .sid bytes.</summary>
+    /// <summary>Assembles the exported player with ca65/ld65 from a cc65 bin directory; returns .prg and .sid bytes (the .sid is empty for more than two SIDs: PSID files describe at most three).</summary>
     public static (byte[] Prg, byte[] Sid) BuildSid(IReadOnlyList<SoundExportFile> files, string cc65Bin, SoundProject project, string chipId = "sid6581")
+    {
+        var (prg, bin, sids) = BuildBinaries(files, cc65Bin, project);
+        return (prg, sids > 3 ? [] : MakePsid(bin, project.Name, "ClassicStudio", project.FrameHz == 60, chipId == "sid8580", sids));
+    }
+
+    /// <summary>The .prg and the raw player image (two bytes of load address, code at $1000, init at $1000, play at $1003) and the number of SIDs it drives.</summary>
+    public static (byte[] Prg, byte[] Image, int Sids) BuildBinaries(IReadOnlyList<SoundExportFile> files, string cc65Bin, SoundProject project)
     {
         var dir = Path.Combine(Path.GetTempPath(), "cms-sid-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try
         {
             foreach (var f in files) { File.WriteAllBytes(Path.Combine(dir, f.FileName), f.Data); }
-            Run(cc65Bin, "ca65", dir, "-o", "c64sid.o", "c64sid.s");
-            Run(cc65Bin, "ld65", dir, "-C", "c64-prg.cfg", "-o", "song.prg", "c64sid.o");
-            Run(cc65Bin, "ca65", dir, "-D", "SIDFILE=1", "-o", "c64sidf.o", "c64sid.s");
-            Run(cc65Bin, "ld65", dir, "-C", "c64-sid.cfg", "-o", "song.bin", "c64sidf.o");
-            var prg = File.ReadAllBytes(Path.Combine(dir, "song.prg"));
-            var bin = File.ReadAllBytes(Path.Combine(dir, "song.bin"));
-            return (prg, MakePsid(bin, project.Name, "ClassicStudio", project.FrameHz == 60, chipId == "sid8580"));
+            var player = files.Any(f => f.FileName == "c64sidn.s") ? "c64sidn" : "c64sid";
+            Run(cc65Bin, "ca65", dir, "-o", player + ".o", player + ".s");
+            Run(cc65Bin, "ld65", dir, "-C", "c64-prg.cfg", "-o", "song.prg", player + ".o");
+            Run(cc65Bin, "ca65", dir, "-D", "SIDFILE=1", "-o", player + "f.o", player + ".s");
+            Run(cc65Bin, "ld65", dir, "-C", "c64-sid.cfg", "-o", "song.bin", player + "f.o");
+            var sids = player == "c64sidn" ? SidLayout.Normalize(Math.Max(project.SidCount, (project.ChannelCount + 2) / 3)) : 1;
+            return (File.ReadAllBytes(Path.Combine(dir, "song.prg")), File.ReadAllBytes(Path.Combine(dir, "song.bin")), sids);
         }
         finally
         {
@@ -175,15 +239,16 @@ public static class SoundTrackerExporters
     }
 
     /// <summary>PSID v2 file: header per the public PSID specification, load address taken from the first two data bytes, init at $1000, play at $1003.</summary>
-    public static byte[] MakePsid(byte[] dataWithLoadAddress, string title, string author, bool ntsc, bool model8580)
+    public static byte[] MakePsid(byte[] dataWithLoadAddress, string title, string author, bool ntsc, bool model8580, int sids = 1)
     {
         var header = new byte[0x7C];
         "PSID"u8.CopyTo(header);
         void Be16(int at, int v) { header[at] = (byte)(v >> 8); header[at + 1] = (byte)v; }
-        Be16(4, 2); Be16(6, 0x7C); Be16(8, 0); Be16(0x0A, 0x1000); Be16(0x0C, 0x1003); Be16(0x0E, 1); Be16(0x10, 1);
+        Be16(4, sids > 1 ? 3 : 2); Be16(6, 0x7C); Be16(8, 0); Be16(0x0A, 0x1000); Be16(0x0C, 0x1003); Be16(0x0E, 1); Be16(0x10, 1);
         void Str(int at, string s) { var b = Encoding.Latin1.GetBytes(s.Length > 31 ? s[..31] : s); b.CopyTo(header, at); }
         Str(0x16, title); Str(0x36, author); Str(0x56, "2026");
         var flags = (ntsc ? 2 : 1) << 2 | (model8580 ? 2 : 1) << 4;
+        if (sids > 1) { flags |= (model8580 ? 2 : 1) << 6; header[0x7A] = 0x42; } // second SID at $D420 (PSID v3: address byte $42)
         Be16(0x76, flags);
         return [.. header, .. dataWithLoadAddress];
     }

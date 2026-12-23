@@ -220,6 +220,66 @@ public sealed class GameSoundTests
     }
 
     [GameHostFact]
+    public void TheFullEditionPlaysOneTrackPerVoiceAndKeepsEffectsOnReservedVoices()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "cms-game-multi-" + Environment.ProcessId);
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var sources = PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", "depot-shift+gfx");
+            var project = GameSoundLibrary.CreateFull("depot-shift", "c64", 5, 2);
+            foreach (var (name, content) in sources) File.WriteAllText(Path.Combine(directory, name), content);
+            File.WriteAllText(Path.Combine(directory, "game_sound.h"), GameSoundExporter.Header(project));
+            File.WriteAllText(Path.Combine(directory, "driver.c"), """
+                #include <stdio.h>
+                #define RETRO_GRAPHICS 1
+                #include "game_sound.h"
+                static unsigned frame;
+                void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise)
+                {
+                    printf("%u %u %u %u\n", frame, (unsigned)voice, (unsigned)note, (unsigned)noise);
+                }
+                int main(void)
+                {
+                    int i;
+                    retro_music(1);
+                    for (i = 1; i <= 160; ++i) {
+                        frame = (unsigned)i;
+                        if (i == 20) retro_sfx(SFX_PUSH);
+                        if (i == 22) retro_sfx(SFX_UNDO);
+                        if (i == 24) retro_sfx(SFX_JINGLE_LEVEL_CLEAR);
+                        retro_sound_tick();
+                    }
+                    return 0;
+                }
+                """);
+            var exe = Path.Combine(directory, "multi.exe");
+            var compile = Run(GameHost.Gcc!, directory, "-std=c89", "-pedantic", "-Wall", "-Wextra", "-Wno-unused-function", "-D__C64__", "-o", exe, "driver.c");
+            Assert.True(compile.ExitCode == 0, compile.Output);
+            Assert.DoesNotContain("warning", compile.Output);
+            var lines = Run(exe, directory).Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim().Split(' ').Select(uint.Parse).ToArray()).ToList();
+            // every tune track starts on its own voice at frame 1: voices 0..4 of the two SIDs (voice 5 is reserved for effects)
+            foreach (var voice in new uint[] { 0, 1, 2, 3, 4 }) Assert.Contains(lines, l => l[0] == 1 && l[1] == voice);
+            Assert.DoesNotContain(lines, l => l[0] < 20 && l[1] == 5 && l[2] != 0);
+            // the first effect takes the reserved voice (flagged as an effect), the second the stealable one, after a silent gap frame
+            Assert.Contains(lines, l => l[0] == 21 && l[1] == (5u | 0x80) && l[2] != 0);
+            Assert.Contains(lines, l => l[0] == 20 && l[1] == 5 && l[2] == 0);
+            Assert.Contains(lines, l => l[0] == 23 && l[1] == (4u | 0x80) && l[2] != 0);
+            Assert.Contains(lines, l => l[0] == 22 && l[1] == 4 && l[2] == 0);
+            // the stolen voice carries no tune note while the effect holds it
+            var fx = lines.Where(l => l[1] == (4u | 0x80)).ToList();
+            Assert.DoesNotContain(lines, l => l[1] == 4 && l[0] > 23 && l[0] < fx.Last()[0] && l[2] != 0);
+            // the jingle (priority 3) found both effect voices busy and replaced the lower priority one
+            Assert.Contains(lines, l => l[0] >= 25 && l[1] is 5 or (5u | 0x80) || l[1] == (4u | 0x80));
+            Assert.Contains(lines, l => l[0] > 120 && l[1] == 4 && l[2] != 0); // the tune track comes back on the shared voice
+        }
+        finally
+        {
+            try { Directory.Delete(directory, true); } catch (IOException) { }
+        }
+    }
+
+    [GameHostFact]
     public void TestHooksAndNoSoundBuildsStaySilent()
     {
         var directory = Path.Combine(Path.GetTempPath(), "cms-game-silent-" + Environment.ProcessId);
