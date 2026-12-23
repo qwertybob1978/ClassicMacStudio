@@ -12,9 +12,20 @@ Elomus Aurelianus has a charter to mine ferrite on Mars. The Ceres Syndicate alr
 
 The Hercules and Macintosh Plus, SE and Classic editions run full screen in the native 1-bit graphics mode with art drawn for that resolution (see the editions table below).
 
+## Storyline
+
+Rome did not fall. It moved. Eleven centuries after the last legion left the old Empire, the Aurelian family still keeps its records, its eagles and its ambition. Elomus Aurelianus, last of the line, has spent a fortune on a fleet of ore haulers and a contract with the Mars Authority: the right to prospect the Red Plain. He does not want ore. He wants a planet. He lands with one command pod, three legionaries and a scroll that says *Mars is empty, and what is empty belongs to whoever builds on it*.
+
+- **Mission 1, Castrum Primum (the Red Plain).** Claim the Red Plain. Collect 3,000 ferrite and destroy the Ceres outpost.
+- **Mission 2, The Valley of Winds.** The Ceres Syndicate answers from the valley. Fortify the ore routes and wipe out every Ceres structure.
+- **Victory.** The eagle stands on the Red Plain. Elomus names his province Roma Nova and orders the first road to be paved to the sky.
+- **Defeat.** The dust takes the camp. The scroll is found years later, still sealed.
+
+The story text lives in the `story` table of `assets/data/mars.cmdata`, so it can be edited and translated in the Data editor.
+
 ## Start a campaign
 
-1. Choose **New Project â†’ Game â†’ Mars Conquest** on one of the supported target profiles.
+1. Choose **New Project > Game > Mars Conquest** on one of the supported target profiles.
 2. Save the workspace and choose **Build & Run**. Press **Enter** at the introduction and again at the mission briefing.
 3. Move a Legionary toward the glowing ferrite to reveal the deposit. Your **Castrum** is the command centre. Keep it intact.
 4. Open the build list with **B**, choose **Solar Array**, and confirm. Move the placement cursor to free rock touching your Castrum and place it with **Space**. Wait for construction to finish.
@@ -36,8 +47,8 @@ The side panel is context sensitive. Select the Castrum (the construction yard) 
 | S / H | Stop / resume harvesting for selected Fossors |
 | B / Up and Down / Enter | Open the build list, choose an entry and confirm |
 | X | Cancel the build list or placement |
-| G, then 1â€“4 | Store the current selection in a group |
-| 1â€“4 | Recall the group |
+| G, then 1-4 | Store the current selection in a group |
+| 1-4 | Recall the group |
 | V | Open the survey map or return to the battle |
 | R | Buy the Collegium upgrade after the Collegium is complete |
 | M / Q | Toggle sound / leave the campaign |
@@ -55,16 +66,16 @@ On Macintosh, DOS and Amiga, click a unit or drag across a force. A right click 
 
 | Target | Campaign and hardware |
 |---|---|
-| Macintosh Plus, SE and Classic | A full-screen 512 × 342 window drawn natively with QuickDraw CopyBits (no scaling, no dithering) with hand-pixeled 1-bit tiles, 16 × 16 cells, a larger map window and a wider command panel. The menu bar is hidden while the game runs. |
-| Colour Macintosh | 64 Ã— 64 maps, 48 actors, larger rings and approaches, and a 16-colour QuickDraw presentation. |
-| DOS CGA | 48 × 48 maps, 32 actors, a compact command post and high-contrast stamps for the 320 × 200 display. |
-| DOS Hercules | Runs full screen on the 720 × 348 Hercules graphics page with hand-pixeled 1-bit art, 16 × 16 cells and a larger command panel (mars_herc.c, mars_mono.h). |
-| DOS VGA | 64 Ã— 64 maps, 48 actors and a 16-colour command post with the full tech tree. |
-| Amiga | 64 Ã— 64 maps, 48 actors, diagonal valleys, planar tiles, mouse selection, a construction progress bar and separate Paula music and effects. |
-| Commodore 64 and Ultimate stock | 32 Ã— 32 maps, 20 actors, eight tech entries, multicolour VIC-II terrain, a hires HUD, hardware command cursor and SID audio. |
+| Macintosh Plus, SE and Classic | A full-screen 512 x 342 window drawn natively with QuickDraw CopyBits (no scaling, no dithering) with hand-pixeled 1-bit tiles, 16 x 16 cells, a larger map window and a wider command panel. The menu bar is hidden while the game runs. |
+| Colour Macintosh | 64 x 64 maps, 48 actors, larger rings and approaches, and a 16-colour QuickDraw presentation. |
+| DOS CGA | 48 x 48 maps, 32 actors, a compact command post and high-contrast stamps for the 320 x 200 display. |
+| DOS Hercules | Runs full screen on the 720 x 348 Hercules graphics page with hand-pixeled 1-bit art, 16 x 16 cells and a larger command panel (mars_herc.c, mars_mono.h). |
+| DOS VGA | 64 x 64 maps, 48 actors and a 16-colour command post with the full tech tree. |
+| Amiga | 64 x 64 maps, 48 actors, diagonal valleys, planar tiles, mouse selection, a construction progress bar and separate Paula music and effects. |
+| Commodore 64 and Ultimate stock | 32 x 32 maps, 20 actors, eight tech entries, multicolour VIC-II terrain, a hires HUD, hardware command cursor and SID audio. |
 | Commodore 128, VIC-IIe 40 column | The compact campaign with separate reconnaissance routes and a native C128 executable. |
-| Commodore 64 Ultimate, full | 64 Ã— 64 maps, 48 actors, wider radar, the full tech tree, a banked cartridge build, REU-backed map caching and turbo when detected. |
-| Enhanced Apple IIe, 128 KB | 32 Ã— 32 maps, 20 actors, eight tech entries, dedicated seven-dot Hi-Res art, an auxiliary-memory map cache and speaker effects. |
+| Commodore 64 Ultimate, full | 64 x 64 maps, 48 actors, wider radar, the full tech tree, a banked cartridge build, REU-backed map caching and turbo when detected. |
+| Enhanced Apple IIe, 128 KB | 32 x 32 maps, 20 actors, eight tech entries, dedicated seven-dot Hi-Res art, an auxiliary-memory map cache and speaker effects. |
 
 ## Edit a campaign
 
