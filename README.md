@@ -30,7 +30,7 @@ the x64 .NET 10 Desktop Runtime. The self-contained setup includes it.
 
 See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `scripts/windows/install-tools.ps1` or **Help > Install tools** in the IDE, to download the emulators and compilers and set the IDE paths in one step), or [build the installer](docs/developerManual.md#build-the-windows-installer) from a source checkout.
 
-## What you can do with it
+## What you can do with it 
 
 - **Start** from a wizard that lists your last 20 projects or creates a new one; menus and target profiles show only what the open platform needs.
 - **Design** forms and desktop applications with the widget designer on supported platforms, then bind events to C handlers. The word processor and spreadsheet use target-specific interfaces.
