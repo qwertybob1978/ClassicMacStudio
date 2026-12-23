@@ -80,7 +80,7 @@ public sealed class MacBuildFilesTests : IDisposable
             MacBuildCleaner.Clean(Path.Combine(Path.GetPathRoot(_dir)!, "P.cmideproj")));
 
     [RetroFact]
-    public void SecondRetro68BuildOfUnchangedSourcesCompilesNothing()
+    public async Task WorkspaceBuildReusesRetro68ObjectsUntilCleaned()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root.FullName, "ClassicMacIde.slnx")))
@@ -88,11 +88,7 @@ public sealed class MacBuildFilesTests : IDisposable
             root = root.Parent!;
         }
 
-        var work = Path.Combine(root.FullName, ".local-tools", "compile-tests", "incremental");
-        if (Directory.Exists(work))
-        {
-            Directory.Delete(work, recursive: true);
-        }
+        var work = Path.Combine(root.FullName, ".local-tools", "compile-tests", "incremental " + Guid.NewGuid().ToString("N"));
 
         var project = ClassicMacProjectSerializer.Load(
             Path.Combine(root.FullName, "tutorial", "samples", "notepad", "Notepad.cmideproj"),
@@ -105,24 +101,70 @@ public sealed class MacBuildFilesTests : IDisposable
             File.Copy(file, Path.Combine(source, Path.GetFileName(file)));
         }
 
-        string Build() => RetroToolchain.Bash(
-            "set -e; cmake -S '" + RetroToolchain.ToWslPath(source) + "' -B '" +
-            RetroToolchain.ToWslPath(Path.Combine(work, "build")) +
-            "' -DCMAKE_TOOLCHAIN_FILE=$HOME/retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake" +
-            " >/dev/null && cmake --build '" + RetroToolchain.ToWslPath(Path.Combine(work, "build")) + "'").Output;
+        var projectPath = Path.Combine(work, "Notepad.cmideproj");
+        var build = MacBuildCleaner.BuildDirectoryFor(projectPath);
+        var script = Path.Combine(root.FullName, "scripts", "windows", "build-and-run-mac-se.ps1");
+        try
+        {
+            MacProjectSourceWriter.Write(
+                project, source, "DesignerForm",
+                ClassicMacWidgetCatalog.CreateRegistry(),
+                ClassicMacNonVisualComponentCatalog.CreateRegistry());
 
-        MacProjectSourceWriter.Write(
-            project, source, "DesignerForm",
-            ClassicMacWidgetCatalog.CreateRegistry(),
-            ClassicMacNonVisualComponentCatalog.CreateRegistry());
-        var first = Build();
-        MacProjectSourceWriter.Write(
-            project, source, "DesignerForm",
-            ClassicMacWidgetCatalog.CreateRegistry(),
-            ClassicMacNonVisualComponentCatalog.CreateRegistry());
-        var second = Build();
+            var first = await Build(script, source, build);
+            Assert.Contains("Building C object", first, StringComparison.Ordinal);
+            Assert.True(File.Exists(Path.Combine(build, "DesignerForm.dsk")));
+            Assert.True(File.Exists(Path.Combine(build, "DesignerForm.code.bin.gdb")));
+            Assert.NotNull(HfsImageDeployer.FindMacBinary(build));
 
-        Assert.Contains("Building C object", first, StringComparison.Ordinal);
-        Assert.DoesNotContain("Building C object", second, StringComparison.Ordinal);
+            var second = await Build(script, source, build);
+            Assert.DoesNotContain("Building C object", second, StringComparison.Ordinal);
+
+            Assert.True(MacBuildCleaner.Clean(projectPath) > 0);
+            Assert.False(Directory.Exists(build));
+            Assert.Contains("Building C object", await Build(script, source, build), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(work, recursive: true);
+        }
+    }
+
+    private static async Task<string> Build(string script, string source, string build)
+    {
+        var start = new System.Diagnostics.ProcessStartInfo("powershell.exe")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (var argument in new[]
+        {
+            "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-BuildOnly",
+            "-SourceDirectory", source, "-BuildDirectory", build, "-AppName", "DesignerForm",
+            "-Retro68Toolchain", "~/retro68-build/toolchain",
+        })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = System.Diagnostics.Process.Start(start)!;
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync();
+            throw;
+        }
+
+        var output = await stdout + await stderr;
+        Assert.True(process.ExitCode == 0, output);
+        return output;
     }
 }

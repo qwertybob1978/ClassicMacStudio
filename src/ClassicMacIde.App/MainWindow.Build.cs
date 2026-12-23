@@ -218,6 +218,8 @@ public partial class MainWindow
                 processStart.ArgumentList.Add("-WslDistribution");
                 processStart.ArgumentList.Add(distribution);
             }
+            processStart.ArgumentList.Add("-Retro68Toolchain");
+            processStart.ArgumentList.Add(ToolDirectories.Retro68Toolchain);
 
             using var process = new Process { StartInfo = processStart };
             process.OutputDataReceived += (_, args) =>

@@ -41,6 +41,7 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
   <img src="docs/images/overview/mars-conquest-dos-vga-preview.png" width="384" alt="The DOS VGA command post in the ClassicStudio host preview">
 
 - **Start** from a wizard that lists your last 20 projects or creates a build-ready sample workspace. Form templates open in the designer, and source-based samples open their C entry file.
+- **Build incrementally** on Macintosh with a CMake cache in each workspace. The build directory contains the application disk, MacBinary and linked program for deployment and memory reporting.
 - **Design** forms and desktop applications with the widget designer on supported platforms, then bind events to C handlers. The word processor and spreadsheet use target-specific interfaces.
 - **Play four editable examples** covering party RPGs, grid tactics, fighting and stealth in Bellroot Caravan, Floodplain Signals, Kiln Circuit and Glass Archive, each with editable scores and ending tests.
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure,

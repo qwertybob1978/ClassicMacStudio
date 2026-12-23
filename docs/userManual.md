@@ -46,6 +46,10 @@ The help (**F1**) renders the manuals as web pages, including Mermaid diagrams, 
    the profile you chose and starts the configured emulator when available. Macintosh and DOS can also build when their
    emulator or boot media are unavailable. Check **Output** for the build result.
 
+For Macintosh projects, build a second time to reuse the compiled objects in the project's `build/` folder.
+Choose **Run > Clean Build Output** when you want the next build to compile from scratch.
+The Macintosh build also leaves the disk image and deployable MacBinary in `build/`.
+
 ### Platforms
 
 | Platform | Toolchain and run target |

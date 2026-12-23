@@ -162,9 +162,15 @@ toolchain and emulator locators (`Cc65Toolchain`, `Z88dkToolchain`, `AppleComman
 expects: a folder for `CC65_HOME`, an executable for `DOSBOX_X`) and from the real environment otherwise. An invalid
 setting is skipped, so it never hides a working variable. New tools add a catalogue entry and use the variable name in
 their locator; tests pass `resolver.Environment` explicitly (`ToolDirectoryTests`). The Macintosh PowerShell scripts get
-`MINIVMAC_DIR`, `BASILISK_DIR` and `MAC_IMAGES_DIR` from `ToolDirectories.MacScriptEnvironment()` and `-WslDistribution`
-from the WSL entry. The UI is `ToolOptionsWindow` (Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
+`MINIVMAC_DIR`, `BASILISK_DIR` and `MAC_IMAGES_DIR` from `ToolDirectories.MacScriptEnvironment()`. The IDE passes
+`-WslDistribution` and `-Retro68Toolchain` from the tool-directory entries. The UI is `ToolOptionsWindow`
+(Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
 entry is validated and shown but PCem itself is not redirected.
+
+The Macintosh build translates the workspace's `src/` and `build/` paths for WSL and passes them directly to CMake.
+Unchanged generated sources retain their timestamps, so CMake reuses each project's object files on the next build.
+The same build directory holds the HFS disk, MacBinary and linked ELF for deploy and memory reporting.
+`MacBuildCleaner` removes the workspace cache as part of Clean Build Output.
 
 **Music designer.** The Sound editor (id `sound`, document `MainWindow.SoundDesigner.cs`) is integrated like the Form and
 Flow designers. Core: `DockIds.MusicInspector`, `DockIds.Instruments` and `DockIds.Mixer` (`DockIds.MusicPanes`) are tool panes

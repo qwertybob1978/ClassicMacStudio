@@ -13,6 +13,7 @@ param(
     )]
     [string]$TargetProfileId = "mac-se-68k",
     [string]$WslDistribution = "Ubuntu",
+    [string]$Retro68Toolchain = '$HOME/retro68-build/toolchain',
     [string]$SourceDirectory,
     [string]$BuildDirectory,
     [string]$AppName = "HelloMac",
@@ -191,44 +192,22 @@ try {
     }
     $wslSourceDirectory = ([string]$wslSourceDirectory).Trim()
 
-    $wslProjectDirectory = "/tmp/classic-mac-ide/$AppName"
-    $wslSourceCopyDirectory = "$wslProjectDirectory/source"
-    $wslBuildDirectory = "$wslProjectDirectory/build"
-    $wslWindowsBuildDirectory = & wsl.exe --distribution $WslDistribution --exec wslpath -u $BuildDirectory
-    if ($LASTEXITCODE -ne 0 -or -not $wslWindowsBuildDirectory) {
-        throw "Could not resolve the Windows build output path in WSL distribution '$WslDistribution'."
+    $wslBuildDirectory = & wsl.exe --distribution $WslDistribution --exec wslpath -u $BuildDirectory
+    if ($LASTEXITCODE -ne 0 -or -not $wslBuildDirectory) {
+        throw "Could not resolve the build output path in WSL distribution '$WslDistribution'."
     }
-    $wslWindowsBuildDirectory = ([string]$wslWindowsBuildDirectory).Trim()
+    $wslBuildDirectory = ([string]$wslBuildDirectory).Trim()
 
     Write-Output "Building the 68k $AppName application with Retro68 in WSL ($WslDistribution)."
-    # A stale copy from another project (for example a game with its own main.c) must not leak into this build.
-    & wsl.exe --distribution $WslDistribution --exec rm -rf $wslSourceCopyDirectory
-    & wsl.exe --distribution $WslDistribution --exec mkdir -p $wslSourceCopyDirectory
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not create the WSL source directory '$wslSourceCopyDirectory'."
-    }
-    & wsl.exe `
-        --distribution $WslDistribution `
-        --exec cp -R -- "$wslSourceDirectory/." $wslSourceCopyDirectory
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not copy the generated application sources into WSL."
-    }
-
     & wsl.exe `
         --distribution $WslDistribution `
         --exec bash $wslBuildScript `
-        $wslSourceCopyDirectory `
+        $wslSourceDirectory `
         $wslBuildDirectory `
-        $AppName
+        $AppName `
+        $Retro68Toolchain
     if ($LASTEXITCODE -ne 0) {
         throw "Retro68 build failed with exit code $LASTEXITCODE."
-    }
-    New-Item -ItemType Directory -Path $BuildDirectory -Force | Out-Null
-    $wslArtifactPath = "$wslBuildDirectory/$AppName.dsk"
-    $wslWindowsArtifactPath = "$wslWindowsBuildDirectory/$AppName.dsk"
-    & wsl.exe --distribution $WslDistribution --exec cp -- $wslArtifactPath $wslWindowsArtifactPath
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not copy the application disk from WSL to $BuildDirectory."
     }
 
     $artifactPath = Join-Path $BuildDirectory "$AppName.dsk"

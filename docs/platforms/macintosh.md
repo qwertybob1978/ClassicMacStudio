@@ -569,7 +569,9 @@ expected (`PASCAL001`), an endless loop that never calls `WaitNextEvent`
 literals (`PSTR001`). These are text heuristics, not a compiler.
 
 **Builds, cleaning and disk images.** Generated files are rewritten only when
-their content changes, so an unchanged project does not recompile. *Run ->
+their content changes. CMake builds directly into the project's `build` folder
+and reuses its objects when you build again. That folder holds the HFS disk image,
+the MacBinary used for deployment and the linked program used for the memory report. *Run ->
 Clean Build Output* removes the project's `build` folder and any legacy `.build` output. *Run -> Deploy
 to Disk Image* copies the last build into an HFS image (`.dsk`, `.hda`, `.img`)
 using Retro68's `hmount`/`hcopy`, replacing a file of the same name; the image is

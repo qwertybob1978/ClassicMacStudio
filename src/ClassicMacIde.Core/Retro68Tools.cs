@@ -78,8 +78,15 @@ public static class Retro68Tools
             return null;
         }
 
+        var toolchain = ToolDirectories.Retro68Toolchain.TrimEnd('/');
+        var bin = toolchain switch
+        {
+            _ when toolchain.StartsWith("~/", StringComparison.Ordinal) => "\"$HOME\"/" + HfsImageDeployer.Quote(toolchain[2..]),
+            _ when toolchain.StartsWith("$HOME/", StringComparison.Ordinal) => "\"$HOME\"/" + HfsImageDeployer.Quote(toolchain[6..]),
+            _ => HfsImageDeployer.Quote(toolchain),
+        };
         var (code, output) = await RunBashAsync(
-            "\"$HOME/retro68-build/toolchain/bin/m68k-apple-macos-size\" '" + ToWslPath(elf.FullName) + "'",
+            $"{bin}/bin/m68k-apple-macos-size {HfsImageDeployer.Quote(ToWslPath(elf.FullName))}",
             TimeSpan.FromSeconds(30),
             cancellationToken);
         var size = code == 0 ? MemoryReport.ParseSize(output) : null;
