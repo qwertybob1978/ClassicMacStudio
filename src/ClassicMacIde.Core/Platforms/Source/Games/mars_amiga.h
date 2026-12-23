@@ -25,7 +25,7 @@ static void mars_native_panel(unsigned char update)
         retro_gfx_frame(199, 19, 42, 42, 3);
         mars_text_num(24, 8, "CR", mars_sides[0].credits, 7, 8);
         mars_text_num(24, 9, mars_sides[0].power < 0 ? "LOW" : "POW", (unsigned short)abs(mars_sides[0].power), 3, 8);
-        if (mars_menu) mars_menu_draw(24, 11, 9);
+        if (mars_menu || mars_ctx) mars_menu_draw(24, 11, 9);
         else {
             retro_gfx_text(24, 11, 3, "B YARD  ");
             retro_gfx_text(24, 12, 3, "F GROUP ");

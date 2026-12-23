@@ -13,6 +13,23 @@
 static unsigned char mars_view_x, mars_view_y, mars_cursor_x, mars_cursor_y;
 static unsigned char mars_columns, mars_rows, mars_map_left, mars_map_top;
 static unsigned char mars_menu, mars_choice, mars_placing, mars_store, mars_overview;
+/* Context panel: what the selection decides the side panel offers (0 hints, 1 construction yard build list,
+   2 unit orders) and the order armed from the panel that the next map click carries out. */
+static unsigned char mars_ctx, mars_armed;
+#define MARS_ORDER_ROWS 4
+static const char *const mars_order_names[MARS_ORDER_ROWS] = { "MOVE", "ATTACK", "HARVEST", "STOP" };
+
+static unsigned char mars_context(void)
+{
+    unsigned char i, yard = 0, units = 0;
+    for (i = 0; i < MARS_CAP; ++i) {
+        const MarsActor *a = &mars_actors[i];
+        if (!a->hp || a->team || !mars_bit(mars_selection, i)) continue;
+        if (a->type == MARS_CASTRUM) yard = 1;
+        else if (mars_stats[a->type].speed) units = 1;
+    }
+    return units ? 2 : yard;
+}
 static unsigned char mars_ui_alert, mars_dust, mars_phase, mars_mute;
 #if defined(MARS_EDITION_IIE) && defined(__CC65__)
 #pragma bss-name(push, "LOWBSS")
@@ -176,6 +193,18 @@ static void mars_menu_draw(unsigned char col, unsigned char row, unsigned char n
     unsigned char i, count = 0, start, active;
     char line[9];
     const char *name;
+    if (mars_ctx == 2 && !mars_menu) {
+        for (i = 0; i < MARS_ORDER_ROWS && i < number; ++i) {
+            name = mars_order_names[i];
+            memset(line, ' ', 8);
+            line[8] = '\0';
+            line[0] = mars_armed == (i == 0 ? MARS_MOVE : MARS_ATTACK) && i < 2 ? '>' : ' ';
+            for (active = 0; active < 7 && name[active]; ++active) line[active + 1] = name[active];
+            retro_gfx_text(col, (unsigned char)(row + i), 7, line);
+        }
+        for (; i < number; ++i) retro_gfx_text(col, (unsigned char)(row + i), 1, "        ");
+        return;
+    }
     start = mars_choice >= number ? (unsigned char)(mars_choice - number + 1) : 0;
     for (i = 0; i < TECH_COUNT && count < number; ++i) {
         if (i == MARS_CASTRUM || i == MARS_RAIDER || i == MARS_DRILL_RIG || i < start) continue;

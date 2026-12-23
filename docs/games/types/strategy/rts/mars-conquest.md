@@ -19,6 +19,8 @@ Press **2** at the opening screen to go straight to the Valley of Winds.
 
 ## Controls
 
+The side panel is context sensitive. Select the Castrum (the construction yard) and it lists what you can build; select one or more units and it lists their orders: **Move**, **Attack**, **Harvest** and **Stop**. Click Move or Attack and then click the target on the map (the armed order shows a `>` mark); Harvest and Stop act at once. With nothing selected the panel shows the key hints. The keys still work: **A** attack, **Enter** move, **S** stop, **H** harvest and **B** the build list.
+
 | Input | Action |
 |---|---|
 | Cursor keys | Move the command cursor and scroll at the edge |

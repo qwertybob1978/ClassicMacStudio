@@ -261,6 +261,17 @@ static void mars_menu_draw(short x, short y, unsigned char number)
     char line[MARS_LIST_WIDTH + 1];
     const char *name;
     unsigned short value;
+    if (mars_ctx == 2 && !mars_menu) {
+        for (count = 0; count < number; ++count) {
+            if (count >= MARS_ORDER_ROWS) { mono_text(x, (short)(y + count * MARS_MENU_ROW_H), "", MARS_LIST_WIDTH, 0); continue; }
+            memset(line, ' ', MARS_LIST_WIDTH);
+            line[MARS_LIST_WIDTH] = '\0';
+            line[0] = count < 2 && mars_armed == (count == 0 ? MARS_MOVE : MARS_ATTACK) ? '>' : ' ';
+            for (k = 0; k < MARS_LIST_NAME && mars_order_names[count][k]; ++k) line[k + 1] = mars_order_names[count][k];
+            mono_text(x, (short)(y + count * MARS_MENU_ROW_H), line, 0, (unsigned char)(line[0] == '>'));
+        }
+        return;
+    }
     start = mars_choice >= number ? (unsigned char)(mars_choice - number + 1) : 0;
     for (i = 0; i < TECH_COUNT && count < number; ++i) {
         if (i == MARS_CASTRUM || i == MARS_RAIDER || i == MARS_DRILL_RIG || i < start) continue;
@@ -307,7 +318,7 @@ static void mars_native_panel(unsigned char update)
         mono_label(x, (short)(MARS_INFO_Y + 10), mars_sides[0].power < 0 ? "Power -" : "Power +", (unsigned short)abs(mars_sides[0].power),
                    (unsigned char)(MARS_LIST_WIDTH), 0);
         mono_rect(MARS_PANEL_X, (short)(MARS_INFO_Y + 22), (short)MARS_PANEL_W, 1, MONO_SET);
-        if (mars_menu) mars_menu_draw(x, MARS_MENU_Y, MARS_LIST_ROWS);
+        if (mars_menu || mars_ctx) mars_menu_draw(x, MARS_MENU_Y, MARS_LIST_ROWS);
         else {
             static const char *const orders[] = { "ORDERS", "B  Build menu", "F  All units", "A  Attack", "S  Stop", "H  Harvest",
                 "V  Survey map", "G  Store group", "1-3 Groups", "R  Upgrade", "M  Sound", "Q  Quit" };

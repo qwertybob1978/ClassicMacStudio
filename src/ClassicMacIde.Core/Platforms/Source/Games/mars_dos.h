@@ -24,7 +24,7 @@ static void mars_native_panel(unsigned char update)
         retro_gfx_frame(206, 12, 34, 34, 15);
         mars_text_num(24, 6, "CR", mars_sides[0].credits, 7, 8);
         mars_text_num(24, 7, mars_sides[0].power < 0 ? "-P" : "PW", (unsigned short)abs(mars_sides[0].power), 3, 8);
-        if (mars_menu) mars_menu_draw(24, 9, 10);
+        if (mars_menu || mars_ctx) mars_menu_draw(24, 9, 10);
         else {
             retro_gfx_text(24, 9, 3, "  BUILD ");
             retro_gfx_text(24, 10, 15, "B  MENU ");

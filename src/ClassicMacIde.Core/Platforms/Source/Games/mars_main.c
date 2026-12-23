@@ -67,6 +67,15 @@ static void mars_place(void)
     }
 }
 
+/* One row of the unit order panel: Move and Attack wait for the next map click, Harvest and Stop act at once. */
+static void mars_panel_order(unsigned char row, unsigned int cell)
+{
+    if (row == 0) mars_armed = mars_armed == MARS_MOVE ? 0 : MARS_MOVE;
+    else if (row == 1) mars_armed = mars_armed == MARS_ATTACK ? 0 : MARS_ATTACK;
+    else if (row == 2) { mars_order(MARS_WORK, cell); mars_armed = 0; }
+    else if (row == 3) { mars_order(MARS_IDLE, cell); mars_armed = 0; }
+}
+
 #if (!MARS_COMPACT && !defined(MARS_EDITION_ULTIMATE)) || defined(MARS_VIC_POINTER)
 static void mars_select_drag(unsigned char x, unsigned char y)
 {
@@ -94,8 +103,12 @@ static unsigned char mars_pointer_event(void)
         mars_cursor_y = (unsigned char)((y - MARS_RADAR_Y) * mars_size / MARS_RADAR_SPAN);
         mars_center(mars_cursor_x, mars_cursor_y);
     } else if (pressed & 1 && x >= MARS_PANEL_X && y >= MARS_MENU_Y && y < MARS_MENU_END) {
-        if (!mars_menu) mars_menu = 1;
-        else {
+        if (!mars_menu && !mars_ctx) mars_menu = 1;
+        else if (!mars_menu && mars_ctx == 2) {
+            row = (unsigned char)((y - MARS_MENU_Y) / MARS_MENU_ROW_H);
+            mars_panel_order(row, mars_cell(mars_cursor_x, mars_cursor_y));
+        } else {
+            if (!mars_menu) mars_menu = 1;
             row = (unsigned char)((y - MARS_MENU_Y) / MARS_MENU_ROW_H);
             n = 0;
             for (i = 1; i < TECH_COUNT; ++i) {
@@ -114,6 +127,7 @@ static unsigned char mars_pointer_event(void)
         if (buttons || release) { mars_cursor_x = col; mars_cursor_y = row; }
         if (pressed & 1) {
             if (mars_placing != MARS_NONE) mars_place();
+            else if (mars_armed) { mars_order(mars_armed, mars_cell(col, row)); mars_armed = 0; }
             else { mars_drag = 1; mars_drag_x = col; mars_drag_y = row; }
         }
         if (release & 1 && mars_drag) mars_select_drag(col, row);
@@ -168,7 +182,7 @@ static void mars_input(unsigned int keys, int key)
         retro_gfx_clear(0); mars_clear_view();
         if (mars_overview) mars_overview_draw();
     }
-    if (KEY(cancel)) { mars_menu = 0; mars_placing = MARS_NONE; }
+    if (KEY(cancel)) { mars_menu = 0; mars_placing = MARS_NONE; mars_armed = 0; }
     if (KEY(build)) { mars_menu = !mars_menu; mars_placing = MARS_NONE; }
     if (mars_menu) {
         if (KEY(up)) mars_choice_move(-1);
@@ -185,9 +199,11 @@ static void mars_input(unsigned int keys, int key)
     }
     if (!pointer && KEY(select)) {
         if (mars_placing != MARS_NONE) mars_place();
+        else if (mars_armed) { mars_order(mars_armed, cell); mars_armed = 0; }
         else mars_select(mars_cursor_x, mars_cursor_y, mars_cursor_x, mars_cursor_y, 0);
     }
     if (KEY(forces)) mars_select(0, 0, 0, 0, 1);
+    if (KEY(attack) || KEY(confirm) || KEY(stop) || KEY(harvest)) mars_armed = 0;
     if (KEY(attack)) mars_order(MARS_ATTACK, cell);
     if (KEY(confirm) && mars_placing == MARS_NONE) mars_order(MARS_MOVE, cell);
     if (KEY(stop)) mars_order(MARS_IDLE, cell);
@@ -247,7 +263,7 @@ static void mars_start(unsigned char mission)
     mars_cursor_x = mars_x(&mars_actors[mars_heads[0]]);
     mars_cursor_y = mars_y(&mars_actors[mars_heads[0]]);
     mars_center(mars_cursor_x, mars_cursor_y);
-    mars_menu = mars_store = mars_overview = 0;
+    mars_menu = mars_store = mars_overview = mars_ctx = mars_armed = 0;
 #if (!MARS_COMPACT && !defined(MARS_EDITION_ULTIMATE)) || defined(MARS_VIC_POINTER)
     mars_drag = mars_mouse_buttons = 0;
 #endif
@@ -310,6 +326,7 @@ int main(void)
                 mars_dust = (unsigned char)((mars_ticks >> 2) & 3);
             }
             dirty = (unsigned char)(!mars_phase || key != 0 || keys != 0);
+            mars_ctx = mars_context();
             if (!mars_overview) { if (dirty) mars_map_view(); mars_native_panel(dirty); }
             mars_sound_frame(); retro_gfx_present();
         }
