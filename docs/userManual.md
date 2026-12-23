@@ -33,6 +33,8 @@ The **Target profile** list holds the machines of the open project's platform. T
 and project capabilities to show commands, enable them and explain unavailable actions in tooltips.
 See [Platforms](#platforms) for the controls and run options of each target.
 
+The help (**F1**) renders the manuals as web pages, including Mermaid diagrams, tables and images (images need the `docs` folder of a source checkout); without the Edge WebView2 runtime it falls back to a plain text view.
+
 ## 1. Create a project
 
 1. Open **File > New** or choose **Create a new project** in the start wizard.

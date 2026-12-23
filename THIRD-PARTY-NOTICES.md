@@ -72,3 +72,9 @@ MilkyTracker, libmodplug, midi2mod or similar) was copied. The built-in test tun
 ## Apple IIe enhanced 128 KB profile
 
 Original code. Written from public documentation only, no third-party source copied: the cc65 documentation (linker configuration, segments, `apple2enh` target, extended memory drivers; zlib licence) and the stock `cfg/apple2enh.cfg` as the structural basis of `apple2enh-128k.cfg`; the ProDOS 8 Technical Reference (MLI call codes and parameter lists, memory map, language card soft switches `$C080-$C08B`); the Apple IIe auxiliary memory soft switches (RAMRD/RAMWRT, `$C002-$C005`); AppleWin (GPL) used only as the emulator to run the result.
+
+## Help viewer
+
+- **Mermaid** (MIT licence, Knut Sveidqvist and contributors), bundled as `src/ClassicMacIde.App/Assets/mermaid.min.js` to draw diagrams in the help; licence text in `src/ClassicMacIde.App/Assets/MERMAID-LICENSE.txt`.
+- **Markdig** (BSD 2-Clause, Alexandre Mutel) converts the help Markdown to HTML.
+- **Microsoft Edge WebView2** SDK (Microsoft software licence) hosts the help page; the WebView2 runtime ships with Windows 11 and Microsoft Edge.

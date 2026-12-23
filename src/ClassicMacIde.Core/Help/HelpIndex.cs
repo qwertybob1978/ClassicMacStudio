@@ -15,7 +15,8 @@ public sealed record HelpTopic(
     int Depth,
     string SourceId,
     IReadOnlyList<MarkdownBlock> Blocks,
-    string PlainText);
+    string PlainText,
+    string Markdown = "");
 
 /// <summary>What a link inside a topic leads to.</summary>
 public enum HelpLinkKind
@@ -310,13 +311,60 @@ public sealed class HelpIndex
             current.Blocks.Add(block);
         }
 
-        foreach (var builder in builders)
+        // The raw Markdown of each topic (for the HTML viewer); empty when the line scan disagrees with the block parser.
+        var sections = SliceSections(source.Markdown);
+        var sectioned = sections.Count == builders.Count;
+        for (var index = 0; index < builders.Count; index++)
         {
+            var builder = builders[index];
             var text = string.Join('\n', builder.Blocks.Select(MarkdownDocument.PlainText));
-            var topic = new HelpTopic(builder.Id, builder.Title, builder.ParentId, builder.Depth, source.Id, builder.Blocks, text);
+            var topic = new HelpTopic(builder.Id, builder.Title, builder.ParentId, builder.Depth, source.Id, builder.Blocks, text,
+                sectioned ? sections[index] : string.Empty);
             _topics.Add(topic);
             _byId[topic.Id] = topic;
         }
+    }
+
+    /// <summary>
+    /// Splits a document at its level 2 and 3 headings (outside code fences) the way <see cref="AddSource"/> builds topics:
+    /// section 0 is the text before the first such heading (without the first level 1 title), then one section per heading.
+    /// </summary>
+    internal static List<string> SliceSections(string markdown)
+    {
+        var sections = new List<System.Text.StringBuilder> { new() };
+        var fence = false;
+        var titleSkipped = false;
+        foreach (var line in markdown.Replace("\r\n", "\n").Split('\n'))
+        {
+            var trimmed = line.TrimStart();
+            if (trimmed.StartsWith("```", StringComparison.Ordinal) || trimmed.StartsWith("~~~", StringComparison.Ordinal))
+            {
+                fence = !fence;
+            }
+
+            if (!fence)
+            {
+                var match = Regex.Match(line, @"^(#{1,6})\s+\S");
+                if (match.Success)
+                {
+                    var level = match.Groups[1].Length;
+                    if (level == 1 && !titleSkipped && sections.Count == 1 && sections[0].ToString().Trim().Length == 0)
+                    {
+                        titleSkipped = true;
+                        continue;
+                    }
+
+                    if (level is 2 or 3)
+                    {
+                        sections.Add(new System.Text.StringBuilder());
+                    }
+                }
+            }
+
+            sections[^1].Append(line).Append('\n');
+        }
+
+        return sections.Select(section => section.ToString()).ToList();
     }
 
     private sealed class Builder(string id, string title, string? parentId, int depth)

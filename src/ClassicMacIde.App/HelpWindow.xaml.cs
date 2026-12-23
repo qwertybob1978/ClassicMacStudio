@@ -22,6 +22,7 @@ public partial class HelpWindow : Window
     private readonly List<string> _history = [];
     private int _position = -1;
     private bool _selecting;
+    private HelpHtmlView? _html;
 
     public HelpWindow(string? topicId = null)
     {
@@ -29,6 +30,25 @@ public partial class HelpWindow : Window
         _renderer = new HelpMarkdownRenderer(Index, Follow);
         BuildTree();
         ShowTopic(Index.Find(topicId ?? string.Empty)?.Id ?? "user-manual");
+        Loaded += async (_, _) => await StartHtmlAsync();
+        Closed += (_, _) => Browser.Dispose();
+    }
+
+    /// <summary>The HTML viewer (Markdig, Mermaid) once WebView2 is up; null while it starts or when the runtime is missing.</summary>
+    internal HelpHtmlView? Html => _html is { IsReady: true } ? _html : null;
+
+    private async Task StartHtmlAsync()
+    {
+        var view = new HelpHtmlView(Browser, href =>
+        {
+            var source = CurrentTopicId is { } id && Index.Find(id) is { } topic ? topic.SourceId : "user-manual";
+            Follow(Index.ResolveLink(href, source));
+        });
+        if (await view.InitializeAsync())
+        {
+            _html = view;
+            Display();
+        }
     }
 
     /// <summary>The help of the running IDE, read from the embedded manuals.</summary>
@@ -110,7 +130,19 @@ public partial class HelpWindow : Window
     private void Display()
     {
         var topic = Index.Find(_history[_position])!;
-        Viewer.Document = _renderer.Render(topic);
+        if (Html is { } html && topic.Markdown.Length > 0)
+        {
+            html.Show(topic.Markdown, topic.SourceId);
+            Browser.Visibility = Visibility.Visible;
+            Viewer.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            Viewer.Document = _renderer.Render(topic);
+            Viewer.Visibility = Visibility.Visible;
+            Browser.Visibility = Visibility.Collapsed;
+        }
+
         Breadcrumb.Text = Index.Sources.First(source => source.Id == topic.SourceId).Title + "  >  " + topic.Title;
         BackButton.IsEnabled = _position > 0;
         ForwardButton.IsEnabled = _position < _history.Count - 1;

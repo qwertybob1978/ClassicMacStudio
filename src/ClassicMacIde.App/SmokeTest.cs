@@ -33,6 +33,9 @@ internal static class SmokeTest
             }
 
             var windows = new List<Window>();
+            // The help diagrams are checked first, in a window of their own: the wait would otherwise let the main window's
+            // timers run and its "unsaved changes" prompt would block the later steps.
+            CheckHelpDiagrams();
             var main = Track(new MainWindow(), windows);
             // Optional: CLASSICSTUDIO_SMOKE_SIZE=<width>x<height> sizes the window (screenshots).
             var size = (Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SIZE") ?? "").Split('x');
@@ -274,6 +277,65 @@ internal static class SmokeTest
         encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
         using var stream = File.Create(path);
         encoder.Save(stream);
+    }
+
+    /// <summary>
+    /// The help page must draw its Mermaid diagrams. Skipped when the WebView2 runtime is not installed (the help then
+    /// falls back to the plain viewer); fails when the runtime is there but a diagram does not render.
+    /// </summary>
+    private static void CheckHelpDiagrams()
+    {
+        var mermaidTopic = HelpWindow.Index.Topics.FirstOrDefault(topic => topic.Markdown.Contains("```mermaid", StringComparison.Ordinal));
+        var help = new HelpWindow(mermaidTopic?.Id);
+        help.Show();
+        try
+        {
+            CheckHelpDiagrams(help, mermaidTopic is not null);
+        }
+        finally
+        {
+            help.Close();
+        }
+    }
+
+    private static void CheckHelpDiagrams(HelpWindow help, bool expectDiagrams)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(25);
+        while (help.Html is null && DateTime.UtcNow < deadline)
+        {
+            Pump();
+            Thread.Sleep(50);
+        }
+
+        if (help.Html is not { } html || !expectDiagrams)
+        {
+            return;
+        }
+
+        while (DateTime.UtcNow < deadline)
+        {
+            var task = html.MermaidResultAsync();
+            while (!task.IsCompleted && DateTime.UtcNow < deadline)
+            {
+                Pump();
+                Thread.Sleep(20);
+            }
+
+            if (task.IsCompleted && task.Result is { } result)
+            {
+                if (result.Diagrams == 0 || result.Errors.Count > 0)
+                {
+                    throw new InvalidOperationException($"Help diagrams: {result.Diagrams} drawn, errors: {string.Join("; ", result.Errors)}");
+                }
+
+                return;
+            }
+
+            Pump();
+            Thread.Sleep(200);
+        }
+
+        throw new InvalidOperationException("The help page did not finish drawing its Mermaid diagrams.");
     }
 
     private static T Track<T>(T window, List<Window> windows)

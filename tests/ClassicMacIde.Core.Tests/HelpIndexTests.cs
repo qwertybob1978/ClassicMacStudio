@@ -40,6 +40,27 @@ public sealed class HelpIndexTests
     }
 
     [Fact]
+    public void TopicsKeepTheirRawMarkdownForTheHtmlViewer()
+    {
+        var topics = Repository.Value.Topics;
+        // The raw text is what the WebView2 viewer renders (HTML, Mermaid); an empty text falls back to the plain viewer.
+        var withoutMarkdown = topics.Where(topic => topic.Markdown.Length == 0 && topic.Blocks.Count > 0).Select(t => t.Id).ToArray();
+        Assert.True(withoutMarkdown.Length <= topics.Count / 20, "Too many topics lost their raw Markdown: " + string.Join(", ", withoutMarkdown.Take(10)));
+        Assert.Contains(topics, topic => topic.Markdown.Contains("```mermaid", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SectionsSplitAtLevelTwoAndThreeHeadingsOutsideFences()
+    {
+        var sections = HelpIndex.SliceSections("# Title\nintro\n## One\ntext\n```\n## not a heading\n```\n### Two\nmore\n");
+        Assert.Equal(3, sections.Count);
+        Assert.Contains("intro", sections[0]);
+        Assert.DoesNotContain("# Title", sections[0]);
+        Assert.Contains("## not a heading", sections[1]);
+        Assert.StartsWith("### Two", sections[2]);
+    }
+
+    [Fact]
     public void EveryEditorAndPaneHasAHelpTopic()
     {
         var index = Repository.Value;
