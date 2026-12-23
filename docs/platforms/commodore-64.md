@@ -193,6 +193,12 @@ Messages are explicit: a 403 means the password is missing or wrong, a timeout o
 
 **Cartridges.** The IDE contains a cartridge writer for the VICE `.crt` format (EasyFlash, Magic Desk, normal 8 KB) used by the build above; large programs that run from a cartridge are part of phase 2.
 
+**Worked example: 8 SIDs.** The Music designer can arrange a song over 8 SIDs (18 music voices plus 6 effect voices). Create a
+Commodore 64 Ultimate game from the Depot Shift template, open `assets/sound/depot.cmsound`, set **SIDs** to 8, tick **Reserve
+effect voices** and import the bundled *Prelude No. 1 in C (BWV 846) by J. S. Bach* from *Example*. The step-by-step description is in the
+[user manual](../userManual.md); the SID addresses and the device and VICE setup are in the
+[platform specification](../platform-specs/c64-ultimate.md).
+
 ## Ultimate build and runtime internals
 
 The specification is [platform-specs/c64-ultimate.md](../platform-specs/c64-ultimate.md); this section is how phase 1 is built. Items about memory models are marked **planned** (phase 2).

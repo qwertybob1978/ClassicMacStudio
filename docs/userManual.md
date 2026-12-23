@@ -396,6 +396,21 @@ editor: for 8 SIDs split the range on A7 and A8; see the [platform specification
 and `-sid2address 0xd420` and so on. A `.sid` file is written for up to two SIDs only. Game sound: when the song reserves effect voices
 and has several tracks, **Game sound** export writes the multi-voice data and the SID count into the game; re-export and rebuild.
 
+**Worked example: an 8-SID song (Commodore 64 Ultimate).** To see all 24 voices at work without writing a song:
+1. *File > New Project*, platform **Commodore 64 Ultimate**, template **Depot Shift (graphics)**. The game ships a tune in
+   `assets/sound/depot.cmsound`; double-click it to open the Music designer.
+2. In the *Voices* group set **SIDs** to **8** and tick **Reserve effect voices**. The Voices text now lists the eight
+   addresses `$D400, $D420, $D480, $D4A0, $D500, $D520, $D580, $D5A0` and a budget of 18 music voices plus 6 effect voices.
+3. In the *Preview* group choose *Example > Prelude No. 1 in C (BWV 846)* by J. S. Bach. The import arranges the MIDI tracks over the
+   voices of the SID budget (up to 18 channels; the mixer shows one strip per channel and the **SID** box of each strip says
+   which chip plays it). Press **Play** for the preview of all voices.
+4. Export with **Game sound** and rebuild the game: the multi-voice data and the SID count go into the project. Run it on a
+   Commodore 64 Ultimate with the eight SIDs mapped (see [the platform specification](platform-specs/c64-ultimate.md)), or in VICE
+   with `-sidextra 7`. The mixer layout can be inspected without hardware; the sound itself needs the device or VICE.
+
+Any other MIDI file or ProTracker module can be imported the same way (*Import* in the *File* group, or the bundled files in
+`src/ClassicMacIde.Core/Sound/Examples/`). No eight-SID `.cmsound` is shipped as a binary: the song is built from the public-domain MIDI file, so it stays editable.
+
 **Previewing a song.**
 1. **Play** renders the song and plays it; **Pause** stops at the current position and **Play** resumes from there.
    **Space** does the same from the pattern grid (Shift+Space plays only the current pattern).
