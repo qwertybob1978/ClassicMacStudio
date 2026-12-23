@@ -34,7 +34,8 @@ I have implemented an MCP server on every level. Whatever you want.
 Summary:
 One workspace format, one set of editors (form/widget designer, sprites, tiles, data, sound
 tracker, map and entity editors) and one Build & Run loop serve these platforms: the classic **Macintosh** (Retro68,
-68k System 7), **Commodore 64 and 128** (cc65, VICE), **Apple II** (cc65, AppleWin), **Commodore Amiga**
+68k System 7), **Commodore 64 and 128** (cc65, VICE), the **Commodore 64 Ultimate** (cc65, VICE with a 16 MB REU, deployment to the
+device over its network API), **Apple II** (cc65, AppleWin), **Commodore Amiga**
 (amiga-gcc, WinUAE), **MS-DOS PCs** from the 8088 to the 386 and later (Open Watcom, DOSBox-X, PCem) and **CP/M**
 (Z88DK, Commodore 128 Z80 mode). The design goal is a Delphi/C++Builder-style loop: edit a form, bind events to C
 handlers, build, and run in an emulator for the machine. The complete Build & Run path is verified on the monochrome
@@ -107,7 +108,7 @@ The same game built through the IDE's own pipeline on different machines, and de
 ## Learn more
 
 - [Game archetype progress](docs/game-progress.md): which game types have examples and manuals, and what is still open.
-- [Commodore 64 Ultimate platform](docs/platform-specs/c64-ultimate.md): the new `c64u` target (turbo clock, 16 MB REU, large cartridges, network deploy) and the plan for advanced editions of the games.
+- [Commodore 64 Ultimate platform](docs/platform-specs/c64-ultimate.md): the `c64u` target (turbo clock, 16 MB REU, large cartridges, network deploy) and the plan for advanced editions of the games. The platform skeleton is implemented (phase 1: wizard entry, build, runtime modules, cartridge writer, VICE with REU, deployment to the device); it was tested in VICE and against a fake server because no device was available: the [hardware checklist](docs/hardware-checklist-c64u.md) is for the first run on a real Ultimate.
 - [Game specifications](docs/game-specs/mars-conquest.md): build-ready specs for [Mars Conquest](docs/game-specs/mars-conquest.md) (real-time strategy) and [Ridgefall](docs/game-specs/bump-mapped-fps.md) (bump-mapped first-person shooter), written for an LLM or a developer. Editor specifications: [Level](docs/editor-specs/level-editor.md), [Tech](docs/editor-specs/tech-editor.md), [Terrain](docs/editor-specs/terrain-editor.md) and [Unit](docs/editor-specs/unit-editor.md) editors.
 - [Game overview](docs/games-overview.md): one real screenshot of every example game on every target.
 - [Improvement manual](docs/improvement-manual.md): where assembler and platform tricks would speed up the games, in general and per platform.

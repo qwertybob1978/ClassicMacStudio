@@ -66,6 +66,7 @@ disabled with a tooltip that says why.
 | MS-DOS (8088 to 386) | C with Open Watcom | DOSBox-X, PCem | widget designer; VGA, CGA 320 or 640, Hercules |
 | Commodore Amiga | C with amiga-gcc | WinUAE | widget designer on Intuition; Amiga graphics |
 | Commodore 64 and 128 | C with cc65 | VICE | **petwin** text-mode forms (40 columns, 80 on the C128 VDC); sprite and charset graphics. The graphical form runtime **gfxwin** is the hi-res counterpart of petwin; choose the template **Graphical form (gfxwin)** (see the gfxwin section below) |
+| Commodore 64 Ultimate | C with cc65 (the C64 builders) | VICE with a 16 MB REU, or the device itself | the same forms, graphics and editors as the C64, plus turbo, REU and cartridge modules (see [Commodore 64 Ultimate](#commodore-64-ultimate)) |
 | Apple II | C with cc65 | AppleWin | text and Hi-Res graphics |
 | CP/M | C with Z88DK | the C128 in Z80 mode | 80-column console programs |
 
@@ -241,7 +242,7 @@ opens.
 **Build & Run** compiles with the platform's toolchain and starts the emulator: Retro68 and Mini vMac or Basilisk II
 for the Macintosh, Open Watcom and DOSBox-X or PCem for DOS, amiga-gcc and WinUAE for the Amiga, cc65 and VICE for the
 Commodore 64 and 128, cc65 with AppleCommander and AppleWin for the Apple II, Z88DK and a CP/M machine for CP/M.
-**Build & Test** (Macintosh forms) runs a scenario. **Stop Emulator** ends the run. **Run > Deploy to Disk Image**
+For a Commodore 64 Ultimate project **Run > Run on Hardware** builds and sends the program to the device (see below). **Build & Test** (Macintosh forms) runs a scenario. **Stop Emulator** ends the run. **Run > Deploy to Disk Image**
 writes the program to a disk image and **Run > Clean Build Output** deletes the project's `.build` folder (the compiled forms and disk images of the Macintosh targets). The toolchains and emulators are not
 included; see [toolchain and emulator setup](toolchain-and-emulators.md). Game manuals are under `docs/games/`.
 
@@ -257,6 +258,40 @@ Workbench icon (`<program>.info`) and `s/Startup-Sequence`. Machines with Kickst
 the Amiga 500/2000 class with Kickstart 1.3 boot a small floppy the IDE generates (`amiga-run-boot.adf`) that runs
 `DH1:<program>`, and the program is linked for Kickstart 1.3. Your own Amiga Forever ROMs are read in place; nothing from
 them is copied into the project.
+
+## Commodore 64 Ultimate
+
+The Commodore 64 Ultimate (the Ultimate 64 family) is a C64 in an FPGA with a CPU clock of up to 48 MHz (64 MHz on the Elite-II), a RAM expansion of up to 16 MB and cartridge images that run from the device. In ClassicStudio it is its own platform, **Commodore 64 Ultimate**, because programs that use these features are not original C64 programs. Its graphics are the VIC-II graphics and its sound is the SID, so the editors, the fixed 16-colour palette, the sprite and tile formats and the sound chips are exactly those of the C64. Nothing is bundled: install cc65 and VICE as for the C64 (see [toolchain and emulator setup](toolchain-and-emulators.md)).
+
+**Create a project.** File > New > Platform **Commodore 64 Ultimate**, then one of the three hardware profiles:
+
+| Profile | Meaning |
+|---|---|
+| Commodore 64 Ultimate / Ultimate 64 (`c64u-u64`) | speed table of the U64 (1 to 48 MHz), REU up to 16 MB |
+| Ultimate 64 Elite-II (`c64u-elite2`) | speed table of the Elite-II (1 to 64 MHz); the build adds `-DU64_BOARD_ELITE2=1` |
+| Commodore 64 Ultimate at 1 MHz, no REU (`c64u-stock`) | behaves as a PAL C64 with the Ultimate's deployment: the compatible build of a game |
+
+The wizard offers everything it offers for the C64: the same desktop applications (text screen, petwin and gfxwin forms, word processor, spreadsheet) and the same games, graphical or text. They build for the Ultimate exactly as for the C64 (the build only adds `-DC64U=1`); the advanced editions that use the extra clock and memory come later ([platform specification](platform-specs/c64-ultimate.md)).
+
+**Runtime modules.** Every Commodore 64 Ultimate project gets the headers and sources `u64_detect`, `u64_turbo`, `u64_reu`, `u64_bank`, `u64_overlay` and `u64_frame` in its `src` folder. Only the modules your sources include (`#include "u64_turbo.h"`) are compiled and linked, so a program that does not use them does not grow.
+
+* `u64_present()` finds out whether the turbo registers are writable (the firmware's turbo mode must be "U64 Turbo Registers" or "TurboEnable Bit" in the Ultimate menu).
+* `u64_turbo_set(index)`, `u64_turbo_for_mhz(board, mhz)`, `u64_turbo_restore()`: set the CPU speed; the same index means a different clock on the two boards, so use `U64_DEFAULT_BOARD` (set by the profile) and call restore before leaving the program. `u64_measure_mhz()` measures the real clock over one video frame.
+* `reu_present()`, `reu_banks()`, `reu_stash()`, `reu_fetch()`, `reu_swap()`, `reu_verify()`: the REU by DMA.
+* `bank_select(n)` (EasyFlash) and `bank_select_md(n)` (Magic Desk), `overlay_load(id)` and the `U64_OVERLAY_CALL` macros: the interface of the large-program models; the tooling that builds overlays and asset directories follows in phase 2.
+* `wait_frame()`, `work_budget(mhz)`, `work_units(...)`: pace the game from the VIC raster, never from counted CPU cycles, and scale the work per frame to the measured clock.
+
+**Emulator.** Build & Run starts VICE (x64sc) with a 16 MB REU (`-reu -reusize 16384`; the 1 MHz profile has none) so logic, memory use and the REU can be tested on the PC. When the project has a cartridge, VICE starts it with `-cartcrt` (put a prebuilt `cartridge.bin` in `src` and the build writes an EasyFlash image `build/<name>.crt` with sub type 1). **VICE does not emulate the Ultimate's turbo registers**: the turbo calls are accepted and ignored and the program runs at 1 MHz. Test speed on the device (or in VICE warp mode).
+
+**Run on hardware.** *Run > Commodore 64 Ultimate Settings...* asks for the device address (name or IP), the board model (`u64` or `elite2`), the requested speed index (shown in MHz for the chosen board; it is only sent to the device when you tick "Send the speed to the device before running") and the network password. The password is stored in the Windows Credential Manager, never in the project, the settings file or the Output pane. **Test connection** calls `GET /v1/info` and shows the product and firmware version (firmware older than 3.12 cannot use a network password). Then:
+
+* **Run on Hardware** builds, then sends the program (`POST /v1/runners:run_prg`) and starts it. If the device does not accept an upload, the IDE uses the file route (`PUT /v1/runners:run_prg?file=...`) with the optional "file on the device" path from the settings (a copy on the device's USB stick or in `/flash`).
+* **Run Cartridge on Hardware** sends the project's `.crt` (`POST /v1/runners:run_crt`).
+* **Reset Hardware** calls `PUT /v1/machine:reset`.
+
+Messages are explicit: a 403 means the password is missing or wrong, a timeout or refused connection names the address, and an error reported by the device is shown as it comes. These commands are only shown for Commodore 64 Ultimate projects. **The deployment was written from the vendor documentation and tested against a fake server; no real device was available.** The first run on a device should follow the [hardware checklist](hardware-checklist-c64u.md), which also lists what could not be verified (the upload form of the POST body, the cartridge size limit, the behaviour of the raster under turbo).
+
+**Cartridges.** The IDE contains a cartridge writer for the VICE `.crt` format (EasyFlash, Magic Desk, normal 8 KB) used by the build above; large programs that run from a cartridge are part of phase 2.
 
 ## 5. Editing assets
 

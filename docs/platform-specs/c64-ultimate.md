@@ -118,7 +118,7 @@ Work items, in order: (1) the platform skeleton (section 8, phase 1); (2) tier A
 
 ## 8. Implementation phases
 
-1. **Platform skeleton.** `c64u` in the platform catalog with its three hardware profiles; `SourceRetroPlatform` for `c64u` reusing the C64 builders; per-profile editors and palette (same as `c64`); toolchain definitions with `-DC64U=1` and the linker configurations; the VICE runner with the REU options; the `UltimateRunner` (REST client, settings, credential store, test connection) with a fake-server test; `CrtWriter`; the runtime modules of section 4; the hardware checklist document; `PlatformRelevance`, `EditorLayoutTests`, `PlatformEditors` entries; README, user manual, developer manual.
+1. **Platform skeleton. Implemented** (tested in VICE and against a fake server; the hardware checklist in [hardware-checklist-c64u.md](../hardware-checklist-c64u.md) is open). `c64u` in the platform catalog with its three hardware profiles; `SourceRetroPlatform` for `c64u` reusing the C64 builders; per-profile editors and palette (same as `c64`); toolchain definitions with `-DC64U=1` and the linker configurations; the VICE runner with the REU options; the `UltimateRunner` (REST client, settings, credential store, test connection) with a fake-server test; `CrtWriter`; the runtime modules of section 4; the hardware checklist document; `PlatformRelevance`, `EditorLayoutTests`, `PlatformEditors` entries; README, user manual, developer manual.
 2. **Memory model tooling:** asset directory exporter, overlay table generator, decompressor, the `c64u` output formats of the exporters.
 3. **Tier A for the existing games.**
 4. **Tier B** for the four held-back games.
