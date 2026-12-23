@@ -7,10 +7,10 @@ public static class AnimationEditorAvailability
 {
     private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "apple2"];
 
-    public static bool IsAvailable(string platformId) => Platforms.Contains(platformId);
+    public static bool IsAvailable(string platformId) => Platforms.Contains(Core.Platforms.PlatformFamily.Base(platformId));
 
     /// <summary>50 Hz PAL for the Amiga and C64, 60 Hz for the others; both rates are selectable.</summary>
-    public static int DefaultHz(string platformId) => platformId is "amiga" or "c64" ? 50 : 60;
+    public static int DefaultHz(string platformId) => Core.Platforms.PlatformFamily.Base(platformId) is "amiga" or "c64" ? 50 : 60;
 }
 
 /// <summary>
@@ -32,7 +32,7 @@ public static class AnimationExporters
         }
 
         set.Validate();
-        var eight = platformId is "c64" or "apple2";
+        var eight = Core.Platforms.PlatformFamily.Base(platformId) is "c64" or "apple2";
         var coord = eight ? "signed char" : "short";
         var ticks = eight ? "unsigned char" : "unsigned short";
         var prefix = Ident(character.Name).ToLowerInvariant();

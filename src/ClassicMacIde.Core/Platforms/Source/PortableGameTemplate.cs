@@ -151,7 +151,7 @@ internal static class PortableGameTemplate
     /// The graphics backend source of a platform, or null when the platform is text only. DOS picks it from the
     /// selected hardware profile (VGA mode 13h, CGA 320 or 640, Hercules); the other platforms have one.
     /// </summary>
-    internal static string? GraphicsBackend(string platformId, string? hardwareId = null) => platformId switch
+    internal static string? GraphicsBackend(string platformId, string? hardwareId = null) => PlatformFamily.Base(platformId) switch
     {
         "mac" => "retro_gfx_mac.c",
         "amiga" => "retro_gfx_amiga.c",
@@ -189,6 +189,8 @@ internal static class PortableGameTemplate
     /// </summary>
     internal static bool Fits(string templateId, string platformId, string? hardwareId = null)
     {
+        // The Commodore 64 Ultimate offers exactly what the C64 offers until its own editions land (spec phase 3).
+        platformId = PlatformFamily.Base(platformId);
         if (WorkshopGameAssets.Stem(BaseId(templateId)) is not null)
         {
             if (!IsGraphics(templateId)) return WorkshopGameAssets.IsTextGame(templateId);

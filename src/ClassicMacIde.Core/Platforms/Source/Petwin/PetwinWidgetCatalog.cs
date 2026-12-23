@@ -66,7 +66,7 @@ public static class PetwinWidgetCatalog
 
     /// <summary>The ribbon groups of a platform (empty for platforms that do not use petwin).</summary>
     public static IReadOnlyList<(string Title, IReadOnlyList<string> Ids)> RibbonGroups(string platformId) =>
-        platformId == "c64"
+        PlatformFamily.Base(platformId) == "c64"
             ? new[] { GroupButtons, GroupInput, GroupSelection, GroupValues, GroupContainers, GroupMenus }
                 .Select(group => (group, (IReadOnlyList<string>)Descriptors
                     .Where(item => item.RibbonGroup == group).Select(item => item.Definition.Id).ToArray()))

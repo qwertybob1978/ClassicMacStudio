@@ -15,12 +15,12 @@ public static class GfxWinForm
     public static bool IsGfxWinProject(ClassicMacProject project)
     {
         ArgumentNullException.ThrowIfNull(project);
-        return project.PlatformId == "c64" && project.FormTypeName == FormTypeName;
+        return PlatformFamily.Base(project.PlatformId) == "c64" && project.FormTypeName == FormTypeName;
     }
 
     /// <summary>True when the project file text describes a gfxwin form (used to choose the widget registry before loading).</summary>
     public static bool IsGfxWinProjectJson(string json) =>
-        ClassicMacProjectSerializer.PeekPlatformId(json) == "c64" &&
+        PlatformFamily.Base(ClassicMacProjectSerializer.PeekPlatformId(json) ?? "") == "c64" &&
         json.Contains($"\"{FormTypeName}\"", StringComparison.Ordinal);
 
     /// <summary>The controls of the sample form: menu bar, status line, desktop icons and a Settings window using every common widget.</summary>
@@ -238,7 +238,7 @@ public sealed class C64FormSupport : ISourceFormSupport
         templateId != PetwinFormSupport.FormTemplateId || SupportsPetwin(profileId);
 
     private static bool SupportsPetwin(string profileId) =>
-        profileId == "c64-pal" || profileId.StartsWith("c128-native-", StringComparison.Ordinal) ||
+        profileId == "c64-pal" || profileId.StartsWith("c64u-", StringComparison.Ordinal) || profileId.StartsWith("c128-native-", StringComparison.Ordinal) ||
         (profileId.EndsWith("-text", StringComparison.Ordinal) && !profileId.EndsWith("mctext", StringComparison.Ordinal) &&
          !profileId.EndsWith("ecmtext", StringComparison.Ordinal));
 }

@@ -62,7 +62,7 @@ public static class SoundCardConfig
     }
 
     /// <summary>Cards a platform can choose from (DOS: all PCem cards; C64: the VICE SID models; others: none).</summary>
-    public static IReadOnlyList<SoundCard> CardsFor(string platformId) => platformId switch
+    public static IReadOnlyList<SoundCard> CardsFor(string platformId) => Platforms.PlatformFamily.Base(platformId) switch
     {
         "dos-x86" => SoundCardCatalog.ForEmulator("pcem").ToList(),
         "c64" or "c128" => SoundCardCatalog.ForEmulator("vice").ToList(),

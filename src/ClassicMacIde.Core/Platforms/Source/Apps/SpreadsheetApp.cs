@@ -21,7 +21,7 @@ public static class SpreadsheetApp
     public static RetroProjectTemplate Template(string platformId) => new(
         TemplateId, DisplayName, Description(platformId), RetroSoftwareType.Desktop);
 
-    public static string Description(string platformId) => platformId switch
+    public static string Description(string platformId) => PlatformFamily.Base(platformId) switch
     {
         "mac" => "A working spreadsheet in a System 7 window: menu bar, toolbar, formula bar, scroll bars and a QuickDraw bar chart. 26 x 100 cells, double precision.",
         "dos-x86" => "A working spreadsheet for 640x480 VGA: toolbar, formula bar, mouse selection and a bar chart. 26 x 100 cells, double precision.",
@@ -33,12 +33,12 @@ public static class SpreadsheetApp
     };
 
     public static bool AppliesTo(string platformId) =>
-        platformId is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "cpm-z80";
+        PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "cpm-z80";
 
     /// <summary>The editable source files of the template for a platform, by project-relative name inside the source folder.</summary>
     public static Dictionary<string, string> SourceFiles(string platformId, MacTargetProfile? profile = null)
     {
-        (string Resource, string Name)[] files = platformId switch
+        (string Resource, string Name)[] files = PlatformFamily.Base(platformId) switch
         {
             "mac" => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h"), ("ss_mac.c", "ss_mac.c")],
             "dos-x86" => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h"), ("ss_dos.c", "ss_dos.c")],

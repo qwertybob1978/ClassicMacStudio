@@ -46,6 +46,21 @@ public sealed record ClassicMacIdeSettings
     /// <summary>Base URL for the OpenAI-compatible provider (for example a local server).</summary>
     public string AiBaseUrl { get; init; } = "https://api.openai.com/v1";
 
+    /// <summary>Address (name or IP) of the Commodore 64 Ultimate the "Run on hardware" command deploys to. The network password is not here: it is in the credential store.</summary>
+    public string UltimateAddress { get; init; } = string.Empty;
+
+    /// <summary>Board model of the device (<c>u64</c> or <c>elite2</c>): decides what a speed index means.</summary>
+    public string UltimateBoard { get; init; } = "u64";
+
+    /// <summary>The CPU speed index (0 to 15) to request on the device before running.</summary>
+    public int UltimateSpeedIndex { get; init; } = 10;
+
+    /// <summary>Whether the requested speed index is sent to the device before a program is started.</summary>
+    public bool UltimateApplySpeed { get; init; }
+
+    /// <summary>Optional path on the device (USB stick or /flash) for the file-route fallback of run_prg.</summary>
+    public string UltimateDeviceFile { get; init; } = string.Empty;
+
     public bool ToolboxPaneVisible { get; init; } = true;
 
     public bool InspectorPaneVisible { get; init; } = true;
@@ -216,6 +231,10 @@ public sealed class ClassicMacIdeSettingsStore
             Version = ClassicMacIdeSettings.CurrentVersion,
             Emulator = emulator,
             GridSpacing = Math.Clamp(settings.GridSpacing, 2, 64),
+            UltimateAddress = (settings.UltimateAddress ?? string.Empty).Trim(),
+            UltimateBoard = settings.UltimateBoard == "elite2" ? "elite2" : "u64",
+            UltimateSpeedIndex = Math.Clamp(settings.UltimateSpeedIndex, 0, 15),
+            UltimateDeviceFile = (settings.UltimateDeviceFile ?? string.Empty).Trim(),
             Zoom = IsKnownZoom(settings.Zoom) ? settings.Zoom : "Fit",
             Window = window,
             RecentProjects = (settings.RecentProjects ?? [])

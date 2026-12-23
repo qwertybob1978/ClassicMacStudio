@@ -30,8 +30,8 @@ public static class PetwinCodeGenerator
 
     /// <summary>Whether a profile is a text-mode display petwin can run on.</summary>
     public static bool SupportsProfile(MacTargetProfile profile) =>
-        profile.PlatformId == "c64" &&
-        (profile.Id == "c64-pal" || profile.Id.EndsWith("-text", StringComparison.Ordinal) ||
+        PlatformFamily.Base(profile.PlatformId) == "c64" &&
+        (profile.Id == "c64-pal" || profile.PlatformId == PlatformFamily.UltimateId || profile.Id.EndsWith("-text", StringComparison.Ordinal) ||
          profile.Id.StartsWith("c128-native-", StringComparison.Ordinal)) &&
         !profile.Id.EndsWith("mctext", StringComparison.Ordinal) &&
         !profile.Id.EndsWith("ecmtext", StringComparison.Ordinal);

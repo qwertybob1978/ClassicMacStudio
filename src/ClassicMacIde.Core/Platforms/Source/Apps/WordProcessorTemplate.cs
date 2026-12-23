@@ -24,7 +24,7 @@ public static class WordProcessorTemplate
     public static bool Handles(string templateId) => templateId is TemplateId or TextTemplateId;
 
     /// <summary>The platforms that have the example.</summary>
-    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80"];
+    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80"];
 
     /// <summary>The wizard entries for a platform (empty when the hardware cannot run the example).</summary>
     public static IReadOnlyList<RetroProjectTemplate> For(string platformId, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
@@ -55,12 +55,13 @@ public static class WordProcessorTemplate
     {
         "mac" or "amiga" => canBuild,
         "dos-x86" => true,
+        "c64u" => true,
         "c64" => hardwareId == "c64-pal" || hardwareId.EndsWith("-text", StringComparison.Ordinal) ||
                  C128Native.IsNative(hardwareId),
         _ => true,
     };
 
-    public static string Describe(string platformId) => platformId switch
+    public static string Describe(string platformId) => PlatformFamily.Base(platformId) switch
     {
         "mac" => "A System 7 word processor: menu bar, toolbar of icon buttons, TextEdit styles, fonts and sizes, scroll bar, " +
                  "Standard File dialogs, find and replace.",
@@ -94,7 +95,7 @@ public static class WordProcessorTemplate
             HasCloseBox = false, HasZoomBox = false, Width = profile.ScreenWidth, Height = profile.ScreenHeight,
         };
         var formTitle = projectName;
-        switch (platformId)
+        switch (PlatformFamily.Base(platformId))
         {
             case "mac":
                 files["wp_mac.c"] = Read("wp_mac.c");
@@ -158,6 +159,7 @@ public static class WordProcessorTemplate
     /// <summary>The target profile the tests and the live runs use for a platform.</summary>
     public static string DefaultProfileId(string platformId) => platformId switch
     {
+        "c64u" => PlatformFamily.UltimateU64,
         "mac" => "mac-plus-68k",
         "dos-x86" => "dos-8088-hercules",
         "amiga" => "amiga-1200",

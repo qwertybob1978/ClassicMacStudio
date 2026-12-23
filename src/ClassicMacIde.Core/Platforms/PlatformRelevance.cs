@@ -32,6 +32,9 @@ public enum PlatformCommand
 
     /// <summary>Clean the build output.</summary>
     CleanBuild,
+
+    /// <summary>Deploy the build to a Commodore 64 Ultimate over the network (the Ultimate settings and the run, cartridge and reset commands).</summary>
+    RunOnHardware,
 }
 
 /// <summary>How the shell treats one command for the active platform.</summary>
@@ -52,7 +55,7 @@ public static class PlatformRelevance
     public const string DosId = "dos-x86";
 
     /// <summary>The platforms the shell knows.</summary>
-    public static IReadOnlyList<string> PlatformIds { get; } = [MacId, DosId, "amiga", "c64", "apple2", "cpm-z80"];
+    public static IReadOnlyList<string> PlatformIds { get; } = [MacId, DosId, "amiga", "c64", PlatformFamily.UltimateId, "apple2", "cpm-z80"];
 
     /// <summary>How the shell treats <paramref name="command"/> when <paramref name="platformId"/> is open.</summary>
     public static PlatformCommandState StateOf(string? platformId, PlatformCommand command)
@@ -74,6 +77,7 @@ public static class PlatformRelevance
                 or PlatformCommand.BuildAndTest or PlatformCommand.SerialAgentConnection =>
                 mac ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
             PlatformCommand.NativePreview => platformId == DosId ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
+            PlatformCommand.RunOnHardware => platformId == PlatformFamily.UltimateId ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
             _ => PlatformCommandState.Shown,
         };
     }
