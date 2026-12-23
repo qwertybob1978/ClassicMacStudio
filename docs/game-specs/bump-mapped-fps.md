@@ -108,6 +108,7 @@ Validation: `size` is 64, 128 or 256; arrays have exactly `size*size` bytes; `wa
 | Mac II colour | reduced | 256 x 160 8-bit, 128 x 128 map | draw straight into the pixel map; no `CopyBits` per column |
 | Mac Plus and compact Macs | reduced | 128 x 80 in 1-bit, ordered dither shade, 64 x 64 map | the frame is small, 2 to 4 fps; columns doubled horizontally |
 | DOS CGA/Hercules | reduced | as Mac Plus | dither patterns pre-expanded to bytes |
+| **Commodore 64 Ultimate** (`c64u`) | full, real time | multicolour 80 x 50 or 160 x 100 columns, adaptive by measured speed, 128 x 128 terrain in the REU or cartridge | turbo 8 to 16 MHz (frame rate to be measured on hardware); not offered on the `c64u-stock` profile. See [c64-ultimate.md](../platform-specs/c64-ultimate.md) |
 | C64, C128 | **not offered** as real time | optional "step edition": one frame per move, 80 x 50 coarse blocks in 4 colours | decision recorded in `PortableGameTemplate.Fits` |
 | Apple II, CP/M | **not offered** | | memory and speed |
 

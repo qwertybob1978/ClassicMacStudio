@@ -152,6 +152,7 @@ The engine is plain C89 in the portable layer (`mars_engine.h` rules, `mars_main
 | MS-DOS VGA, Amiga 1200, Mac II colour | 64 x 64, mouse | 48 | full tech tree, 16 colour art |
 | Mac Plus, DOS CGA/Hercules | 48 x 48, mouse | 32 | 1-bit dither art, same rules |
 | C64 and C128 | 32 x 32, joystick or keys | 20 | 4 colours per cell, one ore field per mission, tech tree trimmed to 8 nodes |
+| **Commodore 64 Ultimate** (`c64u`) | 64 x 64, joystick or keys | 48 | the full edition: cartridge plus 16 MB REU, 8 to 20 MHz turbo, full tech tree, bigger sidebar; the `c64u-stock` profile builds the compact C64 edition. See [c64-ultimate.md](../platform-specs/c64-ultimate.md) |
 | Apple II enhanced 128 KB | 32 x 32, keys or joystick | 20 | same as C64, data in auxiliary memory |
 | Apple II 64 KB, CP/M | not offered | | memory |
 
