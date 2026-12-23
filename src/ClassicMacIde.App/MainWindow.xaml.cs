@@ -187,6 +187,38 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
+    /// <summary>Help &gt; Install tools: runs the tool installer script in its own console (it shows a disclaimer first).</summary>
+    private void InstallTools_Click(object sender, RoutedEventArgs e)
+    {
+        var script = new[]
+        {
+            FindRepositoryRoot() is { } root ? Path.Combine(root, "scripts", "windows", "install-tools.ps1") : null,
+            Path.Combine(AppContext.BaseDirectory, "Tools", "install-tools.ps1"),
+        }.FirstOrDefault(path => path is not null && File.Exists(path));
+        if (script is null)
+        {
+            MessageBox.Show(this, "The installer script install-tools.ps1 was not found next to the IDE or in the source checkout.",
+                "ClassicStudio", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            // A visible console: the script asks the user to type I AGREE and reports progress there.
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -NoExit -File \"{script}\"",
+                UseShellExecute = true,
+                WorkingDirectory = Path.GetDirectoryName(script)!,
+            });
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            MessageBox.Show(this, $"Could not start the installer: {error.Message}", "ClassicStudio", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
     {
         try

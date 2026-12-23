@@ -67,8 +67,14 @@ Confirm-Disclaimer
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-if (-not $ToolsRoot) { $ToolsRoot = Join-Path $repoRoot '.local-tools' }
+# In a source checkout the script is scripts\windows\install-tools.ps1; installed with the IDE it sits in <app>\Tools.
+$checkout = Join-Path $PSScriptRoot '..\..'
+$inCheckout = Test-Path (Join-Path $checkout 'ClassicMacIde.slnx')
+$repoRoot = if ($inCheckout) { (Resolve-Path $checkout).Path } else { $PSScriptRoot }
+$wslScripts = if ($inCheckout) { Join-Path $repoRoot 'scripts\wsl' } else { Join-Path $PSScriptRoot 'wsl' }
+if (-not $ToolsRoot) {
+    $ToolsRoot = if ($inCheckout) { Join-Path $repoRoot '.local-tools' } else { Join-Path $env:LOCALAPPDATA 'ClassicStudio\tools' }
+}
 $downloads = Join-Path $ToolsRoot '_downloads'
 $userAgent = 'ClassicStudio-install-tools'
 
@@ -310,8 +316,7 @@ $optional['retro68'] = @{
     Install = {
         Assert-Wsl
         Invoke-Wsl 'apt-get update && apt-get install -y --no-install-recommends cmake libgmp-dev libmpfr-dev libmpc-dev libboost-all-dev bison flex texinfo ruby git build-essential' -Root
-        $linuxRepo = ConvertTo-WslPath $repoRoot
-        Invoke-Wsl "bash '$linuxRepo/scripts/wsl/build-retro68.sh'"
+        Invoke-Wsl "bash '$(ConvertTo-WslPath $wslScripts)/build-retro68.sh'"
     }
     SettingValue = '$HOME/retro68-build/toolchain'
 }
@@ -320,8 +325,7 @@ $optional['amiga-gcc'] = @{
     Check   = { if (Test-WslFile '$HOME/amiga/opt/bin/m68k-amigaos-gcc') { 'wsl' } else { $null } }
     Install = {
         Assert-Wsl
-        $linuxRepo = ConvertTo-WslPath $repoRoot
-        Invoke-Wsl "bash '$linuxRepo/scripts/wsl/build-amiga-gcc.sh'"
+        Invoke-Wsl "bash '$(ConvertTo-WslPath $wslScripts)/build-amiga-gcc.sh'"
     }
     SettingValue = '~/amiga/opt'
 }

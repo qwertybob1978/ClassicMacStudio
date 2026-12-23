@@ -239,6 +239,7 @@
                 <MenuItem Header="IDE Help"
                           InputGestureText="F1"
                           Click="OpenHelp_Click" />
+                <MenuItem Header="Install _tools (download emulators and compilers)..." Click="InstallTools_Click" />
                 <Separator />
                 <MenuItem Header="About" Click="About_Click" />
             </MenuItem>

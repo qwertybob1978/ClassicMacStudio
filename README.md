@@ -56,7 +56,7 @@ Run the ClassicStudio Windows x64 setup executable. Setup installs for the curre
 all-users install, a Start menu shortcut and an optional desktop shortcut. The framework-dependent setup requires
 the x64 .NET 10 Desktop Runtime. The self-contained setup includes it, see the 1st release installer!
 
-See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `scripts/windows/install-tools.ps1` to download the emulators and compilers and set the IDE paths in one step), or [build the installer](docs/developerManual.md#build-the-windows-installer) from a source checkout.
+See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `scripts/windows/install-tools.ps1` or **Help > Install tools** in the IDE, to download the emulators and compilers and set the IDE paths in one step), or [build the installer](docs/developerManual.md#build-the-windows-installer) from a source checkout.
 
 ## What you can do with it
 

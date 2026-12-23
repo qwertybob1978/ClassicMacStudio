@@ -8,7 +8,7 @@ Supply any ROMs, system software and boot disks from your own legal copies. Clas
 
 `scripts\windows\install-tools.ps1` downloads the emulators and compilers from their own sites, installs them under the
 checkout's `.local-tools` folder and writes the folders to the IDE settings (Tools > Options > Tool directories), so
-no environment variables are needed. Restart ClassicStudio afterwards.
+no environment variables are needed. Restart ClassicStudio afterwards. In the IDE use **Help > Install tools** to run the same script in a console window (an installed IDE keeps its own copy in the `Tools` folder and installs into `%LOCALAPPDATA%\ClassicStudio\tools`).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1            # the plain downloads

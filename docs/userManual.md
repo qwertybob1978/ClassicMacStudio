@@ -9,7 +9,7 @@ Run the Windows x64 setup executable and open **ClassicStudio** from the Start m
 Explorer, choose **Open with > ClassicStudio**. Windows lets you make that choice the default. To uninstall, select
 **ClassicStudio** in **Settings > Apps > Installed apps**.
 
-Press **F1** and open [Installing tools](installing-tools.md) for per-platform tools, the one-step installer script `scripts\windows\install-tools.ps1` (it asks you to type I AGREE first), download links and tool
+Press **F1** and open [Installing tools](installing-tools.md) for per-platform tools, the one-step installer script `scripts\windows\install-tools.ps1` (also available as **Help > Install tools**; it asks you to type I AGREE first), download links and tool
 directories. Bring your own legal copies of any required ROMs or system media.
 
 ## Start wizard
