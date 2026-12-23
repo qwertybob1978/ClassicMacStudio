@@ -1674,3 +1674,7 @@ To document a new editor: add a `### <Name>` section to `docs/userManual.md` und
 heading's slug to `HelpIndex.EditorTopics`; `HelpIndexTests` fails until every editor and pane has a topic and every link
 in the manuals resolves. Keep links in the manuals relative (`other.md#heading`); files outside the help (licences,
 sample projects) are shown as plain text.
+
+## Performance work
+
+Where assembler and platform tricks would speed up the games (backend primitives, per-platform hardware, per-game bottlenecks, memory fit) and how to do it without breaking the C reference and the tests: see the [improvement manual](improvement-manual.md).
