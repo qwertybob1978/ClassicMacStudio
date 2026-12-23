@@ -156,8 +156,10 @@ public partial class MainWindow
 
     private void OpenConfig(string path)
     {
-        var config = ConfigDocument.Load(path);
-        if (ShowIdeWindow(EditorIds.Config)) LoadConfig(config, path);
+        var config = ConfigDocument.FromJson(ReadWorkspaceAsset(path, EditorIds.Config));
+        if (!_readingWorkspace && !ShowIdeWindow(EditorIds.Config)) return;
+        LoadConfig(config, path);
+        TrackWorkspaceAsset(path, EditorIds.Config, () => _config.ToJson());
     }
 
     private void LoadConfig(ConfigDocument config, string? path)

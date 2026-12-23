@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using ClassicMacIde.Core.Assets;
+using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.App;
 
@@ -253,7 +254,8 @@ public partial class MainWindow
 
     private void OpenSceneDocument(string path)
     {
-        LoadSceneDocument(SceneDocument.Load(path));
+        LoadSceneDocument(SceneDocument.FromJson(ReadWorkspaceAsset(path, EditorIds.Scene)));
+        TrackWorkspaceAsset(path, EditorIds.Scene, () => _sceneDocument.ToJson());
         WorkspaceTabs.SelectedItem = _sceneTab;
         _sceneStatus!.Text = "Loaded " + Path.GetFileName(path);
     }

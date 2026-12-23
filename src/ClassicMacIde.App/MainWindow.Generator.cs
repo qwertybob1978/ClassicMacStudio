@@ -165,8 +165,10 @@ public partial class MainWindow
 
     private void OpenGenerator(string path)
     {
-        var document = GeneratorDocument.Load(path);
-        if (ShowIdeWindow(EditorIds.Generator)) LoadGenerator(document, path);
+        var document = GeneratorDocument.FromJson(ReadWorkspaceAsset(path, EditorIds.Generator));
+        if (!_readingWorkspace && !ShowIdeWindow(EditorIds.Generator)) return;
+        LoadGenerator(document, path);
+        TrackWorkspaceAsset(path, EditorIds.Generator, () => _generator.ToJson());
     }
 
     private void LoadGenerator(GeneratorDocument document, string? path)

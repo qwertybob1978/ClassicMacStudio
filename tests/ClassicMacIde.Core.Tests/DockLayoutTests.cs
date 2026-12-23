@@ -8,6 +8,8 @@ public sealed class DockLayoutTests
     private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80"];
 
     [Theory]
+    [InlineData(DockIds.LevelTiles, EditorIds.Level, DockZone.Left)]
+    [InlineData(DockIds.LevelInspector, EditorIds.Level, DockZone.Right)]
     [InlineData(DockIds.MeshParts, EditorIds.Mesh, DockZone.Left)]
     [InlineData(DockIds.MeshInspector, EditorIds.Mesh, DockZone.Right)]
     [InlineData(DockIds.GeneratorSteps, EditorIds.Generator, DockZone.Left)]

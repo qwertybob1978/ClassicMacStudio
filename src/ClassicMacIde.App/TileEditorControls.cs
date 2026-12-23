@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -10,7 +11,8 @@ namespace ClassicMacIde.App;
 /// <summary>Reuses a frozen image of each tile instead of drawing each pixel for every placement.</summary>
 internal sealed class TileDrawing
 {
-    private readonly Dictionary<int, BitmapSource> _images = [];
+    private readonly Dictionary<(int Index, int X, int Y), BitmapSource> _images = [];
+    private Func<byte, int, int, bool>? _dither;
     private RetroPalette _palette = RetroPalette.GrayRamp(2);
 
     public RetroPalette Palette
@@ -24,16 +26,26 @@ internal sealed class TileDrawing
 
     public void Clear() => _images.Clear();
 
-    public void InvalidateTile(int index) => _images.Remove(index);
+    public Func<byte, int, int, bool>? Dither
+    {
+        get => _dither;
+        set { _dither = value; Clear(); }
+    }
 
-    public void Draw(DrawingContext context, TileSet tiles, int index, double left, double top, double scale)
+    public void InvalidateTile(int index)
+    {
+        foreach (var key in _images.Keys.Where(key => key.Index == index).ToArray()) _images.Remove(key);
+    }
+
+    public void Draw(DrawingContext context, TileSet tiles, int index, double left, double top, double scale, int pixelX = 0, int pixelY = 0, Rect? bounds = null)
     {
         if (index < 0 || index >= tiles.Count)
         {
             return;
         }
 
-        if (!_images.TryGetValue(index, out var image))
+        var key = (index, _dither is null ? 0 : pixelX & 3, _dither is null ? 0 : pixelY & 3);
+        if (!_images.TryGetValue(key, out var image))
         {
             var tile = tiles[index];
             var pixels = new int[tile.Width * tile.Height];
@@ -42,16 +54,18 @@ internal sealed class TileDrawing
                 for (var x = 0; x < tile.Width; x++)
                 {
                     var color = _palette.Colors[Math.Min(tile.Get(x, y), _palette.Colors.Count - 1)];
-                    pixels[(y * tile.Width) + x] = (color.Red << 16) | (color.Green << 8) | color.Blue;
+                    pixels[(y * tile.Width) + x] = _dither is { } dither
+                        ? (dither(tile.Get(x, y), pixelX + x, pixelY + y) ? 0xffffff : 0)
+                        : (color.Red << 16) | (color.Green << 8) | color.Blue;
                 }
             }
 
             image = BitmapSource.Create(tile.Width, tile.Height, 96, 96, PixelFormats.Bgr32, null, pixels, tile.Width * sizeof(int));
             image.Freeze();
-            _images.Add(index, image);
+            _images.Add(key, image);
         }
 
-        context.DrawImage(image, new Rect(left, top, TileDrawWidth(tiles, scale), tiles.TileHeight * scale));
+        context.DrawImage(image, bounds ?? new Rect(left, top, TileDrawWidth(tiles, scale), tiles.TileHeight * scale));
     }
 
     /// <summary>Multicolor tiles (4 wide) have double-wide pixels.</summary>
@@ -68,7 +82,21 @@ public sealed class TileStripControl : FrameworkElement
 
     public event EventHandler? SelectionChanged;
 
-    public int Columns { get; set; } = 16;
+    public int Columns { get; set; } = 4;
+
+    public event Action<int, int>? ReorderRequested;
+    public Func<int, string> NameOf { get; set; } = _ => "";
+    public Func<int, string>? UsageOf { get; set; }
+    private readonly HashSet<int> _selectedTiles = [0];
+    public bool AllowMultiple { get; set; }
+    public IReadOnlyCollection<int> SelectedTiles => _selectedTiles;
+    private int _dragIndex = -1;
+    private Point _dragStart;
+    public string Search { get; set; } = "";
+    private int[] VisibleTiles => Enumerable.Range(0, _tiles.Count)
+        .Where(i => $"{i} {NameOf(i)}".Contains(Search, StringComparison.OrdinalIgnoreCase)).ToArray();
+
+    public void Refresh() { InvalidateMeasure(); InvalidateVisual(); }
 
     public double Scale { get; set; } = 3;
 
@@ -82,6 +110,7 @@ public sealed class TileStripControl : FrameworkElement
             _tiles = value;
             _drawing.Clear();
             Selected = Math.Min(Selected, value.Count - 1);
+            _selectedTiles.RemoveWhere(index => index >= value.Count);
             InvalidateMeasure();
             InvalidateVisual();
         }
@@ -102,30 +131,38 @@ public sealed class TileStripControl : FrameworkElement
         InvalidateVisual();
     }
 
-    private double CellWidth => TileDrawing.TileDrawWidth(_tiles, Scale) + 2;
+    private double CellWidth => Math.Max(64, TileDrawing.TileDrawWidth(_tiles, Scale) + 4);
 
-    private double CellHeight => (_tiles.TileHeight * Scale) + 2;
+    private double CellHeight => (_tiles.TileHeight * Scale) + 31;
 
     public void Select(int index)
     {
         Selected = Math.Clamp(index, 0, _tiles.Count - 1);
+        _selectedTiles.Clear();
+        _selectedTiles.Add(Selected);
         InvalidateVisual();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     protected override Size MeasureOverride(Size availableSize) =>
-        new(Columns * CellWidth, Math.Ceiling(_tiles.Count / (double)Columns) * CellHeight);
+        new(Columns * CellWidth, Math.Ceiling(VisibleTiles.Length / (double)Columns) * CellHeight);
 
     protected override void OnRender(DrawingContext drawingContext)
     {
         drawingContext.DrawRectangle(System.Windows.Media.Brushes.Black, null, new Rect(RenderSize));
         var selection = new Pen(System.Windows.Media.Brushes.Yellow, 1.5);
-        for (var index = 0; index < _tiles.Count; index++)
+        var visible = VisibleTiles;
+        for (var slot = 0; slot < visible.Length; slot++)
         {
-            var left = (index % Columns) * CellWidth;
-            var top = (index / Columns) * CellHeight;
+            var index = visible[slot];
+            var left = (slot % Columns) * CellWidth;
+            var top = (slot / Columns) * CellHeight;
             _drawing.Draw(drawingContext, _tiles, index, left + 1, top + 1, Scale);
-            if (index == Selected)
+            var label = new FormattedText($"{index}\n{NameOf(index)}", CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip)
+            { MaxTextWidth = CellWidth - 4, MaxLineCount = 2, Trimming = TextTrimming.CharacterEllipsis };
+            drawingContext.DrawText(label, new Point(left + 2, top + _tiles.TileHeight * Scale + 2));
+            if (_selectedTiles.Contains(index))
             {
                 drawingContext.DrawRectangle(null, selection, new Rect(left, top, CellWidth, CellHeight));
             }
@@ -135,12 +172,44 @@ public sealed class TileStripControl : FrameworkElement
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
         base.OnMouseDown(e);
-        var position = e.GetPosition(this);
-        var index = ((int)(position.Y / CellHeight) * Columns) + (int)(position.X / CellWidth);
-        if (position.X >= 0 && position.Y >= 0 && index < _tiles.Count && position.X / CellWidth < Columns)
+        _dragStart = e.GetPosition(this);
+        _dragIndex = Hit(_dragStart);
+        if (_dragIndex < 0) return;
+        if (AllowMultiple && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
-            Select(index);
+            if (!_selectedTiles.Add(_dragIndex) && _selectedTiles.Count > 1) _selectedTiles.Remove(_dragIndex);
+            Selected = _selectedTiles.Contains(_dragIndex) ? _dragIndex : _selectedTiles.First();
+            InvalidateVisual();
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
+            return;
         }
+        if (!AllowMultiple || !_selectedTiles.Contains(_dragIndex)) Select(_dragIndex);
+        if (ReorderRequested is not null && e.ChangedButton == MouseButton.Left) CaptureMouse();
+    }
+
+    protected override void OnMouseUp(MouseButtonEventArgs e)
+    {
+        if (!IsMouseCaptured) return;
+        ReleaseMouseCapture();
+        var position = e.GetPosition(this);
+        var target = Hit(position);
+        if (target >= 0 && target != _dragIndex && (position - _dragStart).Length >= 4)
+            ReorderRequested?.Invoke(_dragIndex, target);
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        var index = Hit(e.GetPosition(this));
+        ToolTip = index < 0 ? null : $"{NameOf(index)} ({_tiles.TileWidth} x {_tiles.TileHeight}, " +
+            $"{AssetExporters.ToChunky(_tiles[index]).Distinct().Count()} colours)\n{UsageOf?.Invoke(index)}";
+    }
+
+    private int Hit(Point position)
+    {
+        if (position.X < 0 || position.Y < 0 || position.X >= Columns * CellWidth) return -1;
+        var slot = (int)(position.Y / CellHeight) * Columns + (int)(position.X / CellWidth);
+        var visible = VisibleTiles;
+        return slot < visible.Length ? visible[slot] : -1;
     }
 }
 
@@ -160,6 +229,15 @@ public sealed class TileMapControl : FrameworkElement
     public int SelectedTile { get; set; }
 
     public bool FillMode { get; set; }
+    public bool Grid { get; set; }
+    public bool HighlightSeams { get; set; }
+    public bool WrapSeams { get; set; }
+    public bool CanPaint { get; set; } = true;
+    public Func<byte, int, int, bool>? Dither
+    {
+        get => _drawing.Dither;
+        set { _drawing.Dither = value; InvalidateVisual(); }
+    }
 
     public TileMap Map
     {
@@ -208,11 +286,30 @@ public sealed class TileMapControl : FrameworkElement
     protected override void OnRender(DrawingContext drawingContext)
     {
         drawingContext.DrawRectangle(System.Windows.Media.Brushes.Black, null, new Rect(RenderSize));
+        var grid = new Pen(Brushes.Gray, 0.5);
+        var seam = new Pen(Brushes.OrangeRed, 2);
         for (var row = 0; row < _map.Rows; row++)
         {
             for (var column = 0; column < _map.Columns; column++)
             {
-                _drawing.Draw(drawingContext, _tiles, _map.Get(column, row), column * CellWidth, row * CellHeight, Scale);
+                var left = column * CellWidth;
+                var top = row * CellHeight;
+                var tile = _map.Get(column, row);
+                var pixelX = column * _tiles.TileWidth;
+                var pixelY = row * _tiles.TileHeight;
+                _drawing.Draw(drawingContext, _tiles, tile, left, top, Scale, pixelX, pixelY);
+                if (Grid) drawingContext.DrawRectangle(null, grid, new Rect(left, top, CellWidth, CellHeight));
+                if (!HighlightSeams || tile >= _tiles.Count) continue;
+                var right = _map.Get((column + 1) % _map.Columns, row);
+                var down = _map.Get(column, (row + 1) % _map.Rows);
+                if ((WrapSeams || column + 1 < _map.Columns) && right < _tiles.Count &&
+                    !TileAlignment.Matches(_tiles[tile], _tiles[right], true, Dither, pixelX, pixelY,
+                        (column + 1) % _map.Columns * _tiles.TileWidth, pixelY))
+                    drawingContext.DrawLine(seam, new Point(left + CellWidth, top), new Point(left + CellWidth, top + CellHeight));
+                if ((WrapSeams || row + 1 < _map.Rows) && down < _tiles.Count &&
+                    !TileAlignment.Matches(_tiles[tile], _tiles[down], false, Dither, pixelX, pixelY,
+                        pixelX, (row + 1) % _map.Rows * _tiles.TileHeight))
+                    drawingContext.DrawLine(seam, new Point(left, top + CellHeight), new Point(left + CellWidth, top + CellHeight));
             }
         }
     }
@@ -220,6 +317,7 @@ public sealed class TileMapControl : FrameworkElement
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
         base.OnMouseDown(e);
+        if (!CanPaint) return;
         CaptureMouse();
         Apply(e);
     }

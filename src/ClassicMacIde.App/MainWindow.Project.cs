@@ -228,6 +228,7 @@ public partial class MainWindow
                     Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "src"));
             }
 
+            var assetWarning = SaveWorkspaceAssets();
             ClassicMacProjectSerializer.Save(_projectFilePath, project);
             _projectDirty = false;
             NoteProjectSaved();
@@ -235,14 +236,10 @@ public partial class MainWindow
             AddRecentProject(_projectFilePath);
             RefreshProjectTree();
             UpdateWindowTitle();
-            StatusText.Text = $"Saved project: {Path.GetFileName(_projectFilePath)}";
+            StatusText.Text = assetWarning ?? $"Saved project: {Path.GetFileName(_projectFilePath)}";
             return true;
         }
-        catch (Exception error) when (
-            error is IOException or
-                UnauthorizedAccessException or
-                ArgumentException or
-                InvalidOperationException)
+        catch (Exception error) when (AssetFileError(error))
         {
             StatusText.Text = $"Could not save project: {error.Message}";
             return false;
@@ -251,14 +248,14 @@ public partial class MainWindow
 
     private bool ConfirmDiscardChanges()
     {
-        if (!_projectDirty && !_codeFileDirty)
+        if (!_projectDirty && !_codeFileDirty && !HasWorkspaceChanges())
         {
             return true;
         }
 
         var choice = MessageBox.Show(
             this,
-            "Save your project and code-file changes before continuing?",
+            "Save project, code and asset changes before continuing?",
             "Unsaved changes",
             MessageBoxButton.YesNoCancel,
             MessageBoxImage.Warning);
@@ -289,7 +286,7 @@ public partial class MainWindow
             return false;
         }
 
-        return !_projectDirty || SaveCurrentProject();
+        return (!_projectDirty && !HasWorkspaceChanges()) || SaveCurrentProject();
     }
 
     private void ApplyProject(string path, ClassicMacProject project)
@@ -373,8 +370,8 @@ public partial class MainWindow
         RefreshProjectTree();
         UpdateWindowTitle();
         StatusText.Text = $"Opened project: {Path.GetFileName(path)}";
-        LoadProjectGameData();
         ApplyPlatformEditors();
+        LoadWorkspaceAssets();
         _openStrategyMapPath = null;
         var strategyMap = GameWorkspace.FindData(projectDirectory, sourceFolder, "watershed.cmhex") ?? Path.Combine(sourceDirectory, "watershed.cmhex");
         if (File.Exists(strategyMap))

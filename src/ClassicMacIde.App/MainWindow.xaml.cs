@@ -214,6 +214,7 @@ public partial class MainWindow : Window
             e.Cancel = true;
             return;
         }
+        _assetRecovery?.Stop();
         SaveProjectDockLayout();
         SaveSettings();
         _serialTerminalWindow?.Close();

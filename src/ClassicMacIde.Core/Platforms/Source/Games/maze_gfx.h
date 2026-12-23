@@ -1,7 +1,7 @@
 /* Cellar Chase on the graphics layer: opaque 8 x 8 map tiles drawn once and patched when a dot is eaten, and
  * three 8 x 8 sprites (the keeper and two ghosts) moved every frame. */
-#define RETRO_ART_MAZE
 #include "retro_art.h"
+#include "maze_art.h"
 #include "retro_gfx_game.h"
 
 #define MAZE_COL 2

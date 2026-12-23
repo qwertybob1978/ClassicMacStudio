@@ -31,10 +31,14 @@ taken at cell centres. `maze_gfx.h` draws the map once with `retro_gfx_tile`,
 patches a cell when a dot is eaten, moves three sprites every frame and ends
 each frame with `retro_gfx_present()`, which waits for the vertical blank or
 tick where the platform has one. The art (wall, dot, lantern, keeper with two
-frames, two ghosts with two frames, frightened ghost) is in `retro_art.h` and
-`maze.cmsprites`. Edit the cellar by changing `maze_rows` (`#` wall, `.` dot,
-`o` lantern, `P` keeper start, `A` and `B` ghost starts; keep every open cell
-connected).
+frames, two ghosts with two frames, frightened ghost) comes from `assets/sprites/maze.cmsprites`.
+Edit its tiles in **Tiles** and animated frames in **Sprites**. The build reads the generated `src/maze_art.h`.
+
+Open **Level** to edit `assets/levels/maze.cmlevel`. Paint the 27 ? 17 maze using the four tiles.
+The Objects layer holds **P** for the keeper and **A** and **B** for the ghosts. Select a start in the inspector
+and click a new floor cell to move it. **Validate** checks starts and reports dots or lanterns the keeper cannot reach.
+Save the project to regenerate `src/maze_level.h`. Its `maze_rows` table uses the engine's original symbols, including
+`#` for walls, `.` for dots and `o` for lanterns.
 
 ## Endings and test scripts
 

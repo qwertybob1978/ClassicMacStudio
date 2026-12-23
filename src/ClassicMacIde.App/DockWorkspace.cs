@@ -44,6 +44,7 @@ internal sealed class DockWorkspace
         ["Map strategy"] = EditorIds.Hex,
         ["Rules"] = EditorIds.Rules,
         ["Scenes"] = EditorIds.Scene,
+        ["Level"] = EditorIds.Level,
         ["Track"] = EditorIds.Track,
         ["Charset"] = EditorIds.Charset,
         ["Mesh"] = EditorIds.Mesh,
@@ -152,6 +153,12 @@ internal sealed class DockWorkspace
         }
 
         _pending.Clear();
+    }
+
+    internal void SetDirty(string id, bool dirty)
+    {
+        if (_entries.TryGetValue(id, out var entry) && entry.Model is { } model)
+            model.Title = entry.Title + (dirty ? " *" : "");
     }
 
     public void RegisterTool(string id, string title, UIElement content) =>

@@ -141,9 +141,10 @@ public partial class MainWindow
 
     private void OpenMesh(string path)
     {
-        var mesh = MeshDocument.Load(path);
-        if (!ShowIdeWindow(EditorIds.Mesh)) return;
+        var mesh = MeshDocument.FromJson(ReadWorkspaceAsset(path, EditorIds.Mesh));
+        if (!_readingWorkspace && !ShowIdeWindow(EditorIds.Mesh)) return;
         LoadMesh(mesh, path);
+        TrackWorkspaceAsset(path, EditorIds.Mesh, () => _mesh.ToJson());
     }
 
     private void LoadMesh(MeshDocument mesh, string? path)

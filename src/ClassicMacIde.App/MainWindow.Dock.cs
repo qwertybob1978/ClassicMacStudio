@@ -41,7 +41,12 @@ public partial class MainWindow
         }
 
         WorkspaceTabs.ToolVisibilityChanged += (_, _) => RefreshPaneMenuChecks();
-        WorkspaceTabs.SelectionChanged += (_, _) => EnforceToolRules(force: false);
+        WorkspaceTabs.SelectionChanged += (_, _) =>
+        {
+            EnforceToolRules(force: false);
+            if (WorkspaceTabs.SelectedId == EditorIds.Level) RefreshLevelEntities();
+            RefreshWorkspaceDirty();
+        };
         ThemeManager.ThemeChanged += (_, _) => ApplyDockTheme();
         ApplyDockTheme();
         WorkspaceTabs.Reset(DockLayouts.DefaultPlan(ProjectKind.Application, _editorLayout));

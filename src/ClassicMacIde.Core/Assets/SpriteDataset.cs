@@ -37,6 +37,8 @@ public sealed class DatasetSprite
 
     public string Name { get; set; }
 
+    public TileProperties? Tile { get; set; }
+
     public int Width { get; }
 
     public int Height { get; }
@@ -79,6 +81,9 @@ public sealed class SpriteDataset
     /// <summary>The palette (RGB) the indices refer to; may be shorter than 256 entries.</summary>
     public List<ClassicMacRgbColor> Palette { get; } = [];
 
+    /// <summary>The embedded palette takes precedence over a legacy workspace palette file.</summary>
+    public bool PaletteOverridesLegacy { get; set; }
+
     public List<DatasetSprite> Sprites { get; } = [];
 
     public string ToJson()
@@ -91,7 +96,7 @@ public sealed class SpriteDataset
             Sprites.Select(sprite => new SpriteDto(
                 sprite.Name, sprite.Width, sprite.Height, sprite.ColorMode, sprite.ColorCount,
                 sprite.Frames.Select(Pack).ToList(),
-                sprite.Animations.Select(a => new AnimationDto(a.Name, a.Loop, a.Steps.Select(s => new StepDto(s.Frame, s.DurationMs)).ToList())).ToList())).ToList());
+                sprite.Animations.Select(a => new AnimationDto(a.Name, a.Loop, a.Steps.Select(s => new StepDto(s.Frame, s.DurationMs)).ToList())).ToList(), sprite.Tile)).ToList(), PaletteOverridesLegacy);
         return JsonSerializer.Serialize(document, Options);
     }
 
@@ -112,7 +117,7 @@ public sealed class SpriteDataset
             throw new InvalidDataException($"Unsupported sprite dataset version {document.Version} (this IDE reads up to {CurrentVersion}).");
         }
 
-        var dataset = new SpriteDataset { PlatformId = document.PlatformId ?? "generic" };
+        var dataset = new SpriteDataset { PlatformId = document.PlatformId ?? "generic", PaletteOverridesLegacy = document.PaletteOverridesLegacy };
         foreach (var text in document.Palette ?? [])
         {
             if (!ClassicMacRgbColor.TryParse(text, out var color))
@@ -130,7 +135,7 @@ public sealed class SpriteDataset
                 throw new InvalidDataException($"Sprite '{dto.Name}' has an invalid size or colour count.");
             }
 
-            var sprite = new DatasetSprite(dto.Name ?? "", dto.Width, dto.Height, dto.ColorMode ?? "indexed", dto.ColorCount);
+            var sprite = new DatasetSprite(dto.Name ?? "", dto.Width, dto.Height, dto.ColorMode ?? "indexed", dto.ColorCount) { Tile = dto.Tile };
             foreach (var packed in dto.Frames ?? [])
             {
                 sprite.Frames.Add(Unpack(packed, sprite));
@@ -253,7 +258,9 @@ public sealed class SpriteDataset
 
     private sealed record AnimationDto(string? Name, bool Loop, List<StepDto>? Steps);
 
-    private sealed record SpriteDto(string? Name, int Width, int Height, string? ColorMode, int ColorCount, List<string>? Frames, List<AnimationDto>? Animations);
+    private sealed record SpriteDto(string? Name, int Width, int Height, string? ColorMode, int ColorCount, List<string>? Frames, List<AnimationDto>? Animations,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] TileProperties? Tile);
 
-    private sealed record Document(int Version, string? PlatformId, List<string>? Palette, List<SpriteDto>? Sprites);
+    private sealed record Document(int Version, string? PlatformId, List<string>? Palette, List<SpriteDto>? Sprites,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool PaletteOverridesLegacy);
 }

@@ -114,7 +114,7 @@ public partial class MainWindow
     {
         var dialog = new OpenFileDialog
         {
-            Title = title, Filter = $"{title}|*{extension}|All files|*.*", DefaultExt = extension,
+            Title = title, Filter = $"{title}|*{extension}|All files|*.*", DefaultExt = extension.Split(';')[0],
             InitialDirectory = AssetsDirectory ?? ProjectFolder ?? "",
         };
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;

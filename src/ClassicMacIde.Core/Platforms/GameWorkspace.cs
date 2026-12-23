@@ -31,6 +31,7 @@ public static class GameWorkspace
         if (layout.Charset || (layout.Tiles && CharsetPlatforms.Supports(platformId))) folders.Add("assets/charsets");
         if (layout.Rules) folders.Add("assets/rules");
         if (layout.Scene) folders.Add("assets/scenes");
+        if (layout.Level) folders.Add("assets/levels");
         if (layout.Track) folders.Add("assets/tracks");
         if (layout.Mesh) folders.Add("assets/meshes");
         if (layout.Generator) folders.Add("assets/generators");
@@ -58,6 +59,7 @@ public static class GameWorkspace
         ".cmspal" => "assets/palettes",
         ".cmrules" => "assets/rules",
         ".cmscene" => "assets/scenes",
+        LevelDocument.FileExtension => "assets/levels",
         ".cmtrack" => "assets/tracks",
         ".cmmesh" => "assets/meshes",
         ".cmgen" => "assets/generators",
@@ -165,9 +167,27 @@ public static class GameWorkspace
         var candidates = new[]
         {
             Path.Combine(projectDirectory, folder, fileName),
+            Path.Combine(projectDirectory, AssetsFolder, fileName),
             Path.Combine(projectDirectory, ResolveSourceFolder(projectDirectory, sourceFolder), fileName),
         };
         return candidates.FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>Replaces an authored asset as a whole, leaving the previous file available until the write succeeds.</summary>
+    public static void WriteAsset(string path, string contents)
+    {
+        if (File.Exists(path) && File.ReadAllText(path) == contents) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, contents);
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
     }
 
     private static void WriteIfMissing(string path, string content)

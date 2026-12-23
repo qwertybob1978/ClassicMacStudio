@@ -82,7 +82,7 @@ public partial class MainWindow
         {
             return;
         }
-        if (_projectDirty && _projectFilePath is not null && !SaveCurrentProject())
+        if (_projectFilePath is not null && (_projectDirty || HasWorkspaceChanges()) && !SaveCurrentProject())
         {
             return;
         }

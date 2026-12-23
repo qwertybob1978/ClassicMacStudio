@@ -157,6 +157,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         }
 
         var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, Id));
+        written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, Id));
         if (_form is not null && _form.AppliesTo(project, directory) &&
             TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) is { } formProfile)
         {

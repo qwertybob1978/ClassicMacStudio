@@ -27,6 +27,7 @@ public static class EditorIds
     public const string Hex = "hex";
     public const string Rules = "rules";
     public const string Scene = "scene";
+    public const string Level = "level";
     public const string Track = "track";
     public const string Charset = "charset";
     public const string Mesh = "mesh";
@@ -37,9 +38,9 @@ public static class EditorIds
     public const string Tests = "tests";
 
     public static IReadOnlyList<string> All { get; } =
-        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Charset, Mesh, Generator, Config, Tests];
+        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Level, Charset, Mesh, Generator, Config, Tests];
 
-    public static bool IsNewGameAsset(string id) => id is Mesh or Generator or Config;
+    public static bool IsNewGameAsset(string id) => id is Mesh or Generator or Config or Level;
 }
 
 /// <summary>The editors one project shows. Every flag is false when the platform cannot do it at all.</summary>
@@ -47,7 +48,7 @@ public sealed record EditorLayout(
     bool Designer, bool Flow, bool Sprites, bool Tiles, bool Palette,
     bool Data, bool Animation, bool Entities, bool Sound, bool Hex,
     bool Rules = false, bool Scene = false, bool Track = false, bool Charset = false, bool Tests = false,
-    bool Mesh = false, bool Generator = false, bool Config = false)
+    bool Mesh = false, bool Generator = false, bool Config = false, bool Level = false)
 {
     public bool Has(string editorId) => editorId switch
     {
@@ -64,6 +65,7 @@ public sealed record EditorLayout(
         EditorIds.Rules => Rules,
         EditorIds.Scene => Scene,
         EditorIds.Track => Track,
+        EditorIds.Level => Level,
         EditorIds.Charset => Charset,
         EditorIds.Mesh => Mesh,
         EditorIds.Generator => Generator,
@@ -83,7 +85,7 @@ public sealed record EditorLayout(
             set.Contains(EditorIds.Animation), set.Contains(EditorIds.Entities), set.Contains(EditorIds.Sound),
             set.Contains(EditorIds.Hex), set.Contains(EditorIds.Rules), set.Contains(EditorIds.Scene),
             set.Contains(EditorIds.Track), set.Contains(EditorIds.Charset), set.Contains(EditorIds.Tests),
-            set.Contains(EditorIds.Mesh), set.Contains(EditorIds.Generator), set.Contains(EditorIds.Config));
+            set.Contains(EditorIds.Mesh), set.Contains(EditorIds.Generator), set.Contains(EditorIds.Config), set.Contains(EditorIds.Level));
     }
 }
 
@@ -91,7 +93,7 @@ public sealed record EditorLayout(
 public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> Editors)
 {
     public static GameProfile Puzzle { get; } = new("puzzle-grid", "Grid puzzle",
-        [EditorIds.Rules, EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+        [EditorIds.Level, EditorIds.Rules, EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
     public static GameProfile Board { get; } = new("board-cards", "Board and card game",
         [EditorIds.Rules, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Config]);
@@ -116,10 +118,10 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
     public static GameProfile Strategy { get; } = new("strategy-hex", "Map strategy",
-        [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Hex, EditorIds.Sound]);
+        [EditorIds.Level, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Hex, EditorIds.Sound]);
 
     public static GameProfile RealTime { get; } = new("realtime-maze", "Real-time action",
-        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Animation, EditorIds.Entities, EditorIds.Sound]);
+        [EditorIds.Level, EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Animation, EditorIds.Entities, EditorIds.Sound]);
 
     /// <summary>Fixed-screen shooter: formation waves are Entity data, tuning is Data.</summary>
     public static GameProfile Arcade { get; } = new("fixed-arcade", "Fixed-screen arcade",
@@ -127,31 +129,31 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
 
     /// <summary>Single-screen platformer: level tiles and physics tuning, no waves.</summary>
     public static GameProfile Platform { get; } = new("platform", "Platformer",
-        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+        [EditorIds.Level, EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
     /// <summary>Scrolling shooter (and the side-scrolling platformer Comet Courier): terrain or level and spawn tables are Data, enemies are Entity data.</summary>
     public static GameProfile Scroller { get; } = new("scroller", "Scrolling shooter",
-        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
+        [EditorIds.Level, EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
 
     /// <summary>Top-down action adventure: room tiles, monsters and patrol routes.</summary>
     public static GameProfile TopDown { get; } = new("action-topdown", "Top-down action",
-        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
+        [EditorIds.Level, EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound]);
 
     /// <summary>Pinball: the table is a tile map plus segment, bumper and lane tables (all Data), the art is Sprites.</summary>
     public static GameProfile Pinball { get; } = new("pinball", "Pinball",
-        [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
+        [EditorIds.Level, EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
     public static GameProfile Vector { get; } = new("arena-vector", "Vector arena", [EditorIds.Mesh, EditorIds.Palette, EditorIds.Sound]);
-    public static GameProfile Roguelike { get; } = new("roguelike", "Roguelike", [EditorIds.Generator, EditorIds.Tiles, EditorIds.Charset, EditorIds.Palette, EditorIds.Sound]);
+    public static GameProfile Roguelike { get; } = new("roguelike", "Roguelike", [EditorIds.Level, EditorIds.Generator, EditorIds.Tiles, EditorIds.Charset, EditorIds.Palette, EditorIds.Sound]);
 
     public static GameProfile PartyRpg { get; } = new("RPG_PARTY", "Party RPG",
-        [EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Scene, EditorIds.Sound, EditorIds.Config]);
+        [EditorIds.Level, EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Scene, EditorIds.Sound, EditorIds.Config]);
     public static GameProfile GridTactics { get; } = new("TACTICS_GRID", "Grid tactics",
-        [EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Config]);
+        [EditorIds.Level, EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Config]);
     public static GameProfile Fighting { get; } = new("FIGHTING", "Fighting",
         [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Animation, EditorIds.Sound, EditorIds.Config]);
     public static GameProfile Stealth { get; } = new("STEALTH", "Stealth",
-        [EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound, EditorIds.Config]);
+        [EditorIds.Level, EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound, EditorIds.Config]);
 
     public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth];
 
@@ -172,6 +174,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (mesh) extra.Add(EditorIds.Mesh);
         if (generator) extra.Add(EditorIds.Generator);
         if (config) extra.Add(EditorIds.Config);
+        if (HasAsset(projectDirectory, sourceFolder, LevelDocument.FileExtension)) extra.Add(EditorIds.Level);
         return extra.All(profile.Editors.Contains) ? profile : profile with { Editors = profile.Editors.Concat(extra).Distinct().ToArray() };
     }
 
@@ -308,7 +311,8 @@ public static class EditorLayouts
             Tests: true,
             Mesh: MeshDocument.Supports(platformId, hardwareId),
             Generator: EditorAssetExport.IsSupported(platformId),
-            Config: EditorAssetExport.IsSupported(platformId));
+            Config: EditorAssetExport.IsSupported(platformId),
+            Level: EditorAssetExport.IsSupported(platformId));
     }
 
     /// <summary>What a project of this kind shows before the user customises it.</summary>

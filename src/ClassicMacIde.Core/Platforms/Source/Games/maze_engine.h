@@ -6,8 +6,10 @@
  * reads the state afterwards. Positions are pixels inside the maze, so actors glide between 8 x 8 cells. */
 #include <string.h>
 
-#define MAZE_W 27
-#define MAZE_H 17
+#include "maze_level.h"
+
+#define MAZE_W MAZE_LEVEL_WIDTH
+#define MAZE_H MAZE_LEVEL_HEIGHT
 #define MAZE_CELL 8
 #define MAZE_GHOSTS 2
 #define MAZE_READY_FRAMES 60
@@ -16,26 +18,6 @@
 #define MAZE_DOT_CELL 2
 #define MAZE_PELLET_CELL 3
 
-/* # wall, . dot, o power lantern, P keeper start, A and B ghost starts. */
-static const char *const maze_rows[MAZE_H] = {
-    "###########################",
-    "#o...........#...........o#",
-    "#.####.#####.#.#####.####.#",
-    "#.####.#####.#.#####.####.#",
-    "#............B............#",
-    "#.####.#.#########.#.####.#",
-    "#......#.....A.....#......#",
-    "######.####.###.####.######",
-    "######.#...........#.######",
-    "######.#.####.####.#.######",
-    "#.......#.........#.......#",
-    "######.#.####.####.#.######",
-    "######.#...........#.######",
-    "######.####.###.####.######",
-    "#.####.#.####.####.#.####.#",
-    "#o...........P...........o#",
-    "###########################"
-};
 
 typedef struct {
     short x, y;

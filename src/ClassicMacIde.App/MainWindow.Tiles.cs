@@ -29,6 +29,8 @@ public partial class MainWindow
     ];
 
     private TileSet _tileSet = new(8, 8, 2, 64);
+    private TileSet? _legacyTileSet;
+    private bool _editingLegacyTiles;
     private TileMap _tileMap = new(40, 25);
     private TabItem? _tilesTab;
     private TileStripControl? _tileStrip;
@@ -42,7 +44,8 @@ public partial class MainWindow
 
     private void InitializeTileEditor()
     {
-        _tileStrip = new TileStripControl();
+        _tileStrip = new TileStripControl { AllowMultiple = true, NameOf = TileDisplayName, UsageOf = TileUsage };
+        _tileStrip.ReorderRequested += MoveDatasetTile;
         _tileMapView = new TileMapControl();
         _tileEditor = new PixelEditorControl { CellSize = 14 };
         _tileFormatBox = new ComboBox { ItemsSource = TileFormats.Where(f => f.PlatformId == "c64").ToArray(), SelectedIndex = 0, MinWidth = 230, Margin = new Thickness(4) };
@@ -68,11 +71,24 @@ public partial class MainWindow
         foreach (UIElement element in new UIElement[]
         {
             _tileFormatBox, _tileNameBox, _tileLevelBox, fill,
-            Make("Add tile", (_, _) => { _tileSet.Add(); _tileStrip.Tiles = _tileSet; _tileMapView.Tiles = _tileSet; _tileStrip.Select(_tileSet.Count - 1); }),
-            Make("Clear tile", (_, _) => { _tileEditor.Bitmap.Fill(0); _tileEditor.InvalidateVisual(); RefreshTileViews(); }),
-            Make("Clear map", (_, _) => { _tileMap.Fill(0); _tileMapView.InvalidateVisual(); }),
-            Make("Save", SaveTiles_Click),
-            Make("Load", LoadTiles_Click),
+            Make("Add tile", (_, _) => AddDatasetTile(false)),
+            Make("Duplicate tile", (_, _) => AddDatasetTile(true)),
+            Make("Copy tiles", (_, _) => CopyDatasetTiles()),
+            Make("Paste tiles", (_, _) => PasteDatasetTiles()),
+            Make("Swap tiles", (_, _) => SwapDatasetTiles()),
+            Make("Remove tile", (_, _) => RemoveDatasetTile()),
+            Make("Tile properties", (_, _) => EditTileProperties()),
+            Make("Game tiles", (_, _) => { _editingLegacyTiles = false; BindDatasetTiles(); }),
+            Make("Legacy map", (_, _) => { _editingLegacyTiles = _legacyTileSet is not null; BindDatasetTiles(); }),
+            Make("Import PNG", (_, _) => ImportDatasetTile()),
+            Make("Undo art", (_, _) => UndoArt()),
+            Make("Redo art", (_, _) => RedoArt()),
+            Make("Clear tile", (_, _) => { RecordArt(); _tileEditor.Bitmap.Fill(0); _tileEditor.InvalidateVisual(); RefreshTileViews(); }),
+            Make("Clear map", (_, _) => { if (_tileMapView.CanPaint) { RecordArt(); _tileMap.Fill(0); _tileMapView.InvalidateVisual(); RefreshWorkspaceDirty(); } }),
+            Make("Save art", (_, _) => AssetEditorAction(_tileStatus, () => SaveWorkspaceAssets())),
+            Make("Export .tiles.json", SaveTiles_Click),
+            Make("Import .tiles.json", LoadTiles_Click),
+            Make("Copy legacy tiles to art", (_, _) => CopyLegacyTilesToArt()),
             Make("Export C", ExportTiles_Click),
             _tileStatus,
         })
@@ -84,9 +100,13 @@ public partial class MainWindow
         _tileStrip.SelectionChanged += (_, _) =>
         {
             _tileEditor.Bitmap = _tileSet[_tileStrip.Selected];
-            _tileMapView.SelectedTile = _tileStrip.Selected;
+            _tileMapView.SelectedTile = Math.Min(_tileStrip.Selected, (_legacyTileSet ?? _tileSet).Count - 1);
+            RefreshTileTest();
         };
+        _tileEditor.PreviewMouseDown += (_, _) => RecordArt();
         _tileEditor.BitmapChanged += (_, _) => RefreshTileViews();
+        _tileMapView.PreviewMouseDown += (_, _) => { if (_tileMapView.CanPaint) RecordArt(); };
+        _tileMapView.MapChanged += (_, _) => RefreshWorkspaceDirty();
 
         var left = new DockPanel { Margin = new Thickness(8), Width = 280 };
         DockPanel.SetDock(_tileSwatches, Dock.Top);
@@ -94,6 +114,10 @@ public partial class MainWindow
         var editorHost = new Border { Margin = new Thickness(0, 4, 0, 8), HorizontalAlignment = HorizontalAlignment.Left, Child = _tileEditor };
         DockPanel.SetDock(editorHost, Dock.Top);
         left.Children.Add(editorHost);
+        var zoom = new Slider { Minimum = 1, Maximum = 8, Value = 3, TickFrequency = 1, IsSnapToTickEnabled = true, ToolTip = "Tile matrix zoom" };
+        zoom.ValueChanged += (_, _) => { _tileStrip.Scale = zoom.Value; _tileStrip.Refresh(); };
+        DockPanel.SetDock(zoom, Dock.Top);
+        left.Children.Add(zoom);
         left.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _tileStrip });
 
         var layout = new DockPanel();
@@ -101,6 +125,9 @@ public partial class MainWindow
         layout.Children.Add(toolbar);
         DockPanel.SetDock(left, Dock.Left);
         layout.Children.Add(left);
+        var test = CreateTileTest();
+        DockPanel.SetDock(test, Dock.Right);
+        layout.Children.Add(test);
         layout.Children.Add(new ScrollViewer
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -123,6 +150,9 @@ public partial class MainWindow
         var index = _tileStrip!.Selected;
         _tileStrip.InvalidateTile(index);
         _tileMapView!.InvalidateTile(index);
+        _tileTest?.InvalidateTile(index);
+        RefreshLevelArt();
+        RefreshWorkspaceDirty();
     }
 
     private void ApplyTileFormat()
@@ -132,6 +162,7 @@ public partial class MainWindow
             return;
         }
 
+        if (_legacyTileSet is not null || DatasetTiles.Items(_spriteDataset).Length != 0) return;
         var format = CurrentTileFormat;
         _tileSet = new TileSet(format.TileWidth, format.TileHeight, format.Colors, 64);
         _tileMap = new TileMap(format.Columns * (_tileLevelBox!.IsChecked == true ? 3 : 1), format.Rows);
@@ -158,16 +189,17 @@ public partial class MainWindow
 
     private void BindTileModel()
     {
-        var format = CurrentTileFormat;
-        _tileStrip!.Palette = format.Palette;
+        var palette = _editingLegacyTiles && _tileFormatBox?.SelectedItem is TileFormat format ? format.Palette : WorkspaceArtPalette;
+        _tileStrip!.Palette = palette;
         _tileStrip.Columns = Math.Max(4, 280 / (int)(TileDrawing.TileDrawWidth(_tileSet, _tileStrip.Scale) + 2));
         _tileStrip.Tiles = _tileSet;
-        _tileMapView!.Palette = format.Palette;
-        _tileMapView.Tiles = _tileSet;
+        _tileMapView!.Palette = palette;
+        _tileMapView.Tiles = _legacyTileSet ?? _tileSet;
+        _tileMapView.CanPaint = _legacyTileSet is null || _editingLegacyTiles;
         _tileMapView.Map = _tileMap;
-        _tileEditor!.Palette = format.Palette;
+        _tileEditor!.Palette = palette;
         _tileEditor.CurrentColor = 1;
-        _tileStrip.Select(0);
+        _tileStrip.Select(_tileStrip.Selected);
     }
 
     private bool TryGetTilePath(string extension, out string path)
@@ -197,25 +229,14 @@ public partial class MainWindow
 
     private void LoadTiles_Click(object sender, RoutedEventArgs e)
     {
-        if (!TryGetTilePath(".tiles.json", out var path))
-        {
-            return;
-        }
-
-        if (!File.Exists(path))
-        {
-            _tileStatus!.Text = "No saved tile set with that name.";
-            return;
-        }
-
-        LoadTiles(path);
+        if (PickAsset("Tile maps", ".tiles.json") is { } path) LoadTiles(path);
     }
 
     private void LoadTiles(string path)
     {
         try
         {
-            using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+            using var document = System.Text.Json.JsonDocument.Parse(ReadWorkspaceAsset(path, EditorIds.Tiles));
             var formatName = document.RootElement.GetProperty("Format").GetString();
             var format = _tileFormatBox!.Items.OfType<TileFormat>().FirstOrDefault(item => item.Name == formatName);
             if (format is null)
@@ -234,13 +255,18 @@ public partial class MainWindow
             if (path.EndsWith(".tiles.json", StringComparison.OrdinalIgnoreCase))
                 _tileNameBox!.Text = Path.GetFileName(path)[..^".tiles.json".Length];
             _tileFormatBox.SelectedItem = format;
+            _legacyTileSet = tiles;
+            _editingLegacyTiles = !_readingWorkspace;
             _tileSet = tiles;
             _tileMap = map;
             BindTileModel();
+            TrackWorkspaceAsset(path, EditorIds.Tiles, () => System.Text.Json.JsonSerializer.Serialize(
+                new { Format = format.Name, Tiles = (_legacyTileSet ?? tiles).ToJson(), Map = _tileMap.ToJson() }));
             _tileStatus!.Text = "Loaded " + Path.GetFileName(path);
         }
         catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or FormatException or KeyNotFoundException or InvalidOperationException or ArgumentException or OverflowException)
         {
+            if (_readingWorkspace) throw;
             _tileStatus!.Text = "Could not load: " + error.Message;
         }
     }
@@ -321,9 +347,11 @@ public partial class MainWindow
         var platformId = _platform.Id;
         var layout = ComputeEditorLayout();
         _editorLayout = layout;
+        _changingDatasetFrame = true;
         _spriteFormatBox!.ItemsSource = SpriteFormats.Where(format => format.PlatformId == platformId ||
             (format.PlatformId == "portable" && layout.Sprites)).ToArray();
         _spriteFormatBox.SelectedIndex = _spriteFormatBox.Items.Count > 0 ? 0 : -1;
+        _changingDatasetFrame = false;
         _tileFormatBox!.ItemsSource = TileFormats.Where(format => format.PlatformId == platformId ||
             (format.PlatformId == "portable" && layout.Tiles)).ToArray();
         _tileFormatBox.SelectedIndex = _tileFormatBox.Items.Count > 0 ? 0 : -1;
@@ -363,7 +391,7 @@ public partial class MainWindow
             PaletteTabs.SelectedItem = PaletteTabs.Items.OfType<TabItem>().First(item => item.Header as string == "Project");
         }
 
-        LoadProjectSprites();
+        RefreshWorkspaceArtAfterLayout();
         FlowTab.Visibility = Show(layout.Flow);
         FlowRibbonTab.Visibility = Show(layout.Flow);
         if (RibbonTabs.SelectedItem is TabItem { Visibility: Visibility.Collapsed })

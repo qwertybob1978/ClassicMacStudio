@@ -14,6 +14,7 @@ public partial class MainWindow
         InitializeRulesEditor();
         InitializeSceneEditor();
         InitializeTrackEditor();
+        InitializeLevelEditor();
         InitializeCharsetEditor();
         InitializeMeshEditor();
         InitializeGeneratorEditor();
@@ -26,6 +27,7 @@ public partial class MainWindow
         ApplyCharsetEditor();
         if (_rulesTab is not null) _rulesTab.Visibility = layout.Rules ? Visibility.Visible : Visibility.Collapsed;
         if (_sceneTab is not null) _sceneTab.Visibility = layout.Scene ? Visibility.Visible : Visibility.Collapsed;
+        if (_levelTab is not null) _levelTab.Visibility = Show(layout.Level);
         if (_trackTab is not null) _trackTab.Visibility = layout.Track ? Visibility.Visible : Visibility.Collapsed;
         if (_charsetTab is not null) _charsetTab.Visibility = layout.Charset ? Visibility.Visible : Visibility.Collapsed;
         if (_meshTab is not null) _meshTab.Visibility = layout.Mesh ? Visibility.Visible : Visibility.Collapsed;
@@ -102,7 +104,7 @@ public partial class MainWindow
             if (path.EndsWith(".tiles.json", StringComparison.OrdinalIgnoreCase))
             {
                 LoadTiles(path);
-                WorkspaceTabs.SelectedItem = _tilesTab;
+                if (!_readingWorkspace) WorkspaceTabs.SelectedItem = _tilesTab;
                 return true;
             }
             switch (Path.GetExtension(path).ToLowerInvariant())
@@ -115,6 +117,7 @@ public partial class MainWindow
                 case ".cmsound": OpenSoundAsset(path); return true;
                 case ".cmrules": OpenRulesPack(path); return true;
                 case ".cmscene": OpenSceneDocument(path); return true;
+                case LevelDocument.FileExtension: OpenLevel(path); return true;
                 case ".cmtrack": OpenTrackDocument(path); return true;
                 case ".cmchars": OpenCharset(path); return true;
                 case MeshDocument.FileExtension: OpenMesh(path); return true;
@@ -124,7 +127,7 @@ public partial class MainWindow
                 default: return false;
             }
         }
-        catch (Exception error) when (error is InvalidDataException or IOException)
+        catch (Exception error) when (!_readingWorkspace && AssetFileError(error))
         {
             StatusText.Text = "Could not open " + Path.GetFileName(path) + ": " + error.Message;
             return true;

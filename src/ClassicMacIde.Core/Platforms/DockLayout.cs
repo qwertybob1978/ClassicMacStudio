@@ -34,12 +34,14 @@ public static class DockIds
     public const string MeshParts = "mesh-parts";
     public const string GeneratorInspector = "gen-inspector";
     public const string GeneratorSteps = "gen-steps";
+    public const string LevelTiles = "level-tiles";
+    public const string LevelInspector = "level-inspector";
     public const string ConfigInspector = "cfg-inspector";
 
     /// <summary>Reserved for the game test pane (not built yet); a saved layout may already mention it.</summary>
     public const string Tests = "tests";
 
-    public static IReadOnlyList<string> AssetPanes { get; } = [MeshInspector, MeshParts, GeneratorInspector, GeneratorSteps, ConfigInspector];
+    public static IReadOnlyList<string> AssetPanes { get; } = [MeshInspector, MeshParts, GeneratorInspector, GeneratorSteps, ConfigInspector, LevelTiles, LevelInspector];
     public static IReadOnlyList<string> ToolPanes { get; } = [Project, Components, Inspector, Output, MusicInspector, Instruments, Mixer, .. AssetPanes];
 
     /// <summary>The panes that belong to the Music designer; they follow the Sound document.</summary>
@@ -56,7 +58,7 @@ public static class EditorPanels
         DockIds.Code => PanelGroup.Source,
         EditorIds.Designer or EditorIds.Flow => PanelGroup.Design,
         EditorIds.Sprites or EditorIds.Tiles or EditorIds.Palette or EditorIds.Charset or EditorIds.Mesh => PanelGroup.Art,
-        EditorIds.Entities or EditorIds.Rules or EditorIds.Scene or EditorIds.Track or EditorIds.Generator => PanelGroup.World,
+        EditorIds.Entities or EditorIds.Rules or EditorIds.Scene or EditorIds.Level or EditorIds.Track or EditorIds.Generator => PanelGroup.World,
         EditorIds.Animation or EditorIds.Sound or EditorIds.Data or EditorIds.Hex or EditorIds.Config => PanelGroup.Behaviour,
         _ => throw new ArgumentException($"Unknown editor '{editorId}'.", nameof(editorId)),
     };
@@ -76,7 +78,7 @@ public static class EditorPanels
         PanelGroup.Source => [DockIds.Code],
         PanelGroup.Design => [EditorIds.Designer, EditorIds.Flow],
         PanelGroup.Art => [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Charset, EditorIds.Mesh],
-        PanelGroup.World => [EditorIds.Entities, EditorIds.Rules, EditorIds.Scene, EditorIds.Track, EditorIds.Generator],
+        PanelGroup.World => [EditorIds.Entities, EditorIds.Rules, EditorIds.Scene, EditorIds.Level, EditorIds.Track, EditorIds.Generator],
         _ => [EditorIds.Animation, EditorIds.Sound, EditorIds.Data, EditorIds.Hex, EditorIds.Config],
     };
 
