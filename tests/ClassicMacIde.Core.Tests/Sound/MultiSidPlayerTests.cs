@@ -53,6 +53,21 @@ public sealed class MultiSidPlayerTests
     }
 
     [Fact]
+    public void TwoSidsGiveAVersion3PsidWithTheSecondSidAddress()
+    {
+        var root = ToolRoot();
+        if (root is null) { return; }
+        var project = Song(2);
+        var (prg, sid) = SoundTrackerExporters.BuildSid(SoundExporters.Export(project, SoundExportFormat.SidPlayer), Path.Combine(root, ".local-tools", "cc65", "bin"), project);
+        Assert.Equal(0x0801, prg[0] | prg[1] << 8);
+        Assert.Equal("PSID", System.Text.Encoding.ASCII.GetString(sid, 0, 4));
+        Assert.Equal(3, sid[5]);
+        Assert.Equal(0x42, sid[0x7A]); // second SID at $D420
+        var eight = Song(8);
+        Assert.Empty(SoundTrackerExporters.BuildSid(SoundExporters.Export(eight, SoundExportFormat.SidPlayer), Path.Combine(root, ".local-tools", "cc65", "bin"), eight).Sid); // a PSID names at most three SIDs
+    }
+
+    [Fact]
     public void OneSidKeepsTheOriginalSmallPlayerAndItsSize()
     {
         var files = SoundExporters.Export(SoundPlayerTests.SidSong(), SoundExportFormat.SidPlayer);

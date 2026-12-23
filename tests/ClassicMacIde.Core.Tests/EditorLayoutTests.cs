@@ -1,4 +1,5 @@
-using ClassicMacIde.Core.Platforms;
+﻿using ClassicMacIde.Core.Platforms;
+using ClassicMacIde.Core.Sound;
 using Xunit;
 
 namespace ClassicMacIde.Core.Tests;
@@ -100,6 +101,22 @@ public sealed class EditorLayoutTests
             var plan = DockLayouts.DefaultPlan(ProjectKind.Game, everything);
             Assert.Equal(capable, plan.VisibleEditors.Contains(EditorIds.Sound));
             Assert.All(DockIds.MusicPanes, id => Assert.False(plan.Tool(id).Visible)); // they follow the document, not the plan
+        }
+    }
+
+    [Fact]
+    public void TheMusicDesignerOffersSeveralSidsOnlyOnTheCommodoreUltimate()
+    {
+        Assert.True(EditorLayouts.Capabilities("c64u").Sound);
+        Assert.Equal([1, 2, 4, 8], SoundEditorAvailability.SidCounts("c64u"));
+        Assert.Equal([1], SoundEditorAvailability.SidCounts("c64"));
+        Assert.Empty(SoundEditorAvailability.SidCounts("amiga"));
+        Assert.Contains(SoundExportFormat.SidPlayer, SoundEditorAvailability.Formats("c64u"));
+        Assert.Contains(SoundExportFormat.GameSound, SoundEditorAvailability.Formats("c64u"));
+        // the voice budget shows every voice of the platform's chips as a track
+        foreach (var platform in new[] { "c64u", "amiga", "dos-x86", "apple2", "mac" })
+        {
+            Assert.All(SoundChips.For(platform), chip => Assert.True(VoiceBudgets.For(chip.Id).TotalVoices >= 1, platform + " " + chip.Id));
         }
     }
 

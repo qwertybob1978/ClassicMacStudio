@@ -444,6 +444,8 @@ public partial class MainWindow
             RibbonButton("ContentSave", "Save", () => SaveSound_Click(this, new RoutedEventArgs()), "Save the song as a .cmsound file", 36),
             RibbonColumn(_soundFormatBox, ExportRow())));
 
+        panel.Children.Add(BuildVoicesRibbonGroup());
+
         panel.Children.Add(RibbonGroup("Instruments",
             RibbonButton("Plus", "New", NewSoundInstrument, "Add an instrument", 36),
             RibbonButton("ContentDuplicate", "Clone", CopyInstrument, "Duplicate the selected instrument", 36),
@@ -605,7 +607,7 @@ public partial class MainWindow
         {
             var channel = c;
             var strip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 1, 12, 1) };
-            strip.Children.Add(new TextBlock { Text = $"Ch{c + 1}", Width = 30, FontFamily = SoundMono, VerticalAlignment = VerticalAlignment.Center, Foreground = ChannelBrushes[c % ChannelBrushes.Length] });
+            strip.Children.Add(new TextBlock { Text = $"Ch{c + 1}", Width = 34, FontFamily = SoundMono, VerticalAlignment = VerticalAlignment.Center, Foreground = ChannelBrushes[c % ChannelBrushes.Length] });
             var mute = new CheckBox { Content = "M", Width = 40, Margin = new Thickness(3, 0, 3, 0), VerticalAlignment = VerticalAlignment.Center, IsChecked = _sound.MutedChannels.Contains(c), ToolTip = "Mute the channel" };
             mute.Click += (_, _) => { PushSoundUndo(); SoundMixer.SetMute(_sound, channel, mute.IsChecked == true); UpdateChannelHeaders(); };
             var solo = new CheckBox { Content = "S", Width = 40, Margin = new Thickness(3, 0, 3, 0), VerticalAlignment = VerticalAlignment.Center, IsChecked = _sound.SoloChannels.Contains(c), ToolTip = "Solo the channel: only soloed channels are heard" };
@@ -618,13 +620,17 @@ public partial class MainWindow
                 if (_soundUpdating) { return; }
                 SoundMixer.SetVolume(_sound, channel, (int)e.NewValue);
                 value.Text = ((int)e.NewValue).ToString(CultureInfo.InvariantCulture);
+                UpdateHeadroomMeter();
             };
             strip.Children.Add(mute);
             strip.Children.Add(solo);
             strip.Children.Add(fader);
             strip.Children.Add(value);
+            AddVoiceStripParts(strip, c);
             _mixerStrips.Children.Add(strip);
         }
+
+        RefreshVoiceControls();
     }
 
     private void UpdateChannelHeaders()
@@ -633,7 +639,7 @@ public partial class MainWindow
         for (var c = 0; c < _sHeaders.Length; c++)
         {
             _sHeaders[c].Opacity = SoundMixer.IsAudible(_sound, c) ? 1 : 0.4;
-            _sHeaders[c].Text = $"Ch{c + 1}" + (_sound.MutedChannels.Contains(c) ? " M" : _sound.SoloChannels.Contains(c) ? " S" : string.Empty);
+            _sHeaders[c].Text = TrackTag(c) + (_sound.MutedChannels.Contains(c) ? " M" : _sound.SoloChannels.Contains(c) ? " S" : string.Empty);
         }
     }
 

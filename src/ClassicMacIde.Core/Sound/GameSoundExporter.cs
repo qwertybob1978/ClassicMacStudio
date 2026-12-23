@@ -131,6 +131,23 @@ public static class GameSoundExporter
     /// <summary>Lines at the top of a platform backend (retro_gfx_c64.c, retro_gfx_amiga.c) that switch it to the full music edition; the game's header repeats them for the game's own compile unit.</summary>
     public static string BackendPrefix(int sids) => $"#define RETRO_SOUND_MULTI 1\n#define RETRO_C64_SIDS {SidLayout.Normalize(sids)}\n";
 
+    /// <summary>
+    /// Brings the platform backend source in line with an exported game_sound.h: removes the multi-voice switch lines at its top
+    /// and puts them back when the header is a full music edition (so the Music designer's export keeps both compile units agreeing).
+    /// </summary>
+    public static string ApplyBackendPrefix(string backendSource, string header)
+    {
+        var lines = backendSource.Replace("\r\n", "\n").Split('\n').ToList();
+        for (var i = 0; i < Math.Min(lines.Count, 12); i++)
+        {
+            if (lines[i] == "#define RETRO_SOUND_MULTI 1" || lines[i].StartsWith("#define RETRO_C64_SIDS ", StringComparison.Ordinal)) { lines.RemoveAt(i--); }
+        }
+
+        var text = string.Join("\n", lines);
+        if (MultiSids(header) is { } sids) { text = BackendPrefix(sids) + text; }
+        return backendSource.Contains("\r\n", StringComparison.Ordinal) ? text.Replace("\n", "\r\n") : text;
+    }
+
     /// <summary>The SID count of a game_sound.h that was exported for the full music edition, or null for the classic one-voice header.</summary>
     public static int? MultiSids(string header)
     {

@@ -255,11 +255,21 @@ public static class SoundTrackerExporters
 
     // ------------------------------------------------------------------ OPL stream (IMF) and DOS player
 
+    /// <summary>Tracks of a song that reserves effect voices which sit on effect-reserved voices of the chip (the tune exports leave them out).</summary>
+    public static HashSet<int> ReservedTracks(SoundProject project, string chipId)
+    {
+        if (!project.ReserveEffectVoices) { return []; }
+        var assignment = VoiceAssignment.Resolve(project, VoiceBudgets.For(chipId, project.SidCount));
+        return [.. assignment.Where(t => t.IsEffectReserved).Select(t => t.Track)];
+    }
+
     public static IReadOnlyList<SoundExportFile> ExportOplStream(SoundProject project, string chipId = "opl2")
     {
         var notes = new List<string>();
         var channels = Math.Min(project.ChannelCount, chipId == "opl3" ? 9 : 9);
         if (project.ChannelCount > channels) { notes.Add($"Channels {channels + 1}.. are not exported (the stream uses the 9 two-operator voices of the first OPL chip)."); }
+        var reserved = ReservedTracks(project, chipId);
+        if (reserved.Any(c => c < channels)) { notes.Add("Tracks " + string.Join(", ", reserved.Where(c => c < channels).Select(c => c + 1)) + " sit on voices reserved for sound effects and are not part of the tune."); }
         var frames = SoundSequencer.Run(project);
         var records = new List<(int Reg, int Val, int Delay)>();
         var delayPerTick = Math.Max(1, (int)Math.Round(700.0 / project.FrameHz));
@@ -271,6 +281,7 @@ public static class SoundTrackerExporters
         {
             for (var c = 0; c < channels; c++)
             {
+                if (reserved.Contains(c)) { continue; }
                 var ch = frame.Channels[c];
                 var ins = SoundChipRenderer.Instrument(project, ch.Instrument);
                 var opl = ins.Opl ?? SoundInstrumentConversion.OplFromShared(ins);
@@ -360,6 +371,7 @@ public static class SoundTrackerExporters
     public static byte[] BuildTrackerMod(SoundProject project)
     {
         const int channels = 4;
+        var reserved = ReservedTracks(project, "paula");
         if (project.Order.Count is 0 or > 128) { throw new ArgumentException("MOD order list must have 1..128 entries."); }
         var sampleCount = Math.Min(31, Math.Max(1, project.Instruments.Count));
         var patternIds = project.Order.Distinct().OrderBy(i => i).ToList();
@@ -383,7 +395,7 @@ public static class SoundTrackerExporters
             {
                 for (var c = 0; c < channels; c++)
                 {
-                    var n = r < pattern.Rows && c < pattern.Channels.Count ? pattern.Channels[c][r] : new SoundNote();
+                    var n = r < pattern.Rows && c < pattern.Channels.Count && !reserved.Contains(c) ? pattern.Channels[c][r] : new SoundNote();
                     int period = 0, sample = 0, fx = 0, param = 0;
                     if (n.Pitch >= 0)
                     {

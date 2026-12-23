@@ -256,6 +256,46 @@ public sealed class VoiceBudgetTests
         Assert.Equal(8, GameSoundExporter.MultiSids(GameSoundExporter.Header(WithSids(project, 8))));
     }
 
+    [Fact]
+    public void OplAndModExportsLeaveTheReservedEffectTracksOut()
+    {
+        var opl = new SoundProject { ChipId = "opl2", ChannelCount = 9, ReserveEffectVoices = true, Tempo = 125, Speed = 6 };
+        var ins = new SoundInstrument { Waveform = SoundWaveform.Pulse };
+        SoundInstrumentConversion.EnsureBlock(ins, "opl2");
+        opl.Instruments.Add(ins);
+        var pattern = SoundPattern.Create("p", 8, 9);
+        for (var c = 0; c < 9; c++) { pattern.Channels[c][0] = new SoundNote { Pitch = 48 + c, Instrument = 0 }; }
+        opl.Patterns.Add(pattern);
+        opl.Order.Add(0);
+        var imf = SoundExporters.Export(opl, SoundExportFormat.OplStream).First(f => f.FileName == "song.imf").Data;
+        var regs = Enumerable.Range(0, (imf.Length - 2) / 4).Select(i => (Reg: (int)imf[2 + i * 4], Val: (int)imf[3 + i * 4])).ToList();
+        Assert.Contains(regs, r => r.Reg == 0xB0 + 6 && (r.Val & 0x20) != 0); // music voice 7 keys on
+        Assert.DoesNotContain(regs, r => r.Reg is 0xB0 + 7 or 0xB0 + 8 && (r.Val & 0x20) != 0); // the two reserved voices stay free for effects
+
+        var paula = new SoundProject { ChipId = "paula", ChannelCount = 4, ReserveEffectVoices = true, Speed = 6 };
+        paula.Instruments.Add(new SoundInstrument());
+        var p2 = SoundPattern.Create("p", 16, 4);
+        for (var c = 0; c < 4; c++) { p2.Channels[c][0] = new SoundNote { Pitch = 48, Instrument = 0 }; }
+        paula.Patterns.Add(p2);
+        paula.Order.Add(0);
+        var mod = SoundTrackerExporters.BuildTrackerMod(paula);
+        var firstCell = 1084; // header, then row 0 of pattern 0: four channels of four bytes
+        Assert.NotEqual(0, mod[firstCell + 8] | mod[firstCell + 9]);  // channel 3 plays
+        Assert.Equal(0, mod[firstCell + 12] | mod[firstCell + 13] | mod[firstCell + 14] | mod[firstCell + 15]); // channel 4 is reserved
+    }
+
+    [Fact]
+    public void TheBackendPrefixFollowsTheExportedHeader()
+    {
+        var full = GameSoundExporter.Header(WithSids(GameSoundLibrary.CreateFull("depot-shift", "c64", 3), 4));
+        var source = "#define RETRO_C64_MAX_TILES 16\n#define RETRO_SOUND_MULTI 1\n#define RETRO_C64_SIDS 1\n/* backend */\n";
+        var updated = GameSoundExporter.ApplyBackendPrefix(source, full);
+        Assert.StartsWith("#define RETRO_SOUND_MULTI 1\n#define RETRO_C64_SIDS 4\n", updated);
+        Assert.Equal(1, updated.Split("RETRO_C64_SIDS").Length - 1);
+        var classic = GameSoundExporter.Header(GameSoundLibrary.Create("depot-shift", "c64"));
+        Assert.Equal("#define RETRO_C64_MAX_TILES 16\n/* backend */\n", GameSoundExporter.ApplyBackendPrefix(source, classic));
+    }
+
     private static SoundProject WithSids(SoundProject project, int sids)
     {
         var copy = SoundProject.FromJson(project.ToJson());
