@@ -76,12 +76,35 @@ public static class GameWorkspace
 
     public static bool IsGameTemplate(string templateId) => Source.PortableGameTemplate.IsGame(templateId);
 
-    public static string SourceFolderForNewProject(IDesignerPlatform platform, string templateId) =>
-        IsGameTemplate(templateId) ? SourceFolder : platform.SourceFolderName;
+    /// <summary>Creates a template workspace and publishes its project file after the sources are ready.</summary>
+    public static string CreateProject(
+        IDesignerPlatform platform, string templateId, MacTargetProfile profile, string projectFilePath)
+    {
+        var path = Path.GetFullPath(projectFilePath);
+        var directory = Path.GetDirectoryName(path)!;
+        var name = Path.GetFileNameWithoutExtension(path);
+        var output = platform.CreateProject(templateId, name, profile);
+        var source = Path.Combine(directory, SourceFolder);
+        Directory.CreateDirectory(source);
+        foreach (var (fileName, content) in output.SourceFiles)
+        {
+            WriteIfMissing(Path.Combine(source, fileName), content);
+        }
 
-    /// <summary>New games use src. Existing DOS games also open from their original generated folder.</summary>
-    public static string ResolveSourceFolder(string projectDirectory, string legacySourceFolder) =>
-        HasGameLayer(projectDirectory, SourceFolder) ? SourceFolder : legacySourceFolder;
+        Scaffold(directory, platform.Id, SourceFolder, name);
+        platform.WriteGeneratedSources(output.Project, directory);
+        ClassicMacProjectSerializer.Save(path, output.Project);
+        return path;
+    }
+
+    /// <summary>New workspaces use src. Existing DOS projects can still use their original generated folder.</summary>
+    public static string ResolveSourceFolder(string projectDirectory, string legacySourceFolder)
+    {
+        var source = Path.Combine(projectDirectory, SourceFolder);
+        var legacy = Path.Combine(projectDirectory, legacySourceFolder);
+        return HasGameLayer(projectDirectory, SourceFolder) || !Directory.Exists(legacy) && Directory.Exists(source)
+            ? SourceFolder : legacySourceFolder;
+    }
 
     /// <summary>Creates the folders and the README/.gitignore, and moves asset files out of the source folder.</summary>
     public static void Scaffold(string projectDirectory, string platformId, string sourceFolder, string projectName)

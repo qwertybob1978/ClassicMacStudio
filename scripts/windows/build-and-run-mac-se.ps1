@@ -24,7 +24,8 @@ param(
     [int]$GuestScreenWidth = 512,
     [int]$GuestScreenHeight = 342,
     [ValidateRange(1, 600)]
-    [int]$CompletionTimeoutSeconds = 120
+    [int]$CompletionTimeoutSeconds = 120,
+    [switch]$BuildOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -85,7 +86,7 @@ if ($GuestScreenWidth -ne $profileWidth -or $GuestScreenHeight -ne $profileHeigh
 if ($Emulator -eq "BasiliskII" -and $TestRequestPath) {
     throw "Automated guest tests are supported only with Mini vMac and the Macintosh SE."
 }
-if ([string]::IsNullOrWhiteSpace($DiskImagePath)) {
+if (-not $BuildOnly -and [string]::IsNullOrWhiteSpace($DiskImagePath)) {
     # Same table as ClassicMacIde.Core MacBootDisks: best compatible disk first. The minimal System 7.0.1 install
     # only starts on Mac Plus ROMs; elsewhere it shows "created with Minimal software ... will not work on this model".
     $compatibleDisks = if ($TargetProfileId -eq "mac-plus-68k") { @("OS_755_2GB.dsk", "System7_0_1.img") } else { @("OS_755_2GB.dsk") }
@@ -99,7 +100,7 @@ if ([string]::IsNullOrWhiteSpace($DiskImagePath)) {
             "Tools > Options > Tool directories > Mac ROMs and disk images.")
     }
 }
-Write-Output "Boot disk for ${TargetProfileId}: $DiskImagePath"
+if (-not $BuildOnly) { Write-Output "Boot disk for ${TargetProfileId}: $DiskImagePath" }
 $emulatorPathWasDefaulted = [string]::IsNullOrWhiteSpace($EmulatorPath)
 if ($emulatorPathWasDefaulted) {
     $EmulatorPath = if ($Emulator -eq "MiniVmac") {
@@ -136,13 +137,12 @@ try {
     $bootScript = Join-Path $workspaceRoot "scripts/windows/boot-mac-se.ps1"
     $bridgeScript = Join-Path $workspaceRoot "scripts/wsl/mac-test-bridge.sh"
 
-    foreach ($requiredPath in @(
-        $DiskImagePath,
-        $EmulatorPath,
-        $buildScript,
-        $bootScript,
-        $bridgeScript
-    )) {
+    if (-not $BuildOnly -and -not $TestRequestPath -and -not (Test-Path -LiteralPath $EmulatorPath -PathType Leaf)) {
+        Write-Output "Configured emulator was not found at '$EmulatorPath'. Building the application disk."
+        $BuildOnly = $true
+    }
+    $requiredPaths = if ($BuildOnly) { @($buildScript) } else { @($DiskImagePath, $EmulatorPath, $buildScript, $bootScript, $bridgeScript) }
+    foreach ($requiredPath in $requiredPaths) {
         if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
             throw "Required file was not found: $requiredPath"
         }
@@ -175,7 +175,7 @@ try {
     if (-not $RomImagePath) {
         $RomImagePath = Join-Path $imagesRoot $defaultRomPath
     }
-    if (-not (Test-Path -LiteralPath $RomImagePath -PathType Leaf)) {
+    if (-not $BuildOnly -and -not (Test-Path -LiteralPath $RomImagePath -PathType Leaf)) {
         throw "ROM image was not found: $RomImagePath. Put it there, or set the folder in Tools > Options > Tool directories > Mac ROMs and disk images."
     }
 
@@ -235,6 +235,8 @@ try {
     if (-not (Test-Path -LiteralPath $artifactPath -PathType Leaf)) {
         throw "Retro68 reported success but the application disk is missing: $artifactPath"
     }
+    Write-Output "Build succeeded: $artifactPath"
+    if ($BuildOnly) { return }
 
     $runDiskPath = $artifactPath
     $wslBridgeScript = & wsl.exe `
@@ -251,7 +253,6 @@ try {
         }
     }
 
-    Write-Output "Build succeeded: $artifactPath"
     $bootParameters = @{
         DiskImagePath = $DiskImagePath
         RomImagePath = $RomImagePath

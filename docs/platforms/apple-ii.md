@@ -13,7 +13,7 @@ See [ROMs, system disks and licensed media](../roms-and-media.md#apple-ii-and-ma
 - Install the [AppleCommander](https://github.com/AppleCommander/AppleCommander/releases) command-line tool. Set
   `APPLECOMMANDER` to the path to `ac.exe`, or put that executable in `.local-tools/applecommander`.
 - For the integrated Build & Run workflow, place your `ProDOS_2_4_3.po` template (available separately with AppleWin)
-  in the checkout's `.local-tools/applewin` folder.
+  in the configured AppleWin folder or the checkout's `.local-tools/applewin` folder.
 
 `CC65_HOME` points to the folder containing `bin\cl65.exe`. The checkout fallback is `.local-tools/cc65`.
 
@@ -35,7 +35,7 @@ ProDOS file opens.
 
 1. Choose the hardware profile and template. Use the enhanced 128 KB profile for the larger graphical editions.
 2. Check cc65, AppleCommander and AppleWin in **Tools > Options**, and place the bootable ProDOS template
-   under `.local-tools/applewin` in the source checkout.
+   alongside the configured AppleWin executable.
 3. Use **Build & Run**. The IDE compiles a binary, copies the bootable template, populates the project's
    `.po` image and starts AppleWin. Use the image from the project build directory for the run.
 4. Keep `GAME.LCX` on the disk beside a game that uses the enhanced profile's Language Card build.

@@ -112,6 +112,9 @@ images/
 !/docs/images/overview/
 /docs/images/overview/*
 !/docs/images/overview/mars-conquest-*.png
+!/docs/images/apps/
+/docs/images/apps/*
+!/docs/images/apps/spreadsheet-mac-ide.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

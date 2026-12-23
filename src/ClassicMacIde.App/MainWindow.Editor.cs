@@ -57,7 +57,7 @@ public partial class MainWindow
                 fullPath,
                 StringComparison.OrdinalIgnoreCase))
         {
-            WorkspaceTabs.SelectedIndex = 1;
+            WorkspaceTabs.SelectedItem = CodeTab;
             CodeEditor.Focus();
             return;
         }
@@ -81,7 +81,7 @@ public partial class MainWindow
             _codeFileDirty = false;
             SaveCodeFileMenuItem.IsEnabled = true;
             UpdateCodeFileLabel();
-            WorkspaceTabs.SelectedIndex = 1;
+            WorkspaceTabs.SelectedItem = CodeTab;
             _loadingCodeFile = false;
             CodeEditor.Focus();
             StatusText.Text = $"Opened {Path.GetFileName(path)}";
@@ -117,7 +117,9 @@ public partial class MainWindow
 
     private static bool IsGeneratedSourceFile(string path) =>
         Path.GetFileName(path) is "designer_form.c" or "designer_form.h" or
-            "designer_form.r" or "CMakeLists.txt";
+            "designer_form.r" or "CMakeLists.txt" or "gui_task.c" or "gui_task.h" or
+            "user_events.h" or "lvgl_widget_config.h" or "lvgl_widget_sources.txt" or
+            "petwin_form.c" or "petwin_form.h" or "gfxwin_form.c" or "gfxwin_form.h";
 
     private void CodeEditor_TextChanged(object? sender, EventArgs e)
     {

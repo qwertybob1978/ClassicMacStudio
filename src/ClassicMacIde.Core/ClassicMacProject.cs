@@ -116,7 +116,14 @@ public static class ClassicMacProjectSerializer
     public static ClassicMacProject Deserialize(
         string json,
         DesignerWidgetRegistry widgetRegistry,
-        DesignerNonVisualComponentRegistry? componentRegistry = null)
+        DesignerNonVisualComponentRegistry? componentRegistry = null) =>
+        Deserialize(json, widgetRegistry, componentRegistry, dosSpreadsheet: false);
+
+    private static ClassicMacProject Deserialize(
+        string json,
+        DesignerWidgetRegistry widgetRegistry,
+        DesignerNonVisualComponentRegistry? componentRegistry,
+        bool dosSpreadsheet)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         ArgumentNullException.ThrowIfNull(widgetRegistry);
@@ -202,6 +209,10 @@ public static class ClassicMacProjectSerializer
 
         var applicationInfo = document.ApplicationInfo;
         var formProperties = document.FormProperties ?? new MacFormProperties();
+        if (dosSpreadsheet && profile.PlatformId == "dos-x86" && controls.Length == 0)
+        {
+            formProperties = formProperties with { ShowTitleBar = false };
+        }
         try
         {
             formProperties.ValidateFor(profile);
@@ -454,7 +465,10 @@ public static class ClassicMacProjectSerializer
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(widgetRegistry);
-        return Deserialize(File.ReadAllText(path), widgetRegistry, componentRegistry);
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        var source = Platforms.GameWorkspace.ResolveSourceFolder(directory, "generated");
+        return Deserialize(File.ReadAllText(path), widgetRegistry, componentRegistry,
+            dosSpreadsheet: File.Exists(Path.Combine(directory, source, "ss_dos.c")));
     }
 
     private sealed class ProjectFileDocument

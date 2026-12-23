@@ -783,8 +783,8 @@ while retaining the project's existing profile. The Config defaults are Arcade, 
 Vector and the Generator default is Roguelike. The dock placement table assigns inspectors to the right, and Parts and
 Steps to the left. F1 opens the corresponding user manual section.
 
-New game workspaces use `src/` on all targets. The DOS build and Project tree also recognise previously created DOS
-game workspaces whose sources are under `generated/`.
+New workspaces use `src/` on all targets. The DOS build, native form preview and Project tree also recognise previously
+created DOS workspaces whose sources are under `generated/`.
 
 - **Mesh** stores signed coordinates, unordered edges, outward-wound faces, poses in 256ths of a turn and a camera.
   Scene instances reference the name of a mesh in the project. Nonplanarity is reported as a warning. `MeshProjection`
@@ -1018,6 +1018,13 @@ To add an editor: give it a `PanelGroup` in `EditorPanels.GroupOf` and `Editors`
 `PanelPlacement.Panes` (role and size), `PanelPlacement.Relevant` and `DefaultPlan`, a `Relevant` rule, and `RegisterTool` in `InitializeDock`.
 
 ## Spreadsheet example application
+
+`GameWorkspace.CreateProject` writes the wizard, example game and word processor workspaces through the same path.
+It writes template sources to `src/`, moves editable assets into their workspace folders, calls the target's source
+generator, and saves the project file. The wizard then uses the regular project-open path so platform registries,
+validation and editor selection match a later reopen. `EditorLayouts` selects Code for source-based applications and
+the IDE opens their C entry file. Classic Macintosh forms can build with an empty dialog item list.
+Mac LVGL applies its own widget registry when reopening and uses the shared preview renderer for LVGL controls.
 
 `src/ClassicMacIde.Core/Platforms/Source/Apps/` holds the sources of the Spreadsheet template; they are embedded in
 the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by `SpreadsheetApp` (the template id is

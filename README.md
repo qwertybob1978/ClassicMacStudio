@@ -40,7 +40,7 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
 
   <img src="docs/images/overview/mars-conquest-dos-vga-preview.png" width="384" alt="The DOS VGA command post in the ClassicStudio host preview">
 
-- **Start** from a wizard that lists your last 20 projects or creates a new one; menus and target profiles show only what the open platform needs.
+- **Start** from a wizard that lists your last 20 projects or creates a build-ready sample workspace. Form templates open in the designer, and source-based samples open their C entry file.
 - **Design** forms and desktop applications with the widget designer on supported platforms, then bind events to C handlers. The word processor and spreadsheet use target-specific interfaces.
 - **Play four editable examples** covering party RPGs, grid tactics, fighting and stealth in Bellroot Caravan, Floodplain Signals, Kiln Circuit and Glass Archive, each with editable scores and ending tests.
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure,
@@ -67,6 +67,8 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
 ![A game project: all editors as tabs of the central area, Project on the left, Output along the bottom](docs/images/ide-code-editor.png)
 
 ![An application project with the widget designer](docs/images/ide-designer.png)
+
+![The Macintosh Spreadsheet sample open in Code with its editable sources in Project Explorer](docs/images/apps/spreadsheet-mac-ide.png)
 
 ![Mesh editor showing the Vector Arena ship](docs/images/editors/mesh.png)
 

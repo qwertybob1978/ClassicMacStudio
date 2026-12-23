@@ -14,7 +14,7 @@ namespace ClassicMacIde.App;
 /// </summary>
 public partial class MainWindow
 {
-    private readonly HashSet<string> _expandedProjectNodes = new(StringComparer.Ordinal) { "root", "form" };
+    private readonly HashSet<string> _expandedProjectNodes = new(StringComparer.Ordinal) { "root", "form", "source" };
 
     private sealed record ProjectTreeTarget(string Kind, string Id);
 
@@ -122,7 +122,7 @@ public partial class MainWindow
                     resources.IsExpanded = true;
                     other.IsExpanded = true;
                 }
-                else if (IsGeneratedProjectFile(parts))
+                else if (IsGeneratedProjectFile(parts, ProjectSourceFolder))
                 {
                     generated.Items.Add(file);
                 }
@@ -146,7 +146,10 @@ public partial class MainWindow
         foreach (var group in editorFolders.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => pair.Value))
             resources.Items.Add(group);
         resources.Items.Add(other);
-        root.Items.Add(form);
+        if (CurrentProjectKind == ProjectKind.Application || form.Items.Count > 0)
+        {
+            root.Items.Add(form);
+        }
         root.Items.Add(source);
         root.Items.Add(generated);
         root.Items.Add(resources);
@@ -199,15 +202,15 @@ public partial class MainWindow
         }
     }
 
-    private static bool IsGeneratedProjectFile(string[] relativeParts)
+    private static bool IsGeneratedProjectFile(string[] relativeParts, string sourceFolder)
     {
         var fileName = relativeParts[^1];
-        return relativeParts.Take(relativeParts.Length - 1)
+        var start = relativeParts[0].Equals(sourceFolder, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        return relativeParts.Skip(start).Take(relativeParts.Length - 1 - start)
                    .Contains("generated", StringComparer.OrdinalIgnoreCase) ||
-               fileName.StartsWith("designer_form", StringComparison.OrdinalIgnoreCase) ||
+               IsGeneratedSourceFile(fileName) ||
                fileName.EndsWith("_level.h", StringComparison.OrdinalIgnoreCase) ||
-               fileName.Equals("maze_art.h", StringComparison.OrdinalIgnoreCase) ||
-               fileName.Equals("CMakeLists.txt", StringComparison.OrdinalIgnoreCase);
+               fileName.Equals("maze_art.h", StringComparison.OrdinalIgnoreCase);
     }
 
     private void ProjectFilesTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)

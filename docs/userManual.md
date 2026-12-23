@@ -40,7 +40,11 @@ The help (**F1**) renders the manuals as web pages, including Mermaid diagrams, 
 1. Open **File > New** or choose **Create a new project** in the start wizard.
 2. Pick the **platform**, OS **version** and **hardware**. The wizard skips steps with a single choice.
 3. Pick the **software type** and a **template**. The profile filters the available templates. The template page shows a screenshot of the selected game or desktop application below its description (our own captures; templates without a capture show only the description).
-4. Enter the project name and location. The IDE creates a named workspace and copies the template sources and assets.
+4. Enter a project name and location, then select **Finish**. The IDE creates and opens the workspace. A form template
+   opens in **Designer**. A source-based example opens its C entry file in **Code**, with its files under **Project > Source Files**.
+5. Select **Build & Run** in the Home ribbon. Once the target compiler is configured, the IDE builds the sample using
+   the profile you chose and starts the configured emulator when available. Macintosh and DOS can also build when their
+   emulator or boot media are unavailable. Check **Output** for the build result.
 
 ### Platforms
 
@@ -60,7 +64,7 @@ display, memory constraints and run options. See [Installing tools](installing-t
 ### Application or game
 
 A **Desktop application** can start as a form, a console program or a complete example app.
-A **Game** gets the editors for its game type and a Tests pane. Both use the same workspace format.
+A portable **Game** gets the editors for its game type and a Tests pane. Applications and games use the same workspace format.
 
 ### Example projects
 
@@ -93,6 +97,7 @@ for profiles that support the listed editors.
 | Project | Editors shown by default |
 |---|---|
 | Application | Widget designer, Flow |
+| Source-based application | Code |
 | Grid puzzle game | Rules, Sprites, Tiles, Palette, Data, Sound |
 | Board or card game | Rules, Sprites, Palette, Data, Sound |
 | Graphic adventure | Scenes, Sprites, Palette, Data, Sound |
@@ -636,9 +641,13 @@ The text variants of a game are tested through the graphical build of the same e
 
 ## Spreadsheet example
 
-Choose **Desktop application > Spreadsheet** on a supported profile. The workspace includes the shared
-`sheet.c` / `sheet.h` engine and its platform frontend. Build and run the project, select a cell
-and enter text, a number or a formula. See the [formula and file format reference](spreadsheet-formulas.md),
+1. In **File > New Project**, choose a supported platform and hardware profile, then choose
+   **Desktop > Spreadsheet** and finish the wizard.
+2. The **Code** tab opens the platform frontend, for example `src/ss_mac.c` on Macintosh or `src/ss_dos.c` on DOS.
+   Open `sheet.c` or `sheet.h` from **Project > Source Files** to browse the shared engine.
+3. Select **Build & Run**. In the running spreadsheet, select a cell and enter text, a number or a formula.
+
+See the [formula and file format reference](spreadsheet-formulas.md),
 the [save and open procedure](platforms-and-examples.md#save-and-open-are-tested) and the [platform guides](#platforms)
 for display limits and controls.
 

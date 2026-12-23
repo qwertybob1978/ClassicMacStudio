@@ -96,6 +96,7 @@ public static class MacLvglForm
             include("${CLASSICMAC_RUNTIME_DIR}/lvgl_mac.cmake")
             classicmac_lvgl_sources(LVGL_SOURCES)
             file(GLOB APP_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.c")
+            {{MacProjectSourceWriter.SkipLegacyFormSources}}
             add_application({{appName}} ${APP_SOURCES} ${LVGL_SOURCES} "${CLASSICMAC_RUNTIME_DIR}/lvgl_size.r")
             target_compile_definitions({{appName}} PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE LV_COLOR_DEPTH={{depth}})
             target_include_directories({{appName}} PRIVATE "${CLASSICMAC_RUNTIME_DIR}" "${LVGL_DIR}" "${LVGL_DIR}/src")

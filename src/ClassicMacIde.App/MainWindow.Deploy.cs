@@ -16,7 +16,8 @@ public partial class MainWindow
             return;
         }
 
-        var bin = HfsImageDeployer.FindMacBinary(MacBuildCleaner.BuildDirectoryFor(_projectFilePath));
+        var bin = HfsImageDeployer.FindMacBinary(MacBuildCleaner.BuildDirectoryFor(_projectFilePath)) ??
+            HfsImageDeployer.FindMacBinary(Path.Combine(Path.GetDirectoryName(_projectFilePath)!, ".build"));
         if (bin is null)
         {
             StatusText.Text = "There is no build to deploy. Use Build & Run first.";

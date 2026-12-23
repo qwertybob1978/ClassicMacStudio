@@ -61,7 +61,7 @@ public partial class MainWindow
     internal void SelectThemeById(string id) => SelectTheme(IdeThemeCatalog.Find(_themes, id));
 
     private ProjectKind CurrentProjectKind =>
-        ProjectFolder is { } folder ? EditorLayouts.KindOf(folder, ProjectSourceFolder) : ProjectKind.Application;
+        ProjectFolder is { } folder ? EditorLayouts.KindOf(folder, ProjectSourceFolder, _platform.Id) : ProjectKind.Application;
 
     /// <summary>
     /// Called after every editor layout change. A new project, platform or game profile gets its remembered layout (or
@@ -90,7 +90,7 @@ public partial class MainWindow
                 WorkspaceTabs.Deserialize(saved.Xml);
             }
 
-            PaletteTabs.SelectedIndex = kind == ProjectKind.Game ? 3 : 2; // Project files for a game, the component tree for a form
+            PaletteTabs.SelectedIndex = _editorLayout.Designer ? 2 : 3;
             _dockDesigner = _editorLayout.Designer;
             EnforceToolRules(force: true);
             _dockBaseline = WorkspaceTabs.Serialize();

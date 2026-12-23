@@ -108,7 +108,7 @@ public static class DosNativePreview
 
     public static async Task<NativePreviewImage> RenderAsync(NativePreviewRequest request, CancellationToken cancellationToken = default)
     {
-        var generated = Path.Combine(request.ProjectDirectory, "generated");
+        var generated = Path.Combine(request.ProjectDirectory, GameWorkspace.ResolveSourceFolder(request.ProjectDirectory, "generated"));
         var guiTask = Path.Combine(generated, "gui_task.c");
         var widgetConfig = Path.Combine(generated, "lvgl_widget_config.h");
         var manifest = Path.Combine(generated, "lvgl_widget_sources.txt");

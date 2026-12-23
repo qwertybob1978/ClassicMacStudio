@@ -103,16 +103,12 @@ public static class SpreadsheetApp
         ("ss_term.h", "ss_term.h"), (terminal, terminal), ("ss_main_text.c", "main.c"),
     ];
 
-    /// <summary>True when the source folder holds a spreadsheet application (any platform).</summary>
-    public static bool IsSpreadsheetFolder(string sourceDirectory) =>
-        Directory.Exists(sourceDirectory) &&
-        (File.Exists(Path.Combine(sourceDirectory, "ss_mac.c")) || File.Exists(Path.Combine(sourceDirectory, "ss_dos.c")));
-
-    /// <summary>The Retro68 CMake file of a Mac spreadsheet: every .c file in the folder.</summary>
+    /// <summary>The Retro68 build for a spreadsheet, including additional project sources.</summary>
     public static string MacCMake(string appName) => $$"""
         cmake_minimum_required(VERSION 3.13)
         project({{appName}} C)
         file(GLOB APP_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.c")
+        {{MacProjectSourceWriter.SkipLegacyFormSources}}
         add_application({{appName}} ${APP_SOURCES})
         set_target_properties({{appName}} PROPERTIES
             COMPILE_OPTIONS -ffunction-sections

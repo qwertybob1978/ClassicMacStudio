@@ -420,7 +420,7 @@ The project creates editable `src/main.c` and `src/user_events.c` files if they
 are absent. The Project Explorer exposes them immediately, and the AvalonEdit
 tab can open and save them; generated `designer_form.c`, `designer_form.h`,
 `designer_form.r`, and `CMakeLists.txt` remain read-only. Build & Run writes
-generated form sources under `src` and builds into `.build`, preserving both
+generated form sources under `src` and builds into `build`, preserving both
 user files.
 
 Use `MacStudioFormDidLoad(DialogPtr form)` in `main.c` to initialize or position
@@ -570,7 +570,7 @@ literals (`PSTR001`). These are text heuristics, not a compiler.
 
 **Builds, cleaning and disk images.** Generated files are rewritten only when
 their content changes, so an unchanged project does not recompile. *Run ->
-Clean Build Output* deletes only the project's `.build` folder. *Run -> Deploy
+Clean Build Output* removes the project's `build` folder and any legacy `.build` output. *Run -> Deploy
 to Disk Image* copies the last build into an HFS image (`.dsk`, `.hda`, `.img`)
 using Retro68's `hmount`/`hcopy`, replacing a file of the same name; the image is
 modified in place, so close any emulator that has it open.

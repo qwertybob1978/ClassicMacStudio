@@ -111,7 +111,7 @@ public static class WordProcessorTemplate
             case "dos-x86":
                 files["user_events.c"] = Read("wp_dos_events.c");
                 files["wp_config.h"] = Config("#define WP_CAPACITY 6000");
-                files["user_sources.txt"] = "# Extra sources compiled with the form (paths relative to the project).\r\ngenerated\\wp_core.c\r\n";
+                files["user_sources.txt"] = "# Extra sources compiled with the form (paths relative to the project).\r\nsrc\\wp_core.c\r\n";
                 controls = DosControls(profile);
                 break;
             case "amiga":
@@ -176,29 +176,7 @@ public static class WordProcessorTemplate
     {
         var platform = DesignerPlatforms.For(platformId);
         var profile = platform.TargetProfiles.First(item => item.Id == (profileId ?? DefaultProfileId(platformId)));
-        var name = "WordProcessor";
-        var output = platform.CreateProject(templateId, name, profile);
-        Directory.CreateDirectory(directory);
-        var file = Path.Combine(directory, name + ".cmideproj");
-        if (platformId == "mac")
-        {
-            MacProjectTemplates.WriteProject(output, file);
-        }
-        else
-        {
-            ClassicMacProjectSerializer.Save(file, output.Project);
-            var source = Path.Combine(directory, platform.SourceFolderName);
-            Directory.CreateDirectory(source);
-            foreach (var (fileName, content) in output.SourceFiles)
-            {
-                File.WriteAllText(Path.Combine(source, fileName), content);
-            }
-
-            platform.WriteGeneratedSources(output.Project, directory);
-        }
-
-        GameWorkspace.Scaffold(directory, platformId, platform.SourceFolderName, name);
-        return file;
+        return GameWorkspace.CreateProject(platform, templateId, profile, Path.Combine(directory, "WordProcessor.cmideproj"));
     }
 
     private const string PetwinMain = """

@@ -41,6 +41,8 @@ the same runtime on Hercules and high-resolution CGA. For a build on other adapt
 (text mode)**. It uses display attributes to show styles, holds 20,000 characters and supports the mouse and F10 menus.
 The LVGL document capacity defaults to 6,000 characters. The VGA spreadsheet has 26 × 100 cells and a clickable
 toolbar. F2 edits, F5 goes to a cell and F9 opens the chart. The target's generated config controls the application limits.
+The wizard opens the spreadsheet in Code at `src/ss_dos.c`. Projects from older releases can open and build from
+`generated/`. Build & Run writes `build/FRTOSGUI.EXE` and uses DOSBox-X when available.
 
 Graphical games include Depot Shift, HCM, Vector Arena, Sunset Circuit, Orbit Pinball and Metro Planner.
 The HCM art uses the VGA palette. Text and Switchboard editions follow the wizard's profile filter.

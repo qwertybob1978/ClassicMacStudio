@@ -147,7 +147,13 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
             }
 
-            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SOUND_SHOT")) ?? main.SelfTestWidgetGallery() ?? main.SelfTestHelp(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_HELP_SHOT")) ?? main.SelfTestTheme(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_LIGHT_SHOT"), Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_DARK_SHOT")) ?? main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TESTS_SHOT")) ?? main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TESTS_SHOT"));
+            var editorsProblem = main.SelfTestEditors(dataDirectory) ??
+                main.SelfTestSound(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SOUND_SHOT")) ??
+                (commandLine.ProjectPath is null ? main.SelfTestWidgetGallery() : null) ??
+                main.SelfTestHelp(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_HELP_SHOT")) ??
+                main.SelfTestTheme(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_LIGHT_SHOT"),
+                    Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_DARK_SHOT")) ??
+                main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TESTS_SHOT"));
             Pump();
             if (editorsProblem is not null)
             {
@@ -233,6 +239,24 @@ internal static class SmokeTest
             Track(new SerialTerminalWindow(null, null), windows).Show();
             Track(new SerialAgentConnectionWindow(), windows).Show();
             Pump();
+
+            foreach (var (platformId, profileId, template, entry) in new (string, string, string, string?)[]
+            {
+                ("mac", "mac-plus-68k", "spreadsheet", "ss_mac.c"),
+                ("mac", "mac-plus-68k", "lvgl-form", null),
+                ("dos-x86", "dos-80386-vga", "spreadsheet", "ss_dos.c"),
+                ("amiga", "amiga-1200", "hello-window", "main.c"),
+            })
+            {
+                var platform = DesignerPlatforms.For(platformId);
+                var profile = platform.TargetProfiles.Single(candidate => candidate.Id == profileId);
+                var file = GameWorkspace.CreateProject(platform, template, profile,
+                    Path.Combine(dataDirectory, platformId + "-" + template, "Sample.cmideproj"));
+                if (!main.OpensSampleInExpectedEditor(file, entry))
+                {
+                    throw new InvalidOperationException($"{platformId}/{template} did not open in its editor with Build & Run available.");
+                }
+            }
 
             var assetShots = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_ASSET_SHOTS");
             if (!string.IsNullOrWhiteSpace(assetShots)) Directory.CreateDirectory(assetShots);

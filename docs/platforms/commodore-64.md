@@ -38,7 +38,9 @@ native VDC profile for 80 display columns. The sheet has 10 × 30 cells on C64/U
 3. Check the target display and input. For programs that save files, use persistent media for restart tests
    because the emulator's autostart disk is temporary.
 
-The C64 word processor and spreadsheet passed the recorded live self-tests. The native C128 self-test
+The C64 word processor and spreadsheet passed the recorded live self-tests. The wizard offers the native VIC-IIe
+edition of Mars Conquest on the C128 40-column profile. Select a C64 profile for the other VIC-II graphics games.
+The native C128 self-test
 builds exceeded the available bank in the recorded checks. See the
 [shared save and open procedure](../platforms-and-examples.md#save-and-open-are-tested).
 

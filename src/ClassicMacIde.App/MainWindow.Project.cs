@@ -26,6 +26,18 @@ public partial class MainWindow
 
     private void NewProject_Click(object sender, RoutedEventArgs e) => RunNewProjectWizard();
 
+    internal bool OpensSampleInExpectedEditor(string path, string? entryFile)
+    {
+        if (!OpenProjectFile(path) || !BuildRunButton.IsEnabled)
+        {
+            return false;
+        }
+
+        return entryFile is null
+            ? WorkspaceTabs.SelectedItem == DesignerTab
+            : WorkspaceTabs.SelectedItem == CodeTab && Path.GetFileName(_openCodeFilePath) == entryFile && CodeEditor.Document.TextLength > 0;
+    }
+
     /// <summary>Runs the New Project wizard and creates the project. Returns whether a project was created.</summary>
     internal bool RunNewProjectWizard()
     {
@@ -50,53 +62,14 @@ public partial class MainWindow
             return false;
         }
 
-        var targetFile = wizard.ProjectFilePath;
-        Directory.CreateDirectory(Path.GetDirectoryName(targetFile)!);
-
         try
         {
-            var output = newPlatform.CreateProject(
-                templateId,
-                SanitizeProjectName(Path.GetFileNameWithoutExtension(targetFile)),
-                profile);
-            var sourceFolder = GameWorkspace.SourceFolderForNewProject(newPlatform, templateId);
-            if (newPlatform.Id == "mac")
+            var targetFile = GameWorkspace.CreateProject(newPlatform, templateId, profile, wizard.ProjectFilePath);
+            if (!OpenProjectFile(targetFile))
             {
-                MacProjectTemplates.WriteProject(output, targetFile);
-            }
-            else
-            {
-                ClassicMacProjectSerializer.Save(targetFile, output.Project);
-                var sourceDirectory = Path.Combine(
-                    Path.GetDirectoryName(Path.GetFullPath(targetFile))!,
-                    sourceFolder);
-                foreach (var (fileName, content) in output.SourceFiles)
-                {
-                    Directory.CreateDirectory(sourceDirectory);
-                    File.WriteAllText(Path.Combine(sourceDirectory, fileName), content);
-                }
-
-                newPlatform.WriteGeneratedSources(
-                    output.Project,
-                    Path.GetDirectoryName(Path.GetFullPath(targetFile))!);
+                return false;
             }
 
-            // Every new project gets the full workspace: src, assets/<kind>, docs, build.
-            GameWorkspace.Scaffold(
-                Path.GetDirectoryName(Path.GetFullPath(targetFile))!,
-                newPlatform.Id, sourceFolder, output.Project.Name);
-
-            var newLvgl = ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProject(output.Project);
-            var newGfx = ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.IsGfxWinProject(output.Project);
-            if (newPlatform.Id != _platform.Id || newLvgl != CurrentProjectIsLvglForm || newGfx != CurrentProjectIsGfxWinForm)
-            {
-                ApplyPlatform(
-                    newPlatform,
-                    newLvgl ? ClassicMacIde.Core.Platforms.Source.MacLvglForm.CreateRegistry()
-                    : newGfx ? ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.CreateRegistry() : null);
-            }
-
-            ApplyProject(targetFile, output.Project);
             StatusText.Text = $"Created {templateId} project {Path.GetFileName(targetFile)}.";
             _settings = _settings with { LastProjectLocation = Path.GetDirectoryName(Path.GetDirectoryName(targetFile)) };
             PersistSettings();
@@ -109,9 +82,6 @@ public partial class MainWindow
             return false;
         }
     }
-
-    private static string SanitizeProjectName(string name) =>
-        string.IsNullOrWhiteSpace(name) ? "Project" : name.Trim();
 
     private void OpenProject_Click(object sender, RoutedEventArgs e)
     {
@@ -133,9 +103,8 @@ public partial class MainWindow
     {
         try
         {
-            var platform = DesignerPlatforms.For(
-                ClassicMacProjectSerializer.PeekPlatformId(File.ReadAllText(fileName)));
             var json = File.ReadAllText(fileName);
+            var platform = DesignerPlatforms.For(ClassicMacProjectSerializer.PeekPlatformId(json));
             var lvglForm = ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProjectJson(json);
             var gfxForm = ClassicMacIde.Core.Platforms.Source.Gfxwin.GfxWinForm.IsGfxWinProjectJson(json);
             var widgets = lvglForm
@@ -220,9 +189,10 @@ public partial class MainWindow
                 _formTypeName,
                 _nonVisualComponents,
                 _formProperties,
-                _applicationInfo);
+                _applicationInfo,
+                _platform.Id);
             if (_platform.Id == "mac" && !CurrentProjectIsLvglForm &&
-                !CurrentProjectIsStandaloneGame(MacProjectSourceWriter.StandaloneGameBackend))
+                MacProjectSourceWriter.FindStandaloneBackend(Path.Combine(ProjectFolder!, ProjectSourceFolder)) is null)
             {
                 EnsureUserSourceFiles(
                     Path.Combine(Path.GetDirectoryName(_projectFilePath)!, "src"));
@@ -295,7 +265,8 @@ public partial class MainWindow
         var projectDirectory = Path.GetDirectoryName(fullPath)!;
         var sourceFolder = GameWorkspace.ResolveSourceFolder(projectDirectory, _platform.SourceFolderName);
         var sourceDirectory = Path.Combine(projectDirectory, sourceFolder);
-        if (_platform.Id == "mac" && MacProjectSourceWriter.FindStandaloneBackend(sourceDirectory) is null)
+        if (_platform.Id == "mac" && !ClassicMacIde.Core.Platforms.Source.MacLvglForm.IsLvglProject(project) &&
+            MacProjectSourceWriter.FindStandaloneBackend(sourceDirectory) is null)
         {
             EnsureUserSourceFiles(sourceDirectory);
         }
@@ -331,6 +302,17 @@ public partial class MainWindow
             _applicationInfo = project.ApplicationInfo;
             TargetProfileSelector.SelectedItem = _platform.TargetProfiles.Single(
                 profile => profile.Id == project.TargetProfileId);
+            if (_platform.Id == "mac" && TargetProfileSelector.SelectedItem is MacTargetProfile target &&
+                !MacBuildRunCommand.IsSupportedCombination(target, _selectedEmulator))
+            {
+                var compatible = _selectedEmulator == MacEmulator.MiniVmac ? MacEmulator.BasiliskII : MacEmulator.MiniVmac;
+                if (MacBuildRunCommand.IsSupportedCombination(target, compatible))
+                {
+                    _selectedEmulator = compatible;
+                    MiniVmacMenuItem.IsChecked = compatible == MacEmulator.MiniVmac;
+                    BasiliskIIMenuItem.IsChecked = compatible == MacEmulator.BasiliskII;
+                }
+            }
             foreach (var model in project.Controls)
             {
                 var view = CreateWidgetView(
@@ -372,6 +354,21 @@ public partial class MainWindow
         StatusText.Text = $"Opened project: {Path.GetFileName(path)}";
         ApplyPlatformEditors();
         LoadWorkspaceAssets();
+        if (CurrentProjectKind != ProjectKind.Application)
+        {
+            var entry = new[] { MacProjectSourceWriter.SpreadsheetBackend, MacProjectSourceWriter.WordProcessorBackend,
+                    "ss_dos.c", "wp_dos_text.c", "main.c" }
+                .Select(file => Path.Combine(sourceDirectory, file)).FirstOrDefault(File.Exists);
+            if (entry is not null)
+            {
+                OpenCodeFile(entry);
+            }
+        }
+        else if (_editorLayout.Designer && (WorkspaceTabs.SelectedItem is null || WorkspaceTabs.SelectedItem == CodeTab))
+        {
+            WorkspaceTabs.SelectedItem = DesignerTab;
+        }
+
         _openStrategyMapPath = null;
         var strategyMap = GameWorkspace.FindData(projectDirectory, sourceFolder, "watershed.cmhex") ?? Path.Combine(sourceDirectory, "watershed.cmhex");
         if (File.Exists(strategyMap))

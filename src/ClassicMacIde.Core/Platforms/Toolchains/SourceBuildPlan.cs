@@ -121,7 +121,7 @@ public sealed record SourceBuildPlan(
                 diskName = diskName.Length > 15 ? diskName[..15] : diskName;
                 var binary = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".apple");
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".po");
-                var template = AppleCommanderTool.LocateProDosTemplate(repositoryRoot);
+                var template = AppleCommanderTool.LocateProDosTemplate(repositoryRoot, environment);
                 // A program that uses the enhanced IIe features (MouseText, 80 columns) builds for apple2enh.
                 var enhanced = sources.Any(path => File.ReadAllText(path).Contains("<apple2enh.h>", StringComparison.Ordinal));
                 var large = graphics && Source.AppleGraphics.Is128K(profileId);
@@ -159,7 +159,7 @@ public sealed record SourceBuildPlan(
                 }
                 else if (template is null)
                 {
-                    missing.Add("a bootable ProDOS image (ProDOS_2_4_3.po from AppleWin in .local-tools/applewin)");
+                    missing.Add("a bootable ProDOS image (ProDOS_2_4_3.po in the AppleWin folder)");
                 }
                 else
                 {

@@ -157,7 +157,7 @@ internal static class PortableGameTemplate
     {
         "mac" => "retro_gfx_mac.c",
         "amiga" => "retro_gfx_amiga.c",
-        "c64" => "retro_gfx_c64.c",
+        "c64" when hardwareId != Petwin.C128Native.Vdc80 => "retro_gfx_c64.c",
         "apple2" => "retro_gfx_apple2.c",
         "dos-x86" => hardwareId switch
         {
@@ -178,7 +178,7 @@ internal static class PortableGameTemplate
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplatesFor(string platformId, string? hardwareId = null) =>
         GraphicsAvailable(platformId, hardwareId)
             ? [.. GraphicsTemplates.Where(template => Fits(template.Id, platformId, hardwareId) &&
-                (BaseId(template.Id) != HcmId || hardwareId is null || !Petwin.C128Native.IsNative(hardwareId)))]
+                (hardwareId != Petwin.C128Native.Vic40 || BaseId(template.Id) == MarsId))]
             : [];
 
     /// <summary>

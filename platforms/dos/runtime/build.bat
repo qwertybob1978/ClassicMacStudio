@@ -15,10 +15,14 @@ set "LVGL=%~dp0third_party\lvgl-v8.3"
 set "OUTPUT=%PROJECT%\build"
 set "SMOKE_DEFINE="
 if /I "%~2"=="SMOKE" set "SMOKE_DEFINE=-dFREERTOSX86_SMOKE=1"
+set "SOURCE_DIR=%PROJECT%\generated"
+if not exist "%SOURCE_DIR%\." if exist "%PROJECT%\src\." set "SOURCE_DIR=%PROJECT%\src"
+if exist "%PROJECT%\src\retro_game.h" set "SOURCE_DIR=%PROJECT%\src"
+if exist "%PROJECT%\src\retro_gfx.h" set "SOURCE_DIR=%PROJECT%\src"
 set "USER_APP_DEFINE="
 set "USER_LIST="
 if exist "%PROJECT%\user_sources.txt" set "USER_LIST=%PROJECT%\user_sources.txt"
-if not defined USER_LIST if exist "%PROJECT%\generated\user_sources.txt" set "USER_LIST=%PROJECT%\generated\user_sources.txt"
+if not defined USER_LIST if exist "%SOURCE_DIR%\user_sources.txt" set "USER_LIST=%SOURCE_DIR%\user_sources.txt"
 if defined USER_LIST set "USER_APP_DEFINE=-dFREERTOSX86_USER_APP=1"
 
 if not defined WATCOM set "WATCOM=C:\WATCOM"
@@ -27,13 +31,11 @@ if not exist "%WATCOM%\binnt64\wcl.exe" (
     exit /b 2
 )
 set "GFX_SOURCE="
-set "GAME_SOURCE_DIR=%PROJECT%\generated"
-if exist "%PROJECT%\src\retro_game.h" set "GAME_SOURCE_DIR=%PROJECT%\src"
-for %%F in ("%GAME_SOURCE_DIR%\retro_gfx_*.c") do set "GFX_SOURCE=%%~fF"
-if exist "%PROJECT%\generated\ss_dos.c" goto :BuildSheet
+for %%F in ("%SOURCE_DIR%\retro_gfx_*.c") do set "GFX_SOURCE=%%~fF"
+if exist "%SOURCE_DIR%\ss_dos.c" goto :BuildSheet
 if defined GFX_SOURCE goto :BuildRetroGraphics
-if exist "%GAME_SOURCE_DIR%\retro_game_dos.c" goto :BuildRetroGame
-if exist "%PROJECT%\generated\wp_dos_text.c" goto :BuildTextProgram
+if exist "%SOURCE_DIR%\retro_game_dos.c" goto :BuildRetroGame
+if exist "%SOURCE_DIR%\wp_dos_text.c" goto :BuildTextProgram
 if not exist "%KERNEL%\tasks.c" (
     echo FreeRTOS kernel not found at "%KERNEL%".
     echo Clone FreeRTOS-LTS tag 202604-LTS into .local-tools\FreeRTOS-LTS or set FREERTOS_KERNEL.
@@ -43,19 +45,19 @@ if not exist "%LVGL%\lvgl.h" (
     echo Bundled LVGL v8.3 source is missing from "%LVGL%".
     exit /b 2
 )
-if not exist "%PROJECT%\generated\gui_task.c" (
+if not exist "%SOURCE_DIR%\gui_task.c" (
     echo Generate and save the project before building.
     exit /b 2
 )
-if not exist "%PROJECT%\generated\user_events.c" (
+if not exist "%SOURCE_DIR%\user_events.c" (
     echo The generated user_events.c file is missing.
     exit /b 2
 )
-if not exist "%PROJECT%\generated\lvgl_widget_config.h" (
+if not exist "%SOURCE_DIR%\lvgl_widget_config.h" (
     echo Generate and save the project to create its LVGL widget configuration.
     exit /b 2
 )
-if not exist "%PROJECT%\generated\lvgl_widget_sources.txt" (
+if not exist "%SOURCE_DIR%\lvgl_widget_sources.txt" (
     echo Generate and save the project to create its LVGL source manifest.
     exit /b 2
 )
@@ -66,32 +68,32 @@ call "%WATCOM%\owsetenv.bat" >nul
 if errorlevel 1 exit /b 2
 
 pushd "%OUTPUT%"
-copy /y "%PROJECT%\generated\gui_task.c" "%OUTPUT%\gui_task.c" >nul
+copy /y "%SOURCE_DIR%\gui_task.c" "%OUTPUT%\gui_task.c" >nul
 if errorlevel 1 (
     popd
     exit /b 2
 )
-copy /y "%PROJECT%\generated\gui_task.h" "%OUTPUT%\gui_task.h" >nul
+copy /y "%SOURCE_DIR%\gui_task.h" "%OUTPUT%\gui_task.h" >nul
 if errorlevel 1 (
     popd
     exit /b 2
 )
-copy /y "%PROJECT%\generated\user_events.c" "%OUTPUT%\user_events.c" >nul
+copy /y "%SOURCE_DIR%\user_events.c" "%OUTPUT%\user_events.c" >nul
 if errorlevel 1 (
     popd
     exit /b 2
 )
-copy /y "%PROJECT%\generated\user_events.h" "%OUTPUT%\user_events.h" >nul
+copy /y "%SOURCE_DIR%\user_events.h" "%OUTPUT%\user_events.h" >nul
 if errorlevel 1 (
     popd
     exit /b 2
 )
-copy /y "%PROJECT%\generated\lvgl_widget_config.h" "%OUTPUT%\lvgl_widget_config.h" >nul
+copy /y "%SOURCE_DIR%\lvgl_widget_config.h" "%OUTPUT%\lvgl_widget_config.h" >nul
 if errorlevel 1 (
     popd
     exit /b 2
 )
-copy /y "%PROJECT%\generated\lvgl_widget_sources.txt" "%OUTPUT%\lvgl_widget_sources.txt" >nul
+copy /y "%SOURCE_DIR%\lvgl_widget_sources.txt" "%OUTPUT%\lvgl_widget_sources.txt" >nul
 if errorlevel 1 (
     popd
     exit /b 2
@@ -215,7 +217,7 @@ call "%WATCOM%\owsetenv.bat" >nul
 if errorlevel 1 exit /b 2
 pushd "%OUTPUT%"
 if errorlevel 1 exit /b 2
-wcl -q -bt=dos -0 -ml -os -i="%PROJECT%\generated" -i="%~dp0." -fe=FRTOSGUI.EXE "%PROJECT%\generated\sheet.c" "%PROJECT%\generated\ss_dos.c"
+wcl -q -bt=dos -0 -ml -os -i="%SOURCE_DIR%" -i="%~dp0." -fe=FRTOSGUI.EXE "%SOURCE_DIR%\sheet.c" "%SOURCE_DIR%\ss_dos.c"
 if errorlevel 1 goto :BuildFailed
 popd
 echo Built "%OUTPUT%\FRTOSGUI.EXE" (spreadsheet, VGA 640x480).
@@ -249,8 +251,8 @@ if "%RETRO_FPS%"=="1" set "GFX_SPEED=%GFX_SPEED% -dRETRO_FPS=1"
 for %%F in ("%GFX_SOURCE%") do set "GFX_NAME=%%~nxF"
 call :PortableAssetSources -dRETRO_GRAPHICS=1 %GFX_DEFINE%
 if errorlevel 1 goto :BuildFailed
-wcl -q -za99 -bt=dos %GFX_CPU% -ml -ox -oh -oi -ol+ %GFX_SPEED% -dRETRO_GFX_CELL_DIFF=1 -dRETRO_GRAPHICS=1 %GFX_DEFINE% -i="%~dp0." -i="%GAME_SOURCE_DIR%" -fe=FRTOSGUI.EXE ^
-    "%GAME_SOURCE_DIR%\main.c" "%GFX_SOURCE%" %GAME_ASSETS%
+wcl -q -za99 -bt=dos %GFX_CPU% -ml -ox -oh -oi -ol+ %GFX_SPEED% -dRETRO_GFX_CELL_DIFF=1 -dRETRO_GRAPHICS=1 %GFX_DEFINE% -i="%~dp0." -i="%SOURCE_DIR%" -fe=FRTOSGUI.EXE ^
+    "%SOURCE_DIR%\main.c" "%GFX_SOURCE%" %GAME_ASSETS%
 if errorlevel 1 goto :BuildFailed
 popd
 echo Built "%OUTPUT%\FRTOSGUI.EXE" with the graphics backend %GFX_NAME%.
@@ -264,8 +266,8 @@ call "%WATCOM%\owsetenv.bat" >nul
 if errorlevel 1 exit /b 2
 pushd "%OUTPUT%"
 if errorlevel 1 exit /b 2
-wcl -q -za99 -bt=dos -0 -ml -os -i="%PROJECT%\generated" -i="%~dp0." -fe=FRTOSGUI.EXE ^
-    "%PROJECT%\generated\wp_dos_text.c" "%PROJECT%\generated\wp_core.c"
+wcl -q -za99 -bt=dos -0 -ml -os -i="%SOURCE_DIR%" -i="%~dp0." -fe=FRTOSGUI.EXE ^
+    "%SOURCE_DIR%\wp_dos_text.c" "%SOURCE_DIR%\wp_core.c"
 if errorlevel 1 goto :BuildFailed
 popd
 echo Built "%OUTPUT%\FRTOSGUI.EXE" for 8086-compatible DOS.
@@ -293,10 +295,10 @@ if /I "%FREERTOSX86_DISPLAY%"=="cga640" (
 )
 if /I "%GAME_DISPLAY%"=="cga640.c" (
     wcl -q -za99 -bt=dos -0 -ml -os -i="%~dp0." -fe=FRTOSGUI.EXE ^
-        "%GAME_SOURCE_DIR%\main.c" "%GAME_SOURCE_DIR%\retro_game_dos.c" "%~dp0cga640.c" %GAME_ASSETS%
+        "%SOURCE_DIR%\main.c" "%SOURCE_DIR%\retro_game_dos.c" "%~dp0cga640.c" %GAME_ASSETS%
 ) else (
     wcl -q -za99 -bt=dos -0 -ml -os -i="%~dp0." -fe=FRTOSGUI.EXE ^
-        "%GAME_SOURCE_DIR%\main.c" "%GAME_SOURCE_DIR%\retro_game_dos.c" hgc.obj %GAME_ASSETS%
+        "%SOURCE_DIR%\main.c" "%SOURCE_DIR%\retro_game_dos.c" hgc.obj %GAME_ASSETS%
 )
 if errorlevel 1 goto :BuildFailed
 popd
@@ -306,9 +308,9 @@ exit /b 0
 :PortableAssetSources
 set "GAME_ASSETS="
 type nul >game_assets.rsp
-for %%F in ("%GAME_SOURCE_DIR%\retro_mesh.c" "%GAME_SOURCE_DIR%\retro_mesh_tables.c" "%GAME_SOURCE_DIR%\retro_gen.c" "%GAME_SOURCE_DIR%\retro_input.c" "%GAME_SOURCE_DIR%\retro_options.c" "%GAME_SOURCE_DIR%\mesh_*.c" "%GAME_SOURCE_DIR%\gen_*.c" "%GAME_SOURCE_DIR%\cfg_*.c") do (
+for %%F in ("%SOURCE_DIR%\retro_mesh.c" "%SOURCE_DIR%\retro_mesh_tables.c" "%SOURCE_DIR%\retro_gen.c" "%SOURCE_DIR%\retro_input.c" "%SOURCE_DIR%\retro_options.c" "%SOURCE_DIR%\mesh_*.c" "%SOURCE_DIR%\gen_*.c" "%SOURCE_DIR%\cfg_*.c") do (
     if exist "%%~fF" (
-        wcc -q -za99 -bt=dos -0 -ml -os %* -i="%~dp0." -i="%GAME_SOURCE_DIR%" -fo="%%~nF.obj" "%%~fF"
+        wcc -q -za99 -bt=dos -0 -ml -os %* -i="%~dp0." -i="%SOURCE_DIR%" -fo="%%~nF.obj" "%%~fF"
         if errorlevel 1 exit /b 1
         echo file %%~nF.obj>>game_assets.rsp
         set "GAME_ASSETS=@game_assets.rsp"
