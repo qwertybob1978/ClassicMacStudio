@@ -6,7 +6,7 @@ public sealed record PlatformEditorSet(bool Sprites, bool Tiles, bool Flow, bool
 /// <summary>Each platform has its own set of editors (an Amiga project never shows a C64 editor).</summary>
 public static class PlatformEditors
 {
-    public static PlatformEditorSet For(string platformId) => WithPalette(platformId, Base(platformId));
+    public static PlatformEditorSet For(string platformId) => WithPalette(platformId, Base(PlatformFamily.Base(platformId)));
 
     private static PlatformEditorSet WithPalette(string platformId, PlatformEditorSet set) =>
         set with { Palette = Assets.PaletteCapabilities.For(platformId).CanEditColors };

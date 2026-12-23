@@ -13,7 +13,8 @@ public sealed record EmulatorRunRequest(
     MacTargetProfile Profile,
     string? SystemDiskPath = null,
     string? SoundCardId = null,
-    Dos.DosMouseDriver? MouseDriver = null);
+    Dos.DosMouseDriver? MouseDriver = null,
+    string? CartridgePath = null);
 
 /// <summary>An emulator that can run programs built for one platform (T0 runner abstraction).</summary>
 public interface IEmulatorRunner
@@ -182,7 +183,7 @@ public sealed class PcemRunner : IEmulatorRunner
 /// <summary>All known runners.</summary>
 public static class EmulatorRunners
 {
-    public static IReadOnlyList<IEmulatorRunner> All { get; } = [new DosboxXRunner(), new PcemRunner(), new ViceRunner("c64"), new ViceRunner("c128"), new AppleWinRunner(), new WinUaeRunner()];
+    public static IReadOnlyList<IEmulatorRunner> All { get; } = [new DosboxXRunner(), new PcemRunner(), new ViceRunner("c64"), new ViceRunner(PlatformFamily.UltimateId), new ViceRunner("c128"), new AppleWinRunner(), new WinUaeRunner()];
 
     public static IEmulatorRunner? For(MacTargetProfile profile) => All.FirstOrDefault(runner => runner.Supports(profile));
 }
@@ -253,10 +254,28 @@ public sealed class ViceRunner : IEmulatorRunner
 
         var model = _platformId == "c64" ? Source.C64Graphics.VicModelForProfile(request.Profile.Id) : null;
         var sid = Sound.SoundCardConfig.ViceArguments(request.SoundCardId);
+        if (_platformId == PlatformFamily.UltimateId)
+        {
+            return new(executable, ["-default", .. UltimateArguments(request.Profile.Id), .. sid, .. UltimateStart(request)], request.ProjectDirectory);
+        }
+
         return model is null
             ? new(executable, ["-default", .. sid, "-autostart", request.ProgramPath], request.ProjectDirectory)
             : new(executable, ["-default", "-VICIImodel", model, .. sid, "-autostart", request.ProgramPath], request.ProjectDirectory);
     }
+
+    /// <summary>
+    /// The emulated Ultimate hardware: a 16 MB REU (the stock profile has none). VICE does not emulate the Ultimate's turbo
+    /// registers ($D030/$D031), so the turbo calls are accepted and ignored: the program runs at 1 MHz (use warp to test speed).
+    /// </summary>
+    public static IReadOnlyList<string> UltimateArguments(string profileId) =>
+        profileId == PlatformFamily.UltimateStock ? [] : ["-reu", "-reusize", "16384"];
+
+    /// <summary>A built cartridge starts with <c>-cartcrt</c>; otherwise the PRG is autostarted.</summary>
+    private static IReadOnlyList<string> UltimateStart(EmulatorRunRequest request) =>
+        request.CartridgePath is { } cartridge && File.Exists(cartridge)
+            ? ["-cartcrt", cartridge]
+            : ["-autostart", request.ProgramPath];
 
     /// <summary>Arguments for an unattended run that saves a screenshot after <paramref name="cycles"/> and exits.</summary>
     public static IReadOnlyList<string> CreateHeadlessArguments(string programPath, string screenshotPath, long cycles = 30_000_000) =>

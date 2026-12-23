@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Platforms.Emulators;
 using ClassicMacIde.Core.Platforms.Toolchains;
 using Path = System.IO.Path;
@@ -12,7 +13,7 @@ public partial class MainWindow
 {
     private static readonly HashSet<string> SourcePlatformIds = new(StringComparer.Ordinal)
     {
-        "c64", "apple2", "cpm-z80", "amiga",
+        "c64", "c64u", "apple2", "cpm-z80", "amiga",
     };
 
     private bool IsSourcePlatform => SourcePlatformIds.Contains(_platform.Id);
@@ -34,18 +35,19 @@ public partial class MainWindow
         return null;
     }
 
-    private async Task BuildSourcePlatformAsync()
+    /// <summary>Builds the project; returns the plan when the build succeeded, otherwise null. <paramref name="startEmulator"/> is false for "Run on hardware".</summary>
+    private async Task<SourceBuildPlan?> BuildSourcePlatformAsync(bool startEmulator = true)
     {
         if (_projectFilePath is null || TargetProfileSelector.SelectedItem is not MacTargetProfile profile)
         {
-            return;
+            return null;
         }
 
         var repositoryRoot = FindRepositoryRoot();
         if (repositoryRoot is null)
         {
             StatusText.Text = "Could not find the repository folder that holds .local-tools.";
-            return;
+            return null;
         }
 
         var projectDirectory = Path.GetDirectoryName(_projectFilePath)!;
@@ -59,7 +61,7 @@ public partial class MainWindow
         {
             AppendBuildOutput("Cannot build, missing: " + string.Join("; ", plan.Missing));
             StatusText.Text = $"{_platform.DisplayName}: the toolchain is incomplete (see Output).";
-            return;
+            return null;
         }
 
         BuildRunButton.IsEnabled = false;
@@ -84,7 +86,7 @@ public partial class MainWindow
                 if (exitCode != 0)
                 {
                     StatusText.Text = $"Build failed ({Path.GetFileName(step.FileName)} exit code {exitCode}).";
-                    return;
+                    return null;
                 }
             }
 
@@ -94,9 +96,10 @@ public partial class MainWindow
             }
 
             StatusText.Text = $"Built {Path.GetFileName(plan.ProgramPath)}.";
-            if (plan.RunnerPlatformId is null)
+            _lastSourcePlan = plan;
+            if (!startEmulator || plan.RunnerPlatformId is null)
             {
-                return;
+                return plan;
             }
 
             var runner = EmulatorRunners.All.FirstOrDefault(item => item.PlatformId == plan.RunnerPlatformId && item.Supports(profile));
@@ -104,10 +107,10 @@ public partial class MainWindow
             if (runner is null || executable is null)
             {
                 AppendBuildOutput($"Built, but no emulator found for {_platform.DisplayName}.");
-                return;
+                return plan;
             }
 
-            var launch = runner.CreateLaunch(executable, new EmulatorRunRequest(projectDirectory, plan.EmulatorPath, profile, plan.SystemDiskPath));
+            var launch = runner.CreateLaunch(executable, new EmulatorRunRequest(projectDirectory, plan.EmulatorPath, profile, plan.SystemDiskPath, CartridgePath: plan.CartridgePath));
             var start = new ProcessStartInfo(launch.FileName) { WorkingDirectory = launch.WorkingDirectory, UseShellExecute = false };
             foreach (var argument in launch.Arguments)
             {
@@ -117,10 +120,17 @@ public partial class MainWindow
             Process.Start(start);
             AppendBuildOutput($"Started {runner.DisplayName}.");
             StatusText.Text = $"Running in {runner.DisplayName}.";
+            if (_platform.Id == PlatformFamily.UltimateId)
+            {
+                AppendBuildOutput("VICE does not emulate the Ultimate's turbo registers: the program runs at 1 MHz here (use warp to test speed). Run on hardware to measure the real clock.");
+            }
+
+            return plan;
         }
         catch (Exception error) when (error is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
         {
             StatusText.Text = "Build failed: " + error.Message;
+            return null;
         }
         finally
         {

@@ -220,6 +220,7 @@ public partial class MainWindow
     private DatasetSprite UpsertDatasetSprite()
     {
         var bitmap = _pixelEditor!.Bitmap;
+        _spriteDataset.PlatformId = AssetPlatformId;
         if (_spriteDataset.Palette.Count == 0) _spriteDataset.Palette.AddRange(CurrentSpriteFormat.Palette.Colors);
         if (_spriteDataset.Palette.Count < bitmap.ColorCount)
             _spriteDataset.Palette.AddRange(CurrentSpriteFormat.Palette.Colors.Skip(_spriteDataset.Palette.Count).Take(bitmap.ColorCount - _spriteDataset.Palette.Count));

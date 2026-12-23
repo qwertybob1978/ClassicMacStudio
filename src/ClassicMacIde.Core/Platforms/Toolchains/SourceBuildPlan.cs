@@ -19,7 +19,8 @@ public sealed record SourceBuildPlan(
     IReadOnlyList<string> Missing,
     IReadOnlyList<Action>? PostSteps = null,
     string? RunPath = null,
-    string? SystemDiskPath = null)
+    string? SystemDiskPath = null,
+    string? CartridgePath = null)
 {
     /// <summary>The file the emulator starts (the built program, or the disk image that holds it).</summary>
     public string EmulatorPath => RunPath ?? ProgramPath;
@@ -60,19 +61,39 @@ public sealed record SourceBuildPlan(
         var post = new List<Action>();
         string? runPath = null;
         string? systemDisk = null;
+        string? cartridge = null;
         var steps = new List<ToolCommand>();
         string program;
         string? runner = platformId == "c64" && Source.Petwin.C128Native.IsNative(profileId) ? "c128" : platformId;
         switch (platformId)
         {
             case "c64":
+            case "c64u":
             {
+                var ultimate = platformId == PlatformFamily.UltimateId;
+                if (ultimate)
+                {
+                    // Only the runtime modules the program includes are compiled and linked.
+                    sources = [.. Source.UltimateRuntime.SelectSources(sources, File.ReadAllText)];
+                }
+
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".prg");
+                var cartridgeBinary = Path.Combine(sourceDirectory, "cartridge.bin");
+                if (ultimate && File.Exists(cartridgeBinary))
+                {
+                    // A program that ships a prebuilt cartridge binary gets an EasyFlash image next to the PRG (CrtWriter).
+                    cartridge = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".crt");
+                    var crtPath = cartridge;
+                    var crtName = name.ToUpperInvariant();
+                    post.Add(() => File.WriteAllBytes(crtPath, CrtWriter.EasyFlash(crtName, File.ReadAllBytes(cartridgeBinary), subType: 1)));
+                }
+
                 if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
                 {
                     steps.Add(cc65.CreateBuild(
                         Source.Petwin.C128Native.IsNative(profileId) ? "c128" : "c64", sources, program, projectDirectory, graphics,
-                        fps: fps, c64Spans: graphics && settings("RETRO_C64_SPANS") == "1"));
+                        fps: fps, c64Spans: graphics && settings("RETRO_C64_SPANS") == "1",
+                        defines: ultimate ? Cc65Toolchain.UltimateDefines(profileId) : null));
                 }
                 else
                 {
@@ -215,7 +236,7 @@ public sealed record SourceBuildPlan(
             missing.Add("a C source file in the src folder");
         }
 
-        return new SourceBuildPlan(copies, files, steps, program, runner, missing, post, runPath, systemDisk);
+        return new SourceBuildPlan(copies, files, steps, program, runner, missing, post, runPath, systemDisk, cartridge);
     }
 
     /// <summary>

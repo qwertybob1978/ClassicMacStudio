@@ -58,7 +58,7 @@ public sealed record PaletteCapabilities(
             return direct;
         }
 
-        var defaultMode = platformId.ToLowerInvariant() switch
+        var defaultMode = Platforms.PlatformFamily.Base(platformId.ToLowerInvariant()) switch
         {
             "c64" or "c128" => "c64",
             "apple2" => "apple2",

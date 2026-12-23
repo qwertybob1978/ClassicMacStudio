@@ -3,9 +3,9 @@ namespace ClassicMacIde.Core.Assets;
 public static class EditorAssetExport
 {
     public static bool IsSupported(string platformId) =>
-        platformId is "mac" or "dos-x86" or "amiga" or "c64" or "c128" or "apple2" or "cpm-z80";
+        Platforms.PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "c128" or "apple2" or "cpm-z80";
 
-    public static int StaticBudget(string platformId) => platformId switch
+    public static int StaticBudget(string platformId) => Platforms.PlatformFamily.Base(platformId) switch
     {
         "mac" => 256 * 1024,
         "dos-x86" or "amiga" => 128 * 1024,

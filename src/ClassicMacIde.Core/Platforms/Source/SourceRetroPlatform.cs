@@ -121,7 +121,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             ? PortableGameTemplate.GraphicsBackend(Id)
             : Id switch
         {
-            "c64" or "apple2" => "retro_game_cc65.c",
+            "c64" or "c64u" or "apple2" => "retro_game_cc65.c",
             "cpm-z80" => "retro_game_cpm.c",
             "amiga" => "retro_game_amiga.c",
             _ => null,
@@ -140,6 +140,15 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             sourceFiles["retro_aux.h"] = reader.ReadToEnd();
         }
 
+        if (Id == PlatformFamily.UltimateId)
+        {
+            // The runtime modules of the Ultimate (turbo, REU, banking, overlays, frame pacing) are part of the project.
+            foreach (var (fileName, content) in UltimateRuntime.Files())
+            {
+                sourceFiles[fileName] = content;
+            }
+        }
+
         return new MacTemplateOutput(project, sourceFiles);
     }
 
@@ -156,8 +165,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             return MacProjectSourceWriter.WriteIfChanged(Path.Combine(directory, "form.c"), lvglForm) ? ["form.c"] : [];
         }
 
-        var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, Id));
-        written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, Id));
+        var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
+        written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
         if (_form is not null && _form.AppliesTo(project, directory) &&
             TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) is { } formProfile)
         {
@@ -183,7 +192,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     /// <summary>The target profiles of every source platform (used by the profile catalog).</summary>
     public static IReadOnlyList<MacTargetProfile> AllProfiles { get; } =
         Array.AsReadOnly(
-            new[] { CreateCommodore64(), CreateAppleII(), CreateAmiga(), CreateCpmZ80() }
+            new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80() }
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 
     public static SourceRetroPlatform CreateCommodore64() => new(
@@ -192,6 +201,16 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             Profile("c64-pal", "Commodore 64 (PAL) — VIC-II 320 × 200", MacArchitecture.Mos6502, 320, 200, DisplayColorMode.Color, 4, "c64"),
             .. C64Graphics.CreateTargetProfiles(),
             .. C128Native.CreateTargetProfiles(),
+        ],
+        SourceTemplates.Commodore64,
+        new Gfxwin.C64FormSupport());
+
+    public static SourceRetroPlatform CreateCommodore64Ultimate() => new(
+        DescribedRetroPlatform.CreateCommodore64Ultimate(),
+        [
+            Profile(PlatformFamily.UltimateU64, "Commodore 64 Ultimate / Ultimate 64 (1 to 48 MHz, REU)", MacArchitecture.Mos6502, 320, 200, DisplayColorMode.Color, 4, PlatformFamily.UltimateId),
+            Profile(PlatformFamily.UltimateElite2, "Ultimate 64 Elite-II (1 to 64 MHz, REU)", MacArchitecture.Mos6502, 320, 200, DisplayColorMode.Color, 4, PlatformFamily.UltimateId),
+            Profile(PlatformFamily.UltimateStock, "Commodore 64 Ultimate at 1 MHz, no REU", MacArchitecture.Mos6502, 320, 200, DisplayColorMode.Color, 4, PlatformFamily.UltimateId),
         ],
         SourceTemplates.Commodore64,
         new Gfxwin.C64FormSupport());

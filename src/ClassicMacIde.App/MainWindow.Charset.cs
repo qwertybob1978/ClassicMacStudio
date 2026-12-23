@@ -51,7 +51,7 @@ public partial class MainWindow
             GameButton("Down", (_, _) => Change((c, g) => c.Roll(g, 0, 1), "Rolled")),
             GameButton("Copy", (_, _) => { _charsetClipboard = _charset.GetGlyph(_charsetCanvas!.Glyph); _charsetStatus!.Text = "Copied."; }),
             GameButton("Paste", (_, _) => { if (_charsetClipboard is { } glyph) Change((c, g) => c.SetGlyph(g, glyph), "Pasted into"); }),
-            GameButton("Sample set", (_, _) => LoadCharset(CharsetDocument.Sample(_platform.Id))),
+            GameButton("Sample set", (_, _) => LoadCharset(CharsetDocument.Sample(AssetPlatformId))),
             GameButton("Save", (_, _) => CharsetSave()),
             GameButton("Load", (_, _) => CharsetLoad()),
             GameButton("Export C", (_, _) => CharsetExport()),
@@ -106,12 +106,12 @@ public partial class MainWindow
     /// <summary>Follows the project's platform: the charset's range, cell width and bit order are the platform's.</summary>
     private void ApplyCharsetEditor()
     {
-        if (_charsetTab is null || !CharsetPlatforms.Supports(_platform.Id) || _charset.Platform == _platform.Id)
+        if (_charsetTab is null || !CharsetPlatforms.Supports(AssetPlatformId) || _charset.Platform == AssetPlatformId)
         {
             return;
         }
 
-        LoadCharset(CharsetDocument.Sample(_platform.Id));
+        LoadCharset(CharsetDocument.Sample(AssetPlatformId));
     }
 
     private string? CharsetPath(string extension)
@@ -161,7 +161,7 @@ public partial class MainWindow
 
         try
         {
-            _charset.Platform = CharsetPlatforms.Supports(_platform.Id) ? _platform.Id : _charset.Platform;
+            _charset.Platform = CharsetPlatforms.Supports(AssetPlatformId) ? AssetPlatformId : _charset.Platform;
             File.WriteAllText(path, _charset.ToC());
             File.WriteAllBytes(Path.ChangeExtension(path, ".chr").Replace(".charset.chr", ".chr"), _charset.ToBinary());
             _charsetStatus!.Text = "Exported " + Path.GetFileName(path) + " and the raw .chr file.";

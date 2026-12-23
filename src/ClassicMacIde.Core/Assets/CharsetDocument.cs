@@ -14,7 +14,7 @@ public enum CharsetMode
 /// <summary>Which platforms have an editable character set, and each one's character cell facts.</summary>
 public static class CharsetPlatforms
 {
-    public static bool Supports(string platformId) => platformId is "c64" or "c128" or "apple2" or "amiga";
+    public static bool Supports(string platformId) => Platforms.PlatformFamily.Base(platformId) is "c64" or "c128" or "apple2" or "amiga";
 
     /// <summary>First character code and number of characters the platform's charset covers by default.</summary>
     public static (int First, int Count) DefaultRange(string platformId) => platformId switch
@@ -27,7 +27,7 @@ public static class CharsetPlatforms
     /// <summary>Visible pixel columns of a cell (the Apple II hi-res cell is 7 pixels wide).</summary>
     public static int CellWidth(string platformId) => platformId == "apple2" ? 7 : 8;
 
-    public static bool SupportsMulticolor(string platformId) => platformId is "c64" or "c128";
+    public static bool SupportsMulticolor(string platformId) => Platforms.PlatformFamily.Base(platformId) is "c64" or "c128";
 }
 
 /// <summary>

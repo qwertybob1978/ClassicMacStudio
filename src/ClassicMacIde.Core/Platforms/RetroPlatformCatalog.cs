@@ -16,6 +16,7 @@ public sealed class RetroPlatformCatalog
         catalog.Register(new Dos.DosRetroPlatform());
         catalog.Register(Source.SourceRetroPlatform.CreateAmiga());
         catalog.Register(Source.SourceRetroPlatform.CreateCommodore64());
+        catalog.Register(Source.SourceRetroPlatform.CreateCommodore64Ultimate());
         catalog.Register(Source.SourceRetroPlatform.CreateAppleII());
         catalog.Register(Source.SourceRetroPlatform.CreateCpmZ80());
         return catalog;

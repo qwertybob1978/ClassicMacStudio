@@ -74,8 +74,8 @@ public sealed partial class MainWindow
             Make("Sample", (_, _) => { _loadedGameDataPath = null; _dataSet = DataSet.CreateSample(); BindDataSet(null); }),
             Make("Import CSV", (_, _) => DataFile(".csv", path => { DataTableExporters.ImportCsv(_dataSet, CurrentDataTable!, File.ReadAllText(path)); RebindGrid(); return "Imported " + Path.GetFileName(path); }, CurrentDataTable?.Name)),
             Make("Export CSV", (_, _) => DataFile(".csv", path => { File.WriteAllText(path, DataTableExporters.ToCsv(CurrentDataTable!)); return "Wrote " + Path.GetFileName(path); }, CurrentDataTable?.Name)),
-            Make("Export C", (_, _) => DataFile(".data.h", path => { File.WriteAllText(path, IsDepotData ? DepotLevelPack.Export(_dataSet) : DataTableExporters.ToC(_dataSet, DataCExportOptions.For(_platform.Id))); return "Wrote " + Path.GetFileName(path); }, "data", useGameSource: true)),
-            Make("Export binary", (_, _) => DataFile(".bin", path => { File.WriteAllBytes(path, DataTableExporters.ToBinary(_dataSet, CurrentDataTable!.Name, bigEndian: _platform.Id is "mac" or "amiga")); return "Wrote " + Path.GetFileName(path) + (_platform.Id is "mac" or "amiga" ? " (big endian)" : " (little endian)"); }, CurrentDataTable?.Name)),
+            Make("Export C", (_, _) => DataFile(".data.h", path => { File.WriteAllText(path, IsDepotData ? DepotLevelPack.Export(_dataSet) : DataTableExporters.ToC(_dataSet, DataCExportOptions.For(AssetPlatformId))); return "Wrote " + Path.GetFileName(path); }, "data", useGameSource: true)),
+            Make("Export binary", (_, _) => DataFile(".bin", path => { File.WriteAllBytes(path, DataTableExporters.ToBinary(_dataSet, CurrentDataTable!.Name, bigEndian: AssetPlatformId is "mac" or "amiga")); return "Wrote " + Path.GetFileName(path) + (AssetPlatformId is "mac" or "amiga" ? " (big endian)" : " (little endian)"); }, CurrentDataTable?.Name)),
             Make("Export Mac resource", (_, _) => DataFile(".r", path => { var n = CurrentDataTable!.Name; File.WriteAllText(path, DataTableExporters.ToMacTemplate(_dataSet, n, 128) + "\r\n" + DataTableExporters.ToMacResourceData(_dataSet, n, "DATA", 128)); return "Wrote " + Path.GetFileName(path); }, CurrentDataTable?.Name)),
         })
         {
@@ -161,7 +161,7 @@ public sealed partial class MainWindow
     {
         if (_dataTab is not null)
         {
-            _dataTab.Visibility = DataEditorVisibility.IsVisible(_platform.Id) ? Visibility.Visible : Visibility.Collapsed;
+            _dataTab.Visibility = DataEditorVisibility.IsVisible(AssetPlatformId) ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 

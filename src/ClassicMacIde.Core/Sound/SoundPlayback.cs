@@ -25,7 +25,7 @@ public sealed record SoundPlaybackAssessment(string IntendedDevice, string Previ
 /// <summary>Decides whether the preview matches the sound hardware a project's platform and sound card are made for.</summary>
 public static class SoundPlaybackAdvisor
 {
-    private static string PlatformName(string platformId) => platformId switch
+    private static string PlatformName(string platformId) => Platforms.PlatformFamily.Base(platformId) switch
     {
         "c64" or "c128" => "Commodore 64/128",
         "amiga" => "Amiga",

@@ -274,7 +274,7 @@ public partial class MainWindow
                 var source = Path.Combine(Path.GetDirectoryName(_projectFilePath)!, ProjectSourceFolder);
                 if (File.Exists(Path.Combine(source, "hcm_engine.h"))) path = Path.Combine(source, "hcm_rooms.scene.h");
             }
-            File.WriteAllText(path, _sceneDocument.ToC(_platform.Id));
+            File.WriteAllText(path, _sceneDocument.ToC(AssetPlatformId));
             _sceneStatus!.Text = "Exported " + Path.GetFileName(path);
             RefreshProjectTree();
         }

@@ -77,6 +77,8 @@ Every example above has music and sound effects through the shared sound layer (
 
 The implementation contract for Mesh, Generator and Config is in the [editor specifications](editor-specs.md).
 
+The Commodore 64 Ultimate (`c64u`) now exists as a platform: every example that is offered for the C64 is offered there and builds to the same program (tier A of the [advanced editions plan](platform-specs/c64-ultimate.md) is not started: the held-back games, sound for the silent editions, and the enhanced editions come in later phases). It is tested in VICE and against a fake server; the [hardware checklist](./hardware-checklist-c64u.md) is open.
+
 Existing editors (sprites, tiles, palette, charset, data tables, entities, animation, sound and the Music designer, rules,
 scenes, tracks) are listed with their platforms in the [user manual](userManual.md).
 

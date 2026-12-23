@@ -5,7 +5,7 @@ public static class SoundEditorAvailability
 {
     public static bool IsVisible(string platformId) => platformId == "cpm-z80" || Formats(platformId).Count > 0;
 
-    public static IReadOnlyList<SoundExportFormat> Formats(string platformId) => platformId switch
+    public static IReadOnlyList<SoundExportFormat> Formats(string platformId) => Platforms.PlatformFamily.Base(platformId) switch
     {
         "c64" => [SoundExportFormat.Sid, SoundExportFormat.SidPlayer, SoundExportFormat.GameSound],
         "amiga" => [SoundExportFormat.Paula, SoundExportFormat.GameSound],

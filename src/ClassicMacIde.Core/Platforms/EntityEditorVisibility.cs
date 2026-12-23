@@ -5,5 +5,5 @@ public static class EntityEditorVisibility
 {
     private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "apple2"];
 
-    public static bool IsVisible(string platformId) => Platforms.Contains(platformId, StringComparer.Ordinal);
+    public static bool IsVisible(string platformId) => Platforms.Contains(PlatformFamily.Base(platformId), StringComparer.Ordinal);
 }

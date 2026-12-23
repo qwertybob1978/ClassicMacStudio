@@ -97,7 +97,7 @@ public partial class MainWindow
         {
             Header = "Config", Visibility = Visibility.Collapsed,
             Content = AssetEditorLayout(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, _configStatus,
-                GameButton("New", (_, _) => LoadConfig(ConfigDocument.Sample(_platform.Id), null)),
+                GameButton("New", (_, _) => LoadConfig(ConfigDocument.Sample(AssetPlatformId), null)),
                 GameButton("Load", (_, _) => AssetEditorAction(_configStatus, () => { if (PickAsset("Config documents", ConfigDocument.FileExtension) is { } path) OpenConfig(path); })),
                 GameButton("Save", (_, _) => AssetEditorAction(_configStatus, () => SaveEditorAsset(GameAssetName(_config.Name, "options"), ConfigDocument.FileExtension, ref _configPath, _config.ToJson(), _configStatus))),
                 GameButton("Validate", (_, _) => ValidateConfig()),
@@ -139,15 +139,15 @@ public partial class MainWindow
         _configInspector.Children.Clear();
         var modes = ConfigDocument.Modes.Where(mode => mode switch
         {
-            "split" => ConfigDocument.SupportsSplit(_platform.Id),
-            "link" => ConfigDocument.MaxBaud(_platform.Id) > 0,
+            "split" => ConfigDocument.SupportsSplit(AssetPlatformId),
+            "link" => ConfigDocument.MaxBaud(AssetPlatformId) > 0,
             _ => true,
         }).ToArray();
         AssetField(_configInspector, "Name", "Name", RefreshConfig);
         AssetField(_configInspector, "Min players", "Players.Min", RefreshConfig, "1–4");
         AssetField(_configInspector, "Max players", "Players.Max", RefreshConfig, "1–4");
         AssetField(_configInspector, "Mode", "Players.Mode", RefreshConfig, options: modes);
-        if (ConfigDocument.MaxBaud(_platform.Id) == 0) return;
+        if (ConfigDocument.MaxBaud(AssetPlatformId) == 0) return;
         AssetHeading(_configInspector, "Serial");
         AssetField(_configInspector, "Enabled", "Serial.Enabled", RefreshConfig, toggle: true);
         AssetField(_configInspector, "Port", "Serial.Port", RefreshConfig, "1 Modem, 2 Printer");
@@ -186,9 +186,9 @@ public partial class MainWindow
             _configPreview.Settings = _config.Settings;
             _configPreview.Charset = _charset;
             _configPreview.InvalidateVisual();
-            var errors = _config.Validate(_platform.Id);
-            var warnings = _config.PortabilityWarnings(_platform.Id);
-            _configStatus.Text = errors.FirstOrDefault() ?? warnings.FirstOrDefault() ?? EditorAssetExport.SizeLine(_config.StaticBytes(), _platform.Id);
+            var errors = _config.Validate(AssetPlatformId);
+            var warnings = _config.PortabilityWarnings(AssetPlatformId);
+            _configStatus.Text = errors.FirstOrDefault() ?? warnings.FirstOrDefault() ?? EditorAssetExport.SizeLine(_config.StaticBytes(), AssetPlatformId);
         }
         finally { _configBuilding = false; }
     }
@@ -205,7 +205,7 @@ public partial class MainWindow
         Put(new TextBlock { Text = "Action / device", Margin = new Thickness(4), FontWeight = FontWeights.SemiBold }, 0, 0);
         for (var p = 1; p <= players; p++) Put(new TextBlock { Text = $"Player {p}", Margin = new Thickness(4), FontWeight = FontWeights.SemiBold }, 0, p);
         var conflicts = _config.Conflicts();
-        var devices = ConfigDocument.Devices.Where(d => ConfigDocument.SupportsDevice(_platform.Id, d) || _config.Bindings.Any(b => b.Device == d)).ToArray();
+        var devices = ConfigDocument.Devices.Where(d => ConfigDocument.SupportsDevice(AssetPlatformId, d) || _config.Bindings.Any(b => b.Device == d)).ToArray();
         foreach (var action in _config.Actions.Select(a => a.Id).Distinct(StringComparer.Ordinal))
         foreach (var device in devices)
         {
@@ -234,10 +234,10 @@ public partial class MainWindow
                     button.BorderThickness = new Thickness(2);
                     button.ToolTip = conflicts[bad.index];
                 }
-                else if (!ConfigDocument.SupportsDevice(_platform.Id, device))
+                else if (!ConfigDocument.SupportsDevice(AssetPlatformId, device))
                 {
                     button.BorderBrush = Brushes.DarkOrange;
-                    button.ToolTip = $"{device} is unavailable on {_platform.Id}. Right-click to remove the binding.";
+                    button.ToolTip = $"{device} is unavailable on {AssetPlatformId}. Right-click to remove the binding.";
                 }
                 if (device != "keyboard")
                 {
@@ -372,7 +372,7 @@ public partial class MainWindow
 
     private void ValidateConfig()
     {
-        var lines = _config.Validate(_platform.Id).Concat(_config.PortabilityWarnings(_platform.Id)).ToList();
+        var lines = _config.Validate(AssetPlatformId).Concat(_config.PortabilityWarnings(AssetPlatformId)).ToList();
         if (lines.Count == 0) lines.Add("Configuration is valid.");
         MessageBox.Show(this, string.Join(Environment.NewLine, lines), "Config validation");
     }
@@ -380,7 +380,7 @@ public partial class MainWindow
     private void ExportConfig()
     {
         CheckEditorAssetSet(ConfigDocument.FileExtension, _configPath, _config.Name, _config.StaticBytes());
-        WriteEditorExport("cfg_" + _config.Name, ConfigExporters.ToC(_config, _platform.Id), _configStatus,
+        WriteEditorExport("cfg_" + _config.Name, ConfigExporters.ToC(_config, AssetPlatformId), _configStatus,
             _config.StaticBytes(), "retro_input.h", "retro_input.c", "retro_options.c");
     }
 

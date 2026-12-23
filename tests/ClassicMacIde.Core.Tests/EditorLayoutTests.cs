@@ -5,7 +5,7 @@ namespace ClassicMacIde.Core.Tests;
 
 public sealed class EditorLayoutTests
 {
-    private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80"];
+    private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80"];
 
     [Fact]
     public void LevelEditorDefaultsToSpatialProfiles()

@@ -12,6 +12,9 @@ namespace ClassicMacIde.App;
 
 public partial class MainWindow
 {
+    /// <summary>The platform whose asset editors, exporters and sound chips the project uses (the Commodore 64 Ultimate uses the C64 ones).</summary>
+    private string AssetPlatformId => PlatformFamily.Base(_platform.Id);
+
     private string? AssetHardwareId => (TargetProfileSelector.SelectedItem as MacTargetProfile)?.Id;
 
     private static DockPanel AssetEditorLayout(FrameworkElement content, TextBlock status, params UIElement[] commands)
@@ -144,7 +147,7 @@ public partial class MainWindow
         File.WriteAllText(Path.Combine(directory, stem + ".h"), pair.Header);
         File.WriteAllText(Path.Combine(directory, stem + ".c"), pair.Source);
         RefreshProjectTree();
-        status.Text = $"Exported {stem}.h and {stem}.c. {EditorAssetExport.SizeLine(bytes, _platform.Id)}.";
+        status.Text = $"Exported {stem}.h and {stem}.c. {EditorAssetExport.SizeLine(bytes, AssetPlatformId)}.";
     }
 
     private IEnumerable<string> EditorAssetFiles(string extension)
@@ -164,7 +167,7 @@ public partial class MainWindow
         {
             if (kind == MeshDocument.FileExtension)
             {
-                if (!MeshDocument.Supports(_platform.Id, AssetHardwareId)) continue;
+                if (!MeshDocument.Supports(AssetPlatformId, AssetHardwareId)) continue;
                 includesMesh = true;
             }
             var (otherName, size) = kind switch
@@ -178,8 +181,8 @@ public partial class MainWindow
             total += size;
         }
         if (includesMesh) total += 512;
-        if (total > EditorAssetExport.StaticBudget(_platform.Id))
-            throw new InvalidDataException(EditorAssetExport.SizeLine(total, _platform.Id) + " for this asset set exceeds the target budget.");
+        if (total > EditorAssetExport.StaticBudget(AssetPlatformId))
+            throw new InvalidDataException(EditorAssetExport.SizeLine(total, AssetPlatformId) + " for this asset set exceeds the target budget.");
 
         static (string, int) ReadMesh(string path) { var d = MeshDocument.Load(path); return (d.Name, d.StaticBytes()); }
         static (string, int) ReadGenerator(string path) { var d = GeneratorDocument.Load(path); return (d.Name, d.StaticBytes()); }
@@ -199,11 +202,11 @@ public partial class MainWindow
     private string? _assetEditorProject;
     private void RefreshAssetEditorProject()
     {
-        var key = ProjectFolder + "|" + _platform.Id;
+        var key = ProjectFolder + "|" + AssetPlatformId;
         if (_assetEditorProject == key) return;
         _assetEditorProject = key;
         if (_meshTab is not null) LoadMesh(MeshDocument.Sample(), null);
         if (_generatorTab is not null) LoadGenerator(GeneratorDocument.Sample(), null);
-        if (_configTab is not null) LoadConfig(ConfigDocument.Sample(_platform.Id), null);
+        if (_configTab is not null) LoadConfig(ConfigDocument.Sample(AssetPlatformId), null);
     }
 }

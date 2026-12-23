@@ -174,8 +174,8 @@ public partial class MainWindow
             return;
         }
 
-        _animTab.Visibility = AnimationEditorAvailability.IsAvailable(_platform.Id) ? Visibility.Visible : Visibility.Collapsed;
-        _animHz!.SelectedItem = AnimationEditorAvailability.DefaultHz(_platform.Id);
+        _animTab.Visibility = AnimationEditorAvailability.IsAvailable(AssetPlatformId) ? Visibility.Visible : Visibility.Collapsed;
+        _animHz!.SelectedItem = AnimationEditorAvailability.DefaultHz(AssetPlatformId);
         if (_animTab.Visibility != Visibility.Visible)
         {
             _animTimer?.Stop();
@@ -466,7 +466,7 @@ public partial class MainWindow
         try
         {
             var path = AnimationFilePath(".anim.h");
-            File.WriteAllText(path, AnimationExporters.ToC(_animSet, AnimCharacter, _platform.Id, (int)_animHz!.SelectedItem));
+            File.WriteAllText(path, AnimationExporters.ToC(_animSet, AnimCharacter, AssetPlatformId, (int)_animHz!.SelectedItem));
             _animStatus!.Text = "Exported " + Path.GetFileName(path);
             RefreshProjectTree();
         }

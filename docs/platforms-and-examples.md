@@ -1,6 +1,6 @@
 # Platforms, example games and applications, workspaces and tests
 
-The same IDE builds for the Macintosh, MS-DOS, Amiga, Commodore 64/128, Apple II and CP/M. This page shows the example games and desktop applications created from the **File > New** wizard, the project workspace layout, the editors per project kind and the game test panel. Back to the [README](../README.md).
+The same IDE builds for the Macintosh, MS-DOS, Amiga, Commodore 64/128, the Commodore 64 Ultimate, Apple II and CP/M. This page shows the example games and desktop applications created from the **File > New** wizard, the project workspace layout, the editors per project kind and the game test panel. Back to the [README](../README.md).
 
 | Example | Authoring asset | Targets |
 |---|---|---|
@@ -22,6 +22,10 @@ The keyboard is the default on every target. Config exposes joystick or paddle b
 them. Graphical editions use the shared sound layer, with effects only on Apple II. The graphics columns describe
 template availability. All four DOS VGA editions and both DOS text editions passed the Open Watcom build. The
 screenshots in the linked manuals are host captures.
+
+## Commodore 64 Ultimate
+
+The Commodore 64 Ultimate (`c64u`) is its own platform with three hardware profiles (Ultimate 64 and Commodore 64 Ultimate, Elite-II, 1 MHz without REU). In this first step every example and desktop application of the Commodore 64 column is offered on it and builds to the same program (the C64 editions; the same games are excluded for size as on the C64). The advanced editions that use the turbo clock, the 16 MB REU and cartridges (Orbit Pinball and Metro Planner included, Mars Conquest and Ridgefall) are planned in the [platform specification](platform-specs/c64-ultimate.md). Run on the device with *Run > Run on Hardware*; the first run on a real device follows the [hardware checklist](./hardware-checklist-c64u.md).
 
 ## Desktop application example: Spreadsheet
 

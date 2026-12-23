@@ -464,7 +464,7 @@ public partial class MainWindow
         _hexTab = new TabItem { Header = "Map strategy", Content = layout };
         WorkspaceTabs.Items.Add(_hexTab);
         LoadHexMap(_hexMap);
-        ApplyHexEditor(_platform.Id);
+        ApplyHexEditor(AssetPlatformId);
     }
 
     /// <summary>Shows the Map strategy tab only on platforms that export strategy maps.</summary>
@@ -662,7 +662,7 @@ public partial class MainWindow
 
         try
         {
-            File.WriteAllText(path, HexMapExporters.ToC(_hexMap, _platform.Id));
+            File.WriteAllText(path, HexMapExporters.ToC(_hexMap, AssetPlatformId));
             _hexStatus!.Text = "Exported " + Path.GetFileName(path);
             RefreshProjectTree();
         }

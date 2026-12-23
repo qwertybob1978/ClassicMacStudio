@@ -99,7 +99,7 @@ public partial class MainWindow
         }
 
         _paletteTab.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        var modes = _platform.Id switch
+        var modes = AssetPlatformId switch
         {
             "amiga" => PaletteCapabilities.All.Where(c => c.ModeId.StartsWith("amiga", StringComparison.Ordinal)),
             "dos-x86" => PaletteCapabilities.All.Where(c => c.ModeId is "ega" or "vga"),
@@ -107,7 +107,7 @@ public partial class MainWindow
             _ => [],
         };
         _paletteModeBox!.ItemsSource = modes.ToArray();
-        _paletteModeBox.SelectedIndex = _paletteModeBox.Items.Count > 0 ? (_platform.Id == "dos-x86" ? 1 : 0) : -1;
+        _paletteModeBox.SelectedIndex = _paletteModeBox.Items.Count > 0 ? (AssetPlatformId == "dos-x86" ? 1 : 0) : -1;
     }
 
     private void ApplyPaletteMode()
@@ -209,7 +209,7 @@ public partial class MainWindow
     {
         if (CurrentPaletteMode is { } mode && TryGetPalettePath(PaletteDocument.FileExtension, out var path))
         {
-            File.WriteAllText(path, new PaletteDocument(_platform.Id, mode.ModeId, _paletteColors).ToJson());
+            File.WriteAllText(path, new PaletteDocument(AssetPlatformId, mode.ModeId, _paletteColors).ToJson());
             _paletteStatus!.Text = "Saved " + Path.GetFileName(path);
             RefreshProjectTree();
         }

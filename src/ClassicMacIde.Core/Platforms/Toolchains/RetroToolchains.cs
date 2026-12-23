@@ -47,10 +47,14 @@ public sealed record Cc65Toolchain(string Home)
         return home is null ? null : new Cc65Toolchain(home);
     }
 
+    /// <summary>The compiler defines of the Commodore 64 Ultimate: <c>-DC64U=1</c>, plus <c>-DU64_BOARD_ELITE2=1</c> for the Elite-II profile.</summary>
+    public static IReadOnlyList<string> UltimateDefines(string profileId) =>
+        profileId == PlatformFamily.UltimateElite2 ? ["-DC64U=1", "-DU64_BOARD_ELITE2=1"] : ["-DC64U=1"];
+
     /// <summary>The cc65 target for a platform id: <c>c64</c>, <c>c128</c>, <c>apple2</c> or <c>apple2enh</c>.</summary>
     public static string TargetFor(string platformId, bool enhanced = false) => platformId switch
     {
-        "c64" => "c64",
+        "c64" or "c64u" => "c64",
         "c128" => "c128",
         "apple2" => enhanced ? "apple2enh" : "apple2",
         _ => throw new ArgumentException($"cc65 has no target for platform '{platformId}'.", nameof(platformId)),
@@ -58,8 +62,10 @@ public sealed record Cc65Toolchain(string Home)
 
     /// <param name="linkerConfig">A linker configuration file to use instead of the target's own (the 128 KB Apple IIe build).</param>
     public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory,
-        bool graphics = false, string? linkerConfig = null, bool fps = false, bool auxSprites = false, bool c64Spans = false)
+        bool graphics = false, string? linkerConfig = null, bool fps = false, bool auxSprites = false, bool c64Spans = false,
+        IReadOnlyList<string>? defines = null)
     {
+        defines ??= [];
         var compiler = Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "cl65.exe" : "cl65");
         string[] frameCounter = graphics && fps ? ["-DRETRO_FPS=1"] : [];
         if (linkerConfig is not null)
@@ -68,7 +74,7 @@ public sealed record Cc65Toolchain(string Home)
             string[] spriteCache = graphics && auxSprites ? ["-DRETRO_A2_AUX_SPRITES=1"] : [];
             return new ToolCommand(
                 compiler,
-                ["-t", target, "-C", linkerConfig, "-O", "-DRETRO_A2_LCX=1", .. GraphicsDefineHelper.Of(graphics),
+                ["-t", target, "-C", linkerConfig, "-O", "-DRETRO_A2_LCX=1", .. defines, .. GraphicsDefineHelper.Of(graphics),
                     .. frameCounter, .. spriteCache, "-o", outputPath, .. sources],
                 workingDirectory,
                 new Dictionary<string, string> { ["CC65_HOME"] = Home });
@@ -88,7 +94,7 @@ public sealed record Cc65Toolchain(string Home)
         }
 
         string[] spans = graphics && target == "c64" && c64Spans ? ["-DRETRO_C64_SPANS=1"] : [];
-        List<string> arguments = ["-t", target, graphics && target == "c64" ? "-Or" : "-O", .. origin,
+        List<string> arguments = ["-t", target, graphics && target == "c64" ? "-Or" : "-O", .. origin, .. defines,
             .. GraphicsDefineHelper.Of(graphics), .. frameCounter, .. spans, "-o", outputPath, .. sources];
         return new ToolCommand(
             compiler,
