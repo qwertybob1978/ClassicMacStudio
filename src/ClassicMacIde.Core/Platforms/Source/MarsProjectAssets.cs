@@ -1,0 +1,434 @@
+
+using System.Globalization;
+using System.Text;
+using ClassicMacIde.Core.Assets;
+using ClassicMacIde.Core.Data;
+using ClassicMacIde.Core.Sound;
+using ClassicMacIde.Core.Testing;
+
+namespace ClassicMacIde.Core.Platforms.Source;
+
+public static class MarsProjectAssets
+{
+    internal static void Add(Dictionary<string, string> files, string backend, string? hardware)
+    {
+        var edition = MarsEdition.For(backend, hardware);
+        var tech = MarsContent.Tech(edition);
+        var art = MarsArt.Create(edition, tech, out var units);
+        files["mars.cmdata"] = MarsContent.Data(edition).ToJson();
+        files["mars.cmtech"] = tech.ToJson();
+        files["mars.cmunit"] = units.ToJson();
+        files["mars.cmsprites"] = art.ToJson();
+        files["mars.cmspal"] = new PaletteDocument(edition.Platform, PaletteCapabilities.For(edition.Platform).ModeId, art.Palette).ToJson();
+        files["mars.cmsound"] = GameSoundLibrary.Create(PortableGameTemplate.MarsId, edition.Platform).ToJson();
+        files["mars.cmcfg"] = MarsContent.Controls(edition).ToJson();
+        for (var i = 0; i < MarsContent.MapNames.Length; i++)
+            files[MarsContent.MapNames[i] + ".cmlevel"] = MarsContent.Map(edition, i).ToJson();
+
+        files["mars_target.h"] = EditorAssetExport.RuntimeFile($"mars_{(edition.Id == "c128" ? "vic" : edition.Id)}.h");
+        files["mars_edition.h"] = EditionHeader(edition);
+        if (edition.Id == "ultimate" && backend != "retro_gfx_host.c")
+            files["main.c"] = "#ifdef __CC65__\n#include \"u64_reu.h\"\n#include \"u64_turbo.h\"\n#include \"u64_detect.h\"\n#endif\n" + files["main.c"];
+        if (backend == "retro_gfx_c64.c")
+        {
+            files[backend] = EditorAssetExport.RuntimeFile("mars_vicii.c");
+            files["retro_hgr_font.h"] = EditorAssetExport.RuntimeFile("retro_hgr_font.h");
+        }
+        if (backend == "retro_gfx_apple2.c")
+        {
+            files[backend] = EditorAssetExport.RuntimeFile("mars_hgr.c");
+            files["retro_aux.h"] = EditorAssetExport.RuntimeFile("retro_aux.h");
+        }
+        if (backend is "retro_gfx_mac.c" or "retro_gfx_amiga.c")
+            files[backend] = "#define RETRO_MARS_POINTER 1\n" + files[backend];
+        if (backend is "retro_gfx_mac.c" or "retro_gfx_amiga.c" or "retro_gfx_dos.c")
+            files[backend] = "#define RETRO_MARS_PALETTE 1\n" + files[backend];
+
+        foreach (var (name, value) in Export(edition, files.GetValueOrDefault)) files[name] = value;
+        foreach (var script in GameTestGenerator.ForGame(GameTestGames.Find(PortableGameTemplate.MarsId)!, files))
+            files[script.Name + GameTestScript.FileExtension] = script.ToJson();
+    }
+
+    private static string EditionHeader(MarsEdition edition) => FormattableString.Invariant($"""
+        #define MARS_SIZE {edition.Size}
+        #define MARS_CAP {edition.Cap}
+        #define MARS_SLICE {edition.Slice}
+        #define MARS_COMPACT {(edition.Compact ? 1 : 0)}
+        #define MARS_MONO {(edition.Mono ? 1 : 0)}
+        #define MARS_EDITION_{edition.Id.ToUpperInvariant()} 1
+        #if defined(__CC65__) && (defined(MARS_EDITION_VIC) || defined(MARS_EDITION_C128) || defined(MARS_EDITION_ULTIMATE))
+        #define MARS_NATIVE_VIC 1
+        #endif
+        """) + "\n";
+
+    public static IReadOnlyList<string> Refresh(string project, string sourceFolder)
+    {
+        var source = Path.Combine(project, sourceFolder);
+        if (!File.Exists(Path.Combine(source, "mars_engine.h"))) return [];
+        var exports = ExportProject(project, sourceFolder);
+        return exports.Where(file => MacProjectSourceWriter.WriteIfChanged(Path.Combine(source, file.Key), file.Value))
+            .Select(file => file.Key).ToArray();
+    }
+
+    internal static Dictionary<string, string> ExportProject(string project, string sourceFolder)
+    {
+        var source = Path.Combine(project, sourceFolder);
+        var target = File.ReadAllText(Path.Combine(source, "mars_edition.h"));
+        var backend = Directory.EnumerateFiles(source, "retro_gfx_*.c").Select(Path.GetFileName).Single();
+        var profile = target.Contains("#define MARS_EDITION_ULTIMATE 1", StringComparison.Ordinal) ? PlatformFamily.UltimateU64 :
+            target.Contains("#define MARS_EDITION_C128 1", StringComparison.Ordinal) ? "c128-native-40" :
+            target.Contains("MARS_MONO 1", StringComparison.Ordinal) ? "mac-plus-68k" : "dos-80386-vga";
+        if (backend == "retro_gfx_dos.c" && profile == "mac-plus-68k") profile = "dos-8088-hercules";
+        else if (backend == "retro_gfx_dos.c" && target.Contains("MARS_SIZE 48", StringComparison.Ordinal))
+            profile = "dos-8088-cga-320-palette1";
+        var edition = MarsEdition.For(backend!, profile);
+        return Export(edition, file => GameWorkspace.FindData(project, sourceFolder, file) is { } path ? File.ReadAllText(path) : null);
+    }
+
+    internal static Dictionary<string, string> Export(MarsEdition edition, Func<string, string?> read)
+    {
+        string Read(string name) => read(name) ?? throw new InvalidDataException($"Missing Mars Conquest asset '{name}'.");
+        var tech = TechDocument.FromJson(Read("mars.cmtech"));
+        var unit = UnitDocument.FromJson(Read("mars.cmunit"));
+        var data = DataSet.FromJson(Read("mars.cmdata"));
+        var sprites = SpriteDataset.FromJson(Read("mars.cmsprites"));
+        var controls = ConfigDocument.FromJson(Read("mars.cmcfg"));
+        var expected = MarsContent.Data(edition);
+        EditorAssetExport.RequireValid(data.Validate().Select(issue => issue.ToString()).ToArray());
+        EditorAssetExport.RequireValid(unit.Validate(sprites));
+        foreach (var table in expected.Tables)
+        {
+            var actual = data.FindTable(table.Name);
+            if (actual is null || !actual.Columns.Select(c => (c.Name, c.Type)).SequenceEqual(table.Columns.Select(c => (c.Name, c.Type))) ||
+                actual.Rows.Count != table.Rows.Count || table.KeyColumn is not null &&
+                !table.Rows.Select(row => row[0]).ToHashSet(StringComparer.Ordinal).SetEquals(actual.Rows.Select(row => row[0])))
+                throw new InvalidDataException($"Keep the columns and row IDs of '{table.Name}'.");
+            foreach (var row in actual.Rows)
+            for (var i = 0; i < row.Count; i++)
+                if (table.Columns[i].IsInteger && (!DataSet.TryParseInteger(row[i], out var value) || value < table.Columns[i].Min || value > table.Columns[i].Max))
+                    throw new InvalidDataException($"{table.Name}: '{table.Columns[i].Name}' is out of range.");
+        }
+
+        var expectedIds = MarsContent.Tech(edition).Nodes.Select(n => n.Id).ToHashSet(StringComparer.Ordinal);
+        if (!expectedIds.SetEquals(tech.Nodes.Select(n => n.Id)) || !expectedIds.SetEquals(unit.Units.Select(u => u.Id)))
+            throw new InvalidDataException("Keep the edition's unit and tech identifiers. Edit their properties in the corresponding asset.");
+        if (controls.Name != "mars" || !MarsContent.Controls(edition).Actions.Select(a => a.Id).ToHashSet().SetEquals(controls.Actions.Select(a => a.Id)) ||
+            controls.Players.Max != 1)
+            throw new InvalidDataException("Keep the Mars action IDs and one player in the controls document.");
+
+        var refs = data.Tables.Where(t => t.Name is "structures" or "units")
+            .SelectMany(t => t.Rows.Select(r => (Key: t.Name + "." + r[0], Row: r))).ToDictionary(t => t.Key, t => t.Row);
+        var ids = tech.Nodes.Select((n, i) => (n.Id, i)).ToDictionary(t => t.Id, t => t.i);
+        var blueprints = unit.Units.ToDictionary(u => u.Id, StringComparer.Ordinal);
+        var result = new Dictionary<string, string> { ["tech_table.h"] = TechExporters.ToHeader(tech, refs.Keys.ToHashSet(), "castrum") };
+        var settings = ConfigExporters.ToC(controls, edition.Platform);
+        result["cfg_mars.h"] = settings.Header;
+        result["cfg_mars.c"] = settings.Source;
+
+        var tableText = new StringBuilder("#ifndef CMS_MARS_DATA_H\n#define CMS_MARS_DATA_H\n#include \"tech_table.h\"\n");
+        void Line(FormattableString text) => tableText.Append(text.ToString(CultureInfo.InvariantCulture)).Append('\n');
+        foreach (var id in MarsContent.EntryIds) Line($"#define MARS_{id.ToUpperInvariant()} {ids.GetValueOrDefault(id, 255)}");
+        Line($"typedef struct MarsStat {{ const char *name; unsigned short cost, time, hp; unsigned char damage, range, speed; signed char power; unsigned char w, h, members, structure; }} MarsStat;");
+        Line($"static const MarsStat mars_stats[TECH_COUNT] = {{");
+        foreach (var node in tech.Nodes)
+        {
+            if (node.DataRef != (node.Kind == "structure" ? "structures." : "units.") + node.Id)
+                throw new InvalidDataException($"{node.Id}: the data reference must point to the matching stats row.");
+            var row = refs[node.DataRef];
+            var bp = blueprints[node.Id];
+            if (bp.DataRef != node.DataRef) throw new InvalidDataException($"{node.Id}: the unit and tech data links must agree.");
+            Line($"    {{ {GameAssetJson.CString(row[1])}, {row[2]}, {Parse(row[3]) * 10}, {row[4]}, {row[5]}, {row[6]}, {row[7]}, {row[8]}, {bp.Width}, {bp.Height}, {bp.Members}, {(node.Kind == "structure" ? 1 : 0)} }},");
+        }
+        Line($"}};");
+        Line($"typedef struct MarsEconomy {{ unsigned short start, goal; unsigned char load, harvest, unload, repair; unsigned short upgrade; }} MarsEconomy;");
+        Line($"static const MarsEconomy mars_economy[] = {{");
+        foreach (var row in data.FindTable("economy")!.Rows) Line($"    {{ {Numbers(row.Select(Parse))} }},");
+        Line($"}};");
+        Line($"typedef struct MarsAi {{ unsigned short first, interval, start; unsigned char size, growth, retreat, difficulty; unsigned char order[8], wave[8]; }} MarsAi;");
+        Line($"static const MarsAi mars_ai[] = {{");
+        foreach (var row in data.FindTable("ai")!.Rows)
+        {
+            var order = Sequence(row[7], "AI build order");
+            var wave = Sequence(row[8], "AI army");
+            Line($"    {{ {Parse(row[0]) * 10}, {Parse(row[1]) * 10}, {row[4]}, {row[2]}, {row[3]}, {row[5]}, {row[6]}, {{ {order} }}, {{ {wave} }} }},");
+        }
+        Line($"}};");
+        foreach (var row in data.FindTable("story")!.Rows)
+        {
+            if (row[1].Length > 600 || row[1].Any(c => c is < ' ' or > '~'))
+                throw new InvalidDataException($"Story line '{row[0]}' needs up to 600 printable ASCII characters.");
+            tableText.Append(GameAssetJson.Strings("mars_story_" + row[0], Wrap(row[1], 29).Append("").ToArray()));
+        }
+        Line($"#endif");
+        Header("mars_data.h", tableText.ToString());
+
+        var mapText = new StringBuilder("""
+            typedef struct MarsSpawn { unsigned char type, team, x, y; } MarsSpawn;
+            typedef struct MarsOreSetup { unsigned char x, y; unsigned short amount; } MarsOreSetup;
+            typedef struct MarsMap {
+                unsigned char size, spawns, ores;
+                const unsigned char *terrain;
+                const MarsSpawn *spawn;
+                const MarsOreSetup *ore;
+            } MarsMap;
+            """ + "\n");
+        var maps = new StringBuilder();
+        var staticBytes = 0;
+        for (var i = 0; i < MarsContent.MapNames.Length; i++)
+        {
+            var level = LevelDocument.FromJson(Read(MarsContent.MapNames[i] + ".cmlevel"));
+            if (level.Name != MarsContent.MapNames[i] || level.Width != (i == 2 ? 16 : edition.Size) || level.Height != level.Width ||
+                level.Tiles.Count != 16 || !level.Tiles.Select(t => t.Name).SequenceEqual(MarsContent.TileNames))
+                throw new InvalidDataException($"{MarsContent.MapNames[i]}: keep the edition's map dimensions and terrain IDs.");
+            EditorAssetExport.RequireValid(level.Validate(edition.Platform));
+            var terrain = Enumerable.Range(0, level.Cells.Length).Select(cell =>
+                level.Tiles[level.Cells[cell]].Solid || level.Collision.Length != 0 && (level.Collision[cell] & 1) != 0
+                    ? (byte)(level.Cells[cell] == 5 ? 5 : 6) : level.Cells[cell]).ToArray();
+            var ore = level.Objects.Where(o => o.Kind == "ferrite").ToArray();
+            var spawns = level.Objects.Where(o => o.Kind != "ferrite").ToArray();
+            if (ore.Length is < 1 or > 16 || spawns.Length > edition.Cap - 4)
+                throw new InvalidDataException($"{level.Name}: use 1 to 16 ore objects and leave four free actor slots.");
+            var occupied = new HashSet<int>();
+            var starts = new int[] { -1, -1 };
+            mapText.Append(GameAssetJson.Bytes(level.Name + "_tiles", Pack(terrain)));
+            mapText.Append($"static const MarsSpawn {level.Name}_spawns[] = {{\n");
+            foreach (var o in spawns)
+            {
+                if (!ids.TryGetValue(o.Kind, out var id)) throw new InvalidDataException($"{level.Name}: unknown actor '{o.Kind}'.");
+                var team = Property(o, "side", 0, 1);
+                var bp = blueprints[o.Kind];
+                if (o.Kind == "castrum")
+                {
+                    if (starts[team] >= 0) throw new InvalidDataException($"{level.Name}: place one Castrum for each side.");
+                    starts[team] = o.Y * level.Width + o.X;
+                }
+                for (var y = o.Y; y < o.Y + bp.Height; y++)
+                for (var x = o.X; x < o.X + bp.Width; x++)
+                    if (x >= level.Width || y >= level.Height || terrain[y * level.Width + x] is 5 or 6 ||
+                        !occupied.Add(y * level.Width + x))
+                        throw new InvalidDataException($"{level.Name}: {o.Kind} at {o.X},{o.Y} has an obstructed footprint.");
+                mapText.Append(CultureInfo.InvariantCulture, $"    {{ {id}, {team}, {o.X}, {o.Y} }},\n");
+            }
+            mapText.Append($"}};\nstatic const MarsOreSetup {level.Name}_ore[] = {{\n");
+            var deposits = new HashSet<int>();
+            foreach (var o in ore)
+            {
+                var cell = o.Y * level.Width + o.X;
+                if (terrain[cell] != 7 || occupied.Contains(cell) || !deposits.Add(cell))
+                    throw new InvalidDataException($"{level.Name}: put each ferrite object on a free ferrite tile.");
+                mapText.Append(CultureInfo.InvariantCulture, $"    {{ {o.X}, {o.Y}, {Property(o, "amount", 100, 16000)} }},\n");
+            }
+            mapText.Append("};\n");
+            if (starts.Any(start => start < 0 || !ReachesOre(start, level.Width, terrain, occupied, deposits)))
+                throw new InvalidDataException($"{level.Name}: each Castrum needs a route to ferrite.");
+
+            if (i == 2) maps.AppendLine("#ifdef RETRO_TEST_HOOKS");
+            maps.Append(CultureInfo.InvariantCulture, $"    {{ {level.Width}, {spawns.Length}, {ore.Length}, {level.Name}_tiles, {level.Name}_spawns, {level.Name}_ore }},\n");
+            if (i == 2) maps.AppendLine("#endif");
+            staticBytes += terrain.Length / 2 + spawns.Length * 4 + ore.Length * 4;
+        }
+        var exportedMaps = mapText.ToString();
+        var testOffset = exportedMaps.IndexOf("static const unsigned char test_map_tiles", StringComparison.Ordinal);
+        Header("mars_maps.h", exportedMaps[..testOffset] + "#ifdef RETRO_TEST_HOOKS\n" + exportedMaps[testOffset..] + "#endif\n" +
+            "static const MarsMap mars_maps[] = {\n" + maps + "};\n");
+
+        var artRows = new List<byte[]>();
+        var artText = new StringBuilder();
+        var palette = PaletteDocument.FromJson(Read("mars.cmspal")).Colors;
+        if (palette.Count != 16) throw new InvalidDataException("Mars needs a 16-entry palette.");
+        Header("mars_palette.h", "static const unsigned char mars_rgb[16][3] = {\n" +
+            string.Join("\n", palette.Select(c => FormattableString.Invariant($"    {{ {c.Red}, {c.Green}, {c.Blue} }},"))) + "\n};\n");
+        // Map the edited RGB palette to the logical pens before C64/IIe convert their native tiles.
+        var remap = LogicalPens(palette, sprites.Palette, edition);
+        foreach (var name in MarsContent.TileNames)
+            artRows.Add(Pixels(FindSprite(name).Frames[0], 0, 0, enemy: false, remap));
+        foreach (var extra in new[] { "heading_eagle", "effect_smoke", "effect_blast", "selection" })
+        {
+            artText.Append(CultureInfo.InvariantCulture, $"#define MARS_ART_{extra.ToUpperInvariant()} {artRows.Count}\n");
+            artRows.Add(Pixels(FindSprite(extra).Frames[0], 0, 0, enemy: false, remap));
+        }
+        artText.Append(CultureInfo.InvariantCulture, $"#define MARS_ART_DUST {artRows.Count}\n");
+        for (var i = 0; i < 4; i++)
+        {
+            var frames = FindSprite("ferrite").Frames;
+            artRows.Add(Pixels(frames[i % frames.Count], 0, 0, enemy: false, remap));
+        }
+        artText.Append("static const unsigned char mars_stamp[TECH_COUNT][2] = {\n");
+        foreach (var node in tech.Nodes)
+        {
+            var bp = blueprints[node.Id];
+            var first = artRows.Count;
+            var centered = unit.Compose(bp, sprites, 2);
+            var extent = bp.Width * bp.Height;
+            var compactStamp = edition.Compact || edition.Id == "ultimate";
+            for (var team = 0; team < (compactStamp ? 1 : 2); team++)
+            for (var tile = 0; tile < (compactStamp ? 1 : extent); tile++)
+            {
+                var mini = compactStamp && extent > 1 ? Downsample(centered) : centered;
+                artRows.Add(Pixels(mini, tile % bp.Width * 8, tile / bp.Width * 8, team != 0, remap));
+            }
+            artText.Append(CultureInfo.InvariantCulture, $"    {{ {first}, {(compactStamp ? first : first + extent)} }},\n");
+        }
+        artText.Append("};\n");
+        if (artRows.Count >= 128) throw new InvalidDataException("The tile atlas must fit 127 tile IDs.");
+        Header("mars_art_count.h", FormattableString.Invariant($"#define MARS_ART_COUNT {artRows.Count}\n"));
+        artText.Append("#include \"mars_art_count.h\"\n#ifndef MARS_NATIVE_VIC\nstatic const unsigned char mars_pixels[MARS_ART_COUNT][32] = {\n");
+        foreach (var row in artRows) artText.Append($"    {{ {Numbers(Pack(row).Select(b => (int)b))} }},\n");
+        Header("mars_art.h", artText.Append("};\n#endif\n").ToString());
+        if (edition.Platform == "c64")
+        {
+            var vic = artRows.Select((pixels, tile) => EncodeVicCharacter(pixels, tile is 3 or >= 8 and <= 15)).ToArray();
+            Header("mars_vic_art.h", GameAssetJson.Bytes("mars_vic_glyphs", vic.SelectMany(tile => tile.Glyph).ToArray()) +
+                GameAssetJson.Bytes("mars_vic_colors", vic.Select(tile => tile.Color).ToArray()));
+        }
+
+        var sound = SoundProject.FromJson(Read("mars.cmsound"));
+        EditorAssetExport.RequireValid(GameSoundExporter.Problems(sound));
+        var soundText = new StringBuilder();
+        var effects = GameSoundExporter.Effects(sound);
+        foreach (var (cue, i) in effects.Select((cue, i) => (cue, i)))
+        {
+            soundText.Append($"#define MARS_SFX_{cue.Name.ToUpperInvariant().Replace(' ', '_')} {i}\n");
+            soundText.Append(GameAssetJson.Bytes("mars_cue_" + i, cue.Data));
+        }
+        foreach (var cue in new[] { "Harvest", "Complete", "Ready", "Placed", "Shot", "Explosion", "Under attack", "Jingle Victory", "Jingle Defeat" })
+            if (!effects.Any(e => e.Name == cue)) throw new InvalidDataException($"Keep the sound cue '{cue}'.");
+        soundText.Append("static const unsigned char *const mars_cues[] = { " +
+            string.Join(", ", Enumerable.Range(0, effects.Count).Select(i => "mars_cue_" + i)) + " };\n");
+        if (edition.Id != "iie")
+        {
+            for (var mission = 0; mission < 2; mission++)
+            {
+                var copy = SoundProject.FromJson(sound.ToJson());
+                var phrase = copy.Patterns.FindIndex(p => p.Name == (mission == 0 ? "Red Plain" : "Valley of Winds"));
+                if (phrase < 0) throw new InvalidDataException("Keep both named mission themes.");
+                copy.Order.Clear();
+                copy.Order.Add(phrase);
+                soundText.Append(GameAssetJson.Bytes("mars_song_" + mission, GameSoundExporter.Song(copy)));
+            }
+        }
+        Header("mars_sound.h", soundText.ToString());
+        var bytes = staticBytes + artRows.Count * 32 + tech.Nodes.Count * 32 + controls.StaticBytes() +
+            effects.Sum(e => e.Data.Length) + data.FindTable("story")!.Rows.Sum(r => r[1].Length + 100);
+        var errors = new List<string>();
+        EditorAssetExport.CheckBudget(errors, bytes, edition.Platform);
+        EditorAssetExport.RequireValid(errors);
+        result["mars_data.h"] += "/* " + EditorAssetExport.SizeLine(bytes, edition.Platform) + ". */\n";
+        return result;
+
+        void Header(string name, string text) => result[name] = LicenseHeader.Apply(name, EditorAssetExport.Normalize(text));
+        DatasetSprite FindSprite(string name) => sprites.Sprites.FirstOrDefault(sprite => sprite.Name == name && sprite.Width == 8 && sprite.Height == 8 &&
+            sprite.Frames.Count != 0) ?? throw new InvalidDataException($"Missing 8 by 8 sprite '{name}'.");
+        string Sequence(string input, string name)
+        {
+            var actors = input.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (actors.Length is < 1 or > 7 || actors.Any(id => !ids.ContainsKey(id))) throw new InvalidDataException($"{name}: use 1 to 7 known IDs.");
+            return Numbers(actors.Select(id => ids[id]).Concat(Enumerable.Repeat(255, 8 - actors.Length)));
+        }
+    }
+
+    private static int Parse(string value) => (int)(DataSet.TryParseInteger(value, out var n) ? n : throw new InvalidDataException($"Invalid integer '{value}'."));
+    private static string Numbers(IEnumerable<int> values) => string.Join(", ", values.Select(i => i.ToString(CultureInfo.InvariantCulture)));
+    private static byte[] Pack(byte[] values) => values.Chunk(2).Select(pair => (byte)(pair[0] | (pair[1] << 4))).ToArray();
+
+    private static int Property(LevelObject o, string key, int low, int high)
+    {
+        if (o.Properties?.TryGetValue(key, out var text) == true && DataSet.TryParseInteger(text, out var number) && number >= low && number <= high)
+            return (int)number;
+        throw new InvalidDataException($"{o.Kind} at {o.X},{o.Y}: set '{key}' between {low} and {high}.");
+    }
+
+    private static bool ReachesOre(int start, int size, byte[] tiles, HashSet<int> occupied, HashSet<int> deposits)
+    {
+        var seen = new HashSet<int> { start };
+        var queue = new Queue<int>();
+        // Allow leaving the initially occupied Castrum footprint.
+        foreach (var cell in new[] { start, start + 1, start + size, start + size + 1 })
+            if (cell < tiles.Length) queue.Enqueue(cell);
+        while (queue.TryDequeue(out var cell))
+        {
+            if (deposits.Contains(cell)) return true;
+            if (cell % size > 0) Visit(cell - 1);
+            if (cell % size + 1 < size) Visit(cell + 1);
+            if (cell >= size) Visit(cell - size);
+            if (cell + size < tiles.Length) Visit(cell + size);
+        }
+        return false;
+
+        void Visit(int cell)
+        {
+            if (!occupied.Contains(cell) && tiles[cell] is not (5 or 6) && seen.Add(cell)) queue.Enqueue(cell);
+        }
+    }
+
+    private static IEnumerable<string> Wrap(string text, int width)
+    {
+        var line = "";
+        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (word.Length > width) throw new InvalidDataException($"Story word '{word}' exceeds {width} characters.");
+            if (line.Length + word.Length + 1 > width) { yield return line; line = ""; }
+            line += (line.Length == 0 ? "" : " ") + word;
+        }
+        if (line.Length != 0) yield return line;
+    }
+
+    private static IndexedBitmap Downsample(IndexedBitmap source)
+    {
+        var result = new IndexedBitmap(8, 8, 16);
+        for (var y = 0; y < 8; y++)
+        for (var x = 0; x < 8; x++)
+        {
+            var ink = 0;
+            for (var dy = 0; dy < source.Height / 8 && ink == 0; dy++)
+            for (var dx = 0; dx < source.Width / 8 && ink == 0; dx++)
+                ink = source.Get(x * source.Width / 8 + dx, y * source.Height / 8 + dy);
+            result.Set(x, y, ink);
+        }
+        return result;
+    }
+
+    private static (byte[] Glyph, byte Color) EncodeVicCharacter(byte[] pixels, bool rock)
+    {
+        int[] foreground = [0, 1, 2, 3, 4, 5, 6, 7, 2, 2, 2, 6, 6, 5, 3, 1];
+        var counts = new int[8];
+        foreach (var ink in pixels)
+            if (ink is not (0 or 8 or 9)) counts[foreground[ink]]++;
+        var color = Enumerable.Range(1, 7).MaxBy(ink => counts[ink]);
+        var glyph = new byte[8];
+        for (var y = 0; y < 8; y++)
+        for (var x = 0; x < 8; x += 2)
+        {
+            var first = pixels[y * 8 + x];
+            var second = pixels[y * 8 + x + 1];
+            var ink = first == 0 ? second : first;
+            if (rock && ink == 12 && (x / 2 + y * 2) % 3 == 0) ink = 9;
+            glyph[y] = (byte)((glyph[y] << 2) | (ink switch { 0 => 0, 9 => 1, 8 => 2, _ => 3 }));
+        }
+        return (glyph, (byte)(color | 8));
+    }
+
+    private static byte[] Pixels(IndexedBitmap image, int left, int top, bool enemy, int[] remap)
+    {
+        var row = new byte[64];
+        for (var i = 0; i < row.Length; i++)
+        {
+            var ink = image.Get(left + i % 8, top + i / 8);
+            if (enemy) ink = ink switch { 7 or 8 => 3, 12 => 6, 15 => 14, _ => ink };
+            row[i] = (byte)remap[ink];
+        }
+        return row;
+    }
+
+    private static int[] LogicalPens(IReadOnlyList<ClassicMacRgbColor> palette, IReadOnlyList<ClassicMacRgbColor> original, MarsEdition edition)
+    {
+        if (edition.Mono) return [0, 1, .. Enumerable.Repeat(1, 14)];
+        if (edition.Id is "dos" or "mac" or "amiga") return Enumerable.Range(0, 16).ToArray();
+        return palette.Select((color, i) => i == 0 ? 0 : Enumerable.Range(1, 15).MinBy(j =>
+        {
+            var c = original.Count == 16 ? original[j] : RetroPalette.Commodore64.Colors[j];
+            return (color.Red - c.Red) * (color.Red - c.Red) + (color.Green - c.Green) * (color.Green - c.Green) +
+                (color.Blue - c.Blue) * (color.Blue - c.Blue);
+        })).ToArray();
+    }
+}

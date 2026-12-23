@@ -64,6 +64,9 @@ public static class GameTestGames
             [Win("win", "Fifth floor cleared"), Lose("death", "Out of hit points"), Quit()]),
         new(PortableGameTemplate.PongDuelId, "Pong Duel", "pong_duel_engine.h",
             [Win("player1", "Player 1 wins"), Win("player2", "Player 2 wins"), Quit()]),
+        new(PortableGameTemplate.MarsId, "Mars Conquest", "mars_engine.h",
+            [Win("win1", "The outpost falls"), Lose("lose1", "The first camp falls"),
+             Win("win2", "Roma Nova"), Lose("lose2", "The valley falls"), Quit()]),
         new(PortableGameTemplate.BellrootId, "Bellroot Caravan", "bellroot_engine.h",
             [Win("win", "Root Warden defeated"), Lose("lose", "Caravan wiped out"), Quit()]),
         new(PortableGameTemplate.FloodplainId, "Floodplain Signals", "floodplain_engine.h",
@@ -131,6 +134,9 @@ public static class GameTestGames
                 files.TryAdd(Path.GetFileName(data), File.ReadAllText(data));
             }
 
+            if (game.Id == PortableGameTemplate.MarsId)
+                foreach (var (name, code) in MarsProjectAssets.ExportProject(projectDirectory, Path.GetFileName(folder)))
+                    files[name] = code;
             if (workshop)
             {
                 var backend = files.Keys.FirstOrDefault(name => name.EndsWith(".c", StringComparison.Ordinal) &&

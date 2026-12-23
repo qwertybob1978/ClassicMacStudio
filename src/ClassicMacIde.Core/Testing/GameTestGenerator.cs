@@ -122,6 +122,13 @@ public static class GameTestGenerator
         var win = ending.Kind == EndingKind.Win;
         switch (game)
         {
+            case PortableGameTemplate.MarsId:
+                if (ending.Id != "quit")
+                {
+                    yield return GameTestAssertion.State("mission", "==", ending.Id.EndsWith('1') ? "1" : "2");
+                    yield return GameTestAssertion.State("ticks", ">", "0");
+                }
+                break;
             case PortableGameTemplate.BellrootId:
                 if (win) yield return GameTestAssertion.State("level", ">=", "2");
                 if (ending.Id == "lose") yield return GameTestAssertion.State("hp", "==", "0");

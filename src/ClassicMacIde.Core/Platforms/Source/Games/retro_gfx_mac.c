@@ -48,10 +48,15 @@ static const unsigned char gfx_bayer[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }
 static const unsigned char gfx_luma[16] = { 0, 16, 5, 10, 6, 8, 4, 12, 6, 4, 8, 5, 8, 12, 8, 10 };
 
 /* Palette (red, green, blue, 0..255) of the 16 logical colours: the C64 palette. */
+#ifdef RETRO_MARS_PALETTE
+#include "mars_palette.h"
+#define gfx_rgb mars_rgb
+#else
 static const unsigned char gfx_rgb[16][3] = {
     { 0, 0, 0 }, { 255, 255, 255 }, { 136, 57, 50 }, { 103, 182, 189 }, { 139, 63, 150 }, { 85, 160, 73 },
     { 64, 49, 141 }, { 191, 206, 114 }, { 139, 84, 41 }, { 87, 66, 0 }, { 184, 105, 98 }, { 80, 80, 80 },
     { 120, 120, 120 }, { 148, 224, 137 }, { 120, 105, 196 }, { 159, 159, 159 } };
+#endif
 
 /* Public domain 8 x 8 font, ASCII 32..126; bit 0 of each byte is the leftmost pixel. */
 static const unsigned char gfx_font[95][8] = {
@@ -726,6 +731,19 @@ void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise
     SndDoImmediate(gfx_snd_channel, &command);
 }
 
+#ifdef RETRO_MARS_POINTER
+static unsigned char mars_option_click;
+unsigned char retro_mars_pointer(short *x, short *y)
+{
+    Point mouse;
+    if (!gfx_window || gfx_window != FrontWindow()) return 0;
+    SetPort(gfx_window);
+    GetMouse(&mouse);
+    *x = mouse.h / gfx_scale; *y = mouse.v / gfx_scale;
+    return Button() ? (mars_option_click ? 2 : 1) : 0;
+}
+#endif
+
 static int poll_key(int physical)
 {
     EventRecord event;
@@ -771,6 +789,9 @@ static int poll_key(int physical)
         if (part == inDrag && clicked == gfx_window) DragWindow(gfx_window, event.where, &qd.screenBits.bounds);
         else if (part == inContent && clicked == gfx_window)
         {
+#ifdef RETRO_MARS_POINTER
+            mars_option_click = (event.modifiers & optionKey) != 0;
+#endif
             if (gfx_window != FrontWindow()) SelectWindow(gfx_window);
             else if (!physical) return (event.modifiers & (shiftKey | optionKey)) ? 'e' : ' ';
         }

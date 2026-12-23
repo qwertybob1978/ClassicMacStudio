@@ -258,6 +258,7 @@ public partial class MainWindow
         try
         {
             WorkshopGameAssets.Refresh(project, ProjectSourceFolder, _platform.Id);
+            MarsProjectAssets.Refresh(project, ProjectSourceFolder);
             ExportWorkspaceHeaders(project, writes.Keys);
         }
         catch (Exception error) when (AssetFileError(error))

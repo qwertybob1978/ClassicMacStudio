@@ -45,6 +45,8 @@ internal sealed class DockWorkspace
         ["Rules"] = EditorIds.Rules,
         ["Scenes"] = EditorIds.Scene,
         ["Level"] = EditorIds.Level,
+        ["Tech"] = EditorIds.Tech,
+        ["Unit"] = EditorIds.Unit,
         ["Track"] = EditorIds.Track,
         ["Charset"] = EditorIds.Charset,
         ["Mesh"] = EditorIds.Mesh,

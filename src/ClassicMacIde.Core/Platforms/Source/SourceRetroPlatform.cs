@@ -166,6 +166,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         }
 
         var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
+        written.AddRange(MarsProjectAssets.Refresh(projectDirectory, SourceFolderName));
         written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
         if (_form is not null && _form.AppliesTo(project, directory) &&
             TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) is { } formProfile)

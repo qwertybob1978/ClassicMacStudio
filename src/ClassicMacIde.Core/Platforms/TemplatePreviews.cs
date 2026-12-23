@@ -49,12 +49,17 @@ public static class TemplatePreviews
         "flip-fields", "floodplain-signals", "glass-archive", "harbor-management", "hcm", "kiln-circuit", "lucky-reels",
         "metro-planner", "orbit-pinball", "portable-puzzle", "starfall-guard", "sunset-circuit", "torchlight-crypt",
         "touchline-football", "twentyone-table", "vector-arena", "watershed-strategy",
+        "mars-conquest",
     };
 
     // Captures that exist only outside docs/images/overview (older screenshots in docs/images/games).
     private static readonly Dictionary<(string Game, string Suffix), string> OtherCaptures = new()
     {
         [("hcm", "c64")] = "games/hcm-c64-title.png",
+        [("mars-conquest", "mac")] = "overview/mars-conquest-mac-preview.png",
+        [("mars-conquest", "dos-vga")] = "overview/mars-conquest-dos-vga-preview.png",
+        [("mars-conquest", "amiga")] = "overview/mars-conquest-amiga-preview.png",
+        [("mars-conquest", "apple2")] = "overview/mars-conquest-apple2-preview.png",
     };
 
     // Games whose capture is withheld because it did not show the game (see docs/games-overview.md).
@@ -69,6 +74,8 @@ public static class TemplatePreviews
         }
 
         var slug = templateId.EndsWith("+gfx", StringComparison.Ordinal) ? templateId[..^4] : templateId;
+        if (slug == "mars-conquest" && platformId == PlatformFamily.UltimateId)
+            return "overview/mars-conquest-ultimate-title.png";
         if (Withheld.Contains(slug) || !Games.Contains(slug) || !GameSuffix.TryGetValue(platformId, out var suffix))
         {
             return null;

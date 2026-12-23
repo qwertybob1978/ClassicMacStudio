@@ -505,6 +505,14 @@ checks. The host test backend continues to use the original C view and game timi
 
 ### Real-time archetype engines
 
+#### Mars Conquest
+
+The template's C89 engine in mars_engine.h handles production, fog, combat and harvesting. mars_flow.h stores a shared destination field with two direction bits per cell and advances the search within a per-tick budget. mars_ai.h reads the build order, composition and schedule from mars.cmdata. The Game Test driver runs the same rules against test_map.cmlevel.
+
+The target front ends set the camera, HUD and native input. The QuickDraw and Amiga editions read pointer events directly from their backends. DOS uses INT 33h. mars_vicii.c assigns one programmable character per tile with VIC colour RAM and a hardware cursor. mars_hgr.c draws one seven-dot Hi-Res byte per tile. The Apple IIe ProDOS system file relocates the program above Hi-Res page 1, loads art and maps into the Language Card and caches terrain rows in auxiliary memory. The Ultimate build packs its executable into a banked cartridge and uses REU transfers and turbo detection through the existing Ultimate runtime.
+
+MarsProjectAssets exports mars_maps.h, mars_art.h, mars_data.h, mars_sound.h, the input tables and tech_table.h from the saved workspace. The terrain is nibble-packed and ferrite amounts are sparse. A build checks the dimensions, supported IDs, footprints, starting sites and reachable ferrite. TechDocument validates mission reachability, producers and AND/OR dependencies. UnitDocument resolves ordered layers from the sprite dataset. Add an edition by defining its size and limits in MarsEdition, giving it a target front end, and generating its assets in MarsContent and MarsArt.
+
 `starfall-guard` (`FIXED_ARCADE`), `ember-ledges` (`PLATFORM`), `comet-courier` (profile `Scroller`, detected by `comet_engine.h`), `canyon-strike` (`SCROLLER`) and `torchlight-crypt`
 (`ACTION_TOPDOWN`) follow Cellar Chase: `<name>_engine.h` is a pure frame stepper (`arc_tick`, `ledge_tick`, `can_tick`,
 `td_tick`), `<name>_gfx.h` draws (opaque tiles through a screen shadow so only changed cells are written, sprites in slot

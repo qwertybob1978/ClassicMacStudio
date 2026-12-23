@@ -33,14 +33,16 @@ public static class EditorIds
     public const string Mesh = "mesh";
     public const string Generator = "gen";
     public const string Config = "cfg";
+    public const string Tech = "tech";
+    public const string Unit = "unit";
 
     /// <summary>The Tests pane: generated control scripts that play a game to each of its endings. Games only.</summary>
     public const string Tests = "tests";
 
     public static IReadOnlyList<string> All { get; } =
-        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Level, Charset, Mesh, Generator, Config, Tests];
+        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Level, Charset, Mesh, Generator, Config, Tech, Unit, Tests];
 
-    public static bool IsNewGameAsset(string id) => id is Mesh or Generator or Config or Level;
+    public static bool IsNewGameAsset(string id) => id is Mesh or Generator or Config or Level or Tech or Unit;
 }
 
 /// <summary>The editors one project shows. Every flag is false when the platform cannot do it at all.</summary>
@@ -48,7 +50,7 @@ public sealed record EditorLayout(
     bool Designer, bool Flow, bool Sprites, bool Tiles, bool Palette,
     bool Data, bool Animation, bool Entities, bool Sound, bool Hex,
     bool Rules = false, bool Scene = false, bool Track = false, bool Charset = false, bool Tests = false,
-    bool Mesh = false, bool Generator = false, bool Config = false, bool Level = false)
+    bool Mesh = false, bool Generator = false, bool Config = false, bool Level = false, bool Tech = false, bool Unit = false)
 {
     public bool Has(string editorId) => editorId switch
     {
@@ -70,6 +72,8 @@ public sealed record EditorLayout(
         EditorIds.Mesh => Mesh,
         EditorIds.Generator => Generator,
         EditorIds.Config => Config,
+        EditorIds.Tech => Tech,
+        EditorIds.Unit => Unit,
         EditorIds.Tests => Tests,
         _ => false,
     };
@@ -85,7 +89,8 @@ public sealed record EditorLayout(
             set.Contains(EditorIds.Animation), set.Contains(EditorIds.Entities), set.Contains(EditorIds.Sound),
             set.Contains(EditorIds.Hex), set.Contains(EditorIds.Rules), set.Contains(EditorIds.Scene),
             set.Contains(EditorIds.Track), set.Contains(EditorIds.Charset), set.Contains(EditorIds.Tests),
-            set.Contains(EditorIds.Mesh), set.Contains(EditorIds.Generator), set.Contains(EditorIds.Config), set.Contains(EditorIds.Level));
+            set.Contains(EditorIds.Mesh), set.Contains(EditorIds.Generator), set.Contains(EditorIds.Config), set.Contains(EditorIds.Level),
+            set.Contains(EditorIds.Tech), set.Contains(EditorIds.Unit));
     }
 }
 
@@ -155,7 +160,11 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     public static GameProfile Stealth { get; } = new("STEALTH", "Stealth",
         [EditorIds.Level, EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Entities, EditorIds.Sound, EditorIds.Config]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth];
+    public static GameProfile Rts { get; } = new("RTS", "Real-time strategy",
+        [EditorIds.Level, EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Animation,
+         EditorIds.Unit, EditorIds.Tech, EditorIds.Entities, EditorIds.Sound, EditorIds.Config]);
+
+    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth, Rts];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
@@ -185,6 +194,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Has("touchline.cmdata")) return Sports;
         if (Has("harbor.cmdata") || Has("metro.cmdata")) return Management;
         bool Engine(string file) => File.Exists(Path.Combine(projectDirectory, sourceFolder, file));
+        if (Engine("mars_engine.h") || HasAsset(projectDirectory, sourceFolder, TechDocument.FileExtension)) return Rts;
         if (Engine("bellroot_engine.h")) return PartyRpg;
         if (Engine("floodplain_engine.h")) return GridTactics;
         if (Engine("kiln_circuit_engine.h")) return Fighting;
@@ -312,7 +322,9 @@ public static class EditorLayouts
             Mesh: MeshDocument.Supports(platformId, hardwareId),
             Generator: EditorAssetExport.IsSupported(platformId),
             Config: EditorAssetExport.IsSupported(platformId),
-            Level: EditorAssetExport.IsSupported(platformId));
+            Level: EditorAssetExport.IsSupported(platformId),
+            Tech: platformId is not "cpm-z80" && EditorAssetExport.IsSupported(platformId),
+            Unit: platform.Sprites && platformId is not "cpm-z80");
     }
 
     /// <summary>What a project of this kind shows before the user customises it.</summary>

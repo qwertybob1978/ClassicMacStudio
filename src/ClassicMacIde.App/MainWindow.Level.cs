@@ -400,12 +400,30 @@ public partial class MainWindow
         var item = at is null ? _levelObjects!.SelectedItem as LevelObject : null;
         var position = at ?? new Point(item?.X ?? 0, item?.Y ?? 0);
         var body = AssetPane();
-        var kind = new TextBox { Text = item?.Kind ?? "player_start", IsReadOnly = IsPilot(Level) };
+        var mars = Level.ArrayName == "mars_terrain";
+        var kind = new TextBox { Text = item?.Kind ?? (mars ? "legionary" : "player_start"), IsReadOnly = IsPilot(Level) };
         var symbol = new TextBox { Text = item?.Symbol is byte value ? ((char)value).ToString() : "", IsReadOnly = IsPilot(Level) };
-        var player = new CheckBox { Content = "Player start", IsChecked = item?.PlayerStart ?? true, IsEnabled = !IsPilot(Level) };
+        var player = new CheckBox { Content = "Player start", IsChecked = item?.PlayerStart ?? !mars, IsEnabled = !IsPilot(Level) };
         var start = new CheckBox { Content = "Actor start", IsChecked = item?.Start == true, IsEnabled = !IsPilot(Level) };
-        var properties = new TextBox { Text = System.Text.Json.JsonSerializer.Serialize(item?.Properties ?? []), Width = 225 };
-        foreach (var (label, field) in new[] { ("Kind", kind), ("C symbol", symbol), ("Properties (JSON)", properties) })
+        var properties = new TextBox { Text = System.Text.Json.JsonSerializer.Serialize(item?.Properties ??
+            (mars ? new Dictionary<string, string> { ["side"] = "0" } : [])), Width = 225 };
+        FrameworkElement kindField = kind;
+        if (mars && EditorAssetFiles(UnitDocument.FileExtension).FirstOrDefault() is { } unitPath)
+        {
+            AssetEditorAction(_levelStatus!, () =>
+            {
+                var ids = UnitDocument.Load(unitPath).Units.Select(u => u.Id).Append("ferrite").ToArray();
+                var choices = new ComboBox { ItemsSource = ids, SelectedItem = kind.Text };
+                choices.SelectionChanged += (_, _) =>
+                {
+                    if (choices.SelectedItem is not string value) return;
+                    kind.Text = value;
+                    if (item is null) properties.Text = value == "ferrite" ? "{\"amount\":\"3000\"}" : "{\"side\":\"0\"}";
+                };
+                kindField = choices;
+            });
+        }
+        foreach (var (label, field) in new (string, FrameworkElement)[] { ("Kind", kindField), ("C symbol", symbol), ("Properties (JSON)", properties) })
         {
             AssetHeading(body, label);
             body.Children.Add(field);

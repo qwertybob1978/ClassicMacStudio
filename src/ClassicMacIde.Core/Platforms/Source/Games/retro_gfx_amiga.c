@@ -202,6 +202,10 @@ int retro_gfx_open(const char *title)
 #ifdef RETRO_HCM
     for (i = 0; i < 32; ++i)
         SetRGB4(&screen->ViewPort, i, hcm_rgb4[i * 2], hcm_rgb4[i * 2 + 1] >> 4, hcm_rgb4[i * 2 + 1] & 15);
+#elif defined(RETRO_MARS_PALETTE)
+#include "mars_palette.h"
+    for (i = 0; i < (1 << RETRO_GFX_AMIGA_DEPTH); ++i)
+        SetRGB4(&screen->ViewPort, i, mars_rgb[i & 15][0] >> 4, mars_rgb[i & 15][1] >> 4, mars_rgb[i & 15][2] >> 4);
 #else
     LoadRGB4(&screen->ViewPort, (UWORD *)palette, 16);
     /* colours 16..31 repeat the palette so a pen never shows a stray colour */
@@ -701,6 +705,17 @@ static int poll_joystick(void)
     if (newly & 32) return 'e';
     return 0;
 }
+
+#ifdef RETRO_MARS_POINTER
+unsigned char retro_mars_pointer(short *x, short *y)
+{
+    volatile unsigned char *pra = (volatile unsigned char *)0xBFE001;
+    volatile unsigned short *potgor = (volatile unsigned short *)0xDFF016;
+    if (!window) return 0;
+    *x = window->MouseX - OFFSET_X; *y = window->MouseY - OFFSET_Y;
+    return (unsigned char)((!(*pra & 0x40) ? 1 : 0) | (!(*potgor & 0x0400) ? 2 : 0));
+}
+#endif
 
 static int poll_key(int physical)
 {

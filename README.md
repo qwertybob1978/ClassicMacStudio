@@ -32,6 +32,10 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
 
 ## What you can do with it 
 
+- Build and play **Mars Conquest**, a two-mission real-time strategy campaign with dedicated Macintosh, DOS, Amiga, VIC-II, Commodore 64 Ultimate and enhanced Apple IIe editions. Edit the maps, tech tree, units, story, controls and audio in the game workspace. [Mars Conquest manual](docs/games/types/strategy/rts/mars-conquest.md)
+
+  <img src="docs/images/overview/mars-conquest-dos-vga-preview.png" width="384" alt="The DOS VGA command post in the ClassicStudio host preview">
+
 - **Start** from a wizard that lists your last 20 projects or creates a new one; menus and target profiles show only what the open platform needs.
 - **Design** forms and desktop applications with the widget designer on supported platforms, then bind events to C handlers. The word processor and spreadsheet use target-specific interfaces.
 - **Play four editable examples** covering party RPGs, grid tactics, fighting and stealth in Bellroot Caravan, Floodplain Signals, Kiln Circuit and Glass Archive, each with editable scores and ending tests.

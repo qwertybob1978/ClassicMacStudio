@@ -15,6 +15,7 @@ public partial class MainWindow
         InitializeSceneEditor();
         InitializeTrackEditor();
         InitializeLevelEditor();
+        InitializeMarsEditors();
         InitializeCharsetEditor();
         InitializeMeshEditor();
         InitializeGeneratorEditor();
@@ -28,6 +29,8 @@ public partial class MainWindow
         if (_rulesTab is not null) _rulesTab.Visibility = layout.Rules ? Visibility.Visible : Visibility.Collapsed;
         if (_sceneTab is not null) _sceneTab.Visibility = layout.Scene ? Visibility.Visible : Visibility.Collapsed;
         if (_levelTab is not null) _levelTab.Visibility = Show(layout.Level);
+        if (_techTab is not null) _techTab.Visibility = Show(layout.Tech);
+        if (_unitTab is not null) _unitTab.Visibility = Show(layout.Unit);
         if (_trackTab is not null) _trackTab.Visibility = layout.Track ? Visibility.Visible : Visibility.Collapsed;
         if (_charsetTab is not null) _charsetTab.Visibility = layout.Charset ? Visibility.Visible : Visibility.Collapsed;
         if (_meshTab is not null) _meshTab.Visibility = layout.Mesh ? Visibility.Visible : Visibility.Collapsed;
@@ -118,6 +121,8 @@ public partial class MainWindow
                 case ".cmrules": OpenRulesPack(path); return true;
                 case ".cmscene": OpenSceneDocument(path); return true;
                 case LevelDocument.FileExtension: OpenLevel(path); return true;
+                case TechDocument.FileExtension: OpenTech(path); return true;
+                case UnitDocument.FileExtension: OpenUnit(path); return true;
                 case ".cmtrack": OpenTrackDocument(path); return true;
                 case ".cmchars": OpenCharset(path); return true;
                 case MeshDocument.FileExtension: OpenMesh(path); return true;

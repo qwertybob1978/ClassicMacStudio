@@ -94,6 +94,17 @@ public sealed record SourceBuildPlan(
                         Source.Petwin.C128Native.IsNative(profileId) ? "c128" : "c64", sources, program, projectDirectory, graphics,
                         fps: fps, c64Spans: graphics && settings("RETRO_C64_SPANS") == "1",
                         defines: ultimate ? Cc65Toolchain.UltimateDefines(profileId) : null));
+                    var edition = Path.Combine(sourceDirectory, "mars_edition.h");
+                    if (ultimate && File.Exists(edition) && File.ReadAllText(edition).Contains("#define MARS_EDITION_ULTIMATE 1", StringComparison.Ordinal))
+                    {
+                        var loader = Path.Combine(buildDirectory, "mars-cartridge.s");
+                        var image = Path.Combine(buildDirectory, "mars-cartridge.bin");
+                        cartridge = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".crt");
+                        var crtPath = cartridge;
+                        files.Add(new BuildFile(loader, MarsBoot.Ultimate(program)));
+                        steps.Add(MarsBoot.Assemble(cc65, projectDirectory, loader, image, "0x8000"));
+                        post.Add(() => File.WriteAllBytes(crtPath, CrtWriter.MagicDesk("MARS CONQUEST", File.ReadAllBytes(image))));
+                    }
                 }
                 else
                 {
@@ -114,15 +125,23 @@ public sealed record SourceBuildPlan(
                 // A program that uses the enhanced IIe features (MouseText, 80 columns) builds for apple2enh.
                 var enhanced = sources.Any(path => File.ReadAllText(path).Contains("<apple2enh.h>", StringComparison.Ordinal));
                 var large = graphics && Source.AppleGraphics.Is128K(profileId);
+                var mars = large && File.Exists(Path.Combine(sourceDirectory, "mars_engine.h"));
+                var bootFile = Path.Combine(buildDirectory, "mars.system");
                 var linkerConfig = Path.Combine(buildDirectory, Apple128k.ConfigFileName);
                 if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
                 {
                     if (large)
                     {
                         // Enhanced IIe with 128 KB: 65C02 library, Language Card image in a second file (GAME.LCX).
-                        files.Add(new BuildFile(linkerConfig, Apple128k.LinkerConfig.ReplaceLineEndings("\n")));
+                        files.Add(new BuildFile(linkerConfig, (mars ? MarsBoot.AppleLinker : Apple128k.LinkerConfig).ReplaceLineEndings("\n")));
                         steps.Add(cc65.CreateBuild("apple2enh", sources, binary, projectDirectory, graphics, linkerConfig,
                             fps, settings("RETRO_A2_AUX_SPRITES") == "1"));
+                        if (mars)
+                        {
+                            var loader = Path.Combine(buildDirectory, "mars-loader.s");
+                            files.Add(new BuildFile(loader, MarsBoot.Apple(binary)));
+                            steps.Add(MarsBoot.Assemble(cc65, projectDirectory, loader, bootFile, "0x2000"));
+                        }
                     }
                     else
                     {
@@ -160,14 +179,24 @@ public sealed record SourceBuildPlan(
                         }
                     }
 
-                    steps.AddRange(commander.CreateDiskSteps(program, binary, diskName, projectDirectory));
+                    if (mars)
+                    {
+                        foreach (var existing in new[] { "BASIC.SYSTEM", "QUIT.SYSTEM" })
+                            steps.Add(new ToolCommand(commander.Executable, ["-d", program, existing], projectDirectory));
+                        steps.Add(new ToolCommand(commander.Executable, ["-p", program, "MARS.SYSTEM", "sys", "0x2000"],
+                            projectDirectory, StdinFile: bootFile));
+                    }
+                    else steps.AddRange(commander.CreateDiskSteps(program, binary, diskName, projectDirectory));
                     if (large)
                     {
                         steps.Add(commander.CreateBinaryStep(program, binary + ".lcx", Apple128k.LanguageCardFile, projectDirectory));
                     }
                     // ProDOS starts the first .SYSTEM file; QUIT.SYSTEM would show the menu instead of BASIC.SYSTEM + STARTUP.
-                    steps.Add(new ToolCommand(commander.Executable, ["-d", program, "QUIT.SYSTEM"], projectDirectory));
-                    steps.Add(new ToolCommand(commander.Executable, ["-bas", program, "STARTUP"], projectDirectory, StdinFile: startup));
+                    if (!mars)
+                    {
+                        steps.Add(new ToolCommand(commander.Executable, ["-d", program, "QUIT.SYSTEM"], projectDirectory));
+                        steps.Add(new ToolCommand(commander.Executable, ["-bas", program, "STARTUP"], projectDirectory, StdinFile: startup));
+                    }
                 }
 
                 break;

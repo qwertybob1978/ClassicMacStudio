@@ -103,7 +103,8 @@ public partial class MainWindow
                     continue;
                 }
 
-                if (extension is MeshDocument.FileExtension or GeneratorDocument.FileExtension or ConfigDocument.FileExtension or LevelDocument.FileExtension or ".cmmap" &&
+                if (extension is MeshDocument.FileExtension or GeneratorDocument.FileExtension or ConfigDocument.FileExtension or
+                    LevelDocument.FileExtension or TechDocument.FileExtension or UnitDocument.FileExtension or ".cmmap" &&
                     GameWorkspace.AssetFolderFor(path) is { } folder)
                 {
                     if (!editorFolders.TryGetValue(folder, out var group))

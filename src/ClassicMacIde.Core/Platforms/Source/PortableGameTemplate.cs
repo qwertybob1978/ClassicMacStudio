@@ -39,6 +39,7 @@ internal static class PortableGameTemplate
     internal const string VectorArenaId = "vector-arena";
     internal const string CryptDelveId = "crypt-delve";
     internal const string PongDuelId = "pong-duel";
+    internal const string MarsId = "mars-conquest";
     internal const string MetroId = "metro-planner";
     internal const string PinballBaseId = "orbit-pinball";
     internal const string PinballId = PinballBaseId + GraphicsSuffix;
@@ -131,7 +132,8 @@ internal static class PortableGameTemplate
     /// <summary>Every graphical template, in wizard order. They are listed only where a backend exists.</summary>
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
         [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, Comet, Race, Pinball, ToGraphics(Hcm),
-         VectorArena, ToGraphics(CryptDelve), ToGraphics(PongDuel), Metro, ToGraphics(Bellroot), ToGraphics(Floodplain), ToGraphics(Kiln), ToGraphics(Glass), .. TableGames.Select(ToGraphics)];
+         VectorArena, ToGraphics(CryptDelve), ToGraphics(PongDuel), Metro, ToGraphics(Bellroot), ToGraphics(Floodplain), ToGraphics(Kiln), ToGraphics(Glass), .. TableGames.Select(ToGraphics),
+         new(MarsId + GraphicsSuffix, "Mars Conquest (graphics)", "Prospect the Red Plain, build a legion, and face the Ceres Syndicate in two real-time campaigns.", RetroSoftwareType.Game)];
 
     private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
         text.Id + GraphicsSuffix, text.DisplayName + " (graphics)",
@@ -144,7 +146,7 @@ internal static class PortableGameTemplate
 
     internal static bool IsGame(string templateId) => IsGraphics(templateId)
         ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or CometBaseId or RaceBaseId or PinballBaseId or HcmId or FlipId or TwentyOneId or ReelsId
-            or VectorArenaId or CryptDelveId or PongDuelId or MetroId or BellrootId or FloodplainId or KilnId or GlassId
+            or VectorArenaId or CryptDelveId or PongDuelId or MetroId or BellrootId or FloodplainId or KilnId or GlassId or MarsId
         : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId or CryptDelveId or PongDuelId or BellrootId or FloodplainId or FlipId or TwentyOneId or ReelsId;
 
     /// <summary>
@@ -189,6 +191,9 @@ internal static class PortableGameTemplate
     /// </summary>
     internal static bool Fits(string templateId, string platformId, string? hardwareId = null)
     {
+        if (BaseId(templateId) == MarsId)
+            return IsGraphics(templateId) && PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" &&
+                (platformId != "apple2" || AppleGraphics.Is128K(hardwareId));
         // The Commodore 64 Ultimate offers exactly what the C64 offers until its own editions land (spec phase 3).
         platformId = PlatformFamily.Base(platformId);
         if (WorkshopGameAssets.Stem(BaseId(templateId)) is not null)
@@ -248,6 +253,7 @@ internal static class PortableGameTemplate
             VectorArenaId => ["vector_arena_main.c", "vector_arena_engine.h", "retro_mesh.h", "retro_mesh.c"],
             CryptDelveId => ["crypt_delve_main.c", "crypt_delve_engine.h", "retro_gen.h", "retro_gen.c"],
             PongDuelId => ["pong_duel_main.c", "pong_duel_engine.h", "retro_input.h", "retro_input.c", "retro_options.c"],
+            MarsId => ["mars_main.c", "mars_engine.h", "mars_ai.h", "mars_flow.h", "mars_view.h", "retro_input.h", "retro_input.c"],
             MetroId => ["metro_main.c", "metro_engine.h", "metro_gfx.h"],
             PinballBaseId => ["pinball_main.c", "pinball_engine.h", "pinball.cmdata"],
             HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",
@@ -263,6 +269,8 @@ internal static class PortableGameTemplate
             common = [.. common, "retro_gfx_dirty.h"];
         if (graphics && backend != "retro_gfx_host.c")
             common = [.. common, "retro_gfx_fps.h"];
+        if (backend == "retro_gfx_apple2.c")
+            common = [.. common, "retro_hgr_font.h", "retro_lcx.h"];
         if (backend is "retro_game_dos.c" or "retro_gfx_dos.c")
         {
             // The DOS backends read the mouse through the shared INT 33h module.
@@ -334,7 +342,7 @@ internal static class PortableGameTemplate
             // The table (tile map, segments, bumpers, lanes, flippers, tuning, scores, bonus) is one data set.
             sources["pinball_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources["pinball.cmdata"]));
         }
-        if ((graphics || WorkshopGameAssets.IsTextGame(baseId)) && GameSoundLibrary.Games.Contains(baseId))
+        if (baseId != MarsId && (graphics || WorkshopGameAssets.IsTextGame(baseId)) && GameSoundLibrary.Games.Contains(baseId))
         {
             // The game's tune and effects: the sound document (opens in the Music designer) and the header exported from it.
             var soundPlatform = WorkshopGameAssets.Stem(baseId) is not null
@@ -367,6 +375,7 @@ internal static class PortableGameTemplate
             HcmTemplateAssets.Add(sources, backend, graphics, hardwareId);
         }
         if (baseId == MetroId) MetroTemplateAssets.Add(sources, backend);
+        if (baseId == MarsId) MarsProjectAssets.Add(sources, backend, hardwareId);
         EditorGameAssets.Add(sources, baseId, backend, hardwareId);
         WorkshopGameAssets.Add(sources, baseId, backend, hardwareId);
         // The full music edition switches the platform backend to its multi-voice tone code (see retro_gfx.h).
@@ -410,7 +419,7 @@ internal static class PortableGameTemplate
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
         CometBaseId => ["comet_gfx.h", "comet.cmsprites"],
         RaceBaseId => ["race_gfx.h", "race.cmsprites"],
-        VectorArenaId or CryptDelveId or PongDuelId or MetroId or BellrootId or FloodplainId or KilnId or GlassId => [],
+        VectorArenaId or CryptDelveId or PongDuelId or MetroId or BellrootId or FloodplainId or KilnId or GlassId or MarsId => [],
         PinballBaseId => ["pinball_gfx.h", "pinball.cmsprites"],
         HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm_art.cmsprites"],
         FlipId => ["flip_gfx.h", "flip_art.h", "flip.cmsprites"],

@@ -77,10 +77,15 @@ static const unsigned char gfx_bayer[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }
 static const unsigned char gfx_luma[16] = { 0, 16, 5, 10, 6, 8, 4, 12, 6, 4, 8, 5, 8, 12, 8, 10 };
 
 /* Palette (red, green, blue, 0..255) of the 16 logical colours: the C64 palette. */
+#ifdef RETRO_MARS_PALETTE
+#include "mars_palette.h"
+#define gfx_rgb mars_rgb
+#else
 static const unsigned char gfx_rgb[16][3] = {
     { 0, 0, 0 }, { 255, 255, 255 }, { 136, 57, 50 }, { 103, 182, 189 }, { 139, 63, 150 }, { 85, 160, 73 },
     { 64, 49, 141 }, { 191, 206, 114 }, { 139, 84, 41 }, { 87, 66, 0 }, { 184, 105, 98 }, { 80, 80, 80 },
     { 120, 120, 120 }, { 148, 224, 137 }, { 120, 105, 196 }, { 159, 159, 159 } };
+#endif
 
 /* Public domain 8 x 8 font, ASCII 32..126; bit 0 of each byte is the leftmost pixel. */
 static const unsigned char gfx_font[95][8] = {

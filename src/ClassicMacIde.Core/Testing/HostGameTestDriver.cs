@@ -156,11 +156,12 @@ public sealed class HostGameTestDriver : IGameTestDriver
                 File.WriteAllText(Path.Combine(_directory, "cms_test_driver.c"), DriverSource);
                 var exe = Path.Combine(_directory, OperatingSystem.IsWindows() ? "game.exe" : "game");
                 var gcc = FindGcc() ?? throw new InvalidOperationException("gcc was not found.");
-                var dialect = _sources.ContainsKey("expedition_loop.h")
+                var dialect = _sources.ContainsKey("expedition_loop.h") || _sources.ContainsKey("mars_engine.h")
                     ? new[] { "-std=c89", "-pedantic", "-Wall" }
                     : new[] { "-std=gnu99", "-Wno-unused-function", "-Wno-unused-variable" };
                 var compile = Run(gcc, _directory,
                     [.. dialect, "-DRETRO_GRAPHICS=1", "-DRETRO_TEST_HOOKS=1",
+                     .. _sources.ContainsKey("mars_palette.h") ? new[] { "-DRETRO_MARS_PALETTE=1" } : [],
                      "-o", exe, "cms_test_driver.c", "retro_gfx_host.c", .. _sources.Keys.Where(Assets.EditorAssetExport.IsRuntimeSource)]);
                 if (compile.ExitCode != 0 || !File.Exists(exe)) throw new InvalidOperationException("gcc failed:\n" + compile.Output);
                 return _exe = exe;

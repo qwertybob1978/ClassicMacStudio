@@ -1,0 +1,72 @@
+# Mars Conquest
+
+Elomus Aurelianus has a charter to mine ferrite on Mars. The Ceres Syndicate already has a base there. Build a camp on the Red Plain, secure the ore, then take the Valley of Winds.
+
+![The Amiga tactical display in the ClassicStudio host preview](../../../../images/overview/mars-conquest-amiga-preview.png)
+
+![The start of the Red Plain mission on a stock Commodore 64 in VICE](../../../../images/overview/mars-conquest-c64.png)
+
+## Start a campaign
+
+1. Choose **New Project → Game → Mars Conquest** on one of the supported target profiles.
+2. Save the workspace and choose **Build & Run**. Press **Enter** at the introduction and again at the mission briefing.
+3. Move a Legionary toward the glowing ferrite to reveal the deposit. Your **Castrum** is the command centre. Keep it intact.
+4. Open the build list with **B**, choose **Solar Array**, and confirm. Move the placement cursor to free rock touching your Castrum and place it with **Space**. Wait for construction to finish.
+5. Build a **Fornax** on adjacent rock, then train a **Fossor**. The Fossor automatically mines revealed ferrite and returns to a Fornax. Watch both the credits and the campaign's ferrite total rise after unloading.
+6. Build a **Castra** to train Legionaries. Select a force and attack the Ceres outpost. Red Plain ends when you have brought home 3,000 ferrite and destroyed the enemy Castrum. The Valley of Winds ends when you have destroyed every enemy structure.
+
+Press **2** at the opening screen to go straight to the Valley of Winds.
+
+## Controls
+
+| Input | Action |
+|---|---|
+| Cursor keys | Move the command cursor and scroll at the edge |
+| Space | Select the unit under the cursor or place the chosen building |
+| F | Select all combat units |
+| A / Enter | Attack-move / move |
+| S / H | Stop / resume harvesting for selected Fossors |
+| B / Up and Down / Enter | Open the build list, choose an entry and confirm |
+| X | Cancel the build list or placement |
+| G, then 1–4 | Store the current selection in a group |
+| 1–4 | Recall the group |
+| V | Open the survey map or return to the battle |
+| R | Buy the Collegium upgrade after the Collegium is complete |
+| M / Q | Toggle sound / leave the campaign |
+
+On Macintosh, DOS and Amiga, click a unit or drag across a force. A right click issues a move or attack order, and a click on the radar centres the view. With a one-button Macintosh mouse, Option-click or use **A** or **Enter** after selecting. DOS mouse input needs an INT 33h driver. Joystick users on Commodore can use port 2 for the cursor and fire for selection. On the IIe, a connected joystick can move the cursor and select. The keyboard supplies the remaining orders.
+
+## Production
+
+- A **Solar Array** supports a **Fornax** and a **Castra**. The Fornax trains Fossors, and the Castra trains infantry and unlocks the Turris.
+- A **Murus** is a quick way to steer approaching infantry around a corner. A **Turris** protects refinery access while your mobile force is away.
+- The full tree adds the **Fabrica** for Cursors and Testudos and the **Specula** for reconnaissance. The second mission unlocks the **Collegium**, which enables repairs and upgrades and produces Ballistae and Aquilae.
+- Bring more than one Fossor into service early. Credits spent on construction do not reduce the mission's ferrite tally. Low power slows both construction and weapons.
+
+## Editions
+
+| Target | Campaign and hardware |
+|---|---|
+| Macintosh Plus and SE | 48 × 48 maps, 32 actors and patterned monochrome QuickDraw art. The Command Desk shows the construction ETA. |
+| Colour Macintosh | 64 × 64 maps, 48 actors, larger rings and approaches, and a 16-colour QuickDraw presentation. |
+| DOS Hercules and CGA | 48 × 48 maps, 32 actors, a compact command post and high-contrast stamps for the selected display. |
+| DOS VGA | 64 × 64 maps, 48 actors and a 16-colour command post with the full tech tree. |
+| Amiga | 64 × 64 maps, 48 actors, diagonal valleys, planar tiles, mouse selection, a construction progress bar and separate Paula music and effects. |
+| Commodore 64 and Ultimate stock | 32 × 32 maps, 20 actors, eight tech entries, multicolour VIC-II terrain, a hires HUD, hardware command cursor and SID audio. |
+| Commodore 128, VIC-IIe 40 column | The compact campaign with separate reconnaissance routes and a native C128 executable. |
+| Commodore 64 Ultimate, full | 64 × 64 maps, 48 actors, wider radar, the full tech tree, a banked cartridge build, REU-backed map caching and turbo when detected. |
+| Enhanced Apple IIe, 128 KB | 32 × 32 maps, 20 actors, eight tech entries, dedicated seven-dot Hi-Res art, an auxiliary-memory map cache and speaker effects. |
+
+## Edit a campaign
+
+| Workspace asset | Editing task |
+|---|---|
+| assets/levels/red_plain.cmlevel and valley_of_winds.cmlevel | Paint terrain and place units, structures and ore. Place a ferrite object on a ferrite tile and set its amount. A Castrum for each side must have a route to ferrite. |
+| assets/units/mars.cmunit | Set the unit footprint, squad size and ordered sprite layers. |
+| assets/sprites/mars.cmsprites | Draw terrain and the individual layers used by the unit blueprints. |
+| assets/palettes/mars.cmspal | Adjust artwork colours for the edition. |
+| assets/data/mars.cmdata and mars.cmtech | Tune costs, combat, AI, harvest pacing, story text, unlocks and prerequisites. |
+| assets/sound/mars.cmsound and assets/config/mars.cmcfg | Edit mission themes, effects and controls. |
+| assets/tests and assets/levels/test_map.cmlevel | Replay the five endings in Tests with a compact deterministic battle. |
+
+Save the assets and build again to regenerate the C tables. File and object IDs used in the campaign are stable. Keep the existing IDs when changing stats or sprite layers so that references in the maps, tech tree and AI still resolve.

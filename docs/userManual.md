@@ -644,6 +644,25 @@ for display limits and controls.
 
 ## Real-time game templates and their editors
 
+### Play Mars Conquest
+
+1. Choose **New Project → Game → Mars Conquest** and pick a supported hardware profile.
+2. Save the workspace and click **Build & Run**. Press **Enter** to read the first briefing, then **Enter** to deploy.
+3. Use **B** to open construction, select an item and press **Enter**. Place buildings with **Space** on free rock next to the Castrum. Build a Solar Array, then a Fornax, and train a Fossor to start gathering ferrite.
+4. Open **Tests** and choose **Generate Tests** to replay the campaign endings on the host. [Mars Conquest manual](games/types/strategy/rts/mars-conquest.md)
+
+### Editing a tech tree
+
+1. Open **Tech tree** or double-click the project's **mars.cmtech** file. Select a node to see its cost, build time and mission availability.
+2. Drag **Unlocks** from a prerequisite to the receiving node's **AND** or **OR** port. Use **Produces** to connect a unit to its factory or barracks.
+3. Drag nodes to rearrange the diagram or choose **Auto-layout**. Use **Validate** to check for cycles, missing producers and unreachable entries, then **Save** and build.
+
+### Assembling a unit
+
+1. Open **Units** or double-click **mars.cmunit**. Select a blueprint and set its tile footprint and squad size.
+2. Choose **Add layer**, pick a sprite from the artwork, and enter its X and Y offset. Use the preview frame slider to check how the layers line up.
+3. Choose **Validate** and **Save**. Open a mission in **Level** and choose the unit in the object dialog. Set **side** to **0** for the Aurelian force or **1** for the Syndicate.
+
 Each real-time game opens the editors that fit it (Window > Editors changes that):
 
 | Template | Sprites | Tiles | Data | Entities | What you can change |

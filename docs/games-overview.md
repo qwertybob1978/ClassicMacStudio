@@ -129,6 +129,16 @@ Grid tactics.
 |---|---|---|---|---|
 | <img src="images/overview/floodplain-signals-mac.png" width="190" alt="Floodplain Signals on Macintosh Plus"> | <img src="images/overview/floodplain-signals-dos-vga.png" width="190" alt="Floodplain Signals on MS-DOS VGA"> | <img src="images/overview/floodplain-signals-amiga.png" width="190" alt="Floodplain Signals on Amiga 1200"> | <img src="images/overview/floodplain-signals-c64.png" width="190" alt="Floodplain Signals on Commodore 64"> | <img src="images/overview/floodplain-signals-apple2.png" width="190" alt="Floodplain Signals on Apple IIe 128 KB"> |
 
+## [Mars Conquest](games/types/strategy/rts/mars-conquest.md)
+
+Real-time strategy on the Red Plain and in the Valley of Winds. The first five images are ClassicStudio host previews of the edition layouts. The Ultimate title was captured from the cartridge in VICE.
+
+| Macintosh Plus | Colour Macintosh | DOS VGA | Amiga | Apple IIe | C64 Ultimate |
+|---|---|---|---|---|---|
+| <img src="images/overview/mars-conquest-mac-preview.png" width="190" alt="Mars Conquest Macintosh Plus command desk"> | <img src="images/overview/mars-conquest-mac-color-preview.png" width="190" alt="Mars Conquest colour Macintosh command desk"> | <img src="images/overview/mars-conquest-dos-vga-preview.png" width="190" alt="Mars Conquest VGA command post"> | <img src="images/overview/mars-conquest-amiga-preview.png" width="190" alt="Mars Conquest Amiga tactical display"> | <img src="images/overview/mars-conquest-apple2-preview.png" width="190" alt="Mars Conquest Apple IIe layout"> | <img src="images/overview/mars-conquest-ultimate-title.png" width="190" alt="Mars Conquest Ultimate cartridge title in VICE"> |
+
+<img src="images/overview/mars-conquest-c64.png" width="384" alt="The Red Plain and the VIC-II frontier terminal on a stock C64 in VICE">
+
 ## [Watershed Councils](games/types/strategy/other/4x-strategy-precursor.md)
 
 Hex-map strategy.

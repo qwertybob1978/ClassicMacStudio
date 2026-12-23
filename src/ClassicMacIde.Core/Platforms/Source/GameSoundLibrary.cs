@@ -32,6 +32,7 @@ internal static class GameSoundLibrary
         PortableGameTemplate.CometBaseId,
         PortableGameTemplate.BellrootId, PortableGameTemplate.FloodplainId,
         PortableGameTemplate.KilnId, PortableGameTemplate.GlassId,
+        PortableGameTemplate.MarsId,
     ];
 
     /// <summary>
@@ -104,6 +105,7 @@ internal static class GameSoundLibrary
         PortableGameTemplate.CryptDelveId => "crypt_delve",
         PortableGameTemplate.PongDuelId => "pong_duel",
         PortableGameTemplate.MetroId => "metro",
+        PortableGameTemplate.MarsId => "mars",
         PortableGameTemplate.PinballBaseId => "pinball",
         PortableGameTemplate.FlipId => "flip",
         PortableGameTemplate.TwentyOneId => "twentyone",
@@ -133,6 +135,7 @@ internal static class GameSoundLibrary
             PortableGameTemplate.CryptDelveId => CryptDelve(),
             PortableGameTemplate.PongDuelId => PongDuel(),
             PortableGameTemplate.MetroId => Metro(),
+            PortableGameTemplate.MarsId => Mars(),
             PortableGameTemplate.PinballBaseId => PinballStarterAssets.CreateSound(),
             PortableGameTemplate.FlipId => Flip(),
             PortableGameTemplate.TwentyOneId => TwentyOne(),
@@ -211,6 +214,29 @@ internal static class GameSoundLibrary
 
     private static SoundEffect Fx(string name, SoundWaveform wave, double from, double to, int ms, int volume = 15) =>
         new() { Name = name, Waveform = wave, StartHz = from, EndHz = to, DurationMs = ms, Volume = volume, DecayMs = Math.Max(10, ms / 2), ReleaseMs = 20 };
+
+    private static SoundProject Mars()
+    {
+        var project = Project(116, Voice("Brass", SoundWaveform.Pulse), Voice("Dust snare", SoundWaveform.Noise));
+        Song(project,
+            ["E3:2 @1 C3:2 @0 B3:3 E4:3 G4:2 F#4:2 | E4:4 @1 C3:2 @0 B3:4 E3:6",
+             "A3:4 E3:4 C4:3 B3:3 r:2 | F3:4 A3:4 Ab3:3 E3:3 r:2"], [0, 1]);
+        project.Patterns[0].Name = "Red Plain";
+        project.Patterns[1].Name = "Valley of Winds";
+        project.Effects.AddRange(
+        [
+            Fx("Harvest", SoundWaveform.Triangle, 440, 780, 110),
+            Fx("Complete", SoundWaveform.Pulse, 510, 760, 125),
+            Fx("Ready", SoundWaveform.Triangle, 660, 880, 120),
+            Fx("Placed", SoundWaveform.Pulse, 220, 280, 80),
+            Fx("Shot", SoundWaveform.Noise, 155, 110, 75),
+            Fx("Explosion", SoundWaveform.Noise, 190, 62, 180),
+            Fx("Under attack", SoundWaveform.Pulse, 780, 390, 240),
+        ]);
+        Jingle(project, "Victory", "E4:2 G4:2 B4:2 E5:4");
+        Jingle(project, "Defeat", "G3:3 Eb3:3 C3:5");
+        return project;
+    }
 
     private static SoundProject WorkshopScore(string game)
     {

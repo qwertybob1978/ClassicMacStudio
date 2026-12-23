@@ -36,6 +36,7 @@ public static class GameWorkspace
         if (layout.Mesh) folders.Add("assets/meshes");
         if (layout.Generator) folders.Add("assets/generators");
         if (layout.Config) folders.Add("assets/config");
+        if (layout.Unit) folders.Add("assets/units");
 
         if (layout.Palette) folders.Add("assets/palettes");
         if (layout.Animation) folders.Add("assets/animations");
@@ -51,7 +52,8 @@ public static class GameWorkspace
         ? "assets/tiles"
         : Path.GetExtension(fileName).ToLowerInvariant() switch
     {
-        ".cmdata" or ".cmhex" => DataFolder,
+        ".cmdata" or ".cmhex" or TechDocument.FileExtension => DataFolder,
+        UnitDocument.FileExtension => "assets/units",
         ".cmsprites" => "assets/sprites",
         ".cmanim" => "assets/animations",
         ".cments" => "assets/entities",

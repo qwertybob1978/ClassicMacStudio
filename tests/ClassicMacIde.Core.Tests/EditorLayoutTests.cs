@@ -13,7 +13,7 @@ public sealed class EditorLayoutTests
     {
         GameProfile[] spatial = [GameProfile.Puzzle, GameProfile.Strategy, GameProfile.RealTime,
             GameProfile.Platform, GameProfile.Scroller, GameProfile.TopDown, GameProfile.Pinball,
-            GameProfile.Roguelike, GameProfile.PartyRpg, GameProfile.GridTactics, GameProfile.Stealth];
+            GameProfile.Roguelike, GameProfile.PartyRpg, GameProfile.GridTactics, GameProfile.Stealth, GameProfile.Rts];
         foreach (var platform in Platforms)
         {
             Assert.True(EditorLayouts.Capabilities(platform).Level);
@@ -57,7 +57,7 @@ public sealed class EditorLayoutTests
                 Assert.Equal(profile == GameProfile.Vector && capable.Mesh, layout.Mesh);
                 Assert.Equal(profile == GameProfile.Roguelike, layout.Generator);
                 GameProfile[] withConfig = [GameProfile.Arcade, GameProfile.Sports, GameProfile.Board, GameProfile.PartyRpg,
-                    GameProfile.GridTactics, GameProfile.Fighting, GameProfile.Stealth];
+                    GameProfile.GridTactics, GameProfile.Fighting, GameProfile.Stealth, GameProfile.Rts];
                 Assert.Equal(withConfig.Contains(profile), layout.Config);
             }
         }
@@ -143,11 +143,12 @@ public sealed class EditorLayoutTests
     [Fact]
     public void EntityAndAnimationEditorsOnlyAppearForGamesThatUseThem()
     {
-        GameProfile[] withEntities = [GameProfile.RealTime, GameProfile.Arcade, GameProfile.Scroller, GameProfile.TopDown, GameProfile.Stealth];
+        GameProfile[] withEntities = [GameProfile.RealTime, GameProfile.Arcade, GameProfile.Scroller, GameProfile.TopDown, GameProfile.Stealth, GameProfile.Rts];
         foreach (var game in GameProfile.All)
         {
             Assert.Equal(withEntities.Contains(game), game.Editors.Contains(EditorIds.Entities));
-            Assert.Equal(game == GameProfile.RealTime || game == GameProfile.Fighting, game.Editors.Contains(EditorIds.Animation));
+            Assert.Equal(game == GameProfile.RealTime || game == GameProfile.Fighting || game == GameProfile.Rts,
+                game.Editors.Contains(EditorIds.Animation));
         }
 
         // The tile editor belongs to the games whose levels or rooms are tile maps.
@@ -225,6 +226,19 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void MarsConquestShowsLevelTechAndUnitsOnItsGamePlatforms()
+    {
+        foreach (var platform in new[] { "mac", "dos-x86", "amiga", "c64", "c64u", "apple2" })
+        {
+            var layout = EditorLayouts.Defaults(platform, ProjectKind.Game, GameProfile.Rts);
+            Assert.True(layout.Level && layout.Tech && layout.Unit && layout.Config && layout.Tests, platform);
+            Assert.False(layout.Track || layout.Hex || layout.Designer, platform);
+            var puzzle = EditorLayouts.Defaults(platform, ProjectKind.Game, GameProfile.Puzzle);
+            Assert.False(puzzle.Tech || puzzle.Unit, platform);
+        }
+    }
+
+    [Fact]
     public void WorkshopGamesDefaultToTheirOwnAssetEditors()
     {
         var common = new[] { EditorIds.Data, EditorIds.Config, EditorIds.Sound, EditorIds.Tests };
@@ -292,6 +306,7 @@ public sealed class EditorLayoutTests
                         "hcm" => GameProfile.MuseumMystery,
                         "bellroot-caravan" => GameProfile.PartyRpg,
                         "floodplain-signals" => GameProfile.GridTactics,
+                        "mars-conquest" => GameProfile.Rts,
                         "kiln-circuit" => GameProfile.Fighting,
                         "glass-archive" => GameProfile.Stealth,
                         "flip-fields" or "twentyone-table" => GameProfile.Board,
@@ -335,7 +350,7 @@ public sealed class EditorLayoutTests
 
                     // Every game that shows the Entity editor ships a starter file in its entities folder, and every
                     // data-driven real-time game a .cmdata with its tuning.
-                    if (layout.Entities && expected.Editors.Contains(EditorIds.Entities) && expected.Id != GameProfile.RealTime.Id)
+                    if (layout.Entities && expected.Editors.Contains(EditorIds.Entities) && expected != GameProfile.RealTime && expected != GameProfile.Rts)
                     {
                         Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "entities"), "*.cments"));
                     }

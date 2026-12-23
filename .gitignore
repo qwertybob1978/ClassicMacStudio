@@ -109,6 +109,9 @@ images/
 !/docs/images/games/floodplain-signals.png
 !/docs/images/games/kiln-circuit.png
 !/docs/images/games/glass-archive.png
+!/docs/images/overview/
+/docs/images/overview/*
+!/docs/images/overview/mars-conquest-*.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

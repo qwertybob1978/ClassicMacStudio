@@ -128,9 +128,19 @@ public sealed class GameSoundTests
         {
             var template = game + PortableGameTemplate.GraphicsSuffix;
             var files = PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", template);
-            Assert.Contains("game_sound.h", files.Keys);
             Assert.Contains(GameSoundLibrary.Stem(game) + ".cmsound", files.Keys);
-            Assert.Contains("#include \"game_sound.h\"", files["main.c"]);
+            if (game == PortableGameTemplate.MarsId)
+            {
+                Assert.Contains("mars_sound.h", files.Keys);
+                Assert.Contains("#include \"mars_sound.h\"", files["mars_view.h"]);
+                Assert.Contains("mars_song_0", files["mars_sound.h"]);
+                Assert.Contains("mars_song_1", files["mars_sound.h"]);
+            }
+            else
+            {
+                Assert.Contains("game_sound.h", files.Keys);
+                Assert.Contains("#include \"game_sound.h\"", files["main.c"]);
+            }
         }
     }
 

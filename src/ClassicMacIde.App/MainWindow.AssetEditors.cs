@@ -208,5 +208,6 @@ public partial class MainWindow
         if (_meshTab is not null) LoadMesh(MeshDocument.Sample(), null);
         if (_generatorTab is not null) LoadGenerator(GeneratorDocument.Sample(), null);
         if (_configTab is not null) LoadConfig(ConfigDocument.Sample(AssetPlatformId), null);
+        RefreshMarsEditorProject();
     }
 }
