@@ -14,7 +14,7 @@ internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool
     internal int ScreenHeight => Id == "mac" ? 342 : 348;
 
     /// <summary>Visible map cells of the native layouts (16 x 16 pixel cells).</summary>
-    internal int ViewColumns => Id == "mac" ? 24 : 35;
+    internal int ViewColumns => Id == "mac" ? 23 : 35;
     internal int ViewRows => Id == "mac" ? 20 : 21;
 
     internal static MarsEdition For(string backend, string? hardware)

@@ -14,25 +14,29 @@
 #if defined(MARS_EDITION_ULTIMATE)
 #define SCREEN ((unsigned char *)0xC400)
 #define CHARS ((unsigned char *)0xC800)
-#define CURSOR ((unsigned char *)0xC000)
+#define CURSOR ((unsigned char *)0xC340)
+#define LIMIT ((unsigned int)CURSOR)
 #define VIC_ADDR 0x12
 #define VIC_BANK 0
-#define CURSOR_PTR 0
+#define CURSOR_PTR 13
 #elif defined(__C128__)
 /* The cc65 C128 stack occupies $B800-$BFFF, so the screen, sprite and character set stay below it. */
 #define SCREEN ((unsigned char *)0xAC00)
 #define CHARS ((unsigned char *)0xB000)
 #define CURSOR ((unsigned char *)0xA800)
+#define LIMIT ((unsigned int)CURSOR)
 #define VIC_ADDR 0xBC
 #define VIC_BANK 1
 #define CURSOR_PTR 160
 #else
 #define SCREEN ((unsigned char *)0x8C00)
 #define CHARS ((unsigned char *)0xA000)
-#define CURSOR ((unsigned char *)0x8800)
+/* The sprites sit above the character set so the program may grow up to the screen. */
+#define CURSOR ((unsigned char *)0xA800)
+#define LIMIT ((unsigned int)SCREEN)
 #define VIC_ADDR 0x38
 #define VIC_BANK 1
-#define CURSOR_PTR 32
+#define CURSOR_PTR 160
 #endif
 #define COLOR ((unsigned char *)0xD800)
 #define TILE_BASE 128
@@ -62,7 +66,7 @@ int retro_gfx_open(const char *title)
 {
     unsigned char i, row, code, pixels, reverse;
     (void)title;
-    if ((unsigned int)&_BSS_RUN__ + (unsigned int)&_BSS_SIZE__ >= (unsigned int)CURSOR) return -1;
+    if ((unsigned int)&_BSS_RUN__ + (unsigned int)&_BSS_SIZE__ >= LIMIT) return -1;
 #ifdef __C128__
     /* The kernal IRQ (which also scans the keyboard) restores the VIC text pointers from its shadow register. */
     saved_vm1 = KERNAL_VM1;

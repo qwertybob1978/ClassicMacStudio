@@ -25,10 +25,10 @@
 #define MARS_FRAME_DIVISOR 5
 #define MARS_CAPTION "HERCULES COMMAND POST"
 #else
-/* Macintosh Plus, SE and Classic: 24 x 20 map cells, a 128 pixel wide side panel with a 96 x 96 minimap. */
+/* Macintosh Plus, SE and Classic: 23 x 20 map cells, a 144 pixel wide side panel with a 128 x 128 minimap (64 x 64 map). */
 #define MONO_W 512
 #define MONO_H 342
-#define MARS_PANEL_X 384
+#define MARS_PANEL_X 368
 #define MARS_MINI_SCALE 2
 #define MARS_LIST_ROWS 14
 #define MARS_LIST_NAME 9
@@ -41,7 +41,13 @@
 #define MARS_MAP_X_PX 0
 #define MARS_MAP_Y_PX 12
 #define MARS_PANEL_W (MONO_W - MARS_PANEL_X)
-#define MARS_MINI_PX (MARS_MINI_SCALE * 48)
+#define MARS_MINI_CELLS MARS_SIZE
+#define MARS_MINI_PX (MARS_MINI_SCALE * MARS_MINI_CELLS)
+#ifdef MARS_EDITION_DOS
+#define MARS_SURVEY_SCALE 6
+#else
+#define MARS_SURVEY_SCALE 4
+#endif
 #define MARS_RADAR_X (MARS_PANEL_X + (MARS_PANEL_W - MARS_MINI_PX) / 2)
 #define MARS_RADAR_Y 18
 #define MARS_RADAR_SPAN MARS_MINI_PX
@@ -240,7 +246,7 @@ static void mars_kind_draw(short x, short y, unsigned char kind, unsigned char s
 static void mars_mini_cell(short x, short y, unsigned char u, unsigned char row)
 {
     unsigned char kind = mars_kind(u, row);
-    unsigned int at = (unsigned int)row * 48 + u;
+    unsigned int at = (unsigned int)row * MARS_MINI_CELLS + u;
     if (mars_mini[at] == kind) return;
     mars_mini[at] = kind;
     mars_kind_draw((short)(x + u * MARS_MINI_SCALE), (short)(y + row * MARS_MINI_SCALE), kind, MARS_MINI_SCALE);
@@ -251,7 +257,7 @@ static void mars_mini_border(short x, short y, unsigned char left, unsigned char
     unsigned char u, v;
     for (v = top; v < top + h && v < mars_size; ++v)
         for (u = left; u < left + w && u < mars_size; ++u)
-            if (v == top || v == top + h - 1 || u == left || u == left + w - 1) { mars_mini[(unsigned int)v * 48 + u] = 254; mars_mini_cell(x, y, u, v); }
+            if (v == top || v == top + h - 1 || u == left || u == left + w - 1) { mars_mini[(unsigned int)v * MARS_MINI_CELLS + u] = 254; mars_mini_cell(x, y, u, v); }
 }
 
 static void mars_radar(short x, short y, unsigned char span)
@@ -293,9 +299,11 @@ static void mars_menu_draw(short x, short y, unsigned char number)
         }
         return;
     }
-    start = mars_choice >= number ? (unsigned char)(mars_choice - number + 1) : 0;
-    for (i = 0; i < TECH_COUNT && count < number; ++i) {
-        if (i == MARS_CASTRUM || i == MARS_RAIDER || i == MARS_DRILL_RIG || i < start) continue;
+    mars_list_number = number;
+    start = mars_list_start(number);
+    for (count = 0; count < number; ++count) {
+        i = mars_list_item((unsigned char)(start + count));
+        if (i == MARS_NONE) break;
         name = mars_stats[i].name;
         memset(line, ' ', MARS_LIST_WIDTH);
         line[MARS_LIST_WIDTH] = '\0';
@@ -305,7 +313,6 @@ static void mars_menu_draw(short x, short y, unsigned char number)
         k = MARS_LIST_WIDTH;
         do { line[--k] = (char)('0' + value % 10); value /= 10; } while (value && k > MARS_LIST_NAME + 1);
         mono_text(x, (short)(y + count * MARS_MENU_ROW_H), line, 0, (unsigned char)(i == mars_choice));
-        ++count;
     }
     while (count < number) { mono_text(x, (short)(y + count * MARS_MENU_ROW_H), "", MARS_LIST_WIDTH, 0); ++count; }
 }
@@ -321,6 +328,15 @@ static void mars_status(short x, short y, unsigned char width)
     memset(line, ' ', width);
     line[width] = '\0';
     mono_text(x, y, line, 0, 0);
+    if (selected == 1) {
+        for (i = 0; i < MARS_CAP; ++i) if (mars_actors[i].hp && !mars_actors[i].team && mars_bit(mars_selection, i)) break;
+        if (i < MARS_CAP) {
+            mono_text(x, y, mars_stats[mars_actors[i].type].name, 0, 0);
+            mono_label((short)(x + 13 * 8), y, "Health ", mars_actors[i].hp, 12, 0);
+            mono_label((short)(x + 26 * 8), y, "of ", mars_stats[mars_actors[i].type].hp, 8, 0);
+            return;
+        }
+    }
     mono_label(x, y, "Selected ", selected, 12, 0);
     mono_label((short)(x + 13 * 8), y, "Ferrite ", mars_sides[0].mined, 15, 0);
     mono_label((short)(x + 29 * 8), y, "HQ ", mars_actors[mars_heads[0]].hp, 8, 0);
@@ -359,13 +375,13 @@ static void mars_native_panel(unsigned char update)
 static void mars_overview_draw(void)
 {
     unsigned char x, y;
-    short left = (short)((MONO_W - 48 * 6) / 2), top = 20;
+    short left = (short)((MONO_W - MARS_SIZE * MARS_SURVEY_SCALE) / 2), top = 20;
     for (y = 0; y < mars_size; ++y)
-        for (x = 0; x < mars_size; ++x) mars_kind_draw((short)(left + x * 6), (short)(top + y * 6), mars_kind(x, y), 6);
-    mono_frame((short)(left + mars_cursor_x * 6 - 1), (short)(top + mars_cursor_y * 6 - 1), 8, 8, MONO_XOR);
-    mono_frame((short)(left - 3), (short)(top - 3), 48 * 6 + 6, 48 * 6 + 6, MONO_SET);
+        for (x = 0; x < mars_size; ++x) mars_kind_draw((short)(left + x * MARS_SURVEY_SCALE), (short)(top + y * MARS_SURVEY_SCALE), mars_kind(x, y), MARS_SURVEY_SCALE);
+    mono_frame((short)(left + mars_cursor_x * MARS_SURVEY_SCALE - 1), (short)(top + mars_cursor_y * MARS_SURVEY_SCALE - 1), MARS_SURVEY_SCALE + 2, MARS_SURVEY_SCALE + 2, MONO_XOR);
+    mono_frame((short)(left - 3), (short)(top - 3), MARS_SIZE * MARS_SURVEY_SCALE + 6, MARS_SIZE * MARS_SURVEY_SCALE + 6, MONO_SET);
     mono_text(8, 4, "SURVEY MAP", 0, 1);
-    mono_text(8, (short)(top + 48 * 6 + 8), "Dot: open ground   Block: rock   X: ferrite   Solid: yours   Ring: enemy   V returns", 0, 0);
+    mono_text(8, (short)(top + MARS_SIZE * MARS_SURVEY_SCALE + 8), "Dot: ground  Block: rock  X: ferrite  Solid: own  Ring: foe  V: back", 0, 0);
 }
 
 static void mars_briefing(const char *const *lines)

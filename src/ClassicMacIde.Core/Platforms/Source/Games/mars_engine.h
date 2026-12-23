@@ -213,6 +213,8 @@ static void mars_build_tick(unsigned char team)
     } else if (id != MARS_NONE) {
         if (mars_flow_goal != MARS_NO_CELL && is_structure) mars_flow_start(mars_flow_goal);
         q->type = MARS_NONE;
+        /* A finished Fornax sends out its first Fossor for free, so the harvest can start at once. */
+        if (is_structure && q->type == MARS_FORNAX) mars_near_spawn(team, MARS_FOSSOR, MARS_FORNAX);
         if (!team) mars_event = is_structure ? MARS_EVENT_COMPLETE : MARS_EVENT_READY;
     }
 }

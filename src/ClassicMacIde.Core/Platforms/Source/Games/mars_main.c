@@ -43,13 +43,12 @@ static unsigned char mars_drag, mars_drag_x, mars_drag_y, mars_mouse_buttons;
 
 static void mars_choice_move(int delta)
 {
-    int choice = mars_choice;
-    do {
-        choice += delta;
-        if (choice >= TECH_COUNT) choice = 1;
-        if (choice < 1) choice = TECH_COUNT - 1;
-    } while (choice == MARS_RAIDER || choice == MARS_DRILL_RIG);
-    mars_choice = (unsigned char)choice;
+    unsigned char count = 0, pos = mars_list_pos(mars_choice);
+    while (mars_list_item(count) != MARS_NONE) ++count;
+    if (!count) return;
+    if (delta > 0) pos = (unsigned char)(pos + 1 >= count ? 0 : pos + 1);
+    else pos = (unsigned char)(pos ? pos - 1 : count - 1);
+    mars_choice = mars_list_item(pos);
 }
 
 static void mars_pick_build(void)
@@ -95,7 +94,7 @@ static unsigned char mars_pointer_event(void)
     unsigned char release = mars_mouse_buttons & (unsigned char)~buttons;
     unsigned char handled = pressed != 0 || release != 0;
     short left = MARS_MAP_X_PX, top = MARS_MAP_Y_PX;
-    unsigned char col, row, n, i;
+    unsigned char col, row, i;
     unsigned int cell;
     mars_mouse_buttons = buttons;
     if (pressed & 1 && x >= MARS_RADAR_X && x < MARS_RADAR_X + MARS_RADAR_SPAN &&
@@ -111,15 +110,8 @@ static unsigned char mars_pointer_event(void)
         } else {
             if (!mars_menu) mars_menu = 1;
             row = (unsigned char)((y - MARS_MENU_Y) / MARS_MENU_ROW_H);
-            n = 0;
-            for (i = 1; i < TECH_COUNT; ++i) {
-                if (i == MARS_RAIDER || i == MARS_DRILL_RIG) continue;
-#ifdef MARS_LIST_ROWS
-                /* The native list scrolls with the choice (mars_menu_draw). */
-                if (mars_choice >= MARS_LIST_ROWS && i < mars_choice - MARS_LIST_ROWS + 1) continue;
-#endif
-                if (n++ == row) { mars_choice = i; mars_pick_build(); break; }
-            }
+            i = mars_list_item((unsigned char)(mars_list_start(mars_list_number) + row));
+            if (i != MARS_NONE) { mars_choice = i; mars_pick_build(); }
         }
     } else if (x >= left && y >= top && x < left + mars_columns * MARS_CELL && y < top + mars_rows * MARS_CELL) {
         col = (unsigned char)((x - left) / MARS_CELL + mars_view_x);
@@ -338,6 +330,7 @@ int main(void)
             }
             dirty = (unsigned char)(!mars_phase || key != 0 || keys != 0);
             mars_ctx = mars_context();
+            if (!mars_listed(mars_choice) && mars_list_item(0) != MARS_NONE) mars_choice = mars_list_item(0);
             if (!mars_overview) { if (dirty) mars_map_view(); mars_native_panel(dirty); }
             mars_sound_frame(); retro_gfx_present();
         }

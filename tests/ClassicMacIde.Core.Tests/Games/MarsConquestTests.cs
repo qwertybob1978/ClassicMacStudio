@@ -52,8 +52,8 @@ public class MarsConquestTests
 
     [Theory]
     [InlineData("dos-x86", "dos-8088-hercules", "retro_gfx_dos.c", "mars_herc.c", 720, 348, 35, 21)]
-    [InlineData("mac", "mac-plus-68k", "retro_gfx_mac.c", "mars_mac1.c", 512, 342, 24, 20)]
-    [InlineData("mac", "mac-se-68k", "retro_gfx_mac.c", "mars_mac1.c", 512, 342, 24, 20)]
+    [InlineData("mac", "mac-plus-68k", "retro_gfx_mac.c", "mars_mac1.c", 512, 342, 23, 20)]
+    [InlineData("mac", "mac-se-68k", "retro_gfx_mac.c", "mars_mac1.c", 512, 342, 23, 20)]
     public void OneBitEditionsAreNativeFullScreenWithTheirOwnArt(string platform, string hardware, string backend, string renderer,
         int width, int height, int columns, int rows)
     {
