@@ -75,6 +75,10 @@ Music designer scores, gameplay cues and ending jingles. The Apple II graphical 
 
 Graphical editions use the shared sound layer where it fits ([developer manual](developerManual.md)), authored in the Music designer; the 6502 editions that have no room (Watershed Councils on the C64 and Apple II 128K, Breakwater Ledger, Ember Ledges and the three table games and Comet Courier on the Apple II, HCM on the C64) are silent, and the Apple II plays effects only.
 
+### Full music edition (voice budget)
+
+On the Amiga every example except Sunset Circuit, Vector Arena and Metro plays three tune channels plus one effect channel. On the C64 the following games gained three tune tracks (free bytes below `$8800` measured with cc65 after the change; the smallest are about 0x3EE): Depot, Touchline, Maze, Starfall Guard, Comet Courier, Crypt Delve, Pong Duel, Bellroot, Floodplain, Kiln and Glass. Left classic because the remaining room is under about 768 bytes: Harbor (0xE7 free), Ember Ledges (0x106), Canyon Strike, Torchlight Crypt, Sunset Circuit, Flip Fields, Twenty-One Table, Lucky Reels; Watershed and HCM stay silent; Vector Arena is drawing-bound; Metro is not on the C64. Frame time was not measured on hardware.
+
 The implementation contract for Mesh, Generator and Config is in the [editor specifications](editor-specs.md).
 
 The Commodore 64 Ultimate (`c64u`) now exists as a platform: every example that is offered for the C64 is offered there and builds to the same program (tier A of the [advanced editions plan](platform-specs/c64-ultimate.md) is not started: the held-back games, sound for the silent editions, and the enhanced editions come in later phases). It is tested in VICE and against a fake server; the [hardware checklist](./hardware-checklist-c64u.md) is open.

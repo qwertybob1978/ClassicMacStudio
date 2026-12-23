@@ -708,6 +708,84 @@ compare seven generator recipes at 100 seeds each using FNV-1a fixtures, and tes
 The Config test covers input masks and options-file corruption. `--smoke-test` opens all three shipped assets, and
 `CLASSICSTUDIO_SMOKE_ASSET_SHOTS` saves their IDE screenshots to the chosen folder.
 
+## Music and voice budget
+
+The Music designer and the exporters share one description of what the sound hardware of a platform offers and how a tune and
+the sound effects share it. It lives in `src/ClassicMacIde.Core/Sound/VoiceBudget.cs`.
+
+**Voices per platform.** `VoiceBudgets.For(chipId, sidCount)` returns a `VoiceBudget`: the voices of the chip, the role of each
+(`Music`, `Effect` reserved for sound effects, or `Shared`: a music track that an effect may take over) and a default level.
+Values marked *verify* were taken from the vendor documentation or the chip data sheets and not measured on hardware.
+
+| Platform / chip | Voices | Music | Stealable | Effects | Notes |
+|---|---|---|---|---|---|
+| Commodore 64, one SID (6581/8580) | 3 | 2 | 1 | 0 | The third voice carries the least important track; an effect takes it for its length. No per-voice volume: the level is the sustain. |
+| Commodore 64 Ultimate, 2 SIDs | 6 | 4 | 1 | 1 | SID 1 and the first voice of SID 2 play the tune; the last voice is for effects. |
+| Commodore 64 Ultimate, 4 SIDs | 12 | 9 | 0 | 3 | SID 4 is for effects (verify on hardware). |
+| Commodore 64 Ultimate, 8 SIDs | 24 | 18 | 0 | 6 | SIDs 7 and 8 are for effects; 8 independent filters (verify on hardware). |
+| Amiga Paula | 4 | 3 | 0 | 1 | Channel 4 plays effects; channels pair left/right. |
+| MS-DOS PC speaker | 1 | 0 | 1 | 0 | One 1-bit voice: an effect interrupts the tune. |
+| MS-DOS AdLib (OPL2) | 9 | 7 | 0 | 2 | Two-operator FM voices. |
+| MS-DOS Sound Blaster Pro 2/16 (OPL3) | 18 | 15 | 0 | 3 | Two-operator voices; the second register bank. |
+| MS-DOS Gravis UltraSound | 14 active | 11 | 0 | 3 | 14 voices at 44.1 kHz, up to 32 at lower rates (verify). |
+| General MIDI | 16 channels | 13 | 0 | 3 | |
+| Apple II speaker | 1 | 0 | 1 | 0 | 1-bit, the CPU is busy while it sounds. |
+| Apple II Mockingboard (2 x AY-3-8910) | 6 | 4 | 1 | 1 | |
+| Macintosh Sound Manager | 4 | 3 | 0 | 1 | Software mixed (the preview mixes four channels; verify the channel count on a real Mac). |
+
+**Levels and headroom.** `MixBalance.WithDefaultLevels` gives the music (and stealable) voices together `1 - headroom`
+of full scale (75 percent when the chip has effect voices) and the effect voices the rest, so the sum of all default levels is
+exactly 1: every voice at full volume together never exceeds full scale (a unit test per chip renders full polyphony and
+checks for clipping). A track's level is its voice's default level times the mixer fader (0-15). The chip synths
+use `ChannelTick.Gain` (the level relative to the loudest voice): SID voices scale their amplitude (the exporters scale the
+sustain nibble, the SID having no volume per voice), OPL and AY scale the output level, Paula the volume. Several SIDs add as
+uncorrelated signals (each divided by the square root of the SID count), and the preview ends in a soft limiter
+(`SoundChipRenderer.SoftLimit`) that never reaches full scale, so no combination clicks by hard clipping.
+
+**Allocation and stealing.** `VoiceAssignment.Resolve` maps track *n* to the *n*th tune voice (music voices, then stealable
+ones), further tracks to the effect-reserved voices (marked *FX*: the tune exports leave them silent), and an explicit
+`SoundProject.TrackSids` entry to the next free voice of that SID. At run time `VoiceAllocator` (mirrored by the C sound layer,
+below) follows these rules: an effect takes a free reserved voice, then a free stealable voice; when none is free it replaces
+the busy effect of the lowest priority (the oldest on a tie) if its own priority is at least as high, otherwise it is dropped.
+Music-only voices are never stolen. A voice that changes hands is released for `StealGapFrames` (1) frame before the new note,
+so the change does not click, and the stolen track sounds again from its next note.
+
+**File format (`.cmsound`, version 3).** Version 3 adds `SidCount` (1, 2, 4 or 8), `TrackSids` (explicit SID per track, -1 or missing
+is automatic), `ReserveEffectVoices` (the song follows its chip's voice budget) and allows up to 32 tracks (`ChannelCount`). A
+song that uses none of this is still written as version 2, so older programs open it, and version 1 and 2 files load unchanged
+(`SidCount` 1, no reserved voices: every track is a plain music track, exactly as before).
+
+**`MusicArranger`** adds supporting tracks around track 1 (bass, broken chord, echo, percussion, held chord tones and further
+layers, up to 18 tracks) derived from the lead's own scale and chord tones: original to the tune and in its key.
+
+**Players and exports.**
+- *Games* (`retro_sound.h`, `retro_gfx.h`): the classic one- and two-voice layers are unchanged. A game that carries
+  `RETRO_SOUND_MULTI` (set by `game_sound.h`, which the Music designer's Game sound export writes when the song reserves effect
+  voices and has several tracks) plays one tune track per voice with reserved effect voices and priorities
+  (`snd_sfx_pri[]`), on the Commodore 64 (3 SID voices, or `RETRO_C64_SIDS` SIDs on the Commodore 64 Ultimate) and the Amiga (4
+  channels). The platform backend (`retro_gfx_c64.c`, `retro_gfx_amiga.c`) must agree: `PortableGameTemplate` and the Music
+  designer's export put `#define RETRO_SOUND_MULTI 1` and `#define RETRO_C64_SIDS n` at the top of it
+  (`GameSoundExporter.BackendPrefix` / `ApplyBackendPrefix`). Which games get it is `GameSoundLibrary.FullEdition`.
+- *Tracker players* (SidPlayer export): one SID keeps the original small `c64sid.s`; several SIDs use `c64sidn.s`, which
+  writes every voice through address tables (`voicelo/voicehi`, `sidlo/sidhi`) generated from `SidLayout` and has a master
+  volume and filter routing per SID. The `.sid` file is a version 3 PSID for two SIDs (second SID address `$42`) and is not
+  written for more than three SIDs (PSID cannot name them); the `.prg` always is.
+- *OPL stream and MOD export* skip tracks that sit on effect-reserved voices.
+
+**Multi-SID address layout** (`SidLayout`), from the Ultimate documentation page "Setting up 4 and 8 UltiSIDs": UltiSID 1 at
+`$D400`, UltiSID 2 at `$D420`; the range split on A6 gives `$D400 $D420 $D440 $D460` (4 SIDs); the split on A7 and A8 with auto
+address mirroring off gives `$D400 $D420 $D480 $D4A0 $D500 $D520 $D580 $D5A0` (8 SIDs, 24 voices, 8 filters). The Ultimate's
+audio mixer lists UltiSID 1 and 2 (volume off, -42 to +6 dB, pan Left 5 to Right 5; defaults 0 dB, centre); whether UltiSID 3 to 8
+appear there is **verify on hardware**. In VICE the layout is `-sidextra n -sid2address 0xd420 ...` (the test uses the same
+addresses).
+
+**Tests.** `VoiceBudgetTests` (budgets, levels, assignment, allocation and steals, no clipping at full polyphony for SID 1/2/4/8,
+Paula, OPL2/3, AY, Mac; format round trip and old files), `MultiSidPlayerTests` (the exported players run on a small 6502 core
+in the test project, `Mos6502.cs`, which records every write to `$D400-$D7FF`: each voice of 1, 2, 4 and 8 SIDs writes its notes,
+envelope and gate at the address of the layout; and VICE with `-sidextra`), `GameSoundTests` (the C sequencer with two SIDs: tracks per voice,
+effects on reserved voices, a gap frame before a steal, priority replacement), `GfxBackend6502Tests` (cc65 compiles the backend for
+1, 2, 4 and 8 SIDs without warnings).
+
 ## Word processor examples (portable core and platform interfaces)
 
 `Platforms/Source/Apps/WordProcessorTemplate.cs` registers the `word-processor` (and DOS `word-processor-text`) desktop

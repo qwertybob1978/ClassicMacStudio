@@ -29,6 +29,12 @@ Settings* filled in (address, board, password) with a successful *Test connectio
 | REST | The firmware versions that were tried (3.11 without the password header, 3.12 and newer). | |
 | REST | *Send the speed to the device before running*: the category and item names `U64 Specific Settings` / `CPU Speed` and the value form (MHz) are a guess (**verify**; the program can also set its own speed). | |
 | Sound | SID output of the music player at turbo; clicks from RAM writes in `$D400-$D7FF` through the cartridge-slot SID. | |
+| 8 SIDs, addresses | Set 8 UltiSIDs; the song with `SidCount` 8 plays 24 voices; each SID answers at `$D400, $D420, $D480, $D4A0, $D500, $D520, $D580, $D5A0`. | |
+| 4 SIDs, addresses | Split on A6; `$D400-$D460` each answer. | |
+| UltiSID mixer | Level and pan of UltiSID 3 to 8 (the documentation lists 1 and 2 only). | |
+| Balance | 8 SID song and effects: no clipping at full polyphony; effect voices audible over the score. | |
+| Steal clicks | Effects on reserved voices; no click when an effect ends. | |
+| `-sidextra` comparison | Same song in VICE with `-sidextra 7` and on the device. | |
 | VICE comparison | The same build runs in VICE with `-reu -reusize 16384` and gives the same ending scripts. | |
 
 Record the board model, firmware version and date with the results.

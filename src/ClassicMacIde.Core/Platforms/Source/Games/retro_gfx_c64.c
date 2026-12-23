@@ -863,6 +863,51 @@ void retro_gfx_beep(void)
  * frequency of the notes C..B of octave 7 in MIDI numbering (MIDI 84..95); other octaves shift it. */
 static const unsigned short sid_c6[12] = { 17820u, 18880u, 20003u, 21192u, 22452u, 23787u, 25202u, 26700u, 28288u, 29970u, 31752u, 33640u };
 
+#ifdef RETRO_SOUND_MULTI
+/* Full music edition: voice n is voice n % 3 of SID n / 3. Base addresses follow the Commodore 64 Ultimate's UltiSID address
+ * editor ($D400, $D420 for two SIDs; four SIDs split on A6; eight on A7 and A8: verify on hardware); on a stock C64
+ * RETRO_C64_SIDS stays 1. Voice 0 is the lead (pulse), the other tune voices a softer triangle and a pulse pad; a voice
+ * flagged RETRO_GFX_VOICE_FX plays an effect: a quick pulse or noise. The SID has no per-voice volume: the levels are the
+ * sustain nibbles, chosen so that all voices at once stay below full scale and effects stay audible. */
+#if RETRO_C64_SIDS == 4
+static const unsigned short sid_base[4] = { 0xD400u, 0xD420u, 0xD440u, 0xD460u };
+#elif RETRO_C64_SIDS == 8
+static const unsigned short sid_base[8] = { 0xD400u, 0xD420u, 0xD480u, 0xD4A0u, 0xD500u, 0xD520u, 0xD580u, 0xD5A0u };
+#elif RETRO_C64_SIDS == 2
+static const unsigned short sid_base[2] = { 0xD400u, 0xD420u };
+#else
+static const unsigned short sid_base[1] = { 0xD400u };
+#endif
+static unsigned char sid_ready;
+
+void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise)
+{
+    volatile unsigned char *r;
+    unsigned freq;
+    unsigned char octave, fx = voice & RETRO_GFX_VOICE_FX;
+    voice &= 0x7F;
+    if (!sid_ready) {
+        unsigned char i;
+        sid_ready = 1;
+        for (i = 0; i < RETRO_C64_SIDS; ++i) *(volatile unsigned char *)(sid_base[i] + 0x18) = 15;
+    }
+    r = (volatile unsigned char *)(sid_base[voice / 3] + 7 * (voice % 3));
+    r[4] = 0x40;
+    if (!note) return;
+    octave = 0;
+    while (note >= 12) { note -= 12; ++octave; }
+    freq = sid_c6[note];
+    if (octave < 7) freq >>= 7 - octave;
+    while (octave > 7) { freq = freq > 32767u ? 65535u : freq << 1; --octave; }
+    r[0] = (unsigned char)freq;
+    r[1] = (unsigned char)(freq >> 8);
+    r[2] = 0x00;
+    r[3] = voice == 0 || fx ? 0x08 : 0x04;
+    r[5] = fx ? 0x00 : voice == 0 ? 0x05 : voice % 3 == 1 ? 0x04 : 0x06;
+    r[6] = fx ? 0xA3 : voice == 0 ? 0x96 : voice % 3 == 1 ? 0x78 : 0x65;
+    r[4] = noise ? 0x81 : fx || voice == 0 || voice % 3 == 2 ? 0x41 : 0x11;
+}
+#else
 void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise)
 {
     struct __sid_voice *v = voice ? &SID.v2 : &SID.v1;
@@ -882,6 +927,7 @@ void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise
     v->sr = voice ? 0xA3 : 0x96;
     v->ctrl = noise ? 0x81 : 0x41;
 }
+#endif
 #endif
 
 /* ---------- input ---------- */

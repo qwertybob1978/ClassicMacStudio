@@ -60,6 +60,8 @@ your own world (keep the 96 character width).
 
 A bouncy major tune, a jump, a gem blip, a blaster shot, a wound, a hit on a foe, a pickup (keycard, ammunition, health), a door opening, and jingles for reaching the exit and for losing the last life. Sound is on in the Mac, Amiga, DOS and Commodore 64 builds; **M** mutes and unmutes it. The Apple II 128 KB edition is silent (it overflowed the program memory by 608 bytes with the sound code). The tune and the effects are the game's sound document `assets/sound/comet.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host. The tempo is counted in screen frames (written for 50 Hz). The sound code costs about 1.1 KB on the Commodore 64, which has about 3.9 KB left. No audio was heard when this was written: the data were checked by rendering tests and the code by compiling, not by listening.
 
+**Full music edition.** On the Amiga the tune plays on three channels with one channel kept for effects (see the [voice budget](../../../../developerManual.md#music-and-voice-budget)). The Commodore 64 edition keeps the classic single-voice tune because the program has too little room left below `$8800` (or the game is silent there). Original tunes only; not measured on hardware.
+
 ## Endings and test scripts
 
 The Tests pane generates one control script per ending and runs it headless on the host backend (`comet-courier`).

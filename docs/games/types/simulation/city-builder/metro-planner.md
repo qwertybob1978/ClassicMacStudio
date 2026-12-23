@@ -50,6 +50,8 @@ Open `assets/data/metro.cmdata` in the Data editor. Tables: `tools` (cost, upkee
 A calm city tune, a click, a build chime, an alarm and an error buzz, plus a jingle when the city thrives and one when it falls. The shared
 sound layer plays them on the PC speaker (DOS), Paula (Amiga) and the Sound Manager (Mac). Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/metro.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster. No audio was heard when this was written: the data were checked by rendering tests and the code by compiling, not by listening. (The old `metro_sound.h` and `metro_snd.h` are gone; the game uses the shared layer.)
 
+**Music edition.** Unchanged (single tune): it is not offered on the Commodore 64 and has no Amiga edition with spare time. See the [voice budget](../../../../developerManual.md#music-and-voice-budget).
+
 ## Tests
 
 In **Window > Tests** run the generated scripts: win (45 months of a built-up city, population 400), bankrupt (13 power

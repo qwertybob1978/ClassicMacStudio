@@ -1,4 +1,4 @@
-using ClassicMacIde.Core.Assets;
+﻿using ClassicMacIde.Core.Assets;
 using ClassicMacIde.Core.Data;
 using ClassicMacIde.Core.Sound;
 
@@ -337,10 +337,13 @@ internal static class PortableGameTemplate
         if ((graphics || WorkshopGameAssets.IsTextGame(baseId)) && GameSoundLibrary.Games.Contains(baseId))
         {
             // The game's tune and effects: the sound document (opens in the Music designer) and the header exported from it.
-            var sound = GameSoundLibrary.Create(baseId, WorkshopGameAssets.Stem(baseId) is not null
-                ? WorkshopGameAssets.PlatformFor(backend, hardwareId) : PlatformOfBackend(backend));
-            sources[GameSoundLibrary.Stem(baseId) + ".cmsound"] = sound.ToJson();
+            var soundPlatform = WorkshopGameAssets.Stem(baseId) is not null
+                ? WorkshopGameAssets.PlatformFor(backend, hardwareId) : PlatformOfBackend(backend);
             var silent = GameSoundLibrary.SilentBecause(baseId, backend);
+            // The full music edition (one tune track per voice, effects on reserved voices) for games with headroom.
+            var edition = silent is null ? GameSoundLibrary.FullEdition(baseId, backend, hardwareId) : default;
+            var sound = edition.Tracks > 1 ? GameSoundLibrary.CreateFull(baseId, soundPlatform, edition.Tracks, edition.Sids) : GameSoundLibrary.Create(baseId, soundPlatform);
+            sources[GameSoundLibrary.Stem(baseId) + ".cmsound"] = sound.ToJson();
             sources[GameSoundExporter.FileName] = GameSoundExporter.Header(sound, silent);
             // A silent edition also leaves the tone code out of the backend.
             if (silent is not null) sources[backend] = "#define RETRO_NO_SOUND 1\n" + sources[backend];
@@ -366,6 +369,9 @@ internal static class PortableGameTemplate
         if (baseId == MetroId) MetroTemplateAssets.Add(sources, backend);
         EditorGameAssets.Add(sources, baseId, backend, hardwareId);
         WorkshopGameAssets.Add(sources, baseId, backend, hardwareId);
+        // The full music edition switches the platform backend to its multi-voice tone code (see retro_gfx.h).
+        if (graphics && sources.TryGetValue(GameSoundExporter.FileName, out var soundHeader) && GameSoundExporter.MultiSids(soundHeader) is { } sids)
+            sources[backend] = GameSoundExporter.BackendPrefix(sids) + sources[backend];
         foreach (var (name, content) in GameStarterAssets.For(templateId))
         {
             sources[name] = content;

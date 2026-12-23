@@ -21,6 +21,8 @@ block movement and hit you on contact. Items recover one hit point up to three. 
 
 A slow dark tune in D minor, a blade strike, a hurt sound when a foe wounds you, a pickup, the stairs and the two jingles for the escape and the fall. Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/crypt_delve.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster. No audio was heard when this was written: the data were checked by rendering tests and the code by compiling, not by listening.
 
+**Full music edition.** On the Amiga the tune plays on three channels with one channel kept for effects; on the Commodore 64 it plays three tune tracks (bass, lead and arpeggio or echo) on the SID, with effects on the shared voice. The Commodore 64 Ultimate may use more SIDs through the song's SID count (see the [voice budget](../../../../developerManual.md#music-and-voice-budget)). The tunes are original and arranged by the Music designer's arranger; they are not measured on hardware.
+
 ## Edit the levels
 
 Open assets/generators/crypt.cmgen in the Project tree. Change the rooms, corridors, scatter or object steps.

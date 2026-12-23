@@ -45,6 +45,7 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
   documented in the [user manual](docs/userManual.md#generator).
 - **Compose** music in a Music designer with its own ribbon, inspector, instrument and mixer panes, MIDI/MOD import and MIDI keyboard recording. Preview has play/pause/rewind, a selectable output device with an intended-device warning, and bundled MOD/MIDI examples (the MODs are by CityXen, used with credit; licences in `MUSIC-EXAMPLES-LICENSES.md`).
 - **Game audio** uses scores and effects from editable `.cmsound` documents. The Music designer exports them to `src/game_sound.h` for editions that support audio.
+- **Use every voice**: a voice budget per platform (music, effect-reserved and shared voices), a balance model that never clips, an arranger, and 1, 2, 4 or 8 SIDs on the Commodore 64 Ultimate, in the Music designer and in the exports; see the [user manual](docs/userManual.md) and [developer manual](docs/developerManual.md).
 - **Test** every ending of a game with generated control scripts, and **run** the result in an emulator for the machine.
 - **Edit game maps and art visually** with the Level editor, tile matrix and seam test. Level imports C maps,
   edits tile, collision and object layers, and exports C headers. Tiles, Sprites and Palette share the game's artwork

@@ -12,7 +12,8 @@
  *
  * Every tune and effect is a list of byte pairs { note, frames }: note 0 is a rest, 1..127 a MIDI note, +128 asks for
  * noise instead of a tone, 255 ends the list (the tune then starts again, an effect stops). frames is how many
- * presented frames the note lasts (1..255). Effects win over the tune. Backends with two voices (RETRO_GFX_VOICES 2)
+ * presented frames the note lasts (1..255). Effects win over the tune. Backends with three or more voices and the full music
+ * edition (RETRO_SOUND_MULTI) play one tune track per voice with reserved effect voices (see below). Backends with two voices (RETRO_GFX_VOICES 2)
  * keep both sounding; with one voice the effect takes over the voice and the tune goes on after it; with none (0, the
  * Apple II) there is no tune and an effect holds the program while it plays.
  *
@@ -103,6 +104,94 @@ static void retro_sound_tick(void)
     snd_at += 2;
 }
 
+#elif defined(RETRO_SOUND_MULTI) && RETRO_GFX_VOICES >= 3
+
+/* Full music edition: every voice of the platform. The voice budget (retro_gfx.h): voices 0 .. V-F-1 carry the tune tracks
+ * (track n on voice n; the last RETRO_GFX_SHARED_VOICES of them are stealable), the last F voices are reserved for effects.
+ * An effect takes a free reserved voice, then a free shared voice; when none is free it replaces the busy effect of the
+ * lowest priority (snd_sfx_pri, 1..3) if its own priority is at least as high, otherwise it is dropped. A voice that changes
+ * hands is released for one frame first (no click). A tune track on a voice an effect holds keeps counting its notes and
+ * sounds again from its next note. */
+#define SND_TUNEV (RETRO_GFX_VOICES - RETRO_GFX_FX_VOICES)
+#define SND_CAND (RETRO_GFX_FX_VOICES + RETRO_GFX_SHARED_VOICES)
+
+static const unsigned char *snd_fx_at[RETRO_GFX_VOICES];
+static unsigned char snd_fx_wait[RETRO_GFX_VOICES];
+static unsigned char snd_fx_pri[RETRO_GFX_VOICES];
+#ifdef RETRO_SOUND_SONG
+static unsigned char snd_music_on;
+static const unsigned char *snd_music_at[SND_TUNEV];
+static unsigned char snd_music_wait[SND_TUNEV];
+#endif
+
+static unsigned char snd_fx_voice(unsigned char slot)
+{
+    return (unsigned char)(slot < RETRO_GFX_FX_VOICES ? RETRO_GFX_VOICES - RETRO_GFX_FX_VOICES + slot : SND_TUNEV - RETRO_GFX_SHARED_VOICES + (slot - RETRO_GFX_FX_VOICES));
+}
+
+static void retro_sfx(unsigned char id)
+{
+    unsigned char slot, voice, pick = 255, low = 255;
+    if (snd_muted || id >= RETRO_SOUND_SFX_COUNT) return;
+    for (slot = 0; slot < SND_CAND; ++slot) {
+        voice = snd_fx_voice(slot);
+        if (!snd_fx_at[voice]) { pick = voice; low = 0; break; }
+        if (snd_fx_pri[voice] < low) { low = snd_fx_pri[voice]; pick = voice; }
+    }
+    if (pick == 255) return;
+    if (snd_fx_at[pick] && low > snd_sfx_pri[id]) return;
+    retro_gfx_tone(pick, 0, 0);
+    snd_fx_at[pick] = snd_sfx[id];
+    snd_fx_wait[pick] = 2;
+    snd_fx_pri[pick] = snd_sfx_pri[id];
+}
+
+#ifdef RETRO_SOUND_SONG
+static void retro_music(unsigned char on)
+{
+    unsigned char v;
+    snd_music_on = on;
+    for (v = 0; v < SND_TUNEV; ++v) {
+        snd_music_at[v] = v < RETRO_SOUND_TUNES ? snd_songs[v] : 0;
+        snd_music_wait[v] = 0;
+        if (!on && !snd_fx_at[v]) retro_gfx_tone(v, 0, 0);
+    }
+}
+#else
+#define retro_music(on) ((void)0)
+#endif
+
+static void retro_sound_tick(void)
+{
+    unsigned char slot, v;
+    if (snd_muted) return;
+    for (slot = 0; slot < SND_CAND; ++slot) {
+        v = snd_fx_voice(slot);
+        if (!snd_fx_at[v]) continue;
+        if (snd_fx_wait[v]) --snd_fx_wait[v];
+        if (snd_fx_wait[v]) continue;
+        if (snd_fx_at[v][0] == RETRO_SND_END) {
+            snd_fx_at[v] = 0;
+            retro_gfx_tone(v, 0, 0);
+        } else {
+            retro_gfx_tone((unsigned char)(v | RETRO_GFX_VOICE_FX), (unsigned char)(snd_fx_at[v][0] & 127), (unsigned char)(snd_fx_at[v][0] >> 7));
+            snd_fx_wait[v] = snd_fx_at[v][1];
+            snd_fx_at[v] += 2;
+        }
+    }
+#ifdef RETRO_SOUND_SONG
+    if (!snd_music_on) return;
+    for (v = 0; v < SND_TUNEV && v < RETRO_SOUND_TUNES; ++v) {
+        if (snd_music_wait[v]) --snd_music_wait[v];
+        if (snd_music_wait[v]) continue;
+        if (snd_music_at[v][0] == RETRO_SND_END) snd_music_at[v] = snd_songs[v];
+        if (!snd_fx_at[v]) snd_note(v, snd_music_at[v][0]);
+        snd_music_wait[v] = snd_music_at[v][1];
+        snd_music_at[v] += 2;
+    }
+#endif
+}
+
 #else
 
 /* Two voices: voice 0 plays the tune, voice 1 the effects. */
@@ -172,6 +261,11 @@ static int retro_sound_key(int key)
         snd_muted = (unsigned char)!snd_muted;
 #if RETRO_GFX_VOICES == 1
         if (snd_muted) retro_gfx_tone(0, 0, 0);
+#elif defined(RETRO_SOUND_MULTI) && RETRO_GFX_VOICES >= 3
+        if (snd_muted) {
+            unsigned char v;
+            for (v = 0; v < RETRO_GFX_VOICES; ++v) { retro_gfx_tone(v, 0, 0); snd_fx_at[v] = 0; }
+        }
 #elif RETRO_GFX_VOICES > 1
         if (snd_muted) {
             retro_gfx_tone(0, 0, 0);

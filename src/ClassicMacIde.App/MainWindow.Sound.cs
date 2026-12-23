@@ -655,6 +655,20 @@ public partial class MainWindow
                 File.WriteAllBytes(Path.Combine(directory, file.FileName), file.Data);
             }
 
+            if (format == SoundExportFormat.GameSound && files.FirstOrDefault(f => f.FileName == GameSoundExporter.FileName) is { } header)
+            {
+                // The platform backend must agree with the header about the multi-voice (full music) edition.
+                var headerText = System.Text.Encoding.UTF8.GetString(header.Data);
+                foreach (var backend in new[] { "retro_gfx_c64.c", "retro_gfx_amiga.c" })
+                {
+                    var path = Path.Combine(directory, backend);
+                    if (!File.Exists(path)) { continue; }
+                    var current = File.ReadAllText(path);
+                    var updated = GameSoundExporter.ApplyBackendPrefix(current, headerText);
+                    if (updated != current) { File.WriteAllText(path, updated); }
+                }
+            }
+
             _soundStatus!.Text = "Exported " + string.Join(", ", files.Select(f => f.FileName));
             RefreshProjectTree();
         }

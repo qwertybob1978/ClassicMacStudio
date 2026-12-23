@@ -78,7 +78,34 @@ void retro_gfx_beep(void);
  * note is a MIDI note (1..127), noise asks for a noise-like sound where the chip has one. Backends that cannot sound in
  * the background (RETRO_GFX_VOICES 0, the Apple II speaker) hold the program for about one frame per call instead. */
 #ifndef RETRO_GFX_VOICES
-#if defined(__AMIGA__)
+#if defined(RETRO_SOUND_MULTI) && defined(__AMIGA__)
+/* Full music edition (RETRO_SOUND_MULTI, set by the build from game_sound.h): every hardware voice is used. The last
+ * RETRO_GFX_FX_VOICES voices are reserved for effects; RETRO_GFX_SHARED_VOICES voices just before them carry the least
+ * important tune track until an effect steals them (retro_sound.h). Amiga: Paula channels 1..3 tune, channel 4 effects. */
+#define RETRO_GFX_VOICES 4
+#define RETRO_GFX_FX_VOICES 1
+#define RETRO_GFX_SHARED_VOICES 0
+#elif defined(RETRO_SOUND_MULTI) && defined(__C64__)
+/* Commodore 64: one SID (3 voices: two tune voices and a stealable third) or, on the Commodore 64 Ultimate, RETRO_C64_SIDS
+ * SIDs (1, 2, 4 or 8; the sound layer reserves the last SIDs for effects, see the budget table in the developer manual). */
+#ifndef RETRO_C64_SIDS
+#define RETRO_C64_SIDS 1
+#endif
+#define RETRO_GFX_VOICES (3 * RETRO_C64_SIDS)
+#if RETRO_C64_SIDS == 1
+#define RETRO_GFX_FX_VOICES 0
+#define RETRO_GFX_SHARED_VOICES 1
+#elif RETRO_C64_SIDS == 2
+#define RETRO_GFX_FX_VOICES 1
+#define RETRO_GFX_SHARED_VOICES 1
+#elif RETRO_C64_SIDS == 4
+#define RETRO_GFX_FX_VOICES 3
+#define RETRO_GFX_SHARED_VOICES 0
+#else
+#define RETRO_GFX_FX_VOICES 6
+#define RETRO_GFX_SHARED_VOICES 0
+#endif
+#elif defined(__AMIGA__)
 #define RETRO_GFX_VOICES 2
 #elif defined(__APPLE2__) || defined(__APPLE2ENH__)
 #define RETRO_GFX_VOICES 0
@@ -86,6 +113,9 @@ void retro_gfx_beep(void);
 #define RETRO_GFX_VOICES 1
 #endif
 #endif
+/* In the full music edition an effect plays on a voice with this flag added to the voice number, so a backend can use an
+ * effect timbre (noise, fast decay) on any voice. */
+#define RETRO_GFX_VOICE_FX 0x80
 void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise);
 
 /* Same events as retro_game.h: a character, RETRO_REDRAW, RETRO_QUIT, or 0. Cursor keys return 'w','a','s','d';

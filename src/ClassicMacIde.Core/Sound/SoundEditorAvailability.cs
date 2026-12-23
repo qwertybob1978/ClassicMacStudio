@@ -14,4 +14,11 @@ public static class SoundEditorAvailability
         "mac" => [SoundExportFormat.MacSndNotes, SoundExportFormat.MacSndSampled, SoundExportFormat.GameSound],
         _ => [],
     };
+
+    /// <summary>
+    /// The SID counts the Music designer offers for a platform's SID chips: 1, 2, 4 or 8 on the Commodore 64 Ultimate (UltiSID
+    /// multi-SID layout), 1 on the stock C64 and C128, none elsewhere.
+    /// </summary>
+    public static IReadOnlyList<int> SidCounts(string platformId) =>
+        Platforms.PlatformFamily.IsUltimate(platformId) ? SidLayout.AllowedCounts : Platforms.PlatformFamily.Base(platformId) == "c64" ? [1] : [];
 }

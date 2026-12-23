@@ -541,7 +541,12 @@ typedef struct AmigaVoice
     unsigned char busy;
 } AmigaVoice;
 
-static AmigaVoice amiga_voice[2];
+#if defined(RETRO_SOUND_MULTI) && RETRO_GFX_VOICES >= 3
+#define AMIGA_VOICES RETRO_GFX_VOICES
+#else
+#define AMIGA_VOICES 2
+#endif
+static AmigaVoice amiga_voice[AMIGA_VOICES];
 static BYTE *amiga_wave;
 static const unsigned short amiga_period[12] = { 424, 400, 377, 356, 336, 317, 300, 283, 267, 252, 238, 224 };
 
@@ -587,7 +592,7 @@ static void amiga_voice_stop(AmigaVoice *v)
 static void amiga_sound_close(void)
 {
     unsigned char i;
-    for (i = 0; i < 2; ++i) {
+    for (i = 0; i < AMIGA_VOICES; ++i) {
         amiga_voice_stop(&amiga_voice[i]);
         if (amiga_voice[i].state == 1) CloseDevice((struct IORequest *)&amiga_voice[i].audio);
         if (amiga_voice[i].state && amiga_voice[i].signal >= 0) FreeSignal(amiga_voice[i].signal);
@@ -598,9 +603,18 @@ static void amiga_sound_close(void)
 
 void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise)
 {
+#if AMIGA_VOICES > 2
+    unsigned char fx = voice & RETRO_GFX_VOICE_FX;
+    AmigaVoice *v;
+#else
     AmigaVoice *v = &amiga_voice[voice ? 1 : 0];
+#endif
     unsigned long period;
     unsigned char octave;
+#if AMIGA_VOICES > 2
+    voice &= 0x7F;
+    v = &amiga_voice[voice < AMIGA_VOICES ? voice : AMIGA_VOICES - 1];
+#endif
     if (!v->state) amiga_voice_open(v);
     if (v->state != 1) return;
     amiga_voice_stop(v);
@@ -615,7 +629,12 @@ void retro_gfx_tone(unsigned char voice, unsigned char note, unsigned char noise
     v->audio.ioa_Data = (UBYTE *)(noise ? amiga_wave + 8 : amiga_wave);
     v->audio.ioa_Length = noise ? 32 : 8;
     v->audio.ioa_Period = (UWORD)period;
+#if AMIGA_VOICES > 2
+    /* Volumes (of 64): lead 30, the other tune channels 24 and 20, effects 40, so the sum of the three tune channels and an effect stays inside Paula's range. */
+    v->audio.ioa_Volume = fx ? 40 : voice == 0 ? 30 : voice == 1 ? 24 : 20;
+#else
     v->audio.ioa_Volume = voice ? 40 : 28;
+#endif
     v->audio.ioa_Cycles = 0;
     SendIO((struct IORequest *)&v->audio);
     v->busy = 1;

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 
 namespace ClassicMacIde.Core.Tests;
 
@@ -9,6 +9,10 @@ public class GfxBackend6502Tests
     [InlineData("c64", "retro_gfx_c64.c", "")]
     [InlineData("c64", "retro_gfx_c64.c", "-DRETRO_C64_HIRES")]
     [InlineData("c64", "retro_gfx_c64.c", "-DRETRO_C64_SPANS")]
+    [InlineData("c64", "retro_gfx_c64.c", "-DRETRO_SOUND_MULTI -DRETRO_C64_SIDS=1")]
+    [InlineData("c64", "retro_gfx_c64.c", "-DRETRO_SOUND_MULTI -DRETRO_C64_SIDS=2")]
+    [InlineData("c64", "retro_gfx_c64.c", "-DRETRO_SOUND_MULTI -DRETRO_C64_SIDS=4")]
+    [InlineData("c64", "retro_gfx_c64.c", "-DRETRO_SOUND_MULTI -DRETRO_C64_SIDS=8")]
     [InlineData("apple2", "retro_gfx_apple2.c", "")]
     [InlineData("apple2enh", "retro_gfx_apple2.c", "")]
     [InlineData("apple2", "retro_gfx_apple2.c", "-DRETRO_A2_PAGEFLIP")]

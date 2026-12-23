@@ -354,6 +354,7 @@ tab appears and three panes open around the tracker; when you switch to another 
     note of the selection) and Clear.
   - *Pattern*: Add, Duplicate, Clear, Insert row, Delete row and Rows +4 (any length 1-64 in the Rows box).
   - *Song*: Import (MIDI or MOD), Test tune, Load, Save, export format and Export, SID (builds the C64 `.prg`/`.sid`).
+  - *Voices*: Reserve effect voices, SIDs (1, 2, 4, 8 on the Commodore 64 Ultimate), All voices, Arrange, Balance and the headroom meter; see *Voices, balance and sound effects* below.
   - *Instruments*: New, Clone, Preview and Chip preset (rebuilds every instrument for the chosen chip).
   - *MIDI keyboard*: see below.
 - **Music Inspector** (right): song properties (name, sound chip, sound card, tempo, speed, generic synth), the selected
@@ -365,6 +366,33 @@ tab appears and three panes open around the tracker; when you switch to another 
   and, with Entry on, writes it at the cursor. The mixer state is saved in the `.cmsound` file.
 - **Window menu**: Music Inspector, Instruments and Music Mixer and keyboard can be shown or hidden by hand; Window >
   Layout resets, saves and loads the arrangement as for every other editor.
+
+#### Voices, balance and sound effects
+
+Every sound chip has a fixed number of voices. A game needs some of them for sound effects, so the Music designer shows the voice budget of the
+chip and keeps room for the effects. Tick **Reserve effect voices** in the *Voices* group of the Music tab to follow it: each voice becomes a
+track (**All voices** adds tracks for every voice), tracks on voices reserved for effects are marked **FX** in the grid header and the
+mixer and are left out of the tune when you export, and the balance model sets a default level per track so that all voices at full
+volume together never clip, with 25 percent of full scale kept for the effects. The meter in the group shows the level of the tune with your
+faders and warns when it comes close to the limit. **Arrange** adds a bass, a broken chord, an echo and percussion (and further layers for
+more voices) around track 1 in the key of your melody; **Balance** resets faders and SID assignment.
+
+| Platform | Voices (music / stealable / effects) |
+|---|---|
+| Commodore 64 (one SID) | 3 (2 / 1 / 0): the third voice is stolen by effects |
+| Commodore 64 Ultimate, 1 / 2 / 4 / 8 SIDs | 3 / 6 / 12 / 24 voices (2+1 / 4+1+1 / 9+3 / 18+6) |
+| Amiga | 4 (3 / 0 / 1) |
+| MS-DOS: PC speaker / AdLib / Sound Blaster Pro and 16 | 1 / 9 (7+2) / 18 (15+3) |
+| Apple II: speaker / Mockingboard | 1 / 6 (4+1+1) |
+| Macintosh | 4 mixed channels (3 + 1) |
+
+**Several SIDs (Commodore 64 Ultimate).** On a Commodore 64 Ultimate project the group has an **SIDs** box: 1, 2, 4 or 8. Choosing a
+count gives the song a track for every voice, the Voices text lists the SID addresses (`$D400`, `$D420`, ... up to `$D5A0` for eight)
+and every mixer strip has a **SID** box to put a track on a chosen SID (Auto follows the budget). The preview plays all voices; the
+SidPlayer export builds a `.prg` that drives all SIDs. On the device the SIDs must be mapped in the Ultimate menu (UltiSID address
+editor: for 8 SIDs split the range on A7 and A8; see the [platform specification](platform-specs/c64-ultimate.md)); in VICE start with `-sidextra 7`
+and `-sid2address 0xd420` and so on. A `.sid` file is written for up to two SIDs only. Game sound: when the song reserves effect voices
+and has several tracks, **Game sound** export writes the multi-voice data and the SID count into the game; re-export and rebuild.
 
 **Previewing a song.**
 1. **Play** renders the song and plays it; **Pause** stops at the current position and **Play** resumes from there.

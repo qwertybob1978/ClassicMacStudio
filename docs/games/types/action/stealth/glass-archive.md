@@ -25,3 +25,5 @@ The C64 and enhanced Apple IIe editions use one guard per floor.
 Open `glass_archive.cmsound` in the Music designer to preview or edit the **Glass Footsteps** loop, the effects and the three ending jingles. Save the document under the same name. The next **Build & Run** regenerates `src/game_sound.h`. Keycards, lift transitions, alarms and getting caught each have a cue. Victory, defeat and quitting each play a jingle.
 
 Press **M** in a graphical edition to toggle mute. **Sound** in Config sets the initial state. The Mac, DOS, Amiga and C64 graphical editions play the loop and cues. The Apple II speaker plays the cues.
+
+**Full music edition.** On the Amiga the tune plays on three channels with one channel kept for effects; on the Commodore 64 it plays three tune tracks (bass, lead and arpeggio or echo) on the SID, with effects on the shared voice. The Commodore 64 Ultimate may use more SIDs through the song's SID count (see the [voice budget](../../../../developerManual.md#music-and-voice-budget)). The tunes are original and arranged by the Music designer's arranger; they are not measured on hardware.

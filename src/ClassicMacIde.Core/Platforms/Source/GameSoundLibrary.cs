@@ -48,6 +48,46 @@ internal static class GameSoundLibrary
             ? "the program has no room left below the graphics memory for the sound code (see docs/games)."
             : null;
 
+    /// <summary>
+    /// The full music edition of a game on a backend: how many tune tracks (one per voice) its sound layer plays and, for the
+    /// Commodore 64 Ultimate, how many SIDs. <c>Tracks</c> 0 keeps the classic one-voice tune. The games listed here were
+    /// measured to have program memory and frame time to spare for the multi-voice sequencer (see docs/game-progress.md).
+    /// </summary>
+    public static (int Tracks, int Sids) FullEdition(string baseId, string backend, string? hardwareId = null)
+    {
+        if (backend == "retro_gfx_c64.c" && C64FullGames.Contains(baseId)) return (C64StockTracks, 1);
+        // The Amiga has memory and a 50 Hz loop to spare in every game except the ones that draw their world per frame with the CPU.
+        if (backend == "retro_gfx_amiga.c" && baseId is not (PortableGameTemplate.RaceBaseId or PortableGameTemplate.VectorArenaId or PortableGameTemplate.MetroId)) return (AmigaTracks, 1);
+        return default;
+    }
+
+    /// <summary>Tune tracks of the full edition on one SID (two music voices and the stealable third) and on Paula (three music channels).</summary>
+    public const int C64StockTracks = 3, AmigaTracks = 3;
+
+    /// <summary>
+    /// C64 games whose program, tables and the three-track score still end at least 768 bytes below the VIC data at $8800
+    /// (measured with cc65 and the link map; see docs/game-progress.md for the table) and that are not bound by drawing. The
+    /// games left out: Breakwater Ledger, Ember Ledges, Canyon Strike, Torchlight Crypt, Sunset Circuit, Flip Fields, Twenty-One
+    /// Table and Lucky Reels (less than 768 bytes would remain), Watershed Councils and HCM (already silent), Vector Arena (line
+    /// drawing runs at a few frames per second, so a fuller tune would only play slower).
+    /// </summary>
+    internal static readonly HashSet<string> C64FullGames =
+    [
+        PortableGameTemplate.DepotId, PortableGameTemplate.TouchlineId, "cellar-chase", PortableGameTemplate.ArcadeBaseId,
+        PortableGameTemplate.CometBaseId, PortableGameTemplate.CryptDelveId, PortableGameTemplate.PongDuelId,
+        PortableGameTemplate.BellrootId, PortableGameTemplate.FloodplainId, PortableGameTemplate.KilnId, PortableGameTemplate.GlassId,
+    ];
+
+    /// <summary>The sound document with the lead of <see cref="Create"/> and a supporting arrangement on <paramref name="tracks"/> tracks.</summary>
+    public static SoundProject CreateFull(string baseId, string platformId, int tracks, int sids = 1)
+    {
+        var project = Create(baseId, platformId);
+        MusicArranger.Arrange(project, tracks);
+        project.ReserveEffectVoices = true;
+        project.SidCount = SidLayout.Normalize(sids);
+        return project;
+    }
+
     /// <summary>File stem of the sound document (<c>depot.cmsound</c>), also its project name.</summary>
     public static string Stem(string baseId) => baseId switch
     {
