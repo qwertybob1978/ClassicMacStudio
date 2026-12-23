@@ -39,6 +39,8 @@ static unsigned char mars_ui_alert, mars_dust, mars_phase, mars_mute;
 /* Native 1-bit screens: one slot per visible 16 x 16 cell; bit 8 marks the cursor and bit 9 a selected unit. */
 #define MARS_VIEW_CELLS (MARS_VIEW_COLS * MARS_VIEW_ROWS)
 static unsigned short mars_shown[MARS_VIEW_CELLS];
+/* What the minimap currently shows, so only changed cells are redrawn (a redraw of every cell made it blink). */
+static unsigned char mars_mini[48 * 48], mars_mini_rect[4];
 #else
 #define MARS_VIEW_CELLS (24 * 21)
 #endif
@@ -64,6 +66,8 @@ static void mars_clear_view(void)
 {
 #ifdef MARS_NATIVE_MONO
     memset(mars_shown, 255, sizeof(mars_shown));
+    memset(mars_mini, 255, sizeof(mars_mini));
+    memset(mars_mini_rect, 255, sizeof(mars_mini_rect));
 #else
     memset(mars_shown, 255, MARS_VIEW_CELLS);
 #endif

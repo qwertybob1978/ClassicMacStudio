@@ -237,19 +237,40 @@ static void mars_kind_draw(short x, short y, unsigned char kind, unsigned char s
     }
 }
 
+static void mars_mini_cell(short x, short y, unsigned char u, unsigned char row)
+{
+    unsigned char kind = mars_kind(u, row);
+    unsigned int at = (unsigned int)row * 48 + u;
+    if (mars_mini[at] == kind) return;
+    mars_mini[at] = kind;
+    mars_kind_draw((short)(x + u * MARS_MINI_SCALE), (short)(y + row * MARS_MINI_SCALE), kind, MARS_MINI_SCALE);
+}
+
+static void mars_mini_border(short x, short y, unsigned char left, unsigned char top, unsigned char w, unsigned char h)
+{
+    unsigned char u, v;
+    for (v = top; v < top + h && v < mars_size; ++v)
+        for (u = left; u < left + w && u < mars_size; ++u)
+            if (v == top || v == top + h - 1 || u == left || u == left + w - 1) { mars_mini[(unsigned int)v * 48 + u] = 254; mars_mini_cell(x, y, u, v); }
+}
+
 static void mars_radar(short x, short y, unsigned char span)
 {
-    unsigned char row, left, u, steps = 4, rows = mars_size;
+    unsigned char row, u, steps = 4, rows = mars_size;
     (void)span;
+    /* Only the cells whose kind changed are redrawn, so the view frame does not flicker. */
     while (steps--) {
         row = mars_radar_row;
         if (row >= rows) row = 0;
-        for (u = 0; u < mars_size; ++u) mars_kind_draw((short)(x + u * MARS_MINI_SCALE), (short)(y + row * MARS_MINI_SCALE), mars_kind(u, row), MARS_MINI_SCALE);
+        for (u = 0; u < mars_size; ++u) mars_mini_cell(x, y, u, row);
         mars_radar_row = (unsigned char)(row + 1);
     }
-    /* The part of the map the window shows. */
-    left = mars_view_x;
-    mono_frame((short)(x + left * MARS_MINI_SCALE), (short)(y + mars_view_y * MARS_MINI_SCALE),
+    /* The part of the map the window shows: wipe the old frame's cells when it moved, then draw the frame. */
+    if (mars_mini_rect[0] != 255 && (mars_mini_rect[0] != mars_view_x || mars_mini_rect[1] != mars_view_y ||
+                                     mars_mini_rect[2] != mars_columns || mars_mini_rect[3] != mars_rows))
+        mars_mini_border(x, y, mars_mini_rect[0], mars_mini_rect[1], mars_mini_rect[2], mars_mini_rect[3]);
+    mars_mini_rect[0] = mars_view_x; mars_mini_rect[1] = mars_view_y; mars_mini_rect[2] = mars_columns; mars_mini_rect[3] = mars_rows;
+    mono_frame((short)(x + mars_view_x * MARS_MINI_SCALE), (short)(y + mars_view_y * MARS_MINI_SCALE),
                (short)(mars_columns * MARS_MINI_SCALE), (short)(mars_rows * MARS_MINI_SCALE), MONO_SET);
 }
 
