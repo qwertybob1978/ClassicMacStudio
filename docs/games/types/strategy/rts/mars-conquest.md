@@ -6,6 +6,10 @@ Elomus Aurelianus has a charter to mine ferrite on Mars. The Ceres Syndicate alr
 
 ![The start of the Red Plain mission on a stock Commodore 64 in VICE](../../../../images/overview/mars-conquest-c64.png)
 
+![The Hercules edition: a selected Legionary with its health in the status line and the unit order panel](../../../../images/overview/mars-conquest-hercules.png)
+
+The Hercules and Macintosh Plus, SE and Classic editions run full screen in the native 1-bit graphics mode with art drawn for that resolution (see the editions table below).
+
 ## Start a campaign
 
 1. Choose **New Project → Game → Mars Conquest** on one of the supported target profiles.

@@ -32,7 +32,9 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
 
 ## What you can do with it 
 
-- Build and play **Mars Conquest**, a two-mission real-time strategy campaign with dedicated Macintosh, DOS, Amiga, VIC-II, Commodore 64 Ultimate and enhanced Apple IIe editions. Edit the maps, tech tree, units, story, controls and audio in the game workspace. [Mars Conquest manual](docs/games/types/strategy/rts/mars-conquest.md)
+- Build and play **Mars Conquest**, a two-mission real-time strategy campaign with dedicated Macintosh, DOS, Amiga, VIC-II, Commodore 64 Ultimate and enhanced Apple IIe editions (the Hercules and Macintosh 1-bit editions run full screen with native 1-bit art), a context sensitive command panel, mouse support and save and load. Edit the maps, tech tree, units, story, controls and audio in the game workspace. [Mars Conquest manual](docs/games/types/strategy/rts/mars-conquest.md)
+
+  <img src="docs/images/overview/mars-conquest-hercules.png" width="480" alt="Mars Conquest on the Hercules graphics page: a selected unit with its health and its order panel">
 
   <img src="docs/images/overview/mars-conquest-dos-vga-preview.png" width="384" alt="The DOS VGA command post in the ClassicStudio host preview">
 

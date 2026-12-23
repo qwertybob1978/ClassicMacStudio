@@ -649,7 +649,9 @@ for display limits and controls.
 1. Choose **New Project → Game → Mars Conquest** and pick a supported hardware profile.
 2. Save the workspace and click **Build & Run**. Press **Enter** to read the first briefing, then **Enter** to deploy.
 3. Use **B** to open construction, select an item and press **Enter**. Place buildings with **Space** on free rock next to the Castrum. Build a Solar Array, then a Fornax, and train a Fossor to start gathering ferrite.
-4. Open **Tests** and choose **Generate Tests** to replay the campaign endings on the host. [Mars Conquest manual](games/types/strategy/rts/mars-conquest.md)
+4. Click or select units: the side panel changes with the selection. The Castrum lists the structures to build, a Fornax, Castra, Fabrica or Collegium lists its own units (a finished Fornax sends out a free Fossor), and units show **Move**, **Attack**, **Harvest** and **Stop**. With one unit selected the status line shows its health. The mouse works on the Macintosh, DOS, Amiga and Commodore editions (a 1351 mouse in port 1 on the Commodore).
+5. Press **P** to save the battle and **O** to load it. The Hercules and Macintosh Plus, SE and Classic editions run full screen in the native 1-bit mode.
+6. Open **Tests** and choose **Generate Tests** to replay the campaign endings on the host. [Mars Conquest manual](games/types/strategy/rts/mars-conquest.md)
 
 ### Editing a tech tree
 
