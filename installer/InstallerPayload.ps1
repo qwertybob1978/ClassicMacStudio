@@ -24,8 +24,21 @@ function Get-InstallerAllowedPaths {
         'ClassicMacIde.Core.dll', 'ICSharpCode.AvalonEdit.dll', 'AvalonDock.dll', 'AvalonDock.Themes.VS2013.dll', 'System.IO.Ports.dll'
         'LICENSE', 'THIRD-PARTY-NOTICES.md', 'LICENSES\Apache-2.0.txt', 'LICENSES\PictogrammersFreeLicense.txt'
         'docs\installing-tools.md'
+        # Help viewer (Markdown renderer and the WebView2 wrapper; the WebView2 runtime itself is not shipped).
+        'Markdig.dll', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll', 'Microsoft.Web.WebView2.WinForms.dll'
+        'WebView2Loader.dll', 'runtimes\win-x64\native\WebView2Loader.dll'
+        # The tool installer script and its WSL helpers (they download nothing by themselves and bundle no tool).
+        'Tools\install-tools.ps1', 'Tools\wsl\build-retro68.sh', 'Tools\wsl\build-amiga-gcc.sh'
     )
     $fixedPaths
+
+    # New-project wizard previews: screenshots of our own output only.
+    $previews = Join-Path $Stage 'Previews'
+    if (Test-Path -LiteralPath $previews -PathType Container) {
+        foreach ($file in Get-ChildItem -LiteralPath $previews -File -Recurse -Force -Filter '*.png') {
+            $file.FullName.Substring($Stage.Length + 1)
+        }
+    }
 
     # The SDK adds native and managed files for the exact runtime packs used in a self-contained publish.
     # Windows Desktop satellite assemblies are published but are not listed in the deps file.
