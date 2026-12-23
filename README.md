@@ -6,6 +6,7 @@ one workspace format, visual editors for applications and games, and a Build & R
 The project grew out of the author's interest in programming the machines in their retro collection.
 The example games illustrate game archetypes with small, editable projects that you can use to learn or
 start a new game. Contributions and forks are welcome. [Support the project](https://www.paypal.com/donate/?hosted_button_id=JGSPTGV6QTP8W)
+Note: scroll all the way down to see part of my collection 😉
 
 ## Platforms
 
