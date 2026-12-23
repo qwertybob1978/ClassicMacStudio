@@ -100,6 +100,13 @@ The same game built through the IDE's own pipeline on different machines, and de
   [compatibility matrix](docs/compatibility-matrix.md).
 - [Development and validation](docs/development.md).
 
+## CICD Setup
+
+I always prefer hardware-in-the-loop testing on projects next to simulator tests. For this project, which is all about fun, I am building this setup, see picture. The C128D's are equipped with Gideons Ultimate 64 cartdridges, and as much as possible equipment is connected over a serial cable. (Mac has RS422, Ultimate 64 (Cartridge) has Ethernet, PC has RS-232) Not on the picture yet are my Apple II/e machines, Compaq 386 Luggable and TRS-80 Model 4P. 
+
+![Continuous integration and delivery for retro platforms](docs/images/CICDRetro.jpeg)
+
+
 ## License
 
 This repository is licensed under GNU GPLv3; see [LICENSE](LICENSE). Projects, templates, examples and tutorial samples
@@ -111,4 +118,4 @@ Commercial licensing options are available from the copyright holder.
 The existence of the GPLv3 version does not limit the copyright holder's
 right to grant separate commercial licenses under different terms.
 
-![Continuous integration and delivery for retro platforms](docs/images/CICDRetro.jpeg)
+
