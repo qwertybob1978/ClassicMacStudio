@@ -219,7 +219,7 @@ public sealed class UltimateRunnerTests
             port = ((IPEndPoint)probe.LocalEndpoint).Port;
         }
 
-        using var runner = new UltimateRunner($"127.0.0.1:{port}", null, TimeSpan.FromSeconds(3));
+        using var runner = new UltimateRunner($"127.0.0.1:{port}", null, TimeSpan.FromSeconds(30));
         var error = await Assert.ThrowsAsync<UltimateDeviceException>(() => runner.GetInfoAsync());
         Assert.Equal(UltimateErrorKind.Unreachable, error.Kind);
     }

@@ -289,7 +289,7 @@ The wizard offers everything it offers for the C64: the same desktop application
 * **Run Cartridge on Hardware** sends the project's `.crt` (`POST /v1/runners:run_crt`).
 * **Reset Hardware** calls `PUT /v1/machine:reset`.
 
-Messages are explicit: a 403 means the password is missing or wrong, a timeout or refused connection names the address, and an error reported by the device is shown as it comes. These commands are only shown for Commodore 64 Ultimate projects. **The deployment was written from the vendor documentation and tested against a fake server; no real device was available.** The first run on a device should follow the [hardware checklist](hardware-checklist-c64u.md), which also lists what could not be verified (the upload form of the POST body, the cartridge size limit, the behaviour of the raster under turbo).
+Messages are explicit: a 403 means the password is missing or wrong, a timeout or refused connection names the address, and an error reported by the device is shown as it comes. These commands are only shown for Commodore 64 Ultimate projects. **The deployment was written from the vendor documentation and tested against a fake server; no real device was available.** The first run on a device should follow the [hardware checklist](./hardware-checklist-c64u.md), which also lists what could not be verified (the upload form of the POST body, the cartridge size limit, the behaviour of the raster under turbo).
 
 **Cartridges.** The IDE contains a cartridge writer for the VICE `.crt` format (EasyFlash, Magic Desk, normal 8 KB) used by the build above; large programs that run from a cartridge are part of phase 2.
 

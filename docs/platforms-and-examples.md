@@ -25,7 +25,7 @@ screenshots in the linked manuals are host captures.
 
 ## Commodore 64 Ultimate
 
-The Commodore 64 Ultimate (`c64u`) is its own platform with three hardware profiles (Ultimate 64 and Commodore 64 Ultimate, Elite-II, 1 MHz without REU). In this first step every example and desktop application of the Commodore 64 column is offered on it and builds to the same program (the C64 editions; the same games are excluded for size as on the C64). The advanced editions that use the turbo clock, the 16 MB REU and cartridges (Orbit Pinball and Metro Planner included, Mars Conquest and Ridgefall) are planned in the [platform specification](platform-specs/c64-ultimate.md). Run on the device with *Run > Run on Hardware*; the first run on a real device follows the [hardware checklist](hardware-checklist-c64u.md).
+The Commodore 64 Ultimate (`c64u`) is its own platform with three hardware profiles (Ultimate 64 and Commodore 64 Ultimate, Elite-II, 1 MHz without REU). In this first step every example and desktop application of the Commodore 64 column is offered on it and builds to the same program (the C64 editions; the same games are excluded for size as on the C64). The advanced editions that use the turbo clock, the 16 MB REU and cartridges (Orbit Pinball and Metro Planner included, Mars Conquest and Ridgefall) are planned in the [platform specification](platform-specs/c64-ultimate.md). Run on the device with *Run > Run on Hardware*; the first run on a real device follows the [hardware checklist](./hardware-checklist-c64u.md).
 
 ## Desktop application example: Spreadsheet
 
