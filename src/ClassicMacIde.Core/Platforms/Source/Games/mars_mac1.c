@@ -19,7 +19,6 @@
 #include <Menus.h>
 #include <OSUtils.h>
 #include <Quickdraw.h>
-#include <Regions.h>
 #include <Sound.h>
 #include <TextEdit.h>
 #include <Windows.h>

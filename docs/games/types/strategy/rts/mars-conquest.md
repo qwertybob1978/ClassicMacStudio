@@ -47,9 +47,10 @@ On Macintosh, DOS and Amiga, click a unit or drag across a force. A right click 
 
 | Target | Campaign and hardware |
 |---|---|
-| Macintosh Plus and SE | 48 Ã— 48 maps, 32 actors and patterned monochrome QuickDraw art. The Command Desk shows the construction ETA. |
+| Macintosh Plus, SE and Classic | A full-screen 512 × 342 window drawn natively with QuickDraw CopyBits (no scaling, no dithering) with hand-pixeled 1-bit tiles, 16 × 16 cells, a larger map window and a wider command panel. The menu bar is hidden while the game runs. |
 | Colour Macintosh | 64 Ã— 64 maps, 48 actors, larger rings and approaches, and a 16-colour QuickDraw presentation. |
-| DOS Hercules and CGA | 48 Ã— 48 maps, 32 actors, a compact command post and high-contrast stamps for the selected display. |
+| DOS CGA | 48 × 48 maps, 32 actors, a compact command post and high-contrast stamps for the 320 × 200 display. |
+| DOS Hercules | Runs full screen on the 720 × 348 Hercules graphics page with hand-pixeled 1-bit art, 16 × 16 cells and a larger command panel (mars_herc.c, mars_mono.h). |
 | DOS VGA | 64 Ã— 64 maps, 48 actors and a 16-colour command post with the full tech tree. |
 | Amiga | 64 Ã— 64 maps, 48 actors, diagonal valleys, planar tiles, mouse selection, a construction progress bar and separate Paula music and effects. |
 | Commodore 64 and Ultimate stock | 32 Ã— 32 maps, 20 actors, eight tech entries, multicolour VIC-II terrain, a hires HUD, hardware command cursor and SID audio. |
