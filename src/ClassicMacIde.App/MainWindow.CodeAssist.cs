@@ -847,7 +847,8 @@ public partial class MainWindow
             }
 
             // Project symbols come from the index, and signature help knows the helper.
-            CodeEditor.Text = "int x = helper_sum(1, ";
+            // The definition stays in the buffer: the flush replaces the file's index entry, and the background index refresh races with it.
+            CodeEditor.Text = "int helper_sum(int a, int b) { return a + b; }\nint x = helper_sum(1, ";
             CodeEditor.CaretOffset = CodeEditor.Text.Length;
             _assistFileDirty = true;
             FlushCurrentFileToIndex();
