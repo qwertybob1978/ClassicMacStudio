@@ -285,7 +285,7 @@ internal static class SmokeTest
     /// </summary>
     private static void CheckHelpDiagrams()
     {
-        var mermaidTopic = HelpWindow.Index.Topics.FirstOrDefault(topic => topic.Markdown.Contains("```mermaid", StringComparison.Ordinal));
+        var mermaidTopic = HelpWindow.Index.Topics.FirstOrDefault(topic => System.Text.RegularExpressions.Regex.IsMatch(topic.Markdown, "(?m)^```mermaid"));
         var help = new HelpWindow(mermaidTopic?.Id);
         help.Show();
         try

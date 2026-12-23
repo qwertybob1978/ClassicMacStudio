@@ -205,11 +205,15 @@ internal sealed class HelpHtmlView
               window.helpMermaid = { done: false, count: 0, errors: [] };
               (async () => {
                 const diagrams = [];
-                for (const code of document.querySelectorAll('pre > code.language-mermaid')) {
+                // Markdig's diagram extension turns a mermaid fence into <pre class="mermaid">; a plain fence is <pre><code>.
+                for (const code of document.querySelectorAll('pre.mermaid, pre > code.language-mermaid')) {
                   const diagram = document.createElement('div');
                   diagram.className = 'mermaid';
-                  diagram.dataset.source = code.textContent;
-                  code.closest('pre').replaceWith(diagram);
+                  diagram.textContent = code.textContent;
+                  (code.closest('pre') || code).replaceWith(diagram);
+                }
+                for (const diagram of document.querySelectorAll('div.mermaid')) {
+                  diagram.dataset.source = diagram.textContent;
                   diagrams.push(diagram);
                 }
                 const errors = [];

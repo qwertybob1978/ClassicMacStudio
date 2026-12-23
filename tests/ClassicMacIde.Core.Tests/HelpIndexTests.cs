@@ -46,7 +46,7 @@ public sealed class HelpIndexTests
         // The raw text is what the WebView2 viewer renders (HTML, Mermaid); an empty text falls back to the plain viewer.
         var withoutMarkdown = topics.Where(topic => topic.Markdown.Length == 0 && topic.Blocks.Count > 0).Select(t => t.Id).ToArray();
         Assert.True(withoutMarkdown.Length <= topics.Count / 20, "Too many topics lost their raw Markdown: " + string.Join(", ", withoutMarkdown.Take(10)));
-        Assert.Contains(topics, topic => topic.Markdown.Contains("```mermaid", StringComparison.Ordinal));
+        Assert.Contains(topics, topic => System.Text.RegularExpressions.Regex.IsMatch(topic.Markdown, "(?m)^```mermaid"));
     }
 
     [Fact]
