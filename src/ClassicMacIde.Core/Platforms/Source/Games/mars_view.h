@@ -15,7 +15,8 @@ static unsigned char mars_columns, mars_rows, mars_map_left, mars_map_top;
 static unsigned char mars_menu, mars_choice, mars_placing, mars_store, mars_overview;
 /* Context panel: what the selection decides the side panel offers (0 hints, 1 construction yard build list,
    2 unit orders) and the order armed from the panel that the next map click carries out. */
-static unsigned char mars_ctx, mars_armed;
+static unsigned char mars_ctx, mars_armed, mars_note_left;
+static const char *mars_note;
 #define MARS_ORDER_ROWS 4
 static const char *const mars_order_names[MARS_ORDER_ROWS] = { "MOVE", "ATTACK", "HARVEST", "STOP" };
 
@@ -228,6 +229,10 @@ static void mars_status(unsigned char row, unsigned char color)
     }
     if (mars_ui_alert) {
         retro_gfx_text(0, row, color, "CASTRUM UNDER ATTACK           ");
+        return;
+    }
+    if (mars_note_left) {
+        retro_gfx_text(0, row, color, mars_note);
         return;
     }
     mars_text_num(0, row, "SEL", selected, color, 7);

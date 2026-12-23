@@ -296,6 +296,7 @@ static void mars_status(short x, short y, unsigned char width)
     for (i = 0; i < MARS_CAP; ++i) if (mars_bit(mars_selection, i)) ++selected;
     if (mars_placing != MARS_NONE) { mono_text(x, y, "Place on rock: click/SPACE, X cancels", width, 0); return; }
     if (mars_ui_alert) { mono_text(x, y, "THE CASTRUM IS UNDER ATTACK", width, 1); return; }
+    if (mars_note_left) { mono_text(x, y, mars_note, width, 1); return; }
     memset(line, ' ', width);
     line[width] = '\0';
     mono_text(x, y, line, 0, 0);

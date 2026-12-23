@@ -253,7 +253,7 @@ internal static class PortableGameTemplate
             VectorArenaId => ["vector_arena_main.c", "vector_arena_engine.h", "retro_mesh.h", "retro_mesh.c"],
             CryptDelveId => ["crypt_delve_main.c", "crypt_delve_engine.h", "retro_gen.h", "retro_gen.c"],
             PongDuelId => ["pong_duel_main.c", "pong_duel_engine.h", "retro_input.h", "retro_input.c", "retro_options.c"],
-            MarsId => ["mars_main.c", "mars_engine.h", "mars_ai.h", "mars_flow.h", "mars_view.h", "retro_input.h", "retro_input.c"],
+            MarsId => ["mars_main.c", "mars_engine.h", "mars_ai.h", "mars_flow.h", "mars_view.h", "mars_save.h", "retro_input.h", "retro_input.c"],
             MetroId => ["metro_main.c", "metro_engine.h", "metro_gfx.h"],
             PinballBaseId => ["pinball_main.c", "pinball_engine.h", "pinball.cmdata"],
             HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",

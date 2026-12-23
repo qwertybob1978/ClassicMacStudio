@@ -5,6 +5,7 @@
 #include "mars_engine.h"
 #include "mars_view.h"
 #include "mars_target.h"
+#include "mars_save.h"
 
 #define KEY(action) (keys & (1U << cfg_mars_action_##action))
 
@@ -172,6 +173,15 @@ static void mars_input(unsigned int keys, int key)
     unsigned char group, pointer = mars_pointer_event();
     unsigned short cell = mars_cell(mars_cursor_x, mars_cursor_y);
     if (key == 81 || key == 27) { mars_end = 4; return; }
+#ifdef MARS_SAVE_ENABLED
+    if (key == 80 || key == 79) {
+        if (key == 80) mars_note = mars_save_game() ? "GAME SAVED                     " : "SAVE FAILED - CHECK THE DISK  ";
+        else mars_note = mars_load_game() ? "GAME LOADED                    " : "NO SAVED GAME FOUND           ";
+        mars_note_left = 12; mars_ctx = 0;
+        if (key == 79) { retro_gfx_clear(0); mars_clear_view(); }
+        return;
+    }
+#endif
     if (key == 77) {
         mars_mute = !mars_mute;
         if (mars_mute) { retro_gfx_tone(0, 0, 0); mars_song_wait = 0; }
@@ -323,6 +333,7 @@ int main(void)
             {
                 mars_phase = 0; mars_tick(); mars_cue(mars_event);
                 if (mars_ui_alert) --mars_ui_alert;
+                if (mars_note_left) --mars_note_left;
                 mars_dust = (unsigned char)((mars_ticks >> 2) & 3);
             }
             dirty = (unsigned char)(!mars_phase || key != 0 || keys != 0);

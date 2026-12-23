@@ -19,7 +19,7 @@ Press **2** at the opening screen to go straight to the Valley of Winds.
 
 ## Controls
 
-The side panel is context sensitive. Select the Castrum (the construction yard) and it lists what you can build; select one or more units and it lists their orders: **Move**, **Attack**, **Harvest** and **Stop**. Click Move or Attack and then click the target on the map (the armed order shows a `>` mark); Harvest and Stop act at once. With nothing selected the panel shows the key hints. The keys still work: **A** attack, **Enter** move, **S** stop, **H** harvest and **B** the build list.
+The side panel is context sensitive. Select the Castrum (the construction yard) and it lists what you can build; select one or more units and it lists their orders: **Move**, **Attack**, **Harvest** and **Stop**. Click Move or Attack and then click the target on the map (the armed order shows a `>` mark); Harvest and Stop act at once. With nothing selected the panel shows the key hints. **P** saves the battle and **O** loads it (file `mars.sav` next to the game, or on drive 8 on the Commodore 128 and 64 Ultimate); the stock Commodore 64 and the Apple IIe have no room for it. The keys still work: **A** attack, **Enter** move, **S** stop, **H** harvest and **B** the build list.
 
 | Input | Action |
 |---|---|
