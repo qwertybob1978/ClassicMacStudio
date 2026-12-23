@@ -236,8 +236,14 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>The git commit the IDE was built from (stamped by the build), or "unknown".</summary>
+    internal static string ApplicationCommit =>
+        typeof(MainWindow).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .OfType<System.Reflection.AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == "GitCommit")?.Value ?? "unknown";
+
     private void About_Click(object sender, RoutedEventArgs e) =>
-        new AboutWindow(ApplicationVersion) { Owner = this }.ShowDialog();
+        new AboutWindow(ApplicationCommit) { Owner = this }.ShowDialog();
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
     {

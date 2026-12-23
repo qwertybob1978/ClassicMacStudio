@@ -60,4 +60,23 @@
     <ApplicationIcon>Assets\ClassicStudio.ico</ApplicationIcon>
   </PropertyGroup>
 
+
+  <!-- The About box shows the git commit the build was made from (and "-dirty" for uncommitted changes), not a version number. -->
+  <Target Name="StampGitCommit" BeforeTargets="GetAssemblyAttributes;GenerateAssemblyInfo">
+    <Exec Command="git describe --always --dirty --abbrev=7" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true" ContinueOnError="true" WorkingDirectory="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitCommitText" />
+      <Output TaskParameter="ExitCode" PropertyName="GitCommitExit" />
+    </Exec>
+    <PropertyGroup>
+      <StampedCommit Condition="'$(GitCommitExit)' == '0' And '$(GitCommitText)' != ''">$(GitCommitText)</StampedCommit>
+      <StampedCommit Condition="'$(StampedCommit)' == ''">unknown</StampedCommit>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>GitCommit</_Parameter1>
+        <_Parameter2>$(StampedCommit)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
 </Project>

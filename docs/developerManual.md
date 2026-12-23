@@ -1752,3 +1752,5 @@ New games with a new editor or a new engine technique are specified first in `do
 ## Template previews in the New Project wizard
 
 `TemplatePreviews` (Core) maps a platform id and template id to a screenshot under `docs/images` (`overview/<game>-<platform>.png`, `apps/...`); `NewProjectWindow` shows it under the description on the template page. The images are copied to the IDE's `Previews` folder by the App project (`Content` items), and the lookup also finds `docs/images` in a source checkout. A new example game or desktop template adds its slug to `TemplatePreviews.Games` (or the desktop table) and its captures to `docs/images`; `TemplatePreviewTests` checks the mapping.
+
+The About box shows the git commit the IDE was built from (`git describe --always --dirty`, stamped as the `GitCommit` assembly metadata by the `StampGitCommit` target in the App project; "unknown" without git, a `-dirty` suffix for uncommitted changes) instead of a version number. Menu dropdowns open right-aligned (`App.AlignMenuDropdownsRight`).
