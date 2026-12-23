@@ -192,6 +192,7 @@ public partial class MainWindow : Window
     /// <summary>Help &gt; Create 8-SID music tutorial project &gt; song: builds the tutorial workspace in Documents and opens it.</summary>
     private void SoundTutorial_Click(object sender, RoutedEventArgs e)
     {
+        if (!ConfirmDiscardChanges()) { return; }
         try
         {
             var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ClassicStudio Projects");

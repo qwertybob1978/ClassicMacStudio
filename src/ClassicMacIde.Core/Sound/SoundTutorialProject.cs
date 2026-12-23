@@ -26,14 +26,17 @@ public static class SoundTutorialProject
         if (Songs.All(s => s.Id != tuneId)) { throw new ArgumentException("Unknown tutorial song: " + tuneId, nameof(tuneId)); }
         var projectFile = ExampleGames.Create(PlatformId, TemplateId, directory);
         var soundFolder = Path.Combine(directory, "assets", "sound");
+        var otherSongs = Path.Combine(directory, "docs", "songs");
         Directory.CreateDirectory(soundFolder);
+        Directory.CreateDirectory(otherSongs);
         var budget = VoiceBudgets.For("sid6581", 8);
         var tracks = Math.Min(budget.TuneTracks, MusicArranger.MaxTracks);
 
-        // The chosen song becomes the game's tune (so Game sound export uses it); the others are kept next to it.
+        // The chosen song becomes the game's tune (so Game sound export uses it). The IDE loads every asset of assets/ into its
+        // editors and the last one wins, so the other songs live in docs/songs and are opened from the Project explorer.
         foreach (var (id, shortName, _) in Songs)
         {
-            Write(SoundExamples.All.Single(e => e.Id == id), Path.Combine(soundFolder, id == tuneId ? "depot.cmsound" : shortName + "-8sid.cmsound"), tracks);
+            Write(SoundExamples.All.Single(e => e.Id == id), id == tuneId ? Path.Combine(soundFolder, "depot.cmsound") : Path.Combine(otherSongs, shortName + "-8sid.cmsound"), tracks);
         }
 
         var docs = Path.Combine(directory, "docs");
@@ -42,7 +45,7 @@ public static class SoundTutorialProject
             "# 8-SID music tutorial project\n\n" +
             "`assets/sound/depot.cmsound` is the game's tune: " + Songs.Single(s => s.Id == tuneId).Title + ",\n" +
             "arranged over 8 SIDs (18 music voices, 6 voices kept free for effects).\n" +
-            "The other `assets/sound/*-8sid.cmsound` files are the remaining tutorial songs arranged the same way\n" +
+            "The other `docs/songs/*-8sid.cmsound` files are the remaining tutorial songs arranged the same way\n" +
             "(Grieg and Bach are public domain from the Mutopia Project, Neon Horizon is an original CC0 piece).\n\n" +
             "Open a song in the Music designer, press Play, change the SID of a track in the mixer, then use Game sound export and rebuild.\n" +
             "The full walk-through is `docs/sound-tutorial.md` in the ClassicStudio repository and in the Help menu.\n");

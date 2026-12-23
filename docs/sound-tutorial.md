@@ -21,13 +21,12 @@ Choose *Help > Create 8-SID music tutorial project* and pick a song from the sub
   `scripts/music/make-neon-horizon.py` writes the notes, so you can read and change the composition.
 
 The IDE creates `sound-tutorial-8sid-<song>` in *Documents\ClassicStudio Projects* (a number is added when the folder exists)
-and opens it. It is a Commodore 64 Ultimate game (Depot Shift, graphical) in the normal `GameWorkspace` layout. All three songs
-are in `assets/sound/`, arranged over 8 SIDs:
+and opens it. It is a Commodore 64 Ultimate game (Depot Shift, graphical) in the normal `GameWorkspace` layout. The three songs are arranged over 8 SIDs:
 
 | File | Song |
 |---|---|
-| `depot.cmsound` | the song you picked, which is the game's tune |
-| `grieg-8sid.cmsound`, `bach-8sid.cmsound`, `neon-horizon-8sid.cmsound` | the other two (the file of the picked song is `depot.cmsound`) |
+| `assets/sound/depot.cmsound` | the song you picked, which is the game's tune and opens in the Music designer |
+| `docs/songs/<song>-8sid.cmsound` | the other two; double-click one in the Project explorer to open it (they are kept outside `assets/` because the IDE loads every asset of `assets/` and the last one would replace the game's tune) |
 
 `depot.cmsound` is the game's own tune, so *Game sound* export (step 6) uses it. All songs are imported from the bundled
 examples; nothing is downloaded. `docs/SOUND-TUTORIAL.md` inside the project is a short reminder of this page.

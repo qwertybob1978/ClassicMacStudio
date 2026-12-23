@@ -16,9 +16,11 @@ public sealed class SoundTutorialProjectTests
         {
             var file = SoundTutorialProject.Create(dir, tune);
             Assert.True(File.Exists(file));
-            var songs = Directory.GetFiles(Path.Combine(dir, "assets", "sound"), "*.cmsound");
+            var tuneFiles = Directory.GetFiles(Path.Combine(dir, "assets", "sound"), "*.cmsound");
+            Assert.Equal("depot.cmsound", Path.GetFileName(Assert.Single(tuneFiles)));
+            Assert.Equal(tune, SoundProject.Load(tuneFiles[0]).Name);
+            var songs = tuneFiles.Concat(Directory.GetFiles(Path.Combine(dir, "docs", "songs"), "*.cmsound")).ToArray();
             Assert.Equal(3, songs.Length);
-            Assert.Contains(songs, s => Path.GetFileName(s) == "depot.cmsound");
             foreach (var path in songs)
             {
                 var song = SoundProject.Load(path);
