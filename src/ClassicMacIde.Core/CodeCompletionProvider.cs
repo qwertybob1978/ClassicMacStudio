@@ -36,6 +36,9 @@ public static partial class CodeCompletionProvider
     [GeneratedRegex(@"[A-Za-z_]\w*")]
     private static partial Regex Word();
 
+    /// <summary>The pattern of one C identifier (shared with the completion engine).</summary>
+    public static Regex IdentifierPattern() => Word();
+
     // designer_form.h: "short MacStudioGetControlFooText(DialogPtr dialog, ...);" and "#define MACSTUDIO_ID_X "x""
     [GeneratedRegex(@"^\s*(?<ret>[A-Za-z_][\w \*]*?[\s\*]+)(?<name>(?:MacStudio|[A-Za-z_])\w*)\s*\((?<args>[^;{}]*)\)\s*;\s*$", RegexOptions.Multiline)]
     private static partial Regex HeaderFunction();
