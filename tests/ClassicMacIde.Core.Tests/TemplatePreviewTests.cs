@@ -22,6 +22,8 @@ public sealed class TemplatePreviewTests
         Assert.Equal("overview/watershed-strategy-c64.png", TemplatePreviews.RelativePath("c64u", "watershed-strategy+gfx"));
         Assert.Equal("overview/cellar-chase-dos-vga.png", TemplatePreviews.RelativePath("dos-x86", "cellar-chase+gfx"));
         Assert.Equal("apps/word-processor-amiga-1200.png", TemplatePreviews.RelativePath("amiga", "word-processor"));
+        Assert.Equal("games/hcm-c64-title.png", TemplatePreviews.RelativePath("c64u", "hcm+gfx"));
+        Assert.Equal("overview/hcm-mac.png", TemplatePreviews.RelativePath("mac", "hcm+gfx"));
         Assert.Null(TemplatePreviews.RelativePath("mac", "pong-duel+gfx"));
         Assert.Null(TemplatePreviews.RelativePath("cpm-z80", "hello"));
     }

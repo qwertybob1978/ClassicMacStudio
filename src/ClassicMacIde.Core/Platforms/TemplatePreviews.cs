@@ -51,6 +51,12 @@ public static class TemplatePreviews
         "touchline-football", "twentyone-table", "vector-arena", "watershed-strategy",
     };
 
+    // Captures that exist only outside docs/images/overview (older screenshots in docs/images/games).
+    private static readonly Dictionary<(string Game, string Suffix), string> OtherCaptures = new()
+    {
+        [("hcm", "c64")] = "games/hcm-c64-title.png",
+    };
+
     // Games whose capture is withheld because it did not show the game (see docs/games-overview.md).
     private static readonly HashSet<string> Withheld = new(StringComparer.Ordinal) { "pong-duel" };
 
@@ -68,7 +74,7 @@ public static class TemplatePreviews
             return null;
         }
 
-        return $"overview/{slug}-{suffix}.png";
+        return OtherCaptures.GetValueOrDefault((slug, suffix)) ?? $"overview/{slug}-{suffix}.png";
     }
 
     /// <summary>The existing image file for a template, looking in each of <paramref name="imageRoots"/> in turn.</summary>
