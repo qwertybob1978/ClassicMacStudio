@@ -115,6 +115,7 @@ The same game built through the IDE's own pipeline on different machines, and de
 - [Game overview](docs/games-overview.md): one real screenshot of every example game on every target.
 - [Improvement manual](docs/improvement-manual.md): where assembler and platform tricks would speed up the games, in general and per platform.
 - [WYSIWYG editing plan](docs/wysiwyg-editing.md): which levels have no visual editor yet, and the plan for a level editor and live game view.
+- [Improvement manual](docs/improvement-manual.md) tracks the game rendering changes, optional frame counter, platform switches and pending emulator checks.
 - [Installing tools](docs/installing-tools.md) for your target platform after setup.
 - [Getting started](docs/getting-started.md): requirements, WSL and Retro68, emulators, building the IDE, first-run checks.
 - [User manual](docs/userManual.md): step-by-step tasks for every editor, platform and example.

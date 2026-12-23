@@ -46,6 +46,8 @@ public sealed record SourceBuildPlan(
         // A graphical portable game carries a retro_gfx_<platform>.c backend; it is built with -DRETRO_GRAPHICS=1.
         var graphics = sources.Any(path => Path.GetFileName(path).StartsWith("retro_gfx_", StringComparison.OrdinalIgnoreCase) &&
                                            !Path.GetFileName(path).Equals("retro_gfx_host.c", StringComparison.OrdinalIgnoreCase));
+        var settings = environment ?? ToolDirectories.Environment;
+        var fps = graphics && settings("RETRO_FPS") == "1";
         var name = new string(projectName.Where(char.IsAsciiLetterOrDigit).ToArray());
         if (name.Length == 0)
         {
@@ -69,7 +71,8 @@ public sealed record SourceBuildPlan(
                 if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
                 {
                     steps.Add(cc65.CreateBuild(
-                        Source.Petwin.C128Native.IsNative(profileId) ? "c128" : "c64", sources, program, projectDirectory, graphics));
+                        Source.Petwin.C128Native.IsNative(profileId) ? "c128" : "c64", sources, program, projectDirectory, graphics,
+                        fps: fps, c64Spans: graphics && settings("RETRO_C64_SPANS") == "1"));
                 }
                 else
                 {
@@ -97,11 +100,12 @@ public sealed record SourceBuildPlan(
                     {
                         // Enhanced IIe with 128 KB: 65C02 library, Language Card image in a second file (GAME.LCX).
                         files.Add(new BuildFile(linkerConfig, Apple128k.LinkerConfig.ReplaceLineEndings("\n")));
-                        steps.Add(cc65.CreateBuild("apple2enh", sources, binary, projectDirectory, graphics, linkerConfig));
+                        steps.Add(cc65.CreateBuild("apple2enh", sources, binary, projectDirectory, graphics, linkerConfig,
+                            fps, settings("RETRO_A2_AUX_SPRITES") == "1"));
                     }
                     else
                     {
-                        steps.Add(cc65.CreateBuild(Cc65Toolchain.TargetFor("apple2", enhanced), sources, binary, projectDirectory, graphics));
+                        steps.Add(cc65.CreateBuild(Cc65Toolchain.TargetFor("apple2", enhanced), sources, binary, projectDirectory, graphics, fps: fps));
                     }
                 }
                 else
@@ -189,7 +193,9 @@ public sealed record SourceBuildPlan(
                     }
                     else
                     {
-                        steps.Add(gcc.CreateBuild(sources, program, projectDirectory, graphics, !Source.AmigaGraphics.MachineForProfile(profileId).BootsFromFolder));
+                        steps.Add(gcc.CreateBuild(sources, program, projectDirectory, graphics,
+                            !Source.AmigaGraphics.MachineForProfile(profileId).BootsFromFolder, fps,
+                            graphics && settings("RETRO_ASM_AMIGA_BLIT") == "1"));
                     }
                 }
                 else

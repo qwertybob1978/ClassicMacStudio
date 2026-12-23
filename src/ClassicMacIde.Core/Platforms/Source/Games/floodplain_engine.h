@@ -201,14 +201,17 @@ static int game_step(unsigned int input)
 static void game_draw(void)
 {
     int i, at;
-    CLEAR();
+    BEGIN_VIEW(1);
     TEXT(1, 0, 7, GAME_TITLE);
     TEXT(1, 1, 3, scenarios[scenario].name);
     draw_grid(scenario, ".#^=F");
     for (i = 0; i < count; ++i)
         if (units[i].hp) cell(units[i].x + 1, units[i].y + 2,
             8 + units[i].side * 4 + units[i].kind, (char)((units[i].side ? 'a' : 'A') + units[i].kind));
-#if RETRO_GRAPHICS
+#if defined(EXPEDITION_CELL_DIFF)
+    outline_col = (unsigned char)(cx + 1);
+    outline_row = (unsigned char)(cy + 2);
+#elif RETRO_GRAPHICS
     retro_gfx_frame((short)((cx + 1) * 8), (short)((cy + 2) * 8), 8, 8, 7);
 #else
     cell(cx + 1, cy + 2, 0, '*');
@@ -229,6 +232,7 @@ static void game_draw(void)
     if (ending == GAME_WIN) TEXT(1, 15, 7, "All signals restored.");
     if (ending == GAME_LOSE) TEXT(1, 15, 2, "The floodplain goes dark.");
     if (ending == GAME_QUIT) TEXT(1, 15, 1, "Command withdrawn.");
+    END_VIEW();
 }
 
 #ifdef RETRO_TEST_HOOKS

@@ -237,10 +237,19 @@ set "GFX_DEFINE=-dGFX_HERC"
 if /I "%FREERTOSX86_DISPLAY%"=="cga640" set "GFX_DEFINE=-dGFX_CGA2"
 if /I "%FREERTOSX86_DISPLAY%"=="cga320" set "GFX_DEFINE=-dGFX_CGA4"
 if /I "%FREERTOSX86_DISPLAY%"=="vga" set "GFX_DEFINE=-dGFX_VGA"
+rem Keep 8086 code generation unless the caller selects the experimental VGA copy.
+set "GFX_CPU=-0"
+set "GFX_SPEED="
+if /I "%FREERTOSX86_DISPLAY%"=="vga" if "%RETRO_DOS_VGA386%"=="1" (
+    set "GFX_CPU=-3"
+    set "GFX_SPEED=-dRETRO_ASM_DOS_VGA386=1"
+)
+if /I not "%FREERTOSX86_DISPLAY%"=="vga" if "%RETRO_DOS_PACKED%"=="1" set "GFX_SPEED=-dRETRO_DOS_PACKED=1"
+if "%RETRO_FPS%"=="1" set "GFX_SPEED=%GFX_SPEED% -dRETRO_FPS=1"
 for %%F in ("%GFX_SOURCE%") do set "GFX_NAME=%%~nxF"
 call :PortableAssetSources -dRETRO_GRAPHICS=1 %GFX_DEFINE%
 if errorlevel 1 goto :BuildFailed
-wcl -q -za99 -bt=dos -0 -ml -os -dRETRO_GRAPHICS=1 %GFX_DEFINE% -i="%~dp0." -i="%GAME_SOURCE_DIR%" -fe=FRTOSGUI.EXE ^
+wcl -q -za99 -bt=dos %GFX_CPU% -ml -ox -oh -oi -ol+ %GFX_SPEED% -dRETRO_GFX_CELL_DIFF=1 -dRETRO_GRAPHICS=1 %GFX_DEFINE% -i="%~dp0." -i="%GAME_SOURCE_DIR%" -fe=FRTOSGUI.EXE ^
     "%GAME_SOURCE_DIR%\main.c" "%GFX_SOURCE%" %GAME_ASSETS%
 if errorlevel 1 goto :BuildFailed
 popd

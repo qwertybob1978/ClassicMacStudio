@@ -57,15 +57,19 @@ public sealed record Cc65Toolchain(string Home)
     };
 
     /// <param name="linkerConfig">A linker configuration file to use instead of the target's own (the 128 KB Apple IIe build).</param>
-    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false, string? linkerConfig = null)
+    public ToolCommand CreateBuild(string target, IReadOnlyList<string> sources, string outputPath, string workingDirectory,
+        bool graphics = false, string? linkerConfig = null, bool fps = false, bool auxSprites = false, bool c64Spans = false)
     {
         var compiler = Path.Combine(Home, "bin", OperatingSystem.IsWindows() ? "cl65.exe" : "cl65");
+        string[] frameCounter = graphics && fps ? ["-DRETRO_FPS=1"] : [];
         if (linkerConfig is not null)
         {
             // The configuration carries the start address and the stack size; -DRETRO_A2_LCX makes the backend use the Language Card image.
+            string[] spriteCache = graphics && auxSprites ? ["-DRETRO_A2_AUX_SPRITES=1"] : [];
             return new ToolCommand(
                 compiler,
-                ["-t", target, "-C", linkerConfig, "-O", "-DRETRO_A2_LCX=1", .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources],
+                ["-t", target, "-C", linkerConfig, "-O", "-DRETRO_A2_LCX=1", .. GraphicsDefineHelper.Of(graphics),
+                    .. frameCounter, .. spriteCache, "-o", outputPath, .. sources],
                 workingDirectory,
                 new Dictionary<string, string> { ["CC65_HOME"] = Home });
         }
@@ -83,7 +87,9 @@ public sealed record Cc65Toolchain(string Home)
             origin = ["-Wl", "-D,__STACKSIZE__=0x0300"];
         }
 
-        List<string> arguments = ["-t", target, "-O", .. origin, .. GraphicsDefineHelper.Of(graphics), "-o", outputPath, .. sources];
+        string[] spans = graphics && target == "c64" && c64Spans ? ["-DRETRO_C64_SPANS=1"] : [];
+        List<string> arguments = ["-t", target, graphics && target == "c64" ? "-Or" : "-O", .. origin,
+            .. GraphicsDefineHelper.Of(graphics), .. frameCounter, .. spans, "-o", outputPath, .. sources];
         return new ToolCommand(
             compiler,
             arguments,
@@ -216,14 +222,19 @@ public sealed record AmigaGccToolchain(string WslPrefix)
     public string CompilerPath => $"{WslPrefix}/bin/m68k-amigaos-gcc";
 
     /// <summary>The WSL command line that compiles <paramref name="sources"/> into an Amiga executable.</summary>
-    public ToolCommand CreateBuild(IReadOnlyList<string> sources, string outputPath, string workingDirectory, bool graphics = false, bool kickstart13 = false)
+    public ToolCommand CreateBuild(IReadOnlyList<string> sources, string outputPath, string workingDirectory,
+        bool graphics = false, bool kickstart13 = false, bool fps = false, bool blitterTiles = false)
     {
         // Kickstart 1.3 has no utility.library, which the default libnix startup opens: link the 1.3 runtime instead.
         // The generated 1.3 boot floppy has no mathieeedoubbas.library (floating point), so
         // the spreadsheet core uses its fixed-point numbers.
         var fixedPoint = kickstart13 && sources.Any(source => Path.GetFileName(source) == "sheet.c");
+        var graphicsFlags = graphics
+            ? "-m68000 -DRETRO_GRAPHICS=1 -DRETRO_GFX_CELL_DIFF=1 " +
+              (fps ? "-DRETRO_FPS=1 " : "") + (blitterTiles ? "-DRETRO_ASM_AMIGA_BLIT=1 " : "")
+            : "";
         var script = $"export PATH={WslPrefix}/bin:$PATH && cd \"$(wslpath '{workingDirectory}')\" && " +
-                     $"m68k-amigaos-gcc -O2 {(kickstart13 ? "-mcrt=nix13" : "-noixemul")} {(fixedPoint ? "-DSS_FIXED=1 " : "")}{(graphics ? "-DRETRO_GRAPHICS=1 " : "")}-o \"$(wslpath '{outputPath}')\" " +
+                     $"m68k-amigaos-gcc -O2 {(kickstart13 ? "-mcrt=nix13" : "-noixemul")} {(fixedPoint ? "-DSS_FIXED=1 " : "")}{graphicsFlags}-o \"$(wslpath '{outputPath}')\" " +
                      string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\"")) + (fixedPoint ? "" : " -lm");
         return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], workingDirectory);
     }

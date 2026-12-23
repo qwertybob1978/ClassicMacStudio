@@ -103,8 +103,14 @@ static signed char pin_outcome;
 static unsigned char pin_quit;
 
 /* Flipper tip offset in pixels for the seven whole angle steps (rest .. up); in between the engine interpolates. */
+#if defined(RETRO_PIN_FLIP_TABLE) && PIN_FLIP_UP == 24
+/* Quarter-step offsets use the same signed truncation as the original interpolation. */
+static const signed char pin_fx[25] = {22, 22, 22, 22, 23, 23, 23, 23, 24, 24, 24, 24, 24, 24, 24, 24, 24, 23, 23, 23, 23, 22, 22, 22, 22};
+static const signed char pin_fy[25] = {10, 9, 8, 7, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, -1, -2, -3, -4, -5, -6, -7, -7, -8, -9, -10};
+#else
 static const signed char pin_fdx[7] = {22, 23, 24, 24, 24, 23, 22};
 static const signed char pin_fdy[7] = {10, 7, 3, 0, -3, -7, -10};
+#endif
 
 static unsigned long pin_isqrt(unsigned long n)
 {
@@ -369,12 +375,16 @@ static void pin_hit_bumper(unsigned char i)
 
 static void pin_flipper_pose(unsigned char side, int *tx, int *ty)
 {
+#if defined(RETRO_PIN_FLIP_TABLE) && PIN_FLIP_UP == 24
+    int dx = pin_fx[pin_fl_pos[side]], dy = pin_fy[pin_fl_pos[side]];
+#else
     int i = pin_fl_pos[side] >> 2, f = pin_fl_pos[side] & 3, dx, dy;
     if (f == 0) { dx = pin_fdx[i]; dy = pin_fdy[i]; }
     else {
         dx = (pin_fdx[i] * (4 - f) + pin_fdx[i + 1] * f) / 4;
         dy = (pin_fdy[i] * (4 - f) + pin_fdy[i + 1] * f) / 4;
     }
+#endif
     *tx = flippers[side].x + (side ? -dx : dx);
     *ty = flippers[side].y + dy;
 }

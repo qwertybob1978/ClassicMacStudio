@@ -56,8 +56,12 @@ public static class MeshExporters
             "    " + string.Join(", ", row.Select(i => MeshProjection.Sin(i).ToString(CultureInfo.InvariantCulture))) + ",");
         var reciprocal = Enumerable.Range(0, 256).Chunk(16).Select(row => "    " + string.Join(", ",
             row.Select(i => i < 2 ? "0" : (65536 / i).ToString(CultureInfo.InvariantCulture))) + ",");
+        var quarterSquare = Enumerable.Range(0, 511).Chunk(16).Select(row => "    " + string.Join(", ",
+            row.Select(i => (i * i / 4).ToString(CultureInfo.InvariantCulture))) + ",");
         return LicenseHeader.Apply(file, "#include \"retro_mesh.h\"\n\nconst signed short retro_mesh_sine[256] = {\n" +
             string.Join("\n", lines) + "\n};\n#ifdef RETRO_MESH_RECIP_TABLE\nconst unsigned short retro_mesh_recip[256] = {\n" +
-            string.Join("\n", reciprocal) + "\n};\n#endif\n");
+            string.Join("\n", reciprocal) + "\n};\n#endif\n" +
+            "#ifdef RETRO_MESH_QS_TABLE\nconst unsigned short retro_mesh_quarter_square[511] = {\n" +
+            string.Join("\n", quarterSquare) + "\n};\n#endif\n");
     }
 }

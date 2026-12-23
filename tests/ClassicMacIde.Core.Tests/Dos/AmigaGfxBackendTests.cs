@@ -32,6 +32,8 @@ public sealed class AmigaGfxBackendTests
         try
         {
             File.Copy(Path.Combine(games, "retro_gfx.h"), Path.Combine(work, "retro_gfx.h"));
+            File.Copy(Path.Combine(games, "retro_gfx_dirty.h"), Path.Combine(work, "retro_gfx_dirty.h"));
+            File.Copy(Path.Combine(games, "retro_gfx_fps.h"), Path.Combine(work, "retro_gfx_fps.h"));
             File.Copy(Path.Combine(games, "retro_gfx_amiga.c"), Path.Combine(work, "retro_gfx_amiga.c"));
             File.WriteAllText(Path.Combine(work, "main.c"), Stub);
             var output = Path.Combine(work, "gfxtest").Replace('\\', '/');

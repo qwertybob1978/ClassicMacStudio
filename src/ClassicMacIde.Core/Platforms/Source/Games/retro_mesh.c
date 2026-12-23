@@ -1,6 +1,7 @@
 
 #include "retro_mesh.h"
 #include "retro_gfx.h"
+#include <limits.h>
 #include <string.h>
 
 typedef struct { long x, y, z; } Point;
@@ -19,12 +20,40 @@ static long round_down(long value)
     return value < 0 ? -((-value + 255L) >> 8) : value >> 8;
 }
 
+#ifdef RETRO_MESH_QS_TABLE
+static unsigned short multiply_bytes(unsigned char a, unsigned char b)
+{
+    /* floor((a+b)^2/4) - floor((a-b)^2/4); the sum and difference have the same parity. */
+    unsigned char difference = a > b ? a - b : b - a;
+    return retro_mesh_quarter_square[(unsigned)a + b] - retro_mesh_quarter_square[difference];
+}
+static long rotate_product(long value, long factor)
+{
+    unsigned long magnitude;
+    unsigned char f;
+    long product;
+    if (factor == 0) return 0;
+    if (factor == 256) return value * 256L;
+    if (factor == -256) return -value * 256L;
+    if (value >= -65535L && value <= 65535L && factor > -256 && factor < 256) {
+        magnitude = (unsigned long)(value < 0 ? -value : value);
+        f = (unsigned char)(factor < 0 ? -factor : factor);
+        product = ((long)multiply_bytes((unsigned char)(magnitude >> 8), f) << 8) +
+                  multiply_bytes((unsigned char)magnitude, f);
+        return (value < 0) != (factor < 0) ? -product : product;
+    }
+    return value * factor;
+}
+#else
+#define rotate_product(value, factor) ((value) * (factor))
+#endif
+
 static void rotate(long *a, long *b, unsigned char angle)
 {
     long s = retro_mesh_sine[angle];
     long c = retro_mesh_sine[(unsigned char)(angle + 64)];
-    long next = round_down(*a * c - *b * s);
-    *b = round_down(*a * s + *b * c);
+    long next = round_down(rotate_product(*a, c) - rotate_product(*b, s));
+    *b = round_down(rotate_product(*a, s) + rotate_product(*b, c));
     *a = next;
 }
 
@@ -51,10 +80,20 @@ static long divide(long numerator, long depth)
 {
 #ifdef RETRO_MESH_RECIP_TABLE
     if (depth == 1) return numerator;
-    if (depth < 256) {
-        unsigned long value = (unsigned long)(numerator < 0 ? -numerator : numerator);
+    if (depth > 1 && depth < 256) {
+        unsigned long value = numerator < 0 ? 0UL - (unsigned long)numerator : (unsigned long)numerator;
         unsigned long quotient = 0, remainder = 0, q;
         int shift;
+        /* A 16-bit numerator fits the reciprocal product in 32 bits. The floor reciprocal
+         * underestimates the exact quotient by at most one for value < 65536. */
+        if (value <= 65535UL) {
+            q = (value * retro_mesh_recip[depth]) >> 16;
+            if (value - q * (unsigned long)depth >= (unsigned long)depth) ++q;
+            return numerator < 0 ? -(long)q : (long)q;
+        }
+#if ULONG_MAX > 0xffffffffUL
+        if (value > 0xffffffffUL) return numerator / depth; /* wider host long */
+#endif
         for (shift = 24; shift >= 0; shift -= 8) {
             remainder = (remainder << 8) | ((value >> shift) & 255UL);
             q = (remainder * retro_mesh_recip[depth]) >> 16;
@@ -65,7 +104,7 @@ static long divide(long numerator, long depth)
         return numerator < 0 ? -(long)quotient : (long)quotient;
     }
 #endif
-    return numerator < 0 ? -(-numerator / depth) : numerator / depth;
+    return numerator / depth;
 }
 
 static short clamp_pixel(long value)

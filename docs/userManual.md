@@ -58,6 +58,11 @@ disabled with a tooltip that says why.
 5. The last page asks for the project **name** and the **location**. The IDE creates a folder named after the project
    there, with the workspace folders described below.
 
+Graphical games can show a frame counter in the upper-right corner for performance checks. It is off by default.
+Set the `RETRO_FPS` CMake option for Mac builds or the `RETRO_FPS=1` environment variable before building the other
+graphical editions. The Apple II counter shows frames presented. Other graphical editions display a sampled frame rate.
+See the platform switches and verification status in the [improvement manual](improvement-manual.md).
+
 ### Platforms
 
 | Platform | Language and toolchain | Emulator | Forms and graphics |

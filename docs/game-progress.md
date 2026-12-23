@@ -86,3 +86,7 @@ Each archetype is full (F), reduced (R: lower resolution, fewer sprites or colou
 not worthwhile (N) on each machine. The Apple II and CP/M reach text or reduced editions for most archetypes; the Amiga,
 MS-DOS PCs and the Mac reach full editions for most. The per-example result (which machines it was built and run on) is in
 [Platforms, examples and tests](platforms-and-examples.md).
+
+Performance measurements for the current rendering pass are pending. The [improvement manual](improvement-manual.md#7-suggested-order-of-work)
+records the implemented paths and the first games to measure. Game availability and sound entries above still describe
+the current editions.

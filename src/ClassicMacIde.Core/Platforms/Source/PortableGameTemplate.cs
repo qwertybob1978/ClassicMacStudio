@@ -257,6 +257,10 @@ internal static class PortableGameTemplate
         string[] common = graphics
             ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", "retro_sound.h", backend, .. baseId == HcmId || WorkshopGameAssets.Stem(baseId) is not null ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
             : ["retro_game.h", backend, drawing, .. baseId == HcmId ? new[] { "retro_gfx_game.h" } : []];
+        if (backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_amiga.c" or "retro_gfx_apple2.c")
+            common = [.. common, "retro_gfx_dirty.h"];
+        if (graphics && backend != "retro_gfx_host.c")
+            common = [.. common, "retro_gfx_fps.h"];
         if (backend is "retro_game_dos.c" or "retro_gfx_dos.c")
         {
             // The DOS backends read the mouse through the shared INT 33h module.

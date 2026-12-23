@@ -8,9 +8,11 @@ public class GfxBackend6502Tests
     [Theory]
     [InlineData("c64", "retro_gfx_c64.c", "")]
     [InlineData("c64", "retro_gfx_c64.c", "-DRETRO_C64_HIRES")]
+    [InlineData("c64", "retro_gfx_c64.c", "-DRETRO_C64_SPANS")]
     [InlineData("apple2", "retro_gfx_apple2.c", "")]
     [InlineData("apple2enh", "retro_gfx_apple2.c", "")]
     [InlineData("apple2", "retro_gfx_apple2.c", "-DRETRO_A2_PAGEFLIP")]
+    [InlineData("apple2enh", "retro_gfx_apple2.c", "-DRETRO_A2_LCX -DRETRO_A2_AUX_SPRITES")]
     public void BackendCompilesWithCc65(string target, string file, string defines)
     {
         var cc65 = FindCc65();

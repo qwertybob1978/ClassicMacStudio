@@ -20,6 +20,18 @@
 #include <proto/graphics.h>
 #include <proto/intuition.h>
 #include "retro_gfx.h"
+#include "retro_gfx_fps.h"
+#ifdef RETRO_FPS
+#include <dos/dos.h>
+#include <proto/dos.h>
+static unsigned long fps_ticks(void)
+{
+    struct DateStamp stamp;
+    DateStamp(&stamp);
+    return (unsigned long)stamp.ds_Minute * 3000UL + stamp.ds_Tick;
+}
+#endif
+#include "retro_gfx_dirty.h"
 
 #ifndef RETRO_REDRAW
 #define RETRO_REDRAW 256
@@ -71,9 +83,49 @@ static const UWORD palette[16] = {
 #include "hcm_palette.h"
 #endif
 
+#ifdef RETRO_ASM_AMIGA_BLIT
+#include <graphics/gfxbase.h>
+/* DMA needs chip memory and 16-bit source rows even for an eight-pixel tile. */
+#define BLIT_TILE_BYTES (16 * GFX_DEPTH)
+static struct BitMap blit_tile_map;
+static unsigned char *blit_tile_chip;
+
+static void make_blit_tile(void)
+{
+    int plane;
+    /* Use the existing CPU path on older graphics.library versions. */
+    if (GfxBase->LibNode.lib_Version < 36) return;
+    blit_tile_chip = (unsigned char *)AllocMem(BLIT_TILE_BYTES, MEMF_CHIP | MEMF_CLEAR);
+    if (!blit_tile_chip) return;
+    InitBitMap(&blit_tile_map, GFX_DEPTH, 16, 8);
+    for (plane = 0; plane < GFX_DEPTH; ++plane)
+        blit_tile_map.Planes[plane] = blit_tile_chip + plane * 16;
+}
+
+static int blit_chip_tile(short x, short y, unsigned char id)
+{
+    int plane, row;
+    if (!blit_tile_chip) return 0;
+    WaitBlit(); /* The same DMA source is reused next call, and CPU save-under reads the scene. */
+    for (plane = 0; plane < GFX_DEPTH; ++plane)
+        for (row = 0; row < 8; ++row)
+            blit_tile_map.Planes[plane][row * 2] = tile_planes[id][plane][row];
+    BltBitMap(&blit_tile_map, 0, 0, &scene_map, x, y, 8, 8, 0xC0, 0xFF, 0);
+    WaitBlit();
+    return 1;
+}
+#endif
+
 static void free_bitmaps(void)
 {
     int p;
+#ifdef RETRO_ASM_AMIGA_BLIT
+    if (blit_tile_chip) {
+        WaitBlit();
+        FreeMem(blit_tile_chip, BLIT_TILE_BYTES);
+        blit_tile_chip = 0;
+    }
+#endif
     for (p = 0; p < GFX_DEPTH; ++p) {
         if (scene_planes[p]) FreeRaster(scene_planes[p], RETRO_GFX_WIDTH, RETRO_GFX_HEIGHT);
         scene_planes[p] = 0;
@@ -91,6 +143,9 @@ static int make_bitmaps(void)
     }
     InitRastPort(&scene_rp);
     scene_rp.BitMap = &scene_map;
+#ifdef RETRO_ASM_AMIGA_BLIT
+    make_blit_tile();
+#endif
     return 1;
 }
 
@@ -158,6 +213,9 @@ int retro_gfx_open(const char *title)
     for (i = 0; i < RETRO_GFX_MAX_SPRITES; ++i) sprites[i].id = 255;
     SetRast(&screen->RastPort, 0);
     retro_gfx_clear(RETRO_BLACK);
+#ifdef RETRO_FPS
+    fps_reset(fps_ticks());
+#endif
     retro_gfx_present();
     opened = 1;
     return 0;
@@ -214,12 +272,18 @@ void retro_gfx_clear(unsigned char color)
 {
     SetAPen(&scene_rp, color & 15);
     RectFill(&scene_rp, 0, 0, RETRO_GFX_WIDTH - 1, RETRO_GFX_HEIGHT - 1);
+    memset(gfx_dirty, 255, sizeof gfx_dirty);
 }
 
 void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
 {
     int p, y;
     if (col >= RETRO_GFX_COLS || row >= RETRO_GFX_ROWS) return;
+    dirty_cell(col, row);
+#ifdef RETRO_ASM_AMIGA_BLIT
+    if (blit_chip_tile(col * 8, row * 8, id)) return;
+#endif
+    WaitBlit();
     for (p = 0; p < GFX_DEPTH; ++p) {
         unsigned char *dst = (unsigned char *)scene_planes[p] + row * 8 * ROW_BYTES + col;
         for (y = 0; y < 8; ++y) dst[y * ROW_BYTES] = tile_planes[id][p][y];
@@ -237,6 +301,7 @@ void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
     if (x > x2 || y > y2) return;
     SetAPen(&scene_rp, color & 15);
     RectFill(&scene_rp, x, y, x2, y2);
+    dirty_rect(x, y, x2, y2);
 }
 
 void retro_gfx_frame(short x, short y, short w, short h, unsigned char color)
@@ -250,7 +315,10 @@ void retro_gfx_frame(short x, short y, short w, short h, unsigned char color)
 
 static void plot(short x, short y)
 {
-    if (x >= 0 && y >= 0 && x < RETRO_GFX_WIDTH && y < RETRO_GFX_HEIGHT) WritePixel(&scene_rp, x, y);
+    if (x >= 0 && y >= 0 && x < RETRO_GFX_WIDTH && y < RETRO_GFX_HEIGHT) {
+        WritePixel(&scene_rp, x, y);
+        dirty_cell((unsigned char)(x >> 3), (unsigned char)(y >> 3));
+    }
 }
 
 void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
@@ -262,6 +330,8 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
     SetAPen(&scene_rp, color & 15);
     if (x1 >= 0 && x2 >= 0 && y1 >= 0 && y2 >= 0 && x1 < RETRO_GFX_WIDTH && x2 < RETRO_GFX_WIDTH &&
         y1 < RETRO_GFX_HEIGHT && y2 < RETRO_GFX_HEIGHT) {
+        dirty_rect(x1 < x2 ? x1 : x2, y1 < y2 ? y1 : y2,
+                   x1 > x2 ? x1 : x2, y1 > y2 ? y1 : y2);
         Move(&scene_rp, x1, y1);          /* fully inside: let graphics.library draw it */
         Draw(&scene_rp, x2, y2);
         WritePixel(&scene_rp, x2, y2);    /* Draw may leave the last pixel out on some versions */
@@ -282,6 +352,8 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
     unsigned short length = 0;
     if (row >= RETRO_GFX_ROWS || col >= RETRO_GFX_COLS) return;
     while (length < (unsigned short)(RETRO_GFX_COLS - col) && text[length]) ++length;
+    if (!length) return;
+    dirty_rect(col * 8, row * 8, (col + length) * 8 - 1, row * 8 + 7);
     /* Opaque cells: the glyph in the colour on black, replacing whatever was drawn there. */
     SetAPen(&scene_rp, color & 15);
     SetBPen(&scene_rp, 0);
@@ -356,6 +428,7 @@ static void save_under(int s)
     save_y0[s] = y0;
     save_bw[s] = x1 - x0 + 1;
     save_rows[s] = y1 - y0 + 1;
+    dirty_rect(x0 * 8, y0, x1 * 8 + 7, y1);
     for (p = 0; p < GFX_DEPTH; ++p)
         for (r = 0; r < save_rows[s]; ++r) {
             unsigned char *src = (unsigned char *)scene_planes[p] + (y0 + r) * ROW_BYTES + x0;
@@ -374,9 +447,20 @@ static void restore_under(int s)
         }
 }
 
+static void flush_cells(short left, short top, short right, short bottom)
+{
+    BltBitMap(&scene_map, left * 8, top * 8, screen->RastPort.BitMap,
+              OFFSET_X + left * 8, OFFSET_Y + top * 8,
+              (right - left) * 8, (bottom - top) * 8, 0xC0, 0xFF, 0);
+}
+
 void retro_gfx_present(void)
 {
     int s, tx, ty;
+#ifdef RETRO_FPS
+    fps_draw(fps_ticks(), 50);
+#endif
+    WaitBlit();
     for (s = 0; s < RETRO_GFX_MAX_SPRITES; ++s) {
         save_bw[s] = save_rows[s] = 0;
         if (sprites[s].id == 255) continue;
@@ -388,11 +472,14 @@ void retro_gfx_present(void)
                                  (unsigned char)(sprites[s].id + ty * sprites[s].w + tx));
     }
     WaitTOF();
-    BltBitMap(&scene_map, 0, 0, screen->RastPort.BitMap, OFFSET_X, OFFSET_Y,
-              RETRO_GFX_WIDTH, RETRO_GFX_HEIGHT, 0xC0, 0xFF, 0);
+    dirty_flush(flush_cells);
     WaitBlit();
     for (s = RETRO_GFX_MAX_SPRITES - 1; s >= 0; --s)
-        if (save_rows[s]) restore_under(s);
+        if (save_rows[s]) {
+            restore_under(s);
+            dirty_rect(save_x0[s] * 8, save_y0[s], (save_x0[s] + save_bw[s]) * 8 - 1,
+                       save_y0[s] + save_rows[s] - 1);
+        }
 }
 
 static void play_note(unsigned short period, unsigned short cycles)
