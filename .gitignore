@@ -115,6 +115,7 @@ images/
 !/docs/images/apps/
 /docs/images/apps/*
 !/docs/images/apps/spreadsheet-mac-ide.png
+!/docs/images/apps/project-template-menu.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

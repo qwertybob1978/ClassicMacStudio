@@ -792,6 +792,12 @@ Steps to the left. F1 opens the corresponding user manual section.
 New workspaces use `src/` on all targets. The DOS build, native form preview and Project tree also recognise previously
 created DOS workspaces whose sources are under `generated/`.
 
+**Project templates.** `ProjectPackage` writes `.cmspkg` ZIP archives with one `project.cmideproj` entry, workspace files
+from `src/`, legacy `generated/`, `include/`, `assets/`, and `docs/`, and selected root metadata such as `flow.graph.json`.
+Import checks archive entry paths, extracts into a temporary sibling directory, validates the project with its platform
+registry, and regenerates the sources before publishing the new folder. The IDE opens it through the ordinary project
+loader. The File menu opens `Templates/` beside the per-user settings by default.
+
 - **Mesh** stores signed coordinates, unordered edges, outward-wound faces, poses in 256ths of a turn and a camera.
   Scene instances reference the name of a mesh in the project. Nonplanarity is reported as a warning. `MeshProjection`
   and `retro_mesh.c` rotate Y, X, Z using the same 8.8 sine table and floor rounding. Projection and clipping truncate

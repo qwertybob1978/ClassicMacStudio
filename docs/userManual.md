@@ -76,6 +76,17 @@ Use [Platforms, examples and tests](platforms-and-examples.md) to find editable 
 learn how to run a game test. The platform guides describe which templates the wizard offers.
 Game manuals are available in the **Game manuals** group in Help.
 
+### Reuse a project as a template
+
+1. Open a saved project and choose **File > Save Project as Template**. Choose a name for the `.cmspkg` package.
+   The save dialog opens the local ClassicStudio **Templates** folder by default.
+2. Choose **File > New from Template** and select that package.
+3. Enter a new project name in the location picker. ClassicStudio creates a folder with that name and opens the project
+   with the template's target profile. Select **Build & Run** to build it with your configured tools.
+
+The package carries the project, editable source, assets and documentation. Build output, ROMs and disk images stay out
+of the template.
+
 ## 2. The workspace
 
 ```

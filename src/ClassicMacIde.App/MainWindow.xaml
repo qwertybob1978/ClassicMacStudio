@@ -85,6 +85,8 @@
             <MenuItem Header="_File">
                 <MenuItem Header="New Project..."
                           Click="NewProject_Click" />
+                <MenuItem Header="New from Template..."
+                          Click="NewFromTemplate_Click" />
                 <MenuItem Header="Open Project..."
                           Click="OpenProject_Click" />
                 <MenuItem x:Name="RecentProjectsMenuItem"
@@ -97,6 +99,10 @@
                           Click="SaveProject_Click" />
                 <MenuItem Header="Save Project As..."
                           Click="SaveProjectAs_Click" />
+                <MenuItem x:Name="SaveTemplateMenuItem"
+                          Header="Save Project as Template..."
+                          IsEnabled="False"
+                          Click="SaveTemplate_Click" />
                 <Separator />
                 <MenuItem x:Name="SaveCodeFileMenuItem"
                           Header="Save File"

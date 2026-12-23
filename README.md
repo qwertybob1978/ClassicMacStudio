@@ -41,6 +41,7 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
   <img src="docs/images/overview/mars-conquest-dos-vga-preview.png" width="384" alt="The DOS VGA command post in the ClassicStudio host preview">
 
 - **Start** from a wizard that lists your last 20 projects or creates a build-ready sample workspace. Form templates open in the designer, and source-based samples open their C entry file.
+- **Reuse projects** with **File > Save Project as Template** and **New from Template**. A `.cmspkg` template carries editable source and assets into a new workspace.
 - **Build incrementally** on Macintosh with a CMake cache in each workspace. The build directory contains the application disk, MacBinary and linked program for deployment and memory reporting.
 - **Design** forms and desktop applications with the widget designer on supported platforms, then bind events to C handlers. The word processor and spreadsheet use target-specific interfaces.
 - **Play four editable examples** covering party RPGs, grid tactics, fighting and stealth in Bellroot Caravan, Floodplain Signals, Kiln Circuit and Glass Archive, each with editable scores and ending tests.
@@ -70,6 +71,8 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
 ![An application project with the widget designer](docs/images/ide-designer.png)
 
 ![The Macintosh Spreadsheet sample open in Code with its editable sources in Project Explorer](docs/images/apps/spreadsheet-mac-ide.png)
+
+![The File menu with New from Template and Save Project as Template](docs/images/apps/project-template-menu.png)
 
 ![Mesh editor showing the Vector Arena ship](docs/images/editors/mesh.png)
 
