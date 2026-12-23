@@ -69,6 +69,7 @@ User projects keep their maps in C code. The editor must open them, not force a 
 
 ### 3.4 Order of work
 
+0. Tile matrix, tile test view and workspace persistence (section 4): sprite, tile and palette editors load and save with the workspace.
 1. `.cmlevel` document model, C import and export, unit tests (round trip, size limits, byte cost).
 2. Level editor canvas: zoom, pan, minimap, tile toolbar, pencil, rectangle, fill, select and paste, undo.
 3. Layers (collision and objects), entity integration, level list.
@@ -82,3 +83,35 @@ User projects keep their maps in C code. The editor must open them, not force a 
 * Each new editor follows the contract in `editor-specs.md`, is registered for the right profiles in `EditorLayouts`, and hidden elsewhere.
 * Round trip tests: import then export gives the original array; the converted examples build on every platform they ran on before and pass their ending scripts.
 * Documentation per the repository rules: README, user manual (step by step), developer manual (file format and extension points) and the manuals of the converted games, with screenshots of our own output.
+
+## 4. Tile matrix, tile test view and workspace persistence
+
+These requirements apply to the tile, sprite and palette editors and come first, because the Level editor is built on them.
+
+### 4.1 Findings in the current editors
+
+* The Tiles tab shows the tile set as a strip and has **Add tile** but no **Remove tile**, no tile naming, and no way to see how tiles sit next to each other.
+* **Two formats for tile art.** The Tiles tab saves `*.tiles.json` (a tile set plus a small map). The example games keep their tile art inside the sprite dataset (`assets/sprites/*.cmsprites`: the Sprites editor already opens it), so a game's tiles are not in the Tiles tab and the Tiles tab files are not what the game builds from, except for the expedition games.
+* **Manual save and load.** Tiles have Save and Load buttons; sprites, tiles and palette are not saved and reloaded as part of opening and saving the workspace, so a designer can lose edits or edit a file the game ignores.
+
+### 4.2 Tile matrix (tile browser)
+
+* A grid showing **every tile of the game** at real size with a zoom slider (1x to 8x), the tile index and name under each, a hover tooltip (size, colours used, where it is used), and a selection highlight. The matrix is the tile selector of the Tiles editor and of the Level editor's tile toolbar (one control, shared).
+* **Select** a tile to edit it in the pixel editor beside the matrix. Multi-select for copy, paste, move (reorder), delete and "swap with".
+* **Add** (blank, duplicate, from image), **remove** (with a usage warning when a level still uses the tile, and an option to remap the level to another tile), **reorder** (drag in the matrix; the editor renumbers the levels that use the tiles), **rename**, and tile properties (solid, hazard, animated, group).
+* **Unused tiles** are flagged, and the memory cost of the tile set on the selected platform is shown live (tile count times the native bytes per tile).
+
+### 4.3 Tile test view (alignment matrix)
+
+* A **Test matrix** panel next to the editor: an N x M canvas (default 8 x 6, resizable) that repeats the selected tile, or a chosen pair or group, in a tiling pattern: all the same, checkerboard, horizontal pair, vertical pair, 2 x 2 quad, and a free "paint with tiles" mode with the tile toolbar.
+* It shows seams: an optional grid and an edge highlight, and a "wrap" check that compares the edge pixels of neighbouring tiles and flags edges that do not match (colour index or dithered pattern), so a wall tile that does not line up is found at once.
+* It uses the platform's real colours and dithering (the same renderer as the live game view) so the alignment test is exactly what the player sees.
+* The test matrix is not saved into the game; the layout can be saved as part of the workspace view state.
+
+### 4.4 Load and save with the workspace
+
+* **One document per asset kind, always the one the game builds from.** The Tiles editor, the Sprites editor and the Palette editor all edit the game's `assets/sprites/<game>.cmsprites` (tiles and sprites in one dataset) and its palette; `*.tiles.json` is kept only as an import and export format.
+* **Load.** Opening a project or workspace loads every asset the project has into its editor (sprites, tiles, palette, data, entities, levels, sound, scene) before the user opens a tab. A failed file shows a clear message and keeps the rest.
+* **Save.** Saving the workspace saves every modified asset (with a dirty marker `*` on its tab) and exports the derived headers (`*_art.h`, `*_data.h`, `*_level.h`) as the build does today; closing with unsaved edits asks. Autosave to a recovery copy every minute.
+* **Undo and redo** per editor survive switching tabs; undo is not lost on save.
+* **Round trip tests:** create each example game, open it, change a tile, a sprite and a palette colour, save, reopen, and the changes are there; build output differs only where intended. Tests for add, remove, reorder and remap of tiles, and for the alignment check.
