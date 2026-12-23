@@ -5,6 +5,13 @@
 #include "u64_turbo.h"
 static unsigned char mars_reu_online;
 #endif
+#define MARS_VIC_POINTER 1
+#if defined(__CC65__) && !defined(RETRO_TEST_HOOKS)
+extern unsigned char retro_mars_pointer(short *x, short *y);
+#define mars_native_pointer retro_mars_pointer
+#else
+static unsigned char mars_native_pointer(short *x, short *y) { (void)x; (void)y; return 0; }
+#endif
 static void mars_native_open(void)
 {
     mars_map_left = 0; mars_map_top = 1; mars_columns = 22; mars_rows = 20;

@@ -34,7 +34,7 @@ Press **2** at the opening screen to go straight to the Valley of Winds.
 | R | Buy the Collegium upgrade after the Collegium is complete |
 | M / Q | Toggle sound / leave the campaign |
 
-On Macintosh, DOS and Amiga, click a unit or drag across a force. A right click issues a move or attack order, and a click on the radar centres the view. With a one-button Macintosh mouse, Option-click or use **A** or **Enter** after selecting. DOS mouse input needs an INT 33h driver. Joystick users on Commodore can use port 2 for the cursor and fire for selection. On the IIe, a connected joystick can move the cursor and select. The keyboard supplies the remaining orders.
+On Macintosh, DOS and Amiga, click a unit or drag across a force. A right click issues a move or attack order, and a click on the radar centres the view. With a one-button Macintosh mouse, Option-click or use **A** or **Enter** after selecting. DOS mouse input needs an INT 33h driver. On the Commodore 64, 128 and 64 Ultimate a 1351 mouse in port 1 shows an arrow pointer and works the same way (left button selects, builds and drags a force, right button orders). Joystick users on Commodore can use port 2 for the cursor and fire for selection. **M** mutes the music only; sound effects keep playing. On the IIe, a connected joystick can move the cursor and select. The keyboard supplies the remaining orders.
 
 ## Production
 

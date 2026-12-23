@@ -221,7 +221,6 @@ static void mars_sound_frame(void)
 {
 #ifndef RETRO_TEST_HOOKS
     unsigned char note;
-    if (mars_mute) return;
     if (mars_fx_at) {
         if (mars_fx_wait) --mars_fx_wait;
         else if (*mars_fx_at == 255) {
@@ -233,7 +232,7 @@ static void mars_sound_frame(void)
             retro_gfx_tone(1, note & 127, note >> 7);
         }
     }
-    if (mars_song_at && !mars_fx_at) {
+    if (mars_song_at && !mars_fx_at && !mars_mute) {
         if (mars_song_wait) --mars_song_wait;
         else {
             if (*mars_song_at == 255) mars_song_at = mars_mission_song();
