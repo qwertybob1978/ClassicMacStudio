@@ -45,6 +45,8 @@ public partial class MainWindow
     private string _soundPlatformId = string.Empty;
     private DispatcherTimer? _soundTimer;
     private IReadOnlyList<TickFrame>? _soundPlayFrames;
+    /// <summary>Pattern numbers of the order list that is playing, so the grid can follow the song.</summary>
+    private List<int>? _soundPlayOrder;
     private readonly Stopwatch _soundClock = new();
 
     private string SoundChipId => !string.IsNullOrEmpty(_sound.ChipId) && SoundChips.ById(_sound.ChipId) is not null
@@ -332,6 +334,7 @@ public partial class MainWindow
         if (project.Order.Count == 0) { _soundStatus!.Text = "The order list is empty."; return; }
         var (pcm, rate) = RenderSoundPreview(project);
         _soundPlayFrames = SoundSequencer.Run(project);
+        _soundPlayOrder = [.. project.Order];
         _soundLastPatternOnly = patternOnly;
         _midiCountInMs = 0;
         _soundOut.Stop();
@@ -400,6 +403,20 @@ public partial class MainWindow
         FinishMidiRecord();
     }
 
+    /// <summary>While the whole song plays, shows the pattern that is playing instead of staying on the selected one.</summary>
+    private void FollowSoundPattern(int orderIndex)
+    {
+        if (_soundLastPatternOnly || _soundPlayOrder is not { } order || orderIndex < 0 || orderIndex >= order.Count) { return; }
+        var pattern = order[orderIndex];
+        if (_soundPatternBox is null || pattern < 0 || pattern >= _soundPatternBox.Items.Count || _soundPatternBox.SelectedIndex == pattern) { return; }
+        _soundUpdating = true;
+        try { _soundPatternBox.SelectedIndex = pattern; }
+        finally { _soundUpdating = false; }
+        BuildSoundGrid();
+        RefreshSoundView();
+        _sPlayRow = -2;
+    }
+
     private void SoundPlayheadTick()
     {
         if (_soundPlayFrames is null) { _soundTimer?.Stop(); return; }
@@ -421,7 +438,9 @@ public partial class MainWindow
         if (result == SoundTransportEvent.Looped) { StartSoundOutput(0); }
         var tick = Math.Min((int)(_soundTransport.Position * _sound.FrameHz), _soundPlayFrames.Count - 1);
         // frames carry the order position of the song that was rendered; a pattern-only render has a single order entry
-        SetSoundPlayhead(_soundPlayFrames[Math.Max(0, tick)].Row);
+        var frame = _soundPlayFrames[Math.Max(0, tick)];
+        FollowSoundPattern(frame.OrderIndex);
+        SetSoundPlayhead(frame.Row);
         UpdateTransportDisplay();
     }
 

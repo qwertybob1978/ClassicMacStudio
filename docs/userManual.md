@@ -412,7 +412,7 @@ and has several tracks, **Game sound** export writes the multi-voice data and th
 Any other MIDI file or ProTracker module can be imported the same way (*Import* in the *File* group, or the bundled files in
 `src/ClassicMacIde.Core/Sound/Examples/`). No eight-SID `.cmsound` is shipped as a binary: the song is built from the public-domain MIDI file, so it stays editable.
 
-**Previewing a song.**
+**Previewing a song.** While the whole song plays, the pattern grid follows the order list and shows the pattern that is playing; playing only the selected pattern stays on it.
 1. **Play** renders the song and plays it; **Pause** stops at the current position and **Play** resumes from there.
    **Space** does the same from the pattern grid (Shift+Space plays only the current pattern).
 2. **Rewind** (or Ctrl+Home) jumps back to the start; while the song plays it simply starts again. **Stop** stops and
