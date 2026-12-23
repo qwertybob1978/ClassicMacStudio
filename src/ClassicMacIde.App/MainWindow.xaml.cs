@@ -107,6 +107,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InitializeDock();
+        Loaded += (_, _) => EnsureAssistantPanel();
+        InstallCrashServices();
         _previewRenderers =
             new Dictionary<string, Func<DesignerControl, FrameworkElement>>(
                 StringComparer.Ordinal)

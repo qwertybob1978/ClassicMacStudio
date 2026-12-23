@@ -176,6 +176,12 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Completion self-test: " + completionProblem);
             }
 
+            var assistantProblem = main.SelfTestAssistantAndFeedback();
+            if (assistantProblem is not null)
+            {
+                throw new InvalidOperationException("Assistant/feedback self-test: " + assistantProblem);
+            }
+
             var wizard = Track(new NewProjectWindow(), windows);
             wizard.Show();
             if (wizard.SelectedTemplate is null || wizard.SelectedProfile is null)
@@ -287,7 +293,7 @@ internal static class SmokeTest
         return window;
     }
 
-    private static void Pump() =>
+    internal static void Pump() =>
         Application.Current.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { });
 
     private static void TryDelete(string directory)

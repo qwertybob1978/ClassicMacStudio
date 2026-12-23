@@ -553,7 +553,7 @@ For the C64, C128, Apple II and Amiga: the sheet of characters on the left, the 
 An editor that is not in your game's list (for example Scenes in a puzzle) can be added with **Window > Editors**; its
 folder is created in the workspace the first time you save.
 
-## 6. Tool directories (Tools > Options)
+## 6. Options: tool directories and the feedback address (Tools > Options)
 
 Set the compiler, run tools and any required media folders for your project. See
 [Installing tools](installing-tools.md) for path precedence and [Platforms](#platforms)
@@ -562,6 +562,7 @@ for the settings used by each target.
 - Type a folder or press **...** to browse. An empty row uses the environment variable or an auto-detected location.
 - Green means the tool was found, red means the typed path is invalid, and grey means no tool was found.
   Blue indicates a Linux path that Windows cannot check.
+- The **Feedback** field at the top holds the address that Help > Send feedback and the crash dialog mail their reports to. It is empty until you set it; see [Feedback and crash reports](#feedback-and-crash-reports).
 - Settings live in `%LOCALAPPDATA%\ClassicStudio\settings.json` per user.
 
 ![Tools > Options](images/tool-options.png)
@@ -727,6 +728,38 @@ The app supports editing, selection, find and replace, word count, alignment and
 A `.wps` document is text with style markers. The [platform guides](#platforms) list shortcuts,
 capacity and the available UI. See the [save and open procedure](platforms-and-examples.md#save-and-open-are-tested)
 for the template's self-test.
+
+## The assistant
+
+**Window > Assistant** opens a chat at the bottom of the window.
+
+![The assistant pane with Codifractic](images/assistant.png)
+
+1. Choose a **connection** in the drop-down and press **Settings...** to enter the model, the base URL and your API key once.
+   * **Claude**: Anthropic API key; the model is `claude-sonnet-5-5` unless you type another.
+   * **OpenAI (Codex)**: OpenAI API key; the model is `gpt-5.5` unless you type another.
+   * **OpenAI-compatible**: any chat-completions service. For a model on your own PC (Ollama, LM Studio) use an address such as `http://127.0.0.1:11434/v1`, type the model name and leave the key empty. Online services need HTTPS and a key.
+   Each connection remembers its own model and address. Keys are stored in the Windows Credential Manager, never in the settings file; **Forget the stored key** removes one.
+2. Pick the **personality**: Helpful, Descriptive, Strict, Cooperative, Retro first (thinks in the limits of the target machine) and Concise. You can combine several; changing them starts a new chat.
+3. Tick **Enable project tools** to let the assistant read the open project and propose edits. Every edit asks you first (Yes/No with the tool and its arguments), and the IDE reloads the project afterwards. Without it the assistant only gives text.
+4. Type your question and press **Enter** (Shift+Enter adds a line). The answer streams in and is shown with headings, lists, tables, links and code blocks. **Stop** cancels; **New chat** clears the conversation.
+
+Tick **Show Codifractic** to see the assistant's pet: a small robot that thinks while it waits, types while the answer streams, reads while a tool runs, cheers when it is done and looks worried when something fails. Its resting pose follows your first personality.
+
+What you type, and what the tools read from the project, is sent to the connection you chose: use the local connection when the project must not leave the PC.
+
+## Feedback and crash reports
+
+**Help > Send feedback...** opens a form: category (Tip, Suggestion, RFC, Bug, Question), urgency with 1 to 5 stars, a title, a description and an optional name. Two boxes add facts only when you tick them: **system information** (version, Windows, runtime, platform of the open project) and the **last lines of the build output**. The **preview** shows exactly what would be sent and you can edit it. Keys, your user name, your computer name and your profile folder are removed from the report automatically.
+
+Nothing is sent by ClassicStudio itself. The buttons are:
+
+* **Open in mail program**: opens a mail to the feedback address in your mail program; you press Send there. Available only when an address is set.
+* **Copy report** and **Save to file...**: always available.
+
+The address is set in **Tools > Options > Feedback** (or `FeedbackEmail` in `settings.json`). It is empty by default; the window then says that no feedback address is configured and offers copying and saving only.
+
+If ClassicStudio hits an unexpected error it opens a **crash dialog** instead of failing silently: it names the error, lets you describe what you were doing, shows the scrubbed report in an editable box and offers the same three buttons. After an error in the window you can keep working, but save your project first; after an error that cannot be recovered the IDE closes when you close the dialog.
 
 ## About box and support
 

@@ -330,18 +330,79 @@ specific client product.
 Window > Assistant opens a chat tab at the bottom. It works on the open project: the model reads it and
 edits it through the same tools as the MCP server (`McpTools`), and **every tool that changes a file asks
 you first** (Yes/No with the tool name and arguments). After an edit the IDE reloads the project file. An
-unsaved project is saved before the chat starts. Providers (Settings... in the pane):
+unsaved project is saved before the model reads it.
 
-| Provider | Notes |
-|---|---|
-| `anthropic` | Claude through the Messages API; default model `claude-sonnet-5-5` |
-| `openai` | OpenAI chat-completions or any compatible service (Ollama, LM Studio, OpenRouter...): set the base URL and a model name; a local server needs no key |
+**Code map.**
 
-The API key is stored in the Windows Credential Manager (target `ClassicStudio/ai-key`), never in the
-settings file. The code lives in `ClassicMacIde.Core/Ai` (message types, the two providers, `AiAgent` with a
-bounded tool-calling loop and an approval callback) and is tested with fake HTTP handlers and a scripted
-provider. It was also run end to end in the IDE against a local fake OpenAI-compatible server; it has not been
-tried against the live services.
+| Part | File | Role |
+|---|---|---|
+| Message types, `IAiProvider`, `AiAgent` | `Core/Ai/AiTypes.cs`, `AiAgent.cs` | the bounded tool-calling loop (12 steps) with an approval callback; `SendAsync(..., onTextDelta)` streams when the provider can |
+| Providers | `AnthropicProvider`, `OpenAiResponsesProvider`, `OpenAiProvider` | one class per wire format; all three implement `IStreamingAiProvider` |
+| Streaming | `AiStreaming.cs` | `SseReader` (server-sent events) and one accumulator per wire format that rebuilds the same `AiResponse` a non-streamed call gives; unit-tested with canned event sequences |
+| Connections | `AiProviderCatalog` | the three kinds, endpoint validation, key targets, `Create(...)` that returns the provider or the reason it cannot be built |
+| Personalities | `AiPersonalityCatalog` | six levels (id, name, description, rest pose, hidden instruction) |
+| System prompts | `AssistantPrompts.Build` | identity and boundaries, project and platform, tool rules, personalities, local or hosted model behaviour |
+| Chat Markdown | `ChatMarkdown` | headings, lists, quotes, fenced code, rules, tables, bold/italic/code/links; tolerant of a half-streamed answer; only http(s) links open |
+| UI | `App/AssistantPanel.cs`, `AssistantSettingsWindow.cs`, `AiPersonalityPicker.cs`, `ChatMarkdownView.cs`, `CodifracticPet.cs` | the pane, the connection dialog, the personality dropdown, the Markdown view, the pet |
+| Main window glue | `MainWindow.Assistant.cs` | `AssistantHost`: settings, project path and platform, the tools, the approval dialog |
+
+**Connections** (the pane's drop-down, Settings... for model, base URL and key). Each connection remembers its own
+model and base URL (`AiConnections` in the settings; the selected one is mirrored in `AiProvider`, `AiModel` and
+`AiBaseUrl`):
+
+| Id | Kind | Wire format | Notes |
+|---|---|---|---|
+| `anthropic` | Claude | Anthropic Messages API | default model `claude-sonnet-5-5`; needs a key |
+| `openai-responses` | OpenAI (Codex) | OpenAI Responses API (`/v1/responses`, `store: false`) | default model `gpt-5.5`; needs a key (none on this machine's own network) |
+| `openai` | OpenAI-compatible | chat completions | OpenAI, OpenRouter, or a local server (Ollama, LM Studio, LiteLLM); a model name is required; HTTP is accepted for loopback, private ranges, `.local` and single-label hosts, HTTPS anywhere |
+
+API keys are stored in the Windows Credential Manager only: `ClassicStudio/ai-key` for Claude and
+`ClassicStudio/ai/<kind>/<hash of the endpoint>` for the others, so each endpoint has its own key and a key is never
+sent to an endpoint it was not saved for. Settings.json and the logs never contain a key. `Create` refuses an HTTP
+address outside the user's own network.
+
+**Personalities.** `helpful`, `descriptive`, `strict`, `cooperative`, `retro` and `concise`; one or more can be selected
+(at least one stays on) and their instructions go into the system prompt as hidden metadata. Selecting or removing
+one starts a new chat, as do changing the connection or the project tools switch.
+
+**Pet.** Codifractic is drawn in `CodifracticPet.cs` from WPF shapes (no image files): a small robot with a
+Sierpinski-triangle antenna, seven poses (idle, thinking, reading, coding, running, celebrate, error) with bobbing,
+tilting and blinking animations. The first selected personality decides the rest pose; the chat drives the pose from the
+request state (thinking while it waits, coding while text streams, reading while a tool runs, celebrate when done, error
+on a failure or a denied change). The artwork is original; there is nothing to license.
+
+Extension points: a new connection kind is one `IAiProvider` (plus `IStreamingAiProvider`), one entry in
+`AiProviderCatalog.All` and a branch in `AiProviderCatalog.Create`; a new personality is one entry in
+`AiPersonalityCatalog.All` (give it a rest pose that exists in `CodifracticPet.States`).
+
+Tests: `AssistantAndFeedbackTests` (prompts, personalities, provider selection and validation, key targets, SSE and the
+three accumulators, the Responses request, Markdown, settings defaults) and `AiTests` (fake HTTP handlers, scripted
+provider). `ClassicStudio.exe --smoke-test` builds the pane and its pet, renders a Markdown answer and opens the
+feedback and crash windows (`MainWindow.SelfTestAssistantAndFeedback`). The providers have not been exercised against
+the live services; the wire formats follow their public documentation and are covered by canned replies.
+
+## Feedback and crash reports
+
+Help > Send feedback opens `FeedbackWindow`; the unhandled-exception handlers (`CrashReporter.Install`: the
+dispatcher, `AppDomain` and unobserved tasks) open `CrashWindow`. The pure logic is in `ClassicMacIde.Core/Feedback`:
+
+* `FeedbackReportBuilder` builds the subject and body of a feedback message (category, urgency 1 to 5, title,
+  description, optional name) and of a crash report (exception, scrubbed trace, what the user typed). System
+  information and the last 60 lines of build output are attached only when the user ticks them.
+* `ReportScrubber` runs over everything that goes into a report: the user profile folder becomes `%USERPROFILE%`, the user
+  name and computer name are replaced, API keys, bearer tokens, `key=value` secrets, passwords inside URLs, other mail
+  addresses and long token-like strings are replaced by `[secret]` or `[email]`.
+* `FeedbackMail` validates the address and builds a `mailto:` link (shortened to 1900 characters with a marker; the full text
+  goes to the clipboard then).
+
+Nothing is ever sent automatically and there is no SMTP or MAPI code: the windows show the scrubbed report in an editable
+box and offer **Open in mail program** (a `mailto:` link, the user presses Send), **Copy report** and **Save to file**. The
+crash dialog is shown at most three times per session and once per distinct error (exception type and top frame); a fatal
+error shows it before the process ends.
+
+**The feedback address** is the `FeedbackEmail` setting (`ClassicMacIdeSettings`), edited in Tools > Options > Feedback or in
+`%LOCALAPPDATA%\ClassicStudio\settings.json`. It is empty by default; with no address the mail button is disabled and the
+windows say that no feedback address is configured.
 
 ## Workspaces, game profiles and editor layouts
 
