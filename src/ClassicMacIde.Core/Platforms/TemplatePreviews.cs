@@ -1,0 +1,84 @@
+namespace ClassicMacIde.Core.Platforms;
+
+/// <summary>
+/// Which screenshot the New Project wizard shows for a starting template. The images are our own captures under
+/// <c>docs/images</c> (games in <c>overview</c>, desktop applications in <c>apps</c>); the IDE ships them in its
+/// <c>Previews</c> folder with the same relative paths.
+/// </summary>
+public static class TemplatePreviews
+{
+    private static readonly Dictionary<string, string> GameSuffix = new(StringComparer.Ordinal)
+    {
+        ["mac"] = "mac",
+        ["dos-x86"] = "dos-vga",
+        ["amiga"] = "amiga",
+        ["c64"] = "c64",
+        ["c64u"] = "c64", // the Ultimate runs the same VIC-II picture
+        ["apple2"] = "apple2",
+    };
+
+    // Desktop applications: template id -> platform id -> image under docs/images.
+    private static readonly Dictionary<string, Dictionary<string, string>> Desktop = new(StringComparer.Ordinal)
+    {
+        ["word-processor"] = new()
+        {
+            ["mac"] = "apps/word-processor-mac-plus.png",
+            ["c64"] = "apps/word-processor-c64.png",
+            ["c64u"] = "apps/word-processor-c64.png",
+            ["amiga"] = "apps/word-processor-amiga-1200.png",
+            ["dos-x86"] = "apps/word-processor-dos-hercules.png",
+        },
+        ["spreadsheet"] = new()
+        {
+            ["mac"] = "apps/spreadsheet-mac-plus.png",
+            ["c64"] = "apps/spreadsheet-c64.png",
+            ["c64u"] = "apps/spreadsheet-c64.png",
+            ["amiga"] = "apps/spreadsheet-amiga-1200.png",
+            ["dos-x86"] = "apps/spreadsheet-dos-vga.png",
+            ["apple2"] = "apps/spreadsheet-apple2e.png",
+        },
+        ["gfxwin-form"] = new() { ["c64"] = "gfxwin-c64-form.png", ["c64u"] = "gfxwin-c64-form.png" },
+        ["petwin-form"] = new() { ["c64"] = "gfxwin-c64-dialog.png", ["c64u"] = "gfxwin-c64-dialog.png" },
+        ["lvgl-form"] = new() { ["mac"] = "mac-lvgl-form.png" },
+    };
+
+    // The game templates that have captures in docs/images/overview.
+    private static readonly HashSet<string> Games = new(StringComparer.Ordinal)
+    {
+        "bellroot-caravan", "canyon-strike", "cellar-chase", "comet-courier", "crypt-delve", "depot-shift", "ember-ledges",
+        "flip-fields", "floodplain-signals", "glass-archive", "harbor-management", "hcm", "kiln-circuit", "lucky-reels",
+        "metro-planner", "orbit-pinball", "portable-puzzle", "starfall-guard", "sunset-circuit", "torchlight-crypt",
+        "touchline-football", "twentyone-table", "vector-arena", "watershed-strategy",
+    };
+
+    // Games whose capture is withheld because it did not show the game (see docs/games-overview.md).
+    private static readonly HashSet<string> Withheld = new(StringComparer.Ordinal) { "pong-duel" };
+
+    /// <summary>The image of a template relative to <c>docs/images</c>, or null when none was captured.</summary>
+    public static string? RelativePath(string platformId, string templateId)
+    {
+        if (Desktop.TryGetValue(templateId, out var byPlatform))
+        {
+            return byPlatform.GetValueOrDefault(platformId);
+        }
+
+        var slug = templateId.EndsWith("+gfx", StringComparison.Ordinal) ? templateId[..^4] : templateId;
+        if (Withheld.Contains(slug) || !Games.Contains(slug) || !GameSuffix.TryGetValue(platformId, out var suffix))
+        {
+            return null;
+        }
+
+        return $"overview/{slug}-{suffix}.png";
+    }
+
+    /// <summary>The existing image file for a template, looking in each of <paramref name="imageRoots"/> in turn.</summary>
+    public static string? Find(string platformId, string templateId, IEnumerable<string> imageRoots)
+    {
+        if (RelativePath(platformId, templateId) is not { } relative)
+        {
+            return null;
+        }
+
+        return imageRoots.Select(root => Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar))).FirstOrDefault(File.Exists);
+    }
+}

@@ -33,6 +33,8 @@ public sealed class NewProjectWindow : Window
     private readonly TextBlock _pathPreview = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
     private readonly TextBlock _nameProblem = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Firebrick };
     private readonly StackPanel _namePanel = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
+    private readonly Image _preview = new() { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Border _previewFrame = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, BorderThickness = new Thickness(1), BorderBrush = Brushes.Gray, MaxHeight = 240 };
     private int _page;
     private bool _filling;
 
@@ -80,12 +82,14 @@ public sealed class NewProjectWindow : Window
         var content = new Grid();
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var details = new ScrollViewer
-        {
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Margin = new Thickness(12, 0, 0, 0),
-            Content = _description,
-        };
+        var details = new Grid { Margin = new Thickness(12, 0, 0, 0) };
+        details.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        details.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var descriptionScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _description };
+        _previewFrame.Child = _preview;
+        Grid.SetRow(_previewFrame, 1);
+        details.Children.Add(descriptionScroll);
+        details.Children.Add(_previewFrame);
         Grid.SetColumn(details, 1);
         content.Children.Add(_options);
         content.Children.Add(details);
@@ -372,5 +376,49 @@ public sealed class NewProjectWindow : Window
             },
             _ => _model.Template?.Description ?? string.Empty,
         };
+        ShowPreview();
+    }
+
+    /// <summary>Shows the screenshot of the chosen game or desktop template below the description (template page only).</summary>
+    private void ShowPreview()
+    {
+        _preview.Source = null;
+        _previewFrame.Visibility = Visibility.Collapsed;
+        if (Steps[_page] != WizardStep.Template || _model.Platform is not { } platform || _model.Template is not { } template)
+        {
+            return;
+        }
+
+        var roots = new List<string> { Path.Combine(AppContext.BaseDirectory, "Previews") };
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            var images = Path.Combine(directory.FullName, "docs", "images");
+            if (Directory.Exists(images))
+            {
+                roots.Add(images);
+                break;
+            }
+        }
+
+        if (TemplatePreviews.Find(platform.Id, template.Id, roots) is not { } file)
+        {
+            return;
+        }
+
+        try
+        {
+            var image = new System.Windows.Media.Imaging.BitmapImage();
+            image.BeginInit();
+            image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            image.UriSource = new Uri(file);
+            image.EndInit();
+            image.Freeze();
+            _preview.Source = image;
+            _previewFrame.Visibility = Visibility.Visible;
+        }
+        catch (Exception error) when (error is IOException or NotSupportedException or InvalidOperationException or UriFormatException)
+        {
+            // A missing or unreadable preview is not an error: the wizard just shows the description.
+        }
     }
 }

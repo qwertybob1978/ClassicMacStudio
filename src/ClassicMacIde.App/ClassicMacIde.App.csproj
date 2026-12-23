@@ -16,6 +16,10 @@
     <!-- Help > Install tools runs this script; it is copied beside the IDE. -->
     <Content Include="..\..\scripts\windows\install-tools.ps1" Link="Tools\install-tools.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\scripts\wsl\build-retro68.sh" Link="Tools\wsl\build-retro68.sh" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Screenshots the New Project wizard shows for each starting template. -->
+    <Content Include="..\..\docs\images\overview\*.png" Link="Previews\overview\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\images\apps\*.png" Link="Previews\apps\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\images\gfxwin-c64-form.png;..\..\docs\images\gfxwin-c64-dialog.png;..\..\docs\images\mac-lvgl-form.png" Link="Previews\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\scripts\wsl\build-amiga-gcc.sh" Link="Tools\wsl\build-amiga-gcc.sh" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

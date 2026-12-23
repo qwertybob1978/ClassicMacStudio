@@ -49,7 +49,7 @@ disabled with a tooltip that says why.
    offered only for the **Apple IIe (enhanced), 128 KB + Language Card** hardware profile (pick it in the wizard's hardware step;
    the plain Apple II profiles do not have the program memory). The build then adds a second disk file, `GAME.LCX`, that the
    program loads into the language card at start; keep it on the disk next to the game. All of them are
-   templates: the whole example workspace is copied into your project, including its assets, so you can change it.
+   templates: the whole example workspace is copied into your project, including its assets, so you can change it. The template page shows a screenshot of the selected game or desktop application below its description (our own captures; templates without a capture show only the description).
    On the Macintosh, desktop applications offer two templates families: System 7 controls (native dialogs) and
    **LVGL form**, a window built from LVGL widgets. The **Widgets** ribbon of an LVGL form lists the same groups as on
    DOS and the Amiga (controls, data, media, containers); drag them onto the form like any other widget.
