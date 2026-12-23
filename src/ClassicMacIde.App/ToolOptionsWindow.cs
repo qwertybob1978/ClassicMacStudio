@@ -12,11 +12,13 @@ public sealed class ToolOptionsWindow : Window
     private sealed record Row(ToolDirectoryDefinition Definition, TextBox Box, Ellipse Light, TextBlock Status);
 
     private readonly List<Row> _rows = [];
+    private readonly TextBox _feedbackEmail = new() { Padding = new Thickness(3) };
+    private readonly TextBlock _feedbackProblem = new() { TextWrapping = TextWrapping.Wrap };
     private readonly string? _repositoryRoot;
 
-    public ToolOptionsWindow(IReadOnlyDictionary<string, string> current, string? repositoryRoot)
+    public ToolOptionsWindow(IReadOnlyDictionary<string, string> current, string? repositoryRoot, string feedbackEmail = "")
     {
-        Title = "Options - Tool directories";
+        Title = "Options";
         Width = 860;
         Height = 640;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -31,6 +33,22 @@ public sealed class ToolOptionsWindow : Window
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 8),
         });
+        list.Children.Add(new TextBlock { Text = "Feedback", FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 4, 0, 4) });
+        list.Children.Add(new TextBlock
+        {
+            Text = "The address that Help > Send feedback and the crash dialog mail their report to, through your mail program (you press Send there). " +
+                   "Empty by default: with no address the report can only be copied or saved. Also settable as FeedbackEmail in settings.json.",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 4),
+        });
+        _feedbackEmail.Text = feedbackEmail;
+        list.Children.Add(_feedbackEmail);
+        _feedbackProblem.Foreground = Brushes.Firebrick;
+        list.Children.Add(_feedbackProblem);
+        _feedbackEmail.TextChanged += (_, _) => _feedbackProblem.Text =
+            _feedbackEmail.Text.Trim().Length == 0 || ClassicMacIde.Core.Feedback.FeedbackMail.IsValidAddress(_feedbackEmail.Text)
+                ? string.Empty
+                : "This does not look like a single mail address.";
         foreach (var group in ToolDirectoryCatalog.All.GroupBy(d => d.Group))
         {
             list.Children.Add(new TextBlock { Text = group.Key, FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 12, 0, 4) });
@@ -41,7 +59,16 @@ public sealed class ToolOptionsWindow : Window
         }
 
         var ok = new Button { Content = "Save", IsDefault = true, Width = 80, Margin = new Thickness(0, 0, 8, 0) };
-        ok.Click += (_, _) => DialogResult = true;
+        ok.Click += (_, _) =>
+        {
+            if (_feedbackEmail.Text.Trim().Length > 0 && !ClassicMacIde.Core.Feedback.FeedbackMail.IsValidAddress(_feedbackEmail.Text))
+            {
+                _feedbackProblem.Text = "Enter one mail address, or leave the field empty.";
+                return;
+            }
+
+            DialogResult = true;
+        };
         var cancel = new Button { Content = "Cancel", IsCancel = true, Width = 80 };
         var buttons = new StackPanel
         {
@@ -56,6 +83,9 @@ public sealed class ToolOptionsWindow : Window
         root.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         Content = root;
     }
+
+    /// <summary>The feedback address; empty when none is set.</summary>
+    public string FeedbackEmail => _feedbackEmail.Text.Trim();
 
     /// <summary>The folders the user set; empty entries are left out (they use the environment or the default).</summary>
     public IReadOnlyDictionary<string, string> Result => _rows

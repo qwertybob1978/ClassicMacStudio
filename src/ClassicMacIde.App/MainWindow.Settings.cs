@@ -43,17 +43,17 @@ public partial class MainWindow
 
     private void ToolOptions_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new ToolOptionsWindow(_settings.ToolPaths, FindRepositoryRoot()) { Owner = this };
+        var dialog = new ToolOptionsWindow(_settings.ToolPaths, FindRepositoryRoot(), _settings.FeedbackEmail) { Owner = this };
         if (dialog.ShowDialog() != true)
         {
             return;
         }
 
-        _settings = _settings with { ToolPaths = dialog.Result };
+        _settings = _settings with { ToolPaths = dialog.Result, FeedbackEmail = dialog.FeedbackEmail };
         ToolDirectories.Configure(_settings.ToolPaths);
         PersistSettings();
         UpdateBuildRunAvailability();
-        StatusText.Text = "Tool directories saved.";
+        StatusText.Text = "Options saved.";
     }
 
     private void SaveSettings()

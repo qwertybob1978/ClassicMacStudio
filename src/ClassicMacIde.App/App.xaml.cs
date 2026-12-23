@@ -42,6 +42,7 @@ public partial class App : Application
             return;
         }
 
+        CrashReporter.Install(this);
         var window = new MainWindow();
         MainWindow = window;
         window.Show();

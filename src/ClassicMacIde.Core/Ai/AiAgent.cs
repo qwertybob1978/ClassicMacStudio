@@ -43,22 +43,28 @@ public sealed class AiAgent
     /// <summary>
     /// Sends a user message and returns the model's final text. <paramref name="approve"/> is asked
     /// before each mutating tool runs (tool name and arguments); null denies every mutation.
+    /// <paramref name="onTextDelta"/> receives answer text as it streams in (providers that cannot stream ignore it).
     /// </summary>
     public async Task<string> SendAsync(
         string userText,
         Func<string, JsonObject, Task<bool>>? approve,
         Action<AiAgentEvent>? report,
         CancellationToken cancellationToken,
-        int maxSteps = DefaultMaxSteps)
+        int maxSteps = DefaultMaxSteps,
+        Action<string>? onTextDelta = null)
     {
         _history.Add(AiMessage.User(userText));
         var finalText = string.Empty;
         for (var step = 0; step < maxSteps; step++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var response = await _provider
-                .CompleteAsync(SystemPrompt, _history, [.. _tools.Values], cancellationToken)
-                .ConfigureAwait(false);
+            var response = onTextDelta is not null && _provider is IStreamingAiProvider streaming
+                ? await streaming
+                    .CompleteStreamingAsync(SystemPrompt, _history, [.. _tools.Values], onTextDelta, cancellationToken)
+                    .ConfigureAwait(false)
+                : await _provider
+                    .CompleteAsync(SystemPrompt, _history, [.. _tools.Values], cancellationToken)
+                    .ConfigureAwait(false);
             _history.Add(response.Message);
             if (response.Message.Text.Length > 0)
             {

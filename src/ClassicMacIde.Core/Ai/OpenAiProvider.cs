@@ -8,7 +8,7 @@ namespace ClassicMacIde.Core.Ai;
 /// The OpenAI chat-completions API, which many other services copy (Ollama, LM Studio,
 /// OpenRouter and similar). The base URL is configurable; a local server may need no key.
 /// </summary>
-public sealed class OpenAiProvider : IAiProvider
+public sealed class OpenAiProvider : IStreamingAiProvider
 {
     public const string DefaultBaseUrl = "https://api.openai.com/v1";
 
@@ -59,6 +59,48 @@ public sealed class OpenAiProvider : IAiProvider
         }
 
         return ParseResponse(text);
+    }
+
+    public async Task<AiResponse> CompleteStreamingAsync(
+        string systemPrompt, IReadOnlyList<AiMessage> messages, IReadOnlyList<AiToolDefinition> tools,
+        Action<string> onText, CancellationToken cancellationToken)
+    {
+        var body = BuildRequest(systemPrompt, messages, tools);
+        body["stream"] = true;
+        using var request = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/chat/completions")
+        {
+            Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
+        };
+        if (!string.IsNullOrWhiteSpace(_apiKey))
+        {
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _apiKey);
+        }
+
+        await using var stream = await SseReader.OpenAsync(
+            _http, request, (status, text) => $"The service returned HTTP {status}: {ErrorDetail(text) ?? "no details"}", cancellationToken)
+            .ConfigureAwait(false);
+        var accumulator = new OpenAiStreamAccumulator(onText);
+        await foreach (var item in SseReader.ReadAsync(stream, cancellationToken).ConfigureAwait(false))
+        {
+            if (SseReader.ParseData(item.Data) is { } chunk)
+            {
+                accumulator.Feed(chunk);
+            }
+        }
+
+        return accumulator.Build();
+    }
+
+    private static string? ErrorDetail(string text)
+    {
+        try
+        {
+            return JsonNode.Parse(text)?["error"]?["message"]?.GetValue<string>();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     internal JsonObject BuildRequest(
