@@ -270,10 +270,10 @@ public partial class MainWindow
     {
         _generatorFrames = [];
         _generatorFrameIndex = -1;
-        var runtime = !_generator.PrefersPreGenerated(_platform.Id);
-        var target = _generator.Validate(_platform.Id, runtime);
+        var runtime = !_generator.PrefersPreGenerated(AssetPlatformId);
+        var target = _generator.Validate(AssetPlatformId, runtime);
         _generatorBudget.Text = target.FirstOrDefault() ??
-            (runtime ? EditorAssetExport.SizeLine(_generator.StaticBytes(), _platform.Id) : $"Pre-generated maps recommended on {_platform.Id}.");
+            (runtime ? EditorAssetExport.SizeLine(_generator.StaticBytes(), AssetPlatformId) : $"Pre-generated maps recommended on {AssetPlatformId}.");
         if (_generator.Validate().FirstOrDefault() is { } error)
         {
             _generatorStatus.Text = error;
@@ -336,18 +336,18 @@ public partial class MainWindow
     private void ExportGeneratorMaps()
     {
         if (!int.TryParse(PromptForText("Export levels", "Number of seeded maps (1–100)", "1"), out var count)) return;
-        var maps = GeneratorExporters.ToMaps(_generator, _platform.Id, count);
+        var maps = GeneratorExporters.ToMaps(_generator, AssetPlatformId, count);
         foreach (var (name, data) in maps)
             if (GameAssetPath(name, _generatorStatus) is { } path) File.WriteAllText(path, data);
         RefreshProjectTree();
-        _generatorStatus.Text = $"Exported {maps.Count} tile maps. {EditorAssetExport.SizeLine(count * _generator.Width * _generator.Height * 2, _platform.Id)}.";
+        _generatorStatus.Text = $"Exported {maps.Count} tile maps. {EditorAssetExport.SizeLine(count * _generator.Width * _generator.Height * 2, AssetPlatformId)}.";
     }
 
     private void ExportGenerator()
     {
-        if (_generator.PrefersPreGenerated(_platform.Id)) { ExportGeneratorMaps(); return; }
+        if (_generator.PrefersPreGenerated(AssetPlatformId)) { ExportGeneratorMaps(); return; }
         CheckEditorAssetSet(GeneratorDocument.FileExtension, _generatorPath, _generator.Name, _generator.StaticBytes());
-        WriteEditorExport("gen_" + _generator.Name, GeneratorExporters.ToC(_generator, _platform.Id), _generatorStatus,
+        WriteEditorExport("gen_" + _generator.Name, GeneratorExporters.ToC(_generator, AssetPlatformId), _generatorStatus,
             _generator.StaticBytes(), "retro_gen.h", "retro_gen.c");
     }
 }

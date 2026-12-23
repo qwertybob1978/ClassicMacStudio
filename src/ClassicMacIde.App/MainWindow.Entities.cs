@@ -281,7 +281,7 @@ public partial class MainWindow
 
         try
         {
-            File.WriteAllText(path, EntityExporters.ToC(_entityDocument, _platform.Id, Path.GetFileNameWithoutExtension(path).Replace(".entities", string.Empty)));
+            File.WriteAllText(path, EntityExporters.ToC(_entityDocument, AssetPlatformId, Path.GetFileNameWithoutExtension(path).Replace(".entities", string.Empty)));
             _entityStatus!.Text = "Exported " + Path.GetFileName(path);
             RefreshProjectTree();
         }
@@ -298,7 +298,7 @@ public partial class MainWindow
             return;
         }
 
-        _entitiesTab.Visibility = EntityEditorVisibility.IsVisible(_platform.Id) ? Visibility.Visible : Visibility.Collapsed;
+        _entitiesTab.Visibility = EntityEditorVisibility.IsVisible(AssetPlatformId) ? Visibility.Visible : Visibility.Collapsed;
         if (_entitiesTab.Visibility != Visibility.Visible)
         {
             _entityPlay!.IsChecked = false;

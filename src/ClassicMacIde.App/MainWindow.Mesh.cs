@@ -34,7 +34,7 @@ public partial class MainWindow
         _meshLines = GameStatus();
         _meshCanvas.LineCount = lines =>
         {
-            var budget = MeshDocument.RecommendedLines(_platform.Id);
+            var budget = MeshDocument.RecommendedLines(AssetPlatformId);
             var text = $"{lines}/{budget} lines/frame" + (lines > budget ? " · over recommended budget" : "");
             if (_meshLines.Text != text) _meshLines.Text = text;
         };
@@ -180,12 +180,12 @@ public partial class MainWindow
         _meshFaces.ItemsSource = _mesh.Faces.Select(f => new MeshFaceRow(f)).ToArray();
         _meshScene.ItemsSource = _mesh.Scene.ToArray();
         _meshCanvas.Colors = _paletteColors.Count >= 16 ? _paletteColors : RetroPalette.Commodore64.Colors;
-        _meshCanvas.Reduced = MeshDocument.VertexLimit(_platform.Id) == 64;
+        _meshCanvas.Reduced = MeshDocument.VertexLimit(AssetPlatformId) == 64;
         _meshCanvas.InvalidateVisual();
-        var errors = _mesh.Validate(_platform.Id, AssetHardwareId, _meshParts.Keys);
+        var errors = _mesh.Validate(AssetPlatformId, AssetHardwareId, _meshParts.Keys);
         var warning = _mesh.Warnings().FirstOrDefault();
         _meshStatus.Text = errors.FirstOrDefault() ?? warning ??
-            $"{_mesh.Vertices.Count} vertices · {_mesh.Edges.Count} edges · {_mesh.Faces.Count} faces · {EditorAssetExport.SizeLine(_mesh.StaticBytes() + 512, _platform.Id)}";
+            $"{_mesh.Vertices.Count} vertices · {_mesh.Edges.Count} edges · {_mesh.Faces.Count} faces · {EditorAssetExport.SizeLine(_mesh.StaticBytes() + 512, AssetPlatformId)}";
     }
 
     private void MeshChanged()
@@ -219,7 +219,7 @@ public partial class MainWindow
     {
         if (_meshCanvas.Tool == "Add vertex")
         {
-            if (_mesh.Vertices.Count >= MeshDocument.VertexLimit(_platform.Id)) return;
+            if (_mesh.Vertices.Count >= MeshDocument.VertexLimit(AssetPlatformId)) return;
             _mesh.Vertices.Add(position);
             MeshChanged();
             return;
@@ -291,7 +291,7 @@ public partial class MainWindow
     private void AddMeshPart(MeshDocument part)
     {
         var offset = _mesh.Vertices.Count;
-        if (offset + part.Vertices.Count > MeshDocument.VertexLimit(_platform.Id) ||
+        if (offset + part.Vertices.Count > MeshDocument.VertexLimit(AssetPlatformId) ||
             _mesh.Edges.Count + part.Edges.Count > 512 || _mesh.Faces.Count + part.Faces.Count > 256)
         {
             _meshStatus.Text = "This part would exceed the mesh limits on this target.";
@@ -334,7 +334,7 @@ public partial class MainWindow
         if (ProjectFolder is not { } folder) return;
         CommitMeshTables();
         CheckEditorAssetSet(MeshDocument.FileExtension, _meshPath, _mesh.Name, _mesh.StaticBytes(), meshTable: true);
-        var platform = _platform.Id;
+        var platform = AssetPlatformId;
         var output = MeshExporters.ToC(_mesh, platform, AssetHardwareId, _meshParts.Keys);
         var directory = Path.Combine(folder, ProjectSourceFolder);
         var exports = new Dictionary<string, (string Header, string Source)>(StringComparer.Ordinal) { [_mesh.Name] = output };

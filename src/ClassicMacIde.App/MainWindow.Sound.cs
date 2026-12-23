@@ -128,18 +128,18 @@ public partial class MainWindow
             return;
         }
 
-        _soundPlatformId = _platform.Id;
-        var formats = SoundEditorAvailability.Formats(_platform.Id);
+        _soundPlatformId = AssetPlatformId;
+        var formats = SoundEditorAvailability.Formats(AssetPlatformId);
         _soundUpdating = true;
         _soundFormatBox!.ItemsSource = formats;
         _soundFormatBox.SelectedIndex = formats.Count > 0 ? 0 : -1;
-        var chips = SoundChips.For(_platform.Id);
+        var chips = SoundChips.For(AssetPlatformId);
         _soundChipBox!.ItemsSource = chips;
         _soundChipBox.SelectedItem = chips.FirstOrDefault(c => c.Id == _sound.ChipId) ?? chips.FirstOrDefault();
         _soundUpdating = false;
         if (_soundChipBox.SelectedItem is SoundChip chip && _sound.ChipId != chip.Id) { _sound.ChipId = chip.Id; }
         RefreshCardList();
-        _soundTab.Visibility = SoundEditorAvailability.IsVisible(_platform.Id) ? Visibility.Visible : Visibility.Collapsed;
+        _soundTab.Visibility = SoundEditorAvailability.IsVisible(AssetPlatformId) ? Visibility.Visible : Visibility.Collapsed;
         BuildInstrumentFields();
         BuildSoundGrid();
     }
@@ -694,7 +694,7 @@ public partial class MainWindow
         _editorsShowAll = true;
         try
         {
-            foreach (var id in new[] { "c64", "amiga", "apple2", "dos-x86", "cpm-z80", "mac" })
+            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "dos-x86", "cpm-z80", "mac" })
             {
                 ApplyPlatform(DesignerPlatforms.For(id));
                 if ((_soundTab!.Visibility == Visibility.Visible) != SoundEditorAvailability.IsVisible(id))

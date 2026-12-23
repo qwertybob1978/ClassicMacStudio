@@ -24,7 +24,7 @@ public partial class MainWindow
     /// <summary>The C64 designer works on the 8 x 8 character grid: grid spacing 8 with snapping on.</summary>
     private void ApplyPetwinGrid()
     {
-        if (_platform.Id != "c64" || GridSpacingSelector is null || SnapToGridToggle is null)
+        if (AssetPlatformId != "c64" || GridSpacingSelector is null || SnapToGridToggle is null)
         {
             return;
         }

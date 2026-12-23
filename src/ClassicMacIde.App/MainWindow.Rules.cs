@@ -243,7 +243,7 @@ public partial class MainWindow
                 var source = Path.Combine(Path.GetDirectoryName(_projectFilePath)!, ProjectSourceFolder);
                 if (File.Exists(Path.Combine(source, "hcm_engine.h"))) path = Path.Combine(source, "hcm_rules.rules.h");
             }
-            File.WriteAllText(path, _rulesPack.ToC(_platform.Id));
+            File.WriteAllText(path, _rulesPack.ToC(AssetPlatformId));
             _rulesStatus!.Text = "Exported " + Path.GetFileName(path);
             RefreshProjectTree();
         }

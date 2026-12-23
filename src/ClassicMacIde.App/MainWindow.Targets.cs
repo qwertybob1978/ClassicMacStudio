@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.App;
 
@@ -17,7 +18,7 @@ public partial class MainWindow
         // Screen surface.
         PreviewCanvas.Width = profile.ScreenWidth;
         PreviewCanvas.Height = profile.ScreenHeight;
-        PreviewCanvas.Background = profile.PlatformId == "c64"
+        PreviewCanvas.Background = PlatformFamily.Base(profile.PlatformId) == "c64"
             ? PetwinDesktopBrush
             : profile.ColorMode == DisplayColorMode.Monochrome
             ? Brushes.White

@@ -27,6 +27,13 @@ public partial class MainWindow
         SerialAgentConnectionWindowMenuItem.Visibility = Show(Visible(PlatformCommand.SerialAgentConnection));
         BuildTestButton.Visibility = Show(Visible(PlatformCommand.BuildAndTest));
         TargetProfileGroup.Visibility = Show(Visible(PlatformCommand.TargetProfile));
+        var hardware = Show(Visible(PlatformCommand.RunOnHardware));
+        UltimateRunSeparator.Visibility = hardware;
+        UltimateRunSeparatorEnd.Visibility = hardware;
+        RunOnHardwareMenuItem.Visibility = hardware;
+        RunCartridgeOnHardwareMenuItem.Visibility = hardware;
+        ResetHardwareMenuItem.Visibility = hardware;
+        UltimateSettingsMenuItem.Visibility = hardware;
         if (id is null)
         {
             // Neutral set: nothing to clean yet (Build and Run keep their own availability rules).

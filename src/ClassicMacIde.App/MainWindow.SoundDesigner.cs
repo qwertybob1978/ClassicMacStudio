@@ -1081,7 +1081,7 @@ public partial class MainWindow
     /// <summary>Smoke-test check of the Music designer shell: the ribbon tab and the panes follow the document and the mixer, recorder and MIDI paths work.</summary>
     internal string? SelfTestMusicDesigner()
     {
-        if (_musicRibbonTab is null || _soundTab is null || !SoundEditorAvailability.IsVisible(_platform.Id)) { return "the Music designer is not available on this platform."; }
+        if (_musicRibbonTab is null || _soundTab is null || !SoundEditorAvailability.IsVisible(AssetPlatformId)) { return "the Music designer is not available on this platform."; }
         WorkspaceTabs.SelectedItem = _soundTab;
         UpdateLayout();
         if (_musicRibbonTab.Visibility != Visibility.Visible) { return "the Music ribbon tab is not shown for the Sound document."; }

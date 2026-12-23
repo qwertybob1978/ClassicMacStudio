@@ -318,7 +318,7 @@ public partial class MainWindow
             return;
         }
 
-        var platformId = _platform.Id;
+        var platformId = AssetPlatformId;
         var layout = ComputeEditorLayout();
         _editorLayout = layout;
         _spriteFormatBox!.ItemsSource = SpriteFormats.Where(format => format.PlatformId == platformId ||
@@ -405,7 +405,7 @@ public partial class MainWindow
         _editorsShowAll = true;
         try
         {
-            foreach (var id in new[] { "c64", "amiga", "apple2", "dos-x86", "cpm-z80", "mac" })
+            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "dos-x86", "cpm-z80", "mac" })
             {
                 ApplyPlatform(DesignerPlatforms.For(id));
                 var set = EditorLayouts.Capabilities(id);
@@ -414,8 +414,8 @@ public partial class MainWindow
                     return $"{id}: wrong editor tabs visible.";
                 }
 
-                if (_spriteFormatBox!.Items.Cast<SpriteFormat>().Any(format => format.PlatformId != id && format.PlatformId != "portable")
-                    || _tileFormatBox!.Items.Cast<TileFormat>().Any(format => format.PlatformId != id && format.PlatformId != "portable"))
+                if (_spriteFormatBox!.Items.Cast<SpriteFormat>().Any(format => format.PlatformId != AssetPlatformId && format.PlatformId != "portable")
+                    || _tileFormatBox!.Items.Cast<TileFormat>().Any(format => format.PlatformId != AssetPlatformId && format.PlatformId != "portable"))
                 {
                     return $"{id}: formats of another platform are offered.";
                 }
