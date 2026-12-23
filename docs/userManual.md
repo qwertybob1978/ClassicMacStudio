@@ -553,7 +553,7 @@ For the C64, C128, Apple II and Amiga: the sheet of characters on the left, the 
 An editor that is not in your game's list (for example Scenes in a puzzle) can be added with **Window > Editors**; its
 folder is created in the workspace the first time you save.
 
-## 6. Options: tool directories and the feedback address (Tools > Options)
+## 6. Tool directories (Tools > Options)
 
 Set the compiler, run tools and any required media folders for your project. See
 [Installing tools](installing-tools.md) for path precedence and [Platforms](#platforms)
