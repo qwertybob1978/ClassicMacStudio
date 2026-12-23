@@ -138,6 +138,21 @@ public sealed partial class ProjectSymbolIndex
     /// <summary>Indexes text that is not (yet) saved, for example the open editor buffer.</summary>
     public void UpdateFile(string path, string text) => SetFile(path, text, DateTime.MinValue, -1);
 
+    /// <summary>Forgets every file (a different project was opened).</summary>
+    public void Clear()
+    {
+        lock (_gate) { _files.Clear(); }
+    }
+
+    /// <summary>The paths of the indexed header files.</summary>
+    public IReadOnlyList<string> HeaderFiles()
+    {
+        lock (_gate)
+        {
+            return [.. _files.Keys.Where(path => path.EndsWith(".h", StringComparison.OrdinalIgnoreCase))];
+        }
+    }
+
     /// <summary>Forgets a file.</summary>
     public void RemoveFile(string path)
     {

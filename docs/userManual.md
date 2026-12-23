@@ -180,7 +180,8 @@ The code editor and the four tool panes of the docking workspace:
 ### Code editor
 
 The **Code** document edits the source file you opened from the Project pane, with C syntax colours, completion and
-error markers on targets with **Run > Check Code**. **File > Save File** writes it.
+error markers on targets with **Run > Check Code**. **File > Save File** writes it. [Code assistance](#code-assistance)
+below lists the completion, parameter help and AI helpers of this editor.
 
 ### Project pane
 
@@ -749,6 +750,75 @@ for the template's self-test.
 Tick **Show Codifractic** to see the assistant's pet: a small robot that thinks while it waits, types while the answer streams, reads while a tool runs, cheers when it is done and looks worried when something fails. Its resting pose follows your first personality.
 
 What you type, and what the tools read from the project, is sent to the connection you chose: use the local connection when the project must not leave the PC.
+
+## Code assistance
+
+The C editor (`.c` and `.h` files of your project) helps you write code. Completion, parameter help and IntelliCode run on
+your PC; the AI helpers use the connection of the [assistant](#the-assistant). Everything is under
+**Tools > Options > Code assistance**, where each part can be switched off.
+
+### Completion and parameter help
+
+* Start typing a name, or press **Ctrl+Space**, and a list opens. Press **Enter** or **Tab** to accept, **Esc** to close.
+  The list mixes: the functions, macros, types, enum constants and globals of your project (read from `src/`, refreshed
+  in the background when you save; build folders are skipped), the libraries that belong to your platform (for example
+  `gw_*` window calls and `retro_gfx_*` on a Commodore 64 project, `WaitNextEvent` on a Macintosh one, `OpenLibrary` on an
+  Amiga one), the names the Designer generated for your form, snippets (`for`, `gameloop`, `gwmain`, `eventloop` ...) and
+  C keywords.
+* After `.` or `->` the list shows the members of the struct the variable has, including your own structs.
+* After `#include <` or `#include "` it lists the headers of your platform and of your project. Entries that need a header
+  you have not included say so.
+* Type the opening parenthesis (or press **Ctrl+Shift+Space**) to see the **parameter tooltip**; the parameter you are on
+  is bold. Hold the mouse over a name for its signature and description. **F1** shows the same in the status bar.
+* A snippet expands in place; the first placeholder is selected so you can type over it.
+
+### IntelliCode ranking
+
+When **IntelliCode** is on, the editor remembers which suggestion you accepted in which situation (for example as the second
+argument of a call, or after `return`) and lists those first next time. Suggestions of the platform you build for rank above
+unrelated ones, and libraries you already include rank above those you do not. The statistics are one small file per
+project in the `code-assist` folder next to your settings; they contain names and counters, never source text, and are
+never sent anywhere. **Reset statistics** in the options dialog deletes them.
+
+### AI code helpers
+
+Select some code (or just put the caret in a function) and open the editor's right-click menu, **AI code helpers**, or press
+**Ctrl+.** for the same menu at the caret:
+
+| Action | What you get |
+| --- | --- |
+| **Explain** | A short explanation, including what is specific to your platform. Advice only. |
+| **Fix** | A proposed fix for a bug in the selection. |
+| **Fix build error here** | A fix for the build error listed for this line (also: right-click an entry in the Problems list and choose **Fix with AI...**). |
+| **Refactor / improve** | A clearer, smaller version with the same behaviour. |
+| **Generate code from comment** | Select a `//` or `/* */` comment; the code that implements it is proposed. |
+| **Add documentation comments** | The function with comments added. |
+| **Review** | Findings about correctness, overruns, integer width, memory and speed on your target. |
+| **Optimize for this platform** | A version tuned to the machine's limits, with a comment on what each change buys. |
+
+The result opens in a window. Changes are shown as a **diff**; each change has a check box, and **Apply selected changes**
+puts them into the editor as one step that **Ctrl+Z** undoes. **Reject** (or closing the window) changes nothing. The window
+also shows exactly what was sent. The editor never changes your file without that approval, and refuses to apply a result
+if the code changed while the model was working.
+
+**Inline suggestions** are off by default. Tick **AI inline suggestions** in the options (or press **Alt+\** for one
+suggestion) and, after a pause in typing, grey ghost text may appear at the end of the line: **Tab** accepts it, **Esc** or any
+typing dismisses it. **Esc** also cancels a running request; the status bar says when the AI is busy.
+
+What may leave your PC: nothing, until you start an action or turn inline suggestions on. Then the request holds the code
+you chose plus, depending on **What the AI helpers may send**, the code around it and the signatures of the functions it
+uses, never more than **Largest request** characters. Keys, tokens, passwords, private-key blocks and your profile folder are
+removed first, and files such as `.env` or `*.pem` are never read. With a local connection (Ollama, LM Studio) it stays on
+your network. **AI code helpers** unticked turns every one of these off.
+
+| Key | Action |
+| --- | --- |
+| Ctrl+Space | Completion list |
+| Ctrl+Shift+Space | Parameter tooltip |
+| Ctrl+. | Code actions menu at the caret |
+| Alt+\ | Ask for an inline AI suggestion |
+| Tab / Esc | Accept / dismiss a suggestion; Esc also cancels a running request |
+| F1 | Reference of the name at the caret |
 
 ## Feedback and crash reports
 

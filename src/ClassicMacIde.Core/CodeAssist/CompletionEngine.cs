@@ -200,7 +200,7 @@ public sealed partial class CompletionEngine
     /// names with no prefix typed. <paramref name="currentFile"/> is the open file (its own declarations come from the text).
     /// </summary>
     public IReadOnlyList<CompletionItem> Complete(
-        string text, int caret, bool forced, string? currentFile = null, int limit = 80, CancellationToken cancellationToken = default)
+        string text, int caret, bool forced, int limit = 80, CancellationToken cancellationToken = default)
     {
         var context = Analyze(text, caret);
         switch (context.Kind)
@@ -232,9 +232,8 @@ public sealed partial class CompletionEngine
             }
         }
 
-        // 1. Project symbols (the open file is read from the live text so unsaved edits show up at once).
-        var local = currentFile is null ? [] : ProjectSymbolIndex.Extract(text, Path.GetFileName(currentFile));
-        foreach (var symbol in local.Concat(Index.Snapshot(currentFile)))
+        // 1. Project symbols (including the open file, kept current by UpdateFile).
+        foreach (var symbol in Index.Snapshot())
         {
             Add(FromSymbol(symbol, "project", 14, included));
         }
@@ -505,32 +504,20 @@ public sealed partial class CompletionEngine
 
     // ---- lookup (signature help, hover) ----
 
-    /// <summary>Finds what a name means: the open file's and the project's declarations first, then generated and Toolbox names, then the platform catalog.</summary>
-    public CodeSymbol? Lookup(string name, string? text = null, string? currentFile = null)
-    {
-        if (text is not null)
-        {
-            var local = ProjectSymbolIndex.Extract(text, Path.GetFileName(currentFile ?? string.Empty))
-                .FirstOrDefault(symbol => symbol.Name == name && symbol.Kind != CodeSymbolKind.Member);
-            if (local is not null)
-            {
-                return local;
-            }
-        }
-
-        return Index.Find(name)
+    /// <summary>Finds what a name means: the project's declarations first, then generated and Toolbox names, then the platform catalog.</summary>
+    public CodeSymbol? Lookup(string name) =>
+        Index.Find(name)
             ?? External.FirstOrDefault(symbol => symbol.Name == name)
             ?? SymbolCatalog.Find(PlatformId, name);
-    }
 
     /// <summary>Signature help for the call at the caret.</summary>
-    public SignatureInfo? Signature(string text, int caret, string? currentFile = null) =>
-        SignatureHelp.Find(text, caret, name => Lookup(name, text, currentFile));
+    public SignatureInfo? Signature(string text, int caret) =>
+        SignatureHelp.Find(text, caret, Lookup);
 
     /// <summary>Quick info text for a name (hover), or null when it is unknown.</summary>
-    public string? QuickInfo(string name, string? text = null, string? currentFile = null)
+    public string? QuickInfo(string name)
     {
-        var symbol = Lookup(name, text, currentFile);
+        var symbol = Lookup(name);
         if (symbol is null)
         {
             return null;

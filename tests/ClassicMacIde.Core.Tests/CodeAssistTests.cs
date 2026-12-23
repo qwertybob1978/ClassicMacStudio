@@ -527,3 +527,31 @@ public sealed class CodeAssistTests : IDisposable
         }
     }
 }
+
+public sealed class CodeRegionTests
+{
+    [Fact]
+    public void EnclosingFunctionIncludesHeaderCommentAndBody()
+    {
+        const string text = "int a;\n\n// Adds.\nstatic int add(int x,\n    int y)\n{\n    if (x) { return y; }\n    return x + y;\n}\n\nint b;\n";
+        var caret = text.IndexOf("return x", StringComparison.Ordinal);
+        var region = CodeRegion.EnclosingFunction(text, caret);
+        Assert.NotNull(region);
+        var slice = text.Substring(region!.Value.Start, region.Value.Length);
+        Assert.StartsWith("// Adds.", slice);
+        Assert.EndsWith("}", slice);
+        Assert.DoesNotContain("int b", slice);
+        Assert.Null(CodeRegion.EnclosingFunction(text, text.IndexOf("int b", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void CaretContextHasNoSelectionAndIsBounded()
+    {
+        var text = string.Concat(Enumerable.Repeat("x = 1;\n", 1000)) + "foo(";
+        var settings = new CodeAssistSettings { AiMaxContextCharacters = 800 };
+        var context = AiContextBuilder.BuildAtCaret(text, text.Length, "a.c", "Mac", "mac", settings);
+        Assert.Equal(string.Empty, context.Selection);
+        Assert.True(context.Length <= 800);
+        Assert.EndsWith("foo(", context.Before);
+    }
+}

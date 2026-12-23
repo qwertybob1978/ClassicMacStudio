@@ -255,6 +255,7 @@ public partial class MainWindow : Window
             return;
         }
         _assetRecovery?.Stop();
+        SaveAssistState();
         SaveProjectDockLayout();
         SaveSettings();
         _serialTerminalWindow?.Close();

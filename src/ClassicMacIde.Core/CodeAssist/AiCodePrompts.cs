@@ -101,6 +101,21 @@ public static class AiContextBuilder
             SecretScrubber.Scrub(selection), SecretScrubber.Scrub(before), SecretScrubber.Scrub(after), SecretScrubber.Scrub(symbols), truncated);
     }
 
+    /// <summary>The context of an inline suggestion: the code before and after the caret (no selection), trimmed and scrubbed.</summary>
+    public static AiCodeContext BuildAtCaret(
+        string text, int caret, string fileName, string platformName, string platformId, CodeAssistSettings settings)
+    {
+        caret = Math.Clamp(caret, 0, text.Length);
+        var budget = Math.Clamp(settings.AiMaxContextCharacters, CodeAssistSettings.MinContextCharacters, CodeAssistSettings.MaxContextCharacters);
+        var afterBudget = settings.AiContext == AiContextLevel.SelectionOnly ? 0 : budget / 4;
+        var beforeBudget = settings.AiContext == AiContextLevel.SelectionOnly ? Math.Min(budget, 1200) : budget - afterBudget;
+        var before = TakeLinesBackward(text, caret, beforeBudget);
+        var after = TakeLinesForward(text, caret, afterBudget);
+        return new AiCodeContext(
+            Path.GetFileName(fileName), platformName, platformId, string.Empty,
+            SecretScrubber.Scrub(before), SecretScrubber.Scrub(after), string.Empty, caret > before.Length);
+    }
+
     private static string TakeLinesBackward(string text, int end, int budget)
     {
         if (budget <= 0 || end <= 0)
