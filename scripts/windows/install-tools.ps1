@@ -1,0 +1,482 @@
+<#
+.SYNOPSIS
+  Downloads and installs the compilers and emulators ClassicStudio drives, then points the IDE at them.
+
+.DESCRIPTION
+  Everything comes from the tools' own download sites. NO ROMs, system disks or licensed media are downloaded or
+  bundled: after the install the script lists, per platform, how to obtain those legally (see docs/roms-and-media.md).
+
+  Each tool goes to <ToolsRoot>\<tool> (default: the checkout's .local-tools folder, which Git ignores). When a tool is
+  installed and verified, its folder is written to the per-user ClassicStudio settings (Tools > Options > Tool
+  directories, setting "ToolPaths"), so the IDE finds it without environment variables. Restart the IDE afterwards.
+
+  Components (default set: everything that is a plain download):
+    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac freertos
+  Optional (named explicitly, or -All):
+    mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
+    retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
+    amiga-gcc  Amiga 68k cross compiler, built inside WSL (about an hour)
+
+.PARAMETER Components   Names to install; default is the plain-download set.
+.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc).
+.PARAMETER ToolsRoot    Install folder; default <checkout>\.local-tools.
+.PARAMETER Force        Download and install again even when the tool is already present.
+.PARAMETER List         Show the components and their state, change nothing.
+.PARAMETER DryRun       Show what would be downloaded and written, change nothing.
+.PARAMETER SkipSettings Install only; do not touch the IDE settings.
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -Components cc65,vice -DryRun
+#>
+[CmdletBinding()]
+param(
+    [string[]]$Components,
+    [switch]$All,
+    [string]$ToolsRoot,
+    [switch]$Force,
+    [switch]$List,
+    [switch]$DryRun,
+    [switch]$SkipSettings
+)
+
+# --- disclaimer: nothing happens before the user types the agreement --------------------------------------------------
+function Confirm-Disclaimer {
+    Write-Host ''
+    Write-Host '==================================== DISCLAIMER ====================================' -ForegroundColor Yellow
+    Write-Host ' This script downloads programs from the internet (from the tools'' own sites), installs'
+    Write-Host ' them on this computer and changes the ClassicStudio settings of your user account.'
+    Write-Host ''
+    Write-Host ' You use this script entirely at YOUR OWN PERMISSION AND AT YOUR OWN RISK.'
+    Write-Host ' The author and contributors accept NO LIABILITY WHATSOEVER for any damage, data loss,'
+    Write-Host ' licence issue, security problem or other consequence of running it or of the software'
+    Write-Host ' it downloads. The third-party tools keep their own licences, which you must follow.'
+    Write-Host ' Read the script before you run it. No ROMs or licensed media are downloaded.'
+    Write-Host '====================================================================================' -ForegroundColor Yellow
+    Write-Host ''
+    $answer = $null
+    try { $answer = Read-Host 'Type I AGREE (in capitals) to continue, anything else cancels' } catch { $answer = $null }
+    if ($answer -cne 'I AGREE') {
+        Write-Host 'Not agreed: nothing was downloaded, installed or changed.' -ForegroundColor Red
+        exit 2
+    }
+}
+Confirm-Disclaimer
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+if (-not $ToolsRoot) { $ToolsRoot = Join-Path $repoRoot '.local-tools' }
+$downloads = Join-Path $ToolsRoot '_downloads'
+$userAgent = 'ClassicStudio-install-tools'
+
+function Write-Step([string]$text) { Write-Host "==> $text" -ForegroundColor Cyan }
+function Write-Note([string]$text) { Write-Host "    $text" }
+
+function Get-Json([string]$url) {
+    Invoke-RestMethod -Uri $url -Headers @{ 'User-Agent' = $userAgent; Accept = 'application/vnd.github+json' } -TimeoutSec 60
+}
+
+function Get-GitHubAsset([string]$repo, [string]$pattern, [bool]$includePrerelease = $false) {
+    $releases = Get-Json "https://api.github.com/repos/$repo/releases?per_page=8"
+    foreach ($release in $releases) {
+        if ($release.prerelease -and -not $includePrerelease) { continue }
+        $asset = $release.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
+        if ($asset) { return [pscustomobject]@{ Url = $asset.browser_download_url; Name = $asset.name; Tag = $release.tag_name } }
+    }
+    throw "No release asset matching '$pattern' in $repo."
+}
+
+function Save-Download([string]$url, [string]$name) {
+    New-Item -ItemType Directory -Force -Path $downloads | Out-Null
+    $target = Join-Path $downloads $name
+    if ((Test-Path $target) -and -not $Force -and (Test-Archive $target)) {
+        Write-Note "Using the earlier download $target"
+        return $target
+    }
+    Write-Note "Downloading $url"
+    Invoke-WebRequest -Uri $url -OutFile $target -UserAgent $userAgent -TimeoutSec 3600 -MaximumRedirection 10 -UseBasicParsing
+    if (-not (Test-Archive $target)) {
+        Remove-Item $target -Force
+        throw "The download from $url is not the expected archive or program (the site may have returned a web page)."
+    }
+    return $target
+}
+
+# A real download starts with the signature of a zip (PK), a program (MZ) or an xz archive; a web page does not.
+function Test-Archive([string]$path) {
+    if (-not (Test-Path $path)) { return $false }
+    $stream = [IO.File]::OpenRead($path)
+    try {
+        $head = New-Object byte[] 6
+        $read = $stream.Read($head, 0, 6)
+        if ($read -lt 4) { return $false }
+        return ($head[0] -eq 0x50 -and $head[1] -eq 0x4B) -or ($head[0] -eq 0x4D -and $head[1] -eq 0x5A) -or ($head[0] -eq 0xFD -and $head[1] -eq 0x37 -and $head[2] -eq 0x7A)
+    }
+    finally { $stream.Dispose() }
+}
+
+function Expand-Into([string]$archive, [string]$destination, [switch]$FlattenSingleFolder) {
+    if (Test-Path $destination) { Remove-Item $destination -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $destination | Out-Null
+    $tar = Get-Command tar.exe -ErrorAction SilentlyContinue
+    if ($tar) {
+        & $tar.Source -xf $archive -C $destination
+        if ($LASTEXITCODE -ne 0) { throw "tar could not extract $archive." }
+    }
+    elseif ($archive -like '*.zip') {
+        Expand-Archive -Path $archive -DestinationPath $destination -Force
+    }
+    else {
+        throw "tar.exe is needed to extract $archive (it ships with Windows 10 and later)."
+    }
+
+    if ($FlattenSingleFolder) {
+        $entries = @(Get-ChildItem $destination)
+        if ($entries.Count -eq 1 -and $entries[0].PSIsContainer) {
+            $inner = $entries[0].FullName
+            Get-ChildItem $inner -Force | Move-Item -Destination $destination
+            Remove-Item $inner -Recurse -Force
+        }
+    }
+}
+
+function Find-Folder([string]$root, [scriptblock]$test, [int]$depth = 3) {
+    if (-not (Test-Path $root)) { return $null }
+    if (& $test $root) { return $root }
+    if ($depth -le 0) { return $null }
+    foreach ($child in Get-ChildItem $root -Directory -ErrorAction SilentlyContinue) {
+        $hit = Find-Folder $child.FullName $test ($depth - 1)
+        if ($hit) { return $hit }
+    }
+    return $null
+}
+
+function Has-File([string]$dir, [string[]]$names) {
+    foreach ($name in $names) { if (Test-Path (Join-Path $dir $name)) { return $true } }
+    return $false
+}
+
+# --- component table -----------------------------------------------------------------------------------------------
+# Each component: Setting (the Tools > Options id), Check (finds the installed folder or $null), Install (does the work
+# and returns nothing). Setting folders are what Tools > Options expects for that id.
+$core = [ordered]@{}
+
+$core['cc65'] = @{
+    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128 and Apple II)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'cc65') { param($d) Has-File (Join-Path $d 'bin') @('cl65.exe') } 1 }
+    Install = {
+        $zip = Save-Download 'https://sourceforge.net/projects/cc65/files/cc65-snapshot-win64.zip/download' 'cc65-snapshot-win64.zip'
+        Expand-Into $zip (Join-Path $ToolsRoot 'cc65') -FlattenSingleFolder
+    }
+}
+$core['vice'] = @{
+    Setting = 'vice'; Label = 'VICE (Commodore 64 / 128 emulator)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'vice') { param($d) (Has-File $d @('x64sc.exe')) -or (Has-File (Join-Path $d 'bin') @('x64sc.exe')) } 2 }
+    Install = {
+        $page = Invoke-WebRequest 'https://vice-emu.sourceforge.io/windows.html' -UseBasicParsing -UserAgent $userAgent
+        $link = $page.Links.href | Where-Object { $_ -match 'SDL2VICE-[\d.]+-win64\.zip' } | Select-Object -First 1
+        if (-not $link) { throw 'Could not find the SDL2 VICE 64-bit download on vice-emu.sourceforge.io.' }
+        $name = [IO.Path]::GetFileName(($link -replace '/download$', ''))
+        $zip = Save-Download ($link -replace '^http:', 'https:') $name
+        Expand-Into $zip (Join-Path $ToolsRoot 'vice') -FlattenSingleFolder
+    }
+}
+$core['z88dk'] = @{
+    Setting = 'z88dk'; Label = 'Z88DK (Z80 C compiler for CP/M)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'z88dk') { param($d) (Test-Path (Join-Path $d 'lib\config')) -and (Test-Path (Join-Path $d 'bin')) } 2 }
+    Install = {
+        $asset = Get-GitHubAsset 'z88dk/z88dk' '^z88dk-win32-.*\.zip$'
+        $zip = Save-Download $asset.Url $asset.Name
+        Expand-Into $zip (Join-Path $ToolsRoot 'z88dk')
+    }
+}
+$core['applewin'] = @{
+    Setting = 'applewin'; Label = 'AppleWin (Apple II emulator)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'applewin') { param($d) Has-File $d @('AppleWin.exe') } 1 }
+    Install = {
+        $asset = Get-GitHubAsset 'AppleWin/AppleWin' '^AppleWin[\d.]+\.zip$'
+        $zip = Save-Download $asset.Url $asset.Name
+        $target = Join-Path $ToolsRoot 'applewin'
+        # Keep a ProDOS template the user already placed there.
+        $keep = @(Get-ChildItem $target -Filter '*.po' -ErrorAction SilentlyContinue | ForEach-Object { @{ Name = $_.Name; Bytes = [IO.File]::ReadAllBytes($_.FullName) } })
+        Expand-Into $zip $target -FlattenSingleFolder
+        foreach ($file in $keep) { [IO.File]::WriteAllBytes((Join-Path $target $file.Name), $file.Bytes) }
+    }
+}
+$core['applecommander'] = @{
+    Setting = 'applecommander'; Label = 'AppleCommander (Apple II disk images)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'applecommander') { param($d) Has-File $d @('ac.exe') } 1 }
+    Install = {
+        $asset = Get-GitHubAsset 'AppleCommander/AppleCommander' '^ac-windows-amd64-[\d.]+\.exe$'
+        $exe = Save-Download $asset.Url $asset.Name
+        $target = Join-Path $ToolsRoot 'applecommander'
+        New-Item -ItemType Directory -Force -Path $target | Out-Null
+        Copy-Item $exe (Join-Path $target 'ac.exe') -Force
+    }
+}
+$core['dosbox-x'] = @{
+    Setting = 'dosbox-x'; Label = 'DOSBox-X (MS-DOS emulator)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'dosbox-x') { param($d) Has-File $d @('dosbox-x.exe') } 3 }
+    Install = {
+        $asset = Get-GitHubAsset 'joncampbell123/dosbox-x' '^dosbox-x-vsbuild-win64-.*-portable\.zip$'
+        $zip = Save-Download $asset.Url $asset.Name
+        Expand-Into $zip (Join-Path $ToolsRoot 'dosbox-x')
+    }
+}
+$core['pcem'] = @{
+    Setting = 'pcem'; Label = 'PCem (PC hardware emulator; ROMs are not included)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'pcem') { param($d) Has-File $d @('PCem.exe') } 2 }
+    Install = {
+        $asset = Get-GitHubAsset 'sarah-walker-pcem/pcem' '^PCem.*Win.*\.zip$'
+        $zip = Save-Download $asset.Url $asset.Name
+        Expand-Into $zip (Join-Path $ToolsRoot 'pcem')
+        $pcemHome = Find-Folder (Join-Path $ToolsRoot 'pcem') { param($d) Has-File $d @('PCem.exe') } 2
+        if ($pcemHome) { New-Item -ItemType Directory -Force -Path (Join-Path $pcemHome 'roms') | Out-Null }
+    }
+    Extra   = { # also register the (empty) roms folder
+        $pcem = Find-Folder (Join-Path $ToolsRoot 'pcem') { param($d) Has-File $d @('PCem.exe') } 2
+        if ($pcem -and (Test-Path (Join-Path $pcem 'roms'))) { @{ 'pcem-roms' = (Join-Path $pcem 'roms') } } else { @{} }
+    }
+}
+$core['watcom'] = @{
+    Setting = 'watcom'; Label = 'Open Watcom 2 (C compiler for MS-DOS)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'watcom') { param($d) Has-File $d @('owsetenv.bat') } 1 }
+    Install = {
+        $asset = Get-GitHubAsset 'open-watcom/open-watcom-v2' '^ow-snapshot\.tar\.xz$' $true
+        $archive = Save-Download $asset.Url $asset.Name
+        $target = Join-Path $ToolsRoot 'watcom'
+        Expand-Into $archive $target
+        # The snapshot is the unpacked tree; the installer would add this environment script.
+        $bat = @(
+            '@echo off',
+            'set WATCOM=%~dp0',
+            'if "%WATCOM:~-1%"=="\" set WATCOM=%WATCOM:~0,-1%',
+            'set PATH=%WATCOM%\BINNT64;%WATCOM%\BINNT;%PATH%',
+            'set EDPATH=%WATCOM%\EDDAT',
+            'set INCLUDE=%WATCOM%\H;%WATCOM%\H\NT',
+            'set LIB=%WATCOM%\LIB386;%WATCOM%\LIB386\NT'
+        ) -join "`r`n"
+        [IO.File]::WriteAllText((Join-Path $target 'owsetenv.bat'), $bat + "`r`n", [Text.Encoding]::ASCII)
+    }
+}
+$core['winuae'] = @{
+    Setting = 'winuae'; Label = 'WinUAE (Amiga emulator; Kickstart ROMs are not included)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'winuae') { param($d) Has-File $d @('WinUAE64.exe', 'winuae64.exe', 'WinUAE.exe') } 1 }
+    Install = {
+        $page = Invoke-WebRequest 'https://www.winuae.net/download/' -UseBasicParsing -UserAgent $userAgent
+        $link = $page.Links.href | Where-Object { $_ -match 'WinUAE\d+_x64\.zip$' } | Select-Object -First 1
+        if (-not $link) { throw 'Could not find the WinUAE 64-bit download on winuae.net.' }
+        $zip = Save-Download $link ([IO.Path]::GetFileName($link))
+        Expand-Into $zip (Join-Path $ToolsRoot 'winuae')
+    }
+}
+$core['minivmac'] = @{
+    Setting = 'minivmac'; Label = 'Mini vMac (68k Macintosh emulator; stock Mac II build, ROM not included)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'emulators') { param($d) Has-File $d @('Mini vMac.exe') } 2 }
+    Install = {
+        $zip = Save-Download 'https://www.gryphel.com/d/minivmac/minivmac-36.04/minivmac-36.04-wx64.bin.zip' 'minivmac-36.04-wx64.bin.zip'
+        Expand-Into $zip (Join-Path $ToolsRoot 'emulators\MiniVmac-II') -FlattenSingleFolder
+    }
+}
+$core['freertos'] = @{
+    Setting = 'freertos'; Label = 'FreeRTOS kernel (for the LVGL / FreeRTOS projects)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'FreeRTOS-Kernel') { param($d) Has-File $d @('tasks.c') } 1 }
+    Install = {
+        $release = Get-Json 'https://api.github.com/repos/FreeRTOS/FreeRTOS-Kernel/releases/latest'
+        $zip = Save-Download "https://github.com/FreeRTOS/FreeRTOS-Kernel/archive/refs/tags/$($release.tag_name).zip" "FreeRTOS-Kernel-$($release.tag_name).zip"
+        Expand-Into $zip (Join-Path $ToolsRoot 'FreeRTOS-Kernel') -FlattenSingleFolder
+    }
+}
+
+# Optional components
+$optional = [ordered]@{}
+$optional['mingw'] = @{
+    Setting = 'mingw'; Label = 'MinGW GCC through MSYS2 (native preview)'
+    Check   = { Find-Folder 'C:\msys64\mingw64\bin' { param($d) Has-File $d @('gcc.exe') } 0 }
+    Install = {
+        if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw 'winget is not available; install MSYS2 from https://www.msys2.org/ and run: pacman -S mingw-w64-x86_64-gcc' }
+        winget install --id MSYS2.MSYS2 -e --accept-package-agreements --accept-source-agreements
+        $bash = 'C:\msys64\usr\bin\bash.exe'
+        if (-not (Test-Path $bash)) { throw 'MSYS2 did not install to C:\msys64; install the MinGW gcc package by hand.' }
+        & $bash -lc 'pacman -Sy --noconfirm mingw-w64-x86_64-gcc'
+    }
+}
+$optional['retro68'] = @{
+    Setting = 'retro68'; Label = 'Retro68 (Macintosh cross compiler, built inside WSL)'; Wsl = $true
+    Check   = { if (Test-WslFile '$HOME/retro68-build/toolchain/bin/m68k-apple-macos-gcc') { 'wsl' } else { $null } }
+    Install = {
+        Assert-Wsl
+        Invoke-Wsl 'apt-get update && apt-get install -y --no-install-recommends cmake libgmp-dev libmpfr-dev libmpc-dev libboost-all-dev bison flex texinfo ruby git build-essential' -Root
+        $linuxRepo = ConvertTo-WslPath $repoRoot
+        Invoke-Wsl "bash '$linuxRepo/scripts/wsl/build-retro68.sh'"
+    }
+    SettingValue = '$HOME/retro68-build/toolchain'
+}
+$optional['amiga-gcc'] = @{
+    Setting = 'amiga-gcc'; Label = 'amiga-gcc (Amiga cross compiler, built inside WSL)'; Wsl = $true
+    Check   = { if (Test-WslFile '$HOME/amiga/opt/bin/m68k-amigaos-gcc') { 'wsl' } else { $null } }
+    Install = {
+        Assert-Wsl
+        $linuxRepo = ConvertTo-WslPath $repoRoot
+        Invoke-Wsl "bash '$linuxRepo/scripts/wsl/build-amiga-gcc.sh'"
+    }
+    SettingValue = '~/amiga/opt'
+}
+
+function Get-WslDistro {
+    $name = $env:WSL_DISTRO
+    if (-not $name) { $name = 'Ubuntu' }
+    return $name
+}
+function Assert-Wsl {
+    if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { throw 'WSL is not installed. Run  wsl --install -d Ubuntu  in an elevated PowerShell, restart, and run this again.' }
+    $distros = (wsl.exe -l -q) -replace "`0", '' | Where-Object { $_.Trim() }
+    if (-not ($distros -contains (Get-WslDistro))) { throw "The WSL distribution '$(Get-WslDistro)' is not installed. Run  wsl --install -d $(Get-WslDistro)." }
+}
+function Invoke-Wsl([string]$command, [switch]$Root) {
+    $arguments = @('-d', (Get-WslDistro))
+    if ($Root) { $arguments += @('-u', 'root') }
+    $arguments += @('--', 'bash', '-lc', $command)
+    & wsl.exe @arguments
+    if ($LASTEXITCODE -ne 0) { throw "The WSL command failed (exit $LASTEXITCODE): $command" }
+}
+function Test-WslFile([string]$linuxPath) {
+    if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { return $false }
+    try {
+        & wsl.exe -d (Get-WslDistro) -- bash -lc "test -x $linuxPath" 2>$null
+        return ($LASTEXITCODE -eq 0)
+    }
+    catch { return $false }
+}
+function ConvertTo-WslPath([string]$windowsPath) {
+    $drive = $windowsPath.Substring(0, 1).ToLowerInvariant()
+    return '/mnt/' + $drive + ($windowsPath.Substring(2) -replace '\\', '/')
+}
+
+# --- settings --------------------------------------------------------------------------------------------------------
+function Get-SettingsPath {
+    $directory = $env:CLASSICSTUDIO_DATA_DIR
+    if (-not $directory) { $directory = Join-Path $env:LOCALAPPDATA 'ClassicStudio' }
+    return Join-Path $directory 'settings.json'
+}
+
+function Update-IdeSettings([hashtable]$paths) {
+    if ($paths.Count -eq 0) { return }
+    $file = Get-SettingsPath
+    New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
+    if (Test-Path $file) {
+        Copy-Item $file ($file + '.bak-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+        $settings = Get-Content $file -Raw | ConvertFrom-Json
+    }
+    else {
+        $settings = [pscustomobject]@{ Version = 1 }
+    }
+    $tools = [ordered]@{}
+    if ($settings.PSObject.Properties['ToolPaths'] -and $settings.ToolPaths) {
+        foreach ($property in $settings.ToolPaths.PSObject.Properties) { $tools[$property.Name] = $property.Value }
+    }
+    foreach ($key in $paths.Keys) { $tools[$key] = $paths[$key] }
+    if ($settings.PSObject.Properties['ToolPaths']) { $settings.ToolPaths = [pscustomobject]$tools }
+    else { $settings | Add-Member -NotePropertyName ToolPaths -NotePropertyValue ([pscustomobject]$tools) }
+    $json = $settings | ConvertTo-Json -Depth 12
+    [IO.File]::WriteAllText($file, $json, (New-Object Text.UTF8Encoding($false)))
+    Write-Step "IDE settings updated: $file"
+    foreach ($key in $paths.Keys) { Write-Note ("{0,-16} {1}" -f $key, $paths[$key]) }
+}
+
+# --- main --------------------------------------------------------------------------------------------------------------
+$catalog = [ordered]@{}
+foreach ($key in $core.Keys) { $catalog[$key] = $core[$key] }
+foreach ($key in $optional.Keys) { $catalog[$key] = $optional[$key] }
+
+if ($List) {
+    Write-Host "Tools root: $ToolsRoot"
+    foreach ($name in $catalog.Keys) {
+        $entry = $catalog[$name]
+        $found = & $entry.Check
+        $state = if ($found) { 'installed' } else { 'missing' }
+        $kind = if ($optional.Contains($name)) { 'optional' } else { 'default ' }
+        Write-Host ("{0,-15} {1}  {2,-9} {3}" -f $name, $kind, $state, $entry.Label)
+    }
+    return
+}
+
+$selected = @()
+if ($Components -and $Components.Count -gt 0) {
+    foreach ($name in ($Components | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })) {
+        if (-not $catalog.Contains($name)) { throw "Unknown component '$name'. Known: $($catalog.Keys -join ', ')." }
+        $selected += $name
+    }
+}
+else {
+    $selected = @($core.Keys)
+    if ($All) { $selected += @($optional.Keys) }
+}
+
+Write-Host "ClassicStudio tool installer"
+Write-Host "Tools root : $ToolsRoot"
+Write-Host "Components : $($selected -join ', ')"
+if ($DryRun) { Write-Host 'Dry run: nothing is downloaded, installed or written.' -ForegroundColor Yellow }
+
+$newSettings = @{}
+$failures = @()
+foreach ($name in $selected) {
+    $entry = $catalog[$name]
+    Write-Step "$name - $($entry.Label)"
+    try {
+        $existing = & $entry.Check
+        if ($existing -and -not $Force) {
+            Write-Note 'Already installed; use -Force to install again.'
+        }
+        elseif ($DryRun) {
+            Write-Note 'Would download and install this component.'
+            continue
+        }
+        else {
+            & $entry.Install
+        }
+
+        if ($DryRun) { continue }
+        $folder = & $entry.Check
+        if (-not $folder) { throw "The installation finished but the tool was not found afterwards." }
+        $value = if ($entry.SettingValue) { $entry.SettingValue } else { $folder }
+        $newSettings[$entry.Setting] = $value
+        if ($entry.Extra) { foreach ($pair in (& $entry.Extra).GetEnumerator()) { $newSettings[$pair.Key] = $pair.Value } }
+        if ($entry.Wsl) { $newSettings['wsl-distro'] = Get-WslDistro }
+        Write-Note "OK: $value"
+    }
+    catch {
+        $failures += "$name : $($_.Exception.Message)"
+        Write-Host "    FAILED: $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+if (-not $DryRun -and -not $SkipSettings) {
+    if (Get-Process -Name 'ClassicStudio' -ErrorAction SilentlyContinue) {
+        Write-Host 'ClassicStudio is running: restart it so it reads the new tool folders.' -ForegroundColor Yellow
+    }
+    Update-IdeSettings $newSettings
+}
+
+Write-Host ''
+Write-Host '== ROMs, system disks and licensed media (not downloaded, never bundled) ==' -ForegroundColor Cyan
+@(
+    'Commodore 64/128 : VICE brings free replacement ROMs. For the original ROMs and software buy C64 Forever (Cloanto): https://www.c64forever.com/',
+    'Amiga            : buy Amiga Forever (Cloanto) for the Kickstart ROMs and Workbench: https://www.amigaforever.com/',
+    '                   Then set Tools > Options > "Amiga files" to its Amiga Files folder (usually C:\Users\Public\Documents\Amiga Files).',
+    'Apple II / Mac   : dump the ROM from hardware you own (as the project author did) and keep it in a folder outside the repository;',
+    '                   for the Mac set Tools > Options > "Mac ROMs and disk images" to that folder. ProDOS 2.4.x disk images: https://prodos8.com/',
+    'MS-DOS / PC      : PCem needs ROMs for the machine you choose in PCem''s roms folder, and DOS boot media you own.',
+    'CP/M 3 (C128)    : a CP/M 3 .d71 system disk you own; set it under Tools > Options > "CP/M 3 system disk folder".',
+    'Details and step-by-step instructions: docs/roms-and-media.md'
+) | ForEach-Object { Write-Host $_ }
+
+if ($failures.Count -gt 0) {
+    Write-Host ''
+    Write-Host 'Some components failed:' -ForegroundColor Red
+    $failures | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+    exit 1
+}

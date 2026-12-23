@@ -4,6 +4,28 @@ Install the tools for the platform you want to build and run. ClassicStudio setu
 dependencies. Retro compilers, emulators, ROMs and disk images come from separate installations or your own media.
 Supply any ROMs, system software and boot disks from your own legal copies. ClassicStudio never supplies these files.
 
+## One-step install
+
+`scripts\windows\install-tools.ps1` downloads the emulators and compilers from their own sites, installs them under the
+checkout's `.local-tools` folder and writes the folders to the IDE settings (Tools > Options > Tool directories), so
+no environment variables are needed. Restart ClassicStudio afterwards.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1            # the plain downloads
+powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -List      # what is installed
+powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -All       # also MinGW (winget) and the WSL toolchains
+powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -Components cc65,vice -DryRun
+```
+
+The script starts with a disclaimer: you use it at your own permission and risk, the author accepts no liability, and
+nothing happens until you type `I AGREE` in capitals. It installs cc65, VICE, Z88DK, AppleWin, AppleCommander,
+DOSBox-X, PCem, Open Watcom, WinUAE, Mini vMac (stock Mac II build), and the FreeRTOS kernel. With `-All` or by name it
+also installs MinGW through winget and builds Retro68 and amiga-gcc inside WSL (about an hour each). No ROMs or
+licensed media are downloaded; the script ends with the list of what you still need and
+[ROMs, system disks and licensed media](../docs/roms-and-media.md) explains how to get each legally: Amiga Forever for the Amiga,
+C64 Forever for the Commodore 64, a ROM dump from hardware you own for Apple II and Macintosh. The manual steps
+below remain valid for installing each tool by hand.
+
 ## Windows and tool directories
 
 If you installed the framework-dependent build, install the **x64 .NET 10 Desktop Runtime** from

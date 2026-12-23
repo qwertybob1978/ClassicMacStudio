@@ -1,0 +1,46 @@
+# ROMs, system disks and licensed media
+
+ClassicStudio and its installer script never download or ship ROMs, system software or boot disks. Emulators and
+compilers install with `scripts\windows\install-tools.ps1` (see [Installing tools](installing-tools.md)); this page
+says how to obtain the rest legally. Keep these files outside the repository (the folders `images/` and
+`.local-tools/` are ignored by Git) and point the IDE at them in **Tools > Options > Tool directories**.
+
+## Commodore 64 and 128
+
+VICE ships free replacement ROMs, enough to run most programs. For the original Kernal, BASIC and character ROMs, the
+1541 drive ROMs and a legal library of software, buy
+[C64 Forever from Cloanto](https://www.c64forever.com/). Point VICE at the ROMs in its own settings if you want the
+originals.
+
+## Amiga
+
+Buy [Amiga Forever from Cloanto](https://www.amigaforever.com/). It includes the Kickstart ROMs (and their keys),
+Workbench disks and a licensed WinUAE setup. Then set **Amiga files (ROMs, Workbench)** to its `Amiga Files` folder
+(normally `C:\Users\Public\Documents\Amiga Files`, holding `Shared\rom` and `Shared\adf`). ClassicStudio reads the
+files in place and never copies them.
+
+## Apple II and Macintosh
+
+Dump the ROM from hardware you own. A real Apple II, IIe or Macintosh holds its ROM in chips or SIMMs that a ROM
+reader or a dump utility running on the machine can copy to a file; this keeps you on the right side of the
+copyright. Store the dump in your own folder.
+
+- Apple II: AppleWin uses the ROM it was built with; to run your own dump, replace the matching ROM through AppleWin's
+  configuration. ProDOS 2.4.x disk images (the free system software the build workflow uses as a template) are
+  published at [prodos8.com](https://prodos8.com/); place the `ProDOS_2_4_3.po` image in the AppleWin folder.
+- Macintosh: set **Mac ROMs and disk images** to the folder with your ROM dump and System disk images, and choose the
+  ROM that matches the emulator profile (Mini vMac for 68k compact Macs, Basilisk II for colour profiles).
+  Mini vMac variations for a Mac SE or Plus come from the
+  [Mini vMac variation service](https://www.gryphel.com/c/minivmac/var_serv.html); the installer script installs
+  the stock Mac II build only. Basilisk II Windows builds are listed on the
+  [E-Maculation downloads page](https://www.emaculation.com/doku.php/downloads).
+
+## MS-DOS and PC hardware profiles
+
+DOSBox-X needs no ROM. PCem emulates real PC hardware and needs the ROM set of the machine you pick, in its `roms`
+folder (the installer creates it and registers it as **PCem ROMs**). Obtain those ROMs from hardware you own or from a
+source you are licensed to use. Boot media (MS-DOS, drivers such as a mouse driver) must also be your own.
+
+## CP/M 3 on the Commodore 128
+
+Use a CP/M 3 `.d71` system disk you own and select its folder under **CP/M 3 system disk folder**.

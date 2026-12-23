@@ -55,7 +55,7 @@ Run the ClassicStudio Windows x64 setup executable. Setup installs for the curre
 all-users install, a Start menu shortcut and an optional desktop shortcut. The framework-dependent setup requires
 the x64 .NET 10 Desktop Runtime. The self-contained setup includes it, see the 1st release installer!
 
-See [Installing tools](docs/installing-tools.md) to set up Build & Run, or [build the installer](docs/developerManual.md#build-the-windows-installer) from a source checkout.
+See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `scripts/windows/install-tools.ps1` to download the emulators and compilers and set the IDE paths in one step), or [build the installer](docs/developerManual.md#build-the-windows-installer) from a source checkout.
 
 ## What you can do with it
 
@@ -114,6 +114,7 @@ The same game built through the IDE's own pipeline on different machines, and de
 - [Game specifications](docs/game-specs/mars-conquest.md): build-ready specs for [Mars Conquest](docs/game-specs/mars-conquest.md) (real-time strategy) and [Ridgefall](docs/game-specs/bump-mapped-fps.md) (bump-mapped first-person shooter), written for an LLM or a developer. Editor specifications: [Level](docs/editor-specs/level-editor.md), [Tech](docs/editor-specs/tech-editor.md), [Terrain](docs/editor-specs/terrain-editor.md) and [Unit](docs/editor-specs/unit-editor.md) editors.
 - [Game overview](docs/games-overview.md): one real screenshot of every example game on every target.
 - [Improvement manual](docs/improvement-manual.md): where assembler and platform tricks would speed up the games, in general and per platform.
+- [ROMs, system disks and licensed media](docs/roms-and-media.md): how to obtain what the tool installer (`scripts/windows/install-tools.ps1`) never downloads.
 - [WYSIWYG editing plan](docs/wysiwyg-editing.md): which levels have no visual editor yet, and the plan for a level editor and live game view.
 - [Improvement manual](docs/improvement-manual.md) tracks the game rendering changes, optional frame counter, platform switches and pending emulator checks.
 - [Installing tools](docs/installing-tools.md) for your target platform after setup.
