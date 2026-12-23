@@ -1,6 +1,7 @@
 /* VIC-II multicolour characters for the terrain, hi-res characters for the HUD,
  * and a hardware cursor. Each map repaint needs one screen and one colour byte. */
 #include <conio.h>
+#include <mouse.h>
 #include <string.h>
 #include "retro_game.h"
 #include "retro_gfx.h"
@@ -38,6 +39,12 @@
 
 extern unsigned char _BSS_RUN__, _BSS_SIZE__;
 static unsigned int rows[25];
+static void mouse_noop(void) {}
+static void __fastcall__ mouse_noop_move(int v) { (void)v; }
+static const struct mouse_callbacks mouse_none = {mouse_noop, mouse_noop, mouse_noop, mouse_noop, mouse_noop_move, mouse_noop_move};
+static const struct mouse_box mouse_box = {0, 0, 255, 191};
+static const unsigned char mouse_arrow[12] = {0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xF0, 0xD8, 0x98, 0x0C, 0x0C};
+static unsigned char mouse_on;
 static unsigned char bank, ctrl1, ctrl2, addr, colors[4];
 #ifdef __C128__
 /* The kernal IRQ keeps running (it scans the keyboard) but copies its shadow of the VIC memory register ($0A2C, "VM1")
@@ -85,6 +92,16 @@ int retro_gfx_open(const char *title)
     REG(0xD020) = 0; REG(0xD021) = 0;
     REG(0xD022) = 9; REG(0xD023) = 8;
     SCREEN[1016] = CURSOR_PTR;
+    /* A 1351 mouse in port 1 drives a second hardware sprite (an arrow) over the battlefield. */
+    memset(CURSOR + 64, 0, 64);
+    for (i = 0; i < 12; ++i) CURSOR[64 + i * 3] = mouse_arrow[i];
+    SCREEN[1017] = CURSOR_PTR + 1;
+    REG(0xD028) = 1;
+    mouse_on = mouse_install(&mouse_none, mouse_static_stddrv) == MOUSE_ERR_OK;
+    if (mouse_on) {
+        mouse_setbox(&mouse_box);
+        mouse_move(128, 96);
+    }
     REG(0xD027) = 1;
     retro_gfx_clear(0);
     return 0;
@@ -92,6 +109,7 @@ int retro_gfx_open(const char *title)
 void retro_gfx_close(void)
 {
     unsigned char i;
+    if (mouse_on) { mouse_uninstall(); mouse_on = 0; }
     REG(0xD015) = REG(0xD404) = REG(0xD40B) = REG(0xD418) = 0;
     REG(0xDD00) = bank; REG(0xD018) = addr; REG(0xD011) = ctrl1; REG(0xD016) = ctrl2;
     for (i = 0; i < 4; ++i) REG(0xD020u + i) = colors[i];
@@ -164,11 +182,28 @@ void retro_gfx_frame(short x, short y, short w, short h, unsigned char color)
 void retro_gfx_sprite(unsigned char slot, short x, short y, unsigned char id)
 {
     if (slot != 0) return;
-    if (id == 255) { REG(0xD015) = 0; return; }
+    if (id == 255) { REG(0xD015) &= 254; return; }
     x += 56;
     REG(0xD000) = (unsigned char)x; REG(0xD001) = (unsigned char)(y + 50);
-    REG(0xD010) = x > 255;
-    REG(0xD015) = 1;
+    REG(0xD010) = (REG(0xD010) & 254) | (x > 255);
+    REG(0xD015) |= 1;
+}
+unsigned char retro_mars_pointer(short *x, short *y)
+{
+    struct mouse_info info;
+    unsigned char buttons, result = 0;
+    short sx;
+    if (!mouse_on) return 0;
+    mouse_info(&info);
+    buttons = info.buttons;
+    sx = info.pos.x + 56;
+    REG(0xD002) = (unsigned char)sx; REG(0xD003) = (unsigned char)(info.pos.y + 50);
+    REG(0xD010) = (REG(0xD010) & 253) | (sx > 255 ? 2 : 0);
+    REG(0xD015) |= 2;
+    *x = info.pos.x; *y = info.pos.y;
+    if (buttons & MOUSE_BTN_LEFT) result |= 1;
+    if (buttons & MOUSE_BTN_RIGHT) result |= 2;
+    return result;
 }
 #ifdef __C128__
 void retro_mars_vic_lock(void)

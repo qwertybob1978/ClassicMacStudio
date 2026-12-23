@@ -12,7 +12,7 @@
 extern void retro_mars_vic_lock(void);
 #endif
 
-#if !MARS_COMPACT && !defined(MARS_EDITION_ULTIMATE)
+#if (!MARS_COMPACT && !defined(MARS_EDITION_ULTIMATE)) || defined(MARS_VIC_POINTER)
 static unsigned char mars_drag, mars_drag_x, mars_drag_y, mars_mouse_buttons;
 #endif
 
@@ -43,7 +43,7 @@ static void mars_place(void)
     }
 }
 
-#if !MARS_COMPACT && !defined(MARS_EDITION_ULTIMATE)
+#if (!MARS_COMPACT && !defined(MARS_EDITION_ULTIMATE)) || defined(MARS_VIC_POINTER)
 static void mars_select_drag(unsigned char x, unsigned char y)
 {
     unsigned char left = x < mars_drag_x ? x : mars_drag_x;
@@ -130,7 +130,7 @@ static void mars_input(unsigned int keys, int key)
     if (key == 81 || key == 27) { mars_end = 4; return; }
     if (key == 77) {
         mars_mute = !mars_mute;
-        if (mars_mute) { retro_gfx_tone(0, 0, 0); retro_gfx_tone(1, 0, 0); }
+        if (mars_mute) { retro_gfx_tone(0, 0, 0); mars_song_wait = 0; }
     }
     if (KEY(overview)) {
         mars_overview = !mars_overview;
@@ -216,7 +216,7 @@ static void mars_start(unsigned char mission)
     mars_cursor_y = mars_y(&mars_actors[mars_heads[0]]);
     mars_center(mars_cursor_x, mars_cursor_y);
     mars_menu = mars_store = mars_overview = 0;
-#if !MARS_COMPACT && !defined(MARS_EDITION_ULTIMATE)
+#if (!MARS_COMPACT && !defined(MARS_EDITION_ULTIMATE)) || defined(MARS_VIC_POINTER)
     mars_drag = mars_mouse_buttons = 0;
 #endif
     mars_placing = MARS_NONE;
