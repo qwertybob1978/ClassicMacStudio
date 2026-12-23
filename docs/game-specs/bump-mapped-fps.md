@@ -71,6 +71,8 @@ Enemies, pickups and the extraction marker are billboards: 5 pre-scaled sizes pe
 
 ## 4. New editor: Terrain editor (`terrain`, `.cmterrain`)
 
+The full specification is [terrain-editor.md](../editor-specs/terrain-editor.md); the summary for this game follows.
+
 Registered as `EditorIds.Terrain` per the contract in editor-specs.md section 1: document model `Assets/TerrainDocument.cs`, tab `MainWindow.Terrain.cs` with a canvas control in `GameEditorControls.cs`, capability and default visibility in `EditorLayouts` for the new `GameProfile.Terrain3D` (detected by `ridge_engine.h` or the asset), exporter `terrain_<map>.h`, tests in `EditorLayoutTests` and `GameEditorsTests`, file open in `MainWindow.GameAssets.cs`.
 
 ### 4.1 Document `.cmterrain` (version 1)

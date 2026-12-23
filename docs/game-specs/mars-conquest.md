@@ -94,7 +94,8 @@ Nothing in the game is only in C source. Every item below is a file under `asset
 | Content | File | Editor | Notes |
 |---|---|---|---|
 | Terrain tiles (sand, rock, dunes, ore field, crater, cliff, edges) | `assets/sprites/mars.cmsprites` (tile section) | **Tiles** with the **tile matrix and tile test view** | edge pieces for auto-tiling are named `rock_n`, `rock_ne`, ... so the test matrix can check alignment |
-| Unit and structure art | `assets/sprites/mars.cmsprites` (sprite section) | **Sprites**, **Animation** | 4 facings (N, E, S, W) drawn; the engine mirrors E to W; harvest, fire and explosion frames |
+| Unit and structure art (frames) | `assets/sprites/mars.cmsprites` (sprite section) | **Sprites**, **Animation** | 5 facings drawn (N, NE, E, SE, S), the rest mirrored; harvest, fire, smoke and explosion frames |
+| Units as assembled objects: track, hull and turret layers per facing, smoke, fire, muzzle and explosion clips, anchors, footprint and stats | `assets/units/mars.cmunit` | **Unit editor** (new, [unit-editor.md](../editor-specs/unit-editor.md)) | the Level editor's object palette reads it |
 | Palette | `assets/sprites/mars.cmspal` | **Palette** | red sand ramp, steel, Syndicate blue; a per-platform remap table |
 | Maps for both missions and the test map | `assets/levels/*.cmlevel` | **Level editor** (see wysiwyg-editing.md) | layers: terrain, ore amount, start positions, pre-placed structures and units, triggers (fog reveal, scripted events); the editor shows the byte cost per platform |
 | Unit and structure stats, costs, pacing | `assets/data/mars.cmdata` (`units`, `structures`, `economy`, `ai`) | **Data** | all numbers of section 2.3 |
@@ -111,11 +112,15 @@ The Level editor and the tile matrix are specified in [wysiwyg-editing.md](../wy
 
 Sprites, Animation, Palette, Data, Sound, Config, Charset (for the HUD font if wanted).
 
-### 4.2 The Level editor (specified in wysiwyg-editing.md)
+### 4.2 The Level editor (specified in [level-editor.md](../editor-specs/level-editor.md))
 
 Whole-map view with zoom and minimap, tile toolbar from the shared tile matrix, layers (terrain, ore amount painted as a heat overlay, objects, triggers), a level list, validation (a start position for each side, ore reachable from each start, the map within the memory budget of the platform), and "play from here".
 
-### 4.3 New editor: Tech editor (`tech`, `.cmtech`)
+### 4.3 New editors: Tech editor and Unit editor
+
+The full specifications are [tech-editor.md](../editor-specs/tech-editor.md) and [unit-editor.md](../editor-specs/unit-editor.md); the summary for this game follows.
+
+#### Tech editor (`tech`, `.cmtech`)
 
 Registered as `EditorIds.Tech` per the contract in editor-specs.md section 1 (document model in `Assets/TechDocument.cs`, tab in `MainWindow.Tech.cs`, `EditorLayouts` capability, default visibility for the `Rts` game profile only, tests in `EditorLayoutTests` and `GameEditorsTests`, exporter `tech_table.h`).
 

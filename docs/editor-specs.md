@@ -118,6 +118,8 @@ Every game, example or user project, follows this rule from the first commit:
 4. **Preview.** A game declares how the user sees it while editing: the editor's own canvas, the Game view pane running the game on the host backend, or both. A game that can run on the host backend must work there (the Game Test panel and the Game view pane depend on it).
 5. **Specification first for large games.** A game that needs a new editor or a new engine technique gets a specification in `docs/game-specs/` (see the existing ones) before the implementation: story and rules, content assets and editors, engine design with the optimization rules of [improvement-manual.md](improvement-manual.md), per-platform editions, tests and the definition of done.
 
+Specifications of the editors the planned games need: [Level editor](editor-specs/level-editor.md), [Tech editor](editor-specs/tech-editor.md) (also for turn-based empire games), [Terrain editor](editor-specs/terrain-editor.md) and [Unit editor](editor-specs/unit-editor.md) (layered units with turrets, smoke, fire and explosions).
+
 ## 2. Mesh editor (`mesh`, `.cmmesh`)
 
 **Unblocks:** vehicle and cockpit simulators, first-person grid dungeons and raycaster walls, arena and vector space games.
