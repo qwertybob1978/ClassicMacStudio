@@ -8,7 +8,7 @@ All names, art and rules are original. No assets, names or text from existing ga
 
 The text below is the game's intro and briefing text. Store it in a data asset (`mars.cmdata`, table `story`), not in C source, so it can be edited and translated.
 
-**Intro.** *Rome did not fall. It moved.* Eleven centuries after the last legion left the old Empire, the Aurelian family still keeps its records, its eagles and its ambition. **Elomus Aurelianus**, last of the line, has spent a fortune on a fleet of ore haulers and a contract with the Mars Authority: the right to prospect the Red Plain. He does not want ore. He wants a province. He lands with one command pod, three legionaries and a scroll that says *Mars is empty, and what is empty belongs to whoever builds on it*.
+**Intro.** *Rome did not fall. It moved.* Eleven centuries after the last legion left the old Empire, the Aurelian family still keeps its records, its eagles and its ambition. **Elomus Aurelianus**, last of the line, has spent a fortune on a fleet of ore haulers and a contract with the Mars Authority: the right to prospect the Red Plain. He does not want ore. He wants a planet. He lands with one command pod, three legionaries and a scroll that says *Mars is empty, and what is empty belongs to whoever builds on it*.
 
 **Mission 1: Castrum Primum (the first camp).** The Red Plain holds a field of ferrite, a red mineral that powers everything. Build a camp, set the harvesters to work, raise a small guard and destroy the scouts of the Ceres Syndicate, the mining company that thinks the plain is theirs. *Win:* collect 3,000 units of ferrite and destroy the Syndicate outpost. *Lose:* the Castrum falls.
 

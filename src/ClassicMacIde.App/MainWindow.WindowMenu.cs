@@ -122,7 +122,7 @@ public partial class MainWindow
                 if (editor is null)
                 {
                     StatusText.Text = $"No editor owns the pane '{pane}'.";
-                    return;
+                    return false;
                 }
 
                 ShowIdeWindow(editor);
