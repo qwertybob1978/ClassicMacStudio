@@ -36,6 +36,7 @@
     <EmbeddedResource Include="..\..\docs\toolchain-and-emulators.md" LogicalName="Help/docs/toolchain-and-emulators.md" />
     <EmbeddedResource Include="..\..\docs\getting-started.md" LogicalName="Help/docs/getting-started.md" />
     <EmbeddedResource Include="..\..\docs\installing-tools.md" LogicalName="Help/docs/installing-tools.md" />
+    <EmbeddedResource Include="..\..\docs\sound-tutorial.md" LogicalName="Help/docs/sound-tutorial.md" />
     <EmbeddedResource Include="..\..\docs\platforms-and-examples.md" LogicalName="Help/docs/platforms-and-examples.md" />
     <EmbeddedResource Include="..\..\docs\serial-and-transfer.md" LogicalName="Help/docs/serial-and-transfer.md" />
     <EmbeddedResource Include="..\..\docs\development.md" LogicalName="Help/docs/development.md" />

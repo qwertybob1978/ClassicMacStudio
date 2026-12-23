@@ -189,6 +189,22 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
+    /// <summary>Help &gt; Create 8-SID music tutorial project: builds the tutorial workspace in Documents and opens it.</summary>
+    private void SoundTutorial_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ClassicStudio Projects");
+            var directory = Path.Combine(root, "sound-tutorial-8sid");
+            for (var n = 2; Directory.Exists(directory); n++) { directory = Path.Combine(root, "sound-tutorial-8sid-" + n); }
+            OpenProjectFile(ClassicMacIde.Core.Sound.SoundTutorialProject.Create(directory));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            MessageBox.Show(this, "The tutorial project could not be created: " + ex.Message, "ClassicStudio", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     /// <summary>Help &gt; Install tools: runs the tool installer script in its own console (it shows a disclaimer first).</summary>
     private void InstallTools_Click(object sender, RoutedEventArgs e)
     {

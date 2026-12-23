@@ -389,17 +389,17 @@ more voices) around track 1 in the key of your melody; **Balance** resets faders
 | Macintosh | 4 mixed channels (3 + 1) |
 
 **Several SIDs (Commodore 64 Ultimate).** On a Commodore 64 Ultimate project the group has an **SIDs** box: 1, 2, 4 or 8. Choosing a
-count gives the song a track for every voice, the Voices text lists the SID addresses (`$D400`, `$D420`, ... up to `$D5A0` for eight)
+count gives the song a track for every voice, the tooltip of the Voices text lists the SID addresses (`$D400`, `$D420`, ... up to `$D5A0` for eight)
 and every mixer strip has a **SID** box to put a track on a chosen SID (Auto follows the budget). The preview plays all voices; the
 SidPlayer export builds a `.prg` that drives all SIDs. On the device the SIDs must be mapped in the Ultimate menu (UltiSID address
 editor: for 8 SIDs split the range on A7 and A8; see the [platform specification](platform-specs/c64-ultimate.md)); in VICE start with `-sidextra 7`
 and `-sid2address 0xd420` and so on. A `.sid` file is written for up to two SIDs only. Game sound: when the song reserves effect voices
 and has several tracks, **Game sound** export writes the multi-voice data and the SID count into the game; re-export and rebuild.
 
-**Worked example: an 8-SID song (Commodore 64 Ultimate).** To see all 24 voices at work without writing a song:
+**Worked example: an 8-SID song (Commodore 64 Ultimate).** The full walk-through, with a ready project under *Help > Create 8-SID music tutorial project...*, is the [sound tutorial](sound-tutorial.md). In short, to see all 24 voices at work without writing a song:
 1. *File > New Project*, platform **Commodore 64 Ultimate**, template **Depot Shift (graphics)**. The game ships a tune in
    `assets/sound/depot.cmsound`; double-click it to open the Music designer.
-2. In the *Voices* group set **SIDs** to **8** and tick **Reserve effect voices**. The Voices text now lists the eight
+2. In the *Voices* group set **SIDs** to **8** and tick **Reserve effect voices**. The tooltip of the Voices text now lists the eight
    addresses `$D400, $D420, $D480, $D4A0, $D500, $D520, $D580, $D5A0` and a budget of 18 music voices plus 6 effect voices.
 3. In the *Preview* group choose *Example > Prelude No. 1 in C (BWV 846)* by J. S. Bach. The import arranges the MIDI tracks over the
    voices of the SID budget (up to 18 channels; the mixer shows one strip per channel and the **SID** box of each strip says
@@ -429,8 +429,8 @@ Any other MIDI file or ProTracker module can be imported the same way (*Import* 
 
 ![Music designer with the transport, output device and the intended-device warning (generic synth ticked on a SID project)](images/music-designer-transport.png)
 
-**Examples.** *Example* in the *Preview* group lists six bundled songs: three ProTracker modules (CityXen) and three MIDI
-files (Bach's C major prelude from the Mutopia Project, and two CC0 pieces from OpenGameArt). A pick is imported onto the
+**Examples.** *Example* in the *Preview* group lists seven bundled songs: three ProTracker modules (CityXen) and four MIDI
+files (Bach's C major prelude and Grieg's Hall of the Mountain King from the Mutopia Project, and two CC0 pieces from OpenGameArt). A pick is imported onto the
 voices of the selected chip exactly like **Import**; the licence is shown in the status line and recorded in
 `MUSIC-EXAMPLES-LICENSES.md`.
 

@@ -10,6 +10,7 @@ ever parsed as data by the MOD/MIDI importers.
 | `helmet-guy.mod` | Helmet Guy | CityXen (CXN) | https://github.com/cityxen/mods (`mod.helmetguy3.mod`) | same grant: free use with credit to CityXen (CXN) |
 | `covid-19-sux.mod` | COVID-19 Sux! | CityXen (CXN) | https://github.com/cityxen/mods (`mod.covid19-sux.mod`) | same grant: free use with credit to CityXen (CXN) |
 | `bach-wtk1-prelude1.mid` | Prelude No. 1 in C major, BWV 846 (Das Wohltemperierte Clavier I) | J. S. Bach, edition by the Mutopia Project | https://sca.uwaterloo.ca/Mutopia/cgibin/piece-info.cgi?id=5 (file from mutopiaproject.org/ftp/BachJS/BWV846/wtk1-prelude1/) | Public Domain (page also carries the Creative Commons "No rights reserved" mark) |
+| `grieg-mountain-king.mid` | In the Hall of the Mountain King (Peer Gynt Suite No. 1, Op. 46 No. 4) | Edvard Grieg, piano edition by the Mutopia Project (LilyPond, source: The University Society, 1918) | https://sca.uwaterloo.ca/Mutopia/cgibin/piece-info.cgi?id=1888 (file from mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/) | Public Domain (page carries the Creative Commons "No rights reserved" mark) |
 | `rhythmove.mid` | Rhythmove | northivanastan | https://opengameart.org/content/rhythmove | CC0 1.0 |
 | `melody-town-theme.mid` | Melody Town Theme | CleytonKauffman | https://opengameart.org/content/midi-town-theme-melody | CC0 1.0 |
 

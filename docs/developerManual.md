@@ -259,7 +259,7 @@ engine, output, available)` returns the intended device name and the warnings be
 chip not on the card, platform without sound, missing output). MIDI output is not implemented. Tests: `SoundPlaybackTests`.
 
 **Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
-`ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). A test imports each
+`ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.Create` (Help > Create 8-SID music tutorial project) builds a c64u Depot Shift workspace and writes two 8-SID `.cmsound` files from the Grieg and Bach examples. A test imports each
 one through `SoundImporter` and checks that every entry is documented in `MUSIC-EXAMPLES-LICENSES.md`. Add a file only after
 reading its licence on the source page, and add it to both places.
 

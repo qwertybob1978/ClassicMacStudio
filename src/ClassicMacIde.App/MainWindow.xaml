@@ -239,6 +239,7 @@
                 <MenuItem Header="IDE Help"
                           InputGestureText="F1"
                           Click="OpenHelp_Click" />
+                <MenuItem Header="Create 8-_SID music tutorial project..." Click="SoundTutorial_Click" />
                 <MenuItem Header="Install _tools (download emulators and compilers)..." Click="InstallTools_Click" />
                 <MenuItem Header="Send _feedback..." Click="SendFeedback_Click"
                           ToolTip="Tell the author about a bug, an idea or a question. You see and edit the report before anything is sent." />

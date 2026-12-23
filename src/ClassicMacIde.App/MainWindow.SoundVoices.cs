@@ -38,6 +38,8 @@ public partial class MainWindow
         };
         _voiceInfo = Muted(string.Empty, 10);
         _voiceInfo.MaxWidth = 300;
+        _voiceInfo.TextWrapping = TextWrapping.NoWrap;
+        _voiceInfo.TextTrimming = TextTrimming.CharacterEllipsis;
         _voiceMeter = new ProgressBar { Minimum = 0, Maximum = 100, Height = 8, Width = 120, Margin = new Thickness(2, 1, 2, 1), ToolTip = "Level of the tune with every music track at its fader (100 percent is full scale; the effect voices keep the rest)" };
         _voiceMeterText = Muted(string.Empty, 10);
         var sidRow = new StackPanel { Orientation = Orientation.Horizontal };
@@ -157,8 +159,10 @@ public partial class MainWindow
         _voiceSidBox.SelectedItem = UsesSidCount ? _sound.SidCount : 1;
         _soundUpdating = wasUpdating;
         var budget = CurrentVoiceBudget;
-        _voiceInfo!.Text = $"{budget.Name}: {budget.MusicVoices} music, {budget.SharedVoices} stealable, {budget.EffectVoices} for effects." +
-            (UsesSidCount && _sound.SidCount > 1 ? " Addresses " + string.Join(" ", SidLayout.Addresses(_sound.SidCount).Select(a => "$" + a.ToString("X4", CultureInfo.InvariantCulture))) : string.Empty);
+        var summary = $"{budget.Name}: {budget.MusicVoices} music, {budget.SharedVoices} stealable, {budget.EffectVoices} for effects.";
+        var addresses = UsesSidCount && _sound.SidCount > 1 ? "SID addresses " + string.Join(" ", SidLayout.Addresses(_sound.SidCount).Select(a => "$" + a.ToString("X4", CultureInfo.InvariantCulture))) : string.Empty;
+        _voiceInfo!.Text = summary;
+        _voiceInfo.ToolTip = addresses.Length == 0 ? summary : summary + "\n" + addresses;
         UpdateHeadroomMeter();
     }
 

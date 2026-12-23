@@ -21,6 +21,7 @@ public static class SoundExamples
         new("helmet-guy", "Helmet Guy", "CityXen (CXN)", SoundExampleKind.Mod, "free use with credit to CityXen", "https://github.com/cityxen/mods"),
         new("covid-19-sux", "COVID-19 Sux!", "CityXen (CXN)", SoundExampleKind.Mod, "free use with credit to CityXen", "https://github.com/cityxen/mods"),
         new("bach-wtk1-prelude1", "Prelude No. 1 in C (BWV 846)", "J. S. Bach (Mutopia Project)", SoundExampleKind.Midi, "Public Domain", "https://sca.uwaterloo.ca/Mutopia/cgibin/piece-info.cgi?id=5"),
+        new("grieg-mountain-king", "In the Hall of the Mountain King (Peer Gynt, Op. 46 No. 4)", "Edvard Grieg (Mutopia Project)", SoundExampleKind.Midi, "Public Domain", "https://sca.uwaterloo.ca/Mutopia/cgibin/piece-info.cgi?id=1888"),
         new("rhythmove", "Rhythmove", "northivanastan", SoundExampleKind.Midi, "CC0 1.0", "https://opengameart.org/content/rhythmove"),
         new("melody-town-theme", "Melody Town Theme", "CleytonKauffman", SoundExampleKind.Midi, "CC0 1.0", "https://opengameart.org/content/midi-town-theme-melody"),
     ];
