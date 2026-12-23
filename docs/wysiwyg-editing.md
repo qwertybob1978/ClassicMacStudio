@@ -115,3 +115,44 @@ These requirements apply to the tile, sprite and palette editors and come first,
 * **Save.** Saving the workspace saves every modified asset (with a dirty marker `*` on its tab) and exports the derived headers (`*_art.h`, `*_data.h`, `*_level.h`) as the build does today; closing with unsaved edits asks. Autosave to a recovery copy every minute.
 * **Undo and redo** per editor survive switching tabs; undo is not lost on save.
 * **Round trip tests:** create each example game, open it, change a tile, a sprite and a palette colour, save, reopen, and the changes are there; build output differs only where intended. Tests for add, remove, reorder and remap of tiles, and for the alignment check.
+
+## 5. Living preview where true WYSIWYG is impossible
+
+A level or a tile can be shown as a picture, but a game's *look in play* depends on code: movement, spawning, scrolling, scoring screens. For those games the IDE shows an approximation of the real game that is produced by actually running the game's own code, and keeps it running while the user edits. The principle: **no second implementation of the game for the preview; the preview is the game.**
+
+### 5.1 What exists to build on
+
+* The portable layer already has a host backend (`retro_gfx_host.c`) that draws the 256 x 192 logical frame in memory and can write it as a PNG (`RETRO_HOST_OUT`), driven by scripted keys (`RETRO_HOST_KEYS`). The Game Test panel and the test suite compile a game with gcc against it (`HostGameTestDriver`, `GameHost`).
+* The live native view for DOS (`MainWindow.NativeLive.cs`) already refreshes a preview a short time after each edit with `RenderDebouncer`, and the petwin, gfxwin and LVGL previews show the same idea for forms.
+
+### 5.2 Game view pane (interactive, live)
+
+* A dockable **Game view** pane (Window menu, relevant to every game profile). It compiles the game's sources and assets with the host backend into a small native process, starts it, and shows its frames. Keys typed into the pane go to the game, so the user can play it inside the IDE.
+* **A live backend mode** for the host backend: instead of scripted keys and a final PNG, it reads key events from a pipe and writes each presented frame (RGB or palette indices plus the palette) to another pipe. The pane draws the frames at 2x to 4x, with a pause, step one frame, speed (0.25x to 4x), reset, and a frame counter. This is a new mode of `retro_gfx_host.c` behind an environment variable; the existing scripted mode and its hashes stay unchanged for the tests.
+* **Hot reload while editing.** On every saved change (and, for the Level and Tile editors, on every edit, debounced to about 300 ms) the pane regenerates the changed asset headers, recompiles, and restarts the game. To keep the user's place, the pane records the keys of the session with their frame numbers and **replays them** into the new process at high speed up to the same frame (the games are deterministic: seeded random numbers, no wall clock in the rules), so editing a platform tile while standing next to it shows the result in the same spot. A "start here" marker in the Level editor sets the starting position when replay is not wanted.
+* **Edit code, see the result.** Saving a `.c` or `.h` file triggers the same cycle. Compile errors appear in the Problems pane as today and the pane keeps showing the last good build with a banner "build failed: showing the previous version".
+* **Pick the platform to approximate.** The pane has a target selector (the project's platform and hardware profile). The host frame is post-processed to what that machine would show: its real palette (C64, Apple II, Amiga colours), colour restrictions per cell where it matters, 1-bit dithering on the Mac Plus and Hercules, the screen's pixel aspect and border, and the integer scale. The game logic is the same on every target, so this is an honest approximation of the picture and the pacing (the target's frame rate can be simulated with a speed cap), not of the machine's real speed.
+* **Overlays** that help design: tile grid, collision layer, entity positions, the visible window of a scrolling level, and a frame-time graph (the host frame time is not the target's, so the graph counts game steps and drawn tiles and sprites as a cost proxy).
+
+### 5.3 Static approximation when the game cannot run on the host
+
+Some projects will not compile against the host backend (they call the Macintosh Toolbox, LVGL, Amiga libraries or other platform APIs directly). For those:
+
+1. **Assets composed from data.** Build the picture from the project's own assets: the level (tile map plus entities) drawn with the project's tiles and sprites on the platform's screen size, the screens of the Designer, the Scene and the Track, using the same renderers as their editors. It has no behaviour, but it is always available and always current.
+2. **Existing native previews.** DOS live native view, LVGL real render, petwin and gfxwin forms stay as the preview for desktop applications.
+3. **Emulator frames as a last resort.** A "Run in emulator" pane that captures the emulator window (as the screenshot runs do) and shows it inside the IDE, refreshed after every build. It is slower and not interactive from the pane but covers any code.
+
+The pane shows which tier it is using ("Running the game code on the host", "Composed from assets", "Emulator capture") so the user knows how much to trust it.
+
+### 5.4 Tool requirements and licensing
+
+* The host build needs a C compiler. The IDE uses `gcc` when found (the same lookup as `GameHost`: MSYS2 MinGW, PATH, or WSL gcc), and otherwise shows setup help in the pane ("Install MSYS2 MinGW gcc") and falls back to tier 2. Compilers are not bundled; the installer script may offer instructions as it does for other tools.
+* The compiled preview runs as a separate process with a timeout and a limited working folder, and is killed when the pane closes or the project changes, so a game with an infinite loop cannot freeze the IDE.
+
+### 5.5 Order of work and tests
+
+1. Live mode in `retro_gfx_host.c` (pipe protocol, palette and frame messages), with a C test harness that checks the frames equal the PNG output.
+2. `GameViewSession` in Core: build, start, restart, kill, key log and replay, error mapping to Problems, tests with a recorded script for each example game (replay reaches the same frame hash).
+3. The pane in the App: frame display, input, controls, target selector and the platform post-processing, with tests of the palette and dither mapping.
+4. Hot reload wiring from the tile, sprite, palette, level, data and code editors, with a debounce and a cancel of a build in progress.
+5. Tier 2 and 3 fallbacks, the overlays, documentation and screenshots of our own output.
