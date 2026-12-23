@@ -34,7 +34,7 @@ Found by reading how each example stores its level.
 
 The same pattern will repeat in **user projects**. A project like a ghost-chase game with its map written as a C array has no level editor at all, because the IDE does not know where the map is. This is why the plan below starts with import from code.
 
-(The project you mentioned, `ghostmac`, is not in this repository or its neighbouring folders, so this analysis is from the example games. Point me at its folder and I will check its map format against section 3.2.)
+**Pilot case: Cellar Chase.** The maze is a 27 x 17 grid of string rows in `maze_engine.h` (`maze_rows`): `#` wall, `.` dot, `o` power pellet, `P` the keeper's start, `A` and `B` the two ghosts' starts, a space for floor. A designer cannot see it as a maze, cannot paint walls, and cannot check that every dot is reachable. It is the first level the Level editor must handle: it needs a tile toolbar (wall, dot, pellet, floor), three start markers, a reachability check (every dot reachable from the start, no ghost start inside a wall) and a "play from here" test. The same editor then serves other grid games with the same shape.
 
 ## 3. Plan
 
