@@ -10,6 +10,10 @@ Music designer plays all voices without any of them.
 
 ![The Music designer on a Commodore 64 project](images/music-designer-c64.png)
 
+The same song arranged over eight SIDs (Neon Horizon, pattern 3): the *SIDs* box says 8, the channel headers show the SID and voice of every track (`SID 1.1` to `SID 5.3`), and the mixer lists 18 music voices and the six effect voices.
+
+![The Music designer with eight SIDs](images/music-designer-8sid.png)
+
 ## 1. Create the tutorial project
 
 Choose *Help > Create 8-SID music tutorial project* and pick a song from the submenu:

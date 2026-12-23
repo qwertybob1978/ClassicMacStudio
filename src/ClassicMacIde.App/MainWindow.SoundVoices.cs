@@ -20,7 +20,7 @@ public partial class MainWindow
     private ProgressBar? _voiceMeter;
     private TextBlock? _voiceMeterText;
 
-    private bool UsesSidCount => SoundEditorAvailability.SidCounts(_soundPlatformId).Count > 1 && SoundInstrumentConversion.ChipFamily(SoundChipId) == "sid";
+    private bool UsesSidCount => SoundEditorAvailability.SidCounts(_platform.Id).Count > 1 && SoundInstrumentConversion.ChipFamily(SoundChipId) == "sid";
 
     private VoiceBudget CurrentVoiceBudget => VoiceBudgets.For(SoundChipId.Length == 0 ? "sid6581" : SoundChipId, UsesSidCount ? _sound.SidCount : 1);
 

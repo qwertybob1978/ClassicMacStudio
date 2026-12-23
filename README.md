@@ -62,6 +62,8 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
 
 ![Mesh editor showing the Vector Arena ship](docs/images/editors/mesh.png)
 
+![Music designer with an original song arranged over eight SIDs on a Commodore 64 Ultimate: 18 music voices, 6 effect voices, a SID number on every channel](docs/images/music-designer-8sid.png)
+
 ## Same idea, every machine
 
 The same game built through the IDE's own pipeline on different machines, and desktop applications written for each platform:

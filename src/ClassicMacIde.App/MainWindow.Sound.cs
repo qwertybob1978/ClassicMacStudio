@@ -782,6 +782,22 @@ public partial class MainWindow
             StopSound();
             ApplyImportedSound(SoundDefaultTunes.ForPlatform("c64"), keepEffects: true);
             if (SelfTestMusicDesigner() is { } musicProblem) { return musicProblem; }
+            if (Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SID8_SHOT") is { Length: > 0 } sid8Shot)
+            {
+                // Documentation screenshot: the original example song arranged over eight SIDs on a Commodore 64 Ultimate.
+                ApplyPlatform(DesignerPlatforms.For("c64u"));
+                var song = SoundTutorialProject.Arrange(SoundExamples.All.Single(e => e.Id == "neon-horizon"));
+                ApplyImportedSound(new SoundImportResult(song, []), keepEffects: false);
+                _soundPatternBox!.SelectedIndex = Math.Min(3, _soundPatternBox.Items.Count - 1);
+                BuildSoundGrid();
+                RefreshSoundView();
+                WorkspaceTabs.SelectedItem = _soundTab;
+                Width = 2000;
+                Height = 1000;
+                UpdateLayout();
+                SmokeTest.SaveScreenshot(this, sid8Shot);
+            }
+
             if (soundShot is not null)
             {
                 if (Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_MUSICWARN") == "1") { _soundGenericBox!.IsChecked = true; UpdatePlaybackWarning(); }

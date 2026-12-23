@@ -52,12 +52,15 @@ public static class SoundTutorialProject
         return projectFile;
     }
 
-    private static void Write(SoundExample example, string path, int tracks)
+    private static void Write(SoundExample example, string path, int tracks) => Arrange(example, tracks).Save(path);
+
+    /// <summary>The song of <paramref name="example"/> imported onto the SID and arranged over 8 SIDs with the effect voices kept free.</summary>
+    public static SoundProject Arrange(SoundExample example, int? tracks = null)
     {
         var project = SoundExamples.Import(example, "sid6581").Project;
         project.SidCount = 8;
         project.ReserveEffectVoices = true;
-        MusicArranger.Arrange(project, tracks);
-        project.Save(path);
+        MusicArranger.Arrange(project, tracks ?? Math.Min(VoiceBudgets.For("sid6581", 8).TuneTracks, MusicArranger.MaxTracks));
+        return project;
     }
 }
