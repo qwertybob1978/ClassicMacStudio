@@ -125,6 +125,21 @@ Work items, in order: (1) the platform skeleton (section 8, phase 1); (2) tier A
 5. **Mars Conquest and Ridgefall** `c64u` editions.
 6. Remaining tier B and C work.
 
+## 8a. Several SIDs and the voice budget
+
+The Music designer offers 1, 2, 4 or 8 SIDs on `c64u` (`SidLayout`, `SoundEditorAvailability.SidCounts`). Addresses follow the firmware page "Setting up 4 and 8 UltiSIDs":
+
+| SIDs | Addresses | Voices | Notes |
+|---|---|---|---|
+| 1 | `$D400` | 3 | stock layout |
+| 2 | `$D400`, `$D420` | 6 | stereo pair |
+| 4 | `$D400`, `$D420`, `$D440`, `$D460` | 12 | address split on A6 |
+| 8 | `$D400`, `$D420`, `$D480`, `$D4A0`, `$D500`, `$D520`, `$D580`, `$D5A0` | 24 | split on A7 and A8, automatic mirroring off, 8 filters |
+
+Voice budget: 8 SIDs give 18 music voices and 6 effect-reserved voices (4 SIDs: 9 and 3; 2 SIDs: 4 + 1 shared and 1; 1 SID: 2 + 1 shared). Effects never steal music voices. Each SID has its own filter, so a track can be assigned to a SID in the editor. The N-SID player (`c64sidn.s`) is used above one SID; the original player stays for one SID. The sound layer for games defaults to 1 SID; more SIDs are chosen in the song and need the Game sound re-export.
+
+Not verified (**verify on hardware**): the mixer range of UltiSID 3 to 8 (the documented mixer lists only UltiSID 1 and 2), the 4 and 8 SID address maps on a real device, clicks on voice steals, and the CPU cost of 24 voices at 1 MHz. VICE `-sidextra` was only used to check that the player runs and that write traffic scales; its dump merges chips, so addresses were checked with a 6502 trace in the tests.
+
 ## 9. Hardware verification checklist (run on a real device; record results here)
 
 * Detect: `u64_present()` returns true in "U64 Turbo Registers" mode and false in "Off"; `$D030` reading `$FF` is handled.

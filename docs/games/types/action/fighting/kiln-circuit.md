@@ -33,3 +33,5 @@ The C64 and enhanced Apple IIe retain the same collision rules and use their nat
 Open `kiln_circuit.cmsound` in the Music designer to preview or edit the **Firing Line** loop, the effects and the three ending jingles. Save the document under the same name. The next **Build & Run** regenerates `src/game_sound.h`. Menu changes, landed hits, the start of a fresh heat and the final seconds of the clock each have a cue. Victory, defeat and quitting each play a jingle.
 
 Press **V** in a graphical edition to toggle mute. **Sound** in Config sets the initial state. The Mac, DOS, Amiga and C64 graphical editions play the loop and cues. The Apple II speaker plays the cues.
+
+**Full music edition.** On the Amiga the tune plays on three channels with one channel kept for effects; on the Commodore 64 it plays three tune tracks (bass, lead and arpeggio or echo) on the SID, with effects on the shared voice. The Commodore 64 Ultimate may use more SIDs through the song's SID count (see the [voice budget](../../../../developerManual.md#music-and-voice-budget)). The tunes are original and arranged by the Music designer's arranger; they are not measured on hardware.

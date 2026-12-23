@@ -32,6 +32,8 @@ in the **Palette** tab.
 
 A calm thoughtful tune in G, a click for a placed disc, a rising blip for the computer's reply, a low tone for a pass, a buzz for an illegal move, and a jingle each for a win, a loss and a draw. Sound is on in the graphical editions of the Mac, Amiga, DOS and Commodore 64 builds; **M** mutes and unmutes it. The Apple II editions are silent (the program has no room for the sound code), and so are the text editions. The tune and the effects are the game's sound document `assets/sound/flip.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster. No audio was heard when this was written: the data were checked by rendering tests and the code by compiling, not by listening.
 
+**Full music edition.** On the Amiga the tune plays on three channels with one channel kept for effects (see the [voice budget](../../../../developerManual.md#music-and-voice-budget)). The Commodore 64 edition keeps the classic single-voice tune because the program has too little room left below `$8800` (or the game is silent there). Original tunes only; not measured on hardware.
+
 ## Screenshots
 
 | | |

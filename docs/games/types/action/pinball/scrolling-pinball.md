@@ -92,6 +92,8 @@ current event in `pin_sfx` (`PIN_SFX_*` in `pinball_engine.h`) and `pinball_main
 shared sound layer (the flippers play `flipper` on every press). Sound is on in the graphical editions; **X** mutes (M is a flipper key) and unmutes it. The tune and the effects are the game's sound document `assets/sound/pinball.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster. No audio was heard when this was written: the data were checked by rendering tests and the code by compiling, not by listening.
 Only the first lead channel is played; the bass and hi-hat channels are in the document for other tools.
 
+**Full music edition.** On the Amiga the tune plays on three channels with one channel kept for effects (see the [voice budget](../../../../developerManual.md#music-and-voice-budget)). The Commodore 64 edition keeps the classic single-voice tune because the program has too little room left below `$8800` (or the game is silent there). Original tunes only; not measured on hardware.
+
 ## Endings and test scripts
 
 The Tests pane (Window > Editors > Tests) generates one control script per ending of this game and runs it headless on the

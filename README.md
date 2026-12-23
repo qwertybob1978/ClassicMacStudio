@@ -75,6 +75,7 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `
   C64/C128 and enhanced 128 KB Apple IIe. Generator and Config also support 64 KB Apple II and CP/M, with target limits
   documented in the [user manual](docs/userManual.md#generator).
 - **Compose** music in a Music designer with its own ribbon, inspector, instrument and mixer panes, MIDI/MOD import and MIDI keyboard recording. Preview has play/pause/rewind, a selectable output device with an intended-device warning, and bundled MOD/MIDI examples (the MODs are by CityXen, used with credit; licences in `MUSIC-EXAMPLES-LICENSES.md`).
+- **Use every voice**: a voice budget per platform (music, effect-reserved and shared voices), a balance model that never clips, an arranger, and 1, 2, 4 or 8 SIDs on the Commodore 64 Ultimate, in the Music designer and in the exports; see the [user manual](docs/userManual.md) and [developer manual](docs/developerManual.md).
 - **Games with sound**: the graphical example games play an original tune and genre-suited effects (a portable sound layer over the SID, Paula, PC speaker, Mac Sound Manager and Apple II speaker), mute with M, and keep their music in a `.cmsound` document that opens in the Music designer; its Game sound export rewrites `src/game_sound.h`.
 - **Test** every ending of a game with generated control scripts, and **run** the result in an emulator for the machine.
 - **Edit game maps and art visually** with the Level editor, tile matrix and seam test. Level imports C maps,

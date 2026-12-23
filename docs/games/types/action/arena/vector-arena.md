@@ -18,6 +18,8 @@ short recovery period after each collision. The ship, shots and asteroids wrap a
 
 A driving minor tune, a laser shot, an explosion when a rock breaks, a hit when the ship is struck and short jingles for a cleared wave, the cleared arena and the lost ship. Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and the effects are the game's sound document `assets/sound/vector_arena.cmsound`: open it in the Music designer to change the notes, then choose **Game sound** in the export drop-down and press Export, which rewrites `src/game_sound.h` before the next build. Sound is silent on the Game Test host and in text editions. The tempo is counted in screen frames (written for 50 Hz), so a 60 Hz screen plays it about 20 % faster. No audio was heard when this was written: the data were checked by rendering tests and the code by compiling, not by listening.
 
+**Music edition.** Unchanged (single tune): it is drawing-bound, a fuller score would only slow the game. See the [voice budget](../../../../developerManual.md#music-and-voice-budget).
+
 ## Edit the models
 
 Open ship.cmmesh or asteroid.cmmesh under assets/meshes in the Project tree. Change the outline in Mesh, then
