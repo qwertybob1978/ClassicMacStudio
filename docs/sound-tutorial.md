@@ -12,16 +12,24 @@ Music designer plays all voices without any of them.
 
 ## 1. Create the tutorial project
 
-Choose *Help > Create 8-SID music tutorial project...*. The IDE creates `sound-tutorial-8sid` in *Documents\ClassicStudio Projects*
-(a number is added when the folder exists) and opens it. It is a Commodore 64 Ultimate game (Depot Shift, graphical) in the
-normal `GameWorkspace` layout, with two songs in `assets/sound/`:
+Choose *Help > Create 8-SID music tutorial project* and pick a song from the submenu:
 
-| File | Song | Licence |
-|---|---|---|
-| `depot.cmsound` | Grieg, *In the Hall of the Mountain King* (Peer Gynt, Op. 46 No. 4) | Public domain, Mutopia Project |
-| `bach-8sid.cmsound` | Bach, Prelude No. 1 in C, BWV 846 | Public domain, Mutopia Project |
+* **Grieg: In the Hall of the Mountain King** (Peer Gynt, Op. 46 No. 4, public domain, Mutopia Project),
+* **Bach: Prelude No. 1 in C** (BWV 846, public domain, Mutopia Project),
+* **Neon Horizon**, an original piece for ClassicStudio (CC0): a rhythmic 93-second song in A minor with a bass pulse, an arpeggio,
+  chord stabs, a pad, two themes with their own melodies, a counter melody, a rising bridge and an outro.
+  `scripts/music/make-neon-horizon.py` writes the notes, so you can read and change the composition.
 
-`depot.cmsound` is the game's own tune, so *Game sound* export (step 6) uses it. Both songs are imported from the bundled
+The IDE creates `sound-tutorial-8sid-<song>` in *Documents\ClassicStudio Projects* (a number is added when the folder exists)
+and opens it. It is a Commodore 64 Ultimate game (Depot Shift, graphical) in the normal `GameWorkspace` layout. All three songs
+are in `assets/sound/`, arranged over 8 SIDs:
+
+| File | Song |
+|---|---|
+| `depot.cmsound` | the song you picked, which is the game's tune |
+| `grieg-8sid.cmsound`, `bach-8sid.cmsound`, `neon-horizon-8sid.cmsound` | the other two (the file of the picked song is `depot.cmsound`) |
+
+`depot.cmsound` is the game's own tune, so *Game sound* export (step 6) uses it. All songs are imported from the bundled
 examples; nothing is downloaded. `docs/SOUND-TUTORIAL.md` inside the project is a short reminder of this page.
 
 You can also build the same thing by hand, which is what the next steps explain: create a Commodore 64 Ultimate project,
@@ -29,7 +37,7 @@ open its `.cmsound`, then follow steps 2 to 4.
 
 ## 2. Open the song and read the voice budget
 
-Double-click `assets/sound/depot.cmsound`. In the *Voices* group of the ribbon:
+Double-click `assets/sound/depot.cmsound` (or any other `.cmsound` of the project). In the *Voices* group of the ribbon:
 
 * **SIDs** is 8. Choose 1, 2 or 4 to hear how the same song is thinned out.
 * **Reserve effect voices** is ticked. A game needs voices for shots, jumps and menu clicks, so the budget keeps them free

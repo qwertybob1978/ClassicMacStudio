@@ -12,26 +12,38 @@ public static class SoundTutorialProject
     public const string PlatformId = "c64u";
     public const string TemplateId = "depot-shift+gfx";
 
-    /// <summary>Creates the workspace in <paramref name="directory"/> and returns the <c>.cmideproj</c> path.</summary>
-    public static string Create(string directory)
+    /// <summary>The songs of the tutorial: example id, short file name and menu title. The first one is the default.</summary>
+    public static IReadOnlyList<(string Id, string Short, string Title)> Songs { get; } =
+    [
+        ("grieg-mountain-king", "grieg", "In the Hall of the Mountain King (Grieg, public domain)"),
+        ("bach-wtk1-prelude1", "bach", "Prelude No. 1 in C (Bach, public domain)"),
+        ("neon-horizon", "neon-horizon", "Neon Horizon (original, rhythmic, several themes)"),
+    ];
+
+    /// <summary>Creates the workspace in <paramref name="directory"/> with <paramref name="tuneId"/> as the game's tune and returns the <c>.cmideproj</c> path.</summary>
+    public static string Create(string directory, string tuneId = "grieg-mountain-king")
     {
+        if (Songs.All(s => s.Id != tuneId)) { throw new ArgumentException("Unknown tutorial song: " + tuneId, nameof(tuneId)); }
         var projectFile = ExampleGames.Create(PlatformId, TemplateId, directory);
         var soundFolder = Path.Combine(directory, "assets", "sound");
         Directory.CreateDirectory(soundFolder);
         var budget = VoiceBudgets.For("sid6581", 8);
         var tracks = Math.Min(budget.TuneTracks, MusicArranger.MaxTracks);
 
-        // The game's own tune is replaced by the Grieg arrangement so that Game sound export uses it.
-        Write(SoundExamples.All.Single(e => e.Id == "grieg-mountain-king"), Path.Combine(soundFolder, "depot.cmsound"), tracks);
-        Write(SoundExamples.All.Single(e => e.Id == "bach-wtk1-prelude1"), Path.Combine(soundFolder, "bach-8sid.cmsound"), tracks);
+        // The chosen song becomes the game's tune (so Game sound export uses it); the others are kept next to it.
+        foreach (var (id, shortName, _) in Songs)
+        {
+            Write(SoundExamples.All.Single(e => e.Id == id), Path.Combine(soundFolder, id == tuneId ? "depot.cmsound" : shortName + "-8sid.cmsound"), tracks);
+        }
 
         var docs = Path.Combine(directory, "docs");
         Directory.CreateDirectory(docs);
         File.WriteAllText(Path.Combine(docs, "SOUND-TUTORIAL.md"),
             "# 8-SID music tutorial project\n\n" +
-            "`assets/sound/depot.cmsound` is the game's tune: Grieg, In the Hall of the Mountain King (public domain, Mutopia Project),\n" +
+            "`assets/sound/depot.cmsound` is the game's tune: " + Songs.Single(s => s.Id == tuneId).Title + ",\n" +
             "arranged over 8 SIDs (18 music voices, 6 voices kept free for effects).\n" +
-            "`assets/sound/bach-8sid.cmsound` is Bach's C major prelude (BWV 846, public domain) arranged the same way.\n\n" +
+            "The other `assets/sound/*-8sid.cmsound` files are the remaining tutorial songs arranged the same way\n" +
+            "(Grieg and Bach are public domain from the Mutopia Project, Neon Horizon is an original CC0 piece).\n\n" +
             "Open a song in the Music designer, press Play, change the SID of a track in the mixer, then use Game sound export and rebuild.\n" +
             "The full walk-through is `docs/sound-tutorial.md` in the ClassicStudio repository and in the Help menu.\n");
         return projectFile;

@@ -189,15 +189,17 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
-    /// <summary>Help &gt; Create 8-SID music tutorial project: builds the tutorial workspace in Documents and opens it.</summary>
+    /// <summary>Help &gt; Create 8-SID music tutorial project &gt; song: builds the tutorial workspace in Documents and opens it.</summary>
     private void SoundTutorial_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ClassicStudio Projects");
-            var directory = Path.Combine(root, "sound-tutorial-8sid");
-            for (var n = 2; Directory.Exists(directory); n++) { directory = Path.Combine(root, "sound-tutorial-8sid-" + n); }
-            OpenProjectFile(ClassicMacIde.Core.Sound.SoundTutorialProject.Create(directory));
+            var song = (sender as MenuItem)?.Tag as string ?? "grieg-mountain-king";
+            var shortName = ClassicMacIde.Core.Sound.SoundTutorialProject.Songs.Single(s => s.Id == song).Short;
+            var directory = Path.Combine(root, "sound-tutorial-8sid-" + shortName);
+            for (var n = 2; Directory.Exists(directory); n++) { directory = Path.Combine(root, "sound-tutorial-8sid-" + shortName + "-" + n); }
+            OpenProjectFile(ClassicMacIde.Core.Sound.SoundTutorialProject.Create(directory, song));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
