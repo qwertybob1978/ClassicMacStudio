@@ -431,13 +431,14 @@ public partial class MainWindow
     {
         try
         {
-            var set = AnimationSet.FromJson(File.ReadAllText(path));
+            var set = AnimationSet.FromJson(ReadWorkspaceAsset(path, EditorIds.Animation));
             if (set.Characters.Count == 0)
             {
                 throw new InvalidDataException("The file has no character.");
             }
 
             _animSet = set;
+            TrackWorkspaceAsset(path, EditorIds.Animation, () => _animSet.ToJson());
             var spritePath = GameWorkspace.ResolveAssetPath(AssetsDirectory!, set.SpriteDataset);
             if (set.SpriteDataset.Length > 0 && File.Exists(spritePath))
             {
@@ -450,6 +451,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is InvalidDataException or IOException)
         {
+            if (_readingWorkspace) throw;
             _animStatus!.Text = "Could not load: " + error.Message;
         }
     }

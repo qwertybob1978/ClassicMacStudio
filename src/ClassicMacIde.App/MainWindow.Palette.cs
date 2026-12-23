@@ -35,6 +35,8 @@ public partial class MainWindow
         Slider MakeSlider()
         {
             var slider = new Slider { Width = 220, Minimum = 0, TickFrequency = 1, IsSnapToTickEnabled = true, Margin = new Thickness(4) };
+            slider.PreviewMouseDown += (_, _) => RecordArt();
+            slider.PreviewKeyDown += (_, _) => RecordArt();
             slider.ValueChanged += (_, _) => PaletteSliderChanged();
             return slider;
         }
@@ -54,8 +56,11 @@ public partial class MainWindow
         foreach (UIElement element in new UIElement[]
         {
             _paletteModeBox,
-            Make("Save .cmspal", SavePalette_Click),
-            Make("Load .cmspal", LoadPalette_Click),
+            Make("Save art", (_, _) => AssetEditorAction(_paletteStatus, () => SaveWorkspaceAssets())),
+            Make("Export .cmspal", SavePalette_Click),
+            Make("Undo art", (_, _) => UndoArt()),
+            Make("Redo art", (_, _) => RedoArt()),
+            Make("Import .cmspal", LoadPalette_Click),
             Make("Export native", ExportPaletteNative_Click),
             Make("Import native", ImportPaletteNative_Click),
             _paletteStatus,
@@ -112,7 +117,7 @@ public partial class MainWindow
             return;
         }
 
-        _paletteColors = Enumerable.Range(0, mode.EntryCount)
+        _paletteColors = _spriteDataset.Palette.Count >= 2 ? _spriteDataset.Palette : Enumerable.Range(0, mode.EntryCount)
             .Select(i => mode.Snap(RetroPalette.GrayRamp(Math.Min(mode.EntryCount, 256)).Colors[i]))
             .ToList();
         _paletteSelected = 0;
@@ -173,8 +178,17 @@ public partial class MainWindow
             return;
         }
 
+        if (!ReferenceEquals(_paletteColors, _spriteDataset.Palette) && AssetsDirectory is not null)
+        {
+            _spriteDataset.Palette.AddRange(_paletteColors);
+            _paletteColors = _spriteDataset.Palette;
+        }
+        _spriteDataset.PaletteOverridesLegacy = true;
         _paletteColors[_paletteSelected] = new ClassicMacRgbColor(mode.Expand((int)_paletteRed!.Value), mode.Expand((int)_paletteGreen!.Value), mode.Expand((int)_paletteBlue!.Value));
         RebuildPaletteSwatches();
+        _pixelEditor!.Palette = WorkspaceArtPalette;
+        BindDatasetTiles();
+        RefreshWorkspaceDirty();
     }
 
     private bool TryGetPalettePath(string extension, out string path)
@@ -229,13 +243,14 @@ public partial class MainWindow
                 _paletteModeBox.SelectedIndex = index;
             }
 
-            _paletteColors = document.Colors.ToList();
+            SetImportedPalette(document.Colors, overrideLegacy: !_readingWorkspace);
             SelectPaletteEntry(0);
             WorkspaceTabs.SelectedItem = _paletteTab;
             _paletteStatus!.Text = "Loaded " + Path.GetFileName(path);
         }
         catch (InvalidDataException error)
         {
+            if (_readingWorkspace) throw;
             _paletteStatus!.Text = "Could not load: " + error.Message;
         }
     }
@@ -287,7 +302,7 @@ public partial class MainWindow
                 "mac" => PaletteCapabilities.FromMacClut(bytes),
                 _ => PaletteCapabilities.FromAmigaColorBytes(bytes),
             };
-            _paletteColors = colors.Take(mode.EntryCount).ToList();
+            SetImportedPalette(colors.Take(mode.EntryCount));
             SelectPaletteEntry(0);
             _paletteStatus!.Text = $"Imported {_paletteColors.Count} entries from {Path.GetFileName(path)}";
         }

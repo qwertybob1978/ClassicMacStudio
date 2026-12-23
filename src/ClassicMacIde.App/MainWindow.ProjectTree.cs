@@ -103,7 +103,7 @@ public partial class MainWindow
                     continue;
                 }
 
-                if (extension is MeshDocument.FileExtension or GeneratorDocument.FileExtension or ConfigDocument.FileExtension or ".cmmap" &&
+                if (extension is MeshDocument.FileExtension or GeneratorDocument.FileExtension or ConfigDocument.FileExtension or LevelDocument.FileExtension or ".cmmap" &&
                     GameWorkspace.AssetFolderFor(path) is { } folder)
                 {
                     if (!editorFolders.TryGetValue(folder, out var group))
@@ -204,6 +204,8 @@ public partial class MainWindow
         return relativeParts.Take(relativeParts.Length - 1)
                    .Contains("generated", StringComparer.OrdinalIgnoreCase) ||
                fileName.StartsWith("designer_form", StringComparison.OrdinalIgnoreCase) ||
+               fileName.EndsWith("_level.h", StringComparison.OrdinalIgnoreCase) ||
+               fileName.Equals("maze_art.h", StringComparison.OrdinalIgnoreCase) ||
                fileName.Equals("CMakeLists.txt", StringComparison.OrdinalIgnoreCase);
     }
 

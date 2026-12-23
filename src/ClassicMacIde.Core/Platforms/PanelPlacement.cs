@@ -61,6 +61,8 @@ public static class PanelPlacement
         new(DockIds.MeshInspector, "Mesh inspector", PaneRole.Properties, 360, 520),
         new(DockIds.GeneratorSteps, "Steps", PaneRole.Navigator, 250, 520),
         new(DockIds.GeneratorInspector, "Generator inspector", PaneRole.Properties, 320, 520),
+        new(DockIds.LevelTiles, "Level tiles", PaneRole.Navigator, 280, 520),
+        new(DockIds.LevelInspector, "Level inspector", PaneRole.Properties, 270, 520),
         new(DockIds.ConfigInspector, "Config inspector", PaneRole.Properties, 280, 520),
     ];
 
@@ -88,6 +90,7 @@ public static class PanelPlacement
             DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer => editorId == EditorIds.Sound,
             DockIds.MeshParts or DockIds.MeshInspector => editorId == EditorIds.Mesh,
             DockIds.GeneratorSteps or DockIds.GeneratorInspector => editorId == EditorIds.Generator,
+            DockIds.LevelTiles or DockIds.LevelInspector => editorId == EditorIds.Level,
             DockIds.ConfigInspector => editorId == EditorIds.Config,
             _ => false,
         };

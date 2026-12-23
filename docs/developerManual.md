@@ -1261,6 +1261,35 @@ the MAME Lua/`-autoboot` keyboard hooks, WinUAE/VICE key events or the Mini vMac
 the same state back, either from the memory of `test_dump` data (addresses from the map file) or over the serial agent;
 `CanRun` then also accepts mouse steps. Nothing else in the pane changes.
 
+### Level and shared art assets
+
+`.cmlevel` is UTF-8 JSON with `version: 1` and camel-case properties. `name` and `arrayName` are C identifiers.
+`width` and `height` range from 1 to 256 with at most 65,535 cells. `tileWidth` and `tileHeight` range from 1 to 64.
+Each tile definition stores a unique C byte value, an art index (`-1` for no thumbnail), and wall and collectible flags.
+The background `cells`, optional `foreground`, and optional `collision` arrays are base64-encoded row-major bytes.
+They each contain width ? height bytes when present. Foreground byte 255 is empty. Collision bits 0?3
+represent solid, ladder, hazard and door. Objects have a kind, cell coordinates, start flags, an optional export byte
+and optional string properties. Level names, list order, tile dataset and music are stored in the document.
+
+`LevelExporters` reads literal C string rows and flat or nested byte arrays. It exports C89 static tables with the
+`/* cms-level: name */` marker and width/height macros. Object symbols overlay the base C values for engines that
+store starts in the map. Separate optional layer tables carry foreground, collision and object coordinates. The
+budget includes cell bytes, string terminators, target-width row pointers and five bytes per exported object. Validation
+can check player-to-collectible reachability using a four-neighbour traversal with the tile and collision walls.
+The editable JSON is the full-fidelity representation for layer metadata and object properties.
+
+`LevelProjectAssets` refreshes generated headers for Mac, DOS, portable targets and the host game-test sources.
+Cellar Chase reads `maze_rows` from `maze_level.h` and draws templates from `maze_art.h`, preserving the engine's
+existing map and art slots. The workspace asset is `assets/levels/maze.cmlevel` and the art comes from
+`assets/sprites/maze.cmsprites`. Other games keep their existing engine contracts.
+
+The shared art dataset keeps tiles as sprite frames and optionally adds a `tile` record with a display name, group
+and flags. Sprite names remain stable keys for engine exports and animation references. Older datasets infer a tile
+set from frames of common dimensions and colour count. The editor remaps the art indices in loaded levels on tile
+reorder or removal. Legacy expedition maps continue to keep their engine-specific map and tile IDs in `*.tiles.json`.
+Project save writes changed documents and refreshes the generated headers used by the workspace. The recovery timer
+copies modified assets into the project's ignored `build/asset-recovery` folder.
+
 ### Rules, Scene, Track and Charset editors
 
 Each has a Core model with versioned JSON, validation and C export (`Core/Assets`), and a tab built in code in its own
@@ -1348,7 +1377,7 @@ and `SourceRetroPlatform` call it with one line each. The C sources are embedded
 |---|---|
 | `wp_core.c/.h` | portable C89 core: `wp_doc`, insert/delete, selection, row layout (`wp_next_line`, `wp_row_of`), movement, `wp_find`, `wp_replace_all`, styles, `wp_serialize/deserialize/load/save`, `wp_welcome`. `WP_NO_STDIO` removes the file functions. Format: text, `0x01` then `'@'+style` (bold 1, italic 2, underline 4), `0x02` then `'0'+align`; CR is ignored on load |
 | `wp_mac.c/.r` | Retro68 application (TextEdit with `TEStyleNew`, QuickDraw toolbar, Standard File). `MacProjectSourceWriter` detects `wp_mac.c` as a standalone backend and writes `add_application(... CREATOR "MWPR" ...)` |
-| `wp_dos_events.c` | LVGL `user_events.c` for the DOS form; `platforms/dos/runtime/gui.c` has a key ring (`gui_read_key`, `gui_set_escape_exits`) and `build.bat` compiles `user_sources.txt` entries (also from `generated\`) |
+| `wp_dos_events.c` | LVGL `user_events.c` for the DOS form; `platforms/dos/runtime/gui.c` has a key ring (`gui_read_key`, `gui_set_escape_exits`) and `build.bat` compiles `user_sources.txt` entries (also from `generated`) |
 | `wp_dos_text.c` | text-mode build, `build.bat` branch `:BuildTextProgram` when `generated\wp_dos_text.c` exists |
 | `wp_amiga.c` | LVGL application; the generated `form.c` calls the optional weak hook `form_ready()` after `form_create`. Uses `lv_snprintf` because libnix `printf` needs `mathieeedoubbas.library` |
 | `wp_c64_events.c` | petwin `user_events.c`; re-initialises petwin with the lower-case charset (resets `pwf_desktop.shown`). cc65 translates character literals to PETSCII, so the document holds ASCII and only numeric codes are used for conversion |

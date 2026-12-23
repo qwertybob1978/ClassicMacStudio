@@ -76,6 +76,9 @@ See [Installing tools](docs/installing-tools.md) to set up Build & Run, or [buil
 - **Compose** music in a Music designer with its own ribbon, inspector, instrument and mixer panes, MIDI/MOD import and MIDI keyboard recording. Preview has play/pause/rewind, a selectable output device with an intended-device warning, and bundled MOD/MIDI examples (the MODs are by CityXen, used with credit; licences in `MUSIC-EXAMPLES-LICENSES.md`).
 - **Games with sound**: the graphical example games play an original tune and genre-suited effects (a portable sound layer over the SID, Paula, PC speaker, Mac Sound Manager and Apple II speaker), mute with M, and keep their music in a `.cmsound` document that opens in the Music designer; its Game sound export rewrites `src/game_sound.h`.
 - **Test** every ending of a game with generated control scripts, and **run** the result in an emulator for the machine.
+- **Edit game maps and art visually** with the Level editor, tile matrix and seam test. Level imports C maps,
+  edits tile, collision and object layers, and exports C headers. Tiles, Sprites and Palette share the game's artwork
+  and save with the workspace. Cellar Chase ships with an editable maze. See [Editing a level](docs/userManual.md#editing-a-level).
 - **Work your way**: a docking workspace with one big central editor area (all editors as tabs), Project and Components on the left, the Inspector on the right and Output along the bottom; side panes appear only for the editor in front (a form shows its toolbox and inspector, the Music designer its instruments, inspector and mixer) and every pane stays reachable from the Window drop-down; tabs and panes can be dragged, floated, auto-hidden, saved and reset as layouts, light and dark themes, built-in help (F1), an MCP server for AI
   assistants, and one directory setting per third-party tool under **Tools > Options**.
 

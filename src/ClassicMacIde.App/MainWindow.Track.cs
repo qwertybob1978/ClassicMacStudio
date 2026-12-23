@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using ClassicMacIde.Core.Assets;
+using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.App;
 
@@ -175,7 +176,8 @@ public partial class MainWindow
 
     private void OpenTrackDocument(string path)
     {
-        LoadTrackDocument(TrackDocument.Load(path));
+        LoadTrackDocument(TrackDocument.FromJson(ReadWorkspaceAsset(path, EditorIds.Track)));
+        TrackWorkspaceAsset(path, EditorIds.Track, () => _trackDocument.ToJson());
         WorkspaceTabs.SelectedItem = _trackTab;
         _trackStatus!.Text = "Loaded " + Path.GetFileName(path);
     }

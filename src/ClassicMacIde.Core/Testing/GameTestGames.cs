@@ -142,6 +142,8 @@ public static class GameTestGames
                              WorkshopGameAssets.PlatformFor(backend, hardware)))
                     files[name] = code;
             }
+            foreach (var (name, code) in ClassicMacIde.Core.Assets.LevelProjectAssets.Headers(projectDirectory, Path.GetFileName(folder), "dos-x86"))
+                files[name] = code;
             return files;
         }
 

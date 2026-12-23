@@ -229,6 +229,7 @@ internal static class SmokeTest
             if (!string.IsNullOrWhiteSpace(assetShots)) Directory.CreateDirectory(assetShots);
             foreach (var (game, editor, file, pane) in new[]
             {
+                ("cellar-chase+gfx", EditorIds.Level, "maze.cmlevel", DockIds.LevelTiles),
                 ("vector-arena+gfx", EditorIds.Mesh, "ship.cmmesh", DockIds.MeshInspector),
                 ("crypt-delve", EditorIds.Generator, "crypt.cmgen", DockIds.GeneratorInspector),
                 ("pong-duel", EditorIds.Config, "options.cmcfg", DockIds.ConfigInspector),

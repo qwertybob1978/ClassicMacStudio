@@ -30,6 +30,7 @@ public static class IdeWindows
         (EditorIds.Entities, "Entities (real-time actors)"),
         (EditorIds.Rules, "Rules (puzzle, board, cards)"),
         (EditorIds.Scene, "Scenes (adventure)"),
+        (EditorIds.Level, "Level"),
         (EditorIds.Track, "Track (racing)"),
         (EditorIds.Mesh, "Mesh (3D models)"),
         (EditorIds.Generator, "Generator (procedural levels)"),
@@ -84,6 +85,7 @@ public static class IdeWindows
                 DockIds.MeshParts or DockIds.MeshInspector => gameProject && capable.Mesh,
                 DockIds.GeneratorSteps or DockIds.GeneratorInspector => gameProject && capable.Generator,
                 DockIds.ConfigInspector => gameProject && capable.Config,
+                DockIds.LevelTiles or DockIds.LevelInspector => gameProject && capable.Level,
                 _ => true,
             };
             var needsProject = id is EditorIds.Tests or DockIds.Components or DockIds.Inspector or DockIds.MusicInspector or DockIds.Instruments or DockIds.Mixer ||

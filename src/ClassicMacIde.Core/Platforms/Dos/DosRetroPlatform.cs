@@ -145,7 +145,8 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         ArgumentNullException.ThrowIfNull(project);
         ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
         if (GameWorkspace.ResolveSourceFolder(projectDirectory, SourceFolderName) == GameWorkspace.SourceFolder)
-            return Source.WorkshopGameAssets.Refresh(projectDirectory, GameWorkspace.SourceFolder, PlatformId);
+            return [.. Source.WorkshopGameAssets.Refresh(projectDirectory, GameWorkspace.SourceFolder, PlatformId),
+                .. Assets.LevelProjectAssets.Refresh(projectDirectory, GameWorkspace.SourceFolder, PlatformId)];
         if (Source.Apps.SpreadsheetApp.IsSpreadsheetFolder(Path.Combine(projectDirectory, SourceFolderName)))
         {
             return [];

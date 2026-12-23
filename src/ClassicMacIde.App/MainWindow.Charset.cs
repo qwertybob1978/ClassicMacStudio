@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using ClassicMacIde.Core.Assets;
+using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.App;
 
@@ -139,13 +140,14 @@ public partial class MainWindow
 
     private void OpenCharset(string path)
     {
-        var document = CharsetDocument.Load(path);
+        var document = CharsetDocument.FromJson(ReadWorkspaceAsset(path, EditorIds.Charset));
         if (!CharsetPlatforms.Supports(document.Platform))
         {
             throw new InvalidDataException($"The charset is for '{document.Platform}', which has no charset editor.");
         }
 
         LoadCharset(document);
+        TrackWorkspaceAsset(path, EditorIds.Charset, () => _charset.ToJson());
         WorkspaceTabs.SelectedItem = _charsetTab;
         _charsetStatus!.Text = "Loaded " + Path.GetFileName(path);
     }

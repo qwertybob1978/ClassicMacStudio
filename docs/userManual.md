@@ -276,8 +276,9 @@ the Flow ribbon, click on the canvas, drag from a node's output to another node.
 
 ### Sprites
 
-Pick a format for the machine, draw, then *Save dataset* / *Load dataset*; *Export* writes C data for the
-  platform's hardware format. Games from the wizard already contain their art in `assets/sprites`; the Sprites tab loads it when you open the project.
+Choose a sprite and frame from the dataset at the top of the editor. Draw with the left button or erase with the
+right button. **Add frame** copies the current frame. The workspace loads game art from `assets/sprites`, and
+**Save Project** saves edits from the Sprites, Tiles and Palette tabs. **Export C** writes a native sprite representation.
 
 ### Data
 
@@ -306,14 +307,52 @@ The preview controls (transport, output device, warning) and the bundled example
 
 ### Tiles
 
-Tile sets and tile maps in the machine's format. Draw each tile as pixels, paint the map with the selected tile, copy and
-paste tiles, flip or shift them, then *Save* (`assets/tiles`) or *Export C*. The format list only offers tiles the
-selected machine can show.
+Tiles shows the tiles from the workspace's sprite dataset. **Game tiles** returns to the dataset after editing a
+legacy map. **Legacy map** opens the working map from an imported `*.tiles.json` file. Expedition games still
+read those legacy maps. Use **Import .tiles.json** or **Export .tiles.json** to exchange them.
+
+### Tile matrix and test view
+
+1. Open a game with sprite art and select **Tiles**. Use the zoom slider to browse the matrix from 1? to 8?.
+   Hover over a tile for its dimensions, colour count and map usage. Click a tile to edit its pixels.
+2. Use **Add tile**, **Duplicate tile** or **Import PNG** to add artwork. PNGs must match the tile dimensions.
+   Use **Tile properties** to change its name, group or flags. Drag a tile to reorder it. Ctrl-click to select
+   several tiles for copying, swapping or removal. **Remove tile** shows usage and asks which tile should take
+   the place of the selected tiles in levels.
+3. In **Tile test matrix**, choose **Repeat**, a pair, **Checkerboard**, **2 x 2 quad**, or **Paint**. Pair patterns use
+   the current and previously selected tiles. Set the number of columns and rows, then click **Resize**.
+4. Turn on **Highlight seams** to compare neighbouring edges and **Wrap edges** to compare opposite edges of the test
+   area. The grid is optional. The test matrix is a scratch view.
+5. Save the project. An asterisk on an art tab indicates unsaved changes in the shared dataset. **Undo art** and
+   **Redo art** remain available after saving. Recovery copies of modified assets are written to `build/asset-recovery`.
+
+### Editing a level
+
+1. Open **Level** or double-click a `.cmlevel` file under `assets/levels` in the project tree. For a new map choose
+   **New**. To bring in an existing C map, choose **Import C**, select the array, and enter the width if it is a
+   flat byte array. Select a tile and open **Tile mapping** to connect imported values to project artwork.
+2. Use **Fit**, the mouse wheel and middle-button drag to navigate. Click the minimap to centre the view there.
+   Pick a tile from **Level tiles**, search by ID or name, or press **1?9** with the map focused. Click with **Alt**
+   to pick the tile from the map.
+3. Paint with Pencil, Line, Rectangle, FilledRectangle, or Fill. Right-click erases. Hold **Shift** to constrain a
+   shape or **Ctrl** with Pencil or Fill to replace matching cells across the layer. With Select, drag a rectangle
+   to copy, cut, paste, mirror, rotate or move it. **Stamp** places the copied cells at the cursor. Use **Ctrl+Z**
+   and **Ctrl+Y** to undo and redo.
+4. Choose Tiles, Foreground, Collision or Objects to edit that layer. The **Level inspector** sets visibility, locking
+   and opacity. Pick a collision brush there. In Objects, select an object and click to move it, or use **Object
+   properties** to edit its kind, start flags and properties. Matching Entities files show their wave spawns and paths
+   on the map. **Open matching Entities** opens the source document for editing.
+5. Use **Level properties** to rename or resize a level. The resize anchor determines which cells a crop keeps.
+   **Validate** shows target memory limits and, when reachability checking is enabled, reports starts inside walls
+   and collectibles that the player cannot reach.
+6. Save the workspace to keep the level and export its C header to `src/`. **Export C** regenerates the current level
+   header on demand. Build and run the game using its usual target.
 
 ### Palette
 
-Only on machines with programmable colours: edit the palette entries, import a palette from a file and use it for the
-sprites and tiles.
+On machines with programmable colours, select an entry and edit its RGB channels. Sprites and Tiles preview the
+same palette immediately. Save the project to store it in the sprite dataset. Use palette import and export commands
+to exchange `.cmspal` and native palette files.
 
 ### Animation
 
@@ -705,7 +744,7 @@ Each real-time game opens the editors that fit it (Window > Editors changes that
 
 | Template | Sprites | Tiles | Data | Entities | What you can change |
 |---|---|---|---|---|---|
-| Cellar Chase (maze) | yes | yes | yes | yes | art; the cellar is `maze_rows` in `src/maze_engine.h` |
+| Cellar Chase (maze) | yes | yes | yes | yes | art and the cellar in `assets/levels/maze.cmlevel` |
 | Starfall Guard (fixed shooter) | yes | no | yes | yes | art; tuning table (lives, speeds, bombs) in Data |
 | Ember Ledges (platformer) | yes | yes | yes | no | art; tuning table (jump, gravity, speed) in Data; levels in `src/ledge_engine.h` |
 | Comet Courier (side-scrolling platformer) | yes | yes | yes | yes | art; `tuning`, `foes` and the 96-column `level` table in Data; enemy types in Entities |

@@ -134,7 +134,9 @@ public static class WorkshopGameAssets
         var backend = PortableGameTemplate.GraphicsBackend(platform);
         var silent = backend is null ? null : GameSoundLibrary.SilentBecause(game, backend);
         Header(GameSoundExporter.FileName, GameSoundExporter.Header(sound, silent));
-        var palette = read("palette.cmspal") is { } ink ? PaletteDocument.FromJson(ink).Colors : RetroPalette.Commodore64.Colors;
+        var sprites = read("cast.cmsprites") is { } art ? SpriteDataset.FromJson(art) : WorkshopGameArt.Cast(game);
+        var palette = !sprites.PaletteOverridesLegacy && read("palette.cmspal") is { } ink
+            ? PaletteDocument.FromJson(ink).Colors : sprites.Palette;
         if (palette.Count != 16) throw new InvalidDataException("The game palette needs 16 entries.");
         var remap = WorkshopGameArt.Remap(palette);
         var maps = new StringBuilder("typedef struct { unsigned char width, height; const unsigned char *cells;\n" +
@@ -164,7 +166,6 @@ public static class WorkshopGameAssets
             bytes += map.Columns * map.Rows + TileCount * 64;
         }
         if (mapRows.Length > 0) Header("expedition_maps.h", maps.AppendLine("static const ExpeditionMap expedition_maps[] = {").Append(mapRows).AppendLine("};").ToString());
-        var sprites = read("cast.cmsprites") is { } art ? SpriteDataset.FromJson(art) : WorkshopGameArt.Cast(game);
         var frames = WorkshopGameArt.Frames(sprites, game);
         var terrainSlots = game == PortableGameTemplate.KilnId ? 0 : TileCount;
         var allArt = Enumerable.Range(0, terrainSlots).Select(_ => new IndexedBitmap(8, 8, 16)).Concat(frames).ToArray();

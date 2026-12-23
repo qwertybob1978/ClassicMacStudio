@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "name": "maze",
+  "arrayName": "maze_rows",
+  "width": 27,
+  "height": 17,
+  "tileWidth": 8,
+  "tileHeight": 8,
+  "tileSet": "maze.cmsprites",
+  "encoding": "StringRows",
+  "gridValidation": true,
+  "tiles": [
+    {
+      "name": "floor",
+      "value": 32,
+      "art": 0,
+      "solid": false,
+      "collectible": false
+    },
+    {
+      "name": "wall",
+      "value": 35,
+      "art": 1,
+      "solid": true,
+      "collectible": false
+    },
+    {
+      "name": "dot",
+      "value": 46,
+      "art": 2,
+      "solid": false,
+      "collectible": true
+    },
+    {
+      "name": "pellet",
+      "value": 111,
+      "art": 3,
+      "solid": false,
+      "collectible": true
+    }
+  ],
+  "cells": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQMCAgICAgICAgICAgECAgICAgICAgICAgMBAQIBAQEBAgEBAQEBAgECAQEBAQECAQEBAQIBAQIBAQEBAgEBAQEBAgECAQEBAQECAQEBAQIBAQICAgICAgICAgICAgACAgICAgICAgICAgIBAQIBAQEBAgECAQEBAQEBAQEBAgECAQEBAQIBAQICAgICAgECAgICAgACAgICAgECAgICAgIBAQEBAQEBAgEBAQECAQEBAgEBAQECAQEBAQEBAQEBAQEBAgECAgICAgICAgICAgECAQEBAQEBAQEBAQEBAgECAQEBAQIBAQEBAgECAQEBAQEBAQICAgICAgIBAgICAgICAgICAQICAgICAgIBAQEBAQEBAgECAQEBAQIBAQEBAgECAQEBAQEBAQEBAQEBAgECAgICAgICAgICAgECAQEBAQEBAQEBAQEBAgEBAQECAQEBAgEBAQECAQEBAQEBAQIBAQEBAgECAQEBAQIBAQEBAgECAQEBAQIBAQMCAgICAgICAgICAgACAgICAgICAgICAgMBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+  "objects": [
+    {
+      "kind": "ghost_b",
+      "x": 13,
+      "y": 4,
+      "symbol": 66,
+      "playerStart": false,
+      "start": true
+    },
+    {
+      "kind": "ghost_a",
+      "x": 13,
+      "y": 6,
+      "symbol": 65,
+      "playerStart": false,
+      "start": true
+    },
+    {
+      "kind": "keeper",
+      "x": 13,
+      "y": 15,
+      "symbol": 80,
+      "playerStart": true,
+      "start": true
+    }
+  ]
+}

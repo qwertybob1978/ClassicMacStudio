@@ -616,15 +616,17 @@ public partial class MainWindow
     {
         try
         {
-            var sound = SoundProject.Load(path);
+            var sound = SoundProject.FromJson(ReadWorkspaceAsset(path, EditorIds.Sound));
             PushSoundUndo();
             _sound = sound;
+            TrackWorkspaceAsset(path, EditorIds.Sound, () => _sound.ToJson());
             WorkspaceTabs.SelectedItem = _soundTab;
             RefreshSoundLists(0);
             _soundStatus!.Text = "Loaded " + Path.GetFileName(path);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or System.Text.Json.JsonException)
         {
+            if (_readingWorkspace) throw;
             _soundStatus!.Text = "Could not load: " + error.Message;
         }
     }

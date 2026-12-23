@@ -37,6 +37,17 @@ public sealed class TileSet
         return _tiles.Count - 1;
     }
 
+    public TileSet(IEnumerable<IndexedBitmap> tiles)
+    {
+        _tiles.AddRange(tiles);
+        if (_tiles.Count == 0) throw new ArgumentException("A tile set needs a tile.", nameof(tiles));
+        TileWidth = _tiles[0].Width;
+        TileHeight = _tiles[0].Height;
+        ColorCount = _tiles[0].ColorCount;
+        if (_tiles.Any(tile => tile.Width != TileWidth || tile.Height != TileHeight || tile.ColorCount != ColorCount))
+            throw new ArgumentException("Tiles must have a common size and colour count.", nameof(tiles));
+    }
+
     public string ToJson() => JsonSerializer.Serialize(new Document(TileWidth, TileHeight, ColorCount, _tiles.Select(tile => tile.ToJson()).ToArray()));
 
     public static TileSet FromJson(string json)

@@ -40,8 +40,10 @@ public static class MacProjectSourceWriter
     public static IReadOnlyList<string> WriteStandaloneGameBuild(string sourceDirectory, string appName)
     {
         const string fileName = "CMakeLists.txt";
-        var assetFiles = Platforms.Source.WorkshopGameAssets.Refresh(
-            Path.GetDirectoryName(Path.GetFullPath(sourceDirectory))!, Path.GetFileName(sourceDirectory), "mac");
+        var project = Path.GetDirectoryName(Path.GetFullPath(sourceDirectory))!;
+        var source = Path.GetFileName(sourceDirectory);
+        string[] assetFiles = [.. Platforms.Source.WorkshopGameAssets.Refresh(project, source, "mac"),
+            .. Assets.LevelProjectAssets.Refresh(project, source, "mac")];
         var backend = FindStandaloneBackend(sourceDirectory) ?? StandaloneGameBackend;
         if (backend == SpreadsheetBackend)
         {

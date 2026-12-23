@@ -447,18 +447,10 @@ public sealed partial class MainWindow
     internal bool GameDataLoaded => GameDataPath is not { } path ||
         string.Equals(path, _loadedGameDataPath, StringComparison.OrdinalIgnoreCase);
 
-    private void LoadProjectGameData()
-    {
-        _loadedGameDataPath = null;
-        if (GameDataPath is not null)
-        {
-            LoadData();
-        }
-    }
-
     private void OpenDataAsset(string path)
     {
-        _dataSet = DataSet.Load(path);
+        _dataSet = DataSet.FromJson(ReadWorkspaceAsset(path, EditorIds.Data));
+        TrackWorkspaceAsset(path, EditorIds.Data, () => _dataSet.ToJson());
         _loadedGameDataPath = path;
         BindDataSet(null);
         WorkspaceTabs.SelectedItem = _dataTab;

@@ -224,7 +224,8 @@ public partial class MainWindow
 
     private void OpenRulesPack(string path)
     {
-        LoadRulesPack(RulesPack.Load(path));
+        LoadRulesPack(RulesPack.FromJson(ReadWorkspaceAsset(path, EditorIds.Rules)));
+        TrackWorkspaceAsset(path, EditorIds.Rules, () => _rulesPack.ToJson());
         WorkspaceTabs.SelectedItem = _rulesTab;
         _rulesStatus!.Text = "Loaded " + Path.GetFileName(path);
     }

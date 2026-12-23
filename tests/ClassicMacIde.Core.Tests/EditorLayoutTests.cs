@@ -8,6 +8,40 @@ public sealed class EditorLayoutTests
     private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80"];
 
     [Fact]
+    public void LevelEditorDefaultsToSpatialProfiles()
+    {
+        GameProfile[] spatial = [GameProfile.Puzzle, GameProfile.Strategy, GameProfile.RealTime,
+            GameProfile.Platform, GameProfile.Scroller, GameProfile.TopDown, GameProfile.Pinball,
+            GameProfile.Roguelike, GameProfile.PartyRpg, GameProfile.GridTactics, GameProfile.Stealth];
+        foreach (var platform in Platforms)
+        {
+            Assert.True(EditorLayouts.Capabilities(platform).Level);
+            Assert.False(EditorLayouts.Resolve(platform, ProjectKind.Application, null, new EditorPrefs([EditorIds.Level], [])).Level);
+            foreach (var profile in GameProfile.All)
+                Assert.Equal(spatial.Contains(profile), EditorLayouts.Defaults(platform, ProjectKind.Game, profile).Level);
+        }
+    }
+
+    [Fact]
+    public void AnExplicitLevelAssetEnablesTheEditorInACustomGameWorkspace()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "layout-level-" + Guid.NewGuid());
+        var source = Path.Combine(folder, "src");
+        var levels = Path.Combine(folder, "assets", "levels");
+        Directory.CreateDirectory(source);
+        Directory.CreateDirectory(levels);
+        try
+        {
+            File.WriteAllText(Path.Combine(source, "retro_game.h"), "");
+            File.WriteAllText(Path.Combine(source, "race_engine.h"), "");
+            Assert.False(GameProfile.Detect(folder, "src")!.Editors.Contains(EditorIds.Level));
+            ClassicMacIde.Core.Assets.LevelDocument.Sample().Save(Path.Combine(levels, "level.cmlevel"));
+            Assert.Contains(EditorIds.Level, GameProfile.Detect(folder, "src")!.Editors);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
     public void ProceduralMeshAndConfigEditorsFollowTheirProfilesAndHardware()
     {
         foreach (var platform in Platforms)
@@ -163,7 +197,7 @@ public sealed class EditorLayoutTests
     [Fact]
     public void APinballWorkspaceShowsTheTableAndArtEditorsOnly()
     {
-        string[] wanted = [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Tests];
+        string[] wanted = [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Level, EditorIds.Tests];
         foreach (var platform in Platforms)
         {
             var capable = EditorLayouts.Capabilities(platform);
@@ -182,10 +216,10 @@ public sealed class EditorLayoutTests
             var capable = EditorLayouts.Capabilities(platform);
             foreach (var (profile, extras) in new (GameProfile, string[])[]
             {
-                (GameProfile.PartyRpg, [EditorIds.Tiles, EditorIds.Scene]),
-                (GameProfile.GridTactics, [EditorIds.Tiles]),
+                (GameProfile.PartyRpg, [EditorIds.Tiles, EditorIds.Level, EditorIds.Scene]),
+                (GameProfile.GridTactics, [EditorIds.Tiles, EditorIds.Level]),
                 (GameProfile.Fighting, [EditorIds.Animation]),
-                (GameProfile.Stealth, [EditorIds.Tiles, EditorIds.Entities]),
+                (GameProfile.Stealth, [EditorIds.Tiles, EditorIds.Level, EditorIds.Entities]),
             })
             {
                 var wanted = common.Concat(extras).Concat([EditorIds.Sprites, EditorIds.Palette]).ToHashSet();

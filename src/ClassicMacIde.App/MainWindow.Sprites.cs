@@ -53,6 +53,8 @@ public partial class MainWindow
     private void InitializeSpriteEditor()
     {
         _pixelEditor = new PixelEditorControl();
+        _pixelEditor.PreviewMouseDown += (_, _) => RecordArt();
+        _pixelEditor.BitmapChanged += (_, _) => SpritePixelsChanged();
         _spriteFormatBox = new ComboBox { ItemsSource = SpriteFormats.Where(f => f.PlatformId == "c64").ToArray(), SelectedIndex = 0, MinWidth = 230, Margin = new Thickness(4) };
         _spriteNameBox = new TextBox { Text = "sprite1", Width = 120, Margin = new Thickness(4) };
         _datasetSpriteBox = new ComboBox { MinWidth = 105, Margin = new Thickness(4), DisplayMemberPath = "Name", ToolTip = "Dataset sprite" };
@@ -77,11 +79,13 @@ public partial class MainWindow
         foreach (UIElement element in new UIElement[]
         {
             _spriteFormatBox, _spriteNameBox, fill,
-            Make("Clear", (_, _) => { _pixelEditor.Bitmap.Fill(0); _pixelEditor.InvalidateVisual(); }),
-            Make("Flip", (_, _) => { _pixelEditor.Bitmap = _pixelEditor.Bitmap.FlipHorizontal(); }),
+            Make("Clear", (_, _) => { RecordArt(); _pixelEditor.Bitmap.Fill(0); _pixelEditor.InvalidateVisual(); SpritePixelsChanged(); }),
+            Make("Flip", (_, _) => { RecordArt(); _pixelEditor.Bitmap = _pixelEditor.Bitmap.FlipHorizontal(); SpritePixelsChanged(); }),
             Make("Save", SaveSprite_Click),
             Make("Load", LoadSprite_Click),
             Make("Export C", ExportSprite_Click),
+            Make("Undo art", (_, _) => UndoArt()),
+            Make("Redo art", (_, _) => RedoArt()),
             Make("Save dataset", SaveSpriteDataset_Click),
             Make("Add frame", AddSpriteFrame_Click),
             Make("Load dataset", LoadSpriteDataset_Click),
@@ -119,6 +123,8 @@ public partial class MainWindow
             return;
         }
 
+        if (_changingDatasetFrame) return;
+        _editingSprite = null;
         ApplySelectedSpriteFormat();
     }
 
@@ -133,10 +139,16 @@ public partial class MainWindow
         _pixelEditor!.Bitmap = new IndexedBitmap(format.Width, format.Height, format.Colors);
         _pixelEditor.Palette = format.Palette;
         _pixelEditor.CurrentColor = 1;
+        RefreshSpriteSwatches(format.Palette, format.Colors);
+        _spriteStatus!.Text = "Left button paints, right button erases.";
+    }
+
+    private void RefreshSpriteSwatches(RetroPalette palette, int colors)
+    {
         _spriteSwatches!.Children.Clear();
-        for (var index = 0; index < Math.Min(format.Colors, format.Palette.Colors.Count); index++)
+        for (var index = 0; index < Math.Min(colors, palette.Colors.Count); index++)
         {
-            var color = format.Palette.Colors[index];
+            var color = palette.Colors[index];
             var swatch = new Button
             {
                 Width = 24,
@@ -146,11 +158,10 @@ public partial class MainWindow
                 ToolTip = $"Color {index}",
                 Tag = index,
             };
-            swatch.Click += (_, _) => _pixelEditor.CurrentColor = (int)swatch.Tag;
+            swatch.Click += (_, _) => _pixelEditor!.CurrentColor = (int)swatch.Tag;
             _spriteSwatches.Children.Add(swatch);
         }
 
-        _spriteStatus!.Text = "Left button paints, right button erases.";
     }
 
     private bool TryGetAssetPath(string extension, out string path)
@@ -192,7 +203,10 @@ public partial class MainWindow
 
         try
         {
+            RecordArt();
+            _editingSprite = null;
             _pixelEditor!.Bitmap = IndexedBitmap.FromJson(File.ReadAllText(path));
+            SpritePixelsChanged();
             _spriteStatus!.Text = "Loaded " + Path.GetFileName(path);
         }
         catch (Exception error) when (error is InvalidDataException or System.Text.Json.JsonException or FormatException)
@@ -203,49 +217,23 @@ public partial class MainWindow
 
     private SpriteDataset _spriteDataset = new();
 
-    private string ColorModeLabel => CurrentSpriteFormat.Colors <= 2 ? "hires" : CurrentSpriteFormat.Name.Contains("multicolor", StringComparison.OrdinalIgnoreCase) ? "multicolor" : $"indexed-{CurrentSpriteFormat.Colors}";
-
     private DatasetSprite UpsertDatasetSprite()
     {
         var bitmap = _pixelEditor!.Bitmap;
-        _spriteDataset.PlatformId = _platform.Id;
-        _spriteDataset.Palette.Clear();
-        _spriteDataset.Palette.AddRange(CurrentSpriteFormat.Palette.Colors.Take(CurrentSpriteFormat.Colors));
+        if (_spriteDataset.Palette.Count == 0) _spriteDataset.Palette.AddRange(CurrentSpriteFormat.Palette.Colors);
+        if (_spriteDataset.Palette.Count < bitmap.ColorCount)
+            _spriteDataset.Palette.AddRange(CurrentSpriteFormat.Palette.Colors.Skip(_spriteDataset.Palette.Count).Take(bitmap.ColorCount - _spriteDataset.Palette.Count));
         var sprite = _spriteDataset.Sprites.FirstOrDefault(item => item.Name == SpriteName && item.Width == bitmap.Width && item.Height == bitmap.Height && item.ColorCount == bitmap.ColorCount);
         if (sprite is null)
         {
             _spriteDataset.Sprites.RemoveAll(item => item.Name == SpriteName);
-            sprite = new DatasetSprite(SpriteName, bitmap.Width, bitmap.Height, ColorModeLabel, bitmap.ColorCount);
+            sprite = new DatasetSprite(SpriteName, bitmap.Width, bitmap.Height, $"indexed-{bitmap.ColorCount}", bitmap.ColorCount);
             _spriteDataset.Sprites.Add(sprite);
         }
 
         return sprite;
     }
 
-    /// <summary>Loads the project's own sprite dataset (assets/sprites/*.cmsprites, e.g. a game template's art) into the editor.</summary>
-    private void LoadProjectSprites()
-    {
-        if (_spritesTab is null || _spritesTab.Visibility != Visibility.Visible || AssetsDirectory is not { } assets)
-        {
-            return;
-        }
-
-        var folder = Path.Combine(assets, "sprites");
-        var file = Directory.Exists(folder) ? Directory.GetFiles(folder, "*" + SpriteDataset.FileExtension).OrderBy(path => path).FirstOrDefault() : null;
-        if (file is null || string.Equals(file, _loadedSpritesPath, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        try
-        {
-            LoadSpriteDataset(file);
-        }
-        catch (Exception error) when (error is InvalidDataException or IOException)
-        {
-            _spriteStatus!.Text = "Could not load the project sprites: " + error.Message;
-        }
-    }
 
     private void OpenSpriteDataset(string path)
     {
@@ -255,93 +243,103 @@ public partial class MainWindow
 
     private void LoadSpriteDataset(string path)
     {
-        var dataset = SpriteDataset.FromJson(File.ReadAllText(path));
-        var sprite = dataset.Sprites.FirstOrDefault(item => item.Frames.Count > 0)
-            ?? throw new InvalidDataException("The dataset has no sprite with frames.");
+        if (!_workspaceSprites.TryGetValue(path, out var dataset))
+        {
+            dataset = SpriteDataset.FromJson(File.ReadAllText(path));
+            foreach (var tile in DatasetTiles.Items(dataset))
+                tile.Tile ??= new TileProperties(tile.Name);
+            _workspaceSprites.Add(path, dataset);
+            _savedArt[path] = dataset.ToJson();
+        }
+        if (!ReferenceEquals(dataset, _spriteDataset)) ClearArtHistory();
         _spriteDataset = dataset;
         _loadedSpritesPath = path;
         _editingSprite = null;
+        RefreshArtEditors();
+        _spriteStatus!.Text = $"Loaded {Path.GetFileName(path)}: {dataset.Sprites.Count} sprites.";
+    }
+
+    private void BindDatasetSprites()
+    {
+        if (_datasetSpriteBox is null) return;
+        var sprite = _editingSprite;
+        var frame = _editingFrame;
+        var items = _spriteDataset.Sprites.Where(item => item.Frames.Count > 0).ToArray();
         _changingDatasetFrame = true;
-        _datasetSpriteBox!.ItemsSource = dataset.Sprites.Where(item => item.Frames.Count > 0).ToArray();
-        _datasetSpriteBox.SelectedItem = sprite;
+        _datasetSpriteBox.ItemsSource = items;
+        _datasetSpriteBox.SelectedItem = items.Contains(sprite) ? sprite : items.FirstOrDefault();
         _changingDatasetFrame = false;
         SelectDatasetFrame(true);
-        _spriteStatus!.Text = $"Loaded {Path.GetFileName(path)}: {dataset.Sprites.Count} sprites.";
+        if (_editingSprite == sprite && sprite is not null)
+            _datasetFrameBox!.SelectedIndex = Math.Min(frame, sprite.Frames.Count - 1);
     }
 
     private void SelectDatasetFrame(bool selectFirstFrame)
     {
         if (_changingDatasetFrame || _datasetSpriteBox!.SelectedItem is not DatasetSprite sprite) return;
-        StoreDatasetFrame();
         _changingDatasetFrame = true;
         if (selectFirstFrame)
         {
             _datasetFrameBox!.ItemsSource = Enumerable.Range(1, sprite.Frames.Count);
             _datasetFrameBox.SelectedIndex = 0;
         }
-
         _editingSprite = sprite;
         _editingFrame = Math.Max(0, _datasetFrameBox!.SelectedIndex);
         var format = _spriteFormatBox!.Items.OfType<SpriteFormat>()
-            .FirstOrDefault(f => f.Width == sprite.Width && f.Height == sprite.Height && f.Colors == sprite.ColorCount);
+            .FirstOrDefault(option => option.Width == sprite.Width && option.Height == sprite.Height && option.Colors == sprite.ColorCount);
         if (format is not null) _spriteFormatBox.SelectedItem = format;
-        _pixelEditor!.Bitmap = sprite.Frames[_editingFrame].Clone();
+        _pixelEditor!.Bitmap = sprite.Frames[_editingFrame];
+        _pixelEditor.Palette = WorkspaceArtPalette;
+        RefreshSpriteSwatches(WorkspaceArtPalette, sprite.ColorCount);
         _spriteNameBox!.Text = sprite.Name;
         _changingDatasetFrame = false;
     }
 
-    private void StoreDatasetFrame()
+    private void SpritePixelsChanged()
     {
-        if (_editingSprite is not { } sprite || SpriteName != sprite.Name) return;
-        var bitmap = _pixelEditor!.Bitmap;
-        if (bitmap.Width == sprite.Width && bitmap.Height == sprite.Height && bitmap.ColorCount == sprite.ColorCount)
-            sprite.Frames[_editingFrame] = bitmap.Clone();
+        if (_editingSprite is { } sprite)
+        {
+            sprite.Frames[_editingFrame] = _pixelEditor!.Bitmap;
+            BindDatasetTiles();
+        }
+        else if (AssetsDirectory is not null && _spriteFormatBox?.SelectedItem is SpriteFormat)
+        {
+            var added = UpsertDatasetSprite();
+            if (added.Frames.Count == 0) added.Frames.Add(_pixelEditor!.Bitmap);
+            else added.Frames[0] = _pixelEditor!.Bitmap;
+            _editingSprite = added;
+            RefreshArtEditors();
+        }
+        RefreshWorkspaceDirty();
     }
 
     private string? _loadedSpritesPath;
 
     private void SaveSpriteDataset_Click(object sender, RoutedEventArgs e)
     {
-        if (AssetsDirectory is not { } directory) return;
-        var path = _loadedSpritesPath is { } loaded && Path.GetFullPath(loaded).StartsWith(
-            Path.GetFullPath(directory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
-            ? loaded : GameWorkspace.EnsureAssetPath(directory, SpriteName + SpriteDataset.FileExtension);
-
-        try
+        if (_editingSprite is { } editing && SpriteName != editing.Name)
         {
-            StoreDatasetFrame();
+            RecordArt();
             var sprite = UpsertDatasetSprite();
-            if (sprite.Frames.Count == 0)
-            {
-                sprite.Frames.Add(_pixelEditor!.Bitmap.Clone());
-            }
-            else if (!ReferenceEquals(sprite, _editingSprite))
-            {
-                sprite.Frames[0] = _pixelEditor!.Bitmap.Clone();
-            }
-
-            File.WriteAllText(path, _spriteDataset.ToJson());
-            _spriteStatus!.Text = $"Saved {Path.GetFileName(path)} ({_spriteDataset.Sprites.Count} sprites, {sprite.Frames.Count} frames of {sprite.Name})";
-            RefreshProjectTree();
+            if (sprite.Frames.Count == 0) sprite.Frames.Add(_pixelEditor!.Bitmap.Clone());
+            else sprite.Frames[0] = _pixelEditor!.Bitmap.Clone();
+            _editingSprite = sprite;
+            _editingFrame = 0;
+            RefreshArtEditors();
         }
-        catch (InvalidDataException error)
-        {
-            _spriteStatus!.Text = error.Message;
-        }
+        else if (_editingSprite is null) SpritePixelsChanged();
+        AssetEditorAction(_spriteStatus!, () => SaveWorkspaceAssets());
     }
 
     private void AddSpriteFrame_Click(object sender, RoutedEventArgs e)
     {
-        var sprite = UpsertDatasetSprite();
+        RecordArt();
+        var sprite = _editingSprite ?? UpsertDatasetSprite();
         sprite.Frames.Add(_pixelEditor!.Bitmap.Clone());
-        if (ReferenceEquals(sprite, _editingSprite))
-        {
-            _changingDatasetFrame = true;
-            _datasetFrameBox!.ItemsSource = Enumerable.Range(1, sprite.Frames.Count);
-            _datasetFrameBox.SelectedIndex = _editingFrame;
-            _changingDatasetFrame = false;
-        }
-        _spriteStatus!.Text = $"{sprite.Name} now has {sprite.Frames.Count} frames; use Save dataset to write them.";
+        _editingSprite = sprite;
+        _editingFrame = sprite.Frames.Count - 1;
+        RefreshArtEditors();
+        _spriteStatus!.Text = $"{sprite.Name} now has {sprite.Frames.Count} frames.";
     }
 
     private void LoadSpriteDataset_Click(object sender, RoutedEventArgs e)

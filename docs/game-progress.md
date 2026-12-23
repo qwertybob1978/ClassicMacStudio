@@ -19,7 +19,7 @@ more types are data packs still to add), **Open** (nothing yet), **Blocked** (ne
 | Pseudo-3D racing | Done | Sunset Circuit (Mac, DOS, Amiga, C64; not Apple II) | [Pseudo-3D racing](games/types/racing/pseudo-3d/pseudo-3d-racing.md) |
 | City-building simulation | Partly | Metro Planner (Mac, DOS, Amiga) | [Metro Planner](games/types/simulation/city-builder/metro-planner.md) |
 | Map strategy | Partly | Watershed Councils | [4X strategy precursor](games/types/strategy/other/4x-strategy-precursor.md) |
-| Maze and grid chase | Done | Cellar Chase | [Maze chase](games/types/maze/maze/maze-chase.md) |
+| Maze and grid chase | Done | Cellar Chase (Level editor) | [Maze chase](games/types/maze/maze/maze-chase.md) |
 | Fixed-screen arcade | Done | Starfall Guard | [Fixed shooter](games/types/shooter/shoot-em-up/fixed-shooter.md) |
 | Platformer | Done | Ember Ledges (single screen); Comet Courier (side-scrolling, Mac, DOS, Amiga, C64, Apple IIe 128K) | [Single-screen platformer](games/types/action/platform/single-screen-platformer.md), [Side-scrolling platformer](games/types/action/platform/side-scrolling-platformer.md) |
 | Scrolling shooter | Done | Canyon Strike | [Horizontal scrolling shooter](games/types/shooter/shoot-em-up/horizontal-scrolling-shooter.md) |
