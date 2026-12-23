@@ -1,8 +1,7 @@
 # Improvement manual: speed with assembler and platform tricks
 
 This manual says where the example games would run better if crucial parts were written in assembler and tuned to the
-machine, and which improvements help every game at once or only one game on one platform. It is an analysis and a plan,
-not a record of finished work. Back to the [developer manual](developerManual.md) and the
+machine, and which improvements help every game at once or only one game on one platform. Sections 1?6 describe the baseline and proposals. Section 7 records the implementation and verification status. Back to the [developer manual](developerManual.md) and the
 [game progress list](game-progress.md).
 
 **What is measured and what is not.** The frame rates quoted here are what the screenshot runs reported (emulators on a
@@ -62,7 +61,7 @@ These live in the backends and the shared headers, so one change speeds up all 2
 | G4 | **Masked sprite blits with pre-shifted data.** For each sprite tile keep a mask and, on byte or word based screens, 7 (Apple II HGR) or 8 (1-bit Mac, CGA) pre-shifted copies built at definition time. Draw with `AND mask, OR data`. | Mac, DOS, Apple II, C64 software sprites | A sprite becomes a row loop with 2 to 3 bytes per row. | Medium |
 | G5 | **Dirty rectangles per tile, not per scanline.** Today the dirty flag is one per scanline, so a moving ball repaints and re-converts full rows. Track a 32 x 24 bit map of dirty tiles (96 bytes) and flush only those, merged into runs. | all | Big for slow redraw games (Bellroot Caravan, Glass Archive, Floodplain Signals, Metro Planner). | Low |
 | G6 | **Games stop redrawing what did not change.** Several engines appear to clear and redraw the whole map every frame (`retro_gfx_clear` then every tile; to be confirmed per game in step 0). They should call `retro_gfx_tile` only for changed cells, or keep one `shown[]` array and diff it. With G5 this costs almost nothing. | all | Often the largest win for turn based games, and needs no assembler. | Low per game |
-| G7 | **Multiplication and division tables.** Replace `long` products and divisions in hot loops with: a quarter-square table (`a*b = sq[(a+b)>>1] - sq[(a-b)>>1]`, a 1 KB table of 16-bit values), a reciprocal table (`x/z` becomes `x * recip[z] >> 8`), and a sine/cosine table. Shift instead of dividing wherever the divisor can be a power of two. | all, most on 6502/8086/68000 | 5 to 20 times faster arithmetic in `retro_mesh.c`, race projection, pinball physics. | Low to medium |
+| G7 | **Multiplication and division tables.** Replace `long` products and divisions in hot loops with: a quarter-square table (`a*b = q[a+b] - q[abs(a-b)]`, where `q[n] = floor(n*n/4)`, a 1 KB table for byte operands), a reciprocal table (`x/z` becomes `x * recip[z] >> 8`), and a sine/cosine table. Shift instead of dividing wherever the divisor can be a power of two. | all, most on 6502/8086/68000 | 5 to 20 times faster arithmetic in `retro_mesh.c`, race projection, pinball physics. | Low to medium |
 | G8 | **Fixed frame budget and time slicing.** Run slow simulation (Metro Planner city growth, Watershed turns, Harbor days) a slice per frame instead of all at once, so input stays responsive. | all | Smooth input instead of a hitch. | Low |
 | G9 | **Compiler options and data layout.** 6502: `cc65 -Oirs`, `#pragma staticlocals`, `register` for the two hottest variables, 8-bit loop counters, data tables page aligned, hot variables in zero page. 8086: Open Watcom `-ox -oh -oi -ol+`, 16-bit `int`, near pointers, no `long` in loops. 68000: `-O2 -m68000` with 16-bit `short` loops. | all | 10 to 30 percent for no code change. | Very low |
 | G10 | **Compact the data.** RLE or nibble-pack tile and sprite art in ROM and expand once at start; share palettes; drop unused tiles from the sets. | C64, Apple II | Frees 1 to 3 KB, which unlocks sound and games (section 5). | Low |
@@ -194,19 +193,46 @@ the DOSBox session in two runs, and on the Amiga pressing Return or Space quit P
 
 ## 7. Suggested order of work
 
-0. **Measure** with `RETRO_FPS` on every platform and record the numbers per game in `game-progress.md` (new column).
-1. **G5 + G6** (dirty tiles and no redundant redraw): all platforms, no assembler, fixes the slowest games first.
-2. **G9** compiler options and the 6502 zero-page pass (cheap, 10 to 30 percent).
-3. **Mac Plus native 1-bit buffer** (G1 to G4, 68000 assembler for the tile, fill and sprite loops).
-4. **G7 tables** in `retro_mesh.c`, `race_engine.h`, `pinball_engine.h`, then the line drawing (Vector Arena).
-5. **Amiga blitter and copper** (Sunset Circuit road, sprite blits, hardware sprites).
-6. **DOS 386 VGA and CGA/Hercules** native buffers and dirty-rectangle copy.
-7. **C64 character mode and hardware scroll** for the grid games and the platformer.
-8. **Apple II pre-shifted sprites and auxiliary memory**, then re-enable the games and sounds that did not fit (section 5).
+| Step | Status | Implementation and remaining work |
+|---|---|---|
+| 0. Measure | Partial | `RETRO_FPS` adds a corner counter, off by default. Mac uses `TickCount`, Amiga uses `DateStamp`, DOS samples the BIOS clock at an approximate 18 Hz, and C64 uses the C library clock. Apple II shows a rolling count of presents (`FRM`). Use emulator cycle counts or wall time there to compute FPS. Frame rates and fixed-speed baselines are pending. |
+| 1. G5 and G6 | Partial | Default dirty runs on Mac, DOS and Amiga. The optional Apple II page flip copies dirty HGR byte spans. C64 and single-page Apple II draw directly. Bellroot map, Floodplain and Glass Archive use a cell shadow on Mac, DOS and Amiga. Lucky Reels caches symbols except on Apple II. Kiln Circuit, Pong Duel and other full redraws remain. |
+| 2. G9 | Partial | Mac and Amiga graphical builds use `-O2 -m68000`. DOS uses `-ox -oh -oi -ol+` in the existing large memory model. C64 games use `-Or` and a register pointer for bitmap writes. Apple II keeps its size-sensitive `-O` build and existing storage layout. Dedicated zero-page allocations and target size comparisons are pending. |
+| 3. Mac Plus G1?G4 | Partial | `RETRO_MAC_MONO_BUFFER` selects a C 1-bit buffer on unscaled monochrome displays. Tiles are pre-dithered for the 16 Bayer origins. Sprites shift the resulting packed rows at draw time and the fill loop masks edge bytes. `RETRO_ASM_MAC_SPAN` optionally uses even-aligned 68000 longword stores. QuickDraw still clips and presents the window. Direct screen writes, fully pre-shifted sprite rows and separate tile or sprite assembly loops are pending. |
+| 4. G7 and lines | Partial | Vector Arena's mesh has opt-in byte quarter-square multiplication and exact corrected reciprocals. Sine uses the existing fixed-point table. Sunset Circuit can look up the exact depth quotient and Orbit Pinball can look up the original quarter-step flipper offsets. Mac and DOS use C spans for horizontal and vertical lines where pen semantics match. General native Bresenham and broader physics arithmetic changes are pending. |
+| 5. Amiga | Partial | Default dirty scene copies use the existing blitter. `RETRO_ASM_AMIGA_BLIT` optionally stages opaque tile rows in chip RAM for `BltBitMap` on graphics.library 36 or newer, with C byte-loop fallback. Masked sprite DMA, hardware sprites, copper road, blitter lines and the A1200-specific build remain pending. |
+| 6. DOS | Partial | Dirty rectangles copy in VGA, CGA and Hercules. Optional `RETRO_DOS_PACKED` draws into 64-byte CGA and Hercules rows, preserving the original interleaving and Hercules vertical scaling at present. The optional 386 VGA copy uses `rep movsd` for dirty spans. PIT timing, VGA palette effects, compiled sprites and target measurements are pending. |
+| 7. C64 | Partial | `RETRO_C64_SPANS` optionally picks one colour slot per bitmap cell row for partial fills. Character mode and hardware scroll remain pending. They need a pixel-equivalence design for per-cell colours and software sprites. |
+| 8. Apple II | Partial | `RETRO_A2_AUX_SPRITES` optionally caches seven HGR shifts and both column parities per sprite tile in IIe auxiliary memory. The C path handles missing auxiliary memory and left-clipped tiles. The cache currently adds code and retains the original main-memory tables. Tile or sound data relocation, link-size measurements and re-enabling games or sound remain pending. |
 
-Every step is verified by the host test suite, the frame hash comparison against the C routine, and a screenshot run on the
-real emulator, and updates `README.md`, `userManual.md`, `developerManual.md` and the affected game manuals as the
-repository rules require.
+### Build switches
+
+| Build | Opt-in instructions |
+|---|---|
+| Retro68 | Set the CMake cache options `RETRO_FPS=ON`, `RETRO_MAC_MONO_BUFFER=ON` or `RETRO_ASM_MAC_SPAN=ON` as needed. The assembly span runs only when packed monochrome drawing is active. |
+| Amiga | Set `RETRO_FPS=1` or `RETRO_ASM_AMIGA_BLIT=1` in the environment consumed by the source build plan. |
+| DOS | Set `RETRO_FPS=1` to instrument a graphics build. Set `RETRO_DOS_VGA386=1` for the VGA edition to select `RETRO_ASM_DOS_VGA386` and a 386 CPU target. Set `RETRO_DOS_PACKED=1` for CGA or Hercules. |
+| C64 | Set `RETRO_FPS=1` or `RETRO_C64_SPANS=1` in the source build environment. |
+| Apple II | Set `RETRO_FPS=1` or, for the enhanced 128 KB edition, `RETRO_A2_AUX_SPRITES=1` in the source build environment. `RETRO_A2_PAGEFLIP` still requires a custom link at or above `$6000`. |
+| Arithmetic comparisons | Pass `RETRO_MESH_QS_TABLE` and `RETRO_MESH_RECIP_TABLE` to both mesh translation units. Pass `RETRO_RACE_DEPTH_TABLE` to Sunset Circuit or `RETRO_PIN_FLIP_TABLE` to Orbit Pinball. These defines are off in the standard builds. |
+
+Core builds and host C checks cover dirty runs and mesh arithmetic. The added unit tests, target compiles, emulator checks,
+frame hashes and performance measurements are pending. Start with these pixel and input comparisons before enabling the
+optional paths by default.
+
+- Mac Plus and SE. Bellroot Caravan map and encounter transitions, Floodplain Signals cursor and HUD, Glass Archive guards
+  and alarm, then Vector Arena, Sunset Circuit and Comet Courier. Cover covered-window updates, sprite clipping and dither
+  phases with the packed buffer on and off. Check the colour Macintosh fallback.
+- DOS VGA, CGA 320 and 640, and Hercules. Use Sunset Circuit and Vector Arena for fills and lines, Orbit Pinball and Comet
+  Courier for overlapping sprites, and HCM for palette and mouse-pointer restoration. Check the 8086 editions at fixed
+  speed and test the optional VGA copy separately on a 386-class target.
+- Amiga 500 and 1200. Compare Bellroot Caravan, Sunset Circuit, Vector Arena and Orbit Pinball with dirty scene copies.
+  Test the tile blitter on graphics.library 36 or newer and confirm the older library takes the C path.
+- C64 PAL and NTSC. Check Sunset Circuit, Comet Courier and the workshop games for load size, colours and timings, then
+  repeat pixel comparisons with the optional bitmap spans.
+- Apple IIe enhanced. Check Comet Courier and Canyon Strike with and without the auxiliary cache, then check Lucky Reels
+  and the other size-constrained graphical editions. Verify the main and Language Card link maps before any availability
+  or sound changes.
 
 ## 8. What not to do
 

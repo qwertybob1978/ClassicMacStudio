@@ -195,7 +195,7 @@ static void draw_enemy(void)
 static void game_draw(void)
 {
     int i, row;
-    CLEAR();
+    BEGIN_VIEW(foe < 0);
     TEXT(1, 0, 7, GAME_TITLE);
     if (foe < 0) {
         draw_grid(map_id, ".#^?+$!B");
@@ -232,6 +232,7 @@ static void game_draw(void)
     if (ending == GAME_WIN) TEXT(1, 15, 7, "The bell rings over the moor.");
     if (ending == GAME_LOSE) TEXT(1, 15, 2, "The caravan has fallen.");
     if (ending == GAME_QUIT) TEXT(1, 15, 1, "The caravan turns back.");
+    END_VIEW();
 }
 
 #ifdef RETRO_TEST_HOOKS

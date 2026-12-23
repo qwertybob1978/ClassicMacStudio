@@ -53,8 +53,23 @@ public static class MacProjectSourceWriter
             .Select(name => " \"" + name + "\"");
         var application = backend == WordProcessorBackend
             ? $"add_application({appName} CREATOR \"MWPR\" wp_mac.c wp_core.c wp_mac.r)"
-            : $"add_application({appName} main.c {backend}{string.Concat(editorSources)})" +
-            (backend == GraphicsGameBackend ? $"\ntarget_compile_definitions({appName} PRIVATE RETRO_GRAPHICS=1)" : "");
+            : $"add_application({appName} main.c {backend}{string.Concat(editorSources)})";
+        var graphicsOptions = backend == GraphicsGameBackend ? $"""
+            target_compile_definitions({appName} PRIVATE RETRO_GRAPHICS=1 RETRO_GFX_CELL_DIFF=1)
+            target_compile_options({appName} PRIVATE -O2 -m68000)
+            option(RETRO_FPS "Show the game frame counter" OFF)
+            option(RETRO_MAC_MONO_BUFFER "Draw into a packed 1-bit game buffer" OFF)
+            option(RETRO_ASM_MAC_SPAN "Use 68000 longword stores for monochrome spans" OFF)
+            if(RETRO_FPS)
+                target_compile_definitions({appName} PRIVATE RETRO_FPS=1)
+            endif()
+            if(RETRO_MAC_MONO_BUFFER)
+                target_compile_definitions({appName} PRIVATE RETRO_MAC_MONO_BUFFER=1)
+            endif()
+            if(RETRO_ASM_MAC_SPAN)
+                target_compile_definitions({appName} PRIVATE RETRO_ASM_MAC_SPAN=1)
+            endif()
+            """ : "";
         var content = $"""
             cmake_minimum_required(VERSION 3.13)
             project({appName} C)
@@ -63,6 +78,7 @@ public static class MacProjectSourceWriter
                 COMPILE_OPTIONS -ffunction-sections
                 LINK_FLAGS "-Wl,-gc-sections -Wl,--mac-single"
             )
+            {graphicsOptions}
             """;
         return WriteIfChanged(Path.Combine(sourceDirectory, fileName), content) ? [.. assetFiles, fileName] : assetFiles;
     }

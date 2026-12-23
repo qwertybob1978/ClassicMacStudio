@@ -5,6 +5,10 @@
 #define REEL_COL(reel) (7 + 7 * (reel))
 #define REEL_ROW 4
 
+#if !defined(RETRO_TEST_HOOKS) && !defined(__APPLE2__) && !defined(__APPLE2ENH__)
+#define REEL_CACHE 1
+#endif
+
 static int retro_open(const char *title)
 {
     unsigned char i;
@@ -26,12 +30,33 @@ static void draw_reel_frames(void)
 
 static void draw_reel_window(unsigned char reel, unsigned char top, unsigned char middle, unsigned char bottom)
 {
+#ifdef REEL_CACHE
+    static unsigned char shown[REELS_REELS][3];
+#endif
     unsigned char col = REEL_COL(reel);
     if (ui_cleared) {
+#ifdef REEL_CACHE
+        memset(shown, 255, sizeof shown);
+#endif
         draw_reel_frames();
         ui_cleared = 0;
     }
+#ifndef REEL_CACHE
     art_cell2x(col, REEL_ROW, (unsigned char)(4 * top));
     art_cell2x(col, (unsigned char)(REEL_ROW + 2), (unsigned char)(4 * middle));
     art_cell2x(col, (unsigned char)(REEL_ROW + 4), (unsigned char)(4 * bottom));
+#else
+    if (shown[reel][0] != top) {
+        art_cell2x(col, REEL_ROW, (unsigned char)(4 * top));
+        shown[reel][0] = top;
+    }
+    if (shown[reel][1] != middle) {
+        art_cell2x(col, (unsigned char)(REEL_ROW + 2), (unsigned char)(4 * middle));
+        shown[reel][1] = middle;
+    }
+    if (shown[reel][2] != bottom) {
+        art_cell2x(col, (unsigned char)(REEL_ROW + 4), (unsigned char)(4 * bottom));
+        shown[reel][2] = bottom;
+    }
+#endif
 }

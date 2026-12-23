@@ -8,7 +8,7 @@
  * Page flipping (define RETRO_A2_PAGEFLIP). Page 2 ($4000-$5FFF) becomes the second buffer, so the program must
  * start at 0x6000 and only about 11 KB are left for code, data and stack, which is tight for C; it is therefore off
  * by default. Drawing then goes to the hidden page; retro_gfx_present() waits for the vertical blank ($C019 on the
- * Apple IIe/IIc/IIgs), flips the page and copies the 8-line bands that changed from the page now shown to the hidden
+ * Apple IIe/IIc/IIgs), flips the page and copies changed byte runs in 8-line bands to the hidden
  * one, so both pages always agree and engines may redraw only what changes. Lower RETRO_A2_MAX_TILES (default 128,
  * 19 bytes per tile) and SAVE_POOL to gain memory.
  *
@@ -33,6 +33,7 @@
 #include <string.h>
 #include "retro_game.h"
 #include "retro_gfx.h"
+#include "retro_gfx_fps.h"
 
 #ifndef RETRO_A2_MAX_TILES
 #define RETRO_A2_MAX_TILES 128
@@ -130,7 +131,16 @@ static unsigned char tm[RETRO_A2_MAX_TILES][8];
 static unsigned char tpal[RETRO_A2_MAX_TILES];
 static unsigned rowoff[192];
 static unsigned char xb[280], xk[280];
-static unsigned char dirty[24];
+#if PAGEFLIP
+/* One dirty bit per HGR byte column per eight rows. Logical tiles can span three HGR bytes. */
+#define DIRTY_COLS 40
+#include "retro_gfx_dirty.h"
+#define MARK(a,b,y0,y1) dirty_rect((a) * 8, (y0), (b) * 8, (y1))
+#define DIRTY_SIZE sizeof gfx_dirty
+#else
+#define MARK(a,b,y0,y1) ((void)0)
+#define DIRTY_SIZE 0
+#endif
 static unsigned char tmpl[2][40];
 static unsigned char tmpl_color[2];
 static unsigned char *page[2] = {(unsigned char *)0x2000, (unsigned char *)0x4000};
@@ -151,7 +161,7 @@ static unsigned char pool[SAVE_POOL];
 static unsigned pool_used;
 static unsigned char sw_drawn, sw_dirty;
 #pragma bss-name(pop)
-typedef char low_tables_fit[(sizeof tp + sizeof tm + sizeof tpal + sizeof rowoff + sizeof xb + sizeof xk + sizeof dirty +
+typedef char low_tables_fit[(sizeof tp + sizeof tm + sizeof tpal + sizeof rowoff + sizeof xb + sizeof xk + DIRTY_SIZE +
                              sizeof tmpl + sizeof spr + sizeof pool) <= 0x1700 ? 1 : -1];
 
 #if PAGEFLIP
@@ -159,18 +169,6 @@ typedef char low_tables_fit[(sizeof tp + sizeof tm + sizeof tpal + sizeof rowoff
 #else
 #define BACK (page[0])
 #endif
-
-static void mark(short y0, short y1)
-{
-    unsigned char b;
-#if PAGEFLIP
-    for (b = (unsigned char)(y0 >> 3); b <= (unsigned char)(y1 >> 3) && b < 24; ++b) dirty[b] = 1;
-#else
-    (void)y0;
-    (void)y1;
-    (void)b;
-#endif
-}
 
 #ifdef RETRO_A2_LCX
 #pragma code-name (push, "LCX")
@@ -232,6 +230,66 @@ static void put_px(unsigned x, unsigned char y, unsigned char c)
     apply(p, (unsigned char)(1 << k), pat, recipe[c].pal);
 }
 
+#if defined(RETRO_A2_LCX) && defined(RETRO_A2_AUX_SPRITES)
+#define AUX_SPRITES 1
+#pragma code-name (pop)
+#include "retro_aux.h"
+
+/* Each phase stores the two screen bytes for the mask and both x parities.
+ * All 128 tiles occupy 42 KB of aux RAM; the working record is 48 bytes in main RAM. */
+#define AUX_PHASE_BYTES 48u
+static unsigned char aux_ready, aux_record[AUX_PHASE_BYTES];
+static unsigned char aux_defined[(RETRO_A2_MAX_TILES + 7) / 8];
+static unsigned int aux_cached;
+
+static unsigned int aux_sprite_offset(unsigned char id, unsigned char phase)
+{
+    return ((unsigned int)id * 7u + phase) * AUX_PHASE_BYTES;
+}
+
+static void aux_define_sprite(unsigned char id)
+{
+    unsigned char phase, row, kind, value;
+    const unsigned char *src;
+    for (phase = 0; phase < 7; ++phase) {
+        for (kind = 0; kind < 3; ++kind) {
+            src = kind < 2 ? tp[kind][id] : tm[id];
+            for (row = 0; row < 8; ++row) {
+                value = src[row];
+                aux_record[kind * 16 + row * 2] = (unsigned char)(value << phase) & 0x7f;
+                aux_record[kind * 16 + row * 2 + 1] = value >> (7 - phase);
+            }
+        }
+        retro_aux_write(aux_sprite_offset(id, phase), aux_record, AUX_PHASE_BYTES);
+    }
+    aux_defined[id >> 3] |= (unsigned char)(1u << (id & 7));
+    aux_cached = 65535u;
+}
+
+static int aux_draw_sprite(unsigned char id, unsigned char var, unsigned char r0, unsigned char r1,
+                           short y0, unsigned char bx, unsigned char phase)
+{
+    unsigned char r, *dst, *data, *mask, pal;
+    unsigned int offset;
+    if (!aux_ready || !(aux_defined[id >> 3] & (1u << (id & 7)))) return 0;
+    offset = aux_sprite_offset(id, phase);
+    if (offset != aux_cached) {
+        retro_aux_read(offset, aux_record, AUX_PHASE_BYTES);
+        aux_cached = offset;
+    }
+    data = aux_record + var * 16;
+    mask = aux_record + 32;
+    pal = tpal[id];
+    for (r = r0; r <= r1; ++r) {
+        dst = BACK + rowoff[y0 + r] + bx;
+        if (mask[r * 2]) apply(dst, mask[r * 2], data[r * 2], pal);
+        if (bx < 39 && mask[r * 2 + 1]) apply(dst + 1, mask[r * 2 + 1], data[r * 2 + 1], pal);
+    }
+    return 1;
+}
+#pragma code-name (push, "LCX")
+#endif
+
 /* ---------- tiles ---------- */
 static void convert(const unsigned char *px, unsigned char *p0, unsigned char *p1, unsigned char *m, unsigned char *palout)
 {
@@ -275,6 +333,9 @@ void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 {
     if (id >= RETRO_A2_MAX_TILES) return;
     convert(pixels, tp[0][id], tp[1][id], tm[id], &tpal[id]);
+#ifdef AUX_SPRITES
+    if (aux_ready) aux_define_sprite(id);
+#endif
 }
 
 #ifdef RETRO_A2_LCX
@@ -330,7 +391,7 @@ static void sw_restore_all(void)
         if (!sp->saved) continue;
         for (r = 0; r < sp->ny; ++r)
             memcpy(BACK + rowoff[sp->y0 + r] + sp->bx0, pool + sp->off + (unsigned)r * sp->nb, sp->nb);
-        mark(sp->y0, sp->y0 + sp->ny - 1);
+        MARK(sp->bx0, sp->bx0 + sp->nb - 1, sp->y0, sp->y0 + sp->ny - 1);
         sp->saved = 0;
     }
     pool_used = 0;
@@ -433,6 +494,11 @@ int retro_gfx_open(const char *title)
     if (lcx_load()) return -1;
 #endif
     is_iie = *(unsigned char *)0xfbb3 == 6;
+#ifdef AUX_SPRITES
+    aux_ready = is_iie && retro_aux_open() >= (RETRO_A2_MAX_TILES * 7u * AUX_PHASE_BYTES + 255u) / 256u;
+    memset(aux_defined, 0, sizeof aux_defined);
+    aux_cached = 65535u;
+#endif
     for (y = 0; y < 192; ++y) rowoff[y] = ((y & 7) << 10) | (((y >> 3) & 7) << 7) | ((y >> 6) * 40);
     for (x = 0; x < 280; ++x)
     {
@@ -469,8 +535,13 @@ int retro_gfx_open(const char *title)
 #if PAGEFLIP
     memset(page[1], 0, 0x2000);
 #endif
-    memset(dirty, 0, sizeof dirty);
+#if PAGEFLIP
+    memset(gfx_dirty, 0, sizeof gfx_dirty);
+#endif
     tmpl_color[0] = tmpl_color[1] = 255;
+#ifdef RETRO_FPS
+    fps_reset(0);
+#endif
     opened = 1;
     return 0;
 }
@@ -478,6 +549,10 @@ int retro_gfx_open(const char *title)
 void retro_gfx_close(void)
 {
     if (!opened) return;
+#ifdef AUX_SPRITES
+    if (aux_ready) em_uninstall();
+    aux_ready = 0;
+#endif
     SW(0xc051) = 0;
     SW(0xc054) = 0;
     opened = 0;
@@ -519,7 +594,7 @@ static void fill_native(unsigned xa, unsigned xe, unsigned char y0, unsigned cha
             else apply(row + be, (unsigned char)(0x7f >> (6 - ke)), tmpl[yp][be], pal);
         }
     }
-    mark(y0, y1);
+    MARK(ba, be, y0, y1);
 }
 
 void retro_gfx_clear(unsigned char color)
@@ -537,7 +612,9 @@ void retro_gfx_clear(unsigned char color)
         yp = y & 1;
         memcpy(BACK + rowoff[y], tmpl[yp], 40);
     }
-    mark(0, 191);
+#if PAGEFLIP
+    memset(gfx_dirty, 255, sizeof gfx_dirty);
+#endif
 }
 
 void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
@@ -545,7 +622,7 @@ void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
     if (col >= RETRO_GFX_COLS || row >= RETRO_GFX_ROWS || id >= RETRO_A2_MAX_TILES) return;
     UNSPRITE();
     blit8(tp[0][id], tm[id], 0, 7, row << 3, col_bx[col], col_s[col], tpal[id]);
-    mark(row << 3, (row << 3) + 7);
+    MARK(col_bx[col], xb[X0 + col * 8 + 7], row << 3, (row << 3) + 7);
 }
 
 void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
@@ -581,7 +658,9 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
         if (x1 >= 0 && x1 < RETRO_GFX_WIDTH && y1 >= 0 && y1 < RETRO_GFX_HEIGHT)
         {
             put_px((unsigned)(x1 + X0), (unsigned char)y1, color);
-            mark(y1, y1);
+#if PAGEFLIP
+            dirty_cell(xb[x1 + X0], (unsigned char)(y1 >> 3));
+#endif
         }
         if (x1 == x2 && y1 == y2) break;
         e2 = err << 1;
@@ -620,7 +699,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
             glyph[ky] = font[g * 8 + ky] & pm;
         }
         blit8(glyph, m_full, 0, 7, row << 3, col_bx[col], col_s[col], r->pal);
-        mark(row << 3, (row << 3) + 7);
+        MARK(col_bx[col], xb[X0 + col * 8 + 7], row << 3, (row << 3) + 7);
     }
 }
 
@@ -694,6 +773,9 @@ static void sw_draw(unsigned char slot)
             while (r0 < 8 && yt + r0 < 0) ++r0;
             while (r1 > r0 && yt + r1 > 191) --r1;
             if (r0 > r1 || yt + r0 > 191) continue;
+#ifdef AUX_SPRITES
+            if (n == 0 && aux_draw_sprite(tid, var, r0, r1, yt, xb[xt], xk[xt])) continue;
+#endif
             for (rr = 0; rr < 8; ++rr)
             {
                 pa[rr] = tp[var][tid][rr] >> n;
@@ -701,7 +783,7 @@ static void sw_draw(unsigned char slot)
             }
             blit8(pa, ma, r0, r1, yt, xb[xt], xk[xt], tpal[tid]);
         }
-    mark(y0c, y1c);
+    MARK(bxa, bxe, y0c, y1c);
 }
 
 static void wait_vblank(void)
@@ -718,9 +800,21 @@ static void wait_vblank(void)
     }
 }
 
+#if PAGEFLIP
+static void sync_cells(short left, short top, short right, short bottom)
+{
+    unsigned char y;
+    for (y = (unsigned char)(top * 8); y < bottom * 8; ++y)
+        memcpy(BACK + rowoff[y] + left, page[front] + rowoff[y] + left, right - left);
+}
+#endif
+
 void retro_gfx_present(void)
 {
-    unsigned char slot, b, r;
+    unsigned char slot;
+#ifdef RETRO_FPS
+    fps_draw(0, 0);
+#endif
     if (sw_dirty)
     {
         sw_restore_all();
@@ -731,15 +825,7 @@ void retro_gfx_present(void)
 #if PAGEFLIP
     front ^= 1;
     show_page(front);
-    for (b = 0; b < 24; ++b)
-        if (dirty[b])
-        {
-            for (r = 0; r < 8; ++r) memcpy(page[front ^ 1] + rowoff[(b << 3) + r], page[front] + rowoff[(b << 3) + r], 40);
-            dirty[b] = 0;
-        }
-#else
-    (void)b;
-    (void)r;
+    dirty_flush(sync_cells);
 #endif
 }
 

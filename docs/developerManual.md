@@ -1025,6 +1025,23 @@ Graphical game variants use the logical 256x192 `retro_gfx.h` API. One backend s
 `$2000-$3FFF`) with a 768-byte C stack (`-Wl -D,__STACKSIZE__=0x0300`; HIMEM `$9600` is the limit) and trims the ProDOS
 template disk.
 
+### Game rendering and performance switches
+
+The Macintosh, DOS and Amiga backends collect changed 8×8 cells in `retro_gfx_dirty.h`. Present merges adjacent
+cells and consecutive full-width bands before copying. Software sprite saves and the DOS mouse pointer invalidate their
+old footprints after the copy. The Apple II page-flip edition tracks spans of HGR byte columns so it can also copy the
+palette bit in bytes shared across logical cells. The C64 and single-page Apple II backends draw into visible memory.
+
+`RETRO_GFX_CELL_DIFF` is set by the Mac, DOS and Amiga game builds. Bellroot Caravan's map, Floodplain Signals and
+Glass Archive compose their opaque cells before updating the display. Changes to map art invalidate the shadow.
+Bellroot combat continues to draw its free-position portrait. Lucky Reels caches symbols between draws and resets the
+cache after a clear. Apple II keeps the existing reel renderer because HGR cells can share a byte and its palette.
+
+The game project templates ship the dirty-map and FPS headers with the backends that include them. New headers are
+embedded by the Core project's game-header glob. Inline native code and custom-chip calls stay in their backend
+translation units. The [improvement manual](improvement-manual.md) lists the optional defines, build switches and target
+checks. The host test backend continues to use the original C view and game timing.
+
 ### Real-time archetype engines
 
 `starfall-guard` (`FIXED_ARCADE`), `ember-ledges` (`PLATFORM`), `comet-courier` (profile `Scroller`, detected by `comet_engine.h`), `canyon-strike` (`SCROLLER`) and `torchlight-crypt`

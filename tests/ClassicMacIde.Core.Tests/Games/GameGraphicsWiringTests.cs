@@ -97,7 +97,46 @@ public sealed class GameGraphicsWiringTests : IDisposable
         Touch("src", "retro_gfx_c64.c");
         var graphics = SourceBuildPlan.Create("c64", "c64-pal", "Depot", _root, _root, _ => null);
         Assert.Contains("-DRETRO_GRAPHICS=1", graphics.Steps[0].Arguments);
+        Assert.Contains("-Or", graphics.Steps[0].Arguments);
+        Assert.DoesNotContain("-DRETRO_FPS=1", graphics.Steps[0].Arguments);
+        Assert.DoesNotContain("-DRETRO_C64_SPANS=1", graphics.Steps[0].Arguments);
         Assert.Contains(Path.Combine(_root, "src", "retro_gfx_c64.c"), graphics.Steps[0].Arguments);
+        var instrumented = SourceBuildPlan.Create("c64", "c64-pal", "Depot", _root, _root,
+            key => key is "RETRO_FPS" or "RETRO_C64_SPANS" ? "1" : null);
+        Assert.Contains("-DRETRO_FPS=1", instrumented.Steps[0].Arguments);
+        Assert.Contains("-DRETRO_C64_SPANS=1", instrumented.Steps[0].Arguments);
+    }
+
+    [Theory]
+    [InlineData("retro_gfx_mac.c", true)]
+    [InlineData("retro_gfx_dos.c", true)]
+    [InlineData("retro_gfx_amiga.c", true)]
+    [InlineData("retro_gfx_apple2.c", true)]
+    [InlineData("retro_gfx_c64.c", false)]
+    public void BackendHeadersShipWithGraphicalTemplates(string backend, bool dirtyCopy)
+    {
+        var sources = PortableGameTemplate.ReadSourceFiles(backend, PortableGameTemplate.PuzzleId + PortableGameTemplate.GraphicsSuffix);
+        Assert.Equal(dirtyCopy, sources.ContainsKey("retro_gfx_dirty.h"));
+        Assert.Contains("retro_gfx_fps.h", sources.Keys);
+        Assert.Contains("retro_gfx_fps.h", sources[backend]);
+    }
+
+    [Fact]
+    public void AppleAuxCacheAndAmigaBlitAreOptIn()
+    {
+        var cc65 = new Cc65Toolchain(_root);
+        var enhanced = cc65.CreateBuild("apple2enh", ["retro_gfx_apple2.c"], "game", _root, true, "apple.cfg");
+        Assert.DoesNotContain("-DRETRO_A2_AUX_SPRITES=1", enhanced.Arguments);
+        var auxiliary = cc65.CreateBuild("apple2enh", ["retro_gfx_apple2.c"], "game", _root, true, "apple.cfg", auxSprites: true);
+        Assert.Contains("-DRETRO_A2_AUX_SPRITES=1", auxiliary.Arguments);
+        var singlePage = cc65.CreateBuild("apple2", ["retro_gfx_apple2.c"], "game", _root, true, auxSprites: true);
+        Assert.DoesNotContain("-DRETRO_A2_AUX_SPRITES=1", singlePage.Arguments);
+
+        var amiga = new AmigaGccToolchain("~/amiga/opt");
+        var reference = amiga.CreateBuild(["retro_gfx_amiga.c"], "game", _root, graphics: true);
+        Assert.DoesNotContain("RETRO_ASM_AMIGA_BLIT", reference.Arguments[^1]);
+        var blitter = amiga.CreateBuild(["retro_gfx_amiga.c"], "game", _root, graphics: true, blitterTiles: true);
+        Assert.Contains("-DRETRO_ASM_AMIGA_BLIT=1", blitter.Arguments[^1]);
     }
 
     [Fact]
@@ -117,6 +156,8 @@ public sealed class GameGraphicsWiringTests : IDisposable
         MacProjectSourceWriter.WriteStandaloneGameBuild(source, "Game");
         text = File.ReadAllText(Path.Combine(source, "CMakeLists.txt"));
         Assert.Contains("add_application(Game main.c retro_gfx_mac.c)", text);
-        Assert.Contains("target_compile_definitions(Game PRIVATE RETRO_GRAPHICS=1)", text);
+        Assert.Contains("target_compile_definitions(Game PRIVATE RETRO_GRAPHICS=1 RETRO_GFX_CELL_DIFF=1)", text);
+        Assert.Contains("option(RETRO_MAC_MONO_BUFFER \"Draw into a packed 1-bit game buffer\" OFF)", text);
+        Assert.Contains("option(RETRO_ASM_MAC_SPAN \"Use 68000 longword stores for monochrome spans\" OFF)", text);
     }
 }

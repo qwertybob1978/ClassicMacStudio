@@ -33,6 +33,10 @@
 #include <string.h>
 #include "retro_game.h"
 #include "retro_gfx.h"
+#include "retro_gfx_fps.h"
+#ifdef RETRO_FPS
+#include <time.h>
+#endif
 
 #ifdef RETRO_HCM
 #include "hcm_font.h"
@@ -167,7 +171,7 @@ static void put_native(unsigned nx, unsigned ny, unsigned char c)
 {
     unsigned cell = rowc[ny >> 3] + (nx >> NSHIFT);
     unsigned char p = pick_slot(cell, c);
-    unsigned char *b = BITMAP + (cell << 3) + (ny & 7);
+    register unsigned char *b = BITMAP + (cell << 3) + (ny & 7);
     unsigned char sh;
 #if MC
     sh = (3 - (nx & 3)) << 1;
@@ -506,6 +510,35 @@ void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
     blit_tile(rowc[row] + col + CELL_X0, id);
 }
 
+#ifdef RETRO_C64_SPANS
+static void fill_native_span(unsigned left, unsigned right, unsigned y, unsigned char color)
+{
+    /* A VIC bitmap byte is one cell row. The first pixel allocates the same slot
+     * that the old loop uses for all other pixels of the same colour in this cell. */
+    unsigned cell = rowc[y >> 3] + (left >> NSHIFT);
+    unsigned char *dst = BITMAP + (cell << 3) + (y & 7);
+    unsigned char offset = (unsigned char)(left & ((1u << NSHIFT) - 1));
+    unsigned char count, mask, pen, pattern;
+    while (left < right) {
+        count = (unsigned char)((1u << NSHIFT) - offset);
+        if (count > right - left) count = (unsigned char)(right - left);
+        mask = (unsigned char)((255u >> (offset << MC)) &
+               (255u << (8 - ((offset + count) << MC))));
+        pen = pick_slot(cell, color);
+#if MC
+        pattern = (unsigned char)(pen * 0x55u);
+#else
+        pattern = pen ? 255 : 0;
+#endif
+        *dst = (unsigned char)((*dst & ~mask) | (pattern & mask));
+        left += count;
+        offset = 0;
+        ++cell;
+        dst += 8;
+    }
+}
+#endif
+
 void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
 {
     short x1 = x + w, y1 = y + h, xx, yy;
@@ -522,7 +555,15 @@ void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
             for (xx = x >> 3; xx < (x1 >> 3); ++xx) cell_fill(rowc[yy] + xx + CELL_X0, color);
         return;
     }
+#if defined(RETRO_C64_SPANS)
 #if MC
+    for (yy = y; yy < y1; ++yy)
+        fill_native_span((unsigned)(x + X0) >> 1, ((unsigned)(x1 + X0) + 1) >> 1, (unsigned)yy, color);
+#else
+    for (yy = y; yy < y1; ++yy)
+        fill_native_span((unsigned)(x + X0), (unsigned)(x1 + X0), (unsigned)yy, color);
+#endif
+#elif MC
     {
         unsigned nx0 = (unsigned)(x + X0) >> 1, nx1 = ((unsigned)(x1 + X0) + 1) >> 1, nx;
         for (yy = y; yy < y1; ++yy)
@@ -765,6 +806,9 @@ void retro_gfx_present(void)
     unsigned char slot, ena = 0, hi = 0;
     short sx, sy;
     Sprite *s;
+#ifdef RETRO_FPS
+    fps_draw((unsigned long)clock(), CLOCKS_PER_SEC);
+#endif
     if (sw_dirty)
     {
         sw_restore_all();
@@ -885,6 +929,9 @@ int retro_gfx_poll_key(void)
         }
     }
     __asm__("sei");
+#ifdef RETRO_FPS
+    fps_reset((unsigned long)clock());
+#endif
     CIA1.pra = 0xff; /* no keyboard column selected so the joystick lines are clean */
     joy = (unsigned char)~CIA1.pra;
     __asm__("cli");

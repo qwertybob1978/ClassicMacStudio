@@ -46,6 +46,9 @@ static void draw_grid(int map, const char *glyphs)
     if (loaded != map) {
         for (x = 0; x < 8; ++x) retro_gfx_define_tile((unsigned char)x, m->pixels[x]);
         loaded = map;
+#ifdef EXPEDITION_CELL_DIFF
+        cells_valid = 0;
+#endif
     }
 #endif
     for (y = 0; y < m->height; ++y)

@@ -30,6 +30,9 @@ typedef struct RetroMeshInstance {
 } RetroMeshInstance;
 
 extern const signed short retro_mesh_sine[256];
+#ifdef RETRO_MESH_QS_TABLE
+extern const unsigned short retro_mesh_quarter_square[511];
+#endif
 #ifdef RETRO_MESH_RECIP_TABLE
 extern const unsigned short retro_mesh_recip[256];
 #endif

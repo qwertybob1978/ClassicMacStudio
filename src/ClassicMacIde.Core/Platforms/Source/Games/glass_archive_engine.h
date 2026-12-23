@@ -146,7 +146,7 @@ static int game_step(unsigned int input)
 static void game_draw(void)
 {
     int i, px, py;
-    CLEAR();
+    BEGIN_VIEW(1);
     TEXT(1, 0, 7, GAME_TITLE);
     TEXT(1, 1, 3, floors[level].name);
     draw_grid(level, ".#KESH");
@@ -171,6 +171,7 @@ static void game_draw(void)
     if (ending == GAME_WIN) TEXT(1, 15, 7, "Archive secured. You slip out.");
     if (ending == GAME_LOSE) TEXT(1, 15, 2, "Caught in the gallery.");
     if (ending == GAME_QUIT) TEXT(1, 15, 1, "The archive stays sealed.");
+    END_VIEW();
 }
 
 #ifdef RETRO_TEST_HOOKS
