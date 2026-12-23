@@ -122,3 +122,7 @@ scripts/lib/game-coverage.ts
 tests/unit/game-coverage.test.ts
 .hcm-scrape/
 **/hcm-scrape/
+
+# Tracked documentation that the plan/progress patterns above would otherwise catch.
+!/docs/game-progress.md
+!/docs/games/types/simulation/city-builder/metro-planner.md
