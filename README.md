@@ -107,6 +107,7 @@ The same game built through the IDE's own pipeline on different machines, and de
 ## Learn more
 
 - [Game archetype progress](docs/game-progress.md): which game types have examples and manuals, and what is still open.
+- [Game overview](docs/games-overview.md): one real screenshot of every example game on every target.
 - [Improvement manual](docs/improvement-manual.md): where assembler and platform tricks would speed up the games, in general and per platform.
 - [WYSIWYG editing plan](docs/wysiwyg-editing.md): which levels have no visual editor yet, and the plan for a level editor and live game view.
 - [Installing tools](docs/installing-tools.md) for your target platform after setup.
