@@ -381,6 +381,48 @@ provider). `ClassicStudio.exe --smoke-test` builds the pane and its pet, renders
 feedback and crash windows (`MainWindow.SelfTestAssistantAndFeedback`). The providers have not been exercised against
 the live services; the wire formats follow their public documentation and are covered by canned replies.
 
+## Code assistance (completion, IntelliCode, AI helpers)
+
+Pure logic is in `ClassicMacIde.Core/CodeAssist` (no UI types, unit-tested); the editor glue is in `App/MainWindow.Completion.cs`,
+`MainWindow.CodeAssist.cs` and `CodeAssistUi.cs`.
+
+| Piece | Where | Notes |
+| --- | --- | --- |
+| Symbols | `CodeSymbol` | name, kind, signature, description, source header, parameters; `FromPrototype` parses `int f(int a)` |
+| Project index | `ProjectSymbolIndex` | regex-based C extractor on comment- and string-stripped text (functions, macros, structs/unions/enums with members, typedefs, globals); incremental per file by timestamp and length; skips `build`, `bin`, `obj`, `.git` ...; thread-safe; `Refresh` is cancellable and runs on a background task, `UpdateFile` indexes unsaved text |
+| Library catalogs | `SymbolCatalog.Sections` | curated names and signatures per header with a platform filter (platform ids as in `RetroPlatform`; `PlatformFamily.Base` maps c64u to c64) |
+| Engine | `CompletionEngine` | `Analyze` (context kind and IntelliCode key), `Complete` (merge, filter, rank), `Signature`, `QuickInfo`, `Lookup`; ranking = match quality + origin weight + included-header bonus + 40 x IntelliCode boost |
+| Snippets | `SnippetCatalog` | `${1:name}`, `$0`; `Expand` indents continuation lines and returns the caret and selection |
+| Signature help | `SignatureHelp` | scans back from the caret over the last 4000 characters for the innermost call and argument index |
+| IntelliCode | `IntelliCodeStore` | per project JSON in `<user data>/code-assist/intellicode-<hash>.json`, half-life decay of 45 days, capped, `Reset`/`ResetAll`; context keys are `arg:<function>:<index>`, `after:<token>`, `member:<expr>`, `include` |
+| AI settings | `CodeAssistSettings` (in `ClassicMacIdeSettings.CodeAssist`) | completion, while-typing, IntelliCode, AI master switch, inline (off by default), context level, size limit, inline delay |
+| AI context | `AiContextBuilder` | selection first, then surrounding lines up to the limit, then signatures of used symbols; everything goes through `SecretScrubber` |
+| Secrets | `SecretScrubber` | private keys, well-known token shapes, bearer headers, quoted and bare `password=`/`key=` assignments, `#define SECRET`, URL credentials, long hex, the profile folder; `IsSensitiveFile` blocks `.env`, `*.pem` ... |
+| Prompts | `AiCodePrompts` | system prompt written for the retro toolchains (cc65, Retro68, Open Watcom, amiga-gcc, Z88DK limits); one user prompt per `AiCodeAction`; `ExtractCode` and `CleanInline` handle replies |
+| Run | `AiCodeService.RunAsync` | one provider call without tools, so the model cannot touch the project |
+| Diff | `TextDiff` | line LCS grouped into hunks; `Apply(acceptedHunks)`; keeps the original line endings |
+| Regions | `CodeRegion.EnclosingFunction` | the function around the caret when nothing is selected |
+
+The App never edits the file from an AI reply directly: `AiResultWindow` shows the diff (and exactly what was sent) and
+`MainWindow.ShowAiResult` applies the accepted hunks as one undo step, only if the original text is still there. The
+connection and key come from the assistant (`AiProviderCatalog.Create`, `AssistantPanel.ReadKey`); there is no second
+credential. Completion lists are computed with `Task.Run` and shown only if the caret has not moved; index refreshes run
+in the background after a save or a project change; the open buffer is pushed into the index lazily when dirty.
+
+**Adding symbols for a new platform or library:** add a `SymbolCatalog.Section` (header name, platform ids, `IsGameLibrary`,
+entries as `"prototype | description"`, macros). Sections with a non-empty platform list count as native and rank above the
+portable ones; a header the file already includes gets a bonus. Add snippets to `SnippetCatalog.All` with a platform list
+the same way, and members of library structs to `SymbolCatalog.KnownStructs`. `CodeAssistTests.EveryCatalogEntryParses` and
+`CatalogIsPlatformAware` keep the data honest. To add an AI action, extend `AiCodeAction`, its branch in
+`AiCodePrompts.Build` and the menu in `BuildEditorContextMenu`.
+
+Tests: `CodeAssistTests` and `CodeRegionTests` (indexer, incremental refresh and cancellation, catalogs, completion ranking,
+members, includes, comments and strings, snippets, signature help, IntelliCode persistence and decay, scrubber, context
+trimming, prompts, reply cleaning, diff hunks, settings). `ClassicStudio.exe --smoke-test` opens the completion window in
+the live editor (`MainWindow.SelfTestCompletion`), accepts an item, checks IntelliCode recording, signature help, F1, the
+AI menu, the ghost-text generator and the result window. Live model calls have not been exercised; the prompts are covered
+by a fake provider.
+
 ## Feedback and crash reports
 
 Help > Send feedback opens `FeedbackWindow`; the unhandled-exception handlers (`CrashReporter.Install`: the

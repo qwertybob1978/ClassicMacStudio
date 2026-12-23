@@ -43,13 +43,14 @@ public partial class MainWindow
 
     private void ToolOptions_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new ToolOptionsWindow(_settings.ToolPaths, FindRepositoryRoot(), _settings.FeedbackEmail) { Owner = this };
+        var dialog = new ToolOptionsWindow(_settings.ToolPaths, FindRepositoryRoot(), _settings.FeedbackEmail, _settings.CodeAssist, ResetIntelliCode) { Owner = this };
         if (dialog.ShowDialog() != true)
         {
             return;
         }
 
-        _settings = _settings with { ToolPaths = dialog.Result, FeedbackEmail = dialog.FeedbackEmail };
+        _settings = _settings with { ToolPaths = dialog.Result, FeedbackEmail = dialog.FeedbackEmail, CodeAssist = dialog.CodeAssist };
+        ApplyCodeAssistSettings();
         ToolDirectories.Configure(_settings.ToolPaths);
         PersistSettings();
         UpdateBuildRunAvailability();

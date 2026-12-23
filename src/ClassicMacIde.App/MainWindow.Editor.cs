@@ -134,6 +134,12 @@ public partial class MainWindow
 
     private void CodeEditor_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (TryHandleAssistKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.S && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
             SaveCurrentCodeFile();
@@ -142,7 +148,7 @@ public partial class MainWindow
         else if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.Control)
         {
             _ = EnsureToolboxLoadedAsync();
-            ShowCompletion(minimumPrefix: 1);
+            _ = ShowCompletionAsync(forced: true);
             e.Handled = true;
         }
         else if (e.Key == Key.F1)
@@ -173,6 +179,7 @@ public partial class MainWindow
             UpdateCodeFileLabel();
             UpdateWindowTitle();
             StatusText.Text = $"Saved {Path.GetFileName(_openCodeFilePath)}";
+            RefreshAssistIndex();
             return true;
         }
         catch (Exception error) when (

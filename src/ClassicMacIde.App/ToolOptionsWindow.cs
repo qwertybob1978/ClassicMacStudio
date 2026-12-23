@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.CodeAssist;
 
 namespace ClassicMacIde.App;
 
@@ -15,9 +16,26 @@ public sealed class ToolOptionsWindow : Window
     private readonly TextBox _feedbackEmail = new() { Padding = new Thickness(3) };
     private readonly TextBlock _feedbackProblem = new() { TextWrapping = TextWrapping.Wrap };
     private readonly string? _repositoryRoot;
+    private readonly CodeAssistSettings _codeAssist;
+    private readonly CheckBox _completion = new() { Content = "Code completion, signature help and quick info in the C editor", Margin = new Thickness(0, 2, 0, 2) };
+    private readonly CheckBox _whileTyping = new() { Content = "Open the completion list while typing (otherwise only Ctrl+Space does)", Margin = new Thickness(18, 2, 0, 2) };
+    private readonly CheckBox _intelliCode = new() { Content = "IntelliCode: rank suggestions by what you picked before (statistics stay on this PC)", Margin = new Thickness(0, 2, 0, 2) };
+    private readonly CheckBox _aiEnabled = new() { Content = "AI code helpers (Explain, Fix, Refactor, Generate, Document, Review, Optimize)", Margin = new Thickness(0, 2, 0, 2) };
+    private readonly CheckBox _aiInline = new() { Content = "AI inline suggestions while typing (sends the code around the caret to your assistant model)", Margin = new Thickness(18, 2, 0, 2) };
+    private readonly ComboBox _aiContext = new() { Width = 360, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 2) };
+    private readonly TextBox _aiMaxCharacters = new() { Width = 80, Padding = new Thickness(3) };
+    private readonly TextBox _aiDelay = new() { Width = 80, Padding = new Thickness(3) };
+    private readonly Func<int>? _resetIntelliCode;
 
-    public ToolOptionsWindow(IReadOnlyDictionary<string, string> current, string? repositoryRoot, string feedbackEmail = "")
+    public ToolOptionsWindow(
+        IReadOnlyDictionary<string, string> current,
+        string? repositoryRoot,
+        string feedbackEmail = "",
+        CodeAssistSettings? codeAssist = null,
+        Func<int>? resetIntelliCode = null)
     {
+        _codeAssist = (codeAssist ?? new CodeAssistSettings()).Normalized();
+        _resetIntelliCode = resetIntelliCode;
         Title = "Options";
         Width = 860;
         Height = 640;
@@ -49,6 +67,7 @@ public sealed class ToolOptionsWindow : Window
             _feedbackEmail.Text.Trim().Length == 0 || ClassicMacIde.Core.Feedback.FeedbackMail.IsValidAddress(_feedbackEmail.Text)
                 ? string.Empty
                 : "This does not look like a single mail address.";
+        AddCodeAssistSection(list);
         foreach (var group in ToolDirectoryCatalog.All.GroupBy(d => d.Group))
         {
             list.Children.Add(new TextBlock { Text = group.Key, FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 12, 0, 4) });
@@ -64,6 +83,12 @@ public sealed class ToolOptionsWindow : Window
             if (_feedbackEmail.Text.Trim().Length > 0 && !ClassicMacIde.Core.Feedback.FeedbackMail.IsValidAddress(_feedbackEmail.Text))
             {
                 _feedbackProblem.Text = "Enter one mail address, or leave the field empty.";
+                return;
+            }
+
+            if (!int.TryParse(_aiMaxCharacters.Text.Trim(), out _) || !int.TryParse(_aiDelay.Text.Trim(), out _))
+            {
+                _feedbackProblem.Text = "The AI context size and the inline delay must be whole numbers.";
                 return;
             }
 
@@ -83,6 +108,78 @@ public sealed class ToolOptionsWindow : Window
         root.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         Content = root;
     }
+
+    private static readonly (AiContextLevel Level, string Text)[] ContextChoices =
+    [
+        (AiContextLevel.SelectionOnly, "Selection only: nothing but the code you selected is sent"),
+        (AiContextLevel.Surrounding, "Selection and the code around it"),
+        (AiContextLevel.SurroundingAndSymbols, "Surrounding code and signatures of the functions it uses"),
+    ];
+
+    private void AddCodeAssistSection(StackPanel list)
+    {
+        list.Children.Add(new TextBlock { Text = "Code assistance", FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 12, 0, 4) });
+        list.Children.Add(new TextBlock
+        {
+            Text = "Completion and IntelliCode work offline. The AI helpers use the connection and key of the Assistant pane and send code only when " +
+                   "you start an action (or, if you turn it on, while you type). Keys, passwords and tokens found in the code are removed before sending, " +
+                   "and nothing is applied without your approval in the result window. No telemetry: IntelliCode statistics are one small file per project " +
+                   "under the user data folder (code-assist) and hold names and counters only.",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 4),
+        });
+        _completion.IsChecked = _codeAssist.CompletionEnabled;
+        _whileTyping.IsChecked = _codeAssist.CompleteWhileTyping;
+        _intelliCode.IsChecked = _codeAssist.IntelliCodeEnabled;
+        _aiEnabled.IsChecked = _codeAssist.AiEnabled;
+        _aiInline.IsChecked = _codeAssist.AiInlineEnabled;
+        _aiContext.ItemsSource = ContextChoices.Select(choice => choice.Text).ToArray();
+        _aiContext.SelectedIndex = Array.FindIndex(ContextChoices, choice => choice.Level == _codeAssist.AiContext);
+        _aiMaxCharacters.Text = _codeAssist.AiMaxContextCharacters.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _aiDelay.Text = _codeAssist.AiInlineDelayMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        list.Children.Add(_completion);
+        list.Children.Add(_whileTyping);
+        var intelliRow = new StackPanel { Orientation = Orientation.Horizontal };
+        intelliRow.Children.Add(_intelliCode);
+        var reset = new Button { Content = "Reset statistics", Margin = new Thickness(12, 0, 0, 0), Padding = new Thickness(8, 1, 8, 1), ToolTip = "Delete the IntelliCode statistics of every project." };
+        reset.Click += (_, _) =>
+        {
+            var removed = _resetIntelliCode?.Invoke() ?? 0;
+            reset.Content = removed > 0 ? "Statistics deleted" : "Nothing to delete";
+        };
+        intelliRow.Children.Add(reset);
+        list.Children.Add(intelliRow);
+        list.Children.Add(_aiEnabled);
+        list.Children.Add(_aiInline);
+        list.Children.Add(new TextBlock { Text = "What the AI helpers may send:", Margin = new Thickness(0, 6, 0, 0) });
+        list.Children.Add(_aiContext);
+        var limits = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };
+        limits.Children.Add(new TextBlock { Text = "Largest request (characters of code):  ", VerticalAlignment = VerticalAlignment.Center });
+        limits.Children.Add(_aiMaxCharacters);
+        limits.Children.Add(new TextBlock { Text = "     Inline delay (ms):  ", VerticalAlignment = VerticalAlignment.Center });
+        limits.Children.Add(_aiDelay);
+        list.Children.Add(limits);
+        list.Children.Add(new TextBlock
+        {
+            Text = "Shortcuts: Ctrl+Space completion, Ctrl+Shift+Space parameter info, Ctrl+. code actions menu (also the editor's right-click menu), " +
+                   "Alt+\\ ask for an inline suggestion, Tab accepts and Esc dismisses it or cancels a running request.",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 0),
+        });
+    }
+
+    /// <summary>The code assistance settings as edited.</summary>
+    public CodeAssistSettings CodeAssist => (_codeAssist with
+    {
+        CompletionEnabled = _completion.IsChecked == true,
+        CompleteWhileTyping = _whileTyping.IsChecked == true,
+        IntelliCodeEnabled = _intelliCode.IsChecked == true,
+        AiEnabled = _aiEnabled.IsChecked == true,
+        AiInlineEnabled = _aiInline.IsChecked == true,
+        AiContext = _aiContext.SelectedIndex >= 0 ? ContextChoices[_aiContext.SelectedIndex].Level : _codeAssist.AiContext,
+        AiMaxContextCharacters = int.TryParse(_aiMaxCharacters.Text.Trim(), out var maxCharacters) ? maxCharacters : _codeAssist.AiMaxContextCharacters,
+        AiInlineDelayMilliseconds = int.TryParse(_aiDelay.Text.Trim(), out var delay) ? delay : _codeAssist.AiInlineDelayMilliseconds,
+    }).Normalized();
 
     /// <summary>The feedback address; empty when none is set.</summary>
     public string FeedbackEmail => _feedbackEmail.Text.Trim();
