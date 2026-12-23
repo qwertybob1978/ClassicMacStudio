@@ -140,7 +140,7 @@ COM pair, so the port lists are empty and the status is **Not connected**.
 On your machine the two **COM port** lists show the installed ports. The
 sample built successfully with the Retro68 68k toolchain, but its guest and
 host were not connected during this tutorial run.
-The [earlier serial-terminal test](../../docs/developerManual.md#ide-serial-terminal-and-demo-project)
+The [earlier serial-terminal test](../../docs/platforms/macintosh.md#ide-serial-terminal-and-demo-project)
 verified traffic in both directions at 9600 baud, 8-N-1, and repeated the
 test after restarting Basilisk II. This screenshot is not evidence of that
 earlier connected run.
@@ -152,9 +152,9 @@ conflicting Agent/app, wrong guest port, or unsupported emulator setting.
 
 ## 5. Test the behavior deliberately
 
-The Color Classic profile supports **Build & Run**, but the IDE's automated
-**Build & Test** is limited to Mini vMac and the Mac SE profile. Use these
-manual integration cases for the serial data path after freeing a COM pair.
+Use **Build & Run** with the Color Classic profile for this serial integration test. The
+[Mini vMac mailbox tests](../../docs/platforms/macintosh.md#debugging-and-guest-tests) exercise native forms
+on the Plus and SE profiles. Use these manual cases after freeing a COM pair to verify the serial data path.
 The first two cases were verified in the earlier COM30/COM31 test; the
 remaining edge cases are recommended regression checks and were not all run:
 

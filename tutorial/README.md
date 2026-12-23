@@ -2,9 +2,9 @@
 
 Use the listed sample project as a reference and follow its guide, which
 explains when to start a new project (**File > New Project...**, the wizard)
-or edit a working copy. Build and emulator prerequisites (Retro68, Mini vMac
-or Basilisk II, the Mac ROM and System disk, set under **Tools > Options**)
-are in the [setup guide](../README.md). The guides use the current docking
+or edit a working copy. The four walkthroughs use the Macintosh target. Follow the [Macintosh guide](../docs/platforms/macintosh.md)
+for their Build & Run prerequisites. The [platform guides](../docs/README.md#per-platform) cover the other targets,
+and the [game manuals](../docs/README.md#games) describe the cross-platform wizard examples. The guides use the current docking
 layout: Project pane, Designer and Code documents, Inspector, Output pane and
 the **Window** drop-down; see the [user manual](../docs/userManual.md) for the
 whole IDE.

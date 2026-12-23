@@ -1,0 +1,119 @@
+# Commodore Amiga
+
+The Amiga target uses amiga-gcc for 68k builds and WinUAE for runs. Choose the machine and display profile
+together. The profile supplies the CPU, chipset, Kickstart family and screen settings for the run.
+
+## Install the toolchain and emulator
+
+Start with [Installing tools](../installing-tools.md) for the shared installer and tool-directory lookup.
+See [ROMs, system disks and licensed media](../roms-and-media.md#amiga) for the media this target uses.
+
+- Build [amiga-gcc](https://github.com/erique/amiga-gcc) inside WSL. Set `AMIGA_GCC_PREFIX` to its Linux install prefix
+  (default `~/amiga/opt`) and use the WSL distribution selected in Options.
+- Install [WinUAE](https://www.winuae.net/download/) and set `WINUAE` to `WinUAE64.exe` or `WinUAE.exe`. The IDE
+  also checks `C:\Program Files\WinUAE` and the standard Amiga Forever WinUAE location.
+- For a licensed Amiga Forever installation, set `AMIGA_FOREVER_FILES` to the `Amiga Files` folder containing
+  `Shared\rom` and `Shared\adf`. The standard location is `C:\Users\Public\Documents\Amiga Files`. Use the
+  Kickstart ROM and Workbench media supplied by your own copy.
+
+If you install the compiler manually from the checkout, run the repository's [amiga-gcc build script](../../scripts/wsl/build-amiga-gcc.sh)
+in the WSL distribution configured in the IDE. WinUAE runs on Windows. The installer can build the compiler with
+`-Components amiga-gcc`.
+
+## Desktop templates
+
+Choose an LVGL form for an editable application. The Designer shares the widget catalog and form generator
+with the PC and Macintosh LVGL templates. WinUAE runs the generated form on an Intuition screen. Widgets use
+keyboard focus and pointer input. Choose **Spreadsheet** for a 26 × 100 grid, toolbar and charts or
+**Word processor** for styled text, find and replace, word count and file I/O.
+
+Use Ctrl+S or F4 to save, Ctrl+O or F3 to open, Ctrl+N for a new file, and Esc to quit in the spreadsheet.
+The word processor offers a toolbar and Ctrl+B, Ctrl+E and Ctrl+U for styles. The compact document holds
+24,000 characters, and the high-resolution version holds 32,000. Enter a path such as `RAM:Sheet.txt` or
+`DH0:Work/Sales.txt`. A plain filename uses the program's directory.
+
+## High-resolution applications
+
+The Amiga spreadsheet and word processor come in two sizes, chosen from the profile when the project is created:
+
+* **Compact** (Amiga 500, 500 Plus, 600, 2000, the plain "Amiga 1200 - 320 x 256" profile and every Kickstart 1.3
+  machine): a 640 x 256 spreadsheet screen with 16 colours, the 320 x 256 LVGL word processor.
+* **High resolution** (profiles whose screen is 640 wide and at least 480 high, for example
+  *Amiga 1200 (AGA) - 640 x 512, Hires interlaced 256 colors*, the A4000 and the interlaced and productivity profiles of
+  the ECS machines): a 640 x 512 interlaced screen. The spreadsheet has taller cells and a taller toolbar and shows
+  28 rows at a time instead of 18; the word processor uses Montserrat 16 / 18, a single-row toolbar, 64 columns by 17
+  rows and, on an AGA machine, a true 256-colour screen. The low end never limits the high end: the choice is a
+  compile-time define (`SS_HIRES_LACE` in `ss_config.h`, `WP_HIRES` in `wp_config.h` and `GUI_WIDTH/GUI_HEIGHT` in
+  `gui_config.h`) written by the New Project wizard for the profile.
+
+![Spreadsheet on an Amiga 1200, 640 x 512 interlaced](../images/apps/spreadsheet-amiga-1200-hires.png)
+![Word processor on an Amiga 1200, 640 x 512 interlaced](../images/apps/word-processor-amiga-1200-hires.png)
+
+## Build and run
+
+1. Set the Linux compiler prefix, WinUAE executable folder and Amiga files folder in **Tools > Options**.
+2. Select the profile and use **Build & Run**. The build log shows compiler and emulator startup errors.
+3. The generated WinUAE configuration mounts the project build folder as `DH1:Project` and starts the program
+   using a generated startup sequence. Kickstart 1.3 machines boot a generated OFS floppy, then run the
+   program from the project drive. Kickstart 2.0 and later can boot the project drive directly.
+
+The spreadsheet needs the IEEE math library. For Kickstart 2.0 and later the runner can mount the Workbench system directory at
+`DH2:` read-only and add its `Libs` directory at launch. The runner uses `Shared\dir\System` beneath
+the Amiga files folder when it contains both `C` and `Libs`.
+See the recorded save/open results below for the Kickstart 1.3 gap.
+
+### Run configuration
+
+**Amiga runs (`WinUaeRunner`).** `CreateLaunch` writes `build/winuae-run.uae`, `s/Startup-Sequence` (`DH1:<program>`,
+`AmigaBootMedia.StartupSequence`) and `<program>.info` (`AmigaBootMedia.CreateToolIcon`, an original WBTOOL DiskObject)
+next to the program, which is mounted as `DH1:Project`. Kickstart 2.0+ machines (A500+, A600, A1200, A3000, A4000) autoboot
+that folder (bootpri 0). `AmigaMachine.BootsFromFolder` is false for Kickstart 1.3 (A500): `AmigaBootMedia.CreateBootDisk`
+generates an original 880 KB OFS floppy (boot block that only starts dos.library, root/bitmap blocks, `s/Startup-Sequence`)
+attached as `floppy0`, and `SourceBuildPlan` links those builds with `-mcrt=nix13` because the default libnix startup
+needs utility.library (not in 1.3). Config keys: `cpu_24bit_addressing` (false from the 68020 up) and
+`chipset_compatible=A3000` for the A3000 ROM. No Cloanto disk is referenced or copied. Tests: `AmigaBootMediaTests`.
+
+## Graphics, sound and games
+
+OCS/ECS profiles and AGA profiles use different colour depths. The wizard includes a 320 × 256 compact
+A500 profile and a 320 × 256 A1200 profile. The A1200 also has a 640 × 512 interlaced profile. The selected
+profile and application determine the actual screen. WinUAE's A500 profile configures 512 KB of chip
+RAM and the A1200 configures 2 MB. Frame buffers and sampled audio use chip memory, so budget those
+assets against the low-end profile if you intend to support it. Use the high-resolution profile before creating a
+high-resolution spreadsheet or word processor, since the template writes the display defines at creation.
+
+Games use the Amiga graphics backend and Paula audio. HCM uses 32 pens and has an Amiga theme.
+Sunset Circuit uses the tile-based road renderer. Other graphical examples include Depot Shift, Cellar Chase,
+Starfall Guard, Comet Courier, Vector Arena, Orbit Pinball and Metro Planner. Check each game manual for
+its controls. Start with the keyboard, then check configured game controllers in WinUAE.
+
+See the [captured game runs](../overview-parts/amiga.md) and the [game manuals and screenshots](../games-overview.md).
+
+![Spreadsheet on the Amiga 1200](../images/apps/spreadsheet-amiga-1200.png)
+![Spreadsheet on the Amiga 1200 after a restart](../images/apps/selftest/spreadsheet-amiga-1200-hires-restart.png)
+![Word processor on the Amiga 1200 after a restart](../images/apps/selftest/word-processor-amiga-1200-hires-restart.png)
+![Word processor on an Amiga 1200](../images/apps/word-processor-amiga-1200.png)
+
+## Debugging and compatibility gaps
+
+Use **Output** for build failures, the host game **Tests** pane for ending logic and the WinUAE debugger for
+guest CPU and memory inspection. Match the Kickstart generation and chipset of the machine you plan to use.
+A successful A1200 build and run exercises the chosen AGA configuration. Record a separate result for OCS or ECS.
+
+The compact A500+ spreadsheet and the high-resolution A1200 spreadsheet and word processor passed the
+recorded live and restart checks. The compact A1200 word processor passed its live check. The Kickstart 1.3
+spreadsheet still needs a guest test with suitable IEEE math libraries. See the
+[save and open procedure](../platforms-and-examples.md#save-and-open-are-tested).
+
+### High-resolution runtime details
+
+*Amiga high resolution and the self-test.* On a profile 640 pixels wide and at least 480 high
+(`SpreadsheetApp.IsAmigaHighResolution`) the Amiga template writes `WP_HIRES` into `wp_config.h` and a `gui_config.h`
+(`GUI_WIDTH 640`, `GUI_HEIGHT`, `GUI_INTERLACE`); `platforms/amiga/runtime/amiga_gui.c` includes `gui_config.h` when the project
+has one and opens a `HIRESLACE` PAL screen (`0x00029004`), and `wp_amiga.c` then uses Montserrat 16 / 18 with 64 x 17 rows
+and a one-row 30 pixel toolbar. `amiga_gui.c` now calls `SetChipRev(SETCHIPREV_BEST)` before opening the screen: on an AGA
+machine graphics.library starts in ECS compatible mode and refuses 8 bitplanes (and 5 bitplanes in hires) with
+`OSERR_TOODEEP`, which made every LVGL program on the A1200 silently fall back to 32 colours. The runtime also returns
+21, 22 or 23 when the screen, window or frame buffer cannot be created. `WP_SELFTEST` (`wp_config.h`) runs
+`wp_selftest.h` (all platforms) or the equivalent code in `wp_amiga.c`; both save, clear, load and compare, and load the
+file of an earlier run when it exists.

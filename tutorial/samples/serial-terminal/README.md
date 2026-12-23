@@ -19,6 +19,6 @@ serial traffic was verified in Basilisk II on COM30/COM31 at 9600 baud, 8-N-1,
 including a repeat after restarting the emulator. The current tutorial
 screenshots show an unconnected setup because that pair was in use by the
 Serial Agent at 57,600 baud; they do not depict the earlier live test. See
-[developerManual.md](../../../docs/developerManual.md#ide-serial-terminal-and-demo-project)
+[Macintosh guide](../../../docs/platforms/macintosh.md#ide-serial-terminal-and-demo-project)
 for the transport setup. Physical Macintosh/MOXA communication remains
 unverified.

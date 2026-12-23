@@ -1,6 +1,6 @@
-# Game overview: every example on every target
+# Example game captures
 
-One real mid-play screenshot per game and target, taken from the emulator running the build the IDE produced (Mini vMac, DOSBox-X, WinUAE, VICE, AppleWin). The screens are our own output. Click a game name for its manual. Back to the [README](../README.md) and the [game progress list](game-progress.md).
+These screenshots show IDE-built games in Mini vMac, DOSBox-X, WinUAE, VICE and AppleWin. See the [platform guides](./README.md#per-platform) for template availability across all profiles. The screens are our own output. Click a game name for its manual. Back to the [README](../README.md) and the [game progress list](game-progress.md).
 
 Notes:
 

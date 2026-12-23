@@ -2,6 +2,10 @@
 
 A WYSIWYG editor for the maps of tile based games: mazes, platform levels, dungeons, RTS maps, pinball tables, strategy boards. This is the editor of [wysiwyg-editing.md](../wysiwyg-editing.md) section 3 specified to the level of detail an implementer needs. Read first: [editor-specs.md](../editor-specs.md) section 1 (the contract every editor follows) and 1.7 (game content lives in editable assets), [developerManual.md](../developerManual.md). Related: [tile matrix and test view](../wysiwyg-editing.md), [Unit editor](unit-editor.md), [Tech editor](tech-editor.md), [Terrain editor](terrain-editor.md).
 
+Cellar Chase ships a `.cmlevel` document using the implemented editor. See
+[Editing a level](../userManual.md#editing-a-level) for current controls. The sections below document
+the design, including planned conversions and live playtesting.
+
 ## 1. Purpose
 
 * Show **the whole map** and let the designer place and remove tiles with a tile toolbar, see objects and triggers on the same canvas, and test the level.

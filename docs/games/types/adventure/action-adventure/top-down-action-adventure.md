@@ -21,7 +21,7 @@ the treasure.
 ## Platforms
 
 This game exists only as a graphical template (`+gfx`): real-time movement needs the frame loop of `retro_gfx.h`.
-It is offered on every platform whose `retro_gfx_<platform>.c` backend exists: Macintosh, DOS (VGA, CGA, Hercules),
+The graphical edition is available on these targets: Macintosh, DOS (VGA, CGA, Hercules),
 Amiga, Commodore 64. Start it with **File -> New -> Game**, choose the template on the last wizard page,
 then **Build and Run**. The wizard copies the complete workspace (`src/`, `assets/`, `docs/`, `build/`) into your project, so every
 asset editor listed below edits the game you now own.

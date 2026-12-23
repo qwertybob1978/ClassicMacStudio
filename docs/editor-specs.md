@@ -1,10 +1,8 @@
-# Specification: the missing editors (Mesh, Generator, Config)
+# Specification: Mesh, Generator and Config editors
 
-This page is a work order for an implementer, human or LLM. It describes three editors that the
-[game archetype progress](game-progress.md) page lists as blocking archetypes: the **Mesh** editor (wireframe and
-vector 3D shapes), the **Generator** editor (procedural level rules) and the **Config** editor (input mapping and game
-settings). Read section 1 first: it is the contract every editor in this IDE follows. Do not invent a new pattern; copy the
-way the existing **Track** editor (`.cmtrack`) and **Charset** editor (`.cmcharset`) are built, then adapt.
+This document records the shared editor contract and the design of **Mesh**, **Generator** and **Config**.
+These editors ship in ClassicStudio. Use the [user manual](userManual.md) for current controls and
+examples. Sections 2–5 retain the design requirements. Section 1 applies to new editors.
 
 Read before you start: `AGENTS.md`, `docs/developerManual.md`, and these reference implementations:
 
@@ -354,7 +352,7 @@ mapping is checked before running an emulator. Import/export a binding set as a 
 * `retro_options.c`: draws and runs a settings screen from the table with the existing text and tile calls (works in
   text-only builds), loads/saves the settings array to the platform's file facility (`fopen` where present; cc65 file
   routines; a tiny binary record `CFG1` + length + bytes + 8-bit sum, so corruption is detected and defaults are used).
-* Capability: all six platforms (devices vary; `split` mode only on mac/dos-x86/amiga; `link` mode requires a serial port
+* Capability: all supported platform families (devices vary; `split` mode only on mac/dos-x86/amiga; `link` mode requires a serial port
   and is hidden for platforms without one in this IDE: see the serial components in `docs/serial-and-transfer.md`).
 
 ### 4.5 Example game and acceptance
@@ -363,7 +361,7 @@ Ship **Pong Duel** (local-multiplayer archetype: two bats, shared screen, 1P ver
 for keys/joysticks and an options screen (speed, points to win), endings (player 1 wins, player 2 wins, quit) with
 `.cmtest` scripts that drive the generated input layer through the host test driver. Done when: conflicts are detected in
 the UI and in `Validate()`; the settings file round-trips on the host (corrupt-sum test falls back to defaults); the example
-builds for all six platforms; joystick input is verified live on at least C64 (VICE with a joystick mapped) and
+builds for all supported platform families; joystick input is verified live on at least C64 (VICE with a joystick mapped) and
 Amiga (WinUAE), mouse on DOS, keyboard on the rest; the editor shows only for projects that contain `.cmcfg` and for the
 Arcade, Sports and Board profiles by default (list the final set in `EditorLayoutTests`).
 
