@@ -82,10 +82,12 @@ public sealed class SoundPattern
 /// <summary>Platform-neutral sound effects and music (.cmsound, versioned JSON).</summary>
 public sealed class SoundProject
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
+    /// <summary>Most tracks a song may have (eight SIDs have 24 voices; OPL3 18).</summary>
+    public const int MaxChannels = 32;
     public const string Extension = ".cmsound";
 
-    public int Version { get; set; } = CurrentVersion;
+    public int Version { get; set; } = 2;
     public string Name { get; set; } = "sound1";
     public int Tempo { get; set; } = 120;
     public int RowsPerBeat { get; set; } = 4;
@@ -99,6 +101,18 @@ public sealed class SoundProject
     public string ChipId { get; set; } = string.Empty;
     /// <summary>Sound card chosen for the emulator run (catalogue id, see <see cref="SoundCardCatalog"/>); empty uses the emulator default.</summary>
     public string SoundCardId { get; set; } = string.Empty;
+    /// <summary>
+    /// Number of SIDs the song is written for on the Commodore 64 Ultimate: 1, 2, 4 or 8 (version 3; files without it load as 1).
+    /// Only meaningful for the SID chips; see <see cref="SidLayout"/>.
+    /// </summary>
+    public int SidCount { get; set; } = 1;
+    /// <summary>Explicit SID (0-based) per track, -1 or missing = automatic (version 3; see <see cref="VoiceAssignment"/>).</summary>
+    public List<int> TrackSids { get; set; } = [];
+    /// <summary>
+    /// When true the song follows the voice budget of its chip (version 3): the effect-reserved voices are not part of the tune and the
+    /// track levels follow <see cref="MixBalance"/>. False keeps every track a plain music track (all older songs).
+    /// </summary>
+    public bool ReserveEffectVoices { get; set; }
     public List<int> MutedChannels { get; set; } = [];
     public List<int> SoloChannels { get; set; } = [];
     /// <summary>Mixer fader per channel, 0..15 (15 = full); channels past the end of the list play at full volume.</summary>
@@ -124,7 +138,15 @@ public sealed class SoundProject
         return project;
     }
 
-    public string ToJson() => JsonSerializer.Serialize(this, Options);
+    /// <summary>True when the song uses what version 3 added (several SIDs, explicit track SIDs, more than 8 tracks).</summary>
+    public bool NeedsVersion3 => ReserveEffectVoices || SidCount > 1 || TrackSids.Any(t => t >= 0) || ChannelCount > 8;
+
+    /// <summary>Writes version 2 whenever the song fits it, so older versions of the program still open it; version 3 only when needed.</summary>
+    public string ToJson()
+    {
+        if (Version <= CurrentVersion) { Version = NeedsVersion3 ? CurrentVersion : 2; }
+        return JsonSerializer.Serialize(this, Options);
+    }
 
     public static SoundProject FromJson(string json)
     {
@@ -152,7 +174,9 @@ public sealed class SoundProject
         var problems = new List<string>();
         if (Tempo is < 20 or > 400) { problems.Add($"Tempo {Tempo} is outside 20..400."); }
         if (RowsPerBeat is < 1 or > 16) { problems.Add($"Rows per beat {RowsPerBeat} is outside 1..16."); }
-        if (ChannelCount is < 1 or > 8) { problems.Add($"Channel count {ChannelCount} is outside 1..8."); }
+        if (ChannelCount is < 1 or > MaxChannels) { problems.Add($"Channel count {ChannelCount} is outside 1..{MaxChannels}."); }
+        if (SidCount is not (1 or 2 or 4 or 8)) { problems.Add($"SID count {SidCount} must be 1, 2, 4 or 8."); }
+        if (TrackSids.Any(t => t < -1 || t >= 8)) { problems.Add("A track is assigned to a SID outside 1..8."); }
         for (var i = 0; i < Instruments.Count; i++)
         {
             var ins = Instruments[i];

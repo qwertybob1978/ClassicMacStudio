@@ -21,18 +21,42 @@ public static class GameSoundExporter
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     /// <summary>The tune as byte pairs ending with 255; empty when channel 1 has no notes.</summary>
-    public static byte[] Song(SoundProject project)
+    public static byte[] Song(SoundProject project, int track = 0)
     {
         var cells = new List<(int Row, SoundNote Note)>();
         var row = 0;
         foreach (var index in project.Order)
         {
             var pattern = project.Patterns[index];
-            for (var r = 0; r < pattern.Rows; r++) cells.Add((row + r, pattern.Channels[0][r]));
+            for (var r = 0; r < pattern.Rows; r++) cells.Add((row + r, pattern.Channels[track][r]));
             row += pattern.Rows;
         }
 
         return Encode(project, cells, row);
+    }
+
+    /// <summary>
+    /// The tune tracks of the full music edition: track 1 first, then the further tracks that have notes, as many as
+    /// <paramref name="voices"/> (the tune voices of the platform's voice budget). Track 1 alone is the classic one-voice tune.
+    /// </summary>
+    public static IReadOnlyList<byte[]> SongTracks(SoundProject project, int voices)
+    {
+        var tracks = new List<byte[]> { Song(project) };
+        for (var track = 1; track < project.ChannelCount && tracks.Count < voices; track++)
+        {
+            if (project.Order.Count > 0 && Song(project, track) is { Length: > 0 } data) tracks.Add(data);
+        }
+
+        return tracks;
+    }
+
+    /// <summary>Priority 1..3 of an effect when the sound layer has to decide who keeps a voice: short effects 1, longer ones 2, jingles 3.</summary>
+    public static int Priority(string name, byte[] data)
+    {
+        if (name.StartsWith("Jingle", StringComparison.OrdinalIgnoreCase)) return 3;
+        var frames = 0;
+        for (var i = 0; data[i] != End; i += 2) frames += data[i + 1];
+        return frames >= 30 ? 2 : 1;
     }
 
     /// <summary>One pattern played once (a jingle).</summary>
@@ -104,6 +128,19 @@ public static class GameSoundExporter
         return [.. bytes];
     }
 
+    /// <summary>Lines at the top of a platform backend (retro_gfx_c64.c, retro_gfx_amiga.c) that switch it to the full music edition; the game's header repeats them for the game's own compile unit.</summary>
+    public static string BackendPrefix(int sids) => $"#define RETRO_SOUND_MULTI 1\n#define RETRO_C64_SIDS {SidLayout.Normalize(sids)}\n";
+
+    /// <summary>The SID count of a game_sound.h that was exported for the full music edition, or null for the classic one-voice header.</summary>
+    public static int? MultiSids(string header)
+    {
+        const string key = "#define RETRO_C64_SIDS ";
+        var at = header.IndexOf(key, StringComparison.Ordinal);
+        if (at < 0 || !header.Contains("#define RETRO_SOUND_MULTI 1", StringComparison.Ordinal)) return null;
+        var end = header.IndexOfAny(['\r', '\n'], at);
+        return int.TryParse(header.AsSpan(at + key.Length, end - at - key.Length), out var sids) ? SidLayout.Normalize(sids) : 1;
+    }
+
     /// <summary>The effects in id order: the effect list, then the jingle patterns.</summary>
     public static IReadOnlyList<(string Name, byte[] Data)> Effects(SoundProject project)
     {
@@ -146,11 +183,15 @@ public static class GameSoundExporter
     /// The game_sound.h text (see retro_sound.h): constants always, the data only in builds that play sound.
     /// <paramref name="silentBecause"/> writes a header whose builds never play sound (for example no room left in the program).
     /// </summary>
-    public static string Header(SoundProject project, string? silentBecause = null)
+    public static string Header(SoundProject project, string? silentBecause = null, int? tuneVoices = null)
     {
         var problems = Problems(project);
         if (problems.Count > 0) throw new ArgumentException(problems[0]);
-        var song = Song(project);
+        // A song that reserves effect voices (version 3) exports one tune track per voice of its chip's budget.
+        var voices = tuneVoices ?? (project.ReserveEffectVoices ? VoiceAssignment.BudgetOf(project).TuneTracks : 1);
+        var tracks = SongTracks(project, Math.Max(1, voices));
+        var song = tracks[0];
+        var multi = tracks.Count > 1 && silentBecause is null;
         var effects = Effects(project);
         var text = new StringBuilder();
         text.AppendLine($"/* Game sound of {project.Name}.cmsound, exported by the Music designer (Game sound). Do not edit: change the sound");
@@ -172,6 +213,17 @@ public static class GameSoundExporter
         text.AppendLine("#define retro_music(on) ((void)0)");
         text.AppendLine("#define retro_sound_key(key) (key)");
         text.AppendLine("#else");
+        if (multi)
+        {
+            text.AppendLine("/* Full music edition: one tune track per voice, effects on reserved voices (see retro_sound.h). */");
+            text.AppendLine("#ifndef RETRO_SOUND_MULTI");
+            text.AppendLine("#define RETRO_SOUND_MULTI 1");
+            text.AppendLine("#endif");
+            text.AppendLine("#ifndef RETRO_C64_SIDS");
+            text.AppendLine($"#define RETRO_C64_SIDS {SidLayout.Normalize(project.SidCount)}");
+            text.AppendLine("#endif");
+        }
+
         text.AppendLine("#include \"retro_gfx.h\"");
         text.AppendLine("#define RETRO_SOUND 1");
         text.AppendLine($"#define RETRO_SOUND_SFX_COUNT {effects.Count}");
@@ -180,6 +232,13 @@ public static class GameSoundExporter
             text.AppendLine("#if RETRO_GFX_VOICES");
             text.AppendLine("#define RETRO_SOUND_SONG 1");
             text.AppendLine($"static const unsigned char snd_song[] = {{ {Bytes(song)} }};");
+            if (multi)
+            {
+                text.AppendLine($"#define RETRO_SOUND_TUNES {tracks.Count}");
+                for (var t = 1; t < tracks.Count; t++) text.AppendLine($"static const unsigned char snd_song{t}[] = {{ {Bytes(tracks[t])} }};");
+                text.AppendLine($"static const unsigned char *const snd_songs[] = {{ {string.Join(", ", tracks.Select((_, t) => t == 0 ? "snd_song" : "snd_song" + t))} }};");
+            }
+
             text.AppendLine("#endif");
         }
 
@@ -188,6 +247,7 @@ public static class GameSoundExporter
             text.AppendLine($"static const unsigned char snd_sfx{i}[] = {{ {Bytes(effects[i].Data)} }}; /* {effects[i].Name} */");
         }
 
+        if (multi) text.AppendLine($"static const unsigned char snd_sfx_pri[] = {{ {(effects.Count == 0 ? "1" : string.Join(", ", effects.Select(e => Priority(e.Name, e.Data))))} }};");
         text.AppendLine($"static const unsigned char *const snd_sfx[] = {{ {(effects.Count == 0 ? "0" : string.Join(", ", effects.Select((_, i) => "snd_sfx" + i)))} }};");
         text.AppendLine("#include \"retro_sound.h\"");
         text.AppendLine("#endif");

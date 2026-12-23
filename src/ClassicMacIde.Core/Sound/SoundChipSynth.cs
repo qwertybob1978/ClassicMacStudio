@@ -22,6 +22,7 @@ public static class SoundChipRenderer
     public static short[] Render(SoundProject project, IReadOnlyList<TickFrame> frames, string chipId, int rate)
     {
         var synth = Create(project, chipId, rate);
+        ApplyBalance(project, chipId, frames);
         var perTick = (double)rate / project.FrameHz;
         var total = (int)Math.Round(frames.Count * perTick) + rate / 4;
         var mix = new double[total];
@@ -37,19 +38,39 @@ public static class SoundChipRenderer
         var last = frames.Count == 0 ? null : frames[^1];
         if (last is not null)
         {
-            var tail = new TickFrame { Channels = last.Channels.Select(c => new ChannelTick { Gate = false, Note = c.Note, Instrument = c.Instrument, Volume = c.Volume }).ToArray() };
+            var tail = new TickFrame { Channels = last.Channels.Select(c => new ChannelTick { Gate = false, Note = c.Note, Instrument = c.Instrument, Volume = c.Volume, Gain = c.Gain }).ToArray() };
             synth.Tick(tail);
             synth.Render(mix, (int)Math.Round(frames.Count * perTick), total - (int)Math.Round(frames.Count * perTick));
         }
 
         var pcm = new short[total];
-        for (var i = 0; i < total; i++) { pcm[i] = (short)Math.Clamp(Math.Round(mix[i] * synth.Gain), short.MinValue, short.MaxValue); }
+        for (var i = 0; i < total; i++) { pcm[i] = (short)Math.Round(SoftLimit(mix[i] * synth.Gain)); }
         return pcm;
+    }
+
+    /// <summary>Writes the track gains of the voice budget into the frames (all 1 unless the song reserves effect voices).</summary>
+    public static void ApplyBalance(SoundProject project, string chipId, IReadOnlyList<TickFrame> frames)
+    {
+        var budget = VoiceBudgets.For(chipId, project.SidCount);
+        var gains = Enumerable.Range(0, project.ChannelCount).Select(t => MixBalance.TrackGain(project, budget, t)).ToArray();
+        foreach (var frame in frames)
+        {
+            for (var c = 0; c < frame.Channels.Length && c < gains.Length; c++) { frame.Channels[c].Gain = gains[c]; }
+        }
+    }
+
+    /// <summary>Linear up to 70 percent of full scale, then a smooth knee that never reaches full scale: no hard clipping when many voices peak together.</summary>
+    internal static double SoftLimit(double v)
+    {
+        const double Knee = 22000, Ceiling = 32600;
+        var a = Math.Abs(v);
+        if (a <= Knee) { return v; }
+        return Math.Sign(v) * (Knee + (Ceiling - Knee) * Math.Tanh((a - Knee) / (Ceiling - Knee)));
     }
 
     public static ChipSynth Create(SoundProject project, string chipId, int rate) => SoundInstrumentConversion.ChipFamily(chipId) switch
     {
-        "sid" => new SidSynth(project, rate, chipId == "sid8580", project.FrameHz == 60),
+        "sid" => new SidSynth(project, rate, chipId == "sid8580", project.FrameHz == 60, project.SidCount),
         "opl" => new OplSynth(project, rate),
         "paula" => new PaulaSynth(project, rate),
         "ay" => new AySynth(project, rate),
@@ -94,23 +115,30 @@ public sealed class SidSynth : ChipSynth
     private readonly double _clock;
     private readonly bool _is8580;
     private double _cycleFrac;
-    private double _lp, _bp, _hp;
-    private int _cutoff = 1024, _res; private int _filterMode; private bool[] _route;
-    private double _master = 1;
+    private readonly int _sids;
+    private readonly double[] _lp, _bp, _hp;
+    private readonly int[] _cutoff, _res, _filterMode;
+    private readonly bool[] _route;
+    private readonly double[] _master;
 
-    public SidSynth(SoundProject project, int rate, bool is8580, bool ntsc) : base(project, rate)
+    /// <summary>One SID per three tracks (up to <paramref name="sids"/> chips; more tracks add chips): every chip has its own filter and master volume, sync and ring modulation stay inside a chip.</summary>
+    public SidSynth(SoundProject project, int rate, bool is8580, bool ntsc, int sids = 1) : base(project, rate)
     {
         _is8580 = is8580;
         _clock = ntsc ? SoundTables.SidClockNtsc : SoundTables.SidClockPal;
-        _voices = Enumerable.Range(0, Math.Max(3, project.ChannelCount)).Select(_ => new Voice()).ToArray();
+        _sids = Math.Max(Math.Max(1, sids), (project.ChannelCount + 2) / 3);
+        _voices = Enumerable.Range(0, _sids * 3).Select(_ => new Voice()).ToArray();
         _route = new bool[_voices.Length];
+        _lp = new double[_sids]; _bp = new double[_sids]; _hp = new double[_sids];
+        _cutoff = Enumerable.Repeat(1024, _sids).ToArray(); _res = new int[_sids]; _filterMode = new int[_sids];
+        _master = Enumerable.Repeat(1.0, _sids).ToArray();
     }
 
     public override double Gain => 11000;
 
     public override void Tick(TickFrame frame)
     {
-        var master = 0.0;
+        var master = new double[_sids];
         for (var c = 0; c < frame.Channels.Length && c < _voices.Length; c++)
         {
             var ch = frame.Channels[c];
@@ -146,8 +174,8 @@ public sealed class SidSynth : ChipSynth
             if (!ch.Gate && v.Gate) { v.Phase = Phase.Release; }
             if (ch.Trigger && ch.Gate) { v.Phase = Phase.Attack; v.HoldZero = false; }
             v.Gate = ch.Gate;
-            v.Amp = 1;
-            if (ch.Gate) { master = Math.Max(master, ch.Volume / 15.0); }
+            v.Amp = ch.Gain;
+            if (ch.Gate) { master[c / 3] = Math.Max(master[c / 3], ch.Volume / 15.0); }
             _route[c] = sid.FilterVoice;
             if (sid.FilterVoice)
             {
@@ -160,12 +188,12 @@ public sealed class SidSynth : ChipSynth
                     if (remaining <= 0) { break; }
                 }
 
-                _cutoff = Math.Clamp(cutoff + ch.CutoffAdd, 0, 2047);
-                _res = sid.Resonance; _filterMode = sid.FilterMode;
+                _cutoff[c / 3] = Math.Clamp(cutoff + ch.CutoffAdd, 0, 2047);
+                _res[c / 3] = sid.Resonance; _filterMode[c / 3] = sid.FilterMode;
             }
         }
 
-        _master = master > 0 ? master : _master;
+        for (var g = 0; g < _sids; g++) { if (master[g] > 0) { _master[g] = master[g]; } }
     }
 
     private static int ExpPeriod(int env) => env >= 0x5D + 1 ? 1 : env >= 0x36 + 1 ? 2 : env >= 0x1A + 1 ? 4 : env >= 0x0E + 1 ? 8 : env >= 0x06 + 1 ? 16 : env > 0 ? 30 : 1;
@@ -224,17 +252,18 @@ public sealed class SidSynth : ChipSynth
     public override void Render(double[] mix, int start, int count)
     {
         var cyclesPerSample = _clock / Rate;
-        var n = _voices.Length;
+        var direct = new double[_sids];
+        var filtered = new double[_sids];
         for (var i = 0; i < count; i++)
         {
             _cycleFrac += cyclesPerSample;
             var cycles = (int)_cycleFrac;
             _cycleFrac -= cycles;
-            var direct = 0.0; var filtered = 0.0;
-            for (var c = 0; c < n; c++)
+            Array.Clear(direct); Array.Clear(filtered);
+            for (var c = 0; c < _voices.Length; c++)
             {
                 var v = _voices[c];
-                var src = _voices[(c + n - 1) % n];
+                var src = _voices[c / 3 * 3 + (c % 3 + 2) % 3];
                 if (v.Sync && src.Rose) { v.Acc = 0; }
                 var old = v.Acc;
                 v.Acc = (v.Acc + (long)v.Freq * cycles) & 0xFFFFFF;
@@ -248,18 +277,26 @@ public sealed class SidSynth : ChipSynth
                 ClockEnvelope(v, cycles);
                 var w = Waveform(v, src);
                 var s2 = (w - 0x800) / 2048.0 * v.Env / 255.0 * v.Amp;
-                if (_route[c]) { filtered += s2; } else { direct += s2; }
+                if (_route[c]) { filtered[c / 3] += s2; } else { direct[c / 3] += s2; }
             }
 
-            // state-variable filter (Chamberlin); 6581 cutoff curve is non-linear and darker, 8580 is linear
-            var fc = _is8580 ? 30 + _cutoff * 5.5 : 220 + Math.Pow(_cutoff / 2047.0, 1.6) * 9500;
-            var f = Math.Min(1.2, 2 * Math.Sin(Math.PI * Math.Min(fc, Rate * 0.45) / Rate));
-            var q = 1.0 / (0.7 + _res / 15.0 * (_is8580 ? 9 : 5));
-            _hp = filtered - _lp - q * _bp;
-            _bp += f * _hp;
-            _lp += f * _bp;
-            var fout = ((_filterMode & 1) != 0 ? _lp : 0) + ((_filterMode & 2) != 0 ? _bp : 0) + ((_filterMode & 4) != 0 ? _hp : 0);
-            mix[start + i] += (direct + fout) * _master / 3.0;
+            // state-variable filter per chip (Chamberlin); 6581 cutoff curve is non-linear and darker, 8580 is linear.
+            // Chips add as uncorrelated signals (1/sqrt(sids) each), so eight SIDs are as loud as one; the output stage limits the rare peaks softly.
+            var total = 0.0;
+            for (var g = 0; g < _sids; g++)
+            {
+                var fc = _is8580 ? 30 + _cutoff[g] * 5.5 : 220 + Math.Pow(_cutoff[g] / 2047.0, 1.6) * 9500;
+                var f = Math.Min(1.2, 2 * Math.Sin(Math.PI * Math.Min(fc, Rate * 0.45) / Rate));
+                var q = 1.0 / (0.7 + _res[g] / 15.0 * (_is8580 ? 9 : 5));
+                _hp[g] = filtered[g] - _lp[g] - q * _bp[g];
+                _bp[g] += f * _hp[g];
+                _lp[g] += f * _bp[g];
+                var mode = _filterMode[g];
+                var fout = ((mode & 1) != 0 ? _lp[g] : 0) + ((mode & 2) != 0 ? _bp[g] : 0) + ((mode & 4) != 0 ? _hp[g] : 0);
+                total += (direct[g] + fout) * _master[g] / 3.0;
+            }
+
+            mix[start + i] += total / Math.Sqrt(_sids);
         }
     }
 }
@@ -302,7 +339,7 @@ public sealed class OplSynth : ChipSynth
             var (fnum, block) = SoundTables.OplFrequency(SoundSynth.MidiToHz(ch.Note));
             v.Hz = fnum * SoundTables.OplClock / Math.Pow(2, 20 - block);
             v.Midi = (int)Math.Round(ch.Note);
-            v.Vol = Math.Pow(10, -(15 - ch.Volume) * 3 / 20.0) * (ch.Volume <= 0 ? 0 : 1);
+            v.Vol = Math.Pow(10, -(15 - ch.Volume) * 3 / 20.0) * (ch.Volume <= 0 ? 0 : 1) * ch.Gain;
             if (ch.Trigger || ch.Gate && !v.Gate)
             {
                 foreach (var op in v.Ops) { op.State = 0; if (ch.Trigger) { op.Att = Math.Max(op.Att, 96); op.Phase = 0; } else { op.Phase = 0; } }
@@ -442,7 +479,7 @@ public sealed class PaulaSynth : ChipSynth
             if (!ch.Gate) { v.On = false; }
             v.Ins = ins;
             v.Advance = SoundTables.PaulaClockPal / PeriodFor(ch.Note, ins.BaseNote, ins.Finetune) / Rate;
-            v.Vol = ins.Volume / 64.0 * ch.Volume / 15.0;
+            v.Vol = ins.Volume / 64.0 * ch.Volume / 15.0 * ch.Gain;
         }
     }
 
@@ -508,7 +545,7 @@ public sealed class AySynth : ChipSynth
             var period = SoundTables.PsgPeriod(SoundSynth.MidiToHz(note));
             v.Hz = Clock / (16.0 * period);
             v.Tone = ay.Tone; v.Noise = ay.Noise; v.UseEnv = ay.UseEnvelope; v.Gate = ch.Gate;
-            v.Level = (int)Math.Round(ay.Volume * ch.Volume / 15.0);
+            v.Level = (int)Math.Round(ay.Volume * ch.Volume / 15.0 * ch.Gain);
             if (ay.Noise) { _noiseHz = Clock / (16.0 * Math.Max(1, ay.NoisePeriod)); }
             if (ay.UseEnvelope)
             {
@@ -562,61 +599,84 @@ public sealed class AySynth : ChipSynth
     }
 }
 
-/// <summary>1-bit speaker (PC speaker via PIT, Apple II $C030) or the Mac Sound Manager square-wave synth; one monophonic voice.</summary>
+/// <summary>
+/// 1-bit speaker (PC speaker via PIT, Apple II $C030): one monophonic voice, the first sounding track wins. The Mac Sound Manager
+/// model mixes up to four channels in software (square or sampled), each at a quarter of full scale.
+/// </summary>
 public sealed class SquareSynth : ChipSynth
 {
-    private readonly bool _mac;
-    private double _phase, _hz; private bool _on; private double _duty = 0.5;
-    private MacSndInstrument? _sample; private double _samplePos, _sampleAdvance;
+    public const int MacMixChannels = 4;
 
-    public SquareSynth(SoundProject project, int rate, bool mac) : base(project, rate) { _mac = mac; }
+    private sealed class Voice
+    {
+        public double Phase, Hz, Duty = 0.5, Gain = 1, SamplePos, SampleAdvance;
+        public bool On;
+        public MacSndInstrument? Sample;
+    }
+
+    private readonly bool _mac;
+    private readonly Voice[] _voices;
+
+    public SquareSynth(SoundProject project, int rate, bool mac) : base(project, rate)
+    {
+        _mac = mac;
+        _voices = Enumerable.Range(0, mac ? MacMixChannels : 1).Select(_ => new Voice()).ToArray();
+    }
 
     public override double Gain => 7000;
 
     public override void Tick(TickFrame frame)
     {
-        _on = false;
+        foreach (var v in _voices) { v.On = false; }
+        var next = 0;
         foreach (var ch in frame.Channels)
         {
-            if (!ch.Gate) { continue; } // highest-priority (first) sounding channel wins: the speaker has one voice
+            if (!ch.Gate) { continue; } // speaker: the first sounding track wins; Mac: the first four are mixed
+            if (next >= _voices.Length) { break; }
+            var v = _voices[next++];
             var ins = Ins(ch.Instrument);
             var sp = ins.Speaker ?? new SpeakerInstrument();
-            _duty = Math.Clamp(sp.Duty, 0.05, 0.95);
+            v.Duty = Math.Clamp(sp.Duty, 0.05, 0.95);
+            v.Gain = ch.Gain;
             var note = ch.Note + (sp.Arpeggio.Count > 0 ? sp.Arpeggio[ch.TicksSinceTrigger % sp.Arpeggio.Count] : 0);
             var hz = SoundSynth.MidiToHz(note);
             if (_mac && ins.Mac is { Sampled: true, Sample.Length: > 0 } sample)
             {
-                if (ch.Trigger || _sample != sample) { _samplePos = 0; }
-                _sample = sample;
-                _sampleAdvance = sample.SampleRate * Math.Pow(2, (note - sample.BaseNote) / 12.0) / Rate;
+                if (ch.Trigger || v.Sample != sample) { v.SamplePos = 0; }
+                v.Sample = sample;
+                v.SampleAdvance = sample.SampleRate * Math.Pow(2, (note - sample.BaseNote) / 12.0) / Rate;
             }
             else
             {
-                _sample = null;
-                _hz = _mac ? hz : 1193182.0 / SoundTables.PcSpeakerDivisor(hz) / 1.0;
+                v.Sample = null;
+                v.Hz = _mac ? hz : 1193182.0 / SoundTables.PcSpeakerDivisor(hz) / 1.0;
             }
 
-            _on = true;
-            return;
+            v.On = true;
         }
     }
 
     public override void Render(double[] mix, int start, int count)
     {
-        if (!_on) { return; }
-        for (var i = 0; i < count; i++)
+        var active = _voices.Count(v => v.On);
+        if (active == 0) { return; }
+        var share = _mac ? 1.0 / Math.Min(MacMixChannels, Math.Max(1, Project.ChannelCount)) : 1.0;
+        foreach (var v in _voices.Where(v => v.On))
         {
-            if (_sample is { } s)
+            for (var i = 0; i < count; i++)
             {
-                var idx = (int)_samplePos;
-                if (idx >= s.Sample.Length) { continue; }
-                mix[start + i] += (sbyte)s.Sample[idx] / 128.0 * 0.6;
-                _samplePos += _sampleAdvance;
-                continue;
-            }
+                if (v.Sample is { } s)
+                {
+                    var idx = (int)v.SamplePos;
+                    if (idx >= s.Sample.Length) { continue; }
+                    mix[start + i] += (sbyte)s.Sample[idx] / 128.0 * 0.6 * share * (_mac ? v.Gain : 1);
+                    v.SamplePos += v.SampleAdvance;
+                    continue;
+                }
 
-            _phase += _hz / Rate; if (_phase >= 1) { _phase -= Math.Floor(_phase); }
-            mix[start + i] += _phase < _duty ? 0.5 : -0.5;
+                v.Phase += v.Hz / Rate; if (v.Phase >= 1) { v.Phase -= Math.Floor(v.Phase); }
+                mix[start + i] += (v.Phase < v.Duty ? 0.5 : -0.5) * share * (_mac ? v.Gain : 1);
+            }
         }
     }
 }

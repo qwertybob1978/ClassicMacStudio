@@ -94,6 +94,8 @@ public sealed class ChannelTick
     /// <summary>0..15.</summary>
     public double Volume;
     public int TicksSinceTrigger;
+    /// <summary>Track level from the voice budget, 0..1 relative to the loudest voice (see <see cref="MixBalance"/>).</summary>
+    public double Gain = 1;
     /// <summary>Accumulated pulse-width and filter-cutoff offsets from effect commands.</summary>
     public int PulseAdd;
     public int CutoffAdd;
