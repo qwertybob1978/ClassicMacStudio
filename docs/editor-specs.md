@@ -108,6 +108,16 @@ temp folders.)
 * The product is **ClassicStudio** (namespaces stay `ClassicMacIde.*`). Environment variables start with `CLASSICSTUDIO_`.
 * Commit logical stages with the trailer `Co-Authored-By: ...` required by the session; never push.
 
+### 1.7 Standing rule: a game keeps its content in editable assets (all future games)
+
+Every game, example or user project, follows this rule from the first commit:
+
+1. **No content only in C source.** Maps, levels, terrain, tiles, sprites, palettes, rules, unit and item statistics, text, music and key bindings are files under `assets/` (`.cmlevel`, `.cmterrain`, `.cmsprites`, `.cmspal`, `.cmdata`, `.cments`, `.cmsound`, `.cmcfg`, ...). The build exports them to C headers; the game code only reads the headers.
+2. **Every asset has a WYSIWYG editor.** Use an existing editor when it fits (Tiles with the tile matrix, Sprites, Palette, Level, Entities, Data, Sound, Config). When none fits, add a new editor under this contract (section 1.1 to 1.5) in the same change as the game, with its profile visibility and tests, instead of leaving the content as numbers in a table.
+3. **Workspace round trip.** Opening a workspace loads every asset into its editor; saving writes every modified asset; the exported headers are produced by the build. A test creates the game, edits an asset through the document model, saves, reopens and checks the change.
+4. **Preview.** A game declares how the user sees it while editing: the editor's own canvas, the Game view pane running the game on the host backend, or both. A game that can run on the host backend must work there (the Game Test panel and the Game view pane depend on it).
+5. **Specification first for large games.** A game that needs a new editor or a new engine technique gets a specification in `docs/game-specs/` (see the existing ones) before the implementation: story and rules, content assets and editors, engine design with the optimization rules of [improvement-manual.md](improvement-manual.md), per-platform editions, tests and the definition of done.
+
 ## 2. Mesh editor (`mesh`, `.cmmesh`)
 
 **Unblocks:** vehicle and cockpit simulators, first-person grid dungeons and raycaster walls, arena and vector space games.

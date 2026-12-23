@@ -1678,3 +1678,7 @@ sample projects) are shown as plain text.
 ## Performance work
 
 Where assembler and platform tricks would speed up the games (backend primitives, per-platform hardware, per-game bottlenecks, memory fit) and how to do it without breaking the C reference and the tests: see the [improvement manual](improvement-manual.md).
+
+## Game specifications and the content rule
+
+New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](editor-specs.md).

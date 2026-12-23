@@ -53,7 +53,7 @@ Music designer scores, gameplay cues and ending jingles. The Apple II graphical 
 | Life and artificial-life simulation | 11 | Open: Generator supplies cellular rules. Needs a simulation game. |
 | Sandbox and open world | 11 | Open: Generator supplies terrain. Needs streaming and chunk persistence. |
 | Hex wargames | 11 | hex-map editor with units and scenarios |
-| Real-time strategy | 10 | real-time units, resources, fog of war |
+| Real-time strategy | 10 | Specified: [Mars Conquest](game-specs/mars-conquest.md); needs the Level editor and the Tech editor. |
 | Survival and horror | 10 | resources and hazards on tile maps |
 | Board games | 10 | rules editor with level packs and AI |
 | Card games | 9 | deck art, rules, AI |
@@ -62,6 +62,7 @@ Music designer scores, gameplay cues and ending jingles. The Apple II graphical 
 | Stealth | 7 | vision cones, patrol paths |
 | Fighting | 6 | move sets, hit and hurt boxes |
 | First-person grid dungeon / raycaster | 6 | Open: Mesh supplies wall geometry. Needs a first-person engine. |
+| First-person shooter in a landscape (bump-mapped height field) | new | Specified: [Ridgefall](game-specs/bump-mapped-fps.md); needs the Terrain editor. |
 | Beat-em-up | 5 | belt scrolling, hit boxes, enemy groups |
 | Isometric action | 5 | isometric tile map with height |
 | Music and rhythm | 5 | note charts on top of the Music designer |
