@@ -1039,7 +1039,7 @@ cache after a clear. Apple II keeps the existing reel renderer because HGR cells
 
 The game project templates ship the dirty-map and FPS headers with the backends that include them. New headers are
 embedded by the Core project's game-header glob. Inline native code and custom-chip calls stay in their backend
-translation units. The [improvement manual](improvement-manual.md) lists the optional defines, build switches and target
+translation units. The [improvement manual](../docs/improvement-manual.md) lists the optional defines, build switches and target
 checks. The host test backend continues to use the original C view and game timing.
 
 ### Real-time archetype engines
@@ -1723,8 +1723,8 @@ sample projects) are shown as plain text.
 
 ## Performance work
 
-Where assembler and platform tricks would speed up the games (backend primitives, per-platform hardware, per-game bottlenecks, memory fit) and how to do it without breaking the C reference and the tests: see the [improvement manual](improvement-manual.md).
+Where assembler and platform tricks would speed up the games (backend primitives, per-platform hardware, per-game bottlenecks, memory fit) and how to do it without breaking the C reference and the tests: see the [improvement manual](../docs/improvement-manual.md).
 
 ## Game specifications and the content rule
 
-New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](editor-specs.md).
+New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](../docs/editor-specs.md).

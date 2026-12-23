@@ -46,7 +46,11 @@
 #define MIN_START 0x4000u
 #endif
 #define X0 12
+#if PAGEFLIP
+#define SAVE_POOL 1100 /* the dirty-column table needs room in the low tables */
+#else
 #define SAVE_POOL 1400
+#endif
 
 #define SW(addr) (*(volatile unsigned char *)(addr))
 

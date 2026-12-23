@@ -61,7 +61,7 @@ disabled with a tooltip that says why.
 Graphical games can show a frame counter in the upper-right corner for performance checks. It is off by default.
 Set the `RETRO_FPS` CMake option for Mac builds or the `RETRO_FPS=1` environment variable before building the other
 graphical editions. The Apple II counter shows frames presented. Other graphical editions display a sampled frame rate.
-See the platform switches and verification status in the [improvement manual](improvement-manual.md).
+See the platform switches and verification status in the [improvement manual](../docs/improvement-manual.md).
 
 ### Platforms
 

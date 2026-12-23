@@ -33,6 +33,7 @@ public sealed class IdeWindowsTests
                     DockIds.MeshParts or DockIds.MeshInspector => capable.Mesh,
                     DockIds.GeneratorSteps or DockIds.GeneratorInspector => capable.Generator,
                     DockIds.ConfigInspector => capable.Config,
+                    DockIds.LevelTiles or DockIds.LevelInspector => capable.Level,
                     var id => capable.Has(id),
                 };
                 Assert.True(expected == item.Enabled, $"{platform}/{item.Id}");
