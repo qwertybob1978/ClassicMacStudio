@@ -1265,6 +1265,34 @@ Where assembler and platform tricks would speed up the games (backend primitives
 
 New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](../docs/editor-specs.md).
 
+## Ridgefall and the height-field renderer
+
+`Platforms/Source/RidgefallProject.cs` creates the project and exports the assets; the C sources are embedded from
+`Platforms/Source/Games/` (`retro_terrain.[ch]`, `ridge_engine.h`, `ridge_dos.c` as `main.c`). A project with
+`src/ridge_engine.h` uses `GameProfile.Terrain3D`, and `platforms/dos/runtime/build.bat` builds it with `-ml` and
+`-3` unless `dos-compiler.cfg` asks for a V20 or 286.
+
+**Terrain document** (`.cmterrain`, `Assets/TerrainDocument.cs`): version, size (64, 128 or 256), heights and
+materials (base64, one byte a cell; material 0 means "by height and slope"), water level, snow line, wade depth, light
+(angle, elevation, ambient, bump noise), material rules, palette name, objects and seed. A document with wrong sizes
+is rejected.
+
+**Baked surface** (`TerrainMath.Bake`): each cell is `material << 5 | shade`. The shade comes from the height
+differences to the neighbouring cells dotted with the light direction, plus a little noise, so the runtime does no
+lighting. `build/MAPn.DAT` is `"RIDG"`, size (0 = 256), water, wade, 0, heights, surface.
+
+**Renderer:** front to back with a y-buffer per column, step `1 + (z >> 5)`, reciprocal table for the projection,
+fog `shade - (z >> 4)`, sky gradient above; billboards are clipped against the column heights stored every eight
+cells. `Assets/TerrainRenderer.cs` repeats the arithmetic exactly (for the future Terrain editor preview);
+`RidgefallTests` compares the two and a golden hash. On the 16-bit compiler the projection multiply and the span fill
+are inline assembler.
+
+**Terrain editor:** `MainWindow.Terrain.cs` (tab `EditorIds.Terrain`, capability on `dos-x86`, shown for
+`GameProfile.Terrain3D`) and `TerrainControls.cs` (map canvas and the 3D view, which calls `TerrainRenderer`). Brushes,
+generators (fractal, thermal erosion, terraces, island, river), resampling and the reachability check are in
+`TerrainMath`. Undo keeps whole documents. The specification's ramp, plateau, region copy, mirror, minimap, contour
+lines, material ramp editor, tile export and billboards in the 3D view are not implemented.
+
 ## Atari 8-bit, ZX Spectrum and VIC-20
 
 `Platforms/Source/ClassicComputers.cs` holds the three platforms (`atari8`, `zx-spectrum`, `vic20`): profiles, the

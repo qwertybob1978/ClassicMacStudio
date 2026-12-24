@@ -206,7 +206,8 @@ public sealed class PcemRunner : IEmulatorRunner
             Directory.CreateDirectory(folder);
             var disk = Path.Combine(folder, "boot.img");
             var image = Dos.DosBootDisk.Create(source, machine.FloppyGeometry,
-                Path.GetFileName(request.ProgramPath).ToUpperInvariant(), File.ReadAllBytes(request.ProgramPath), mouse);
+                Path.GetFileName(request.ProgramPath).ToUpperInvariant(), File.ReadAllBytes(request.ProgramPath), mouse,
+                Source.RidgefallProject.DataFiles(request.ProgramPath));
             try
             {
                 File.WriteAllBytes(disk, image);

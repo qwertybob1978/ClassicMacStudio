@@ -40,6 +40,12 @@ your target, uncomment `#define SS_SELFTEST` in `src/ss_config.h` or `#define WP
 Run a second time with the same writable media to check that the file survives restart. Put the comment
 back before returning to normal use. The platform guides describe which runs use disposable media.
 
+## First person example: Ridgefall
+
+[Ridgefall](games/types/shooter/first-person/ridgefall.md) is offered for the MS-DOS VGA profile (386 or better). Other
+platforms get it only after their edition has been built and measured; the 8-bit machines without an accelerator
+(C64, C128, Apple II, CP/M) are not planned as real-time editions (memory and speed).
+
 ## Game screenshots across platforms
 
 **HCM · Where in the Museum is my Home Computer?** Walk seven rooms of the HomeComputerMuseum in Helmond (three
