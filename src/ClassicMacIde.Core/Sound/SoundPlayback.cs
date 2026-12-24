@@ -29,6 +29,7 @@ public static class SoundPlaybackAdvisor
     {
         "c64" or "c128" => "Commodore 64/128",
         "amiga" => "Amiga",
+        "atari-st" => "Atari ST",
         "apple2" => "Apple II",
         "dos-x86" => "DOS PC",
         "mac" => "Macintosh",

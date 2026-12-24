@@ -121,6 +121,14 @@ fails, check the USB cable, drive power, select jumper, ribbon orientation and d
 Greaseweazle is given the bare sector data (`.img`), without the `.atr` header or the `.dsk` track headers; **Prepare
 image** saves that file beside the image. Neither has been written to physical media yet.
 
+## Atari ST disks
+
+| Image | Written as | Drive |
+|---|---|---|
+| `.st`, 720 KB FAT12, 80 tracks x 2 sides x 9 sectors (an `.msa` choice writes the same disk) | `atarist.720` | 3.5-inch |
+
+TOS programs and games are placed in `AUTO` and start at boot. Writing to a physical disk has not been tried.
+
 ## MSX disks
 
 MSX builds give a `.dsk` in FAT12: 720 KB double sided (`msx.2dd`) or 360 KB single sided (`msx.1dd`), written to a

@@ -51,7 +51,13 @@ static char clip[320];
 
 /* ---- terminal ---- */
 
-#ifdef __MSX__
+#ifdef WP_TERM_VT52
+#include <mint/osbind.h>
+static void put(char c)
+{
+    Cconout((unsigned char)c);
+}
+#elif defined(__MSX__)
 static unsigned char at_x, at_y;
 
 static void put(char c)
@@ -92,7 +98,45 @@ static void num(unsigned int n)
  * Two terminals: ANSI/VT100 (default) and the ADM-31 console of the Commodore 128 in CP/M 3 mode
  * (define WP_TERM_ADM31 in wp_config.h; the C128 profiles do). Everything above this block is terminal independent.
  */
-#ifdef __MSX__
+#ifdef WP_TERM_VT52
+
+/* The VT52 console of TOS on the Atari ST: reverse video only. */
+static void goto_xy(unsigned int x, unsigned int y)
+{
+    put(27);
+    put('Y');
+    put((char)(y + 32));
+    put((char)(x + 32));
+}
+
+static void clear_eol(void)
+{
+    put(27);
+    put('K');
+}
+
+static void clear_screen(void)
+{
+    put(27);
+    put('E');
+}
+
+/* Attribute bits: 1 bold, 2 italic, 4 underline, 8 reverse. */
+static void set_attr(unsigned char a)
+{
+    if (a == attr_now) return;
+    put(27);
+    put((a & 8) ? 'p' : 'q');
+    attr_now = a;
+}
+
+static void reset_attr(void)
+{
+    attr_now = 255;
+    set_attr(0);
+}
+
+#elif defined(__MSX__)
 
 static void goto_xy(unsigned int x, unsigned int y)
 {
@@ -218,6 +262,19 @@ static int read_key(void)
         exit(0);
     }
     return c;
+}
+#elif defined(WP_TERM_VT52)
+/* Keys through the BIOS (no Ctrl-C or Ctrl-S handling); the cursor keys become the WordStar control keys. */
+static int read_key(void)
+{
+    long key = Bconin(2);
+    switch ((int)((key >> 16) & 0xFF)) {
+    case 0x48: return 5;
+    case 0x50: return 24;
+    case 0x4B: return 19;
+    case 0x4D: return 4;
+    default: return (int)(key & 0xFF);
+    }
 }
 #elif defined(__MSX__)
 static int read_key(void)
@@ -646,6 +703,22 @@ int main(void)
 #ifdef WP_SELFTEST
     say(wp_selftest(&doc, "WPTEST.WPS"));
 #endif
+#ifdef WP_TERM_VT52
+    /* 80 columns: medium resolution on a colour monitor; the text cursor on, no line wrap. */
+    {
+        short rez = Getrez(), paper = 0, ink = 0;
+        if (rez == 0) {
+            /* Medium resolution writes text in colour 3, which the low resolution palette has in yellow. */
+            Setscreen((void *)-1L, (void *)-1L, 1);
+            paper = Setcolor(0, -1);
+            ink = Setcolor(3, -1);
+            Setcolor(0, 0x777);
+            Setcolor(3, 0x000);
+        }
+        put(27);
+        put('w');
+        Cursconf(1, 0);
+#endif
     clear_screen();
     redraw();
     for (;;) {
@@ -655,6 +728,14 @@ int main(void)
     }
     reset_attr();
     clear_screen();
+#ifdef WP_TERM_VT52
+        if (rez == 0) {
+            Setcolor(0, paper);
+            Setcolor(3, ink);
+            Setscreen((void *)-1L, (void *)-1L, 0);
+        }
+    }
+#endif
     puts_("Bye.\r\n");
 #ifdef __MSX__
     __asm__("jp 0");

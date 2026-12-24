@@ -64,6 +64,7 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
+| [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 
 For Atari 8-bit, ZX Spectrum and VIC-20 choose the machine (for the VIC-20, its memory expansion) and a template:
@@ -79,6 +80,11 @@ To make a form, create a **Text-mode form (petwin)** project, drag widgets onto 
 the Atari, 32 x 24 on the Spectrum, 22 x 23 on the VIC-20), set their text and properties, double-click a widget to write
 its handler in `src/user_events.c`, and use **Build & Run**. The platform guides list the keys, the sizes of each
 application and where its files are saved. These platforms have no asset editors, Tests pane or sound.
+
+Atari ST and STE projects offer TOS, GEM and sound programs, the portable games with their editors and Tests pane, the
+word processor and the spreadsheet. Choose the machine and the monitor in the wizard: a monochrome monitor runs the text
+editions of the games and Mars Conquest's own 640 x 400 edition, and has no Palette tab. Follow the
+[Atari ST guide](platforms/atari-st.md) or the [Depot Shift tutorial](../tutorial/guides/atari-st-depot-shift.md).
 
 For MSX1 / MSX2 choose a cartridge profile (runs in openMSX with no ROMs of your own) or an MSX-DOS disk profile, then
 a template; see the [MSX guide](platforms/msx.md). **Sprites** and **Tiles** offer the MSX1 and MSX2 VDP formats and
@@ -504,13 +510,18 @@ play. Only the Code, Sound and Charset tabs appear.
 
 On a **Hercules** card the tracker uses the full 720 x 348 graphics page: eight tracks of pattern and, for every track of the
 song, a level bar and the wave of the instrument it is playing (taller when louder, more cycles for a higher note; it is a
-picture of the instrument, not a recording of the output). On other adapters it uses an 80 x 25 text screen (colour, or
-monochrome on MDA) with six tracks and a level meter per track. `/V:text` gives the text screen on a Hercules card, `/V:herc`
-forces the Hercules screen when the card is not recognised.
+picture of the instrument, not a recording of the output).
+
+On **VGA** it uses the 640 x 480 graphics mode in sixteen colours: eight tracks of pattern, with the note, instrument and
+effect in their own colours, and the same level and wave panel for every track. On other adapters it uses an 80 x 25 text
+screen (colour, or monochrome on MDA) with six tracks and a level meter per track. `/V:text` gives the text screen on a
+Hercules or VGA card; `/V:herc` or `/V:vga` forces that graphics screen when the card is not recognised.
 
 ![The DOS tracker on a Hercules card](images/dos-tracker-hercules.png)
 
-The letters and icons of the Hercules screen are `assets/charsets/tracker.cmchars`: edit them in the Charset tab, save and
+![The DOS tracker on VGA](images/dos-tracker-vga.png)
+
+The letters and icons of both graphics screens are `assets/charsets/tracker.cmchars`: edit them in the Charset tab, save and
 build again.
 
 1. *File > New Project*, pick a DOS machine, software type *Desktop*, template **DOS tracker player (sound project)**. A new
@@ -519,6 +530,12 @@ build again.
 2. In the Sound tab edit or import a song and pick the sound card if you want to fix it; save.
 3. *Build and Run* (Open Watcom; DOSBox-X to run it from the IDE). Without DOSBox-X the program is still built: copy
    `build/TRACKER.EXE` to the PC or emulator you use.
+
+**How fast a PC it needs.** No math coprocessor: the player uses no floating point. A card that makes its own sound
+(AdLib, OPL3) is cheap for the processor. A card that plays samples (Sound Blaster, GUS drivers that mix) makes the
+processor mix every track, which needs far more. Measured in DOSBox with the 12 track *Neon Horizon* and the VGA screen:
+OPL3 played at full speed at 3,500 cycles; a Sound Blaster 16 at 22 kHz stereo was slow and dropped out at 3,500 and
+8,000 cycles and played cleanly at 12,000. DOSBox cycles only approximate a real processor.
 
 Keys: SPACE pauses, R restarts, + and - step through the order list, 1 to 9, 0, [ and ] mute
 tracks 1 to 12, cursor left and right show more tracks, C chooses the sound card, Q or ESC quits.
@@ -814,7 +831,7 @@ manually entered port. Greaseweazle has its own **Refresh ports** button in Opti
 ### Save or write a compiled floppy
 
 1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target. Atari 8-bit gives a bootable 90 KB
-   `.atr`, the ZX Spectrum a +3 `.dsk`, an MSX disk build a 720 KB or 360 KB `.dsk` and the VIC-20 a `.d64` (see their [platform guides](platforms/)). For
+   `.atr`, the ZX Spectrum a +3 `.dsk`, an MSX disk build a 720 KB or 360 KB `.dsk`, the VIC-20 a `.d64` and the Atari ST a 720 KB `.st` or `.msa` (see their [platform guides](platforms/)). For
    Macintosh or DOS, select a capacity that matches your drive. For Commodore, select D64, D71 or D81 and review
    the disk name and two-character ID.
 2. To write a physical disk, set it up once with **Tools > Floppy Setup Wizard**: choose the interface, find its

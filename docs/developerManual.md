@@ -47,6 +47,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
+| [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 
 ## Architecture
@@ -341,7 +342,9 @@ the song).
 
 **DOS tracker projects (`Sound/DosTrackerProject.cs`).** Template `dos-tracker` of the dos-x86 platform. Sources, all in
 `Sound/Players/`: `dostracker.c` (copied as `src/main.c`, text screen and card selection), `dosherc.c` (the 720 x 348
-Hercules screen), `dosaudio.h`, `dosplayer.c` (sequencer,
+Hercules screen), `dosvga.c` (the 640 x 480 sixteen colour VGA screen; write mode 3 draws a glyph into all four planes with
+one write, write mode 1 scrolls the pattern through the latches), `dosaudio.h` (which declares the `GraphicScreen` table
+both screens fill, so `dostracker.c` treats them alike), `dosplayer.c` (sequencer,
 mirrors `SoundSequencer`; its presence makes the project `ProjectKind.Sound`), `dossynth.c` (cards that make their own sound,
 ticked from the timer interrupt at the song rate) and `dospcm.c` (mixer, DMA ring, LPT and speaker output, GUS).
 `WriteGeneratedSources` calls `DosTrackerProject.Refresh`, which writes `src/song_data.h`, `src/song_data.c` (patterns of 5-byte
@@ -350,8 +353,8 @@ cells, instruments with OPL, SID and MIDI settings and a sample; large arrays ar
 bundled `tracker.cmchars` is written there when the project has none). The charset platform `dos-x86` exists for this: the
 Charset editor is shown by default in DOS sound projects only, not in DOS games. `platforms/dos/runtime/build.bat` builds `TRACKER.EXE` (16-bit, large model,
 8086 code) and `build-and-run.ps1` starts it, on a Hercules, CGA or SVGA machine
-to match the profile. `dosherc.c` draws in small pieces and calls
-`herc_service` between them so that the card stays fed; wave panels are drawn one per song tick and skipped while
+to match the profile. The graphics screens draw in small pieces and call
+`screen_service` between them so that the card stays fed; wave panels are drawn one per song tick and skipped while
 `sound_late` is set. To add a card, add a `Driver` entry, its id to `SoundCardCatalog` and, when the IDE uses another id, an alias in
 `dostracker.c`; `DosTrackerProjectTests` checks that every DOS card of the IDE has a driver.
 
@@ -1277,6 +1280,25 @@ tape routines) and `ss_zx_file.c`, and its application builds use `-zorg=24576`.
 to fit. The runtime `platforms/c64/petwin/petwin.c` has one screen backend per machine; code outside the Commodore
 machines names glyphs with the `G_*` macros. `PetwinPalette.For` holds the colour maps the designer preview shares with
 the runtime (keep them equal). `SmallComputerFormTests` checks the layout, the editors and the build of each profile.
+
+## Atari ST and STE
+
+`Platforms/Source/AtariSt.cs` holds the platform (`atari-st`): four profiles (ST and STE, colour and monochrome) and the
+templates. `Toolchains/AtariStToolchain.cs` builds with `m68k-atari-mintelf-gcc` (`-m68000 -std=gnu99`); the packaged
+compiler does not search its `sys-root`, so the build passes `-isystem`, `-B` and `-L`, and adds `-lgem` when a source
+includes `<gem.h>`. `Emulators/HatariRunner.cs` passes absolute paths only (Hatari stops at a console prompt otherwise)
+and starts a window at zoom 1. `Toolchains/AtariStDisk.cs` writes the FAT12 image and the MSA packing.
+
+Runtime files under `Platforms/Source/Games/`: `st_system.h` (screen, palette, IKBD joystick and mouse vectors, ROM
+font), `st_sound.h` (YM2149, STE DMA), `retro_gfx_atarist.c` (low resolution backend of `retro_gfx.h`: a software
+double buffer in the ST's word-interleaved planes), `retro_game_atarist.c` (text backend, both monitors),
+`mars_st.h` and `mars_st1.c` (Mars Conquest colour and native monochrome). `Apps/ss_term_st.c` is the spreadsheet's
+VT52 terminal; the word processor uses `WP_TERM_VT52` in `wp_cpm_main.c`.
+
+`PortableGameTemplate.Fits` offers no graphical game on a monochrome profile except Mars Conquest. A new game with a
+dedicated 1-bit edition must be added there. `EditorLayouts.Capabilities` drops the Palette editor for monochrome
+profiles (`EditorLayoutTests.AtariStEditorsFollowTheProjectAndTheMonitor`). `AtariStTests` builds every template for
+every profile when `ATARI_GCC_HOME` points to the compiler (about ten minutes).
 
 ## MSX1 and MSX2
 

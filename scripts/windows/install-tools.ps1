@@ -3,8 +3,9 @@
   Downloads and installs the compilers, emulators and hardware tools ClassicStudio uses.
 
 .DESCRIPTION
-  Everything comes from the tools' own download sites. NO ROMs, system disks or licensed media are downloaded or
-  bundled: after the install the script lists, per platform, how to obtain those legally (see docs/roms-and-media.md).
+  Everything comes from the tools' own download sites. No system disks or licensed media are downloaded, and nothing
+  is bundled. Some emulators' own packages carry firmware their authors may distribute (Fuse: the Spectrum ROMs;
+  Hatari: EmuTOS); no other ROMs are fetched: after the install the script lists, per platform, how to obtain those legally (see docs/roms-and-media.md).
 
   Each tool goes to <ToolsRoot>\<tool> (default: the checkout's .local-tools folder, which Git ignores). When a tool is
   installed and verified, its folder is written to the per-user ClassicStudio settings (Tools > Options > Tool
@@ -12,6 +13,7 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra openmsx
+    fuse hatari atari-gcc
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -196,6 +198,28 @@ function Install-VerifiedZip([string]$url, [string]$name, [string]$sha256, [stri
         }
     }
     finally { $zip.Dispose() }
+}
+
+# The MiNT GCC comes as separate tar.xz archives: the compiler (mingw64\) and the libraries (usr\<target>\sys-root\).
+function Install-AtariGcc([string]$base, [string]$destination, [object[]]$parts) {
+    $staging = Join-Path $downloads 'atari-gcc-staging'
+    if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $staging | Out-Null
+    foreach ($part in $parts) {
+        $archive = Save-Download ($base + $part.name) $part.name
+        if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $part.sha256) {
+            throw "The checksum for $($part.name) did not match the verified release."
+        }
+        # Time zone data and the 16-bit GEM library are symbolic links that Windows cannot create; neither is used.
+        # The bsdtar of Windows (a GNU tar earlier on PATH would read "C:" as a remote host).
+        $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+        & $tar -xf $archive -C $staging --exclude '*localtime' --exclude '*zoneinfo*' --exclude '*libgem16.a'
+        if ($LASTEXITCODE -ne 0) { throw "tar could not extract $($part.name)." }
+    }
+    if (Test-Path $destination) { Remove-Item $destination -Recurse -Force }
+    Move-Item (Join-Path $staging 'mingw64') $destination
+    Copy-Item (Join-Path $staging 'usr\m68k-atari-mintelf\sys-root') (Join-Path $destination 'm68k-atari-mintelf') -Recurse -Force
+    Remove-Item $staging -Recurse -Force
 }
 
 function Test-OpenCbmFiles([string]$folder) {
@@ -395,6 +419,50 @@ $core['altirra'] = @{
             destination = Join-Path $ToolsRoot 'altirra'
         }
         Install-VerifiedZip @release
+    }
+}
+
+$core['fuse'] = @{
+    Setting = 'fuse'; Label = 'Fuse (ZX Spectrum emulator; its official download includes the Spectrum ROMs, under Amstrad''s permission)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'fuse') { param($d) Has-File $d @('fuse.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://sourceforge.net/projects/fuse-emulator/files/fuse/1.10.2/fuse-1.10.2-win32.zip/download'
+            name = 'fuse-1.10.2-win32.zip'
+            sha256 = '16026AC7994FEB12DA20E8B7C9E0EDF55DC5167766E0F47A51A79AD9EAFCC926'
+            destination = Join-Path $ToolsRoot 'fuse'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['hatari'] = @{
+    Setting = 'hatari'; Label = 'Hatari (Atari ST / STE emulator; its download includes EmuTOS, so no Atari ROM is needed)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'hatari') { param($d) Has-File $d @('hatari.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://framagit.org/hatari/releases/-/raw/main/v2.6.1/hatari-2.6.1_windows64.zip'
+            name = 'hatari-2.6.1_windows64.zip'
+            sha256 = '996FF8DF1FD6BD909DED90D5460D5639F3D8DEE2C74921F3983A4CD10FF02812'
+            destination = Join-Path $ToolsRoot 'hatari'
+            prefix = 'hatari-2.6.1_windows64/'
+        }
+        Install-VerifiedZip @release
+    }
+}
+$core['atari-gcc'] = @{
+    Setting = 'atari-gcc'; Label = 'Atari ST cross compiler (m68k-atari-mintelf GCC, MiNTLib, GEMlib; native Windows build)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'atari-gcc') { param($d) Has-File (Join-Path $d 'bin') @('m68k-atari-mintelf-gcc.exe') } 1 }
+    Install = {
+        # Thorsten Otto's MiNT builds. The site publishes no checksums: these are the SHA-256 of the files the
+        # project was built and tested with.
+        Install-AtariGcc 'https://tho-otto.m68k.eu/download/mint/' (Join-Path $ToolsRoot 'atari-gcc') @(
+        @{ name = 'binutils-2.45-mintelf-20250812-bin-mingw64.tar.xz'; sha256 = '57384A7BAB966A8845965CA8FA090D283BC9FCCFC476F1F7C1A75A37832870F4' }
+        @{ name = 'gcc-15.2.0-mintelf-20250810-bin-mingw64.tar.xz'; sha256 = '74C4B7DED9C1FB14639D7EDE8CA6F5C06032BCFF383DA6E978E616FBCD93C865' }
+        @{ name = 'mintlib-0.60.1-mintelf-20240718-dev.tar.xz'; sha256 = '0A9F4F61C976AF26B3B4C2FDFBFCAAA19C671174A6A1C874496375F775FF33EC' }
+        @{ name = 'gemlib-0.44.0-mintelf-20240425-dev.tar.xz'; sha256 = '5118CE86936C156DBB11386A3F9F9B29CBACFA5D6FE5A0F4B8E55A2D225DA794' }
+        @{ name = 'fdlibm-20240425-mintelf-dev.tar.xz'; sha256 = '24C684E25E8E9E3C5ECF19AB1B7BA4A8AE538C2722CCFBF4447C478A513665E7' }
+        )
     }
 }
 

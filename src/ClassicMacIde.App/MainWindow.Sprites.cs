@@ -35,6 +35,8 @@ public partial class MainWindow
         new("dos-x86", "VGA sprite 16x16 (16 colors)", 16, 16, 16, RetroPalette.GrayRamp(16)),
         new("mac", "Mac game tile 8x8 (16 logical colors)", 8, 8, 16, RetroPalette.Commodore64),
         new("mac", "Mac game sprite 16x16 (16 logical colors)", 16, 16, 16, RetroPalette.Commodore64),
+        new("atari-st", "Atari ST sprite 16x16 (16 colors)", 16, 16, 16, RetroPalette.Commodore64),
+        new("atari-st", "Atari ST monochrome 16x16 (1-bit)", 16, 16, 2, RetroPalette.GrayRamp(2)),
         new("msx", "MSX1 sprite 16x16 (1 colour, TMS9918)", 16, 16, 16, RetroPalette.Tms9918),
         new("msx", "MSX2 sprite 16x16 (colour per line)", 16, 16, 16, RetroPalette.Msx2Game),
         new("msx", "MSX1 tile 8x8 (screen 2, 2 colours per row)", 8, 8, 16, RetroPalette.Tms9918),
@@ -420,7 +422,12 @@ public partial class MainWindow
                 var words = AssetExporters.ToAmigaSprite(bitmap, 0x2C, 0x80);
                 text = AssetExporters.ToCArray(name, words.SelectMany(w => new[] { (byte)(w >> 8), (byte)w }).ToArray(), 4);
             }
-            else if (CurrentSpriteFormat.Name.StartsWith("Mac game", StringComparison.Ordinal))
+            else if (CurrentSpriteFormat.Name.StartsWith("Atari ST monochrome", StringComparison.Ordinal))
+            {
+                text = RetroSpriteExporters.AtariStMonoC(name, bitmap);
+            }
+            else if (CurrentSpriteFormat.Name.StartsWith("Mac game", StringComparison.Ordinal) ||
+                CurrentSpriteFormat.Name.StartsWith("Atari ST sprite", StringComparison.Ordinal))
             {
                 text = RetroSpriteExporters.GameArtC(name, bitmap);
             }

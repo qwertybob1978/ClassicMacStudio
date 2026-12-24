@@ -15,6 +15,7 @@ public static class TemplatePreviews
         ["c64"] = "c64",
         ["c64u"] = "c64", // the Ultimate runs the same VIC-II picture
         ["apple2"] = "apple2",
+        ["atari-st"] = "atari-st",
     };
 
     // Desktop applications: template id -> platform id -> image under docs/images.
@@ -30,6 +31,7 @@ public static class TemplatePreviews
             ["atari8"] = "apps/word-processor-atari8.png",
             ["zx-spectrum"] = "apps/word-processor-zx-spectrum.png",
             ["vic20"] = "apps/word-processor-vic20.png",
+            ["atari-st"] = "apps/word-processor-atari-st.png",
         },
         ["spreadsheet"] = new()
         {
@@ -41,6 +43,7 @@ public static class TemplatePreviews
             ["apple2"] = "apps/spreadsheet-apple2e.png",
             ["atari8"] = "apps/spreadsheet-atari8.png",
             ["zx-spectrum"] = "apps/spreadsheet-zx-spectrum.png",
+            ["atari-st"] = "apps/spreadsheet-atari-st.png",
         },
         ["gfxwin-form"] = new() { ["c64"] = "gfxwin-c64-form.png", ["c64u"] = "gfxwin-c64-form.png" },
         ["petwin-form"] = new()

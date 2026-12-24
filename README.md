@@ -22,7 +22,10 @@ Note: scroll all the way down to see part of my collection 😉
 | [Atari 8-bit](docs/platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
 | [ZX Spectrum](docs/platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
 | [Commodore VIC-20](docs/platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
+| [Atari ST and STE](docs/platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [MSX1 / MSX2](docs/platforms/msx.md) | Z88DK, openMSX |
+
+![Mars Conquest on an Atari ST with a monochrome monitor, in Hatari](docs/images/platforms/atari-st-mars-mono.png)
 
 DOS projects can also run on an emulated XT, 386 or Pentium with the graphics card of your choice: **Run > PCem** boots
 the build from a floppy made with your own DOS disk ([how](docs/platforms/dos-pc.md#run-in-pcem)).
@@ -35,7 +38,7 @@ The XUM1541 route checks the detected IEC drive and can format a 1541 disk after
 Greaseweazle setup lists Windows COM ports and checks the configured drive type against the disk format.
 Macintosh exports support 400 KB, 800 KB and 1.44 MB HFS floppies. DOS exports support 360 KB, 720 KB, 1.2 MB and
 1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81. Atari 8-bit builds make a bootable ATR, ZX Spectrum builds a +3
-DSK and VIC-20 builds a D64. MSX disk builds make a 720 KB (or 360 KB) FAT12 DSK.
+DSK and VIC-20 builds a D64. Atari ST builds save ST and MSA images. MSX disk builds make a 720 KB (or 360 KB) FAT12 DSK.
 [Floppy hardware guide](docs/floppy-hardware.md)
 
 ## Install
@@ -81,9 +84,11 @@ The IDE supports C, the language closest to machine language available on every 
 - **SID tracker player**: a sound-project template for the C64, the C128 (40 or 80 columns) and the C64 Ultimate that plays your song and shows it as a tracker on the machine's own screen.
 - **MOD tracker player**: the same for the Amiga 500 and 1200, a ProTracker player on a hires screen with a waveform per Paula channel; `.mod` files import with their patterns and effects.
 
-- **DOS tracker player**: the same for MS-DOS PCs, on its own 720 x 348 graphics screen with a Hercules card and an 80 x 25 text screen elsewhere, with drivers for the PC speaker, Tandy and PS/1 sound, Game Blaster, AdLib and OPL3, Covox and Disney Sound Source, Sound Blaster, Windows Sound System, ES1371, Gravis UltraSound, General MIDI and more; the card is chosen or detected. Which drivers have been run is listed in the [user manual](docs/userManual.md#dos-tracker-player-ms-dos-sound-project).
+- **DOS tracker player**: the same for MS-DOS PCs, on its own 720 x 348 graphics screen with a Hercules card, a 640 x 480 sixteen colour screen on VGA and an 80 x 25 text screen elsewhere, with drivers for the PC speaker, Tandy and PS/1 sound, Game Blaster, AdLib and OPL3, Covox and Disney Sound Source, Sound Blaster, Windows Sound System, ES1371, Gravis UltraSound, General MIDI and more; the card is chosen or detected. Which drivers have been run is listed in the [user manual](docs/userManual.md#dos-tracker-player-ms-dos-sound-project).
 
   ![DOS tracker on a Hercules card](docs/images/dos-tracker-hercules.png)
+
+  ![DOS tracker on VGA](docs/images/dos-tracker-vga.png)
 
   ![MOD tracker on an Amiga 500](docs/images/mod-tracker-amiga.png)
 

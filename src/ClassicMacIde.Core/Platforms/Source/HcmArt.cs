@@ -43,6 +43,9 @@ internal static class HcmArt
                 return Palette(master, sources, names, 32, true, "amiga", "amiga-ocs", backdrop);
             case "retro_gfx_dos.c":
                 return Palette(master, sources, names, 256, false, "dos-x86", "vga", backdrop);
+            case "retro_gfx_atarist.c":
+                // The ST backend shows the 16 logical colours (rounded to 3 bits per gun, 4 on an STE).
+                return Palette(master, sources, names, 16, true, "atari-st", "atari-st", backdrop);
             default:
                 return Palette(master, sources, names, 16, true, "generic", "generic", backdrop);
         }

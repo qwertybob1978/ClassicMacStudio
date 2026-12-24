@@ -106,6 +106,18 @@ static void devices(unsigned int bits[5])
             bits[i] |= ((unsigned int)~status >> (2 * i + 2)) & 3;
         }
     }
+#elif defined(__atarist__)
+    /* The ST reads one joystick (port 1) through the IKBD; it serves as joystick 1 and 2. */
+    extern unsigned char retro_st_joystick(void);
+    unsigned char j = retro_st_joystick();
+    unsigned int i;
+    for (i = 1; i <= 2; ++i) if (requested[i]) {
+        if (j & 0x01) bits[i] |= BIT(5);
+        if (j & 0x02) bits[i] |= BIT(6);
+        if (j & 0x04) bits[i] |= BIT(7);
+        if (j & 0x08) bits[i] |= BIT(8);
+        if (j & 0x80) bits[i] |= BIT(1);
+    }
 #elif defined(__APPLE2__) || defined(__APPLE2ENH__)
     unsigned char j;
     if (requested[4] && joystick_ready) {

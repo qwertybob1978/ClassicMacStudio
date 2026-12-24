@@ -24,6 +24,21 @@ public sealed class InstallToolsScriptTests
         Assert.All(ids, id => Assert.NotNull(ToolDirectoryCatalog.Find(id)));
     }
 
+    [Theory]
+    [InlineData("vice")]
+    [InlineData("applewin")]
+    [InlineData("dosbox-x")]
+    [InlineData("pcem")]
+    [InlineData("winuae")]
+    [InlineData("minivmac")]
+    [InlineData("basilisk")]
+    [InlineData("altirra")]
+    [InlineData("fuse")]
+    [InlineData("hatari")]
+    [InlineData("openmsx")]
+    public void InstallsEverySupportedEmulatorByDefault(string component) =>
+        Assert.Matches(@"(?m)^\$core\['" + component + @"'\] = @\{", Script());
+
     [Fact]
     public void TheDisclaimerComesFirstAndNeedsTheTypedAgreement()
     {
@@ -47,6 +62,8 @@ public sealed class InstallToolsScriptTests
     [Theory]
     [InlineData("basilisk", "basilisk")]
     [InlineData("altirra", "altirra")]
+    [InlineData("fuse", "fuse")]
+    [InlineData("hatari", "hatari")]
     [InlineData("openmsx", "openmsx")]
     [InlineData("greaseweazle", "greaseweazle")]
     [InlineData("xum1541", "opencbm")]

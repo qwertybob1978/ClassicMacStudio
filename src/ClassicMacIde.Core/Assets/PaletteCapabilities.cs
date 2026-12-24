@@ -48,6 +48,8 @@ public sealed record PaletteCapabilities(
         new("vga", "VGA", PaletteKind.CustomClut, 6, 256, 262144, false, "18-bit DAC: 256 entries, 6 bits per channel."),
         new("amiga-ocs", "Amiga OCS/ECS", PaletteKind.CustomClut, 4, 32, 4096, true, "12-bit COLOUR registers, 32 entries; the Copper can reload them per scanline. EHB adds 32 half-bright colours, HAM modifies one channel per pixel to reach 4096 colours."),
         new("amiga-aga", "Amiga AGA", PaletteKind.CustomClut, 8, 256, 16777216, true, "24-bit palette, 256 entries; per-scanline changes via the Copper. HAM8 reaches 262144 colours."),
+        new("atari-st", "Atari ST", PaletteKind.CustomClut, 3, 16, 512, true, "16 of 512 colours (3 bits per gun) in low resolution; the registers can be reloaded per scanline."),
+        new("atari-ste", "Atari STE", PaletteKind.CustomClut, 4, 16, 4096, true, "16 of 4096 colours (4 bits per gun) in low resolution."),
         new("mac", "Macintosh Color QuickDraw", PaletteKind.CustomClut, 8, 256, 16777216, false, "CLUT with 8-bit-per-channel entries (stored as 16-bit in a clut resource)."),
     ];
 
@@ -64,6 +66,7 @@ public sealed record PaletteCapabilities(
             "c64" or "c128" => "c64",
             "apple2" => "apple2",
             "amiga" => "amiga-ocs",
+            "atari-st" => "atari-st",
             "dos-x86" => "vga",
             "msx" => "msx",
             "mac" => "mac",

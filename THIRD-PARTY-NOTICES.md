@@ -28,7 +28,9 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 - Z88DK — Clarified Artistic License, https://github.com/z88dk/z88dk
 - VICE — GPLv2+, https://vice-emu.sourceforge.io
 - Altirra — GPLv2+, https://www.virtualdub.org/altirra.html (its built-in replacement OS is used; no Atari ROMs)
-- Fuse — GPLv2+, https://fuse-emulator.sourceforge.net (installed by the user; not downloaded by the installer)
+- Hatari — GPLv2+, https://www.hatari-emu.org (its Windows build includes EmuTOS, GPLv2+, https://emutos.sourceforge.io; no Atari TOS ROM)
+- m68k-atari-mintelf GCC and binutils (GPLv3+), MiNTLib (LGPL and BSD-style parts), GEMlib and fdlibm, built by Thorsten Otto, https://tho-otto.m68k.eu/crossmint.php
+- Fuse — GPLv2+, https://fuse-emulator.sourceforge.net (downloaded by the installer from the project's own SourceForge release, never included here; the package carries the Spectrum ROMs under Amstrad's permission)
 - openMSX — GPLv2, https://openmsx.org, with C-BIOS (BSD-style licence, https://cbios.sourceforge.net); downloaded by the installer from the official GitHub release, never included here
 - AppleCommander — GPLv2, https://applecommander.sourceforge.net
 - AppleWin — GPLv2+, https://github.com/AppleWin/AppleWin (ProDOS 2.4.3 disk image shipped with it)

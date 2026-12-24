@@ -159,7 +159,10 @@ public sealed class MsxPlatformTests : IDisposable
     [InlineData("msx2-disk", "spreadsheet")]
     [InlineData("msx1-disk", "word-processor")]
     [InlineData("msx2-disk", "word-processor")]
-    public void TheApplicationsBuildWithTheRealToolchain(string profileId, string templateId) => Build(profileId, templateId);
+    [InlineData("msx1", "cellar-chase+gfx")]
+    [InlineData("msx2", "cellar-chase+gfx")]
+    [InlineData("msx2", "touchline-football")]
+    public void TheGamesAndApplicationsBuildWithTheRealToolchain(string profileId, string templateId) => Build(profileId, templateId);
 
     private void Build(string profileId, string templateId)
     {

@@ -20,7 +20,7 @@ public sealed class DosTrackerProjectTests
             var profile = platform.TargetProfiles.Single(p => p.Id == "dos-80386-vga");
             GameWorkspace.CreateProject(platform, DosTrackerProject.TemplateId, profile, Path.Combine(directory.FullName, "Tune.cmideproj"));
 
-            Assert.Equal(["dosaudio.h", "dosherc.c", "dospcm.c", "dosplayer.c", "dossynth.c", "main.c", "screen_font.h", "song_data.c", "song_data.h"],
+            Assert.Equal(["dosaudio.h", "dosherc.c", "dospcm.c", "dosplayer.c", "dossynth.c", "dosvga.c", "main.c", "screen_font.h", "song_data.c", "song_data.h"],
                 Directory.GetFiles(Path.Combine(directory.FullName, "src")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
             var song = SoundProject.Load(Path.Combine(directory.FullName, "assets", "sound", "song.cmsound"));
             Assert.Equal("neon-horizon", song.Name);

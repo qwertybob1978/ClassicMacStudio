@@ -24,8 +24,15 @@ files in place and never copies them.
 - Atari: Altirra contains replacement OS and BASIC firmware, so no Atari ROMs are needed. Use original ROMs only if you
   own them.
 - ZX Spectrum: emulators such as Fuse include the Sinclair ROMs, which Amstrad allows to be redistributed with
-  emulators. ClassicStudio does not download them; you install Fuse yourself.
+  emulators. The tool installer downloads Fuse from the project's own release, ROMs included;
+  ClassicStudio never ships or copies them.
 - VIC-20: VICE includes the ROMs `xvic` uses.
+
+## Atari ST and STE
+
+Hatari's Windows build includes [EmuTOS](https://emutos.sourceforge.io/), a free replacement for TOS, so no Atari ROM is
+needed. To test on original TOS, dump the ROM of a machine you own and set **Atari ST TOS image** to it. ClassicStudio
+never downloads or ships a TOS ROM.
 
 ## MSX
 

@@ -88,6 +88,8 @@ public partial class MainWindow
         try
         {
             if (SelectFloppyFormat(projectPath) is not { } format) return;
+            // A drive writes sectors: an MSA choice writes the same disk from its raw image.
+            if (format.Medium == ProjectDiskImage.AtariStMsa) format = (ProjectDiskImage.AtariSt, format.Label);
             var builtAt = File.GetLastWriteTimeUtc(compiled);
             var root = Path.GetDirectoryName(projectPath)!;
             var stale = _projectDirty || _codeFileDirty || HasWorkspaceChanges() ||
