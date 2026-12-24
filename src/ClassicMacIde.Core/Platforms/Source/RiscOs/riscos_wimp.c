@@ -22,12 +22,15 @@ WIMP_R1(close_window, "0x400c6")
 WIMP_R1(redraw_window, "0x400c8")
 WIMP_R1(get_rectangle, "0x400ca")
 
+/* The messages the task asks for beyond Message_Quit, which is always sent. */
+static const int messages[] = { 0 };
+
 void wimp_start(const char *task_name)
 {
     register int r0 asm("r0") = 310;
     register int r1 asm("r1") = 0x4b534154;        /* "TASK" */
     register const char *r2 asm("r2") = task_name;
-    register int r3 asm("r3") = 0;
+    register const int *r3 asm("r3") = messages;
     asm volatile("swi 0x400c0" : "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3) : : "lr", "cc", "memory");
     task = r1;
 }
