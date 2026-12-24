@@ -886,6 +886,32 @@ compare seven generator recipes at 100 seeds each using FNV-1a fixtures, and tes
 The Config test covers input masks and options-file corruption. `--smoke-test` opens all three shipped assets, and
 `CLASSICSTUDIO_SMOKE_ASSET_SHOTS` saves their IDE screenshots to the chosen folder.
 
+## DOS extended PC package (PicoMEM and EMS)
+
+`platforms/dos/runtime/extended/` is an optional C library for DOS projects, original code under GPLv3. `xpc.h` is the
+public API; `xpc_card.c` (detection, command channel, device services), `xpc_ems.c` (LIM EMS through INT 67h) and
+`xpc_hw.c` (the only code touching ports, interrupts and far memory, behind `xpc_hw.h`) implement it. Core embeds the
+files (`ClassicMacIde.Extended.*`); `DosExtendedPackage` copies them into `<project>/extended/`, and `MainWindow.ExtendedPc.cs`
+is the **Run** menu toggle. The presence of `extended/xpc.h` is the whole opt-in state: there is no project-file field.
+`build.bat` then adds `-dXPC_ENABLED -i=<project>\extended`, compiles every `.c` in the folder and links the objects in all
+of its build paths. `ProjectPackage` includes the folder. The native preview links `platforms/dos/preview/xpc_hw_none.c`
+(no card, no driver) in place of `xpc_hw.c`.
+
+The card interface, as read from the PicoMEM firmware:
+
+| Item | Detail |
+|---|---|
+| Detection | INT 13h `AH=60h AL=00h DX=1234h` answers `DX=AA55h`, `AX`=port, `BX`=BIOS segment, `CX`=IRQ and device bits; without the BIOS the test port (base+3, counts up on each read) is probed at 2A0h |
+| Ports | base+0 command (write) and status (read: 0 ready, 1 busy, 2 error, 3 unknown), base+1/+2 data low and high |
+| BIOS functions | 1: EMS port and page frame; 3: board, firmware revision, offset of the command parameter block |
+| Shared memory | BIOS segment, offset 4000h; command answers in the parameter block, the clock buffer at offset 5F00h |
+
+To add a command: add its `XPC_CMD_` number and a wrapper in `xpc_card.c`, answer it in the simulation in
+`tests/dos-extended/xpc_sim_test.c` and add checks there. A new source file also goes into
+`DosExtendedPackage.FileNames` (a test compares the list with the folder). `DosExtendedPackageTests` compiles the simulation
+with Open Watcom and runs it on the host, compiles the DOS check program and builds projects through `build.bat`.
+`tests/dos-extended/xpc_dos_check.c` is the program to run in an emulator with EMS or on real hardware.
+
 ## Rule: 1-bit screens use native, dedicated graphics
 
 Repository rule 6: editions for the Hercules card (720 x 348) and for 1-bit Macintoshes (512 x 342: Plus, SE, Classic) must not run

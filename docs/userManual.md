@@ -250,6 +250,52 @@ is required. **Stop Emulator** ends an IDE-managed run.
 The **Run** menu shows additional operations according to the project's capabilities.
 Use **Window > Editors > Tests** for the shared host game tests.
 
+### Extended PC support (PicoMEM and EMS)
+
+A DOS project can use expanded memory and the [PicoMEM](https://github.com/FreddyVRetro/ISA-PicoMEM) ISA card from your
+own C code. The package is optional and works with every DOS project kind (forms, games, text programs).
+
+1. Open the DOS project and choose **Run > Extended PC support (PicoMEM, EMS)**. A tick shows it is on. The library
+   appears in the project's `extended` folder.
+2. Include it in your code (`src/user_events.c`, `main.c` or your own source) and test for the hardware:
+
+   ```c
+   #include "xpc.h"
+
+   void OnGoClick(void)
+   {
+       unsigned short handle;
+       static char note[] = "kept in expanded memory";
+
+       if (xpc_ems_available() && xpc_ems_alloc(64, &handle) == XPC_OK) {   /* 64 pages = 1 MB */
+           xpc_ems_write(handle, 0, note, sizeof(note));
+           xpc_ems_free(handle);
+       }
+       if (xpc_init() == XPC_OK)          /* a PicoMEM is in the machine */
+           xpc_mouse_enable(1);           /* USB mouse, read through INT 33h */
+   }
+   ```
+
+3. **Build & Run** as usual. The package is compiled and linked automatically; your code can test `XPC_ENABLED`.
+
+| You want | Functions | Needs |
+|---|---|---|
+| Memory beyond 640 KB | `xpc_ems_get_info`, `xpc_ems_alloc`, `xpc_ems_write`, `xpc_ems_read`, `xpc_ems_map`, `xpc_ems_page`, `xpc_ems_free` | Any LIM EMS driver. On a PicoMEM: enable EMS in its setup and add `DEVICE=PMEMM.EXE /n` to `CONFIG.SYS` (up to 4 MB) |
+| Card information | `xpc_init`, `xpc_card`, `xpc_disk_status`, `xpc_usb_status`, `xpc_memory_type` | PicoMEM with its BIOS |
+| USB mouse, keyboard, game pad | `xpc_usb_enable`, `xpc_mouse_enable`, `xpc_keyboard_enable`, `xpc_joystick_enable`, `xpc_joystick_read` | PicoMEM; `xpc_joystick_read` works with any gameport |
+| Wi-Fi status | `xpc_wifi` | A Wi-Fi PicoMEM. For network traffic load `PM2000.COM` or `NE2000.COM` and use a packet driver TCP/IP library |
+| Battery clock | `xpc_rtc_get`, `xpc_rtc_set` | A board with a clock |
+| Swap floppy images | `xpc_floppy_list`, `xpc_floppy_select`, `xpc_floppy_mount` | PicoMEM with images in its `FLOPPY` folder |
+| Anything else | `xpc_command`, `xpc_status`, `xpc_shared_read`, `xpc_shared_write` | PicoMEM; know the command before you send it |
+
+The USB sticks and microSD card appear as drive letters through the card's `PMDFS.EXE` driver and are used with ordinary
+file functions. Every card call returns an error code (`xpc_error_text` names it) instead of failing when there is no card,
+so the same program runs on any PC. Free every EMS handle before your program ends. Use the functions from one task, and
+not while another task reads or writes files.
+
+Choosing the menu item again removes the library (the IDE asks first if you edited it). The card functions have been tested
+against a simulation only, and the EMS functions in DOSBox: see the [MS-DOS guide](platforms/dos-pc.md#extended-pc-support).
+
 ## 5. Editing assets
 
 ### Widget designer

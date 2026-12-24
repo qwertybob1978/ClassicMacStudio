@@ -11,7 +11,7 @@ public static class ProjectPackage
     private const string ProjectEntry = "project.cmideproj";
 
     private static readonly string[] WorkspaceFolders =
-        ["src", "generated", "include", "assets", "docs"];
+        ["src", "generated", "include", "assets", "docs", "extended"];
 
     private static readonly string[] RootFiles =
         ["README.md", "LICENSE", "LICENSE-NOTICE.md", ".gitignore", "flow.graph.json", "user_sources.txt", EditorPrefs.FileName];

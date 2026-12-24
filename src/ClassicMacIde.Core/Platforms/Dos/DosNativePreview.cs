@@ -154,6 +154,17 @@ public static class DosNativePreview
             "-I" + lvgl, "-I" + Path.Combine(lvgl, "src"),
         };
 
+        // A project with the extended PC package links it with a stand-in that finds no card and no EMS driver.
+        var extendedSources = new List<string>();
+        if (DosExtendedPackage.IsEnabled(request.ProjectDirectory))
+        {
+            var extended = Path.Combine(request.ProjectDirectory, DosExtendedPackage.FolderName);
+            flags = [.. flags, "-I" + extended, "-DXPC_ENABLED"];
+            extendedSources.AddRange(Directory.EnumerateFiles(extended, "*.c")
+                .Where(path => !Path.GetFileName(path).Equals("xpc_hw.c", StringComparison.OrdinalIgnoreCase)));
+            extendedSources.Add(Path.Combine(request.PreviewDirectory, "xpc_hw_none.c"));
+        }
+
         var sources = LvglSources(lvgl, manifest);
         var objects = new List<string>();
         var pending = new List<(string Source, string Object)>();
@@ -182,14 +193,15 @@ public static class DosNativePreview
             configHash,
             File.ReadAllText(guiTask),
             File.Exists(userEvents) ? File.ReadAllText(userEvents) : "",
-            File.ReadAllText(hostSource));
+            File.ReadAllText(hostSource),
+            string.Join('\u0001', extendedSources.Select(File.ReadAllText)));
         var buildDirectory = Path.Combine(request.CacheDirectory, "form-" + formHash);
         Directory.CreateDirectory(buildDirectory);
         var executable = Path.Combine(buildDirectory, "preview.exe");
         if (!File.Exists(executable))
         {
             var formObjects = new List<string>();
-            foreach (var source in new[] { guiTask, hostSource })
+            foreach (var source in new[] { guiTask, hostSource }.Concat(extendedSources))
             {
                 var output = Path.Combine(buildDirectory, Path.GetFileNameWithoutExtension(source) + ".o");
                 await RunAsync(request.GccPath, gccDirectory, flags.Concat(new[] { "-c", source, "-o", output }).ToArray(), null, cancellationToken);
