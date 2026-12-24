@@ -82,8 +82,6 @@ The IDE supports C, the language closest to machine language available on every 
 
 ![The Macintosh Spreadsheet sample open in Code in the dark theme, with its editable sources in Project Explorer](docs/images/apps/spreadsheet-mac-ide.png)
 
-![The File menu with New from Template and Save Project as Template](docs/images/apps/project-template-menu.png)
-
 ![Mesh editor in the dark theme showing the Vector Arena ship](docs/images/editors/mesh.png)
 
 ![Music designer in the dark theme with an original song arranged over eight SIDs on a Commodore 64 Ultimate: 18 music voices, 6 effect voices, a SID number on every channel](docs/images/music-designer-8sid.png)
