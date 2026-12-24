@@ -30,12 +30,13 @@ public static class SpreadsheetApp
         "apple2" => "A working spreadsheet for the Apple II 80-column screen with MouseText toolbar, formula bar and a text bar chart.",
         "atari8" => "A working spreadsheet for the Atari 40-column screen: VisiCalc-style commands and a text bar chart. Fixed-point numbers, 12 x 40 cells (800XL, 130XE) or 10 x 30 (Atari 800).",
         "zx-spectrum" => "A working spreadsheet for the Spectrum's 32-column screen with VisiCalc-style commands, a text bar chart and sheets saved to tape. Fixed-point numbers, 10 x 30 cells.",
+        "atari-st" => "A working spreadsheet for TOS: the 80-column screen of the monochrome or medium-resolution monitor, VisiCalc-style slash commands and a text bar chart.",
         "cpm-z80" => "A working spreadsheet for a CP/M terminal (ANSI/VT100 or the C128 CP/M ADM-31 terminal) with VisiCalc-style slash commands.",
         _ => "A working spreadsheet with formulas.",
     };
 
     public static bool AppliesTo(string platformId) =>
-        PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "cpm-z80" or "atari8" or "zx-spectrum";
+        PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "cpm-z80" or "atari8" or "zx-spectrum" or "atari-st";
 
     /// <summary>The editable source files of the template for a platform, by project-relative name inside the source folder.</summary>
     public static Dictionary<string, string> SourceFiles(string platformId, MacTargetProfile? profile = null)
@@ -48,6 +49,7 @@ public static class SpreadsheetApp
             "c64" or "apple2" or "atari8" => TextFiles("ss_term_cc65.c"),
             "zx-spectrum" => [.. TextFiles("ss_term_zx.c"), ("zx_tape.c", "zx_tape.c"), ("zx_tape.h", "zx_tape.h"), ("ss_zx_file.c", "ss_zx_file.c")],
             "cpm-z80" => TextFiles("ss_term_cpm.c"),
+            "atari-st" => TextFiles("ss_term_st.c"),
             _ when RetroMachines.Find(platformId) is { SpreadsheetTerminal: { } terminal } => TextFiles(terminal),
             _ => throw new ArgumentException($"There is no spreadsheet for '{platformId}'.", nameof(platformId)),
         };

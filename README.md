@@ -22,11 +22,14 @@ Note: scroll all the way down to see part of my collection 😉
 | [Atari 8-bit](docs/platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
 | [ZX Spectrum](docs/platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
 | [Commodore VIC-20](docs/platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
+| [Atari ST and STE](docs/platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [Commodore PET](docs/platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](docs/platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](docs/platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](docs/platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+
+![Mars Conquest on an Atari ST with a monochrome monitor, in Hatari](docs/images/platforms/atari-st-mars-mono.png)
 
 DOS projects can also run on an emulated XT, 386 or Pentium with the graphics card of your choice: **Run > PCem** boots
 the build from a floppy made with your own DOS disk ([how](docs/platforms/dos-pc.md#run-in-pcem)).
@@ -39,7 +42,7 @@ The XUM1541 route checks the detected IEC drive and can format a 1541 disk after
 Greaseweazle setup lists Windows COM ports and checks the configured drive type against the disk format.
 Macintosh exports support 400 KB, 800 KB and 1.44 MB HFS floppies. DOS exports support 360 KB, 720 KB, 1.2 MB and
 1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81. Atari 8-bit builds make a bootable ATR, ZX Spectrum builds a +3
-DSK and VIC-20 builds a D64.
+DSK and VIC-20 builds a D64. Atari ST builds save ST and MSA images.
 [Floppy hardware guide](docs/floppy-hardware.md)
 
 ## Install

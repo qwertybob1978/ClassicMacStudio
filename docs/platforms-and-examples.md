@@ -15,6 +15,7 @@ templates that fit the target. For a game manual or capture, use the [game galle
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
+| [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |

@@ -47,6 +47,7 @@ public sealed class InstallToolsScriptTests
     [Theory]
     [InlineData("basilisk", "basilisk")]
     [InlineData("altirra", "altirra")]
+    [InlineData("hatari", "hatari")]
     [InlineData("b-em", "b-em")]
     [InlineData("caprice32", "caprice32")]
     [InlineData("greaseweazle", "greaseweazle")]

@@ -20,8 +20,9 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -Comp
 The script starts with a disclaimer: you use it at your own permission and risk, the author accepts no liability, and
 nothing happens until you type `I AGREE` in capitals. It installs cc65, VICE, Z88DK, AppleWin, AppleCommander,
 DOSBox-X, PCem, Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
-OS), B-em (BBC Micro), Caprice32 (Amstrad CPC) and the FreeRTOS kernel. The B-em and Caprice32 releases carry the
-machine ROMs, as VICE does. It does not install Oricutron (Oric: no official download was reachable) or Fuse (ZX Spectrum); see the [ZX Spectrum guide](platforms/zx-spectrum.md). With `-All` or by name it
+OS), B-em (BBC Micro), Caprice32 (Amstrad CPC), Hatari and the Atari ST MiNT GCC (about 1 GB unpacked), and the FreeRTOS kernel.
+The B-em and Caprice32 releases carry the machine ROMs, as VICE does. It does not install Oricutron (Oric: no official download
+was reachable) or Fuse (ZX Spectrum); see the [ZX Spectrum guide](platforms/zx-spectrum.md). With `-All` or by name it
 also installs OpenCBM for XUM1541, installs MinGW through winget and builds Retro68 and amiga-gcc inside WSL (about
 an hour each). The default set also includes Basilisk II and Greaseweazle. No ROMs or
 licensed media are downloaded; the script ends with the list of what you still need and
@@ -82,6 +83,7 @@ Set-Location C:\src\ClassicStudio
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |

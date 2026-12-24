@@ -31,6 +31,12 @@ files in place and never copies them.
 - BBC Micro: the B-em release the tool installer downloads carries the Acorn ROMs.
 - Amstrad CPC: the Caprice32 release the tool installer downloads carries the Amstrad CPC ROMs.
 
+## Atari ST and STE
+
+Hatari's Windows build includes [EmuTOS](https://emutos.sourceforge.io/), a free replacement for TOS, so no Atari ROM is
+needed. To test on original TOS, dump the ROM of a machine you own and set **Atari ST TOS image** to it. ClassicStudio
+never downloads or ships a TOS ROM.
+
 ## Apple II and Macintosh
 
 Dump the ROM from hardware you own. A real Apple II, IIe or Macintosh holds its ROM in chips or SIMMs that a ROM

@@ -270,6 +270,25 @@ public sealed record SourceBuildPlan(
                 program = Source.ClassicComputers.PlanBuild(platformId, profileId, name, sources, projectDirectory, repositoryRoot, environment, files, steps, missing);
                 break;
 
+            case Source.AtariSt.Id:
+            {
+                program = Path.Combine(buildDirectory, Source.AtariSt.ProgramName(projectName).ToLowerInvariant() + ".prg");
+                if (AtariStToolchain.Locate(repositoryRoot, environment) is { } atari)
+                {
+                    var defines = new List<string>();
+                    if (Source.AtariSt.IsMono(profileId)) defines.Add("-DRETRO_ST_MONO=1");
+                    if (Source.AtariSt.IsSte(profileId)) defines.Add("-DRETRO_STE=1");
+                    var gem = sources.Any(path => File.ReadAllText(path).Contains("<gem.h>", StringComparison.Ordinal));
+                    steps.Add(atari.CreateBuild(sources, program, projectDirectory, graphics, defines, gem, fps));
+                }
+                else
+                {
+                    missing.Add("the m68k-atari-mintelf GCC (extract it to .local-tools/atari-gcc or set ATARI_GCC_HOME)");
+                }
+
+                break;
+            }
+
             default:
                 if (Source.RetroMachines.Find(platformId) is { } machine)
                 {
