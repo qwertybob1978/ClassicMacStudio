@@ -9,7 +9,7 @@ namespace ClassicMacIde.Core.Tests;
 /// </summary>
 public class RetroCompileTests
 {
-    private static string RepoRoot()
+    internal static string RepoRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "ClassicMacIde.slnx")))

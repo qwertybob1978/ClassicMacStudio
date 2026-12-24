@@ -72,12 +72,11 @@ public class MemoryReportTests
         var project = ClassicMacProjectSerializer.Load(
             Path.Combine(AppContext.BaseDirectory, "Samples", "Notepad.cmideproj"),
             ClassicMacWidgetCatalog.CreateRegistry());
-        var source = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "tutorial", "samples", "notepad", "src");
-        var (success, output) = RetroCompileTests.Compile(project, Path.GetFullPath(source), "memory");
+        var root = RetroCompileTests.RepoRoot();
+        var source = Path.Combine(root, "tutorial", "samples", "notepad", "src");
+        var (success, output) = RetroCompileTests.Compile(project, source, "memory");
         Assert.True(success, output);
-        var buildDirectory = Path.Combine(
-            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..")),
-            ".local-tools", "compile-tests", "memory", "build");
+        var buildDirectory = Path.Combine(root, ".local-tools", "compile-tests", "memory", "build");
 
         var report = await Retro68Tools.MeasureBuildAsync(buildDirectory, MacApplicationInfo.Default);
 
