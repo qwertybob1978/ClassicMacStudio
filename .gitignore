@@ -127,10 +127,16 @@ images/
 !/docs/images/sid-tracker-c64.png
 !/docs/images/sid-tracker-c128-80.png
 !/docs/images/mod-tracker-amiga.png
+!/docs/images/dos-tracker-hercules.png
 !/docs/images/platforms/
 /docs/images/platforms/*
 !/docs/images/platforms/atari-800xl.png
 !/docs/images/platforms/vic20-unexpanded.png
+!/docs/images/platforms/riscpc-word-processor.png
+!/docs/images/platforms/riscpc-spreadsheet.png
+!/docs/images/platforms/archimedes-hello-window.png
+!/docs/images/platforms/archimedes-sunset-circuit.png
+!/docs/images/platforms/archimedes-depot-shift.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

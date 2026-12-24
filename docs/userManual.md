@@ -61,9 +61,9 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 
@@ -73,9 +73,19 @@ then **Build & Run**; the build also writes the application folder and a bootabl
 
 ![Spreadsheet on RISC OS 5](images/platforms/riscpc-spreadsheet.png)
 
-Atari 8-bit, ZX Spectrum and VIC-20 are at a first stage: choose the machine (for the VIC-20, its memory expansion),
-the **Text screen program** template and a name, edit `src/main.c` and use **Build & Run**. These projects show the code
-editor only: no designers, asset editors, Tests pane or sound.
+For Atari 8-bit, ZX Spectrum and VIC-20 choose the machine (for the VIC-20, its memory expansion) and a template:
+
+| Template | Atari 800XL/800 | Spectrum 48K/128K | VIC-20 + 32 KB | Smaller VIC-20 | Editors shown |
+|---|---|---|---|---|---|
+| Text screen program | yes | yes | yes | yes | code |
+| Spreadsheet | yes | yes | no | no | code |
+| Word processor | yes | yes | yes | no | code |
+| Text-mode form (petwin) | yes | yes | yes | no | Designer and code |
+
+To make a form, create a **Text-mode form (petwin)** project, drag widgets onto the grid in the **Designer** (40 x 24 on
+the Atari, 32 x 24 on the Spectrum, 22 x 23 on the VIC-20), set their text and properties, double-click a widget to write
+its handler in `src/user_events.c`, and use **Build & Run**. The platform guides list the keys, the sizes of each
+application and where its files are saved. These platforms have no asset editors, Tests pane or sound.
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.
@@ -268,6 +278,28 @@ See [Run in PCem](platforms/dos-pc.md#run-in-pcem) for the machines, ROMs and li
 
 The **Run** menu shows additional operations according to the project's capabilities.
 Use **Window > Editors > Tests** for the shared host game tests.
+
+### Processor and math coprocessor (DOS)
+
+For a DOS project, **Run > Processor (compile for)** and **Run > Math coprocessor** set what Open Watcom compiles for.
+The choice is kept in `dos-compiler.cfg` in the project folder and used by the next build, also from the command line.
+
+| Processor | Compiles | Runs on |
+|---|---|---|
+| Intel 8088 / 8086 (default) | `-0` | every PC |
+| NEC V20 / V30 | `-1`, and `#include "nec_v20.h"` works | V20, V30, 80186 and later (not an 8088) |
+| Intel 80286 | `-2` | 80286 and later |
+
+| Math coprocessor | Compiles | Without a coprocessor in the machine |
+|---|---|---|
+| Automatic (default) | `-fpi` | emulated |
+| None | `-fpc` | runs; a coprocessor is never used |
+| Require 8087, 80287 or 80387 | `-fpi87` (`-fp2`, `-fp3`) | does not work |
+
+`nec_v20.h` gives the NEC-only instructions (bit set, clear, test and invert; packed BCD add and subtract). An 8088
+crashes on them, so test `nec_v20_present()` first. Profiles for the 80386 keep their 386 code and take only the
+coprocessor choice. The FreeRTOS programs do not save coprocessor registers when they switch tasks: use floating point
+in one task only.
 
 ### Extended PC support (PicoMEM and EMS)
 
@@ -470,8 +502,19 @@ interrupt, so the screen may lag behind it but never delays it.
 ### DOS tracker player (MS-DOS sound project)
 
 The template **DOS tracker player** (every DOS machine of the wizard) makes a music project: a program, `TRACKER.EXE`, that
-plays `assets/sound/song.cmsound` on the PC's sound card and shows it on an 80 x 25 text screen (colour, or monochrome on MDA
-and Hercules) with the pattern, the order position and a level meter per track. Only the Code and Sound tabs appear.
+plays `assets/sound/song.cmsound` on the PC's sound card and shows the pattern, the order position and the tracks as they
+play. Only the Code, Sound and Charset tabs appear.
+
+On a **Hercules** card the tracker uses the full 720 x 348 graphics page: eight tracks of pattern and, for every track of the
+song, a level bar and the wave of the instrument it is playing (taller when louder, more cycles for a higher note; it is a
+picture of the instrument, not a recording of the output). On other adapters it uses an 80 x 25 text screen (colour, or
+monochrome on MDA) with six tracks and a level meter per track. `/V:text` gives the text screen on a Hercules card, `/V:herc`
+forces the Hercules screen when the card is not recognised.
+
+![The DOS tracker on a Hercules card](images/dos-tracker-hercules.png)
+
+The letters and icons of the Hercules screen are `assets/charsets/tracker.cmchars`: edit them in the Charset tab, save and
+build again.
 
 1. *File > New Project*, pick a DOS machine, software type *Desktop*, template **DOS tracker player (sound project)**. A new
    project starts with *Neon Horizon* over 12 tracks. *Help > Create SID music tutorial project > For an MS-DOS PC* makes the
@@ -483,7 +526,7 @@ and Hercules) with the pattern, the order position and a level meter per track. 
 Keys: SPACE pauses, R restarts, + and - step through the order list, 1 to 9, 0, [ and ] mute
 tracks 1 to 12, cursor left and right show more tracks, C chooses the sound card, Q or ESC quits.
 
-Command line: `TRACKER [/C:card] [/A:port] [/I:irq] [/D:dma] [/R:rate] [/T:seconds]`; `TRACKER /?` lists the card names.
+Command line: `TRACKER [/C:card] [/A:port] [/I:irq] [/D:dma] [/R:rate] [/T:seconds] [/V:herc|text]`; `TRACKER /?` lists the card names.
 `/T` plays that long, writes `TRACKER.LOG` and quits. Without `/C` the program takes the card set in the song, else looks for
 a Gravis UltraSound (only when `ULTRASND` is set), a Sound Blaster (`BLASTER`, else a probe), ES1371, Windows Sound System,
 Game Blaster, OPL3, AdLib, Tandy, and last the PC speaker (digital on a 386 or better, else one voice of tones).
@@ -506,6 +549,8 @@ A card with fewer voices than the song plays the first tracks; `-` next to a tra
 
 No card has been checked on real hardware yet. A PicoMEM presents most of these cards after the matching `PMINIT` option;
 give `/A:` when you choose a port the program does not expect (for example `/C:pssj /A:2C0` for `PMINIT /tdy`).
+
+Drawing gives way to the music: when the machine only just keeps up, the wave panels stop updating.
 
 Digital playback (Sound Blaster and the DACs) mixes on the CPU. A fast 386 or better is advisable; on a slow machine the song
 drags, so lower the rate with `/R:11025` or use a card that makes the sound itself.

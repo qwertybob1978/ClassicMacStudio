@@ -8,7 +8,8 @@ namespace ClassicMacIde.Core.Platforms.Source.Apps;
 /// (<c>wp_core.c</c>, <c>wp_core.h</c>) and has its own user interface written for what the machine does best:
 /// a System 7 window with TextEdit styles (Mac), an LVGL form with a toolbar (MS-DOS Hercules and CGA, plus a text
 /// mode variant), an LVGL form with coloured styled spans (Amiga), a petwin PETSCII form (C64 and C128), an
-/// 80-column MouseText screen (Apple II) and a WordStar-style terminal program (CP/M).
+/// 80-column MouseText screen (Apple II), a WordStar-style terminal program (CP/M) and one small-screen interface for
+/// the Atari 8-bit, ZX Spectrum and VIC-20 (<c>wp_small.c</c> over the <c>ss_term</c> layer).
 /// </summary>
 public static class WordProcessorTemplate
 {
@@ -24,7 +25,7 @@ public static class WordProcessorTemplate
     public static bool Handles(string templateId) => templateId is TemplateId or TextTemplateId;
 
     /// <summary>The platforms that have the example.</summary>
-    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "archimedes", "riscpc"];
+    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "atari8", "zx-spectrum", "vic20", "archimedes", "riscpc"];
 
     /// <summary>The wizard entries for a platform (empty when the hardware cannot run the example).</summary>
     public static IReadOnlyList<RetroProjectTemplate> For(string platformId, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
@@ -56,6 +57,8 @@ public static class WordProcessorTemplate
         "mac" or "amiga" => canBuild,
         "dos-x86" => true,
         "c64u" => true,
+        // Only the 32 KB cartridge leaves room for the program (about 15 KB) and a document.
+        "vic20" => hardwareId == ClassicComputers.Vic20Ram32K,
         "c64" => hardwareId == "c64-pal" || hardwareId.EndsWith("-text", StringComparison.Ordinal) ||
                  C128Native.IsNative(hardwareId),
         _ => PlatformIds.Contains(platformId),
@@ -71,6 +74,9 @@ public static class WordProcessorTemplate
         "amiga" => "An LVGL word processor with a colour toolbar, a styled page (two sizes, colours, underline) and a status bar.",
         "c64" => "A petwin PETSCII word processor: menu bar, toolbar buttons, colour styles and a status line. " +
                  "The 80-column C128 profile shows a wider page and more statistics.",
+        "atari8" => "A 40-column word processor for the Atari 8-bit: word wrap, mark, copy and paste, find and replace, styles, alignment and word count.",
+        "zx-spectrum" => "A 32-column word processor for the ZX Spectrum: word wrap, mark, copy and paste, find and replace, styles, alignment and word count; documents are saved to tape.",
+        "vic20" => "A 22-column word processor for a VIC-20 with the 32 KB RAM cartridge: word wrap, mark, copy and paste, find and replace and word count.",
         "apple2" => "An 80-column word processor for the enhanced IIe: MouseText menu bar and toolbar, dropdown menus and " +
                     "Open-Apple shortcuts.",
         _ => "A WordStar-style word processor for the CP/M terminal: menu bar, toolbar line, ruler, block commands and " +
@@ -159,10 +165,27 @@ public static class WordProcessorTemplate
                 {
                     files[name] = content;
                 }
-
+                break;
+            case "atari8":
+            case "vic20" when profile.Id == ClassicComputers.Vic20Ram32K:
+                SmallScreen(files, "ss_term_cc65.c");
+                // Document bytes; each also has a style byte. The limits are what is left of each machine's RAM.
+                files["wp_config.h"] = Config("#define WP_CAPACITY " + profile.Id switch
+                {
+                    ClassicComputers.Atari800XL => "12000",
+                    ClassicComputers.Atari800 => "8000",
+                    _ => "4000",
+                });
+                break;
+            case "zx-spectrum":
+                SmallScreen(files, "ss_term_zx.c");
+                files["zx_tape.c"] = Read("zx_tape.c");
+                files["zx_tape.h"] = Read("zx_tape.h");
+                files.Remove("wp_selftest.h");
+                files["wp_config.h"] = Config("#define WP_CAPACITY 6000", selfTest: false);
                 break;
             default:
-                throw new ArgumentException($"Platform '{platformId}' has no word processor example.", nameof(platformId));
+                throw new ArgumentException($"Platform '{platformId}' has no word processor example for '{profile.Id}'.", nameof(platformId));
         }
 
         var project = new ClassicMacProject(projectName, profile.Id, formTitle, controls, "MainForm", null, form, null, platformId);
@@ -180,6 +203,9 @@ public static class WordProcessorTemplate
         "amiga" => "amiga-1200",
         "c64" => "c64-pal",
         "apple2" => "apple-iie",
+        "atari8" => ClassicComputers.Atari800XL,
+        "zx-spectrum" => ClassicComputers.Spectrum48,
+        "vic20" => ClassicComputers.Vic20Ram32K,
         _ => "c128-cpm",
     };
 
@@ -205,11 +231,21 @@ public static class WordProcessorTemplate
         }
         """;
 
-    private static string Config(string body) =>
+    private static void SmallScreen(Dictionary<string, string> files, string terminal)
+    {
+        files["main.c"] = Read("wp_small.c");
+        files["ss_term.h"] = Read("ss_term.h");
+        files[terminal] = Read(terminal);
+    }
+
+    private static string Config(string body, bool selfTest = true) =>
         "/* Per-target settings of the word processor, written by the New Project wizard. */\r\n" +
         "#ifndef WP_CONFIG_H\r\n#define WP_CONFIG_H\r\n" + body + "\r\n" +
-        "/* Uncomment to type, save, clear, reload and compare a styled text at start-up and show SELFTEST PASS or FAIL. */\r\n" +
-        "/* #define WP_SELFTEST */\r\n#endif\r\n";
+        (selfTest
+            ? "/* Uncomment to type, save, clear, reload and compare a styled text at start-up and show SELFTEST PASS or FAIL. */\r\n" +
+              "/* #define WP_SELFTEST */\r\n"
+            : "") +
+        "#endif\r\n";
 
     private static string Read(string fileName)
     {

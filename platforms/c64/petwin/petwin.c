@@ -1,8 +1,16 @@
-/* petwin - character-cell windowing toolkit for the Commodore 64 / 128 (cc65). See petwin.h. MIT licence. */
-#include <cbm.h>
-#include <conio.h>
+/* petwin - character-cell windowing toolkit: Commodore 64 / 128 and VIC-20 (cc65), Atari 8-bit (cc65) and
+   ZX Spectrum (Z88DK). See petwin.h. MIT licence. */
 #include <stdlib.h>
 #include <string.h>
+#ifdef __SPECTRUM__
+#include <malloc.h>
+#include "ss_term.h"
+#else
+#include <conio.h>
+#endif
+#ifdef PW_CBM
+#include <cbm.h>
+#endif
 #ifdef __C128__
 #include <c128.h>
 #endif
@@ -17,9 +25,12 @@
 #define VDC_ADDR (*(volatile unsigned char *)0xD600)
 #define VDC_DATA (*(volatile unsigned char *)0xD601)
 
-unsigned char pw_cols = 40, pw_rows = 25;
+unsigned char pw_cols = PW_COLUMNS, pw_rows = PW_ROWS;
 unsigned char pw_theme[PW_R_COUNT];
 void (*pw_idle)(void);
+#ifdef __SPECTRUM__
+long heap;                      /* the allocator state the Z88DK classic library expects the program to define */
+#endif
 unsigned char pw_menu_index, pw_item_index;
 
 static unsigned char vdc, graphics;
@@ -31,16 +42,72 @@ static unsigned char nstack, quitflag;
 /* VIC colour number -> VDC (RGBI) colour number */
 static const unsigned char vdcmap[16] = { 0, 15, 8, 6, 10, 4, 2, 13, 12, 12, 9, 1, 14, 5, 3, 14 };
 
+/* VIC colour number -> VIC-20 character colour (the VIC-20 has eight) */
+#ifdef __VIC20__
+static const unsigned char vicmap[16] = { 0, 1, 2, 3, 4, 5, 6, 7, 7, 2, 2, 0, 6, 5, 6, 1 };
+static volatile unsigned char *pw_sram, *pw_cram;
+#undef PW_SRAM
+#undef PW_CRAM
+#define PW_SRAM pw_sram
+#define PW_CRAM pw_cram
+#define VIC20_COLOURS (*(volatile unsigned char *)0x900F)
+#endif
+
 /* frame glyph sets: top-left, top, top-right, left, right, bottom-left, bottom, bottom-right.
-   Bit 7 toggles reverse video for that cell (used by the heavy frame's half blocks). */
+   Bit 7 toggles reverse video for that cell (used by the heavy frame's half blocks).
+   On the Commodore machines these are screen codes; the Atari and Spectrum use G_* glyph numbers below 32 and
+   ASCII above (the Spectrum draws them from its own glyph table, the Atari maps them to its graphics characters). */
+#ifdef PW_CBM
+#define G_LINE_H 0x40
+#define G_LINE_V 0x5D
+#define G_SPACE 0x20
+#define FILL_GLYPH 0x20
+#define G_SHADE 0x66
+#define G_HALF 0x61
+#define G_DOWN 0x16
+#define G_CHECK_L 0x1B
+#define G_CHECK_MARK 0x18
+#define G_CHECK_R 0x1D
+#define G_RADIO_L 0x28
+#define G_RADIO_MARK 0x2A
+#define G_RADIO_R 0x29
+#define G_LESS 0x3C
+#define G_MORE 0x3E
 static const unsigned char frames[4][8] = {
     { 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20 },
     { 0x70, 0x40, 0x6E, 0x5D, 0x5D, 0x6D, 0x40, 0x7D },
     { 0xA0, 0xE2, 0xA0, 0x61, 0xE1, 0xA0, 0x62, 0xA0 },
     { 0x55, 0x40, 0x49, 0x5D, 0x5D, 0x4B, 0x40, 0x4A }
 };
+#else
+#define G_TL 1
+#define G_LINE_H 2
+#define G_TR 3
+#define G_LINE_V 4
+#define G_BL 5
+#define G_BR 6
+#define G_SHADE 7
+#define G_HALF 8
+#define G_DOWN 9
+#define G_SPACE ' '
+#define FILL_GLYPH ' '
+#define G_CHECK_L '['
+#define G_CHECK_MARK 'x'
+#define G_CHECK_R ']'
+#define G_RADIO_L '('
+#define G_RADIO_MARK '*'
+#define G_RADIO_R ')'
+#define G_LESS '<'
+#define G_MORE '>'
+#define G_BOX { G_TL, G_LINE_H, G_TR, G_LINE_V, G_LINE_V, G_BL, G_LINE_H, G_BR }
+static const unsigned char frames[4][8] = {
+    { ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' }, G_BOX, G_BOX, G_BOX
+};
+#endif
 
 /* ------------------------------------------------------------------ raw screen access */
+
+#if defined(PW_CBM)
 
 static void vdc_wr(unsigned char r, unsigned char v)
 {
@@ -102,12 +169,130 @@ static void hw_cell(unsigned char x, unsigned char y, unsigned char sc, unsigned
     if (vdc) {
         raw_put(x, y, sc, (unsigned char)(vdcmap[col] | (rev ? 0x40 : 0) | (graphics ? 0 : 0x80)));
     } else {
+#ifdef __VIC20__
+        col = vicmap[col];
+#endif
         raw_put(x, y, (unsigned char)(rev ? (sc | 0x80) : sc), col);
     }
 }
 
+#elif defined(__ATARI__)
+
+/* GR.0: one screen byte per cell (internal character code, bit 7 reverses it) and one colour for the whole screen. */
+static unsigned char *screen_memory;
+/* ATASCII graphics (internal codes) for the glyph numbers: corners, lines, shade, half block, arrow. */
+static const unsigned char atari_glyph[10] = { 0x00, 0x51, 0x52, 0x45, 0x7C, 0x5A, 0x43, 0x54, 0x59, 0x7F };
+
+static void raw_get(unsigned char x, unsigned char y, unsigned char *sc, unsigned char *at)
+{
+    *sc = screen_memory[rowoff[y] + x];
+    *at = 0;
+}
+
+static void raw_put(unsigned char x, unsigned char y, unsigned char sc, unsigned char at)
+{
+    (void)at;
+    screen_memory[rowoff[y] + x] = sc;
+}
+
+static void hw_cell(unsigned char x, unsigned char y, unsigned char sc, unsigned char attr)
+{
+    unsigned char rev = (unsigned char)((attr & PW_REV) != 0);
+    unsigned char code;
+    if (sc & 0x80) {
+        rev = (unsigned char)!rev;
+        sc &= 0x7F;
+    }
+    if (sc < 10) {
+        code = atari_glyph[sc];
+    } else if (sc < 0x60) {
+        code = (unsigned char)(sc - 0x20);
+    } else {
+        code = sc;
+    }
+    raw_put(x, y, (unsigned char)(rev ? (code | 0x80) : code), 0);
+}
+
+#else /* ZX Spectrum */
+
+/* The display is a bitmap with a colour attribute per cell; a shadow of character and attribute lets windows save and
+   restore what is under them. */
+static unsigned char shadow_chars[PW_COLUMNS * PW_ROWS];
+static unsigned char shadow_attrs[PW_COLUMNS * PW_ROWS];
+
+/* VIC colour number -> Spectrum ink, plus 8 for BRIGHT */
+static const unsigned char zxmap[16] = { 0, 15, 2, 5, 3, 4, 1, 14, 6, 2, 10, 1, 1, 12, 9, 7 };
+
+static const unsigned char zx_glyph[10][8] = {
+    { 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 0x00, 0x00, 0x00, 0x1F, 0x10, 0x10, 0x10, 0x10 },
+    { 0x00, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00 },
+    { 0x00, 0x00, 0x00, 0xF0, 0x10, 0x10, 0x10, 0x10 },
+    { 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10 },
+    { 0x10, 0x10, 0x10, 0x1F, 0x00, 0x00, 0x00, 0x00 },
+    { 0x10, 0x10, 0x10, 0xF0, 0x00, 0x00, 0x00, 0x00 },
+    { 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55 },
+    { 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0 },
+    { 0x00, 0x00, 0x7C, 0x38, 0x10, 0x00, 0x00, 0x00 }
+};
+
+static void raw_put(unsigned char x, unsigned char y, unsigned char sc, unsigned char at)
+{
+    unsigned char *screen = (unsigned char *)(0x4000 + ((y & 0x18) << 8) + ((y & 7) << 5) + x);
+    const unsigned char *glyph;
+    unsigned char line;
+    unsigned o = rowoff[y] + x;
+    shadow_chars[o] = sc;
+    shadow_attrs[o] = at;
+    if (sc < 10) {
+        glyph = zx_glyph[sc];
+    } else {
+        glyph = (const unsigned char *)(0x3D00 + ((unsigned)(sc - 32) << 3));
+    }
+    for (line = 0; line < 8; ++line) {
+        *screen = glyph[line];
+        screen += 256;
+    }
+    *((unsigned char *)0x5800 + o) = at;
+}
+
+static void raw_get(unsigned char x, unsigned char y, unsigned char *sc, unsigned char *at)
+{
+    *sc = shadow_chars[rowoff[y] + x];
+    *at = shadow_attrs[rowoff[y] + x];
+}
+
+static void hw_cell(unsigned char x, unsigned char y, unsigned char sc, unsigned char attr)
+{
+    unsigned char rev = (unsigned char)((attr & PW_REV) != 0);
+    unsigned char colour = zxmap[attr & 15];
+    unsigned char ink, paper, at;
+    if (sc & 0x80) {
+        rev = (unsigned char)!rev;
+        sc &= 0x7F;
+    }
+    if (rev) {
+        paper = (unsigned char)(colour & 7);
+        ink = (unsigned char)((paper == 0 || paper == 1 || paper == 2) ? 7 : 0);
+    } else {
+        ink = (unsigned char)(colour & 7);
+        paper = (unsigned char)(zxmap[pw_theme[PW_R_DESKTOP] & 15] & 7);
+    }
+    at = (unsigned char)((paper << 3) | ink | ((colour & 8) ? 0x40 : 0));
+    raw_put(x, y, sc, at);
+}
+
+#endif
+
 /* ------------------------------------------------------------------ screen layer */
 
+#ifndef PW_CBM
+/* ASCII is the screen code here: hw_cell translates it. */
+unsigned char pw_sc(unsigned char c)
+{
+    return (unsigned char)((c >= 0x20 && c < 0x7F) ? c : ' ');
+}
+#else
 unsigned char pw_sc(unsigned char c)
 {
     unsigned char s;
@@ -131,9 +316,26 @@ unsigned char pw_sc(unsigned char c)
     }
     return s;
 }
+#endif
 
 void pw_theme_default(void)
 {
+#ifdef __ATARI__
+    /* One colour: reverse video marks buttons, the title and the bars; the focused widget gets > < markers. */
+    unsigned char i;
+    for (i = 0; i < PW_R_COUNT; ++i) {
+        pw_theme[i] = 0;
+    }
+    pw_theme[PW_R_TITLE] = PW_REV;
+    pw_theme[PW_R_BUTTON] = PW_REV;
+    pw_theme[PW_R_FOCUS] = PW_REV;
+    pw_theme[PW_R_INPUT] = PW_REV;
+    pw_theme[PW_R_SELECT] = PW_REV;
+    pw_theme[PW_R_MENU] = PW_REV;
+    pw_theme[PW_R_BARFILL] = PW_REV;
+    pw_theme[PW_R_STATUS] = PW_REV;
+    return;
+#else
     pw_theme[PW_R_DESKTOP] = PW_BLUE;
     pw_theme[PW_R_WINDOW] = PW_LGREY | PW_REV;
     pw_theme[PW_R_TITLE] = PW_WHITE | PW_REV;
@@ -150,6 +352,7 @@ void pw_theme_default(void)
     pw_theme[PW_R_BARFILL] = PW_GREEN | PW_REV;
     pw_theme[PW_R_SHADOW] = PW_BLACK | PW_REV;
     pw_theme[PW_R_STATUS] = PW_CYAN | PW_REV;
+#endif
 }
 
 void pw_theme_mono(unsigned char fg)
@@ -168,6 +371,7 @@ void pw_theme_mono(unsigned char fg)
 
 static void apply_desktop(void)
 {
+#if defined(__C64__) || defined(__C128__)
     unsigned char bg = (unsigned char)(pw_theme[PW_R_DESKTOP] & 15);
     if (vdc) {
         vdc_wr(26, (unsigned char)((vdcmap[PW_WHITE] << 4) | vdcmap[bg]));
@@ -175,6 +379,10 @@ static void apply_desktop(void)
         VIC_BORDER = bg;
         VIC_BG = bg;
     }
+#elif defined(__VIC20__)
+    unsigned char bg = vicmap[pw_theme[PW_R_DESKTOP] & 15];
+    VIC20_COLOURS = (unsigned char)((bg << 4) | 0x08 | bg);
+#endif
 }
 
 void pw_init(unsigned char mode, unsigned char charset)
@@ -182,7 +390,7 @@ void pw_init(unsigned char mode, unsigned char charset)
     unsigned char y;
     graphics = (unsigned char)(charset == PW_CHARSET_GRAPHICS);
     vdc = 0;
-    pw_cols = 40;
+    pw_cols = PW_COLUMNS;
 #ifdef __C128__
     if (mode == PW_MODE_80) {
         videomode(VIDEOMODE_80COL);
@@ -194,10 +402,11 @@ void pw_init(unsigned char mode, unsigned char charset)
 #else
     (void)mode;
 #endif
-    pw_rows = 25;
-    for (y = 0; y < 25; ++y) {
+    pw_rows = PW_ROWS;
+    for (y = 0; y < PW_ROWS; ++y) {
         rowoff[y] = (unsigned)y * pw_cols;
     }
+#if defined(__C64__) || defined(__C128__)
     if (vdc) {
         vdc_attr = ((unsigned)vdc_rd(20) << 8) | vdc_rd(21);
         if (vdc_attr == 0) {
@@ -207,15 +416,33 @@ void pw_init(unsigned char mode, unsigned char charset)
         cbm_k_bsout(8);                                   /* lock the SHIFT+C= charset switch */
         cbm_k_bsout((unsigned char)(graphics ? 142 : 14));  /* the kernal also keeps $D018 right on the C128 */
     }
+#elif defined(__VIC20__)
+    y = *(volatile unsigned char *)648;                    /* the screen moves with the memory expansion */
+    pw_sram = (volatile unsigned char *)((unsigned)y << 8);
+    pw_cram = (volatile unsigned char *)(0x9400 + ((unsigned)(y & 2) << 8));
+    cbm_k_bsout(8);
+    cbm_k_bsout((unsigned char)(graphics ? 142 : 14));
+#elif defined(__ATARI__)
+    clrscr();
+    cursor(0);
+    screen_memory = *(unsigned char **)88;                 /* SAVMSC */
+    *(unsigned char *)752 = 1;                             /* no OS cursor */
+#else
+    static unsigned char pool[PW_HEAP];
+    mallinit();
+    sbrk(pool, PW_HEAP);
+    term_init();
+#endif
     nstack = 0;
     pw_idle = 0;
     pw_theme_default();
     apply_desktop();
-    pw_fill(0, 0, pw_cols, pw_rows, 0x20, PW_R_DESKTOP);
+    pw_fill(0, 0, pw_cols, pw_rows, G_SPACE, PW_R_DESKTOP);
 }
 
 void pw_done(void)
 {
+#if defined(__C64__) || defined(__C128__)
     if (!vdc) {
         cbm_k_bsout(14);
         cbm_k_bsout(9);
@@ -223,6 +450,17 @@ void pw_done(void)
         VIC_BG = PW_BLUE;
     }
     clrscr();
+#elif defined(__VIC20__)
+    cbm_k_bsout(142);
+    cbm_k_bsout(9);
+    VIC20_COLOURS = 0x1B;                                  /* the power-on white screen with a cyan border */
+    clrscr();
+#elif defined(__ATARI__)
+    *(unsigned char *)752 = 0;
+    clrscr();
+#else
+    term_done();
+#endif
 }
 
 void pw_put(unsigned char x, unsigned char y, unsigned char sc, unsigned char role)
@@ -410,7 +648,7 @@ static void list_scrollbar(pw_widget *w)
     }
     thumb = (unsigned char)((unsigned)w->sel * (rows - 1) / (w->nitems - 1));
     for (i = 0; i < rows; ++i) {
-        pw_put((unsigned char)(w->x + w->w - 1), (unsigned char)(w->y + i), (unsigned char)(i == thumb ? 0x20 : 0x66),
+        pw_put((unsigned char)(w->x + w->w - 1), (unsigned char)(w->y + i), (unsigned char)(i == thumb ? G_SPACE : G_SHADE),
                (unsigned char)(i == thumb ? PW_R_BARFILL : PW_R_BAR));
     }
 }
@@ -424,12 +662,12 @@ static void draw_progress(pw_widget *w)
     half = (unsigned char)(v * len * 2 / max);
     full = (unsigned char)(half / 2);
     for (k = 0; k < len; ++k) {
-        unsigned char sc = 0x66, r = PW_R_BAR;
+        unsigned char sc = G_SHADE, r = PW_R_BAR;
         if (k < full) {
-            sc = 0x20;
+            sc = FILL_GLYPH;
             r = PW_R_BARFILL;
         } else if (k == full && (half & 1) && !vert) {
-            sc = 0x61;
+            sc = G_HALF;
             r = PW_R_BARFILL;
         }
         if (vert) {
@@ -449,7 +687,7 @@ static void draw_scrollbar(pw_widget *w)
         thumb = (unsigned char)((long)(w->value - w->min) * (len - 1) / span);
     }
     for (i = 0; i < len; ++i) {
-        unsigned char sc = (unsigned char)(i == thumb ? 0x20 : 0x66);
+        unsigned char sc = (unsigned char)(i == thumb ? FILL_GLYPH : G_SHADE);
         unsigned char role = (unsigned char)(i == thumb ? PW_R_BARFILL : PW_R_BAR);
         if (vert) {
             pw_put(w->x, (unsigned char)(w->y + i), sc, role);
@@ -477,6 +715,12 @@ void pw_widget_draw(pw_widget *w)
         pw_fill(w->x, w->y, w->w, w->h, 0x20, role);
         pad = (unsigned char)(w->w > len ? (w->w - len) / 2 : 0);
         pw_text((unsigned char)(w->x + pad), (unsigned char)(w->y + w->h / 2), w->text, (unsigned char)(w->w - pad), role);
+#ifdef __ATARI__
+        if (focus && w->w > len + 1) {
+            pw_put(w->x, (unsigned char)(w->y + w->h / 2), G_MORE, role);
+            pw_put((unsigned char)(w->x + w->w - 1), (unsigned char)(w->y + w->h / 2), G_LESS, role);
+        }
+#endif
         break;
     }
     case PW_K_CHECK:
@@ -485,10 +729,10 @@ void pw_widget_draw(pw_widget *w)
         pw_fill(w->x, w->y, w->w, 1, 0x20, role);
         {
             unsigned char mr = focus ? PW_R_FOCUS : role;
-            pw_put(w->x, w->y, (unsigned char)(w->kind == PW_K_CHECK ? 0x1B : 0x28), mr);
+            pw_put(w->x, w->y, (unsigned char)(w->kind == PW_K_CHECK ? G_CHECK_L : G_RADIO_L), mr);
             pw_put((unsigned char)(w->x + 1), w->y,
-                   (unsigned char)((w->flags & PW_F_CHECKED) ? (w->kind == PW_K_CHECK ? 0x18 : 0x2A) : 0x20), mr);
-            pw_put((unsigned char)(w->x + 2), w->y, (unsigned char)(w->kind == PW_K_CHECK ? 0x1D : 0x29), mr);
+                   (unsigned char)((w->flags & PW_F_CHECKED) ? (w->kind == PW_K_CHECK ? G_CHECK_MARK : G_RADIO_MARK) : G_SPACE), mr);
+            pw_put((unsigned char)(w->x + 2), w->y, (unsigned char)(w->kind == PW_K_CHECK ? G_CHECK_R : G_RADIO_R), mr);
         }
         pw_text((unsigned char)(w->x + 4), w->y, w->text, (unsigned char)(w->w > 4 ? w->w - 4 : 0), role);
         break;
@@ -517,8 +761,8 @@ void pw_widget_draw(pw_widget *w)
         itoa(w->value, num, 10);
         len = strlen8(num);
         pw_fill(w->x, w->y, w->w, 1, 0x20, role);
-        pw_put(w->x, w->y, 0x3C, role);
-        pw_put((unsigned char)(w->x + w->w - 1), w->y, 0x3E, role);
+        pw_put(w->x, w->y, G_LESS, role);
+        pw_put((unsigned char)(w->x + w->w - 1), w->y, G_MORE, role);
         pw_text((unsigned char)(w->x + (w->w > len ? (w->w - len) / 2 : 0)), w->y, num, len, role);
         break;
     }
@@ -538,7 +782,7 @@ void pw_widget_draw(pw_widget *w)
     case PW_K_DROPDOWN:
         role = (w->flags & PW_F_DISABLED) ? PW_R_DISABLED : (focus ? PW_R_FOCUS : PW_R_INPUT);
         pw_text(w->x, w->y, w->nitems ? w->items[w->sel] : "", (unsigned char)(w->w - 1), role);
-        pw_put((unsigned char)(w->x + w->w - 1), w->y, 0x16, role);
+        pw_put((unsigned char)(w->x + w->w - 1), w->y, G_DOWN, role);
         break;
     case PW_K_MENUBAR:
         pw_fill(w->x, w->y, w->w, 1, 0x20, PW_R_MENU);
@@ -576,10 +820,10 @@ void pw_widget_draw(pw_widget *w)
         pw_text((unsigned char)(w->x + 1), w->y, w->text, (unsigned char)(w->w > 1 ? w->w - 1 : 0), PW_R_STATUS);
         break;
     case PW_K_HRULE:
-        pw_fill(w->x, w->y, w->w, 1, 0x40, PW_R_FRAME);
+        pw_fill(w->x, w->y, w->w, 1, G_LINE_H, PW_R_FRAME);
         break;
     case PW_K_VRULE:
-        pw_fill(w->x, w->y, 1, w->h, 0x5D, PW_R_FRAME);
+        pw_fill(w->x, w->y, 1, w->h, G_LINE_V, PW_R_FRAME);
         break;
     case PW_K_PANEL:
         pw_frame(w->x, w->y, w->w, w->h, w->a ? w->a : PW_FRAME_SINGLE, PW_R_FRAME);
@@ -864,6 +1108,44 @@ static const unsigned char keyscript[] = { PW_KEYSCRIPT, 0 };
 static unsigned char keyscript_pos;
 #endif
 
+#ifndef PW_CBM
+/* Translates the machine's keys to the PW_KEY_ codes (which are the Commodore ones); 0 when nothing is waiting. */
+static unsigned char read_key(void)
+{
+#ifdef __ATARI__
+    unsigned char k;
+    if (!kbhit()) {
+        return 0;
+    }
+    k = (unsigned char)cgetc();
+    switch (k) {
+    case CH_CURS_UP: return PW_KEY_UP;
+    case CH_CURS_DOWN: return PW_KEY_DOWN;
+    case CH_CURS_LEFT: return PW_KEY_LEFT;
+    case CH_CURS_RIGHT: return PW_KEY_RIGHT;
+    case CH_ENTER: return PW_KEY_RETURN;
+    case CH_DEL: return PW_KEY_DEL;
+    case CH_ESC: return PW_KEY_F1;              /* ESC opens the menu and closes popups */
+    case 0x7F: return PW_KEY_F3;                /* TAB: the next widget */
+    default: return k;
+    }
+#else
+    int k = term_poll();
+    switch (k) {
+    case 0: return 0;
+    case K_UP: return PW_KEY_UP;
+    case K_DOWN: return PW_KEY_DOWN;
+    case K_LEFT: return PW_KEY_LEFT;
+    case K_RIGHT: return PW_KEY_RIGHT;
+    case K_ENTER: return PW_KEY_RETURN;
+    case K_BS: return PW_KEY_DEL;
+    case K_ESC: return PW_KEY_F1;               /* BREAK opens the menu and closes popups */
+    default: return (unsigned char)k;
+    }
+#endif
+}
+#endif
+
 unsigned char pw_getkey(void)
 {
     for (;;) {
@@ -873,9 +1155,16 @@ unsigned char pw_getkey(void)
             return keyscript[keyscript_pos++];
         }
 #endif
+#ifdef PW_CBM
         if (kbhit()) {
             return (unsigned char)cgetc();
         }
+#else
+        k = read_key();
+        if (k) {
+            return k;
+        }
+#endif
 #ifdef PW_JOYSTICK
         k = joy_key();
 #endif
@@ -1066,7 +1355,7 @@ static unsigned char dialog(const char *title, const char *msg, const char *b1, 
             sel = (unsigned char)(sel + 1 < nb ? sel + 1 : sel);
         } else if (key == PW_KEY_RETURN || key == ' ') {
             break;
-        } else if (key == PW_KEY_STOP && b2) {
+        } else if ((key == PW_KEY_STOP || key == PW_KEY_F1) && b2) {
             sel = 1;
             break;
         } else if (b2 && (key == 'y' || key == 'Y' || key == 0xD9)) {
