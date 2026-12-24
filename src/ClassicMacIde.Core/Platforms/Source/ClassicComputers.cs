@@ -293,6 +293,11 @@ public sealed class ClassicComputerForms(int columns, int rows) : Petwin.ISource
     {
         var key = columns switch { 32 => "BREAK", 22 => "F1", _ => "ESC" };
         var status = columns == 40 ? key + " menu, cursors, RETURN" : key + " menu";
+        if (columns == 32)
+        {
+            status = key + " menu, cursors, ENTER";
+        }
+
         return _petwin.CreateTemplateFiles(templateId).ToDictionary(
             file => file.Key,
             file =>

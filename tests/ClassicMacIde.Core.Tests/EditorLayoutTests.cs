@@ -414,4 +414,22 @@ public sealed class EditorLayoutTests
             }
         }
     }
+
+    [Theory]
+    [InlineData("atari8", "atari-800xl", true)]
+    [InlineData("atari8", "atari-800", true)]
+    [InlineData("zx-spectrum", "zx-48k", true)]
+    [InlineData("zx-spectrum", "zx-128k", true)]
+    [InlineData("vic20", "vic20-32k", true)]
+    [InlineData("vic20", "vic20-8k", false)]
+    [InlineData("vic20", "vic20-unexpanded", false)]
+    public void TheClassicComputersHaveTheFormDesignerOnlyWhereItsLibraryFits(string platformId, string profileId, bool designer)
+    {
+        string[] expected = designer ? [EditorIds.Designer] : [];
+
+        Assert.Equal(expected, EditorLayouts.Capabilities(platformId, profileId).Ids);
+        Assert.Equal(expected, EditorLayouts.Defaults(platformId, ProjectKind.Application, null, profileId).Ids);
+        Assert.Empty(EditorLayouts.Resolve(platformId, ProjectKind.SourceApplication, null,
+            new EditorPrefs(EditorIds.All, []), profileId).Ids);
+    }
 }

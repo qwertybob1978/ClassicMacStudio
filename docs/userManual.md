@@ -61,13 +61,23 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
 
-Atari 8-bit, ZX Spectrum and VIC-20 are at a first stage: choose the machine (for the VIC-20, its memory expansion),
-the **Text screen program** template and a name, edit `src/main.c` and use **Build & Run**. These projects show the code
-editor only: no designers, asset editors, Tests pane or sound.
+For Atari 8-bit, ZX Spectrum and VIC-20 choose the machine (for the VIC-20, its memory expansion) and a template:
+
+| Template | Atari 800XL/800 | Spectrum 48K/128K | VIC-20 + 32 KB | Smaller VIC-20 | Editors shown |
+|---|---|---|---|---|---|
+| Text screen program | yes | yes | yes | yes | code |
+| Spreadsheet | yes | yes | no | no | code |
+| Word processor | yes | yes | yes | no | code |
+| Text-mode form (petwin) | yes | yes | yes | no | Designer and code |
+
+To make a form, create a **Text-mode form (petwin)** project, drag widgets onto the grid in the **Designer** (40 x 24 on
+the Atari, 32 x 24 on the Spectrum, 22 x 23 on the VIC-20), set their text and properties, double-click a widget to write
+its handler in `src/user_events.c`, and use **Build & Run**. The platform guides list the keys, the sizes of each
+application and where its files are saved. These platforms have no asset editors, Tests pane or sound.
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.

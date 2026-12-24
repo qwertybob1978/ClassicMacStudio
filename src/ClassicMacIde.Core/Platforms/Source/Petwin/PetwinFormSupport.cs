@@ -79,7 +79,7 @@ public sealed class PetwinFormSupport : ISourceFormSupport
             At("Menu", PetwinWidgetCatalog.MenuBar, 0, 0, columns, 1)
                 .WithProperty("items", "File=New,Open,Quit\nHelp=About")
                 .WithEvent("OnSelect", "OnMenuSelect"),
-            At("Status", PetwinWidgetCatalog.Status, 0, rows - 1, columns, 1, narrow ? menuKey + " menu" : menuKey + " menu, cursors, RETURN"),
+            At("Status", PetwinWidgetCatalog.Status, 0, rows - 1, columns, 1, narrow ? menuKey + " menu" : menuKey + " menu, cursors, " + (columns == 32 ? "ENTER" : "RETURN")),
             At("Main", PetwinWidgetCatalog.Window, left, Top, width, 17, "Settings"),
             At("NameLabel", PetwinWidgetCatalog.Label, left + 2, Top + 2, 5, 1, "Name:"),
             At("NameInput", PetwinWidgetCatalog.Input, left + 8, Top + 2, width - 11, 1, "USER").WithProperty("maxLength", "17"),
