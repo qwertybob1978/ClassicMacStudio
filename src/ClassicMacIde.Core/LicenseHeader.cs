@@ -9,7 +9,7 @@ namespace ClassicMacIde.Core;
 /// </summary>
 public static class LicenseHeader
 {
-    public const string ProductLine = "Built using ClassicStudio, the retro IDE by Maarten Roest (https://github.com/qwertybob1978/ClassicMacStudio).";
+    public const string ProductLine = "Built using ClassicStudio, the retro IDE by Maarten Roest (https://github.com/qwertybob1978/ClassicStudio).";
 
     public const string LicenseLine = "Licensed under the GNU General Public License v3 (GPLv3). See LICENSE-NOTICE.md.";
 
@@ -22,7 +22,7 @@ public static class LicenseHeader
     public const string NoticeText =
         "# License notice\n\n" +
         "This project was built using ClassicStudio, the retro IDE by Maarten Roest\n" +
-        "(<https://github.com/qwertybob1978/ClassicMacStudio>).\n\n" +
+        "(<https://github.com/qwertybob1978/ClassicStudio>).\n\n" +
         "The sources, templates and example code created by ClassicStudio, and this project's data files\n" +
         "(`.cmdata`, `.cmsprites`, `.cments` and similar, which carry no header of their own), are\n" +
         "licensed under the GNU General Public License v3 (GPLv3). The full text is in the `LICENSE` file of the\n" +
