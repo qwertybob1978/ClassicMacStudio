@@ -50,6 +50,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
+| [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 
 ## Architecture
 
@@ -1246,11 +1247,16 @@ VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectru
 
 `Platforms/Source/RetroMachines.cs` is a table of machines that share one implementation: profiles (compiler target and
 arguments, output extension, emulator arguments, templates that do not fit), one `SourceRetroPlatform` each, the
-portable text games on `retro_game_mcc65.c` (cc65) or `retro_game_z88dk.c` (Z88DK), and `Emulators/MachineRunners.cs`.
+portable text games on `retro_game_mcc65.c` (cc65) or `retro_game_z88dk.c` (Z88DK) unless the machine names its own
+backend (`TextBackendOverride`), and `Emulators/MachineRunners.cs`.
 `RetroMachineAssets` regenerates the game headers from the editor documents before a build, and
 `RetroMachines.Editors` / `EditorApplies` declare which editors each game kind shows (`EditorLayoutTests`).
 To add a machine, add a table entry and an emulator entry in `MachineRunner`, run `RetroMachineTests` with the real
 compiler to find what does not fit, then add its platform page and matrix row.
+
+The BBC Micro has no cc65 library: `BbcRuntime` holds the start-up code and linker configuration the build writes, the
+game backend is `retro_game_bbc.c` (VDU and OSBYTE calls), and `Toolchains/DfsDisk.cs` writes a 40-track single-sided
+DFS image (two 10-sector catalogue sectors, files stored from sector 2, `!BOOT` with boot option 3).
 
 ## Tool installer script
 

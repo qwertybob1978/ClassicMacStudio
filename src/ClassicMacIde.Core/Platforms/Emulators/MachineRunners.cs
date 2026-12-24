@@ -19,6 +19,9 @@ public sealed class MachineRunner : IEmulatorRunner
         // VICE is one folder (VICE_HOME) with one executable per machine.
         ["vice-pet"] = new("VICE", "VICE_HOME", "vice", ["xpet.exe"], Vice, VariableIsFolder: true),
         ["vice-plus4"] = new("VICE", "VICE_HOME", "vice", ["xplus4.exe"], Vice, VariableIsFolder: true),
+        // B-em selects the model with -m<n> and boots the disk with -autoboot (as if SHIFT+BREAK were pressed).
+        ["b-em"] = new("B-em", "B_EM", "b-em", ["b-em.exe"],
+            (profile, program) => [.. profile.EmulatorArguments, "-autoboot", program]),
         ["oricutron"] = new("Oricutron", "ORICUTRON", "oricutron", ["oricutron.exe"],
             (profile, program) => [.. profile.EmulatorArguments, "-t", program]),
     };

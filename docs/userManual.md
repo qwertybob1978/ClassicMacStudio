@@ -67,6 +67,7 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
+| [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 
 Atari 8-bit, ZX Spectrum and VIC-20 are at a first stage: choose the machine (for the VIC-20, its memory expansion),
 the **Text screen program** template and a name, edit `src/main.c` and use **Build & Run**. These projects show the code
@@ -77,7 +78,7 @@ display, memory constraints and run options. See [Installing tools](installing-t
 
 ### Other 8-bit machines (text stage)
 
-PET, Plus/4 and C16, and Oric are built from one machine table. **File > New** offers a text screen program, the text
+PET, Plus/4 and C16, Oric and BBC Micro are built from one machine table. **File > New** offers a text screen program, the text
 editions of the portable games that fit the machine, and the spreadsheet where it fits. There is no form designer,
 graphics or music.
 

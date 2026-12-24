@@ -273,7 +273,8 @@ public sealed record SourceBuildPlan(
             default:
                 if (Source.RetroMachines.Find(platformId) is { } machine)
                 {
-                    program = Source.RetroMachines.PlanBuild(machine, profileId, name, sources, projectDirectory, repositoryRoot, environment, steps, missing);
+                    program = Source.RetroMachines.PlanBuild(machine, profileId, name, sources, projectDirectory, repositoryRoot, environment, files, steps, missing);
+                    runPath = Source.RetroMachines.DiskImage(machine, program, post);
                     break;
                 }
 

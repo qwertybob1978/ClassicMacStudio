@@ -413,6 +413,7 @@ public static class HelpLibrary
         ("docs/platforms/commodore-pet.md", "platform-commodore-pet", "Commodore PET", "Platforms"),
         ("docs/platforms/commodore-plus4.md", "platform-commodore-plus4", "Commodore Plus/4 and C16", "Platforms"),
         ("docs/platforms/oric.md", "platform-oric", "Oric Atmos and Telestrat", "Platforms"),
+        ("docs/platforms/bbc-micro.md", "platform-bbc-micro", "BBC Micro and Master 128", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];
 

@@ -37,8 +37,8 @@ static unsigned char encode(const RetroCfg *cfg, unsigned char bytes[70])
     return (unsigned char)at;
 }
 
-#if defined(__ATMOS__)
-/* The tape-only Oric Atmos has no file system in the C library: options last until the program ends. */
+#if defined(__ATMOS__) || defined(__BBC__)
+/* The tape-only Oric Atmos and the BBC start-up code have no file system in the C library: options last until the program ends. */
 int retro_options_save(const RetroCfg *cfg, const char *path)
 {
     (void)cfg;

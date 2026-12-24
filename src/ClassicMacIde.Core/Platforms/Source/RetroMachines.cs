@@ -52,8 +52,14 @@ public sealed record RetroMachine(
     /// <summary>Bytes of static game data the asset editors allow on the machine (the roomiest configuration).</summary>
     public int AssetBudget { get; init; } = 8 * 1024;
 
+    public string? TextBackendOverride { get; init; }
+
+    /// <summary>False when the machine has no terminal layer or file system for the spreadsheet.</summary>
+    public bool HasSpreadsheet => TextBackendOverride is null;
+
     /// <summary>The character-cell backend of the portable games.</summary>
-    public string TextBackend => Toolchain == MachineToolchain.Cc65 ? "retro_game_mcc65.c" : "retro_game_z88dk.c";
+    public string TextBackend => TextBackendOverride ??
+        (Toolchain == MachineToolchain.Cc65 ? "retro_game_mcc65.c" : "retro_game_z88dk.c");
 
     public MachineProfile Profile(string profileId) =>
         Profiles.FirstOrDefault(profile => profile.Id == profileId) ?? Profiles[0];
@@ -65,6 +71,7 @@ public static class RetroMachines
     public const string PetId = "pet";
     public const string Plus4Id = "plus4";
     public const string OricId = "oric";
+    public const string BbcId = "bbc";
 
     public const string SpreadsheetNote = "The spreadsheet is offered where it fits.";
 
@@ -113,6 +120,18 @@ public static class RetroMachines
                 new("oric-telestrat", "Oric Telestrat", "MOS 6502A 1 MHz", 64, "40 x 28 text, 8 colours", 240, 224, 40, 27,
                     "telestrat", ".tap", [], ["-mt"], "Builds with cc65; runs in Oricutron when you have installed it."),
             ]),
+        new(BbcId, "BBC Micro and Master 128",
+            "MODE 7 text programs and games for the BBC Micro B and Master 128, built with cc65 into a bootable DFS disk.",
+            "MOS 1.2 / 3.20", MachineToolchain.Cc65, MacArchitecture.Mos6502, "b-em",
+            [
+                new("bbc-b", "BBC Micro Model B (32 KB, disc)", "MOS 6512 2 MHz", 32, "MODE 7: 40 x 25 teletext", 320, 250, 40, 25,
+                    "none", ".bin", ["-D__BBC__"], ["-m3"], "Builds with cc65 and boots in B-em from an SSD disk. About 24 KB for the program.")
+                { Excluded = [PortableGameTemplate.HcmId] },
+                new("bbc-master128", "BBC Master 128", "65C12 2 MHz", 128, "MODE 7: 40 x 25 teletext", 320, 250, 40, 25,
+                    "none", ".bin", ["-D__BBC__"], ["-m10"], "The same program as the Model B build. Not seen running on a Master: B-em's autoboot did not start any disk there.")
+                { Excluded = [PortableGameTemplate.HcmId] },
+            ])
+        { TextBackendOverride = "retro_game_bbc.c" },
     ];
 
     public static RetroMachine? Find(string? platformId) => All.FirstOrDefault(machine => machine.PlatformId == platformId);
@@ -147,7 +166,7 @@ public static class RetroMachines
 
     /// <summary>True when the text spreadsheet (ss_text.c on the conio terminal layer) is offered for the hardware.</summary>
     public static bool Spreadsheet(string platformId, string hardwareId) =>
-        Find(platformId) is not null && Offers(platformId, hardwareId, Apps.SpreadsheetApp.TemplateId);
+        Find(platformId) is { HasSpreadsheet: true } && Offers(platformId, hardwareId, Apps.SpreadsheetApp.TemplateId);
 
     public static SourceRetroPlatform Create(RetroMachine machine)
     {
@@ -179,6 +198,11 @@ public static class RetroMachines
         var title = new string(projectName.ToUpperInvariant().Where(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-').ToArray());
         var columns = machine.Profiles.Min(profile => profile.Columns);
         title = title.Length > columns - 4 ? title[..Math.Max(0, columns - 4)] : title;
+        if (machine.PlatformId == BbcId)
+        {
+            return BbcRuntime.MainSource(title);
+        }
+
         return machine.Toolchain == MachineToolchain.Cc65
             ? $$"""
               /* {{title}} - a text screen program for the {{machine.DisplayName}} (cc65). */
@@ -215,7 +239,8 @@ public static class RetroMachines
     /// <summary>The build of a machine project: the steps and the program they make, or the missing compiler.</summary>
     internal static string PlanBuild(
         RetroMachine machine, string profileId, string name, IReadOnlyList<string> sources, string projectDirectory,
-        string repositoryRoot, Func<string, string?>? environment, List<ToolCommand> steps, List<string> missing)
+        string repositoryRoot, Func<string, string?>? environment, List<BuildFile> files, List<ToolCommand> steps,
+        List<string> missing)
     {
         var profile = machine.Profile(profileId);
         var buildDirectory = Path.Combine(projectDirectory, "build");
@@ -225,8 +250,19 @@ public static class RetroMachines
         {
             if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
             {
+                IReadOnlyList<string> extra = profile.CompilerArguments;
+                if (machine.PlatformId == BbcId)
+                {
+                    var startup = Path.Combine(buildDirectory, "bbc_crt0.s");
+                    var config = Path.Combine(buildDirectory, "bbc.cfg");
+                    files.Add(new BuildFile(startup, BbcRuntime.StartupSource));
+                    files.Add(new BuildFile(config, BbcRuntime.LinkerConfig));
+                    sources = [startup, .. sources];
+                    extra = [.. extra, "-C", config];
+                }
+
                 var build = cc65.CreateBuild(profile.Target, sources, program, projectDirectory);
-                steps.Add(build with { Arguments = [.. build.Arguments.Take(2), .. profile.CompilerArguments, .. build.Arguments.Skip(2)] });
+                steps.Add(build with { Arguments = [.. build.Arguments.Take(2), .. extra, .. build.Arguments.Skip(2)] });
             }
             else
             {
@@ -244,5 +280,19 @@ public static class RetroMachines
         }
 
         return program;
+    }
+
+    /// <summary>The file the emulator starts when it is not the program itself, and the step that makes it.</summary>
+    internal static string? DiskImage(RetroMachine machine, string program, List<Action> post)
+    {
+        if (machine.PlatformId != BbcId)
+        {
+            return null;
+        }
+
+        var disk = Path.ChangeExtension(program, ".ssd");
+        post.Add(() => File.WriteAllBytes(disk,
+            DfsDisk.CreateBootDisk(Path.GetFileNameWithoutExtension(program), File.ReadAllBytes(program), BbcRuntime.LoadAddress)));
+        return disk;
     }
 }

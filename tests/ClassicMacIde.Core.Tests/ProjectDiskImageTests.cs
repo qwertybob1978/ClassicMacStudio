@@ -25,6 +25,7 @@ public sealed class ProjectDiskImageTests : IDisposable
     [InlineData("vic20", "project.prg", 174_848)]
     [InlineData("pet", "project.prg", 174_848)]
     [InlineData("plus4", "project.prg", 174_848)]
+    [InlineData("bbc", "project.bin", 102_400)]
     [InlineData("apple2", "project.po", 143_360)]
     [InlineData("cpm-z80", "project.com", 819_200)]
     public void BuildsAnImageFromTheNormalCompilerOutput(string platform, string artifact, int size)

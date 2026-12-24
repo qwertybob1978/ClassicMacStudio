@@ -31,6 +31,9 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         Drive: FloppyDriveType.FiveAndQuarterDd);
     public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
 
+    public static readonly FloppyMedium Bbc = new("BBC Micro 100 KB DFS", ".ssd", DfsDisk.Size, "acorn.dfs.ss", 40, 1,
+        Drive: FloppyDriveType.FiveAndQuarterDd);
+
     public static FloppyMedium? ForPlatform(string platformId) => platformId switch
     {
         "mac" => Macintosh,
@@ -39,6 +42,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "c64" or "c64u" or "vic20" or "pet" or "plus4" => Commodore,
         "apple2" => Apple,
         "cpm-z80" => Cpm,
+        "bbc" => Bbc,
         _ => null,
     };
 
@@ -62,6 +66,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "amiga" => Path.Combine(output, name),
             "c64" or "c64u" or "vic20" or "pet" or "plus4" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
+            "bbc" => Path.Combine(output, name + ".bin"),
             "cpm-z80" => Path.Combine(output, name + ".com"),
             _ => null,
         };
@@ -106,6 +111,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 ["s/Startup-Sequence"] = Encoding.ASCII.GetBytes(AmigaBootMedia.StartupSequence("Program", "SYS")),
             }),
             "c64" or "c64u" or "vic20" or "pet" or "plus4" => CommodoreFloppy.Create(medium, label!, name, data),
+            "bbc" => DfsDisk.CreateBootDisk(name, data, Source.BbcRuntime.LoadAddress),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
             _ => data,
         };

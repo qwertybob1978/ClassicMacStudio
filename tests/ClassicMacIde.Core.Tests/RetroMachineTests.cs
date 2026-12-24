@@ -125,6 +125,11 @@ public sealed class RetroMachineTests : IDisposable
             }
 
             project.CreateSubdirectory("build");
+            foreach (var file in plan.Files)
+            {
+                File.WriteAllText(file.Path, file.Content);
+            }
+
             var log = string.Empty;
             foreach (var step in plan.Steps)
             {
@@ -152,7 +157,15 @@ public sealed class RetroMachineTests : IDisposable
                 var lines = log.Split('\n').Where(line => line.Contains("rror", StringComparison.Ordinal) || line.Contains("overflow", StringComparison.Ordinal)).Take(4);
                 var message = string.Join(" | ", lines);
                 failures.Add($"{templateId}: {(message.Length > 0 ? message : log[..Math.Min(300, log.Length)])}");
+                continue;
             }
+
+            foreach (var step in plan.PostSteps ?? [])
+            {
+                step();
+            }
+
+            Assert.True(File.Exists(plan.EmulatorPath), templateId);
         }
 
         Assert.True(failures.Count == 0, string.Join("\n", failures));
