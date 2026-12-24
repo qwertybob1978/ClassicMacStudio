@@ -36,6 +36,7 @@ public sealed class FrontEndTests
     public void ErrorsOfAnIncludedFileNameThatFile()
     {
         var directory = BasicTestTools.NewProject("#INCLUDE \"parts/a.bas\"\n", new Dictionary<string, string> { ["parts/a.bas"] = "\nPRINT (\n" });
+        using var cleanup = BasicTestTools.Cleanup(directory);
 
         var analysis = BasicFrontEnd.Analyze(directory, BasicTargets.For("dos-x86", ""));
 
@@ -48,6 +49,7 @@ public sealed class FrontEndTests
     public void UnsavedEditorTextIsChecked()
     {
         var directory = BasicTestTools.NewProject("PRINT 1\n");
+        using var cleanup = BasicTestTools.Cleanup(directory);
         var overlay = new Dictionary<string, string> { [BasicFrontEnd.MainPath(directory)] = "PRINT (" };
 
         var analysis = BasicFrontEnd.Analyze(directory, BasicTargets.For("c64", "c64-pal"), new DiskBasicFiles(overlay));
@@ -81,6 +83,7 @@ public sealed class FrontEndTests
             " ", " ", " ", "\n", "\n", "_", "NOT", "ON", "GOTO", "GOSUB", "INPUT", "LINE", "MID$", "CONST", "OPTION", "BASE", "é",
         ];
         var directory = BasicTestTools.NewProject("");
+        using var cleanup = BasicTestTools.Cleanup(directory);
         var target = BasicTargets.For("c64", "c64-pal");
         var random = new Random(1234);
         for (var run = 0; run < 3000; run++)
@@ -104,6 +107,7 @@ public sealed class FrontEndTests
         }
 
         var directory = BasicTestTools.NewProject(program.ToString());
+        using var cleanup = BasicTestTools.Cleanup(directory);
         var target = BasicTargets.For("c64", "c64-pal");
         BasicFrontEnd.Analyze(directory, target);
         var watch = Stopwatch.StartNew();

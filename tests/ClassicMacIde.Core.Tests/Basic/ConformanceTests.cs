@@ -17,7 +17,9 @@ public sealed class ConformanceTests
         var program = File.ReadAllText(Path.Combine(Folder, name + ".bas"));
         var inputFile = Path.Combine(Folder, name + ".in");
         var input = File.Exists(inputFile) ? File.ReadAllText(inputFile) : "";
-        var run = BasicTestTools.Run(host, BasicTestTools.NewProject(program), input, trace: true);
+        var directory = BasicTestTools.NewProject(program);
+        using var cleanup = BasicTestTools.Cleanup(directory);
+        var run = BasicTestTools.Run(host, directory, input, trace: true);
         // CMS_UPDATE_BASIC_EXPECTED=1 rewrites the expected files from the PC compiler's run; review the diff.
         if (host == BasicHost.Gcc && Environment.GetEnvironmentVariable("CMS_UPDATE_BASIC_EXPECTED") == "1")
         {

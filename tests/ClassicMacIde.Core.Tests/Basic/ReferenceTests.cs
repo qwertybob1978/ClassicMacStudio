@@ -41,7 +41,9 @@ public sealed partial class ReferenceTests
         var failures = new List<string>();
         foreach (var row in Examples())
         {
-            var run = BasicTestTools.Run(BasicHost.Gcc, BasicTestTools.NewProject((string)row[1]), "1\n2\n3\n4\nq\n");
+            var directory = BasicTestTools.NewProject((string)row[1]);
+            using var cleanup = BasicTestTools.Cleanup(directory);
+            var run = BasicTestTools.Run(BasicHost.Gcc, directory, "1\n2\n3\n4\nq\n");
             // 0: ran to its end. 3: still waiting for keys when the script ended.
             if (run.ExitCode is not (0 or 3)) failures.Add($"Example {row[0]} ended with {run.ExitCode}:\n{run.Output}");
         }

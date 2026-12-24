@@ -73,8 +73,30 @@ public static class BasicTestTools
         return directory;
     }
 
-    public static BasicAnalysis Analyze(string program, string platform = "dos-x86", string profile = "") =>
-        BasicFrontEnd.Analyze(NewProject(program), BasicTargets.For(platform, profile));
+    /// <summary>Deletes a test's project folder when disposed.</summary>
+    public static IDisposable Cleanup(string directory) => new ProjectFolder(directory);
+
+    private sealed class ProjectFolder(string directory) : IDisposable
+    {
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // A virus scanner can still hold a fresh program file; the folder is only temporary.
+            }
+        }
+    }
+
+    public static BasicAnalysis Analyze(string program, string platform = "dos-x86", string profile = "")
+    {
+        var directory = NewProject(program);
+        using var cleanup = Cleanup(directory);
+        return BasicFrontEnd.Analyze(directory, BasicTargets.For(platform, profile));
+    }
 
     private static string CString(string text)
     {

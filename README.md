@@ -85,6 +85,10 @@ Each guide lists project templates, compilers, emulator options, media requireme
 
 The IDE supports C, the language closest to machine language available on every platform, also in the 'old' days.
 
+It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translated to C and compiled for the machine
+(first release: text programs, on every platform above except Macintosh, Atari ST and the Acorn 32-bit machines;
+[how to use it](docs/userManual.md#retrobasic-projects)).
+
 ### Games
 
 - **Mars Conquest**: a two-mission real-time strategy campaign for Macintosh, DOS, Amiga, C64 (also Ultimate) and Apple IIe, with native 1-bit Hercules and Macintosh editions ([manual](docs/games/types/strategy/rts/mars-conquest.md)).

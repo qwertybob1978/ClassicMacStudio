@@ -6,7 +6,8 @@ namespace ClassicMacIde.Core.Tests.Basic;
 
 /// <summary>
 /// Every platform of the catalog has a RetroBASIC target or says why not, and a program that uses every part of the
-/// runtime builds on each hardware profile whose compiler is installed.
+/// runtime builds with every distinct compiler command of its hardware profiles. Hundreds of profiles differ only in
+/// ways the compiler never sees (graphics cards, screen modes), so each command line is compiled once.
 /// </summary>
 public sealed class TargetBuildTests
 {
@@ -32,18 +33,9 @@ public sealed class TargetBuildTests
     private static readonly string[] Cc65Platforms = ["c64", "c64u", "apple2", "atari8", "vic20", "pet", "plus4", "oric", "bbc"];
     private static readonly string[] Z88dkPlatforms = ["cpm-z80", "zx-spectrum", "msx", "cpc"];
 
-    private static IEnumerable<object[]> ProfilesOf(params string[] platforms) =>
-        from platform in RetroPlatformCatalog.CreateDefault().All
-        where platforms.Contains(platform.Id) && platform is IDesignerPlatform
-        from profile in ((IDesignerPlatform)platform).TargetProfiles
-        where BasicTargets.Unsupported(platform.Id, profile.Id) is null
-        select new object[] { platform.Id, profile.Id };
+    public static IEnumerable<object[]> Cc65() => Cc65Platforms.Select(id => new object[] { id });
 
-    public static IEnumerable<object[]> Cc65Profiles() => ProfilesOf(Cc65Platforms);
-
-    public static IEnumerable<object[]> Z88dkProfiles() => ProfilesOf(Z88dkPlatforms);
-
-    public static IEnumerable<object[]> OtherProfiles() => ProfilesOf("dos-x86", "amiga");
+    public static IEnumerable<object[]> Z88dk() => Z88dkPlatforms.Select(id => new object[] { id });
 
     [Fact]
     public void EveryCompilerGroupIsCovered()
@@ -83,22 +75,33 @@ public sealed class TargetBuildTests
     }
 
     [BasicTheory(BasicHost.Sim65)]
-    [MemberData(nameof(Cc65Profiles))]
-    public void TheRuntimeBuildsWithCc65(string platformId, string profileId) => Build(platformId, profileId);
+    [MemberData(nameof(Cc65))]
+    public void TheRuntimeBuildsWithCc65(string platformId) => Build(platformId);
 
     [BasicTheory(BasicHost.Z88dk)]
-    [MemberData(nameof(Z88dkProfiles))]
-    public void TheRuntimeBuildsWithZ88dk(string platformId, string profileId) => Build(platformId, profileId);
+    [MemberData(nameof(Z88dk))]
+    public void TheRuntimeBuildsWithZ88dk(string platformId) => Build(platformId);
 
     // Open Watcom and amiga-gcc: a missing compiler is reported in the failure, never counted as a pass.
     [ToolTheory]
-    [MemberData(nameof(OtherProfiles))]
-    public void TheRuntimeBuildsForDosAndAmiga(string platformId, string profileId) => Build(platformId, profileId);
+    [InlineData("dos-x86")]
+    [InlineData("amiga")]
+    public void TheRuntimeBuildsForDosAndAmiga(string platformId) => Build(platformId);
 
-    private static void Build(string platformId, string profileId)
+    private static void Build(string platformId)
     {
-        Compile(platformId, profileId, Everything);
-        Compile(platformId, profileId, Template("adventure.bas"));
+        var platform = (IDesignerPlatform)RetroPlatformCatalog.CreateDefault().All.First(item => item.Id == platformId);
+        var usable = platform.TargetProfiles.Where(profile => BasicTargets.Unsupported(platformId, profile.Id) is null).ToArray();
+        // Design-only profiles (graphics cards, screen modes without a runtime) add nothing for a text program.
+        var buildable = usable.Where(profile => profile.BuildSupported).ToArray();
+        var profiles = (buildable.Length > 0 ? buildable : usable).Select(profile => profile.Id).ToArray();
+        Assert.NotEmpty(profiles);
+
+        var built = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var profileId in profiles)
+        {
+            Compile(platformId, profileId, Everything, built, second: Template("adventure.bas"));
+        }
     }
 
     private static string Template(string name)
@@ -108,9 +111,11 @@ public sealed class TargetBuildTests
         return reader.ReadToEnd();
     }
 
-    private static void Compile(string platformId, string profileId, string program)
+    /// <summary>Compiles the program, and the second one, unless the same commands were already run.</summary>
+    private static void Compile(string platformId, string profileId, string program, HashSet<string>? built, string? second = null)
     {
         var directory = BasicTestTools.NewProject(program.Replace("\r", ""));
+        using var cleanup = BasicTestTools.Cleanup(directory);
         var result = BasicBuild.Create(platformId, profileId, "everything", directory, BasicTestTools.RepositoryRoot);
         Assert.True(result.Plan is not null, result.Problem + string.Join("\n", result.Diagnostics));
         var plan = result.Plan!;
@@ -120,11 +125,16 @@ public sealed class TargetBuildTests
             .Where(step => Path.GetFileNameWithoutExtension(step.FileName) is "cl65" or "zcc" or "wcl" or "wsl" or "ca65" or "ld65")
             .ToArray();
         Assert.True(compiles.Length > 0, "No compiler: " + string.Join("; ", plan.Missing));
+        var signature = string.Join('\n', compiles.Select(step => step.FileName + " " + string.Join(' ', step.Arguments)))
+            .Replace(Path.GetFileName(directory), "project", StringComparison.OrdinalIgnoreCase);
+        if (built is not null && !built.Add(signature)) return;
         foreach (var step in compiles)
         {
-            var (code, output) = BasicBuildRunner.Run(step, TimeSpan.FromMinutes(5));
+            var (code, output) = BasicBuildRunner.Run(step, TimeSpan.FromMinutes(2));
             Assert.True(code == 0, $"{platformId} {profileId}:\n{output}");
         }
+
+        if (second is not null) Compile(platformId, profileId, second, built: null);
     }
 }
 

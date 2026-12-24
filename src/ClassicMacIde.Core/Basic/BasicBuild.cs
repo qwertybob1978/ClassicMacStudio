@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using ClassicMacIde.Core.Platforms.Dos;
 using ClassicMacIde.Core.Platforms.Source;
 using ClassicMacIde.Core.Platforms.Toolchains;
 
@@ -114,13 +115,30 @@ public static class BasicBuild
         var stage = StageDirectory(projectDirectory);
         WriteStage(stage, Translate(analysis.Program, target.Backend));
         var plan = platformId == "dos-x86"
-            ? DosPlan(projectName, stage, environment ?? ToolDirectories.Environment)
+            ? DosPlan(projectName, stage, DosOptions(projectDirectory, profileId), environment ?? ToolDirectories.Environment)
             : SourceBuildPlan.Create(platformId, profileId, projectName, stage, repositoryRoot, environment);
         return new BasicBuildResult(analysis.Diagnostics, Publish(plan, stage, projectDirectory), null);
     }
 
+    /// <summary>The project's processor and coprocessor; a Hercules profile defaults to a V20 with an 8087.</summary>
+    private static DosCompilerOptions DosOptions(string projectDirectory, string profileId)
+    {
+        var profile = FreeRTOSx86TargetProfiles.Hardware.FirstOrDefault(item => item.Id == profileId);
+        return DosCompilerOptions.Load(projectDirectory, profile is null ? null : PcemInstall.DisplayBackendFor(profile));
+    }
+
+    /// <summary>The <c>wcl</c> switches of the choice, as in <c>platforms/dos/runtime/build.bat</c>.</summary>
+    private static IEnumerable<string> DosSwitches(DosCompilerOptions options)
+    {
+        yield return options.Processor switch { DosProcessor.NecV20 => "-1", DosProcessor.Intel80286 => "-2", _ => "-0" };
+        if (options.Coprocessor == DosCoprocessor.Auto) yield break;
+        yield return options.Coprocessor == DosCoprocessor.None ? "-fpc" : "-fpi87";
+        if (options.Coprocessor == DosCoprocessor.Intel80287) yield return "-fp2";
+        if (options.Coprocessor == DosCoprocessor.Intel80387) yield return "-fp3";
+    }
+
     /// <summary>Open Watcom, large memory model: the whole program in one call.</summary>
-    private static SourceBuildPlan DosPlan(string projectName, string stage, Func<string, string?> environment)
+    private static SourceBuildPlan DosPlan(string projectName, string stage, DosCompilerOptions options, Func<string, string?> environment)
     {
         var name = SourceBuildPlan.ProgramNameFor(projectName).ToUpperInvariant();
         name = name.Length > 8 ? name[..8] : name;
@@ -139,7 +157,7 @@ public static class BasicBuild
             var sources = Directory.GetFiles(Path.Combine(stage, "src"), "*.c").Order(StringComparer.OrdinalIgnoreCase);
             steps.Add(new ToolCommand(
                 compiler,
-                ["-q", "-bt=dos", "-ml", "-ox", "-k8192", "-fe=" + program, .. sources],
+                ["-q", "-bt=dos", .. DosSwitches(options), "-ml", "-ox", "-k8192", "-fe=" + program, .. sources],
                 Path.Combine(stage, "build"),
                 new Dictionary<string, string>
                 {

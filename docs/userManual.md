@@ -165,6 +165,26 @@ Game manuals are available in the **Game manuals** group in Help.
 The package carries the project, editable source, assets and documentation. Build output, ROMs and disk images stay out
 of the template.
 
+### RetroBASIC projects
+
+RetroBASIC is a BASIC that ClassicStudio compiles for the machine you choose. You write BASIC only; there is no
+interpreter on the target. This first release is for text programs. The [RetroBASIC reference](retrobasic-reference.md)
+describes every statement and function, with an example for each.
+
+1. **File > New**: pick the platform and hardware, the software type **Desktop application**, then **RetroBASIC
+   program** or **RetroBASIC text adventure**, a name and a location. The templates are offered for MS-DOS, Amiga, the
+   Commodore machines, Apple II, Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro and Amstrad CPC. A VIC-20 needs
+   at least 8 KB of extra memory. There is no BASIC for Macintosh, Atari ST or the Acorn 32-bit machines yet.
+2. Edit `src/main.bas` in **Code**. Other files are added with `#INCLUDE "file.bas"`. Errors are underlined while you
+   type and listed in the output; **F1** on a keyword opens its reference entry.
+3. **Build & Run**. The IDE checks the program, builds it with the machine's compiler and starts the emulator, as for a
+   C project of that machine. The built program is in `build/`. When a program is too large for the machine, the output
+   says what to reduce.
+4. To build without the IDE: `cms-test basic check MyProgram.cmideproj` or `cms-test basic build MyProgram.cmideproj`.
+
+To write the same kind of program in C, choose **C program on retro_console** (not offered for MS-DOS): it comes with the
+console and random number libraries that RetroBASIC uses.
+
 ## 2. The workspace
 
 ```

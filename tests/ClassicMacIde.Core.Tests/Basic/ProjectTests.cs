@@ -4,13 +4,18 @@ using ClassicMacIde.Core.Platforms;
 namespace ClassicMacIde.Core.Tests.Basic;
 
 /// <summary>New BASIC projects: templates, workspace layout, project file and the editors shown.</summary>
-public sealed class ProjectTests
+public sealed class ProjectTests : IDisposable
 {
-    private static string Create(string platformId, string profileId, string templateId)
+    private readonly List<IDisposable> _folders = [];
+
+    public void Dispose() => _folders.ForEach(folder => folder.Dispose());
+
+    private string Create(string platformId, string profileId, string templateId)
     {
         var platform = (IDesignerPlatform)RetroPlatformCatalog.CreateDefault().All.First(item => item.Id == platformId);
         var profile = platform.TargetProfiles.First(item => item.Id == profileId);
         var folder = Directory.CreateTempSubdirectory("retrobasic-project-").FullName;
+        _folders.Add(BasicTestTools.Cleanup(folder));
         return GameWorkspace.CreateProject(platform, templateId, profile, Path.Combine(folder, "Demo.cmideproj"));
     }
 
