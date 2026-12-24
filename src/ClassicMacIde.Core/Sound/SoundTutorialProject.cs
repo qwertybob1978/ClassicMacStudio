@@ -27,7 +27,9 @@ public static class SoundTutorialProject
     public static string Create(string directory, string tuneId = "grieg-mountain-king", string profileId = PlatformFamily.UltimateU64)
     {
         if (Songs.All(s => s.Id != tuneId)) { throw new ArgumentException("Unknown tutorial song: " + tuneId, nameof(tuneId)); }
-        var platformId = profileId.StartsWith("c64u-", StringComparison.Ordinal) ? PlatformId : "c64";
+        var platformId = profileId.StartsWith("c64u-", StringComparison.Ordinal) ? PlatformId
+            : profileId.StartsWith("amiga-", StringComparison.Ordinal) ? "amiga" : "c64";
+        var amiga = platformId == "amiga";
         var platform = DesignerPlatforms.For(platformId);
         var profile = platform.TargetProfiles.FirstOrDefault(p => p.Id == profileId)
             ?? throw new ArgumentException("Unknown tutorial machine: " + profileId, nameof(profileId));
@@ -38,25 +40,28 @@ public static class SoundTutorialProject
 
         // The chosen song is the one the program plays. The IDE loads every asset of assets/ into its editors and the last one
         // wins, so the other songs live in docs/songs and are opened from the Project explorer.
-        var suffix = SidTrackerProject.SidCountFor(platformId) == 8 ? "-8sid" : "-3voice";
+        var suffix = amiga ? "-mod" : SidTrackerProject.SidCountFor(platformId) == 8 ? "-8sid" : "-3voice";
         foreach (var (id, shortName, _) in Songs)
         {
             var path = id == tuneId ? Path.Combine(soundFolder, SidTrackerProject.SongFile) : Path.Combine(otherSongs, shortName + suffix + ".cmsound");
-            SidTrackerProject.Arrange(SoundExamples.All.Single(e => e.Id == id), platformId).Save(path);
+            var example = SoundExamples.All.Single(e => e.Id == id);
+            (amiga ? ModTrackerProject.Arrange(example) : SidTrackerProject.Arrange(example, platformId)).Save(path);
         }
 
         var name = new DirectoryInfo(directory).Name;
-        var projectFile = GameWorkspace.CreateProject(platform, TemplateId, profile, Path.Combine(directory, name + ".cmideproj"));
+        var projectFile = GameWorkspace.CreateProject(platform, amiga ? ModTrackerProject.TemplateId : TemplateId, profile, Path.Combine(directory, name + ".cmideproj"));
 
-        var arrangement = suffix == "-8sid" ? "arranged over 8 SIDs (18 music voices, 6 voices kept free for effects)" : "arranged for the three voices of one SID";
+        var arrangement = amiga ? "arranged for the four Paula channels, as a ProTracker module"
+            : suffix == "-8sid" ? "arranged over 8 SIDs (18 music voices, 6 voices kept free for effects)" : "arranged for the three voices of one SID";
         File.WriteAllText(Path.Combine(directory, "docs", "SOUND-TUTORIAL.md"),
             "# Music tutorial project\n\n" +
             "`assets/sound/song.cmsound` is the song the program plays: " + Songs.Single(s => s.Id == tuneId).Title + ",\n" +
             arrangement + ".\n" +
             "The other songs in `docs/songs` are arranged the same way (Grieg and Bach are public domain from the\n" +
             "Mutopia Project, Neon Horizon is an original CC0 piece).\n\n" +
-            "Build and Run shows the tracker. Keys: SPACE pause, R restart, + and - order, cursor left/right other voices,\n" +
-            "1-7 mute a voice, Q quit. Edit the song in the Sound tab, save, and build again.\n" +
+            "Build and Run shows the tracker. Keys: SPACE pause, R restart, + and - order, " +
+            (amiga ? "1-4 mute a channel, Q quit.\n" : "cursor left/right other voices, 1-7 mute a voice, Q quit.\n") +
+            "Edit the song in the Sound tab, save, and build again.\n" +
             "The full walk-through is `docs/sound-tutorial.md` in the ClassicStudio repository and in the Help menu.\n");
         return projectFile;
     }

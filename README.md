@@ -69,6 +69,9 @@ The IDE supports C, the language closest to machine language available on every 
 - **Game audio** uses scores and effects from editable `.cmsound` documents. The Music designer exports them to `src/game_sound.h` for editions that support audio.
 - **Use every voice**: a voice budget per platform (music, effect-reserved and shared voices), a balance model that never clips, an arranger, and 1, 2, 4 or 8 SIDs on the Commodore 64 Ultimate, in the Music designer and in the exports; see the [user manual](docs/userManual.md) and [developer manual](docs/developerManual.md). The [sound tutorial](docs/sound-tutorial.md) arranges a song over eight SIDs, with a ready project (Grieg, Bach or the original *Neon Horizon*) under *Help > Create SID music tutorial project*.
 - **SID tracker player**: a sound-project template for the C64, the C128 (40 or 80 columns) and the C64 Ultimate that plays your song and shows it as a tracker on the machine's own screen.
+- **MOD tracker player**: the same for the Amiga 500 and 1200, a ProTracker player on a hires screen with a waveform per Paula channel; `.mod` files import with their patterns and effects.
+
+  ![MOD tracker on an Amiga 500](docs/images/mod-tracker-amiga.png)
 
   ![SID tracker on a Commodore 128 in 80 columns](docs/images/sid-tracker-c128-80.png)
 - **Ask the assistant**: a chat pane with three connection kinds (Claude, OpenAI/Codex, any OpenAI-compatible service including local Ollama or LM Studio), six combinable personality levels, streamed Markdown answers, project tools that need your approval for every edit, system prompts written for the classic platforms and toolchains, and an optional animated pet, Codifractic. Keys stay in the Windows Credential Manager. See the [user manual](docs/userManual.md#the-assistant).

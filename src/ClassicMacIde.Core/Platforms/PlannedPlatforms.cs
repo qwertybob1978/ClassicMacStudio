@@ -78,6 +78,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
         ],
         [
             new RetroProjectTemplate("hello-window", "Hello, Intuition", "An Intuition window with a gadget.", RetroSoftwareType.Desktop),
+            new RetroProjectTemplate(Sound.ModTrackerProject.TemplateId, "MOD tracker player (sound project)", "A music project: a ProTracker player for Paula and an on-screen tracker on a 640 x 256 hires screen. The song is edited in the Sound tab.", RetroSoftwareType.Desktop),
             new RetroProjectTemplate("game-loop", "Game loop", "Double-buffered screen, copper list and a frame loop.", RetroSoftwareType.Game),
             new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle", "A turn-based grid puzzle in an Intuition window.", RetroSoftwareType.Game),
             Source.PortableGameTemplate.Harbor,

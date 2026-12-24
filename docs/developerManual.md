@@ -305,6 +305,15 @@ to the song rate, on the C128 it divides the raster interrupt; it does a hard re
 NTSC frequency table on NTSC machines. It uses zero page `$FB-$FE` (the cc65 segment is full). `tracker.c` draws outside the
 interrupt: it scrolls the pattern view (memory copy on the VIC-II, VDC block copy in 80 columns) and draws only the new row.
 
+**Amiga MOD sound projects (`Sound/ModTrackerProject.cs`).** Template `mod-tracker` of the amiga platform (A500 and A1200):
+`src/main.c` (`Sound/Players/modtracker.c`), `src/modplayer.c` and `modplayer.h`; `modplayer.c` marks the project as
+`ProjectKind.Sound` and makes `WinUaeRunner` enable sound. `WriteGeneratedSources` writes `src/song_data.h`: the song exported by
+`SoundTrackerExporters.BuildTrackerMod` as a byte array. `ModTrackerProject.Arrange` turns a bundled example into four channels
+with synthesised samples (envelope plus loop, one-shot drums). The replayer is original code: CIA-B timer for the tempo,
+`audio.device` channel allocation, DMA restart with raster-line waits; it uses no Kickstart 2.0 calls. `SoundImporter.FromMod`
+copies a module of up to four channels unchanged for the `paula` chip (pattern-break rows are decimal in the file, binary in
+the song).
+
 **Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
 `ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.Create` (Help > Create SID music tutorial project) creates a sound project (below) for the chosen machine and writes the three songs (Grieg, Bach and the original Neon Horizon, which `scripts/music/make-neon-horizon.py` generates as MIDI); the chosen one becomes `assets/sound/song.cmsound`. A test imports each
 one through `SoundImporter` and checks that every entry is documented in `MUSIC-EXAMPLES-LICENSES.md`. Add a file only after

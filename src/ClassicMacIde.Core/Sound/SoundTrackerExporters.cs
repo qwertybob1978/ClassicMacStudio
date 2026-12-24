@@ -423,6 +423,8 @@ public static class SoundTrackerExporters
                         {
                             SoundFx.Retrigger => (0xE, 0x90 | (n.Param & 15)),
                             SoundFx.NoteCut => (0xE, 0xC0 | (n.Param & 15)),
+                            // The song holds the row number; a module stores it as two decimal digits.
+                            SoundFx.PatternBreak => (0xD, ((Math.Min(n.Param, 63) / 10) << 4) | (Math.Min(n.Param, 63) % 10)),
                             SoundFx.PulseSlide or SoundFx.FilterSweep or SoundFx.SetFilterCutoff or SoundFx.SetPulse => (fx, param),
                             <= 0x0F => (n.Effect, n.Param),
                             _ => (fx, param),

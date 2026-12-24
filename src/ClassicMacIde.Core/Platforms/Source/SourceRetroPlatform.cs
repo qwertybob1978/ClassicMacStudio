@@ -55,6 +55,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     {
         var templates = _meta.GetTemplates(version, hardware, softwareType)
             .Where(template => _form?.OffersTemplate(template.Id, hardware.Id) ?? true)
+            // The MOD tracker draws its own 640-wide hires screen: offered for the two machines, not for single display modes.
+            .Where(template => template.Id != Sound.ModTrackerProject.TemplateId || hardware.Id is "amiga-500" or "amiga-1200")
             .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType)).ToArray();
         if (softwareType == RetroSoftwareType.Desktop && Apps.SpreadsheetApp.AppliesTo(Id))
         {
@@ -109,6 +111,12 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             // A sound project: the tracker and its player only. The song data is generated with the other sources.
             var tracker = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
             return new MacTemplateOutput(tracker, Sound.SidTrackerProject.SourceFiles());
+        }
+
+        if (Sound.ModTrackerProject.Supports(Id) && templateId == Sound.ModTrackerProject.TemplateId)
+        {
+            var player = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
+            return new MacTemplateOutput(player, Sound.ModTrackerProject.SourceFiles());
         }
 
         var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];
@@ -174,6 +182,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
 
         var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
         written.AddRange(Sound.SidTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
+        written.AddRange(Sound.ModTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
         written.AddRange(MarsProjectAssets.Refresh(projectDirectory, SourceFolderName));
         written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
         if (_form is not null && _form.AppliesTo(project, directory) &&

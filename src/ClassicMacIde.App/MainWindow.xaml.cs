@@ -200,7 +200,8 @@ public partial class MainWindow : Window
             var tag = ((sender as MenuItem)?.Tag as string ?? "grieg-mountain-king").Split('|');
             var song = tag[0];
             var profile = tag.Length > 1 ? tag[1] : ClassicMacIde.Core.Platforms.PlatformFamily.UltimateU64;
-            var machine = profile == ClassicMacIde.Core.Platforms.PlatformFamily.UltimateU64 ? "8sid" : profile.StartsWith("c128", StringComparison.Ordinal) ? "c128" : "c64";
+            var machine = profile == ClassicMacIde.Core.Platforms.PlatformFamily.UltimateU64 ? "8sid" : profile.StartsWith("c128", StringComparison.Ordinal) ? "c128"
+                : profile.StartsWith("amiga", StringComparison.Ordinal) ? profile.Replace("-", "", StringComparison.Ordinal) : "c64";
             var shortName = ClassicMacIde.Core.Sound.SoundTutorialProject.Songs.Single(s => s.Id == song).Short;
             var name = "sound-tutorial-" + machine + "-" + shortName;
             var directory = Path.Combine(root, name);
