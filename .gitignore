@@ -150,6 +150,11 @@ images/
 !/docs/images/platforms/atari-depot-shift.png
 !/docs/images/platforms/zx-depot-shift.png
 !/docs/images/platforms/vic20-depot-shift.png
+!/docs/images/platforms/riscpc-word-processor.png
+!/docs/images/platforms/riscpc-spreadsheet.png
+!/docs/images/platforms/archimedes-hello-window.png
+!/docs/images/platforms/archimedes-sunset-circuit.png
+!/docs/images/platforms/archimedes-depot-shift.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

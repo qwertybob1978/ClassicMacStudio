@@ -15,6 +15,7 @@ public static class EntityExporters
         new("dos-x86", 320, 200),
         new("amiga", 320, 256),
         new("atari-st", 320, 200),
+        new("archimedes", 320, 256),
         new("c64", 320, 200),
         new("apple2", 280, 192),
         new("atari8", 256, 192),

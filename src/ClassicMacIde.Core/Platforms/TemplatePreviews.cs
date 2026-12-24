@@ -32,6 +32,8 @@ public static class TemplatePreviews
             ["zx-spectrum"] = "apps/word-processor-zx-spectrum.png",
             ["vic20"] = "apps/word-processor-vic20.png",
             ["atari-st"] = "apps/word-processor-atari-st.png",
+            ["riscpc"] = "platforms/riscpc-word-processor.png",
+            ["archimedes"] = "platforms/riscpc-word-processor.png",
         },
         ["spreadsheet"] = new()
         {
@@ -44,7 +46,10 @@ public static class TemplatePreviews
             ["atari8"] = "apps/spreadsheet-atari8.png",
             ["zx-spectrum"] = "apps/spreadsheet-zx-spectrum.png",
             ["atari-st"] = "apps/spreadsheet-atari-st.png",
+            ["riscpc"] = "platforms/riscpc-spreadsheet.png",
+            ["archimedes"] = "platforms/riscpc-spreadsheet.png",
         },
+        ["hello-window"] = new() { ["archimedes"] = "platforms/archimedes-hello-window.png" },
         ["gfxwin-form"] = new() { ["c64"] = "gfxwin-c64-form.png", ["c64u"] = "gfxwin-c64-form.png" },
         ["petwin-form"] = new()
         {

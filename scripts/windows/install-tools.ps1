@@ -13,15 +13,16 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra
-    fuse hatari atari-gcc
+    fuse hatari atari-gcc arcem rpcemu
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
     amiga-gcc  Amiga 68k cross compiler, built inside WSL (about an hour)
+    riscos-gcc GCCSDK APCS-26 compiler for the Acorn platforms, built inside WSL
     xum1541    OpenCBM, its XUM1541 plugin and the USB setup utility
 
 .PARAMETER Components   Names to install; default is the plain-download set.
-.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc).
+.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc, riscos-gcc).
 .PARAMETER ToolsRoot    Install folder; default <checkout>\.local-tools.
 .PARAMETER Force        Download and install again even when the tool is already present.
 .PARAMETER List         Show the components and their state, change nothing.
@@ -466,6 +467,34 @@ $core['atari-gcc'] = @{
     }
 }
 
+$core['arcem'] = @{
+    Setting = 'arcem'; Label = 'ArcEm (Acorn Archimedes emulator; no ROM: install ArcLibre or your RISC OS 3 yourself)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'arcem') { param($d) Has-File $d @('ArcEm.exe') } 2 }
+    Install = {
+        $release = @{
+            url = 'https://sourceforge.net/projects/arcem/files/arcem/1.50/arcem-1.50-windows.zip/download'
+            name = 'arcem-1.50-windows.zip'
+            sha256 = 'B541254593AB87C28BB7016EA7D0590EFD1FE0995C182CCFC5BA4447F5A10CAE'
+            destination = Join-Path $ToolsRoot 'arcem'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['rpcemu'] = @{
+    Setting = 'rpcemu'; Label = 'RPCEmu (Acorn Risc PC emulator; no ROM and no RISC OS disc: install RISC OS 5 yourself)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'rpcemu') { param($d) Has-File $d @('RPCEmu-Interpreter.exe', 'RPCEmu-Recompiler.exe') } 2 }
+    Install = {
+        $release = @{
+            url = 'https://www.marutan.net/rpcemu/cgi/download.php?sFName=0.9.5/rpcemu-win32-archive-0.9.5.zip'
+            name = 'rpcemu-0.9.5.zip'
+            sha256 = 'BC57D19713B90BAF9D9F8BE51DEC2B9AB158EC74EEDC3FC0A84B6D3FD8510329'
+            destination = Join-Path $ToolsRoot 'rpcemu'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
 # Optional components
 $optional = [ordered]@{}
 $optional['xum1541'] = @{
@@ -536,6 +565,16 @@ $optional['amiga-gcc'] = @{
         Invoke-Wsl "bash '$(ConvertTo-WslPath $wslScripts)/build-amiga-gcc.sh'"
     }
     SettingValue = '~/amiga/opt'
+}
+
+$optional['riscos-gcc'] = @{
+    Setting = 'riscos-gcc'; Label = 'GCCSDK APCS-26 compiler (Acorn cross compiler, built inside WSL)'; Wsl = $true
+    Check   = { if (Test-WslFile '$HOME/riscos-apcs26/bin/drlink') { 'wsl' } else { $null } }
+    Install = {
+        Assert-Wsl
+        Invoke-Wsl "bash '$(ConvertTo-WslPath $wslScripts)/build-riscos-gcc.sh'"
+    }
+    SettingValue = '~/riscos-apcs26'
 }
 
 function Get-WslDistro {

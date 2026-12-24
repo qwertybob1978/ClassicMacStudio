@@ -65,6 +65,14 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (games, text programs, spreadsheet, word processor, form designer) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs; word processor and form designer with 32 KB) |
 | [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
+| [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
+| [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
+
+For the Acorn machines see the [Acorn guide](platforms/archimedes.md): choose the platform, the machine and a template,
+then **Build & Run**; the build also writes the application folder and a bootable `.adf` disc for **Home > Disk image** and
+**Write to floppy**.
+
+![Spreadsheet on RISC OS 5](images/platforms/riscpc-spreadsheet.png)
 
 Atari 8-bit, ZX Spectrum and VIC-20: choose the machine (for the VIC-20, its memory expansion), then **Game** and a
 game, or **Desktop application** and a template (below), and use **Build & Run**. Only games that work on the chosen

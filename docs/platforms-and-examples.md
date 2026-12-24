@@ -16,6 +16,8 @@ templates that fit the target. For a game manual or capture, use the [game galle
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (games, text programs, spreadsheet, word processor, form designer) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs; word processor and form designer with 32 KB) |
 | [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
+| [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
+| [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 
 ## Desktop application example: Spreadsheet
 

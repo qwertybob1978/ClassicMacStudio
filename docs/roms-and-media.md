@@ -19,6 +19,16 @@ Workbench disks and a licensed WinUAE setup. Then set **Amiga files (ROMs, Workb
 (normally `C:\Users\Public\Documents\Amiga Files`, holding `Shared\rom` and `Shared\adf`). ClassicStudio reads the
 files in place and never copies them.
 
+## Acorn Archimedes, Risc PC and A7000
+
+ArcEm and RPCEmu contain no ROMs, and ClassicStudio downloads none.
+
+- Archimedes: the free [ArcLibre](https://github.com/acorn-playground/arclibre) ROM (Apache 2.0, compatible with RISC OS
+  3.11, built from the Apache-licensed RISC OS sources), or an image of a RISC OS 3 ROM from a machine or licence you own.
+  Do not use ROM dumps of unknown origin.
+- Risc PC and A7000: RISC OS 5 (Apache 2.0) from [RISC OS Open](https://www.riscosopen.org/content/downloads/riscpc):
+  the IOMD ROM image and the HardDisc4 disc. Check the published MD5 sums.
+
 ## Atari 8-bit, ZX Spectrum and VIC-20
 
 - Atari: Altirra contains replacement OS and BASIC firmware, so no Atari ROMs are needed. Use original ROMs only if you

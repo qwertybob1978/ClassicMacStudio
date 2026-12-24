@@ -45,6 +45,9 @@
 #define SS_ROWS 16
 #define SS_POOL 512
 #define SS_STACK 24
+#elif defined(__riscos__)
+/* The ARM2 and ARM3 have no floating point unit and the runtime links no floating point library. */
+#define SS_FIXED
 #elif defined(__ATARIXL__)
 /* 800XL and 130XE: 40 columns and the RAM under the OS. */
 #define SS_FIXED

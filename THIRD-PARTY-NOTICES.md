@@ -31,6 +31,10 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 - Hatari — GPLv2+, https://www.hatari-emu.org (its Windows build includes EmuTOS, GPLv2+, https://emutos.sourceforge.io; no Atari TOS ROM)
 - m68k-atari-mintelf GCC and binutils (GPLv3+), MiNTLib (LGPL and BSD-style parts), GEMlib and fdlibm, built by Thorsten Otto, https://tho-otto.m68k.eu/crossmint.php
 - Fuse — GPLv2+, https://fuse-emulator.sourceforge.net (downloaded by the installer from the project's own SourceForge release, never included here; the package carries the Spectrum ROMs under Amstrad's permission)
+- ArcEm — GPLv2+, https://arcem.sourceforge.net
+- RPCEmu — GPLv2, https://www.marutan.net/rpcemu/
+- GCCSDK APCS-26 compiler and drlink — GPL, https://github.com/acorn-playground/gcc-apcs26 (built and installed by the user; no library of it is linked into programs)
+- ArcLibre and RISC OS 5 — Apache 2.0, https://github.com/acorn-playground/arclibre and https://www.riscosopen.org (installed by the user; never bundled)
 - AppleCommander — GPLv2, https://applecommander.sourceforge.net
 - AppleWin — GPLv2+, https://github.com/AppleWin/AppleWin (ProDOS 2.4.3 disk image shipped with it)
 - amiga-gcc (GCC, binutils, vbcc, vasm, vlink, libnix, NDK) — see https://github.com/erique/amiga-gcc for each component's license

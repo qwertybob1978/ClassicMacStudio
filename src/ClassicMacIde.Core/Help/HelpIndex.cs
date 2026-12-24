@@ -411,6 +411,7 @@ public static class HelpLibrary
         ("docs/platforms/zx-spectrum.md", "platform-zx-spectrum", "ZX Spectrum", "Platforms"),
         ("docs/platforms/vic-20.md", "platform-vic-20", "Commodore VIC-20", "Platforms"),
         ("docs/platforms/atari-st.md", "platform-atari-st", "Atari ST and STE", "Platforms"),
+        ("docs/platforms/archimedes.md", "platform-acorn", "Acorn Archimedes and Risc PC", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];
 

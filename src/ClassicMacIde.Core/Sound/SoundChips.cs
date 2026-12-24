@@ -56,6 +56,7 @@ public static class SoundChips
         new("ay8910", "General Instrument AY-3-8910 (Mockingboard, CP/M, MSX)", 3, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Tone/Noise mixer", "Volume 0..15", "Envelope shape", "Envelope period"], 24, 108, Common, 128, SoundExportFormat.Psg, "Three tone channels, one noise generator."),
         new("pokey", "Atari POKEY", 4, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Distortion", "Volume 0..15"], 36, 96, ["Volume"], 128, null, "Four channels; 8-bit dividers."),
         new("applespk", "Apple II speaker ($C030)", 1, SoundChannelKind.Tone, ["Pitch"], 36, 96, ["Arpeggio"], 256, SoundExportFormat.AppleSpeaker, "1-bit; CPU is busy while playing."),
+        new("vidc", "Acorn VIDC sound (RISC OS voices)", 2, SoundChannelKind.Tone, ["Pitch"], 36, 96, ["Arpeggio"], 256, null, "The games play tones on two of the RISC OS voices; the preview is the generic synth."),
         new("saa1099", "Philips SAA1099 x2 (Game Blaster / CMS)", 12, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Volume 0..15", "Tone/Noise", "Panning"], 24, 107, Common, 256, null, "Two chips of six square-wave voices, stereo."),
         new("sn76496", "TI SN76496 (Tandy, PCjr, IBM PS/1)", 4, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Volume 0..15", "Noise mode"], 45, 107, Common, 256, null, "Three square-wave voices and one noise generator."),
         new("lptdac", "Parallel port DAC (Covox, Disney Sound Source)", 1, SoundChannelKind.Sample, ["Sample", "Rate"], 0, 127, ["Volume"], 256, null, "8-bit samples mixed by the CPU; the Sound Source is fixed at 7 kHz."),
@@ -77,6 +78,7 @@ public static class SoundChips
             "zx-spectrum" => ["ay8910"],
             "dos-x86" => ["pcspeaker", "opl2", "opl3", "sbpcm", "gus", "midi", "saa1099", "sn76496", "ay8910", "sid6581", "lptdac"],
             "mac" => ["macsnd"],
+            "archimedes" => ["vidc"],
             _ => [],
         };
         return ids.Select(i => ById(i)!).ToArray();

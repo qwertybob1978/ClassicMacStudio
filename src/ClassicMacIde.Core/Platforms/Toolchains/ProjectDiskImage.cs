@@ -51,6 +51,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
     public static readonly FloppyMedium SpectrumPlus3 = new("ZX Spectrum +3 180 KB", ".dsk", Plus3Disk.ImageSize, "zx.3dos.ss40", 40, 1,
         RawSize: Plus3Disk.RawSize);
 
+    public static readonly FloppyMedium Acorn = new("Acorn ADFS D 800 KB (bootable)", ".adf", AdfsImage.Size, "acorn.adfs.800", 80);
+
     public static FloppyMedium? ForPlatform(string platformId) => platformId switch
     {
         "mac" => Macintosh,
@@ -62,6 +64,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "atari-st" => AtariSt,
         "atari8" => Atari,
         "zx-spectrum" => SpectrumPlus3,
+        "archimedes" or "riscpc" => Acorn,
         _ => null,
     };
 
@@ -92,6 +95,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "atari-st" => Path.Combine(output, Source.AtariSt.ProgramName(Path.GetFileNameWithoutExtension(projectFile)).ToLowerInvariant() + ".prg"),
             "atari8" => Path.Combine(output, name + ".xex"),
             "zx-spectrum" => Path.Combine(output, name + ".tap"),
+            // The build writes the complete disc image with the application and its !Boot.
+            "archimedes" or "riscpc" => Path.Combine(output, name + ".adf"),
             _ => null,
         };
         if (File.Exists(program))

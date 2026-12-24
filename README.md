@@ -23,6 +23,8 @@ Note: scroll all the way down to see part of my collection 😉
 | [ZX Spectrum](docs/platforms/zx-spectrum.md) | Z88DK, Fuse (games, text programs, spreadsheet, word processor, form designer) |
 | [Commodore VIC-20](docs/platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs; word processor and form designer with 32 KB) |
 | [Atari ST and STE](docs/platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
+| [Acorn Archimedes](docs/platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
+| [Acorn Risc PC / A7000](docs/platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 
 ![Mars Conquest on an Atari ST with a monochrome monitor, in Hatari](docs/images/platforms/atari-st-mars-mono.png)
 
@@ -37,7 +39,11 @@ The XUM1541 route checks the detected IEC drive and can format a 1541 disk after
 Greaseweazle setup lists Windows COM ports and checks the configured drive type against the disk format.
 Macintosh exports support 400 KB, 800 KB and 1.44 MB HFS floppies. DOS exports support 360 KB, 720 KB, 1.2 MB and
 1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81. Atari 8-bit builds make a bootable ATR, ZX Spectrum builds a +3
-DSK and VIC-20 builds a D64. Atari ST builds save ST and MSA images.
+DSK and VIC-20 builds a D64. Atari ST builds save ST and MSA images. Acorn builds make a bootable 800 KB ADFS disc.
+
+
+![Spreadsheet on RISC OS 5](docs/images/platforms/riscpc-spreadsheet.png)
+![Depot Shift on an Archimedes](docs/images/platforms/archimedes-depot-shift.png)
 [Floppy hardware guide](docs/floppy-hardware.md)
 
 ## Install
