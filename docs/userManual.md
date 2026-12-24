@@ -64,10 +64,16 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 
 Atari 8-bit, ZX Spectrum and VIC-20 are at a first stage: choose the machine (for the VIC-20, its memory expansion),
 the **Text screen program** template and a name, edit `src/main.c` and use **Build & Run**. These projects show the code
 editor only: no designers, asset editors, Tests pane or sound.
+
+Atari ST and STE projects offer TOS, GEM and sound programs, the portable games with their editors and Tests pane, the
+word processor and the spreadsheet. Choose the machine and the monitor in the wizard: a monochrome monitor runs the text
+editions of the games and Mars Conquest's own 640 x 400 edition, and has no Palette tab. Follow the
+[Atari ST guide](platforms/atari-st.md) or the [Depot Shift tutorial](../tutorial/guides/atari-st-depot-shift.md).
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.
@@ -764,7 +770,7 @@ manually entered port. Greaseweazle has its own **Refresh ports** button in Opti
 ### Save or write a compiled floppy
 
 1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target. Atari 8-bit gives a bootable 90 KB
-   `.atr`, the ZX Spectrum a +3 `.dsk` and the VIC-20 a `.d64` (see their [platform guides](platforms/)). For
+   `.atr`, the ZX Spectrum a +3 `.dsk`, the VIC-20 a `.d64` and the Atari ST a 720 KB `.st` or `.msa` (see their [platform guides](platforms/)). For
    Macintosh or DOS, select a capacity that matches your drive. For Commodore, select D64, D71 or D81 and review
    the disk name and two-character ID.
 2. To write a physical disk, set it up once with **Tools > Floppy Setup Wizard**: choose the interface, find its

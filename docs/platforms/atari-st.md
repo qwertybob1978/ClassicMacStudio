@@ -1,0 +1,108 @@
+# Atari ST and STE
+
+ClassicStudio builds C programs for the Atari ST and STE with the `m68k-atari-mintelf` GCC into a `.PRG` and runs them
+in Hatari with EmuTOS. No Atari TOS ROM is needed.
+
+## Profiles
+
+| Profile | Screen | Hatari |
+|---|---|---|
+| Atari ST, colour monitor | 320 x 200, 16 of 512 colours | `--machine st --monitor rgb` |
+| Atari ST, monochrome monitor | 640 x 400, black and white | `--machine st --monitor mono` |
+| Atari STE, colour monitor | 320 x 200, 16 of 4096 colours, DMA sound | `--machine ste --monitor rgb` |
+| Atari STE, monochrome monitor | 640 x 400, DMA sound | `--machine ste --monitor mono` |
+
+All profiles run in 1 MB of RAM.
+
+## Install the toolchain and emulator
+
+Run the [tool installer](../installing-tools.md) with the components `atari-gcc` and `hatari`. It installs:
+
+- Thorsten Otto's [MiNT builds](https://tho-otto.m68k.eu/crossmint.php) for Windows: GCC 15.2, binutils, MiNTLib,
+  GEMlib and fdlibm, about 1 GB unpacked. The site publishes no checksums; the installer checks each file against the
+  SHA-256 of the version ClassicStudio was built and tested with.
+- [Hatari](https://www.hatari-emu.org/) 2.6.1, which includes [EmuTOS](https://emutos.sourceforge.io/).
+
+To use your own copies, set **Tools > Options > Atari ST GCC (MiNT)** and **Hatari** (or `ATARI_GCC_HOME` and `HATARI`).
+**Atari ST TOS image** (`ATARI_TOS`) is optional: another EmuTOS image, or a TOS ROM you dumped from your own machine.
+ClassicStudio never downloads or ships one.
+
+## Tutorial: your first program
+
+1. **File > New**, choose **Atari ST / STE**, a profile, and **TOS program**.
+2. Open `src/main.c`. It prints with `printf` and waits for a key.
+3. Choose **Build & Run**. The program is written to `build/<name>.prg` (at most eight characters, as TOS requires).
+   Hatari opens in a window, uses the build folder as drive `C:` and starts the program.
+4. Press a key to return to the desktop, and close Hatari.
+
+For a game, follow [Depot Shift on the Atari ST](../../tutorial/guides/atari-st-depot-shift.md).
+
+## Templates
+
+| Template | What it shows |
+|---|---|
+| TOS program | `printf`, keyboard input |
+| GEM window | A GEM desktop application with a window (AES and VDI through GEMlib) |
+| Sound demo (YM2149 and STE DMA) | The three tone channels of the YM2149; on an STE also a sample through DMA sound |
+| Word processor, Spreadsheet | The portable applications on an 80 column screen |
+| Games | The portable games |
+
+### Games
+
+- **Colour monitor:** the graphical editions use low resolution. The portable 256 x 192 picture is centred on the
+  screen; drawing is double-buffered in software, sprites included. The text editions draw with the system font.
+- **Monochrome monitor:** the text editions, in 16 x 16 pixel cells, and **Mars Conquest**, which has its own 1-bit art
+  and draws the full 640 x 400 screen. Other graphical games are not offered: they have colour art only, and
+  ClassicStudio does not dither it for a 1-bit screen.
+
+![Mars Conquest on the monochrome monitor](../images/platforms/atari-st-mars-mono.png)
+
+![Mars Conquest on the colour monitor](../images/overview/mars-conquest-atari-st.png)
+
+### Controls
+
+The games use the cursor keys or `W` `A` `S` `D`, Space, `E`, Return and the letters shown on screen. `Esc` leaves.
+A joystick in port 1 moves and fires. Mars Conquest uses the mouse instead: the left button selects and places, the
+right button gives orders.
+
+### Applications
+
+The word processor and spreadsheet use 80 columns. On a colour monitor they switch to medium resolution with black
+text and restore the old resolution on exit. See the on-screen menu lines for the commands.
+
+![Spreadsheet on the colour monitor](../images/apps/spreadsheet-atari-st.png)
+
+![Word processor on the monochrome monitor](../images/apps/word-processor-atari-st-mono.png)
+
+## Editors
+
+Game projects show the editors of their game type (Sprites, Tiles, Palette, Level, Data, Sound and so on) and the
+Tests pane. Applications show the code editor.
+
+- **Palette:** ST profiles edit 3 bits per gun; STE profiles also offer 4 bits. A monochrome profile has no Palette tab.
+  Mars Conquest loads the palette you edit; the other portable games draw with their 16 fixed logical colours.
+- **Sprites:** **Atari ST sprite 16x16 (16 colors)** exports one byte per pixel, the format `retro_gfx_define_tile`
+  takes (as four 8 x 8 tiles of data). **Atari ST monochrome 16x16 (1-bit)** exports rows with the leftmost pixel in
+  bit 7 and 1 for black.
+- **Sound:** game sound exports to the notes of the three YM2149 channels. On an STE, noise effects also play through
+  DMA sound.
+
+## Disk images and floppy disks
+
+**Home > Disk image** saves a 720 KB `.st` image (or a compressed `.msa`) with the program. TOS programs and games go
+into the `AUTO` folder, so the disk starts them at boot; GEM programs go into the root folder, to be started from the
+desktop. **Home > Write to floppy** writes the disk with a Greaseweazle (`atarist.720`, 3.5-inch drive). Writing to a
+physical disk has not been tried.
+
+## What has been checked
+
+Every template was built with the toolchain for all four profiles. In Hatari 2.6.1 with EmuTOS the following were seen
+on screen: TOS program, GEM window, sound demo (STE), Depot Shift (colour and monochrome text), Sunset Circuit (STE),
+HCM (colour), Mars Conquest (colour and monochrome), the spreadsheet and the word processor, and booting from `.st` and
+`.msa` images. Keys, the joystick and the mouse were exercised by a test program that feeds TOS's keyboard buffer and
+vectors, not by a physical keyboard. Sound was not listened to. The other games have been built but not run.
+
+## Not included yet
+
+Serial transfer and the Agent for the RS-232 port, debugging, a GEM form designer, MOD playback through DMA sound, hard
+disk images, and testing on real hardware, replicas or an original TOS.

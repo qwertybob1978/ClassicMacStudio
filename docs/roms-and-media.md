@@ -27,6 +27,12 @@ files in place and never copies them.
   emulators. ClassicStudio does not download them; you install Fuse yourself.
 - VIC-20: VICE includes the ROMs `xvic` uses.
 
+## Atari ST and STE
+
+Hatari's Windows build includes [EmuTOS](https://emutos.sourceforge.io/), a free replacement for TOS, so no Atari ROM is
+needed. To test on original TOS, dump the ROM of a machine you own and set **Atari ST TOS image** to it. ClassicStudio
+never downloads or ships a TOS ROM.
+
 ## Apple II and Macintosh
 
 Dump the ROM from hardware you own. A real Apple II, IIe or Macintosh holds its ROM in chips or SIMMs that a ROM
