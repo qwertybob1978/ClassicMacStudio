@@ -14,13 +14,14 @@ public enum CharsetMode
 /// <summary>Which platforms have an editable character set, and each one's character cell facts.</summary>
 public static class CharsetPlatforms
 {
-    public static bool Supports(string platformId) => Platforms.PlatformFamily.Base(platformId) is "c64" or "c128" or "apple2" or "amiga";
+    public static bool Supports(string platformId) => Platforms.PlatformFamily.Base(platformId) is "c64" or "c128" or "apple2" or "amiga" or "dos-x86";
 
     /// <summary>First character code and number of characters the platform's charset covers by default.</summary>
     public static (int First, int Count) DefaultRange(string platformId) => platformId switch
     {
         "apple2" => (0, 128),
         "amiga" => (32, 224),
+        "dos-x86" => (0, 128),
         _ => (0, 256),
     };
 
@@ -218,6 +219,7 @@ public sealed class CharsetDocument
         {
             "apple2" => "/* eight bytes per glyph, seven pixels each, leftmost pixel in bit 0 (Apple II hi-res shape order) */",
             "amiga" => "/* eight bytes per glyph, leftmost pixel in bit 7 (one bitplane font strip) */",
+            "dos-x86" => "/* eight bytes per glyph, leftmost pixel in bit 7 (Hercules graphics) */",
             _ => "/* eight bytes per glyph, leftmost pixel in bit 7; load at the VIC-II character base (a multiple of 2048) */",
         });
         text.Append(GameAssetJson.Bytes(name + "_glyphs", bytes, GlyphBytes));

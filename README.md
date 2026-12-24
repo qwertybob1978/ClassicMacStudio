@@ -80,7 +80,9 @@ The IDE supports C, the language closest to machine language available on every 
 - **SID tracker player**: a sound-project template for the C64, the C128 (40 or 80 columns) and the C64 Ultimate that plays your song and shows it as a tracker on the machine's own screen.
 - **MOD tracker player**: the same for the Amiga 500 and 1200, a ProTracker player on a hires screen with a waveform per Paula channel; `.mod` files import with their patterns and effects.
 
-- **DOS tracker player**: the same for MS-DOS PCs, on an 80 x 25 text screen, with drivers for the PC speaker, Tandy and PS/1 sound, Game Blaster, AdLib and OPL3, Covox and Disney Sound Source, Sound Blaster, Windows Sound System, ES1371, Gravis UltraSound, General MIDI and more; the card is chosen or detected. Which drivers have been run is listed in the [user manual](docs/userManual.md#dos-tracker-player-ms-dos-sound-project).
+- **DOS tracker player**: the same for MS-DOS PCs, on its own 720 x 348 graphics screen with a Hercules card and an 80 x 25 text screen elsewhere, with drivers for the PC speaker, Tandy and PS/1 sound, Game Blaster, AdLib and OPL3, Covox and Disney Sound Source, Sound Blaster, Windows Sound System, ES1371, Gravis UltraSound, General MIDI and more; the card is chosen or detected. Which drivers have been run is listed in the [user manual](docs/userManual.md#dos-tracker-player-ms-dos-sound-project).
+
+  ![DOS tracker on a Hercules card](docs/images/dos-tracker-hercules.png)
 
   ![MOD tracker on an Amiga 500](docs/images/mod-tracker-amiga.png)
 
