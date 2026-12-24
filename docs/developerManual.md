@@ -350,7 +350,7 @@ the song).
 **DOS tracker projects (`Sound/DosTrackerProject.cs`).** Template `dos-tracker` of the dos-x86 platform. Sources, all in
 `Sound/Players/`: `dostracker.c` (copied as `src/main.c`, text screen and card selection), `dosherc.c` (the 720 x 348
 Hercules screen), `dosvga.c` (the 640 x 480 sixteen colour VGA screen; write mode 3 draws a glyph into all four planes with
-one write, write mode 1 scrolls the pattern through the latches), `dosaudio.h` (which declares the `GraphicScreen` table
+one write, write mode 1 scrolls the pattern through the latches), `dossongs.c` (song files), `dosaudio.h` (which declares the `GraphicScreen` table
 both screens fill, so `dostracker.c` treats them alike), `dosplayer.c` (sequencer,
 mirrors `SoundSequencer`; its presence makes the project `ProjectKind.Sound`), `dossynth.c` (cards that make their own sound,
 ticked from the timer interrupt at the song rate) and `dospcm.c` (mixer, DMA ring, LPT and speaker output, GUS).
@@ -364,6 +364,19 @@ to match the profile. The graphics screens draw in small pieces and call
 `screen_service` between them so that the card stays fed; wave panels are drawn one per song tick and skipped while
 `sound_late` is set. To add a card, add a `Driver` entry, its id to `SoundCardCatalog` and, when the IDE uses another id, an alias in
 `dostracker.c`; `DosTrackerProjectTests` checks that every DOS card of the IDE has a driver.
+
+**Original synthesizer songs (`Sound/Songs/`).** `SynthSongs` holds the nine songs as composition data (`SynthScore.cs`:
+chords, melody strings such as `d5:6 f5:2 | ...`, drum grooves, bass and arpeggio figures, sections and form).
+`SynthArranger.Arrange(song, variant)` composes the parts and maps them onto the voices of a `SynthVariant` (1, 2, 4 or 8
+SIDs, Paula, DOS) as an ordinary `SoundProject`; small machines merge parts (`Interleave`, `Gaps`) rather than dropping
+tracks. They are `SoundExampleKind.Song` entries of `SoundExamples`, so `Import(example, chipId, sidCount)` arranges
+instead of parsing a file, and the tracker projects' `Arrange` methods use the same path. Filter sweeps are effect `$14`
+cells, which `sid_player.s` writes to `$D416` of every SID. The builds write the library beside the program:
+`ModTrackerProject` as `build/songs/*.mod`, `DosTrackerProject` as `build/*.CTS` (layout in the header comment of
+`Sound/Players/dossongs.c`, which loads them; `song_data.h` therefore declares the song as a `SongInfo` struct with the
+`SONG_*` names as macros). `ProjectDiskImage` and `PcemRunner` add the files that fit on a floppy. Because the songs are
+code, a change to a song shows only in documents arranged afterwards. `SynthSongTests` checks length, loop, every variant
+and the player data limits.
 
 **Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
 `ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.Create` (Help > Create SID music tutorial project) creates a sound project (below) for the chosen machine and writes the three songs (Grieg, Bach and the original Neon Horizon, which `scripts/music/make-neon-horizon.py` generates as MIDI); the chosen one becomes `assets/sound/song.cmsound`. A test imports each

@@ -380,7 +380,7 @@ public static class SoundTrackerExporters
     /// Puts an F command on the first row of a module pattern unless one of its kind is there: on a free effect column, or
     /// else in place of a note's volume command (the note then has its sample's volume).
     /// </summary>
-    private static void SetOnFirstRow(byte[] cells, int pattern, int value, bool tempo)
+    private static void SetOnFirstRow(byte[] cells, int pattern, int value, bool tempo, HashSet<int> reserved)
     {
         var row = pattern * 64 * 16;
         var target = -1;
@@ -388,13 +388,15 @@ public static class SoundTrackerExporters
         {
             var at = row + c * 4;
             var fx = cells[at + 2] & 15;
+            if (reserved.Contains(c)) { continue; }
             if (fx == 0xF && (cells[at + 3] >= 0x20) == tempo) { return; }
             if (target < 0 && fx == 0 && cells[at + 3] == 0) { target = at; }
         }
 
-        for (var c = 3; target < 0 && c >= 0; c--)
+        // A note's volume is only given up for a command that changes something: speed 6 is ProTracker's own.
+        for (var c = 3; target < 0 && (tempo || value != 6) && c >= 0; c--)
         {
-            if ((cells[row + c * 4 + 2] & 15) == 0xC) { target = row + c * 4; }
+            if (!reserved.Contains(c) && (cells[row + c * 4 + 2] & 15) == 0xC) { target = row + c * 4; }
         }
 
         if (target < 0) { return; }
@@ -468,10 +470,11 @@ public static class SoundTrackerExporters
         }
 
         // The starting speed (and, for a song timed at 60 Hz, the tempo of 60 ticks a second) on the first row played.
+        // The voices kept for effects stay empty.
         if (map.Count > 0)
         {
-            SetOnFirstRow(cells, map[project.Order[0]], speed, tempo: false);
-            if (project.FrameHz == 60) { SetOnFirstRow(cells, map[project.Order[0]], 150, tempo: true); }
+            SetOnFirstRow(cells, map[project.Order[0]], speed, tempo: false, reserved);
+            if (project.FrameHz == 60) { SetOnFirstRow(cells, map[project.Order[0]], 150, tempo: true, reserved); }
         }
 
         using var stream = new MemoryStream();

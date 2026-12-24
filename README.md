@@ -101,8 +101,9 @@ The IDE supports C, the language closest to machine language available on every 
 
 ### Sound and music
 
-- **Music designer** with MIDI and MOD import, MIDI keyboard recording and 1 to 8 SIDs on the C64 Ultimate ([tutorial](docs/sound-tutorial.md)). Bundled MOD examples are by CityXen, used with credit ([licences](MUSIC-EXAMPLES-LICENSES.md)).
+- **Music designer** with MIDI and MOD import, MIDI keyboard recording and 1 to 8 SIDs on the C64 Ultimate ([tutorial](docs/sound-tutorial.md)). Bundled MOD examples are by CityXen, used with credit ([licences](./MUSIC-EXAMPLES-LICENSES.md)).
 - **Trackers that run on the machine**: SID (C64, C128, Ultimate), MOD (Amiga 500 and 1200) and MS-DOS, with drivers from the PC speaker to Gravis UltraSound ([what has been run](docs/userManual.md#dos-tracker-player-ms-dos-sound-project)).
+- **Nine original synthesizer songs**, arranged for one to eight SIDs, the Amiga and DOS sound cards, to play, choose on the machine and edit ([list](docs/userManual.md#original-synthesizer-songs)).
 
 <table>
 <tr>
@@ -110,7 +111,7 @@ The IDE supports C, the language closest to machine language available on every 
 <td align="center" width="50%"><img src="docs/images/mod-tracker-amiga.png" width="440" alt="MOD tracker, Amiga 500"><br><sub>MOD tracker, Amiga 500</sub></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/images/dos-tracker-vga.png" width="440" alt="Tracker, MS-DOS VGA"><br><sub>Tracker, MS-DOS VGA</sub></td>
+<td align="center" width="50%"><img src="docs/images/apps/dos-tracker-songs.png" width="440" alt="Tracker, MS-DOS VGA, playing Voltage Runner"><br><sub>Tracker, MS-DOS VGA</sub></td>
 <td align="center" width="50%"><img src="docs/images/sid-tracker-c128-80.png" width="440" alt="SID tracker, Commodore 128 in 80 columns"><br><sub>SID tracker, Commodore 128 in 80 columns</sub></td>
 </tr>
 </table>

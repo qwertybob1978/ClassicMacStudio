@@ -134,7 +134,8 @@ public sealed class SoundPlaybackTests
         var licences = File.ReadAllText(Path.Combine(root!, "MUSIC-EXAMPLES-LICENSES.md"));
         foreach (var example in SoundExamples.All)
         {
-            Assert.Contains(example.FileName, licences);
+            // An original song is composed in code, not shipped as a file: it is listed by its title.
+            Assert.Contains(example.Kind == SoundExampleKind.Song ? example.Title : example.FileName, licences);
             Assert.Contains(example.SourceUrl, licences);
         }
     }
