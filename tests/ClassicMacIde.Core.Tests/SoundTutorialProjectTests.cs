@@ -57,6 +57,23 @@ public sealed class SoundTutorialProjectTests
         finally { if (Directory.Exists(dir)) { Directory.Delete(dir, true); } }
     }
 
+    [Theory]
+    [InlineData("amiga-500")]
+    [InlineData("amiga-1200")]
+    public void TutorialProjectForAnAmigaIsAModProject(string profile)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "tutorial-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            SoundTutorialProject.Create(dir, "neon-horizon", profile);
+            Assert.True(File.Exists(Path.Combine(dir, "src", "modplayer.c")));
+            var songs = Directory.GetFiles(dir, "*.cmsound", SearchOption.AllDirectories);
+            Assert.Equal(3, songs.Length);
+            Assert.All(songs, path => Assert.Equal(4, SoundProject.Load(path).ChannelCount));
+        }
+        finally { if (Directory.Exists(dir)) { Directory.Delete(dir, true); } }
+    }
+
     [Fact]
     public void NeonHorizonIsAnOriginalMultiThemeSongWithManyNotes()
     {

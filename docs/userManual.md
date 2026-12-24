@@ -374,6 +374,26 @@ screen, which may lag behind the sound. See the [sound tutorial](sound-tutorial.
 
 ![The tracker on a Commodore 128 in 80 columns](images/sid-tracker-c128-80.png)
 
+### MOD tracker player (Amiga sound project)
+
+The template **MOD tracker player** (Amiga 500 and Amiga 1200) makes a music project: a program that plays
+`assets/sound/song.cmsound` as a ProTracker module through the four Paula channels and shows it on a 640 x 256 hires screen
+(640 x 200 on NTSC), with the waveform and level of every channel. Only the Code and Sound tabs appear.
+
+1. *File > New Project*, pick the Amiga 500 or 1200, software type *Desktop*, template **MOD tracker player (sound project)**.
+   A new project starts with *Neon Horizon*. *Help > Create SID music tutorial project > For an Amiga ...* makes the same
+   project with Neon Horizon, Grieg or Bach.
+2. In the Sound tab edit notes, instruments (Paula samples: import WAV or raw data, loop, volume, finetune) and effects, and
+   save. *Import* reads a `.mod` with its order, patterns, samples and effect commands unchanged (four channels at most).
+3. *Build and Run* (amiga-gcc in WSL, WinUAE). SPACE pauses, R restarts, + and - step through the order list, 1 to 4 mute a
+   channel, Q or ESC quits.
+
+The player implements the ProTracker effects 0 to 7, 9 to D, F, and E0, E1, E2, E6, E9, EA to EE, timed by a CIA timer. The
+editor's preview does not sound the E commands or tremolo; listen to those on the Amiga or in WinUAE. The music runs from the
+interrupt, so the screen may lag behind it but never delays it.
+
+![The MOD tracker on an Amiga 500](images/mod-tracker-amiga.png)
+
 ### The Music designer (Sound editor)
 
 ![The Music designer for a C64 project: pattern grid, Music ribbon tab, Instruments, Music Inspector and Mixer](images/music-designer-c64.png)

@@ -13,6 +13,10 @@ public static class SoundFx
     public const int PortaDown = 0x02;
     public const int TonePorta = 0x03;
     public const int Vibrato = 0x04;
+    public const int TonePortaSlide = 0x05;
+    public const int VibratoSlide = 0x06;
+    public const int Tremolo = 0x07;
+    public const int SampleOffset = 0x09;
     public const int VolumeSlide = 0x0A;
     public const int PositionJump = 0x0B;
     public const int SetVolume = 0x0C;
@@ -37,6 +41,11 @@ public static class SoundFx
         SetVolume => "Set volume 0..F",
         PatternBreak => "Pattern break to row",
         SetSpeed => "Set speed (<20h ticks per row) or tempo (>=20h BPM)",
+        TonePortaSlide => "Tone portamento with volume slide",
+        VibratoSlide => "Vibrato with volume slide",
+        Tremolo => "Tremolo (x speed, y depth)",
+        SampleOffset => "Sample offset (xx00h bytes)",
+        0x0E => "MOD extended (E1/E2 fine slide, E6 loop, E9 retrigger, EC cut, ED delay, EE pattern delay)",
         PulseSlide => "Pulse width slide (signed)",
         FilterSweep => "Filter cutoff sweep (signed)",
         Retrigger => "Retrigger every x ticks",

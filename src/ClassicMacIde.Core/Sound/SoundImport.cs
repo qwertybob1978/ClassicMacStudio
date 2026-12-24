@@ -81,8 +81,58 @@ public static class SoundImporter
 
         if (project.Instruments.Count == 0) { project.Instruments.Add(new SoundInstrument()); }
         notes.Insert(0, $"{module.Channels}-channel module, {module.PatternCount} patterns, {module.Samples.Count(s => s.Data.Length > 2)} samples.");
-        Fill(project, chip, events, notes);
+        if (chip.Id == "paula" && module.Channels <= 4)
+        {
+            CopyModPatterns(data, module, project);
+        }
+        else
+        {
+            Fill(project, chip, events, notes);
+        }
+
         return new SoundImportResult(project, notes);
+    }
+
+    /// <summary>
+    /// Paula plays a module as it is: its order, patterns, channels and effect commands are taken over unchanged (other
+    /// chips get the notes re-allocated to their voices and lose the effects).
+    /// </summary>
+    private static void CopyModPatterns(byte[] data, ModModule module, SoundProject project)
+    {
+        var songLength = Math.Clamp((int)data[950], 1, 128);
+        project.Patterns.Clear();
+        project.Order.Clear();
+        for (var i = 0; i < songLength; i++) { project.Order.Add(data[952 + i]); }
+        var lastSample = new int[module.Channels];
+        for (var p = 0; p < module.PatternCount; p++)
+        {
+            var pattern = SoundPattern.Create($"Pattern {p}", 64, project.ChannelCount);
+            for (var row = 0; row < 64; row++)
+            {
+                for (var c = 0; c < module.Channels && c < pattern.Channels.Count; c++)
+                {
+                    var at = 1084 + (p * 64 + row) * module.Channels * 4 + c * 4;
+                    var sample = (data[at] & 0xF0) | (data[at + 2] >> 4);
+                    var period = ((data[at] & 0x0F) << 8) | data[at + 1];
+                    var effect = data[at + 2] & 0x0F;
+                    int param = data[at + 3];
+                    var note = pattern.Channels[c][row];
+                    if (sample > 0) { lastSample[c] = sample; }
+                    if (period > 0)
+                    {
+                        var used = Math.Clamp(lastSample[c], 1, module.Samples.Count);
+                        note.Pitch = Math.Clamp((int)Math.Round(48 + 12 * Math.Log2(428.0 / period)), 0, 127);
+                        note.Instrument = used - 1;
+                        note.Volume = (int)Math.Round(module.Samples[used - 1].Volume * 15 / 64.0);
+                    }
+
+                    if (effect == SoundFx.PatternBreak) { param = (param >> 4) * 10 + (param & 15); }     // stored as decimal digits
+                    if (effect != 0 || param != 0) { note.Effect = effect; note.Param = param; }
+                }
+            }
+
+            project.Patterns.Add(pattern);
+        }
     }
 
     // ---- shared pipeline -------------------------------------------------------------------------------------------

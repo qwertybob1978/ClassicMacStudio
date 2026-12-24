@@ -112,7 +112,8 @@ public static class GameWorkspace
         ArgumentException.ThrowIfNullOrEmpty(projectDirectory);
         var profile = GameProfile.Detect(projectDirectory, sourceFolder);
         // A sound project has no game content: it gets the sound folder only.
-        IReadOnlyList<string> assetFolders = Sound.SidTrackerProject.IsSoundProject(Path.Combine(projectDirectory, sourceFolder))
+        IReadOnlyList<string> assetFolders = Sound.SidTrackerProject.IsSoundProject(Path.Combine(projectDirectory, sourceFolder)) ||
+            Sound.ModTrackerProject.IsSoundProject(Path.Combine(projectDirectory, sourceFolder))
             ? ["assets/sound"]
             : AssetFolders(platformId, profile);
         foreach (var folder in assetFolders.Concat(["docs", "build", sourceFolder]))

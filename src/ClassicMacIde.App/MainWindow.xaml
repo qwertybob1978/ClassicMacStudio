@@ -273,6 +273,16 @@
                         <MenuItem Header="_Bach: Prelude No. 1 in C (public domain)" Tag="bach-wtk1-prelude1|c64-pal" Click="SoundTutorial_Click" />
                         <MenuItem Header="_Neon Horizon (original, rhythmic, several themes)" Tag="neon-horizon|c64-pal" Click="SoundTutorial_Click" />
                     </MenuItem>
+                    <MenuItem Header="For an Amiga _500, MOD (4 channels)">
+                        <MenuItem Header="_Neon Horizon (original, rhythmic, several themes)" Tag="neon-horizon|amiga-500" Click="SoundTutorial_Click" />
+                        <MenuItem Header="_Grieg: In the Hall of the Mountain King (public domain)" Tag="grieg-mountain-king|amiga-500" Click="SoundTutorial_Click" />
+                        <MenuItem Header="_Bach: Prelude No. 1 in C (public domain)" Tag="bach-wtk1-prelude1|amiga-500" Click="SoundTutorial_Click" />
+                    </MenuItem>
+                    <MenuItem Header="For an Amiga _1200, MOD (4 channels)">
+                        <MenuItem Header="_Neon Horizon (original, rhythmic, several themes)" Tag="neon-horizon|amiga-1200" Click="SoundTutorial_Click" />
+                        <MenuItem Header="_Grieg: In the Hall of the Mountain King (public domain)" Tag="grieg-mountain-king|amiga-1200" Click="SoundTutorial_Click" />
+                        <MenuItem Header="_Bach: Prelude No. 1 in C (public domain)" Tag="bach-wtk1-prelude1|amiga-1200" Click="SoundTutorial_Click" />
+                    </MenuItem>
                     <Separator />
                     <MenuItem Header="The _Tuneful Eight, an 8-SID demo to hear on a C64 Ultimate (opens CSDb, not bundled)..." Click="TunefulEight_Click" />
                 </MenuItem>

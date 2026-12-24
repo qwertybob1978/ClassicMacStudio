@@ -233,9 +233,13 @@ public sealed class SoundImportTests
 
         var result = SoundImporter.FromMod(data, "paula");
 
+        // Paula keeps the module's own patterns and the break command.
         Assert.Equal(48, At(result.Project, 0, 0).Pitch);
-        // Rows 0..2 come from pattern 0; the break continues at row 4 of pattern 1, which is global row 3.
-        Assert.Equal(60, At(result.Project, 0, 3).Pitch);
+        Assert.Equal((SoundFx.PatternBreak, 4), (result.Project.Patterns[0].Channels[1][2].Effect, result.Project.Patterns[0].Channels[1][2].Param));
+        Assert.Equal(60, result.Project.Patterns[1].Channels[0][4].Pitch);
+
+        // Other chips flatten the song: rows 0..2 come from pattern 0, the break continues at row 4 of pattern 1 (global row 3).
+        Assert.Equal(60, At(SoundImporter.FromMod(data, "sid6581").Project, 0, 3).Pitch);
     }
 
     // ---- default tunes ------------------------------------------------------------------------------------------
