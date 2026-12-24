@@ -54,9 +54,10 @@ has been seen on screen. Typing by hand, the +3 disk with these applications and
 
 - Z88DK: the [tool installer](../installing-tools.md) component `z88dk`, or set `Z88DK_HOME`
   (checkout fallback `.local-tools/z88dk/z88dk`).
-- [Fuse](https://fuse-emulator.sourceforge.net/): install it yourself and set `FUSE` to `fuse.exe`, or put it in
-  `.local-tools/fuse`. The installer does not download it, because its package includes the Spectrum ROMs
-  (see [ROMs and licensed media](../roms-and-media.md#atari-8-bit-zx-spectrum-and-vic-20)).
+- [Fuse](https://fuse-emulator.sourceforge.net/): the [tool installer](../installing-tools.md) component `fuse`, or install it yourself and set it under
+  Tools > Options (or `FUSE`), or put it in `.local-tools/fuse`. Its package includes the Spectrum ROMs
+  (see [ROMs and licensed media](../roms-and-media.md#atari-8-bit-zx-spectrum-and-vic-20)); they are never part of
+  ClassicStudio.
 
 ## Make and run a program
 

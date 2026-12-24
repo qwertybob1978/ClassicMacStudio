@@ -30,7 +30,7 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 - Altirra — GPLv2+, https://www.virtualdub.org/altirra.html (its built-in replacement OS is used; no Atari ROMs)
 - Hatari — GPLv2+, https://www.hatari-emu.org (its Windows build includes EmuTOS, GPLv2+, https://emutos.sourceforge.io; no Atari TOS ROM)
 - m68k-atari-mintelf GCC and binutils (GPLv3+), MiNTLib (LGPL and BSD-style parts), GEMlib and fdlibm, built by Thorsten Otto, https://tho-otto.m68k.eu/crossmint.php
-- Fuse — GPLv2+, https://fuse-emulator.sourceforge.net (installed by the user; not downloaded by the installer)
+- Fuse — GPLv2+, https://fuse-emulator.sourceforge.net (downloaded by the installer from the project's own SourceForge release, never included here; the package carries the Spectrum ROMs under Amstrad's permission)
 - AppleCommander — GPLv2, https://applecommander.sourceforge.net
 - AppleWin — GPLv2+, https://github.com/AppleWin/AppleWin (ProDOS 2.4.3 disk image shipped with it)
 - amiga-gcc (GCC, binutils, vbcc, vasm, vlink, libnix, NDK) — see https://github.com/erique/amiga-gcc for each component's license

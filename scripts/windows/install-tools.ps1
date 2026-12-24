@@ -3,8 +3,9 @@
   Downloads and installs the compilers, emulators and hardware tools ClassicStudio uses.
 
 .DESCRIPTION
-  Everything comes from the tools' own download sites. NO ROMs, system disks or licensed media are downloaded or
-  bundled: after the install the script lists, per platform, how to obtain those legally (see docs/roms-and-media.md).
+  Everything comes from the tools' own download sites. No system disks or licensed media are downloaded, and nothing
+  is bundled. Some emulators' own packages carry firmware their authors may distribute (Fuse: the Spectrum ROMs;
+  Hatari: EmuTOS); no other ROMs are fetched: after the install the script lists, per platform, how to obtain those legally (see docs/roms-and-media.md).
 
   Each tool goes to <ToolsRoot>\<tool> (default: the checkout's .local-tools folder, which Git ignores). When a tool is
   installed and verified, its folder is written to the per-user ClassicStudio settings (Tools > Options > Tool
@@ -12,7 +13,7 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra
-    hatari atari-gcc
+    fuse hatari atari-gcc
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -416,6 +417,20 @@ $core['altirra'] = @{
             name = 'Altirra-4.40.zip'
             sha256 = '8B0BE7D81211A97D4633D6C8FDB85F446AA874EBD1E2D82F3AA6B7E41EB42C87'
             destination = Join-Path $ToolsRoot 'altirra'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['fuse'] = @{
+    Setting = 'fuse'; Label = 'Fuse (ZX Spectrum emulator; its official download includes the Spectrum ROMs, under Amstrad''s permission)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'fuse') { param($d) Has-File $d @('fuse.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://sourceforge.net/projects/fuse-emulator/files/fuse/1.10.2/fuse-1.10.2-win32.zip/download'
+            name = 'fuse-1.10.2-win32.zip'
+            sha256 = '16026AC7994FEB12DA20E8B7C9E0EDF55DC5167766E0F47A51A79AD9EAFCC926'
+            destination = Join-Path $ToolsRoot 'fuse'
         }
         Install-VerifiedZip @release
     }
