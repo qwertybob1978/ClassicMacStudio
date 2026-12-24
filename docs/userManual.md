@@ -64,6 +64,14 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
+| [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
+
+For the Acorn machines see the [Acorn guide](platforms/archimedes.md): choose the platform, the machine and a template,
+then **Build & Run**; the build also writes the application folder and a bootable `.adf` disc for **Home > Disk image** and
+**Write to floppy**.
+
+![Spreadsheet on RISC OS 5](images/platforms/riscpc-spreadsheet.png)
 
 Atari 8-bit, ZX Spectrum and VIC-20 are at a first stage: choose the machine (for the VIC-20, its memory expansion),
 the **Text screen program** template and a name, edit `src/main.c` and use **Build & Run**. These projects show the code

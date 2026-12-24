@@ -27,6 +27,8 @@ public static class TemplatePreviews
             ["c64u"] = "apps/word-processor-c64.png",
             ["amiga"] = "apps/word-processor-amiga-1200.png",
             ["dos-x86"] = "apps/word-processor-dos-hercules.png",
+            ["riscpc"] = "platforms/riscpc-word-processor.png",
+            ["archimedes"] = "platforms/riscpc-word-processor.png",
         },
         ["spreadsheet"] = new()
         {
@@ -36,7 +38,10 @@ public static class TemplatePreviews
             ["amiga"] = "apps/spreadsheet-amiga-1200.png",
             ["dos-x86"] = "apps/spreadsheet-dos-vga.png",
             ["apple2"] = "apps/spreadsheet-apple2e.png",
+            ["riscpc"] = "platforms/riscpc-spreadsheet.png",
+            ["archimedes"] = "platforms/riscpc-spreadsheet.png",
         },
+        ["hello-window"] = new() { ["archimedes"] = "platforms/archimedes-hello-window.png" },
         ["gfxwin-form"] = new() { ["c64"] = "gfxwin-c64-form.png", ["c64u"] = "gfxwin-c64-form.png" },
         ["petwin-form"] = new() { ["c64"] = "gfxwin-c64-dialog.png", ["c64u"] = "gfxwin-c64-dialog.png" },
         ["lvgl-form"] = new() { ["mac"] = "mac-lvgl-form.png" },

@@ -15,6 +15,8 @@ for profile requirements, build and launch steps and limitations.
 | [Atari 8-bit](platforms/atari-8bit.md) | Text program built with cc65 and seen on screen in Altirra 4.40 (800XL PAL and 800 NTSC, replacement OS) | Real hardware and replicas, original Atari OS, key input |
 | [ZX Spectrum](platforms/zx-spectrum.md) | TAP file built with Z88DK and seen on screen in Fuse 1.10.2 (48K and 128K machines) | Real hardware and replicas, key input |
 | [Commodore VIC-20](platforms/vic-20.md) | Text program built with cc65 and seen on screen in VICE xvic unexpanded, +3 KB, +8 KB and +32 KB | Real hardware and replicas, NTSC, key input, D64 loading |
+| [Acorn Archimedes](platforms/archimedes.md) | Text, Wimp and several games built with GCCSDK APCS-26 and seen on screen in ArcEm with the ArcLibre ROM (ARM2) | Acorn RISC OS 3, ARM3, 1 MB, mouse, sound, file save, real hardware and disks |
+| [Acorn Risc PC / A7000](platforms/archimedes.md) | Text, Wimp, spreadsheet, word processor and Depot Shift seen on screen in RPCEmu with RISC OS 5.30 (Risc PC 610) | StrongARM, A7000, keyboard input, sound, file save, real hardware |
 
 ## Evidence required per profile
 

@@ -11,7 +11,7 @@
   directories, setting "ToolPaths"), so the IDE finds it without environment variables. Restart the IDE afterwards.
 
   Components (default set: everything that is a plain download):
-    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra
+    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra arcem rpcemu
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -393,6 +393,34 @@ $core['altirra'] = @{
             name = 'Altirra-4.40.zip'
             sha256 = '8B0BE7D81211A97D4633D6C8FDB85F446AA874EBD1E2D82F3AA6B7E41EB42C87'
             destination = Join-Path $ToolsRoot 'altirra'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['arcem'] = @{
+    Setting = 'arcem'; Label = 'ArcEm (Acorn Archimedes emulator; no ROM: install ArcLibre or your RISC OS 3 yourself)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'arcem') { param($d) Has-File $d @('ArcEm.exe') } 2 }
+    Install = {
+        $release = @{
+            url = 'https://sourceforge.net/projects/arcem/files/arcem/1.50/arcem-1.50-windows.zip/download'
+            name = 'arcem-1.50-windows.zip'
+            sha256 = 'B541254593AB87C28BB7016EA7D0590EFD1FE0995C182CCFC5BA4447F5A10CAE'
+            destination = Join-Path $ToolsRoot 'arcem'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['rpcemu'] = @{
+    Setting = 'rpcemu'; Label = 'RPCEmu (Acorn Risc PC emulator; no ROM and no RISC OS disc: install RISC OS 5 yourself)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'rpcemu') { param($d) Has-File $d @('RPCEmu-Interpreter.exe', 'RPCEmu-Recompiler.exe') } 2 }
+    Install = {
+        $release = @{
+            url = 'https://www.marutan.net/rpcemu/cgi/download.php?sFName=0.9.5/rpcemu-win32-archive-0.9.5.zip'
+            name = 'rpcemu-0.9.5.zip'
+            sha256 = 'BC57D19713B90BAF9D9F8BE51DEC2B9AB158EC74EEDC3FC0A84B6D3FD8510329'
+            destination = Join-Path $ToolsRoot 'rpcemu'
         }
         Install-VerifiedZip @release
     }

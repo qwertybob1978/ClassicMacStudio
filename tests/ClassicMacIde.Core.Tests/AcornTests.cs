@@ -24,6 +24,123 @@ public sealed class AcornTests : IDisposable
             .SelectMany(type => designer.GetTemplates(version, hardware, type)).Select(template => template.Id);
     }
 
+    [Fact]
+    public void TheCatalogOffersBothPlatformsWithTheirProfilesAndTemplates()
+    {
+        var catalog = RetroPlatformCatalog.CreateDefault();
+        Assert.Equal(["arc-a3000", "arc-a440"], catalog.Get("archimedes").Versions[0].Hardware.Select(item => item.Id));
+        Assert.Equal(["riscpc-610", "riscpc-sa", "a7000"], catalog.Get("riscpc").Versions[0].Hardware.Select(item => item.Id));
+        foreach (var (platform, profile) in new[] { ("archimedes", "arc-a3000"), ("riscpc", "riscpc-610") })
+        {
+            var templates = Templates(platform, profile).ToArray();
+            foreach (var id in new[] { "hello-window", "text-screen", "spreadsheet", "word-processor", "portable-puzzle", "depot-shift", "depot-shift+gfx", "cellar-chase+gfx", "hcm+gfx" })
+                Assert.Contains(id, templates);
+            Assert.DoesNotContain("mars-conquest+gfx", templates);
+        }
+    }
+
+    [Theory]
+    [InlineData("archimedes", "arc-a3000", "-mcpu=arm2 -mapcs-26", "26")]
+    [InlineData("archimedes", "arc-a440", "-mcpu=arm3 -mapcs-26", "26")]
+    [InlineData("riscpc", "riscpc-sa", "-mcpu=arm610 -mapcs-32", "32")]
+    public void TheBuildUsesTheCallingStandardOfTheMachine(string platformId, string profileId, string flags, string mode)
+    {
+        var path = Path.Combine(_root.FullName, "Game.cmideproj");
+        GameWorkspace.CreateProject(DesignerPlatforms.For(platformId), "depot-shift+gfx", Profile(profileId), path);
+
+        var plan = SourceBuildPlan.Create(platformId, profileId, "Game", _root.FullName, _root.FullName, _ => null);
+
+        if (!plan.CanBuild) return; // no WSL on this machine
+        var script = plan.Steps.Single().Arguments[^1];
+        Assert.Contains(flags, script);
+        Assert.Contains("-DRETRO_GRAPHICS=1", script);
+        Assert.Contains("DCD\t" + mode, plan.Files.Single().Content);
+        Assert.EndsWith("game.adf", plan.RunPath);
+        Assert.EndsWith(Path.Combine("!Game", "!RunImage,ff8"), plan.ProgramPath);
+        Assert.Equal(platformId, plan.RunnerPlatformId);
+    }
+
+    [Fact]
+    public void ThePackageIsAnApplicationFolderAndABootableAdfsDisc()
+    {
+        var image = Path.Combine(_root.FullName, "RunImage");
+        File.WriteAllBytes(image, Enumerable.Range(0, 5000).Select(i => (byte)i).ToArray());
+        var disc = Path.Combine(_root.FullName, "game.adf");
+
+        AcornPackage.Write(image, _root.FullName, disc, "Depot Shift Game", desktop: false, new DateTime(2026, 1, 2));
+
+        var folder = Path.Combine(_root.FullName, "!DepotShif");
+        Assert.True(File.Exists(Path.Combine(folder, "!Run,feb")));
+        Assert.True(File.Exists(Path.Combine(folder, "!RunImage,ff8")));
+        var data = File.ReadAllBytes(disc);
+        Assert.Equal(819_200, data.Length);
+        var root = AdfsImage.Read(data);
+        Assert.Equal(["!Boot", "!DepotShif"], root.Select(entry => entry.Name));
+        var application = root[1];
+        Assert.Equal(File.ReadAllBytes(image), application.Children!.Single(entry => entry.Name == "!RunImage").Data);
+        Assert.Equal(0xFF8, application.Children!.Single(entry => entry.Name == "!RunImage").FileType);
+        Assert.Contains("Obey ADFS::0.$.!DepotShif.!Run", System.Text.Encoding.ASCII.GetString(root[0].Data!));
+        Assert.Equal(AdfsImage.MapCheck(data.AsSpan(0, 256)), data[255]);
+        Assert.Equal(AdfsImage.MapCheck(data.AsSpan(256, 256)), data[511]);
+    }
+
+    [Theory]
+    [InlineData("archimedes")]
+    [InlineData("riscpc")]
+    public void TheDiscImageIsTheExportAndPhysicalMediumOfTheBuild(string platformId)
+    {
+        var medium = ProjectDiskImage.ForPlatform(platformId)!;
+        Assert.Equal("acorn.adfs.800", medium.FluxFormat);
+        var disc = Path.Combine(_root.FullName, "game.adf");
+        var bytes = AdfsImage.Create("Game", [new AdfsEntry("!Boot", [1, 2, 3], 0xFEB)]);
+        File.WriteAllBytes(disc, bytes);
+
+        var image = ProjectDiskImage.Create(platformId, disc);
+
+        Assert.Equal(bytes, image.Data);
+        Assert.Equal(".adf", image.Medium.Extension);
+    }
+
+    [Fact]
+    public void TheEmulatorCmosMemoriesAreSetUpToBootAndKeepTheirCheckByte()
+    {
+        var cmos = string.Concat(Enumerable.Range(0, 240).Select(i => (i == 0x87 ? "08" : "00") + "\n"));
+        var patched = Platforms.Emulators.ArcEmRunner.PatchCmos(cmos).Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => Convert.ToByte(line, 16)).ToArray();
+        Assert.Equal(0x10, patched[0x10]);
+        Assert.Equal(0x01, patched[0x87]);
+        Assert.Equal((byte)(patched.Take(239).Sum(value => value) + 1), patched[239]);
+
+        var rpc = Platforms.Emulators.RpcEmuRunner.BootFromHostFs(new byte[256]);
+        Assert.Equal(153, rpc[0x45]);
+        Assert.Equal(0x10, rpc[0x50]);
+        Assert.Equal((byte)(153 + 0x10 + 1), rpc[239 - 0xB0]);
+    }
+
+    [Theory]
+    [InlineData("archimedes", "arc-a3000")]
+    [InlineData("riscpc", "riscpc-610")]
+    public void GamesOpenInTheEditorsTheyNeedAndApplicationsInTheCodeEditor(string platformId, string profileId)
+    {
+        var capable = EditorLayouts.Capabilities(platformId, profileId);
+        Assert.Equal(EditorLayouts.Capabilities("archimedes").Ids, capable.Ids);
+        Assert.True(capable.Sprites && capable.Tiles && capable.Level && capable.Data && capable.Sound && capable.Mesh);
+        Assert.False(capable.Designer || capable.Palette || capable.Charset);
+
+        foreach (var template in new[] { "hello-window", "text-screen", "spreadsheet", "word-processor" })
+        {
+            var folder = _root.CreateSubdirectory(template).FullName;
+            GameWorkspace.CreateProject(DesignerPlatforms.For(platformId), template, Profile(profileId), Path.Combine(folder, "App.cmideproj"));
+            Assert.Equal(ProjectKind.SourceApplication, EditorLayouts.KindOf(folder, "src", platformId));
+        }
+
+        var game = _root.CreateSubdirectory("game").FullName;
+        GameWorkspace.CreateProject(DesignerPlatforms.For(platformId), "depot-shift+gfx", Profile(profileId), Path.Combine(game, "Game.cmideproj"));
+        Assert.Equal(ProjectKind.Game, EditorLayouts.KindOf(game, "src", platformId));
+        var layout = EditorLayouts.Resolve(platformId, ProjectKind.Game, GameProfile.Detect(game, "src"), new EditorPrefs([], []), profileId);
+        Assert.True(layout.Sprites && layout.Level && layout.Sound && layout.Tests);
+    }
+
     /// <summary>
     /// Builds every template with the real compiler when CMS_RISCOS_BUILD is set (to a folder that keeps the results);
     /// RISCOS_GCC names the compiler.

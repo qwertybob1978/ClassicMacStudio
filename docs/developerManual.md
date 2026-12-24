@@ -47,6 +47,8 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
+| [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 
 ## Architecture
 
@@ -1254,6 +1256,24 @@ configurations cc65 does not ship (+3 KB and +8 KB; +32 KB uses cc65's `vic20-32
 `EditorLayouts.Capabilities` returns no editors for them; adding a backend means removing that platform from the early
 return and declaring the editor in the capability table, with a case in `EditorLayoutTests` or `ClassicComputerTests`.
 VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectrum have no disk export.
+
+## Acorn Archimedes, Risc PC and A7000
+
+`Platforms/Source/AcornComputers.cs` registers `archimedes` (26-bit) and `riscpc` (32-bit). `PlatformFamily.Base("riscpc")`
+is `archimedes`, so editors, palette, sound chip (`vidc`) and game backends are shared.
+
+- Runtime (`Platforms/Source/RiscOs`, embedded): `riscos_crt0.s` (AIF-style header at &8000, the word at &30 is 26 or 32),
+  a freestanding C library (`riscos_libc.c`, `libc/*.h`), `riscos_screen.c` (256-colour canvas), the backends
+  `retro_gfx_riscos.c` and `retro_game_riscos.c`, the Wimp toolkit, the console window and `ss_term_riscos.c`.
+- Programs are compiled with `-Dmain=cms_main` (a function called `main` would pull in the compiler's own start-up).
+  Registers for a SWI are loaded after any function call, because a call may change them.
+- Build (`Toolchains/AcornToolchain.cs`): one WSL script compiles with `-mcpu=arm2|arm3 -mapcs-26` or
+  `-mcpu=arm610 -mapcs-32` and links with `drlink -bin -base 0x8000`. `AcornPackage` writes `!Name/` and `AdfsImage`
+  the 800 KB ADFS D disc (old map, new directories).
+- Runners (`Emulators/AcornRunners.cs`): ArcEm gets `FloppyImage0` and a CMOS copy that boots the floppy; RPCEmu gets
+  the application in HostFS, a boot task and a CMOS file that boots HostFS.
+- Tests: `AcornTests`. Set `CMS_RISCOS_BUILD` to a folder (and `RISCOS_GCC`) to build every template with the real
+  compiler.
 
 ## Tool installer script
 
