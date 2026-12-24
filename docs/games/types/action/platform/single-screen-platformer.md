@@ -63,4 +63,4 @@ Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and 
 
 ## Atari 8-bit and ZX Spectrum
 
-Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../platforms/zx-spectrum.md).
+Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).

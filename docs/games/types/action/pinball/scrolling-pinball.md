@@ -111,4 +111,4 @@ the Tests pane is there to show.
 
 ## Atari 8-bit and ZX Spectrum
 
-Offered on the Spectrum 48K and 128K. Not on the Atari: it overflows the 32 KB below the graphics screen. See [Atari 8-bit](../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../platforms/zx-spectrum.md).
+Offered on the Spectrum 48K and 128K. Not on the Atari: it overflows the 32 KB below the graphics screen. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
