@@ -97,6 +97,25 @@ static void pause_frames(unsigned char frames)
     }
 }
 
+/* CAPS SHIFT and SPACE held. */
+static unsigned char break_pressed(void)
+{
+#asm
+    ld a,0xfe
+    in a,(254)
+    and 1
+    jr nz,zx_no_break
+    ld a,0x7f
+    in a,(254)
+    and 1
+    jr nz,zx_no_break
+    ld hl,1
+    ret
+zx_no_break:
+    ld hl,0
+#endasm
+}
+
 int zx_tape_save(const char *name, const void *data, unsigned int length)
 {
     header[0] = 3;                                        /* a CODE block */
@@ -119,9 +138,12 @@ int zx_tape_load(const char *name, void *data, unsigned int capacity)
     unsigned int length;
     unsigned char tries;
     pad_name(wanted, name);
-    for (tries = 0; tries < 12; ++tries) {
+    for (tries = 0; tries < 40; ++tries) {
         if (!load_block(0x00, header, 17)) {
-            return -1;                                    /* BREAK, or the end of the tape */
+            if (break_pressed()) {
+                return -1;
+            }
+            continue;                                     /* a data block or a bad one: keep looking */
         }
         length = (unsigned int)header[11] | ((unsigned int)header[12] << 8);
         if (header[0] == 3 && (name[0] == 0 || memcmp(header + 1, wanted, 10) == 0)) {
