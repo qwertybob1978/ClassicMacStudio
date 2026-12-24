@@ -4,6 +4,10 @@ Build the project and choose **Home > Disk image** to export it. Choose **Home >
 drive. Both commands also appear in the **Run** menu. Insert a writable disk of the appropriate type. A floppy
 write overwrites its contents.
 
+Run the tool installer with `-Components greaseweazle,xum1541` to install both interfaces. Use
+`-InstallXum1541Driver` if a connected XUM1541 or ZoomFloppy needs WinUSB setup. Windows 10 and 11 provide the
+USB serial driver for Greaseweazle. [Installing tools](installing-tools.md)
+
 | Target | Image made by the IDE | Physical interface and disk |
 |---|---|---|
 | Macintosh | Raw 400 KB, 800 KB or 1.44 MB HFS `.dsk` containing the application | Greaseweazle, compatible 3.5-inch DD or HD drive and disk |
@@ -38,7 +42,7 @@ a 1581 disk. Edit the volume name and two-character disk ID to identify the flop
 
 ## Greaseweazle
 
-1. Install the Windows tools from the [Greaseweazle releases](https://github.com/keirf/greaseweazle/releases). Use
+1. Install the Windows tools through the IDE installer or the [Greaseweazle releases](https://github.com/keirf/greaseweazle/releases). Use
    version 1.17 or later for ProDOS-order Apple II images.
 2. Use a PC-style drive with the correct data cable, drive-select jumper and power supply. On a twisted PC cable,
    match A or B to the drive's connector. For a straight Shugart cable, match the numbered selection to the jumper.
@@ -89,6 +93,13 @@ fails, check the USB cable, drive power, select jumper, ribbon orientation and d
 
 ## Verification status
 
-Image export, command construction and process handling are covered by the software tests. Greater confidence in
-compatibility requires writing the image, verifying it and loading the program on the corresponding real machine.
-Physical detection, writing, read-back and boot checks are pending for both interfaces.
+Image export, command construction and process handling are covered by the software tests.
+
+| Hardware checklist | Status |
+|---|---|
+| Greaseweazle host tools launch | Verified with version 1.23 |
+| OpenCBM and XUM1541 plugin load | Verified with version 0.4.99.104 |
+| USB device detection and Greaseweazle spindle speed on the connected drive | Pending |
+| Physical DOS, Amiga, Macintosh, Apple II and C128 CP/M writes and read-back | Pending |
+| XUM1541 D64 format and write on a 1541, D71 write on a 1571 and D81 write on a 1581 | Pending |
+| Launch from written disks on real machines and hardware failure cases | Pending |

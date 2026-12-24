@@ -151,7 +151,8 @@ public static class ToolDirectoryCatalog
         Exe("greaseweazle", "Greaseweazle tools", "Greaseweazle", "Folder containing gw.exe.", "CLASSICSTUDIO_GREASEWEAZLE", ["gw.exe"],
             root => NonEmpty(Local(root, "greaseweazle"), FindOnPath("gw.exe") ?? "")),
         Exe("opencbm", "OpenCBM tools", "XUM1541", "Folder with cbmctrl.exe, d64copy.exe or imgcopy.exe, and optional cbmformat.exe.", "CLASSICSTUDIO_OPENCBM", ["cbmctrl.exe"],
-            root => NonEmpty(Local(root, "opencbm"), FindOnPath("cbmctrl.exe") ?? "")),
+            root => NonEmpty(Local(root, "opencbm", "amd64"), Local(root, "opencbm"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "opencbm"), FindOnPath("cbmctrl.exe") ?? "")),
     ];
 
     private static string? FindOnPath(string executable) =>

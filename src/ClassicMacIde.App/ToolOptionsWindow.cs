@@ -6,7 +6,6 @@ using System.Windows.Shapes;
 using ClassicMacIde.Core;
 using ClassicMacIde.Core.CodeAssist;
 using ClassicMacIde.Core.Platforms.Toolchains;
-using Microsoft.Win32;
 
 namespace ClassicMacIde.App;
 
@@ -217,19 +216,14 @@ public sealed class ToolOptionsWindow : Window
 
     private void RefreshSerialPorts()
     {
-        var current = _floppyPort.Text;
         try
         {
-            using var devices = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DEVICEMAP\SERIALCOMM");
-            _floppyPort.ItemsSource = devices?.GetValueNames().Select(name => devices.GetValue(name) as string)
-                .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).Prepend("").ToArray()
-                ?? new[] { "" };
+            SerialPortChoices.RefreshEditable(_floppyPort, SerialPortChoices.Available().Prepend(""));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            _floppyPort.ItemsSource = new[] { "" };
+            SerialPortChoices.RefreshEditable(_floppyPort, [""]);
         }
-        _floppyPort.Text = current;
     }
 
     private StackPanel CreateXum1541Tab(IReadOnlyDictionary<string, string> current, FloppyHardwareSettings settings)

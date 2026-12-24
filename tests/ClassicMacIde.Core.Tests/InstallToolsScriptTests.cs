@@ -43,4 +43,17 @@ public sealed class InstallToolsScriptTests
         Assert.Contains("c64forever.com", script, StringComparison.Ordinal);
         Assert.DoesNotContain("kick34", script, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Theory]
+    [InlineData("basilisk", "basilisk")]
+    [InlineData("greaseweazle", "greaseweazle")]
+    [InlineData("xum1541", "opencbm")]
+    public void AddsVerifiedDownloadsWithTheMatchingIdeToolIds(string component, string setting)
+    {
+        var entry = Regex.Match(Script(), @"(?ms)^\$(?:core|optional)\['" + component + @"'\] = @\{(.*?)^\}");
+        Assert.True(entry.Success, $"Missing {component}.");
+        Assert.Contains($"Setting = '{setting}'", entry.Groups[1].Value, StringComparison.Ordinal);
+        Assert.Contains("Install-VerifiedZip", entry.Groups[1].Value, StringComparison.Ordinal);
+        Assert.Matches(@"sha256 = '[0-9A-F]{64}'", entry.Groups[1].Value);
+    }
 }

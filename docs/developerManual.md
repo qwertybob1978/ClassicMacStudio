@@ -186,6 +186,13 @@ Greaseweazle options store a drive type for each select line and an optional den
 `ToolOptionsWindow` has independent interface tabs and stores drive and verification preferences in
 `settings.json` under `floppyHardware`. [Floppy hardware guide](floppy-hardware.md)
 
+`SerialPortChoices` shares Windows COM enumeration between Greaseweazle setup, Serial Terminal and the Serial
+Agent connection window. Editable selectors retain their text when the port list is refreshed.
+
+The tool installer verifies the release archives for Greaseweazle, Basilisk II and OpenCBM before extracting
+their runtime files to the tools folder. The optional XUM1541 configuration step checks OpenCBM's registered
+plugin and can invoke the vendor WinUSB setup for a connected adapter. [Installing tools](installing-tools.md)
+
 The Macintosh build translates the workspace's `src/` and `build/` paths for WSL and passes them directly to CMake.
 Unchanged generated sources retain their timestamps, so CMake reuses each project's object files on the next build.
 The same build directory holds the HFS disk, MacBinary and linked ELF for deploy and memory reporting.

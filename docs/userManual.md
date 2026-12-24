@@ -603,9 +603,17 @@ for the settings used by each target.
 - **Greaseweazle** and **XUM1541** each have a tab for the tool folder, drive and verification settings, and device
   detection. **Code assistance** and **Feedback** have their own tabs. Set an address on **Feedback** if you use
   [Feedback and crash reports](#feedback-and-crash-reports).
+- **Help > Install tools** can install Basilisk II and Greaseweazle. Use the installer script's `xum1541` component
+  for OpenCBM. [Installing tools](installing-tools.md)
 - Settings live in `%LOCALAPPDATA%\ClassicStudio\settings.json` per user.
 
 ![Tools > Options > Greaseweazle](images/apps/floppy-options.png)
+
+Connect a serial adapter or create a virtual COM pair, then select **Refresh ports** in the Serial Terminal or
+Serial Agent connection window. The Serial Terminal refreshes both the IDE and Basilisk dropdowns and keeps any
+manually entered port. Greaseweazle has its own **Refresh ports** button in Options.
+
+![COM port selection in ClassicStudio's Serial Terminal](images/apps/serial-port-selection.png)
 
 ### Save or write a compiled floppy
 

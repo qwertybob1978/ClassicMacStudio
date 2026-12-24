@@ -38,6 +38,8 @@ all-users install, a Start menu shortcut and an optional desktop shortcut. The f
 the x64 .NET 10 Desktop Runtime. The self-contained setup includes it.
 
 See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `scripts/windows/install-tools.ps1` or **Help > Install tools** in the IDE, to download the emulators and compilers and set the IDE paths in one step), or [build the installer](docs/developerManual.md#build-the-windows-installer) from a source checkout.
+The tool installer includes Basilisk II and Greaseweazle. Select the optional `xum1541` component for OpenCBM.
+Windows COM port lists can be refreshed from Greaseweazle setup and the serial windows.
 
 ## What you can do with it 
 

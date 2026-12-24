@@ -643,9 +643,7 @@ public partial class SerialAgentConnectionWindow : Window
         try
         {
             var selectedPort = ComPortComboBox.SelectedItem as string;
-            var ports = SerialPort.GetPortNames()
-                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
+            var ports = SerialPortChoices.Available();
 
             ComPortComboBox.Items.Clear();
             foreach (var port in ports)

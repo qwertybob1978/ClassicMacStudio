@@ -270,7 +270,16 @@ internal static class SmokeTest
             CheckFloppyWindows(options, windows, dataDirectory);
 
             Track(new HelpWindow(), windows).Show();
-            Track(new SerialTerminalWindow(null, null), windows).Show();
+            var terminal = Track(new SerialTerminalWindow("COM23", null), windows);
+            terminal.Show();
+            Pump();
+            ((ComboBox)terminal.FindName("TerminalComPortComboBox")).Text = "COM24";
+            ((Button)terminal.FindName("RefreshPortsButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (((ComboBox)terminal.FindName("TerminalComPortComboBox")).Text != "COM24" ||
+                ((ComboBox)terminal.FindName("BasiliskComPortComboBox")).Text != "COM23")
+                throw new InvalidOperationException("Refreshing serial ports erased a configured COM endpoint.");
+            var serialShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SERIAL_PORTS_SHOT");
+            if (!string.IsNullOrWhiteSpace(serialShot)) SaveScreenshot(terminal, serialShot);
             Track(new SerialAgentConnectionWindow(), windows).Show();
             Pump();
 
