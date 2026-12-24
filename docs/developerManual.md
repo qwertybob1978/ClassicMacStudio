@@ -186,6 +186,11 @@ The run writes `build/pcem/boot.img` and `classicstudio-<machine>.cfg`. The IDE'
 -NoLaunch` when **Run > PCem** is selected (`ClassicMacIdeSettings.DosEmulator`). Tests: `PcemRunTests` (made-up ROMs and DOS
 files).
 
+**Atari and Spectrum disks.** `AtariDisk` builds a bootable ATR from an XEX with the loader in `atari_boot.s` (its
+assembled bytes are embedded and checked against the source when cc65 is present). `Plus3Disk` takes the CODE blocks of
+Z88DK's TAP file, writes a +3DOS file system with a `DISK` BASIC loader and wraps it in a `.dsk`. A `FloppyMedium` with
+`RawSize` set is written to a physical disk from `ToFlux`, its bare sector data.
+
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
 image writers and packages Commodore PRGs into D64, D71 or D81 with the selected PETSCII disk label.
@@ -332,6 +337,17 @@ with synthesised samples (envelope plus loop, one-shot drums). The replayer is o
 `audio.device` channel allocation, DMA restart with raster-line waits; it uses no Kickstart 2.0 calls. `SoundImporter.FromMod`
 copies a module of up to four channels unchanged for the `paula` chip (pattern-break rows are decimal in the file, binary in
 the song).
+
+**DOS tracker projects (`Sound/DosTrackerProject.cs`).** Template `dos-tracker` of the dos-x86 platform. Sources, all in
+`Sound/Players/`: `dostracker.c` (copied as `src/main.c`, screen and card selection), `dosaudio.h`, `dosplayer.c` (sequencer,
+mirrors `SoundSequencer`; its presence makes the project `ProjectKind.Sound`), `dossynth.c` (cards that make their own sound,
+ticked from the timer interrupt at the song rate) and `dospcm.c` (mixer, DMA ring, LPT and speaker output, GUS).
+`WriteGeneratedSources` calls `DosTrackerProject.Refresh`, which writes `src/song_data.h`, `src/song_data.c` (patterns of 5-byte
+cells, instruments with OPL, SID and MIDI settings and a sample; large arrays are `__far`) and `build/tracker-sound.conf`
+(the DOSBox-X sound sections for the song's card). `platforms/dos/runtime/build.bat` builds `TRACKER.EXE` (16-bit, large model,
+8086 code) and `build-and-run.ps1` starts it on an SVGA machine. The tracker uses text mode on every adapter, Hercules
+included. To add a card, add a `Driver` entry, its id to `SoundCardCatalog` and, when the IDE uses another id, an alias in
+`dostracker.c`; `DosTrackerProjectTests` checks that every DOS card of the IDE has a driver.
 
 **Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
 `ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.Create` (Help > Create SID music tutorial project) creates a sound project (below) for the chosen machine and writes the three songs (Grieg, Bach and the original Neon Horizon, which `scripts/music/make-neon-horizon.py` generates as MIDI); the chosen one becomes `assets/sound/song.cmsound`. A test imports each

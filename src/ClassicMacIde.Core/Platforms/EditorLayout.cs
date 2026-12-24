@@ -396,6 +396,11 @@ public static class EditorLayouts
             return ProjectKind.Sound;
         }
 
+        if (platformId is null or "dos-x86" && Has(ClassicMacIde.Core.Sound.DosTrackerProject.PlayerFile))
+        {
+            return ProjectKind.Sound;
+        }
+
         var standalone = Has("ss_config.h") || Has(MacProjectSourceWriter.SpreadsheetBackend) || Has("ss_dos.c") ||
             Has(MacProjectSourceWriter.WordProcessorBackend) || Has("wp_dos_text.c");
         var plainSource = (platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" || Source.ClassicComputers.Includes(platformId) || Source.RetroMachines.Includes(platformId)) &&

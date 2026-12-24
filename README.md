@@ -37,7 +37,8 @@ OpenCBM on supported Commodore drives. **Tools > Floppy Setup Wizard** guides de
 The XUM1541 route checks the detected IEC drive and can format a 1541 disk after confirmation.
 Greaseweazle setup lists Windows COM ports and checks the configured drive type against the disk format.
 Macintosh exports support 400 KB, 800 KB and 1.44 MB HFS floppies. DOS exports support 360 KB, 720 KB, 1.2 MB and
-1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81.
+1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81. Atari 8-bit builds make a bootable ATR, ZX Spectrum builds a +3
+DSK and VIC-20 builds a D64.
 [Floppy hardware guide](docs/floppy-hardware.md)
 
 ## Install
@@ -81,6 +82,8 @@ The IDE supports C, the language closest to machine language available on every 
 - **Use every voice**: a voice budget per platform (music, effect-reserved and shared voices), a balance model that never clips, an arranger, and 1, 2, 4 or 8 SIDs on the Commodore 64 Ultimate, in the Music designer and in the exports; see the [user manual](docs/userManual.md) and [developer manual](docs/developerManual.md). The [sound tutorial](docs/sound-tutorial.md) arranges a song over eight SIDs, with a ready project (Grieg, Bach or the original *Neon Horizon*) under *Help > Create SID music tutorial project*.
 - **SID tracker player**: a sound-project template for the C64, the C128 (40 or 80 columns) and the C64 Ultimate that plays your song and shows it as a tracker on the machine's own screen.
 - **MOD tracker player**: the same for the Amiga 500 and 1200, a ProTracker player on a hires screen with a waveform per Paula channel; `.mod` files import with their patterns and effects.
+
+- **DOS tracker player**: the same for MS-DOS PCs, on an 80 x 25 text screen, with drivers for the PC speaker, Tandy and PS/1 sound, Game Blaster, AdLib and OPL3, Covox and Disney Sound Source, Sound Blaster, Windows Sound System, ES1371, Gravis UltraSound, General MIDI and more; the card is chosen or detected. Which drivers have been run is listed in the [user manual](docs/userManual.md#dos-tracker-player-ms-dos-sound-project).
 
   ![MOD tracker on an Amiga 500](docs/images/mod-tracker-amiga.png)
 

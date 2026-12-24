@@ -299,6 +299,11 @@
                         <MenuItem Header="_Grieg: In the Hall of the Mountain King (public domain)" Tag="grieg-mountain-king|amiga-1200" Click="SoundTutorial_Click" />
                         <MenuItem Header="_Bach: Prelude No. 1 in C (public domain)" Tag="bach-wtk1-prelude1|amiga-1200" Click="SoundTutorial_Click" />
                     </MenuItem>
+                    <MenuItem Header="For an MS-_DOS PC (all sound cards)">
+                        <MenuItem Header="_Neon Horizon (original, rhythmic, several themes)" Tag="neon-horizon|dos-80386-vga" Click="SoundTutorial_Click" />
+                        <MenuItem Header="_Grieg: In the Hall of the Mountain King (public domain)" Tag="grieg-mountain-king|dos-80386-vga" Click="SoundTutorial_Click" />
+                        <MenuItem Header="_Bach: Prelude No. 1 in C (public domain)" Tag="bach-wtk1-prelude1|dos-80386-vga" Click="SoundTutorial_Click" />
+                    </MenuItem>
                     <Separator />
                     <MenuItem Header="The _Tuneful Eight, an 8-SID demo to hear on a C64 Ultimate (opens CSDb, not bundled)..." Click="TunefulEight_Click" />
                 </MenuItem>

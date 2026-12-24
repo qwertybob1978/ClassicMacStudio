@@ -69,7 +69,7 @@ public sealed class ProjectDiskImageTests : IDisposable
             case "amiga":
                 AssertAmigaContents(image.Data, original);
                 break;
-            case "c64" or "c64u" or "vic20":
+            case "c64" or "c64u" or "vic20" or "pet" or "plus4":
                 AssertD64Contents(image.Data, original);
                 break;
             case "cpm-z80":
