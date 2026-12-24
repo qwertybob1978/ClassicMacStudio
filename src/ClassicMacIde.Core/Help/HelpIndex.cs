@@ -94,6 +94,7 @@ public sealed class HelpIndex
         [EditorIds.Level] = "user-manual/editing-a-level",
         [EditorIds.Tech] = "user-manual/editing-a-tech-tree",
         [EditorIds.Unit] = "user-manual/assembling-a-unit",
+        [EditorIds.Terrain] = "user-manual/editing-a-landscape",
         [DockIds.LevelTiles] = "user-manual/editing-a-level",
         [DockIds.LevelInspector] = "user-manual/editing-a-level",
         [EditorIds.Track] = "user-manual/track",

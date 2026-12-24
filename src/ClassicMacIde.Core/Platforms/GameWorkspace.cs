@@ -37,6 +37,7 @@ public static class GameWorkspace
         if (layout.Generator) folders.Add("assets/generators");
         if (layout.Config) folders.Add("assets/config");
         if (layout.Unit) folders.Add("assets/units");
+        if (layout.Terrain) folders.Add("assets/terrain");
 
         if (layout.Palette) folders.Add("assets/palettes");
         if (layout.Animation) folders.Add("assets/animations");
@@ -66,6 +67,7 @@ public static class GameWorkspace
         ".cmmesh" => "assets/meshes",
         ".cmgen" => "assets/generators",
         ".cmcfg" => "assets/config",
+        TerrainDocument.FileExtension => "assets/terrain",
         ".cmmap" => "assets/tiles",
         ".cmchars" => "assets/charsets",
         ".cmtest" => TestsFolder,

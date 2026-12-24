@@ -31,6 +31,7 @@ public static class IdeWindows
         (EditorIds.Rules, "Rules (puzzle, board, cards)"),
         (EditorIds.Scene, "Scenes (adventure)"),
         (EditorIds.Level, "Level"),
+        (EditorIds.Terrain, "Terrain (3D landscape)"),
         (EditorIds.Tech, "Tech tree"),
         (EditorIds.Unit, "Units"),
         (EditorIds.Track, "Track (racing)"),

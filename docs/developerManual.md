@@ -1276,6 +1276,12 @@ cells. `Assets/TerrainRenderer.cs` repeats the arithmetic exactly (for the futur
 `RidgefallTests` compares the two and a golden hash. On the 16-bit compiler the projection multiply and the span fill
 are inline assembler.
 
+**Terrain editor:** `MainWindow.Terrain.cs` (tab `EditorIds.Terrain`, capability on `dos-x86`, shown for
+`GameProfile.Terrain3D`) and `TerrainControls.cs` (map canvas and the 3D view, which calls `TerrainRenderer`). Brushes,
+generators (fractal, thermal erosion, terraces, island, river), resampling and the reachability check are in
+`TerrainMath`. Undo keeps whole documents. The specification's ramp, plateau, region copy, mirror, minimap, contour
+lines, material ramp editor, tile export and billboards in the 3D view are not implemented.
+
 ## Atari 8-bit, ZX Spectrum and VIC-20
 
 `Platforms/Source/ClassicComputers.cs` holds the three platforms (`atari8`, `zx-spectrum`, `vic20`): profiles, the

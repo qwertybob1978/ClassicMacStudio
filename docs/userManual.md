@@ -551,10 +551,32 @@ drags, so lower the rate with `/R:11025` or use a card that makes the sound itse
 
 1. **File > New > Game**, choose **MS-DOS** and the profile **386 VGA**, then the template **Ridgefall**.
 2. **Build and Run** compiles `RIDGE.EXE` and writes `build/MAP1.DAT` to `MAP4.DAT` from `assets/terrain/`.
-3. Change the game in `assets/`: the Sprites, Palette, Data and Charset editors open its art, colours, rules and
-   letters. Maps are JSON files for now; a Terrain editor is specified but not built.
+3. Change the game in `assets/`: the Terrain editor opens its maps; the Sprites, Palette, Data and Charset editors its
+   art, colours, rules and letters.
 
 Controls, missions and measured frame rates are in the [game manual](games/types/shooter/first-person/ridgefall.md).
+
+### Editing a landscape
+
+The **Terrain** tab edits `.cmterrain` maps. It is shown for Ridgefall projects (MS-DOS).
+
+![The Terrain editor with the Ridgeline map](images/terrain-editor.png)
+
+1. Open a map from the Project pane (`assets/terrain/`), or type a name, choose a size and press **New**.
+2. Shape it: pick **Raise**, **Lower**, **Flatten**, **Smooth** or **Roughen**, set radius and strength and drag on the
+   map. The right mouse button picks up the height and material under the pointer and moves the camera there.
+3. Water and rivers: move **Water level**, or choose **River** and drag from the source to the mouth.
+4. Materials follow height and slope. To override them choose **Paint** and a material; **Auto materials** undoes all
+   painting.
+5. **Fractal** makes a new landscape (a new seed each press), **Erode**, **Terraces** and **Island** reshape it.
+6. Set the light with **Light angle**, **Light height**, **Ambient** and **Ground noise**: the shading you see is what
+   the game draws. The **View** box switches between materials, shaded relief and height.
+7. Objects: choose **Place**, an object type and click (**Remove** takes objects away). A map needs one `start` and one
+   `extraction`. The text below the tools lists what a player could not reach.
+8. Look around: click the 3D view; `W`/`S` walk, `A`/`D` turn, `Q`/`E` step aside, `R`/`F` look up and down, `G`
+   switches between walking and flying (`Space`/`C` rise and sink). It shows the terrain without the objects.
+9. **Save** (or File > Save), then **Build and Run**. `Ctrl+Z` / `Ctrl+Y` undo and redo. `Ctrl` and the mouse wheel
+   zoom. **Export C** writes `terrain_<name>.h` for your own programs.
 
 ### The Music designer (Sound editor)
 

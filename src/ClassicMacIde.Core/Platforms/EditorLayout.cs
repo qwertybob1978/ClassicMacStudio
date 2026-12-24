@@ -39,13 +39,16 @@ public static class EditorIds
     public const string Tech = "tech";
     public const string Unit = "unit";
 
+    /// <summary>The Terrain editor: height-field landscapes.</summary>
+    public const string Terrain = "terrain";
+
     /// <summary>The Tests pane: generated control scripts that play a game to each of its endings. Games only.</summary>
     public const string Tests = "tests";
 
     public static IReadOnlyList<string> All { get; } =
-        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Level, Charset, Mesh, Generator, Config, Tech, Unit, Tests];
+        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Level, Charset, Mesh, Generator, Config, Tech, Unit, Terrain, Tests];
 
-    public static bool IsNewGameAsset(string id) => id is Mesh or Generator or Config or Level or Tech or Unit;
+    public static bool IsNewGameAsset(string id) => id is Mesh or Generator or Config or Level or Tech or Unit or Terrain;
 }
 
 /// <summary>The editors one project shows. Every flag is false when the platform cannot do it at all.</summary>
@@ -53,7 +56,7 @@ public sealed record EditorLayout(
     bool Designer, bool Flow, bool Sprites, bool Tiles, bool Palette,
     bool Data, bool Animation, bool Entities, bool Sound, bool Hex,
     bool Rules = false, bool Scene = false, bool Track = false, bool Charset = false, bool Tests = false,
-    bool Mesh = false, bool Generator = false, bool Config = false, bool Level = false, bool Tech = false, bool Unit = false)
+    bool Mesh = false, bool Generator = false, bool Config = false, bool Level = false, bool Tech = false, bool Unit = false, bool Terrain = false)
 {
     public bool Has(string editorId) => editorId switch
     {
@@ -77,6 +80,7 @@ public sealed record EditorLayout(
         EditorIds.Config => Config,
         EditorIds.Tech => Tech,
         EditorIds.Unit => Unit,
+        EditorIds.Terrain => Terrain,
         EditorIds.Tests => Tests,
         _ => false,
     };
@@ -93,7 +97,7 @@ public sealed record EditorLayout(
             set.Contains(EditorIds.Hex), set.Contains(EditorIds.Rules), set.Contains(EditorIds.Scene),
             set.Contains(EditorIds.Track), set.Contains(EditorIds.Charset), set.Contains(EditorIds.Tests),
             set.Contains(EditorIds.Mesh), set.Contains(EditorIds.Generator), set.Contains(EditorIds.Config), set.Contains(EditorIds.Level),
-            set.Contains(EditorIds.Tech), set.Contains(EditorIds.Unit));
+            set.Contains(EditorIds.Tech), set.Contains(EditorIds.Unit), set.Contains(EditorIds.Terrain));
     }
 }
 
@@ -169,7 +173,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
 
     /// <summary>A height-field first person game (Ridgefall): its maps, art, colours and rules.</summary>
     public static GameProfile Terrain3D { get; } = new("terrain-3d", "First person landscape",
-        [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Charset]);
+        [EditorIds.Terrain, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Charset]);
 
     public static IReadOnlyList<GameProfile> All { get; } = [Terrain3D, Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth, Rts];
 
@@ -340,7 +344,8 @@ public static class EditorLayouts
             Config: EditorAssetExport.IsSupported(platformId),
             Level: EditorAssetExport.IsSupported(platformId),
             Tech: platformId is not "cpm-z80" && EditorAssetExport.IsSupported(platformId),
-            Unit: platform.Sprites && platformId is not "cpm-z80");
+            Unit: platform.Sprites && platformId is not "cpm-z80",
+            Terrain: platformId == "dos-x86");
     }
 
     /// <summary>What a project of this kind shows before the user customises it.</summary>

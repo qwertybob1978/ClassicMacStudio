@@ -106,6 +106,7 @@ images/
 /docs/images/*
 !/docs/images/games/
 /docs/images/games/*
+!/docs/images/terrain-editor.png
 !/docs/images/ridgefall-dos-vga.png
 !/docs/images/ridgefall-dos-summit.png
 !/docs/images/games/bellroot-caravan.png

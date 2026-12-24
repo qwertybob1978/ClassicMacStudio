@@ -62,7 +62,7 @@ Music designer scores, gameplay cues and ending jingles. The Apple II graphical 
 | Stealth | 7 | vision cones, patrol paths |
 | Fighting | 6 | move sets, hit and hurt boxes |
 | First-person grid dungeon / raycaster | 6 | Open: Mesh supplies wall geometry. Needs a first-person engine. |
-| First-person shooter in a landscape (bump-mapped height field) | new | [Ridgefall](games/types/shooter/first-person/ridgefall.md) on MS-DOS VGA (16 frames a second at 25000 DOSBox cycles). Open: the [Terrain editor](editor-specs/terrain-editor.md) and the other editions of the [specification](game-specs/bump-mapped-fps.md). |
+| First-person shooter in a landscape (bump-mapped height field) | new | [Ridgefall](games/types/shooter/first-person/ridgefall.md) on MS-DOS VGA (16 frames a second at 25000 DOSBox cycles). Maps are edited in the [Terrain editor](editor-specs/terrain-editor.md). Open: the other editions of the [specification](game-specs/bump-mapped-fps.md). |
 | Beat-em-up | 5 | belt scrolling, hit boxes, enemy groups |
 | Isometric action | 5 | isometric tile map with height |
 | Music and rhythm | 5 | note charts on top of the Music designer |

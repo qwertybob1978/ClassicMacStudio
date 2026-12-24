@@ -130,6 +130,76 @@ public static class TerrainMath
         }
     }
 
+    /// <summary>Thermal erosion: material slides from a cell to its lowest neighbour where the drop exceeds the talus.</summary>
+    public static void Erode(TerrainDocument map, int passes, int talus = 4)
+    {
+        for (var pass = 0; pass < passes; pass++)
+        {
+            var next = (byte[])map.Heights.Clone();
+            for (var y = 0; y < map.Size; y++)
+                for (var x = 0; x < map.Size; x++)
+                {
+                    int h = Height(map, x, y), lowest = h, at = 0;
+                    foreach (var (dx, dy) in Neighbours)
+                    {
+                        var n = Height(map, x + dx, y + dy);
+                        if (n < lowest) { (lowest, at) = (n, ((y + dy) & (map.Size - 1)) * map.Size + ((x + dx) & (map.Size - 1))); }
+                    }
+
+                    var move = (h - lowest - talus) / 2;
+                    if (move <= 0) { continue; }
+                    next[y * map.Size + x] = (byte)Math.Max(0, next[y * map.Size + x] - move);
+                    next[at] = (byte)Math.Min(255, next[at] + move);
+                }
+
+            map.Heights = next;
+        }
+    }
+
+    private static readonly (int X, int Y)[] Neighbours = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+
+    /// <summary>Quantises the heights to steps of equal height (plateaus).</summary>
+    public static void Terraces(TerrainDocument map, int step) =>
+        map.Heights = map.Heights.Select(h => (byte)Math.Min(255, (h + step / 2) / Math.Max(1, step) * Math.Max(1, step))).ToArray();
+
+    /// <summary>A radial falloff: the land sinks below the water towards the edges of the map.</summary>
+    public static void Island(TerrainDocument map)
+    {
+        var half = map.Size / 2;
+        for (var y = 0; y < map.Size; y++)
+            for (var x = 0; x < map.Size; x++)
+            {
+                long d = (long)(x - half) * (x - half) + (long)(y - half) * (y - half), r = (long)half * half;
+                var keep = (int)Math.Max(0, 256 - d * 256 / r);
+                var floor = Math.Max(0, map.WaterLevel - 10);
+                var at = y * map.Size + x;
+                map.Heights[at] = (byte)(floor + (map.Heights[at] - floor) * keep / 256);
+            }
+    }
+
+    /// <summary>The map at another size: heights averaged, materials and objects taken from the matching cells.</summary>
+    public static TerrainDocument Resample(TerrainDocument map, int size)
+    {
+        var result = TerrainDocument.FromJson(map.ToJson());
+        result.Size = size;
+        result.Heights = new byte[size * size];
+        result.Materials = new byte[size * size];
+        for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                int x0 = x * map.Size / size, y0 = y * map.Size / size;
+                int x1 = Math.Max(x0 + 1, (x + 1) * map.Size / size), y1 = Math.Max(y0 + 1, (y + 1) * map.Size / size);
+                var sum = 0;
+                for (var sy = y0; sy < y1; sy++)
+                    for (var sx = x0; sx < x1; sx++) { sum += Height(map, sx, sy); }
+                result.Heights[y * size + x] = (byte)(sum / ((x1 - x0) * (y1 - y0)));
+                result.Materials[y * size + x] = map.Materials[y0 * map.Size + x0];
+            }
+
+        foreach (var o in result.Objects) { (o.X, o.Y) = (o.X * size / map.Size, o.Y * size / map.Size); }
+        return result;
+    }
+
     // ---- brushes ----
     public enum Brush { Raise, Lower, Flatten, Smooth, Roughen, Paint }
 

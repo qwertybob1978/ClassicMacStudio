@@ -51,7 +51,7 @@ Everything the game shows is in `assets/`; the build turns it into `src/ridge_da
 
 | File | Content | Editor |
 |---|---|---|
-| `assets/terrain/*.cmterrain` | heights, materials, light, water level, objects | text (JSON) until the Terrain editor |
+| `assets/terrain/*.cmterrain` | heights, materials, light, water level, objects | Terrain ([how](../../../../userManual.md#editing-a-landscape)) |
 | `assets/sprites/ridge.cmsprites` | turret, drone, pickups, weapons (colour 15 is transparent) | Sprites |
 | `assets/palettes/ridge.cmspal` | the colours of water, sand, soil, grass, rock, snow and the sky | Palette |
 | `assets/data/ridge.cmdata` | health, eye height, speed, weapons, enemies, mission times and light, billboard heights | Data |
