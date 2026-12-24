@@ -78,8 +78,6 @@ The IDE supports C, the language closest to machine language available on every 
 - **Work your way**: a docking workspace with one big central editor area (all editors as tabs), Project and Components on the left, the Inspector on the right and Output along the bottom; side panes appear only for the editor in front (a form shows its toolbox and inspector, the Music designer its instruments, inspector and mixer) and every pane stays reachable from the Window drop-down; tabs and panes can be dragged, floated, auto-hidden, saved and reset as layouts, light and dark themes, built-in help (F1), an MCP server for AI
   assistants, and one directory setting per third-party tool under **Tools > Options**.
 
-![A game project in the dark theme: all editors as tabs of the central area, Project on the left, Output along the bottom](docs/images/ide-code-editor.png)
-
 ![An application project with the widget designer in the light theme](docs/images/ide-designer.png)
 
 ![The Macintosh Spreadsheet sample open in Code in the dark theme, with its editable sources in Project Explorer](docs/images/apps/spreadsheet-mac-ide.png)
