@@ -10,7 +10,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.1</Version>
+    <Version>0.3</Version>
   </PropertyGroup>
 
 </Project>

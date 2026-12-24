@@ -9,7 +9,7 @@ Run these commands from the repository root in PowerShell.
 
 ```powershell
 .\build-installer.ps1
-.\build-installer.ps1 -Configuration Release -Version 0.1.0 -OutputDir .\dist -SelfContained
+.\build-installer.ps1 -Configuration Release -Version 0.3.0 -OutputDir .\dist -SelfContained
 .\installer\Test-InstallerPayload.ps1
 ```
 
