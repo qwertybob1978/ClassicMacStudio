@@ -9,7 +9,7 @@ write overwrites its contents.
 | Macintosh | Raw 800 KB HFS `.dsk` containing the application | Greaseweazle, compatible 3.5-inch DD drive and disk |
 | MS-DOS | 360 KB, 720 KB, 1.2 MB or 1.44 MB FAT12 `.img` containing `FRTOSGUI.EXE` | Greaseweazle, PC drive matching the selected format |
 | Amiga | 880 KB OFS `.adf` with a startup sequence | Greaseweazle, 3.5-inch DD drive and disk |
-| Commodore 64 / 128 and C64 Ultimate | 35-track `.d64` containing the compiled PRG | XUM1541 / ZoomFloppy with a 1541-compatible drive, or Greaseweazle with a compatible 5.25-inch drive |
+| Commodore 64 / 128 and C64 Ultimate | `.d64`, `.d71` or `.d81` containing the compiled PRG | XUM1541 / ZoomFloppy with a 1541-compatible, 1571 or 1581 drive as appropriate, or Greaseweazle with a compatible PC drive |
 | Apple II | 140 KB ProDOS-order `.po` from the build | Greaseweazle, compatible 5.25-inch drive and disk |
 | C128 CP/M | 800 KB `.d81` containing the compiled `.COM` | Greaseweazle with a compatible 3.5-inch DD drive, or XUM1541 / ZoomFloppy with a 1581 and OpenCBM `imgcopy` |
 
@@ -22,6 +22,12 @@ For DOS, select 360 KB for a 5.25-inch DD drive, 1.2 MB for a 5.25-inch HD drive
 installation. [Greaseweazle IBM media definitions](https://github.com/keirf/greaseweazle/blob/master/src/greaseweazle/data/diskdefs_ibm.cfg)
 
 ![DOS floppy format picker](images/apps/floppy-format.png)
+
+For Commodore disk images, choose D64 for a 1541-compatible drive, D71 for a double-sided 1571 disk, or D81 for
+a 1581 disk. Edit the volume name and two-character disk ID to identify the floppy.
+[VICE disk image format reference](https://vice-emu.sourceforge.io/vice_17.html)
+
+![Commodore disk format and label settings](images/apps/floppy-commodore-format.png)
 
 ## Greaseweazle
 
@@ -50,7 +56,7 @@ fails, check the USB cable, drive power, select jumper, ribbon orientation and d
    Select **Detect** to run `cbmctrl --adapter=xum1541 detect`.
 3. Select the drive's IEC device number (8–11). Use **auto** transfer for D64 unless your setup needs another mode.
    D81 uses the original transfer mode on a 1581. Save the settings.
-4. Use a formatted, writable disk. For D64 the IDE sends the image to the selected device with `d64copy`; for D81 it
+4. Use a formatted, writable disk. For D64 and D71 the IDE sends the image to the selected device with `d64copy`; for D81 it
    uses `imgcopy`. When verification is enabled, it reads the disk back to a temporary file and compares the bytes.
    [d64copy reference](https://opencbm.trikaliotis.net/opencbm-21.html) · [imgcopy reference](https://www.gsp.com/cgi-bin/man.cgi?section=1&topic=imgcopy)
 

@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Text;
 using ClassicMacIde.Core.Platforms.Dos;
 using ClassicMacIde.Core.Platforms.Emulators;
@@ -20,6 +19,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
     public static readonly FloppyMedium Dos360 = new("DOS 360 KB FAT12", ".img", 368_640, "ibm.360", 40);
     public static readonly FloppyMedium Amiga = new("Amiga 880 KB DD", ".adf", 901_120, "amiga.amigados", 80);
     public static readonly FloppyMedium Commodore = new("Commodore 1541", ".d64", 174_848, "commodore.1541", 35, 1, 683);
+    public static readonly FloppyMedium Commodore1571 = new("Commodore 1571 (double-sided)", ".d71", 349_696, "commodore.1571", 35, IecBlocks: 1366);
+    public static readonly FloppyMedium Commodore1581 = new("Commodore 1581", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
     public static readonly FloppyMedium Apple = new("Apple II 140 KB ProDOS", ".po", 143_360, "apple2.prodos.140", 35, 1);
     public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
 
@@ -34,9 +35,12 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         _ => null,
     };
 
-    public static IReadOnlyList<FloppyMedium> ChoicesForPlatform(string platformId) =>
-        platformId == "dos-x86" ? [Dos, Dos720, Dos1200, Dos360] :
-        ForPlatform(platformId) is { } medium ? [medium] : [];
+    public static IReadOnlyList<FloppyMedium> ChoicesForPlatform(string platformId) => platformId switch
+    {
+        "dos-x86" => [Dos, Dos720, Dos1200, Dos360],
+        "c64" or "c64u" => [Commodore, Commodore1571, Commodore1581],
+        _ => ForPlatform(platformId) is { } medium ? [medium] : [],
+    };
 
     public static string? FindBuild(string projectFile, string platformId)
     {
@@ -62,7 +66,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         return platformId == "mac" && File.Exists(legacyMac) ? legacyMac : null;
     }
 
-    public static ProjectDiskImage Create(string platformId, string compiledPath, FloppyMedium? format = null)
+    public static ProjectDiskImage Create(string platformId, string compiledPath, FloppyMedium? format = null,
+        CommodoreDiskLabel? diskLabel = null)
     {
         var medium = format ?? ForPlatform(platformId);
         if (medium is null || !ChoicesForPlatform(platformId).Contains(medium))
@@ -91,7 +96,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 ["Program"] = data,
                 ["s/Startup-Sequence"] = Encoding.ASCII.GetBytes(AmigaBootMedia.StartupSequence("Program", "SYS")),
             }),
-            "c64" or "c64u" => D64(name, data),
+            "c64" or "c64u" => CommodoreFloppy.Create(medium, diskLabel ?? CommodoreDiskLabel.DefaultFor(name), name, data),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
             _ => data,
         };
@@ -121,82 +126,5 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 File.Delete(temporary);
             }
         }
-    }
-
-    private static byte[] D64(string name, byte[] program)
-    {
-        var image = new byte[Commodore.Size];
-        int[] sectors = [0, .. Enumerable.Repeat(21, 17), .. Enumerable.Repeat(19, 7),
-            .. Enumerable.Repeat(18, 6), .. Enumerable.Repeat(17, 5)];
-        var offsets = new int[36];
-        var available = new List<(int Track, int Sector)>();
-        for (var track = 1; track < sectors.Length; track++)
-        {
-            offsets[track] = offsets[track - 1] + sectors[track - 1] * 256;
-            if (track != 18)
-            {
-                for (var sector = 0; sector < sectors[track]; sector++)
-                {
-                    available.Add((track, sector));
-                }
-            }
-        }
-
-        var blocks = (program.Length + 253) / 254;
-        if (blocks > available.Count)
-        {
-            throw new InvalidDataException("The Commodore program is too large for a 1541 disk.");
-        }
-
-        var bam = image.AsSpan(offsets[18], 256);
-        bam[0] = 18;
-        bam[1] = 1;
-        bam[2] = 0x41;
-        bam.Slice(0x90, 0x1b).Fill(0xa0);
-        "CLASSICSTUDIO"u8.CopyTo(bam[0x90..]);
-        "01"u8.CopyTo(bam[0xa2..]);
-        "2A"u8.CopyTo(bam[0xa5..]);
-
-        var used = available.Take(blocks).ToHashSet();
-        used.Add((18, 0));
-        used.Add((18, 1));
-        for (var track = 1; track < sectors.Length; track++)
-        {
-            for (var sector = 0; sector < sectors[track]; sector++)
-            {
-                if (!used.Contains((track, sector)))
-                {
-                    bam[track * 4]++;
-                    bam[track * 4 + 1 + sector / 8] |= (byte)(1 << (sector % 8));
-                }
-            }
-        }
-
-        for (var index = 0; index < blocks; index++)
-        {
-            var (track, sector) = available[index];
-            var block = image.AsSpan(offsets[track] + sector * 256, 256);
-            var payload = program.AsSpan(index * 254, Math.Min(254, program.Length - index * 254));
-            if (index + 1 == blocks)
-            {
-                block[1] = (byte)(payload.Length + 1);
-            }
-            else
-            {
-                block[0] = (byte)available[index + 1].Track;
-                block[1] = (byte)available[index + 1].Sector;
-            }
-            payload.CopyTo(block[2..]);
-        }
-
-        var directory = image.AsSpan(offsets[18] + 256, 32);
-        directory[1] = 0xff;
-        directory[2] = 0x82;
-        directory[3] = (byte)available[0].Track;
-        directory[4] = (byte)available[0].Sector;
-        directory.Slice(5, 16).Fill(0xa0);
-        Encoding.ASCII.GetBytes(name.AsSpan(0, Math.Min(name.Length, 16)), directory[5..]);
-        BinaryPrimitives.WriteUInt16LittleEndian(directory[30..], (ushort)blocks);
-        return image;
     }
 }

@@ -67,6 +67,13 @@ public static partial class FloppyHardware
 
     public static string XumCopyProgram(FloppyMedium medium) => medium.Extension == ".d81" ? "imgcopy.exe" : "d64copy.exe";
 
+    public static string XumTransfer(FloppyMedium medium, FloppyHardwareSettings settings) => medium.Extension switch
+    {
+        ".d81" => "original",
+        ".d71" when settings.CommodoreTransfer == "original" => "auto",
+        _ => settings.CommodoreTransfer,
+    };
+
     public static string? LocateControl(FloppyWriter writer, ToolDirectoryResolver resolver)
     {
         var tool = resolver.Resolve(writer == FloppyWriter.Greaseweazle ? "greaseweazle" : "opencbm");
@@ -119,9 +126,13 @@ public static partial class FloppyHardware
         }
 
         var device = options.CommodoreDevice.ToString(CultureInfo.InvariantCulture);
-        string[] transport = medium == ProjectDiskImage.Cpm
-            ? [XumAdapter, "--drive-type=1581", "--no-warp", "--transfer=original"]
-            : [XumAdapter, "--no-warp", "--transfer=" + options.CommodoreTransfer];
+        string[] drive = medium.Extension switch
+        {
+            ".d81" => ["--drive-type=1581"],
+            ".d71" => ["--two-sided", "--drive-type=1571"],
+            _ => [],
+        };
+        string[] transport = [XumAdapter, .. drive, "--no-warp", "--transfer=" + XumTransfer(medium, options)];
         var folder = WorkingDirectory(executable);
         var write = new ToolCommand(executable, [.. transport, Path.GetFullPath(image), device], folder);
         return options.CommodoreVerify

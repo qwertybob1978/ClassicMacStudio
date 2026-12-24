@@ -19,8 +19,8 @@ public partial class MainWindow
 
         try
         {
-            if (SelectFloppyFormat() is not { } format) return;
-            var image = ProjectDiskImage.Create(_platform.Id, compiled, format);
+            if (SelectFloppyFormat(projectPath) is not { } format) return;
+            var image = ProjectDiskImage.Create(_platform.Id, compiled, format.Medium, format.Label);
             var extension = image.Medium.Extension;
             var dialog = new SaveFileDialog
             {
@@ -66,8 +66,8 @@ public partial class MainWindow
 
         try
         {
-            if (SelectFloppyFormat() is not { } format) return;
-            var image = ProjectDiskImage.Create(_platform.Id, compiled, format);
+            if (SelectFloppyFormat(projectPath) is not { } format) return;
+            var image = ProjectDiskImage.Create(_platform.Id, compiled, format.Medium, format.Label);
             var builtAt = File.GetLastWriteTimeUtc(compiled);
             var root = Path.GetDirectoryName(projectPath)!;
             var stale = _projectDirty || _codeFileDirty || HasWorkspaceChanges() ||
@@ -93,12 +93,13 @@ public partial class MainWindow
         }
     }
 
-    private FloppyMedium? SelectFloppyFormat()
+    private (FloppyMedium Medium, CommodoreDiskLabel? Label)? SelectFloppyFormat(string projectPath)
     {
         var formats = ProjectDiskImage.ChoicesForPlatform(_platform.Id);
-        if (formats.Count <= 1) return formats.FirstOrDefault();
-        var choose = new FloppyFormatWindow(formats) { Owner = this };
-        return choose.ShowDialog() == true ? choose.Format : null;
+        if (formats.Count == 0) return null;
+        if (formats.Count == 1) return (formats[0], null);
+        var choose = new FloppyFormatWindow(formats, Path.GetFileNameWithoutExtension(projectPath)) { Owner = this };
+        return choose.ShowDialog() == true ? (choose.Format, choose.DiskLabel) : null;
     }
 
     internal bool HasBuildableProjectForSmoke()

@@ -145,7 +145,7 @@ public sealed class FloppyWriteWindow : Window
     private string Destination => Writer == FloppyWriter.Greaseweazle
         ? $"Greaseweazle, drive {_settings.GreaseweazleDrive}, USB serial port {(_settings.GreaseweazlePort.Length == 0 ? "auto" : _settings.GreaseweazlePort)}"
         : $"XUM1541, IEC device {_settings.CommodoreDevice} " +
-            $"({(_image.Medium == ProjectDiskImage.Cpm ? "original" : _settings.CommodoreTransfer)} transfer)";
+            $"({FloppyHardware.XumTransfer(_image.Medium, _settings)} transfer)";
 
     private string ToolName => Writer == FloppyWriter.Greaseweazle ? "gw.exe" : FloppyHardware.XumCopyProgram(_image.Medium);
 

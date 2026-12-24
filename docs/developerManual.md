@@ -169,7 +169,8 @@ entry is validated and shown but PCem itself is not redirected.
 
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
-image writers and packages Commodore PRGs into D64. `FloppyHardware` builds argument lists for Greaseweazle and
+image writers and packages Commodore PRGs into D64, D71 or D81 with the selected PETSCII disk label.
+`FloppyHardware` builds argument lists for Greaseweazle and
 OpenCBM based on the selected medium. The DOS format picker uses the geometry-specific FAT12 images from
 `Fat12Floppy`, which also backs the DOS mouse-driver disk.
 The process runner streams output with a cancellation token and deadline and parses track progress, spindle speed

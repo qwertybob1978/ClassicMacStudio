@@ -121,6 +121,50 @@ public sealed class ProjectDiskImageTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => ProjectDiskImage.Create("dos-x86", output, ProjectDiskImage.Dos360));
     }
 
+    [Theory]
+    [InlineData(0, 174_848, 18, 1, 1500)]
+    [InlineData(1, 349_696, 18, 1, 190000)]
+    [InlineData(2, 819_200, 40, 3, 500000)]
+    public void CommodoreFormatsKeepTheLabelAndACompleteFileChain(int format, int size, int directoryTrack,
+        int directorySector, int programSize)
+    {
+        var source = Path.Combine(_root.FullName, "Example.prg");
+        var program = Enumerable.Range(0, programSize).Select(i => (byte)(i / 9)).ToArray();
+        File.WriteAllBytes(source, program);
+        var medium = ProjectDiskImage.ChoicesForPlatform("c64")[format];
+        var label = CommodoreDiskLabel.TryCreate("Disk Test", "x1");
+        var image = ProjectDiskImage.Create("c64", source, medium, label).Data;
+        Assert.Equal(size, image.Length);
+        var gcrTracks = new[] { 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
+            19, 19, 19, 19, 19, 19, 19, 18, 18, 18, 18, 18, 18, 17, 17, 17, 17, 17 };
+        int Sector(int track, int sector) => (sector + (format == 2 ? 40 * (track - 1) :
+            (track > 35 ? 683 : 0) + gcrTracks.Take((track - 1) % 35).Sum())) * 256;
+        var header = Sector(directoryTrack, 0);
+        Assert.True(image.AsSpan(header + (format == 2 ? 4 : 0x90), 9).SequenceEqual("DISK TEST"u8));
+        Assert.True(image.AsSpan(header + (format == 2 ? 0x16 : 0xa2), 2).SequenceEqual("X1"u8));
+        var directory = Sector(directoryTrack, directorySector);
+        Assert.Equal(0x82, image[directory + 2]);
+        var track = image[directory + 3];
+        var sector = image[directory + 4];
+        using var buffer = new MemoryStream();
+        for (var index = 0; index < (programSize + 253) / 254; index++)
+        {
+            var offset = Sector(track, sector);
+            track = image[offset];
+            sector = image[offset + 1];
+            buffer.Write(image, offset + 2, track == 0 ? sector - 1 : 254);
+        }
+        Assert.Equal(0, track);
+        Assert.Equal(program, buffer.ToArray());
+    }
+
+    [Theory]
+    [InlineData("Name, with comma", "01")]
+    [InlineData("Name", "001")]
+    [InlineData("Đisk", "01")]
+    public void DiskLabelsRejectCharactersOutsideTheRepresentableSet(string name, string id) =>
+        Assert.Null(CommodoreDiskLabel.TryCreate(name, id));
+
     private static void AssertFat12Contents(byte[] image, byte[] program)
     {
         Assert.Equal("FRTOSGUIEXE"u8.ToArray(), image.AsSpan(19 * 512, 11).ToArray());

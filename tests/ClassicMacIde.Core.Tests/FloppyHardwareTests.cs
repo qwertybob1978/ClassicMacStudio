@@ -57,6 +57,22 @@ public sealed class FloppyHardwareTests : IDisposable
         Assert.Equal(new[] { "--error-map=never", "9", copy }, commands[1].Arguments.TakeLast(3));
     }
 
+    [Fact]
+    public void D71ForcesTwoSided1571TransferAndCountsBothSides()
+    {
+        var medium = ProjectDiskImage.Commodore1571;
+        var commands = FloppyHardware.WriteCommands(FloppyWriter.Xum1541, medium, Tool("d64copy.exe"),
+            Tool("game.d71"), Tool("verify.d71"), new() { CommodoreTransfer = "original" });
+        Assert.All(commands, command =>
+        {
+            Assert.Contains("--drive-type=1571", command.Arguments);
+            Assert.Contains("--two-sided", command.Arguments);
+            Assert.Contains("--transfer=auto", command.Arguments);
+        });
+        Assert.True(FloppyHardware.IsCommodoreCopyComplete("1366 blocks copied.", medium));
+        Assert.False(FloppyHardware.IsCommodoreCopyComplete("683 blocks copied.", medium));
+    }
+
     [Theory]
     [InlineData("dos-x86")]
     [InlineData("mac")]

@@ -398,6 +398,17 @@ internal static class SmokeTest
             throw new InvalidOperationException("The DOS disk-format picker did not select the 360 KB format.");
         var formatShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_FORMAT_SHOT");
         if (!string.IsNullOrWhiteSpace(formatShot)) SaveScreenshot(formats, formatShot);
+
+        var commodore = Track(new FloppyFormatWindow(ProjectDiskImage.ChoicesForPlatform("c64"), "Spreadsheet"), windows);
+        commodore.Show();
+        Pump();
+        var commodorePicker = ((StackPanel)commodore.Content).Children.OfType<ComboBox>().Single();
+        commodorePicker.SelectedItem = ProjectDiskImage.Commodore1571;
+        if (commodorePicker.Items.Count != 3 || commodore.Format != ProjectDiskImage.Commodore1571 ||
+            commodore.DiskLabel is not { Name: "SPREADSHEET", Id: "01" })
+            throw new InvalidOperationException("The Commodore floppy format or disk label did not load.");
+        var commodoreShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_COMMODORE_FORMAT_SHOT");
+        if (!string.IsNullOrWhiteSpace(commodoreShot)) SaveScreenshot(commodore, commodoreShot);
     }
 
     /// <summary>
