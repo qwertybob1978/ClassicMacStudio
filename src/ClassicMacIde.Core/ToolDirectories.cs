@@ -87,7 +87,7 @@ public static class ToolDirectoryCatalog
         new(id, label, group, hint, variable, ToolDirectoryKind.Folder, valid, dir => dir, value => value, defaults);
 
     private static ToolDirectoryDefinition Wsl(string id, string label, string hint, string variable, string fallback) =>
-        new(id, label, "Macintosh and Amiga (WSL)", hint, variable, ToolDirectoryKind.WslText,
+        new(id, label, "Compilers inside WSL", hint, variable, ToolDirectoryKind.WslText,
             value => !string.IsNullOrWhiteSpace(value), value => value, value => value, _ => [fallback]);
 
     private static IReadOnlyList<ToolDirectoryDefinition> Build() =>

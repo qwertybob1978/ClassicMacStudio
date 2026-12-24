@@ -16,10 +16,11 @@
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
     amiga-gcc  Amiga 68k cross compiler, built inside WSL (about an hour)
+    riscos-gcc GCCSDK APCS-26 compiler for the Acorn platforms, built inside WSL
     xum1541    OpenCBM, its XUM1541 plugin and the USB setup utility
 
 .PARAMETER Components   Names to install; default is the plain-download set.
-.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc).
+.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc, riscos-gcc).
 .PARAMETER ToolsRoot    Install folder; default <checkout>\.local-tools.
 .PARAMETER Force        Download and install again even when the tool is already present.
 .PARAMETER List         Show the components and their state, change nothing.
@@ -496,6 +497,15 @@ $optional['amiga-gcc'] = @{
         Invoke-Wsl "bash '$(ConvertTo-WslPath $wslScripts)/build-amiga-gcc.sh'"
     }
     SettingValue = '~/amiga/opt'
+}
+$optional['riscos-gcc'] = @{
+    Setting = 'riscos-gcc'; Label = 'GCCSDK APCS-26 compiler (Acorn cross compiler, built inside WSL)'; Wsl = $true
+    Check   = { if (Test-WslFile '$HOME/riscos-apcs26/bin/drlink') { 'wsl' } else { $null } }
+    Install = {
+        Assert-Wsl
+        Invoke-Wsl "bash '$(ConvertTo-WslPath $wslScripts)/build-riscos-gcc.sh'"
+    }
+    SettingValue = '~/riscos-apcs26'
 }
 
 function Get-WslDistro {

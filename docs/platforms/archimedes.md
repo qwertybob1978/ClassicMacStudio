@@ -25,9 +25,10 @@ RISC OS 3.1, physical disc writing and real hardware have **not** been tried.
 
 ## Install the tools
 
-1. **Compiler.** The GCCSDK APCS-26 compiler (gcc 3.4.6 and drlink) inside WSL. Build it from
-   [gcc-apcs26](https://github.com/acorn-playground/gcc-apcs26) (its `build.sh` checks the source checksums) and set
-   **Tools > Options > Tool directories > GCCSDK APCS-26 compiler** (`RISCOS_GCC`) to the install prefix, the folder
+1. **Compiler.** The GCCSDK APCS-26 compiler (gcc 3.4.6 and drlink) inside WSL. The [tool installer](../installing-tools.md)
+   component `riscos-gcc` builds it from a pinned commit of
+   [gcc-apcs26](https://github.com/acorn-playground/gcc-apcs26) (its `build.sh` checks the source checksums), or build it
+   yourself and set **Tools > Options > Tool directories > GCCSDK APCS-26 compiler** (`RISCOS_GCC`) to the install prefix, the folder
    with `bin/gcc` and `bin/drlink`. The default is `~/riscos-apcs26`. The same compiler builds 26-bit and 32-bit
    programs; no Acorn library is linked.
 2. **ArcEm** (Archimedes): the [tool installer](../installing-tools.md) component `arcem`, or set `ARCEM` to

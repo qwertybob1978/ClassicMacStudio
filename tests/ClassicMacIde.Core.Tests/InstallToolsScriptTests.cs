@@ -44,9 +44,22 @@ public sealed class InstallToolsScriptTests
         Assert.DoesNotContain("kick34", script, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void TheAcornCompilerIsBuiltFromAPinnedCommitInWsl()
+    {
+        var script = Script();
+        Assert.Contains("Setting = 'riscos-gcc'", script, StringComparison.Ordinal);
+        Assert.Contains("build-riscos-gcc.sh", script, StringComparison.Ordinal);
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory!.FullName, "scripts", "wsl", "build-riscos-gcc.sh"))) directory = directory.Parent;
+        Assert.Matches("commit=\"[0-9a-f]{40}\"", File.ReadAllText(Path.Combine(directory.FullName, "scripts", "wsl", "build-riscos-gcc.sh")));
+    }
+
     [Theory]
     [InlineData("basilisk", "basilisk")]
     [InlineData("altirra", "altirra")]
+    [InlineData("arcem", "arcem")]
+    [InlineData("rpcemu", "rpcemu")]
     [InlineData("greaseweazle", "greaseweazle")]
     [InlineData("xum1541", "opencbm")]
     public void AddsVerifiedDownloadsWithTheMatchingIdeToolIds(string component, string setting)
