@@ -77,7 +77,9 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         var program = platformId switch
         {
             "mac" => Path.Combine(output, "DesignerForm.dsk"),
-            "dos-x86" => File.Exists(Path.Combine(output, Sound.DosTrackerProject.ProgramName))
+            "dos-x86" => File.Exists(Path.Combine(output, Source.RidgefallProject.ProgramName))
+                ? Path.Combine(output, Source.RidgefallProject.ProgramName)
+                : File.Exists(Path.Combine(output, Sound.DosTrackerProject.ProgramName))
                 ? Path.Combine(output, Sound.DosTrackerProject.ProgramName)
                 : Path.Combine(output, "FRTOSGUI.EXE"),
             "amiga" => Path.Combine(output, name),
@@ -119,10 +121,12 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         var label = platformId is "c64" or "c64u" or "vic20" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
         var image = platformId switch
         {
-            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]>
+            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]>(Source.RidgefallProject.DataFiles(compiledPath))
                 {
                     [Path.GetFileName(compiledPath).Equals(Sound.DosTrackerProject.ProgramName, StringComparison.OrdinalIgnoreCase)
-                        ? Sound.DosTrackerProject.ProgramName : "FRTOSGUI.EXE"] = data,
+                        ? Sound.DosTrackerProject.ProgramName
+                        : Path.GetFileName(compiledPath).Equals(Source.RidgefallProject.ProgramName, StringComparison.OrdinalIgnoreCase)
+                            ? Source.RidgefallProject.ProgramName : "FRTOSGUI.EXE"] = data,
                 },
                 medium == Dos360 ? Fat12Geometry.K360 :
                 medium == Dos720 ? Fat12Geometry.K720 :

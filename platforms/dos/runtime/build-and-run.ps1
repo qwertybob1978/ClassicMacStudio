@@ -22,7 +22,8 @@ if (-not $dosbox) {
 $outputDirectory = Join-Path $projectPath 'build'
 # The DOS tracker (sound project) builds TRACKER.EXE and runs on a faster machine with a sound card.
 $isTracker = Test-Path -LiteralPath (Join-Path $projectPath 'src\dosplayer.c') -PathType Leaf
-$programName = if ($isTracker) { 'TRACKER.EXE' } else { 'FRTOSGUI.EXE' }
+$isRidge = Test-Path -LiteralPath (Join-Path $projectPath 'src\ridge_engine.h') -PathType Leaf
+$programName = if ($isTracker) { 'TRACKER.EXE' } elseif ($isRidge) { 'RIDGE.EXE' } else { 'FRTOSGUI.EXE' }
 $executable = Join-Path $outputDirectory $programName
 
 if ($AgentPort -and $AgentPort -notmatch '^COM[1-9][0-9]*$') {
@@ -84,6 +85,18 @@ if ($isTracker) {
     finally {
         Pop-Location
     }
+    return
+}
+
+if ($isRidge) {
+    $machine = if ($env:FREERTOSX86_DISPLAY -eq 'hercules') { 'hercules' } elseif ($env:FREERTOSX86_DISPLAY -eq 'cga640') { 'cga' } else { 'svga_s3' }
+    $ridgeConfig = Join-Path $outputDirectory 'dosbox-ridge.conf'
+    @('[sdl]', 'fullscreen = false', '', '[dosbox]', "machine = $machine", 'memsize = 4', 'startbanner = false', '',
+      '[cpu]', 'cycles = 20000', '', '[autoexec]', 'mount c .', 'c:', 'cd BUILD', 'RIDGE.EXE', 'exit') |
+        Set-Content -LiteralPath $ridgeConfig -Encoding ASCII
+    Push-Location -LiteralPath $projectPath
+    try { & $dosbox -nopromptfolder -conf $ridgeConfig -fastlaunch -exit }
+    finally { Pop-Location }
     return
 }
 

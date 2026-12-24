@@ -547,6 +547,15 @@ Drawing gives way to the music: when the machine only just keeps up, the wave pa
 Digital playback (Sound Blaster and the DACs) mixes on the CPU. A fast 386 or better is advisable; on a slow machine the song
 drags, so lower the rate with `/R:11025` or use a card that makes the sound itself.
 
+### Ridgefall (first person landscape shooter)
+
+1. **File > New > Game**, choose **MS-DOS** and the profile **386 VGA**, then the template **Ridgefall**.
+2. **Build and Run** compiles `RIDGE.EXE` and writes `build/MAP1.DAT` to `MAP4.DAT` from `assets/terrain/`.
+3. Change the game in `assets/`: the Sprites, Palette, Data and Charset editors open its art, colours, rules and
+   letters. Maps are JSON files for now; a Terrain editor is specified but not built.
+
+Controls, missions and measured frame rates are in the [game manual](games/types/shooter/first-person/ridgefall.md).
+
 ### The Music designer (Sound editor)
 
 ![The Music designer for a C64 project: pattern grid, Music ribbon tab, Instruments, Music Inspector and Mixer](images/music-designer-c64.png)

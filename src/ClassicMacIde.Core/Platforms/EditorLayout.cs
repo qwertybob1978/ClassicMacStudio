@@ -167,7 +167,11 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         [EditorIds.Level, EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Animation,
          EditorIds.Unit, EditorIds.Tech, EditorIds.Entities, EditorIds.Sound, EditorIds.Config]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth, Rts];
+    /// <summary>A height-field first person game (Ridgefall): its maps, art, colours and rules.</summary>
+    public static GameProfile Terrain3D { get; } = new("terrain-3d", "First person landscape",
+        [EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Charset]);
+
+    public static IReadOnlyList<GameProfile> All { get; } = [Terrain3D, Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth, Rts];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
@@ -197,6 +201,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Has("touchline.cmdata")) return Sports;
         if (Has("harbor.cmdata") || Has("metro.cmdata")) return Management;
         bool Engine(string file) => File.Exists(Path.Combine(projectDirectory, sourceFolder, file));
+        if (Engine(Source.RidgefallProject.EngineFile)) return Terrain3D;
         if (Engine("mars_engine.h") || HasAsset(projectDirectory, sourceFolder, TechDocument.FileExtension)) return Rts;
         if (Engine("bellroot_engine.h")) return PartyRpg;
         if (Engine("floodplain_engine.h")) return GridTactics;
@@ -346,7 +351,7 @@ public static class EditorLayouts
         {
             ProjectKind.Application => [EditorIds.Designer, EditorIds.Flow],
             // No DOS game reads a character set, so the Charset editor is not offered to one by default.
-            ProjectKind.Game => [.. (game ?? GameProfile.Puzzle).Editors.Where(id => platformId != "dos-x86" || id != EditorIds.Charset), EditorIds.Tests],
+            ProjectKind.Game => [.. (game ?? GameProfile.Puzzle).Editors.Where(id => platformId != "dos-x86" || id != EditorIds.Charset || game == GameProfile.Terrain3D), EditorIds.Tests],
             // The DOS tracker's Hercules screen draws with the project's own font.
             ProjectKind.Sound => platformId == "dos-x86" ? [EditorIds.Sound, EditorIds.Charset] : [EditorIds.Sound],
             _ => [],

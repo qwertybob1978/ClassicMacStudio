@@ -51,6 +51,7 @@ set "XPC_ARGS="
 set "XPC_OBJECTS="
 if exist "%PROJECT%\extended\xpc.h" set "XPC_ARGS=-dXPC_ENABLED -i="%PROJECT%\extended""
 if exist "%SOURCE_DIR%\dosplayer.c" goto :BuildTracker
+if exist "%SOURCE_DIR%\ridge_engine.h" goto :BuildRidge
 set "GFX_SOURCE="
 for %%F in ("%SOURCE_DIR%\retro_gfx_*.c") do set "GFX_SOURCE=%%~fF"
 if exist "%SOURCE_DIR%\ss_dos.c" goto :BuildSheet
@@ -226,6 +227,24 @@ wcc -q -za99 -bt=dos %CPU_ARGS% %FPU_ARGS% -ml -os -s -zc %SMOKE_DEFINE% %USER_A
     -fo=%USER_OBJECT% "%~1"
 if errorlevel 1 exit /b 1
 echo file %USER_OBJECT%>>user_objects.rsp
+exit /b 0
+
+:BuildRidge
+rem Ridgefall: a 386 game (VGA mode 13h; the display setting selects the 1-bit editions). A project's cpu= line wins.
+if not exist "%OUTPUT%" mkdir "%OUTPUT%"
+if errorlevel 1 exit /b 2
+call "%WATCOM%\owsetenv.bat" >nul
+if errorlevel 1 exit /b 2
+pushd "%OUTPUT%"
+if errorlevel 1 exit /b 2
+if /i "%DOS_CPU%"=="8086" set "CPU_ARGS=-3"
+set "RIDGE_DEFINE="
+if /I "%FREERTOSX86_DISPLAY%"=="hercules" set "RIDGE_DEFINE=-dGFX_HERC"
+if /I "%FREERTOSX86_DISPLAY%"=="cga640" set "RIDGE_DEFINE=-dGFX_CGA2"
+wcl -q -bt=dos %CPU_ARGS% %FPU_ARGS% -ml -ox -s -k8192 %RIDGE_DEFINE% -i="%SOURCE_DIR%" -fe=RIDGE.EXE "%SOURCE_DIR%\main.c" "%SOURCE_DIR%\retro_terrain.c"
+if errorlevel 1 goto :BuildFailed
+popd
+echo Built "%OUTPUT%\RIDGE.EXE".
 exit /b 0
 
 :BuildTracker
