@@ -19,7 +19,7 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -Comp
 
 The script starts with a disclaimer: you use it at your own permission and risk, the author accepts no liability, and
 nothing happens until you type `I AGREE` in capitals. It installs cc65, VICE, Z88DK, AppleWin, AppleCommander,
-DOSBox-X, PCem, openMSX (MSX, with the free C-BIOS), Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
+DOSBox-X, PCem, openMSX (MSX, with the free C-BIOS), Mesen (Nintendo NES), Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
 OS), Caprice32 (Amstrad CPC), Hatari and the Atari ST MiNT GCC (about 1 GB unpacked), ArcEm and RPCEmu (Acorn; no ROM or RISC OS disc,
 see the [Acorn guide](platforms/archimedes.md)), and the FreeRTOS kernel. It also installs Fuse (ZX Spectrum), whose official package
 includes the Spectrum ROMs under Amstrad's permission; the Caprice32 release likewise carries the Amstrad ROMs, as VICE does the
@@ -92,6 +92,7 @@ Set-Location C:\src\ClassicStudio
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
+| [Nintendo NES](platforms/nes.md) | cc65, Mesen |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |

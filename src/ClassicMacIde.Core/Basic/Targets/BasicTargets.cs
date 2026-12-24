@@ -73,6 +73,8 @@ public static class BasicTargets
         ["atari-st"] = "RetroBASIC has no Atari ST console yet.",
         ["archimedes"] = "RetroBASIC has no RISC OS console yet.",
         ["riscpc"] = "RetroBASIC has no RISC OS console yet.",
+        ["trs80"] = "RetroBASIC has no TRS-80 console yet.",
+        ["nes"] = "RetroBASIC has no NES console yet, and the NES has no keyboard.",
     };
 
     public static IReadOnlySet<string> KnownPlatformNames { get; } = new HashSet<string>(

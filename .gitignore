@@ -173,6 +173,8 @@ images/
 !/docs/images/platforms/bbc-breakwater-ledger.png
 !/docs/images/platforms/cpc-spreadsheet.png
 !/docs/images/platforms/trs80-text-program.png
+!/docs/images/platforms/nes-*.png
+!/docs/images/platforms/nes-screenshots.json
 !/docs/images/platforms/trs80-spreadsheet.png
 !/docs/images/platforms/trs80-breakwater-ledger.png
 

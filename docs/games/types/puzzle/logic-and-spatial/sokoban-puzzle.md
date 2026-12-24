@@ -69,3 +69,9 @@ Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and 
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. A 22-column character edition runs on the VIC-20 with +8 KB or +32 KB. On Atari and Spectrum the art tables are written from `depot.cmsprites` when you save. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Nintendo NES
+
+The pad moves, B undoes, Select resets the level and Start goes to the next one. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
+
+![Depot Shift on the NES](../../../../images/platforms/nes-depot-shift.png)

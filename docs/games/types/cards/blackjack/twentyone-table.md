@@ -54,3 +54,9 @@ Text targets show cards as `10H` (`??` for the dealer's hole card).
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Nintendo NES
+
+Left and right set the bet, A deals, B hits, Down stands and Right doubles. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
+
+![Twentyone Table on the NES](../../../../images/platforms/nes-twentyone-table.png)

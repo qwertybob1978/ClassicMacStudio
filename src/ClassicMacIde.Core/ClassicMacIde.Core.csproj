@@ -21,6 +21,7 @@
     <EmbeddedResource Include="..\..\tutorial\games\puzzle\logic-and-spatial\sokoban-puzzle\cpm\depot.cmdata" LogicalName="ClassicMacIde.Games.depot.cmdata" />
     <EmbeddedResource Include="Platforms\Source\RiscOs\retro_g*.c" LogicalName="ClassicMacIde.Games.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\RiscOs\riscos*.*;Platforms\Source\RiscOs\ss_term_riscos.c;Platforms\Source\RiscOs\libc\*.h" LogicalName="ClassicMacIde.RiscOs.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Platforms\Source\Nes\*.s;Platforms\Source\Nes\*.cfg" LogicalName="ClassicMacIde.Nes.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\Ultimate\*.c;Platforms\Source\Ultimate\*.h" LogicalName="ClassicMacIde.Ultimate.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\Trs80\*.*" LogicalName="ClassicMacIde.Trs80.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\Apps\*.c;Platforms\Source\Apps\*.h;Platforms\Source\Apps\*.r" LogicalName="ClassicMacIde.Apps.%(Filename)%(Extension)" />

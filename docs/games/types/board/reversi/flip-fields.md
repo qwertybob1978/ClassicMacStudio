@@ -60,3 +60,9 @@ re-recorded.
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Nintendo NES
+
+Start begins a game against the medium computer player (the other levels and two players need number keys and are not offered), the pad moves, A places a disc, B switches hints and Select returns to the menu. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
+
+![Flip Fields on the NES](../../../../images/platforms/nes-flip-fields.png)
