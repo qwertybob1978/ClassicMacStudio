@@ -68,6 +68,8 @@ internal static class GameHost
             "orbit-pinball" => "    printf(\"score=%lu\\nball=%u\\nmult=%u\\nstate=%u\\ncam=%u\\noutcome=%d\\n\", pin_score, (unsigned)pin_ball, (unsigned)pin_mult, (unsigned)pin_state, (unsigned)pin_cam_row, (int)pin_outcome);",
             "torchlight-crypt" => "    printf(\"score=%lu\\nhp=%u\\nroom=%u\\nkey=%u\\noutcome=%d\\n\", td_score, (unsigned)td_hp, (unsigned)td_room, (unsigned)td_key, (int)td_outcome);",
             "sunset-circuit" => "    printf(\"outcome=%d\\nlap=%u\\nrank=%u\\ntime=%d\\ncrashes=%u\\nscore=%lu\\n\", (int)race_outcome, (unsigned)race_p.lap, (unsigned)race_rank(), (int)race_time, (unsigned)race_crashes, race_score);",
+            "lantern-reach" => "    printf(\"credits=%ld\\nhull=%d\\nkills=%d\\nending=%d\\nmode=%u\\n\", credits, hull, kills, ending, (unsigned)mode);",
+            "thistle-raid" => "    printf(\"score=%ld\\nlives=%u\\nmission=%u\\ndone=%u\\nending=%d\\nmode=%u\\n\", score, (unsigned)lives, (unsigned)mission, (unsigned)done, ending, (unsigned)mode);",
             "metro-planner" => "    printf(\"pop=%u\\nfunds=%ld\\nmonths=%u\\napproval=%u\\nending=%d\\n\", (unsigned)pop, funds, (unsigned)months, (unsigned)approval, ending);",
             _ => throw new ArgumentException(game),
         } + "\n    return 0;\n}\n";
@@ -95,7 +97,8 @@ internal static class GameHost
         // The driver replaces nothing: it includes the unmodified main.c of the template.
         File.WriteAllText(Path.Combine(directory, "driver.c"), "#include <stdio.h>\n" + Driver(game));
         var exe = Path.Combine(directory, "game.exe");
-        var compile = Run(Gcc!, directory, "-std=gnu99", "-Wall", "-Wno-unused-function", "-DRETRO_GRAPHICS=1", "-o", exe, "driver.c", "retro_gfx_host.c");
+        var compile = Run(Gcc!, directory, ["-std=gnu99", "-Wall", "-Wno-unused-function", "-DRETRO_GRAPHICS=1", "-o", exe, "driver.c", "retro_gfx_host.c", .. FlightGameAssets.Handles(game) ? new[] { "-DRETRO_TEST_HOOKS=1", "-Wno-unused-variable" } : [],
+            .. sources.Keys.Where(Core.Assets.EditorAssetExport.IsRuntimeSource)]);
         Assert.True(compile.ExitCode == 0 && File.Exists(exe), "gcc failed:\n" + compile.Output);
         Assert.DoesNotContain("warning", compile.Output);
         return exe;

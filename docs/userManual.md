@@ -628,6 +628,18 @@ drags, so lower the rate with `/R:11025` or use a card that makes the sound itse
 
 Controls, missions and measured frame rates are in the [game manual](games/types/shooter/first-person/ridgefall.md).
 
+### Lantern Reach and Thistle Raid
+
+1. **File > New > Game**, choose **MS-DOS** (profile **386 VGA** or **Hercules**), **Macintosh** or **Amiga**, then the
+   template **Lantern Reach** (wireframe space trading and combat) or **Thistle Raid** (diagonal bomber). The Hercules and
+   Macintosh Plus/SE profiles give a native 1-bit edition.
+2. **Build and Run**. Press Space on the title screen.
+3. Change the game in `assets/`: the Data, Level, Mesh, Sprites, Config and Music editors open its files. The build
+   exports them to C headers. Keep the table columns, row names and the action list.
+
+Keys and rules: [Lantern Reach](games/types/simulation/space/lantern-reach.md),
+[Thistle Raid](games/types/shooter/shoot-em-up/thistle-raid.md).
+
 ### Editing a landscape
 
 The **Terrain** tab edits `.cmterrain` maps. It is shown for Ridgefall projects (MS-DOS).

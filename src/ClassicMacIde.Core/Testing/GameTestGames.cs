@@ -78,6 +78,10 @@ public static class GameTestGames
         new(PortableGameTemplate.MetroId, "Metro Planner", "metro_engine.h",
             [Win("win", "Target population reached"), Lose("bankrupt", "Bankrupt"), Lose("dismissed", "Dismissed by the council"), Quit()]),
         new("orbit-pinball", "Orbit Pinball", "pinball_engine.h", [Win("win", "Game over at or above the goal score"), Lose("lose", "Game over below the goal score"), new GameEnding { Id = "quit", Name = "Quit during a ball", Kind = EndingKind.Branch }]),
+        new(PortableGameTemplate.LanternId, "Lantern Reach", "lantern_engine.h",
+            [Win("win", "Debt paid at a port"), Lose("lose", "Hull gone"), Quit()]),
+        new(PortableGameTemplate.ThistleId, "Thistle Raid", "thistle_engine.h",
+            [Win("win", "Both valleys cleared and landed"), Lose("lose", "All three aircraft lost"), Quit()]),
         new("hcm", "HCM", "hcm_engine.h",
         [
             Win("win", "Wallet recovered"),
@@ -116,6 +120,13 @@ public static class GameTestGames
         var engine = Path.Combine(folder, game.EngineFile);
         var graphical = File.Exists(Path.Combine(folder, "retro_gfx.h"));
         var workshop = WorkshopGameAssets.Stem(game.Id) is not null;
+        // A native 1-bit project draws with its own canvas; the tests run the colour build of the same engine.
+        if (File.Exists(Path.Combine(folder, "flight_mono.c")))
+        {
+            note = "The project is a 1-bit edition; the tests ran against the bundled colour build of the same engine.";
+            return TemplateSources(game.Id);
+        }
+
         if ((graphical || workshop || game.Id is PortableGameTemplate.HcmId or PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId) &&
             File.Exists(engine) && File.ReadAllText(engine).Contains("RETRO_TEST_HOOKS", StringComparison.Ordinal))
         {
