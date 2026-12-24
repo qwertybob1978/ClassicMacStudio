@@ -12,6 +12,10 @@ ClassicStudio builds C programs for the VIC-20 with cc65 into a `.prg` file and 
 Both are character-mode editions laid out for the 22-column screen. The other games are left out: their boards, maps and
 text are laid out for 40 x 16 characters or 256 x 192 pixels, and the VIC-20 shows 22 x 23 characters (176 x 184 pixels).
 
+![Depot Shift on a VIC-20 with 8 KB of expansion](../images/platforms/vic20-depot-shift.png)
+
+Both games have been seen running in VICE; real hardware has not been tried.
+
 ## Memory configurations
 
 A VIC-20 program loads at a different address depending on the expansion, so pick the machine you will run it on.

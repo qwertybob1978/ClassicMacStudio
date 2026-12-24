@@ -30,6 +30,12 @@ Spectrum backend and it does not build).
 Building is checked for every listed game; speed and play have not been tuned. Line drawing (Vector Arena) and large
 redraws (Sunset Circuit, Orbit Pinball) are slow.
 
+![Depot Shift on a ZX Spectrum 48K](../images/platforms/zx-depot-shift.png)
+
+Seen running in Fuse: Depot Shift (graphics and text), Breakwater Ledger, Watershed Councils, Torchlight Crypt, the Kiln
+Circuit menu (48K) and Cellar Chase (128K). The other games build but have not been played, and sound has not been
+checked.
+
 ## Edit the game
 
 A game project shows editors for what its program is built from; **Save** rewrites the headers. In the Sprites and Tiles

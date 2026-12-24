@@ -32,6 +32,12 @@ Left out:
 | HCM | its pictures and texts do not fit; the text edition has not been adapted |
 | Mars Conquest | the world and its editions do not fit and have no Atari backend |
 
+![Depot Shift on an Atari 800XL](../images/platforms/atari-depot-shift.png)
+
+Seen running in Altirra: Depot Shift (graphics and text), Cellar Chase, Torchlight Crypt, Breakwater Ledger (graphics and
+text) on the 800XL and the Kiln Circuit menu on the 800. The other games build but have not been played, and sound has
+not been checked.
+
 ## Edit the game
 
 A game project shows editors for what its program is built from; **Save** rewrites the headers. In the Sprites and Tiles
