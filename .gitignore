@@ -113,6 +113,8 @@ images/
 !/docs/images/overview/
 /docs/images/overview/*
 !/docs/images/overview/mars-conquest-*.png
+!/docs/images/overview/depot-shift-atari-st.png
+!/docs/images/overview/sunset-circuit-atari-st.png
 !/docs/images/apps/
 /docs/images/apps/*
 !/docs/images/apps/spreadsheet-mac-ide.png
@@ -124,6 +126,9 @@ images/
 !/docs/images/apps/floppy-mac-format.png
 !/docs/images/apps/serial-port-selection.png
 !/docs/images/apps/floppy-setup.png
+!/docs/images/apps/spreadsheet-atari-st.png
+!/docs/images/apps/word-processor-atari-st.png
+!/docs/images/apps/word-processor-atari-st-mono.png
 !/docs/images/sid-tracker-c64.png
 !/docs/images/sid-tracker-c128-80.png
 !/docs/images/mod-tracker-amiga.png
@@ -131,6 +136,7 @@ images/
 /docs/images/platforms/*
 !/docs/images/platforms/atari-800xl.png
 !/docs/images/platforms/vic20-unexpanded.png
+!/docs/images/platforms/atari-st-mars-mono.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md
