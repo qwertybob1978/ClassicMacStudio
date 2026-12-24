@@ -531,13 +531,18 @@ play. Only the Code, Sound and Charset tabs appear.
 
 On a **Hercules** card the tracker uses the full 720 x 348 graphics page: eight tracks of pattern and, for every track of the
 song, a level bar and the wave of the instrument it is playing (taller when louder, more cycles for a higher note; it is a
-picture of the instrument, not a recording of the output). On other adapters it uses an 80 x 25 text screen (colour, or
-monochrome on MDA) with six tracks and a level meter per track. `/V:text` gives the text screen on a Hercules card, `/V:herc`
-forces the Hercules screen when the card is not recognised.
+picture of the instrument, not a recording of the output).
+
+On **VGA** it uses the 640 x 480 graphics mode in sixteen colours: eight tracks of pattern, with the note, instrument and
+effect in their own colours, and the same level and wave panel for every track. On other adapters it uses an 80 x 25 text
+screen (colour, or monochrome on MDA) with six tracks and a level meter per track. `/V:text` gives the text screen on a
+Hercules or VGA card; `/V:herc` or `/V:vga` forces that graphics screen when the card is not recognised.
 
 ![The DOS tracker on a Hercules card](images/dos-tracker-hercules.png)
 
-The letters and icons of the Hercules screen are `assets/charsets/tracker.cmchars`: edit them in the Charset tab, save and
+![The DOS tracker on VGA](images/dos-tracker-vga.png)
+
+The letters and icons of both graphics screens are `assets/charsets/tracker.cmchars`: edit them in the Charset tab, save and
 build again.
 
 1. *File > New Project*, pick a DOS machine, software type *Desktop*, template **DOS tracker player (sound project)**. A new
@@ -546,6 +551,12 @@ build again.
 2. In the Sound tab edit or import a song and pick the sound card if you want to fix it; save.
 3. *Build and Run* (Open Watcom; DOSBox-X to run it from the IDE). Without DOSBox-X the program is still built: copy
    `build/TRACKER.EXE` to the PC or emulator you use.
+
+**How fast a PC it needs.** No math coprocessor: the player uses no floating point. A card that makes its own sound
+(AdLib, OPL3) is cheap for the processor. A card that plays samples (Sound Blaster, GUS drivers that mix) makes the
+processor mix every track, which needs far more. Measured in DOSBox with the 12 track *Neon Horizon* and the VGA screen:
+OPL3 played at full speed at 3,500 cycles; a Sound Blaster 16 at 22 kHz stereo was slow and dropped out at 3,500 and
+8,000 cycles and played cleanly at 12,000. DOSBox cycles only approximate a real processor.
 
 Keys: SPACE pauses, R restarts, + and - step through the order list, 1 to 9, 0, [ and ] mute
 tracks 1 to 12, cursor left and right show more tracks, C chooses the sound card, Q or ESC quits.

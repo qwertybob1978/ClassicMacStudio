@@ -98,18 +98,24 @@ int cpu_class(void);                              /* 0 = 8086/186, 2 = 286, 3 = 
 /* "C-4 01 A0F": a pattern cell of five bytes as ten characters and a zero. */
 void format_cell(char* to, const unsigned char __far* cell);
 
-/* ---- dosherc.c: the 720 x 348 Hercules screen ---- */
-#define HERC_TRACKS 8
-extern void (*herc_service)(void);                /* keeps the sound going; called while drawing */
-int herc_present(void);
-void herc_open(void);
-void herc_close(void);
-void herc_frame(const char* card);
-void herc_headers(const SongState* view, int first, int audible);
-void herc_status(const SongState* view);
-void herc_pattern(const SongState* view, int first, int redraw);
-void herc_meters(const SongState* view, int reset);
-void herc_list(const char* const* names, int count, int at);
-void herc_message(const char* message);
+/* ---- dosherc.c and dosvga.c: the tracker's own graphics screens ---- */
+typedef struct GraphicScreen {
+    const char* id;                               /* for the log */
+    int tracks;                                   /* tracks of pattern it shows */
+    int (*present)(void);
+    void (*open)(void);
+    void (*close)(void);
+    void (*frame)(const char* card);
+    void (*headers)(const SongState* view, int first, int audible);
+    void (*status)(const SongState* view);
+    void (*pattern)(const SongState* view, int first, int redraw);
+    void (*meters)(const SongState* view, int reset);
+    void (*list)(const char* const* names, int count, int at);
+    void (*message)(const char* message);
+} GraphicScreen;
+
+extern const GraphicScreen herc_screen;           /* 720 x 348, one bit per pixel */
+extern const GraphicScreen vga_screen;            /* 640 x 480, sixteen colours */
+extern void (*screen_service)(void);              /* keeps the sound going; called while drawing */
 
 #endif

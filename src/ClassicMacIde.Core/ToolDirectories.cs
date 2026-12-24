@@ -147,7 +147,7 @@ public static class ToolDirectoryCatalog
             root => NonEmpty(Local(root, "cpm128"))),
         Exe("altirra", "Altirra", "Atari and Spectrum", "Folder with Altirra64.exe or Altirra.exe.", "ALTIRRA", ["Altirra64.exe", "Altirra.exe"],
             root => NonEmpty(Local(root, "altirra"))),
-        Exe("fuse", "Fuse", "Atari and Spectrum", "Folder with fuse.exe (the ZX Spectrum emulator, installed by you).", "FUSE", ["fuse.exe"],
+        Exe("fuse", "Fuse", "Atari and Spectrum", "Folder with fuse.exe (the ZX Spectrum emulator).", "FUSE", ["fuse.exe"],
             root => NonEmpty(Local(root, "fuse"))),
         Dir("atari-gcc", "Atari ST GCC (MiNT)", "Atari and Spectrum", "Folder with bin\\m68k-atari-mintelf-gcc.exe (and m68k-atari-mintelf\\sys-root with MiNTLib and GEMlib).", "ATARI_GCC_HOME",
             dir => HasFile(System.IO.Path.Combine(dir, "bin"), "m68k-atari-mintelf-gcc.exe"),

@@ -21,8 +21,9 @@ The script starts with a disclaimer: you use it at your own permission and risk,
 nothing happens until you type `I AGREE` in capitals. It installs cc65, VICE, Z88DK, AppleWin, AppleCommander,
 DOSBox-X, PCem, Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
 OS), B-em (BBC Micro), Caprice32 (Amstrad CPC), Hatari and the Atari ST MiNT GCC (about 1 GB unpacked), and the FreeRTOS kernel.
-The B-em and Caprice32 releases carry the machine ROMs, as VICE does. It does not install Oricutron (Oric: no official download
-was reachable) or Fuse (ZX Spectrum); see the [ZX Spectrum guide](platforms/zx-spectrum.md). With `-All` or by name it
+It also installs Fuse (ZX Spectrum), whose official package includes the Spectrum ROMs under Amstrad's permission. The B-em
+and Caprice32 releases carry the machine ROMs, as VICE does. It does not install Oricutron (Oric: no official download was
+reachable). With `-All` or by name it
 also installs OpenCBM for XUM1541, installs MinGW through winget and builds Retro68 and amiga-gcc inside WSL (about
 an hour each). The default set also includes Basilisk II and Greaseweazle. No ROMs or
 licensed media are downloaded; the script ends with the list of what you still need and

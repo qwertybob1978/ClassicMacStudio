@@ -41,8 +41,9 @@ public sealed class AltirraRunner : IEmulatorRunner
 }
 
 /// <summary>
-/// Fuse, the Free Unix Spectrum Emulator (GPL), in its Windows build. It is not installed by the IDE's tool installer:
-/// its download includes the Spectrum ROMs (redistributed with Amstrad's permission), so the user installs it.
+/// Fuse, the Free Unix Spectrum Emulator (GPL), in its Windows build. The IDE's tool installer downloads it from the
+/// project's own release; that package includes the Spectrum ROMs (redistributed with Amstrad's permission), which are
+/// never part of ClassicStudio.
 /// </summary>
 public sealed class FuseRunner : IEmulatorRunner
 {

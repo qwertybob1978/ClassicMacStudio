@@ -346,7 +346,9 @@ the song).
 
 **DOS tracker projects (`Sound/DosTrackerProject.cs`).** Template `dos-tracker` of the dos-x86 platform. Sources, all in
 `Sound/Players/`: `dostracker.c` (copied as `src/main.c`, text screen and card selection), `dosherc.c` (the 720 x 348
-Hercules screen), `dosaudio.h`, `dosplayer.c` (sequencer,
+Hercules screen), `dosvga.c` (the 640 x 480 sixteen colour VGA screen; write mode 3 draws a glyph into all four planes with
+one write, write mode 1 scrolls the pattern through the latches), `dosaudio.h` (which declares the `GraphicScreen` table
+both screens fill, so `dostracker.c` treats them alike), `dosplayer.c` (sequencer,
 mirrors `SoundSequencer`; its presence makes the project `ProjectKind.Sound`), `dossynth.c` (cards that make their own sound,
 ticked from the timer interrupt at the song rate) and `dospcm.c` (mixer, DMA ring, LPT and speaker output, GUS).
 `WriteGeneratedSources` calls `DosTrackerProject.Refresh`, which writes `src/song_data.h`, `src/song_data.c` (patterns of 5-byte
@@ -355,8 +357,8 @@ cells, instruments with OPL, SID and MIDI settings and a sample; large arrays ar
 bundled `tracker.cmchars` is written there when the project has none). The charset platform `dos-x86` exists for this: the
 Charset editor is shown by default in DOS sound projects only, not in DOS games. `platforms/dos/runtime/build.bat` builds `TRACKER.EXE` (16-bit, large model,
 8086 code) and `build-and-run.ps1` starts it, on a Hercules, CGA or SVGA machine
-to match the profile. `dosherc.c` draws in small pieces and calls
-`herc_service` between them so that the card stays fed; wave panels are drawn one per song tick and skipped while
+to match the profile. The graphics screens draw in small pieces and call
+`screen_service` between them so that the card stays fed; wave panels are drawn one per song tick and skipped while
 `sound_late` is set. To add a card, add a `Driver` entry, its id to `SoundCardCatalog` and, when the IDE uses another id, an alias in
 `dostracker.c`; `DosTrackerProjectTests` checks that every DOS card of the IDE has a driver.
 
