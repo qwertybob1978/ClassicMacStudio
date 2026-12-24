@@ -39,3 +39,9 @@ Press **V** in a graphical edition to toggle mute. **Sound** in Config sets the 
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Nintendo NES
+
+The pad moves, A hits, B kicks, Down blocks, Up is the special, Select changes the mode and Start the difficulty. One controller is read, so there is no second human player. Speed on the NES: not timed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
+
+![Kiln Circuit on the NES](../../../../images/platforms/nes-kiln-circuit.png)

@@ -172,6 +172,7 @@ internal static class PortableGameTemplate
         "atari8" => "retro_gfx_atari.c",
         "zx-spectrum" => "retro_gfx_spectrum.c",
         "msx" => "retro_gfx_msx.c",
+        Nes.Id => "retro_gfx_nes.c",
         "dos-x86" => hardwareId switch
         {
             // One backend source; the build selects the card with -DGFX_HERC / GFX_CGA2 / GFX_CGA4 / GFX_VGA.
@@ -209,6 +210,7 @@ internal static class PortableGameTemplate
             return false;
 
         if (ClassicComputers.Includes(platformId)) return ClassicComputers.Offers(platformId, templateId, hardwareId);
+        if (platformId == Nes.Id) return Nes.Offers(templateId);
         if (BaseId(templateId) == MarsId)
             return IsGraphics(templateId) && PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "atari-st" &&
                 (platformId != "apple2" || AppleGraphics.Is128K(hardwareId));
@@ -440,6 +442,7 @@ internal static class PortableGameTemplate
         }
 
         var classic = PlatformOfBackend(backend);
+        if (classic == Nes.Id) NesProject.Add(sources, baseId);
         if (ClassicGameAssets.Handles(classic))
         {
             // The Atari and Spectrum art is reduced to what the screen shows, then the headers made from it are rewritten.
@@ -468,6 +471,7 @@ internal static class PortableGameTemplate
         "retro_gfx_c64.c" => "c64",
         "retro_gfx_apple2.c" => "apple2",
         "retro_gfx_msx.c" => "msx",
+        "retro_gfx_nes.c" => Nes.Id,
         "retro_gfx_dos.c" => "dos-x86",
         "retro_gfx_atarist.c" => "atari-st",
         "retro_gfx_atari.c" => "atari8",

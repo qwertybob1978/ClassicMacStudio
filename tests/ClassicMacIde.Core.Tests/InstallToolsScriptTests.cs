@@ -37,6 +37,7 @@ public sealed class InstallToolsScriptTests
     [InlineData("hatari")]
     [InlineData("openmsx")]
     [InlineData("caprice32")]
+    [InlineData("mesen")]
     public void InstallsEverySupportedEmulatorByDefault(string component) =>
         Assert.Matches(@"(?m)^\$core\['" + component + @"'\] = @\{", Script());
 
@@ -85,6 +86,7 @@ public sealed class InstallToolsScriptTests
     [InlineData("openmsx", "openmsx")]
     [InlineData("b-em", "b-em")]
     [InlineData("caprice32", "caprice32")]
+    [InlineData("mesen", "mesen")]
     [InlineData("greaseweazle", "greaseweazle")]
     [InlineData("xum1541", "opencbm")]
     public void AddsVerifiedDownloadsWithTheMatchingIdeToolIds(string component, string setting)

@@ -80,3 +80,8 @@ source you are licensed to use. Boot media (MS-DOS, drivers such as a mouse driv
 ## CP/M 3 on the Commodore 128
 
 Use a CP/M 3 `.d71` system disk you own and select its folder under **CP/M 3 system disk folder**.
+
+## Nintendo NES
+
+The console has no firmware, so Mesen needs no ROM files and ClassicStudio downloads none. The programs you build are
+your own cartridge images. Do not add commercial cartridge images to a project or to the repository.

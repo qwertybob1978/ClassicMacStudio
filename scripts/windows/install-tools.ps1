@@ -13,7 +13,7 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32
-    fuse hatari atari-gcc arcem rpcemu openmsx
+    fuse hatari atari-gcc arcem rpcemu openmsx mesen
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -252,7 +252,7 @@ function Invoke-OpenCbmSetup([string]$program, [string[]]$arguments) {
 $core = [ordered]@{}
 
 $core['cc65'] = @{
-    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128, VIC-20, Atari 8-bit and Apple II)'
+    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128, VIC-20, Atari 8-bit, Apple II and NES)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'cc65') { param($d) Has-File (Join-Path $d 'bin') @('cl65.exe') } 1 }
     Install = {
         $zip = Save-Download 'https://sourceforge.net/projects/cc65/files/cc65-snapshot-win64.zip/download' 'cc65-snapshot-win64.zip'
@@ -505,6 +505,20 @@ $core['openmsx'] = @{
             name = 'openmsx-22.0-windows-vc-x64-bin.zip'
             sha256 = '7168FE87D868915E49CCA006A9E6132198CEDF393BE973B58D53FE0DF286F7C9'
             destination = Join-Path $ToolsRoot 'openmsx'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['mesen'] = @{
+    Setting = 'mesen'; Label = 'Mesen (NES emulator; cartridges need no ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'mesen') { param($d) Has-File $d @('Mesen.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/SourMesen/Mesen2/releases/download/2.1.1/Mesen_2.1.1_Windows.zip'
+            name = 'Mesen_2.1.1_Windows.zip'
+            sha256 = '23CCC2BC060B663C68DAD3A8C5D6DA7D23A50F872D04F135BAFA2B04FF7D5CBE'
+            destination = Join-Path $ToolsRoot 'mesen'
         }
         Install-VerifiedZip @release
     }
