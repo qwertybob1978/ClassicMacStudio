@@ -11,7 +11,7 @@
   directories, setting "ToolPaths"), so the IDE finds it without environment variables. Restart the IDE afterwards.
 
   Components (default set: everything that is a plain download):
-    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos
+    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -226,7 +226,7 @@ function Invoke-OpenCbmSetup([string]$program, [string[]]$arguments) {
 $core = [ordered]@{}
 
 $core['cc65'] = @{
-    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128 and Apple II)'
+    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128, VIC-20, Atari 8-bit and Apple II)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'cc65') { param($d) Has-File (Join-Path $d 'bin') @('cl65.exe') } 1 }
     Install = {
         $zip = Save-Download 'https://sourceforge.net/projects/cc65/files/cc65-snapshot-win64.zip/download' 'cc65-snapshot-win64.zip'
@@ -234,7 +234,7 @@ $core['cc65'] = @{
     }
 }
 $core['vice'] = @{
-    Setting = 'vice'; Label = 'VICE (Commodore 64 / 128 emulator)'
+    Setting = 'vice'; Label = 'VICE (Commodore 64 / 128 / VIC-20 emulator)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'vice') { param($d) (Has-File $d @('x64sc.exe')) -or (Has-File (Join-Path $d 'bin') @('x64sc.exe')) } 2 }
     Install = {
         $page = Invoke-WebRequest 'https://vice-emu.sourceforge.io/windows.html' -UseBasicParsing -UserAgent $userAgent
@@ -246,7 +246,7 @@ $core['vice'] = @{
     }
 }
 $core['z88dk'] = @{
-    Setting = 'z88dk'; Label = 'Z88DK (Z80 C compiler for CP/M)'
+    Setting = 'z88dk'; Label = 'Z88DK (Z80 C compiler for CP/M and ZX Spectrum)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'z88dk') { param($d) (Test-Path (Join-Path $d 'lib\config')) -and (Test-Path (Join-Path $d 'bin')) } 2 }
     Install = {
         $asset = Get-GitHubAsset 'z88dk/z88dk' '^z88dk-win32-.*\.zip$'
@@ -381,6 +381,20 @@ $core['freertos'] = @{
         $release = Get-Json 'https://api.github.com/repos/FreeRTOS/FreeRTOS-Kernel/releases/latest'
         $zip = Save-Download "https://github.com/FreeRTOS/FreeRTOS-Kernel/archive/refs/tags/$($release.tag_name).zip" "FreeRTOS-Kernel-$($release.tag_name).zip"
         Expand-Into $zip (Join-Path $ToolsRoot 'FreeRTOS-Kernel') -FlattenSingleFolder
+    }
+}
+
+$core['altirra'] = @{
+    Setting = 'altirra'; Label = 'Altirra (Atari 8-bit emulator, with its own replacement OS; no Atari ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'altirra') { param($d) Has-File $d @('Altirra64.exe', 'Altirra.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://www.virtualdub.org/downloads/Altirra-4.40.zip'
+            name = 'Altirra-4.40.zip'
+            sha256 = '8B0BE7D81211A97D4633D6C8FDB85F446AA874EBD1E2D82F3AA6B7E41EB42C87'
+            destination = Join-Path $ToolsRoot 'altirra'
+        }
+        Install-VerifiedZip @release
     }
 }
 

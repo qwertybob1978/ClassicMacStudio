@@ -19,6 +19,14 @@ Workbench disks and a licensed WinUAE setup. Then set **Amiga files (ROMs, Workb
 (normally `C:\Users\Public\Documents\Amiga Files`, holding `Shared\rom` and `Shared\adf`). ClassicStudio reads the
 files in place and never copies them.
 
+## Atari 8-bit, ZX Spectrum and VIC-20
+
+- Atari: Altirra contains replacement OS and BASIC firmware, so no Atari ROMs are needed. Use original ROMs only if you
+  own them.
+- ZX Spectrum: emulators such as Fuse include the Sinclair ROMs, which Amstrad allows to be redistributed with
+  emulators. ClassicStudio does not download them; you install Fuse yourself.
+- VIC-20: VICE includes the ROMs `xvic` uses.
+
 ## Apple II and Macintosh
 
 Dump the ROM from hardware you own. A real Apple II, IIe or Macintosh holds its ROM in chips or SIMMs that a ROM
