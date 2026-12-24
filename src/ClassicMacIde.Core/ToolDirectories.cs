@@ -24,6 +24,9 @@ public enum ToolDirectoryKind
 
     /// <summary>A path or name that lives inside WSL; it is not checked from Windows.</summary>
     WslText,
+
+    /// <summary>A name an emulator takes (for example an openMSX machine); not a path, and not checked.</summary>
+    Text,
 }
 
 /// <summary>
@@ -90,6 +93,10 @@ public static class ToolDirectoryCatalog
         new(id, label, "Macintosh and Amiga (WSL)", hint, variable, ToolDirectoryKind.WslText,
             value => !string.IsNullOrWhiteSpace(value), value => value, value => value, _ => [fallback]);
 
+    private static ToolDirectoryDefinition Name(string id, string label, string group, string hint, string variable) =>
+        new(id, label, group, hint, variable, ToolDirectoryKind.Text,
+            value => !string.IsNullOrWhiteSpace(value), value => value, value => value, _ => []);
+
     private static IReadOnlyList<ToolDirectoryDefinition> Build() =>
     [
         Wsl("retro68", "Retro68 toolchain (inside WSL)", "Linux path of the Retro68 toolchain, for example $HOME/retro68-build/toolchain.", "RETRO68_TOOLCHAIN", "$HOME/retro68-build/toolchain"),
@@ -154,6 +161,7 @@ public static class ToolDirectoryCatalog
         Dir("msxdos", "MSX-DOS system files", "MSX", "Optional folder with your own MSXDOS.SYS and COMMAND.COM, copied onto MSX disk images (never shipped).", "MSXDOS_FILES",
             dir => File.Exists(System.IO.Path.Combine(dir, "MSXDOS.SYS")),
             root => NonEmpty(Local(root, "msxdos"))),
+        Name("openmsx-machine", "openMSX machine", "MSX", "Optional machine name, for example one with a disk drive whose firmware you own; needed to run MSX-DOS disk programs. Empty uses C-BIOS.", "OPENMSX_MACHINE"),
         Exe("winuae", "WinUAE", "Amiga", "Folder with WinUAE64.exe or WinUAE.exe.", "WINUAE", ["WinUAE64.exe", "WinUAE.exe"],
             _ => [@"C:\Program Files (x86)\Cloanto\Amiga Forever\WinUAE", @"C:\Program Files\WinUAE"]),
         Dir("amiga-files", "Amiga files (ROMs, Workbench)", "Amiga", "The Amiga Forever files folder that holds Shared\\rom and Shared\\adf (your licensed copy; never copied).", "AMIGA_FOREVER_FILES",
@@ -223,7 +231,7 @@ public sealed class ToolDirectoryResolver
         foreach (var candidate in definition.DefaultCandidates(_repositoryRoot))
         {
             if (!string.IsNullOrWhiteSpace(candidate) &&
-                (definition.Kind == ToolDirectoryKind.WslText || definition.IsValid(candidate)))
+                (definition.Kind != ToolDirectoryKind.Folder || definition.IsValid(candidate)))
             {
                 return new(definition, candidate, ToolDirectorySource.Default, IsValid(definition, candidate));
             }
@@ -255,7 +263,7 @@ public sealed class ToolDirectoryResolver
     }
 
     private static bool IsValid(ToolDirectoryDefinition definition, string path) =>
-        definition.Kind == ToolDirectoryKind.WslText ? !string.IsNullOrWhiteSpace(path) : definition.IsValid(path);
+        definition.Kind != ToolDirectoryKind.Folder ? !string.IsNullOrWhiteSpace(path) : definition.IsValid(path);
 }
 
 /// <summary>

@@ -35,7 +35,8 @@ A disk build writes a FAT12 720 KB image holding the program and an `AUTOEXEC.BA
 `COMMAND.COM`) is not redistributable and C-BIOS has no disk ROM, so:
 
 - set `MSXDOS_FILES` to a folder with your own `MSXDOS.SYS` and `COMMAND.COM` to have them copied onto the image;
-- set `OPENMSX_MACHINE` to an openMSX machine with a disk drive for which you own the firmware, to run it.
+- set **Tool options > MSX > openMSX machine** (or `OPENMSX_MACHINE`) to an openMSX machine with a disk drive for which
+  you own the firmware, to run it.
 
 The image can be written to a physical 3.5-inch disk from the IDE (see [floppy hardware](../floppy-hardware.md)).
 

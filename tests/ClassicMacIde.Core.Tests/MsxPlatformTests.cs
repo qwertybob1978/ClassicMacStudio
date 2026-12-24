@@ -75,6 +75,15 @@ public sealed class MsxPlatformTests : IDisposable
         Assert.Equal(368640, MsxDisk.Create("x", [1], doubleSided: false).Length);
     }
 
+    [Fact]
+    public void TheIdeSettingsHoldTheEmulatorFolderSystemFilesAndMachine()
+    {
+        var settings = new Dictionary<string, string> { ["openmsx-machine"] = "Philips_NMS_8250" };
+
+        Assert.Equal("Philips_NMS_8250", new ToolDirectoryResolver(settings, _ => null).Environment("OPENMSX_MACHINE"));
+        Assert.All(["openmsx", "msxdos", "openmsx-machine"], id => Assert.Equal("MSX", ToolDirectoryCatalog.Find(id)!.Group));
+    }
+
     [Theory]
     [InlineData("msx1", null, "C-BIOS_MSX1_EU")]
     [InlineData("msx2", null, "C-BIOS_MSX2_EU")]
@@ -143,10 +152,19 @@ public sealed class MsxPlatformTests : IDisposable
     /// <summary>Builds every profile with the installed compiler and checks the file format; skips what is not installed.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
-    public void TheTemplateBuildsWithTheRealToolchain(string profileId)
+    public void TheTemplateBuildsWithTheRealToolchain(string profileId) => Build(profileId, "text-screen");
+
+    [Theory]
+    [InlineData("msx1-disk", "spreadsheet")]
+    [InlineData("msx2-disk", "spreadsheet")]
+    [InlineData("msx1-disk", "word-processor")]
+    [InlineData("msx2-disk", "word-processor")]
+    public void TheApplicationsBuildWithTheRealToolchain(string profileId, string templateId) => Build(profileId, templateId);
+
+    private void Build(string profileId, string templateId)
     {
         Func<string, string?> environment = name => Environment.GetEnvironmentVariable(name);
-        var plan = CreateProject(profileId, environment);
+        var plan = CreateProject(profileId, environment, templateId);
         if (!plan.CanBuild)
         {
             plan = SourceBuildPlan.Create("msx", profileId, "Hello", _root.FullName, RepositoryRoot(), environment);
