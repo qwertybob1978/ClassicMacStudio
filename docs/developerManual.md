@@ -173,6 +173,9 @@ image writers and packages Commodore PRGs into D64, D71 or D81 with the selected
 `FloppyHardware` builds argument lists for Greaseweazle and
 OpenCBM based on the selected medium. The DOS format picker uses the geometry-specific FAT12 images from
 `Fat12Floppy`, which also backs the DOS mouse-driver disk.
+The Macintosh 400 KB export adjusts the HFS allocation map and alternate volume header of the 800 KB build image
+after checking that all allocated blocks fit. The 1.44 MB export uses Retro68's HFS tools to copy the compiled
+MacBinary into a temporary volume, preserving both forks.
 The process runner streams output with a cancellation token and deadline and parses track progress, spindle speed
 and completed transfers. `FloppyWriteWindow` confirms the destination before writing, compares IEC read-back bytes,
 and saves tool commands, versions and output in the IDE data folder under `floppy-logs/`.

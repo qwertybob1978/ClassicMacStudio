@@ -409,6 +409,16 @@ internal static class SmokeTest
             throw new InvalidOperationException("The Commodore floppy format or disk label did not load.");
         var commodoreShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_COMMODORE_FORMAT_SHOT");
         if (!string.IsNullOrWhiteSpace(commodoreShot)) SaveScreenshot(commodore, commodoreShot);
+
+        var mac = Track(new FloppyFormatWindow(ProjectDiskImage.ChoicesForPlatform("mac")), windows);
+        mac.Show();
+        Pump();
+        var macPicker = ((StackPanel)mac.Content).Children.OfType<ComboBox>().Single();
+        macPicker.SelectedItem = ProjectDiskImage.Macintosh400;
+        if (macPicker.Items.Count != 3 || mac.Format != ProjectDiskImage.Macintosh400)
+            throw new InvalidOperationException("The Macintosh disk-format picker did not select the 400 KB format.");
+        var macShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_MAC_FORMAT_SHOT");
+        if (!string.IsNullOrWhiteSpace(macShot)) SaveScreenshot(mac, macShot);
     }
 
     /// <summary>

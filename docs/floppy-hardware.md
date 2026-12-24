@@ -6,7 +6,7 @@ write overwrites its contents.
 
 | Target | Image made by the IDE | Physical interface and disk |
 |---|---|---|
-| Macintosh | Raw 800 KB HFS `.dsk` containing the application | Greaseweazle, compatible 3.5-inch DD drive and disk |
+| Macintosh | Raw 400 KB, 800 KB or 1.44 MB HFS `.dsk` containing the application | Greaseweazle, compatible 3.5-inch DD or HD drive and disk |
 | MS-DOS | 360 KB, 720 KB, 1.2 MB or 1.44 MB FAT12 `.img` containing `FRTOSGUI.EXE` | Greaseweazle, PC drive matching the selected format |
 | Amiga | 880 KB OFS `.adf` with a startup sequence | Greaseweazle, 3.5-inch DD drive and disk |
 | Commodore 64 / 128 and C64 Ultimate | `.d64`, `.d71` or `.d81` containing the compiled PRG | XUM1541 / ZoomFloppy with a 1541-compatible, 1571 or 1581 drive as appropriate, or Greaseweazle with a compatible PC drive |
@@ -16,6 +16,13 @@ write overwrites its contents.
 Boot the target OS separately for Macintosh, DOS and C128 CP/M data disks. The Apple II build uses your own ProDOS
 template. The Amiga image starts the program from its own startup sequence on a compatible Kickstart machine.
 [Installing tools and supplying system media](installing-tools.md)
+
+For Macintosh, use 400 KB or 800 KB with double-density media. The 1.44 MB format needs high-density media and a
+SuperDrive or compatible drive on the Macintosh. The 400 KB image uses HFS and needs a Macintosh that can mount HFS
+volumes. The 1.44 MB export uses Retro68's HFS utilities.
+[Apple SuperDrive format guide](https://savagetaylor.com/TIL/TIL04545.pdf)
+
+![Macintosh floppy format picker](images/apps/floppy-mac-format.png)
 
 For DOS, select 360 KB for a 5.25-inch DD drive, 1.2 MB for a 5.25-inch HD drive, 720 KB for 3.5-inch DD, or
 1.44 MB for 3.5-inch HD. The boot sector identifies the FAT12 geometry and the disk opens from an existing DOS

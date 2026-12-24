@@ -609,8 +609,8 @@ for the settings used by each target.
 
 ### Save or write a compiled floppy
 
-1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target. For DOS,
-   select a capacity that matches the disk and drive you will use. For Commodore, select D64, D71 or D81 and review
+1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target. For
+   Macintosh or DOS, select a capacity that matches your drive. For Commodore, select D64, D71 or D81 and review
    the disk name and two-character ID.
 2. To write a physical disk, configure the interface and drive in **Tools > Floppy Hardware**. Use **Detect** to
    check the connection. For Greaseweazle, insert a disk and use **Check speed** to test the selected drive.

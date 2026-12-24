@@ -6,6 +6,21 @@ namespace ClassicMacIde.Core;
 /// <summary>Runs Retro68 tools that live in the Ubuntu WSL distribution.</summary>
 public static class Retro68Tools
 {
+    internal static string BashBinDirectory
+    {
+        get
+        {
+            var toolchain = ToolDirectories.Retro68Toolchain.TrimEnd('/');
+            var quoted = toolchain switch
+            {
+                _ when toolchain.StartsWith("~/", StringComparison.Ordinal) => "\"$HOME\"/" + HfsImageDeployer.Quote(toolchain[2..]),
+                _ when toolchain.StartsWith("$HOME/", StringComparison.Ordinal) => "\"$HOME\"/" + HfsImageDeployer.Quote(toolchain[6..]),
+                _ => HfsImageDeployer.Quote(toolchain),
+            };
+            return quoted + "/bin";
+        }
+    }
+
     /// <summary>Converts <c>D:\dir\file</c> to <c>/mnt/d/dir/file</c>.</summary>
     public static string ToWslPath(string windowsPath)
     {
@@ -78,15 +93,8 @@ public static class Retro68Tools
             return null;
         }
 
-        var toolchain = ToolDirectories.Retro68Toolchain.TrimEnd('/');
-        var bin = toolchain switch
-        {
-            _ when toolchain.StartsWith("~/", StringComparison.Ordinal) => "\"$HOME\"/" + HfsImageDeployer.Quote(toolchain[2..]),
-            _ when toolchain.StartsWith("$HOME/", StringComparison.Ordinal) => "\"$HOME\"/" + HfsImageDeployer.Quote(toolchain[6..]),
-            _ => HfsImageDeployer.Quote(toolchain),
-        };
         var (code, output) = await RunBashAsync(
-            $"{bin}/bin/m68k-apple-macos-size {HfsImageDeployer.Quote(ToWslPath(elf.FullName))}",
+            $"{BashBinDirectory}/m68k-apple-macos-size {HfsImageDeployer.Quote(ToWslPath(elf.FullName))}",
             TimeSpan.FromSeconds(30),
             cancellationToken);
         var size = code == 0 ? MemoryReport.ParseSize(output) : null;

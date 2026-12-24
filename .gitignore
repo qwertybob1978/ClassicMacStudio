@@ -120,6 +120,7 @@ images/
 !/docs/images/apps/floppy-write.png
 !/docs/images/apps/floppy-format.png
 !/docs/images/apps/floppy-commodore-format.png
+!/docs/images/apps/floppy-mac-format.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

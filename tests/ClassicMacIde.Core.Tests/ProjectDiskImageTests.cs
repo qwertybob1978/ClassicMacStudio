@@ -85,6 +85,64 @@ public sealed class ProjectDiskImageTests : IDisposable
     }
 
     [Theory]
+    [InlineData(0, 819_200, "mac.800", 2)]
+    [InlineData(1, 409_600, "mac.400", 1)]
+    [InlineData(2, 1_474_560, "ibm.1440", 2)]
+    public void MacintoshRoutesCheckRawHfsVolumesAndUseTheCorrectGeometry(int index, int size, string fluxFormat, int heads)
+    {
+        var image = Path.Combine(_root.FullName, "Application.dsk");
+        var medium = ProjectDiskImage.ChoicesForPlatform("mac")[index];
+        var raw = new byte[size];
+        "BD"u8.CopyTo(raw.AsSpan(1024));
+        File.WriteAllBytes(image, raw);
+        Assert.Equal(size, ProjectDiskImage.Create("mac", image, medium).Data.Length);
+        Assert.Equal(fluxFormat, medium.FluxFormat);
+        Assert.Equal(heads, medium.Heads);
+    }
+
+    [Fact]
+    public async Task RepackingMacintoshImagesRequiresTheCompiledMacBinary()
+    {
+        var image = Path.Combine(_root.FullName, "Application.dsk");
+        var error = await Assert.ThrowsAsync<FileNotFoundException>(() =>
+            ProjectDiskImage.CreateFromBuildAsync("mac", image, ProjectDiskImage.Macintosh1440));
+        Assert.Equal(Path.ChangeExtension(image, ".bin"), error.FileName);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Macintosh400ResizingOnlyDropsFreeBlocks(bool tailContainsData)
+    {
+        var image = Path.Combine(_root.FullName, "Application.dsk");
+        var raw = new byte[819_200];
+        "BD"u8.CopyTo(raw.AsSpan(1024));
+        BinaryPrimitives.WriteUInt16BigEndian(raw.AsSpan(1024 + 14), 3);
+        BinaryPrimitives.WriteUInt16BigEndian(raw.AsSpan(1024 + 16), 1000);
+        BinaryPrimitives.WriteUInt16BigEndian(raw.AsSpan(1024 + 18), 1594);
+        BinaryPrimitives.WriteInt32BigEndian(raw.AsSpan(1024 + 20), 512);
+        BinaryPrimitives.WriteUInt16BigEndian(raw.AsSpan(1024 + 28), 4);
+        BinaryPrimitives.WriteUInt16BigEndian(raw.AsSpan(1024 + 34), tailContainsData ? (ushort)1592 : (ushort)1593);
+        raw[1536] = 0x80;
+        if (tailContainsData) raw[1536 + 1000 / 8] = 0x80;
+        File.WriteAllBytes(image, raw);
+
+        if (tailContainsData)
+        {
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                ProjectDiskImage.CreateFromBuildAsync("mac", image, ProjectDiskImage.Macintosh400));
+            return;
+        }
+
+        var disk = await ProjectDiskImage.CreateFromBuildAsync("mac", image, ProjectDiskImage.Macintosh400);
+        Assert.Equal(409_600, disk.Data.Length);
+        Assert.Equal(794, BinaryPrimitives.ReadUInt16BigEndian(disk.Data.AsSpan(1024 + 18)));
+        Assert.Equal(793, BinaryPrimitives.ReadUInt16BigEndian(disk.Data.AsSpan(1024 + 34)));
+        Assert.Equal(0, BinaryPrimitives.ReadUInt16BigEndian(disk.Data.AsSpan(1024 + 16)));
+        Assert.True(disk.Data.AsSpan(1024, 512).SequenceEqual(disk.Data.AsSpan(disk.Data.Length - 1024, 512)));
+    }
+
+    [Theory]
     [InlineData(0, 2880, 1, 224, 9, 18, 0xf0, "ibm.1440")]
     [InlineData(1, 1440, 2, 112, 3, 9, 0xf9, "ibm.720")]
     [InlineData(2, 2400, 1, 224, 7, 15, 0xf9, "ibm.1200")]

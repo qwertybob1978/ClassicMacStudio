@@ -13,6 +13,8 @@ public sealed record FloppyMedium(string Name, string Extension, int Size, strin
 public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string ProgramName)
 {
     public static readonly FloppyMedium Macintosh = new("Macintosh 800 KB", ".dsk", 819_200, "mac.800", 80);
+    public static readonly FloppyMedium Macintosh400 = new("Macintosh 400 KB", ".dsk", 409_600, "mac.400", 80, 1);
+    public static readonly FloppyMedium Macintosh1440 = new("Macintosh 1.44 MB (SuperDrive)", ".dsk", 1_474_560, "ibm.1440", 80);
     public static readonly FloppyMedium Dos = new("DOS 1.44 MB FAT12", ".img", 1_474_560, "ibm.1440", 80);
     public static readonly FloppyMedium Dos720 = new("DOS 720 KB FAT12", ".img", 737_280, "ibm.720", 80);
     public static readonly FloppyMedium Dos1200 = new("DOS 1.2 MB FAT12", ".img", 1_228_800, "ibm.1200", 80);
@@ -38,6 +40,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
     public static IReadOnlyList<FloppyMedium> ChoicesForPlatform(string platformId) => platformId switch
     {
         "dos-x86" => [Dos, Dos720, Dos1200, Dos360],
+        "mac" => [Macintosh, Macintosh400, Macintosh1440],
         "c64" or "c64u" => [Commodore, Commodore1571, Commodore1581],
         _ => ForPlatform(platformId) is { } medium ? [medium] : [],
     };
@@ -101,13 +104,43 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             _ => data,
         };
         if (image.Length != medium.Size ||
-            medium == Macintosh && !image.AsSpan(1024, 2).SequenceEqual("BD"u8) ||
+            platformId == "mac" && !image.AsSpan(1024, 2).SequenceEqual("BD"u8) ||
             medium == Apple && (image[1028] >> 4 != 0xf || (image[1028] & 0xf) == 0))
         {
             throw new InvalidDataException($"The build is not a {medium.Name} disk image ({medium.Size} bytes).");
         }
 
         return new ProjectDiskImage(medium, image, name);
+    }
+
+    public static async Task<ProjectDiskImage> CreateFromBuildAsync(string platformId, string compiledPath,
+        FloppyMedium medium, CommodoreDiskLabel? diskLabel = null, CancellationToken token = default)
+    {
+        if (platformId != "mac" || medium == Macintosh)
+            return Create(platformId, compiledPath, medium, diskLabel);
+        token.ThrowIfCancellationRequested();
+        if (medium == Macintosh400)
+        {
+            var original = Create(platformId, compiledPath, Macintosh);
+            return new ProjectDiskImage(medium, HfsImageDeployer.CompactFloppy(original.Data, medium.Size), original.ProgramName);
+        }
+        if (medium != Macintosh1440)
+            throw new ArgumentException("Select a Macintosh floppy format.", nameof(medium));
+
+        var binary = Path.ChangeExtension(Path.GetFullPath(compiledPath), ".bin");
+        if (!File.Exists(binary))
+            throw new FileNotFoundException("Build the Macintosh application to create its MacBinary file before changing the disk size.", binary);
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(binary)!, ".floppy-" + Guid.NewGuid().ToString("N")));
+        try
+        {
+            var path = Path.Combine(folder.FullName, "Application.dsk");
+            await HfsImageDeployer.CreateApplicationImageAsync(path, binary, medium.Size / 1024, token);
+            return Create(platformId, path, medium);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     public void Save(string path)
