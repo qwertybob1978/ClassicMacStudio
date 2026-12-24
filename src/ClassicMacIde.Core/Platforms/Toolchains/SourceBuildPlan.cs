@@ -270,6 +270,11 @@ public sealed record SourceBuildPlan(
                 program = Source.ClassicComputers.PlanBuild(platformId, profileId, name, sources, projectDirectory, repositoryRoot, environment, files, steps, missing);
                 break;
 
+            case Source.Msx.Id:
+                program = Source.Msx.PlanBuild(profileId, name, sources, projectDirectory, repositoryRoot, environment, graphics,
+                    steps, missing, post, ref runPath, ref runner);
+                break;
+
             default:
                 throw new ArgumentException($"Platform '{platformId}' has no source build.", nameof(platformId));
         }

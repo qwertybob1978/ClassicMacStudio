@@ -24,7 +24,7 @@ public static class WordProcessorTemplate
     public static bool Handles(string templateId) => templateId is TemplateId or TextTemplateId;
 
     /// <summary>The platforms that have the example.</summary>
-    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80"];
+    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "msx"];
 
     /// <summary>The wizard entries for a platform (empty when the hardware cannot run the example).</summary>
     public static IReadOnlyList<RetroProjectTemplate> For(string platformId, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
@@ -58,6 +58,7 @@ public static class WordProcessorTemplate
         "c64u" => true,
         "c64" => hardwareId == "c64-pal" || hardwareId.EndsWith("-text", StringComparison.Ordinal) ||
                  C128Native.IsNative(hardwareId),
+        Msx.Id => Msx.IsDisk(hardwareId),
         _ => PlatformIds.Contains(platformId),
     };
 
@@ -72,6 +73,7 @@ public static class WordProcessorTemplate
                  "The 80-column C128 profile shows a wider page and more statistics.",
         "apple2" => "An 80-column word processor for the enhanced IIe: MouseText menu bar and toolbar, dropdown menus and " +
                     "Open-Apple shortcuts.",
+        Msx.Id => "A WordStar-style word processor on the 40-column MSX screen, saving to the MSX-DOS disk.",
         _ => "A WordStar-style word processor for the CP/M terminal: menu bar, toolbar line, ruler, block commands and " +
              "find and replace.",
     };
@@ -148,6 +150,15 @@ public static class WordProcessorTemplate
                 files["main.c"] = Read("wp_cpm_main.c");
                 files["wp_config.h"] = Config("#define WP_CAPACITY 10000\r\n/* The Commodore 128 CP/M console is an ADM-31; remove this line for an ANSI/VT100 terminal. */\r\n#define WP_TERM_ADM31");
                 break;
+            case Msx.Id:
+                files["main.c"] = Read("wp_cpm_main.c");
+                files["wp_config.h"] = Config("#define WP_CAPACITY 8000");
+                foreach (var (name, content) in Msx.TerminalHeaders())
+                {
+                    files[name] = content;
+                }
+
+                break;
             default:
                 throw new ArgumentException($"Platform '{platformId}' has no word processor example.", nameof(platformId));
         }
@@ -165,6 +176,7 @@ public static class WordProcessorTemplate
         "amiga" => "amiga-1200",
         "c64" => "c64-pal",
         "apple2" => "apple-iie",
+        Msx.Id => Msx.Msx2Disk,
         _ => "c128-cpm",
     };
 

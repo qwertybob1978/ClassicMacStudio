@@ -18,6 +18,7 @@ internal static class GameSoundLibrary
         "dos-x86" => "pcspeaker",
         "mac" => "macsnd",
         "apple2" => "applespk",
+        "msx" => "msxpsg",
         _ => string.Empty,
     };
 

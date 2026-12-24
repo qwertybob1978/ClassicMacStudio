@@ -27,6 +27,12 @@ files in place and never copies them.
   emulators. ClassicStudio does not download them; you install Fuse yourself.
 - VIC-20: VICE includes the ROMs `xvic` uses.
 
+## MSX
+
+openMSX includes C-BIOS, a free replacement for the MSX BIOS, which runs the cartridge builds; no ROMs are needed. C-BIOS
+has no disk ROM or BASIC. Disk programs need an openMSX machine with firmware you own (`OPENMSX_MACHINE`) and your own
+`MSXDOS.SYS` and `COMMAND.COM` (`MSXDOS_FILES`). ClassicStudio downloads and ships none of these.
+
 ## Apple II and Macintosh
 
 Dump the ROM from hardware you own. A real Apple II, IIe or Macintosh holds its ROM in chips or SIMMs that a ROM

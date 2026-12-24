@@ -29,6 +29,7 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 - VICE — GPLv2+, https://vice-emu.sourceforge.io
 - Altirra — GPLv2+, https://www.virtualdub.org/altirra.html (its built-in replacement OS is used; no Atari ROMs)
 - Fuse — GPLv2+, https://fuse-emulator.sourceforge.net (installed by the user; not downloaded by the installer)
+- openMSX — GPLv2, https://openmsx.org, with C-BIOS (BSD-style licence, https://cbios.sourceforge.net); downloaded by the installer from the official GitHub release, never included here
 - AppleCommander — GPLv2, https://applecommander.sourceforge.net
 - AppleWin — GPLv2+, https://github.com/AppleWin/AppleWin (ProDOS 2.4.3 disk image shipped with it)
 - amiga-gcc (GCC, binutils, vbcc, vasm, vlink, libnix, NDK) — see https://github.com/erique/amiga-gcc for each component's license

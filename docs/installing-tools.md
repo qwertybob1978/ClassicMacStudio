@@ -19,7 +19,7 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -Comp
 
 The script starts with a disclaimer: you use it at your own permission and risk, the author accepts no liability, and
 nothing happens until you type `I AGREE` in capitals. It installs cc65, VICE, Z88DK, AppleWin, AppleCommander,
-DOSBox-X, PCem, Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
+DOSBox-X, PCem, openMSX (MSX, with the free C-BIOS), Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
 OS), and the FreeRTOS kernel. It does not install Fuse (ZX Spectrum); see the [ZX Spectrum guide](platforms/zx-spectrum.md). With `-All` or by name it
 also installs OpenCBM for XUM1541, installs MinGW through winget and builds Retro68 and amiga-gcc inside WSL (about
 an hour each). The default set also includes Basilisk II and Greaseweazle. No ROMs or
@@ -81,3 +81,4 @@ Set-Location C:\src\ClassicStudio
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |

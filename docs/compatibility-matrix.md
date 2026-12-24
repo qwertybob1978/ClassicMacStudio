@@ -15,6 +15,7 @@ for profile requirements, build and launch steps and limitations.
 | [Atari 8-bit](platforms/atari-8bit.md) | Text program built with cc65 and seen on screen in Altirra 4.40 (800XL PAL and 800 NTSC, replacement OS) | Real hardware and replicas, original Atari OS, key input |
 | [ZX Spectrum](platforms/zx-spectrum.md) | TAP file built with Z88DK and seen on screen in Fuse 1.10.2 (48K and 128K machines) | Real hardware and replicas, key input |
 | [Commodore VIC-20](platforms/vic-20.md) | Text program built with cc65 and seen on screen in VICE xvic unexpanded, +3 KB, +8 KB and +32 KB | Real hardware and replicas, NTSC, key input, D64 loading |
+| [MSX1 / MSX2](platforms/msx.md) | Cartridge ROMs built with Z88DK and seen on screen in openMSX 22.0 with C-BIOS; MSX2 disk programs run by loading the .com with the debugger | Booting the disk under MSX-DOS, file saving, sound by ear, real hardware |
 
 ## Evidence required per profile
 

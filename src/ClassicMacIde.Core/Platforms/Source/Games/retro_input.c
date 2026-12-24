@@ -10,6 +10,8 @@
 #include <joystick.h>
 #elif defined(__DOS__)
 #include <conio.h>
+#elif defined(__MSX__)
+#include "retro_msx.h"
 #endif
 
 #define BIT(button) (1U << ((button) - 1))
@@ -114,6 +116,17 @@ static void devices(unsigned int bits[5])
         if (JOY_RIGHT(j)) bits[4] |= BIT(8);
         if (JOY_BTN_1(j)) bits[4] |= BIT(1);
         if (JOY_BTN_2(j)) bits[4] |= BIT(2);
+    }
+#elif defined(__MSX__)
+    unsigned char i, j;
+    for (i = 1; i <= 2; ++i) if (requested[i]) {
+        j = msx_joystick((unsigned char)(i - 1));
+        if (j & 1) bits[i] |= BIT(5);
+        if (j & 2) bits[i] |= BIT(6);
+        if (j & 4) bits[i] |= BIT(7);
+        if (j & 8) bits[i] |= BIT(8);
+        if (j & 16) bits[i] |= BIT(1);
+        if (j & 32) bits[i] |= BIT(2);
     }
 #else
     (void)bits;

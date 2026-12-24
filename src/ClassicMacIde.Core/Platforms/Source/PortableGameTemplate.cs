@@ -159,6 +159,7 @@ internal static class PortableGameTemplate
         "amiga" => "retro_gfx_amiga.c",
         "c64" when hardwareId != Petwin.C128Native.Vdc80 => "retro_gfx_c64.c",
         "apple2" => "retro_gfx_apple2.c",
+        "msx" => "retro_gfx_msx.c",
         "dos-x86" => hardwareId switch
         {
             // One backend source; the build selects the card with -DGFX_HERC / GFX_CGA2 / GFX_CGA4 / GFX_VGA.
@@ -194,6 +195,8 @@ internal static class PortableGameTemplate
         if (BaseId(templateId) == MarsId)
             return IsGraphics(templateId) && PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" &&
                 (platformId != "apple2" || AppleGraphics.Is128K(hardwareId));
+        // HCM with graphics overflows the Z80's 64 KB address space with Z88DK (checked on every MSX profile).
+        if (platformId == "msx" && BaseId(templateId) == HcmId && IsGraphics(templateId)) return false;
         // The Commodore 64 Ultimate offers exactly what the C64 offers until its own editions land (spec phase 3).
         platformId = PlatformFamily.Base(platformId);
         if (WorkshopGameAssets.Stem(BaseId(templateId)) is not null)
@@ -212,6 +215,20 @@ internal static class PortableGameTemplate
             : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or CometBaseId or PinballBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId)));
     }
 
+    /// <summary>The embedded runtime files of the given names.</summary>
+    internal static Dictionary<string, string> Resources(params string[] names) =>
+        names.ToDictionary(name => name, name =>
+        {
+            using var stream = typeof(PortableGameTemplate).Assembly.GetManifestResourceStream("ClassicMacIde.Games." + name)
+                ?? throw new InvalidOperationException($"Missing runtime resource '{name}'.");
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        });
+
+    /// <summary>The files an MSX program on the text backend needs besides its own <c>main.c</c>.</summary>
+    internal static Dictionary<string, string> MsxTextRuntime() =>
+        Resources("retro_game.h", "retro_game_msx.c", "retro_msx.h", "retro_msx_keys.h", "retro_msx_text.h", "retro_hgr_font.h", "retro_text_cells.h");
+
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {
         var assembly = typeof(PortableGameTemplate).Assembly;
@@ -222,7 +239,7 @@ internal static class PortableGameTemplate
             throw new ArgumentException($"'{templateId}' needs a retro_gfx_<platform>.c backend, not '{backend}'.", nameof(backend));
         }
 
-        var drawing = backend is "retro_game_cc65.c" or "retro_game_cpm.c"
+        var drawing = backend is "retro_game_cc65.c" or "retro_game_cpm.c" or "retro_game_msx.c"
             ? "retro_text_cells.h"
             : "retro_bitmap.h";
         var baseId = BaseId(templateId);
@@ -271,6 +288,12 @@ internal static class PortableGameTemplate
             common = [.. common, "retro_gfx_fps.h"];
         if (backend == "retro_gfx_apple2.c")
             common = [.. common, "retro_hgr_font.h", "retro_lcx.h"];
+        if (backend is "retro_game_msx.c" or "retro_gfx_msx.c")
+        {
+            // The MSX hardware headers shared by the text and graphics backends.
+            common = [.. common, "retro_msx.h", "retro_msx_keys.h", "retro_hgr_font.h", .. graphics ? [] : new[] { "retro_msx_text.h" }];
+        }
+
         if (backend is "retro_game_dos.c" or "retro_gfx_dos.c")
         {
             // The DOS backends read the mouse through the shared INT 33h module.
@@ -395,6 +418,7 @@ internal static class PortableGameTemplate
         "retro_gfx_amiga.c" => "amiga",
         "retro_gfx_c64.c" => "c64",
         "retro_gfx_apple2.c" => "apple2",
+        "retro_gfx_msx.c" => "msx",
         "retro_gfx_dos.c" => "dos-x86",
         _ => "",
     };

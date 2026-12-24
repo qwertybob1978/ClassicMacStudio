@@ -64,10 +64,15 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 
 Atari 8-bit, ZX Spectrum and VIC-20 are at a first stage: choose the machine (for the VIC-20, its memory expansion),
 the **Text screen program** template and a name, edit `src/main.c` and use **Build & Run**. These projects show the code
 editor only: no designers, asset editors, Tests pane or sound.
+
+For MSX1 / MSX2 choose a cartridge profile (runs in openMSX with no ROMs of your own) or an MSX-DOS disk profile, then
+a template; see the [MSX guide](platforms/msx.md). **Sprites** and **Tiles** offer the MSX1 and MSX2 VDP formats and
+report a picture that breaks the colour limits (one colour per sprite or sprite line, two per tile row on MSX1).
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.

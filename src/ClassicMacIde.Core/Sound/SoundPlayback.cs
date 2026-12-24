@@ -33,6 +33,7 @@ public static class SoundPlaybackAdvisor
         "dos-x86" => "DOS PC",
         "mac" => "Macintosh",
         "cpm-z80" => "CP/M",
+        "msx" => "MSX",
         _ => platformId,
     };
 

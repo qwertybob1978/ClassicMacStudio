@@ -120,8 +120,11 @@ public sealed record DosMouseDriver(string Folder, string FileName, DosMouseDriv
 }
 
 internal sealed record Fat12Geometry(int Sectors, int FatSectors, int RootEntries, int SectorsPerTrack,
-    byte SectorsPerCluster, byte Media)
+    byte SectorsPerCluster, byte Media, int Heads = 2)
 {
+    /// <summary>MSX single sided 3.5 inch double density (80 tracks of 9 sectors).</summary>
+    public static readonly Fat12Geometry Msx360 = new(720, 2, 112, 9, 2, 0xf8, 1);
+
     public static readonly Fat12Geometry K360 = new(720, 2, 112, 9, 2, 0xfd);
     public static readonly Fat12Geometry K720 = new(1440, 3, 112, 9, 2, 0xf9);
     public static readonly Fat12Geometry K1200 = new(2400, 7, 224, 15, 1, 0xf9);
@@ -151,7 +154,7 @@ internal static class Fat12Floppy
         image[21] = geometry.Media;
         BitConverter.GetBytes((ushort)geometry.FatSectors).CopyTo(image, 22);
         BitConverter.GetBytes((ushort)geometry.SectorsPerTrack).CopyTo(image, 24);
-        BitConverter.GetBytes((ushort)2).CopyTo(image, 26);
+        BitConverter.GetBytes((ushort)geometry.Heads).CopyTo(image, 26);
         image[38] = 0x29;
         Encoding.ASCII.GetBytes(label.PadRight(11)[..11]).CopyTo(image, 43);
         Encoding.ASCII.GetBytes("FAT12   ").CopyTo(image, 54);

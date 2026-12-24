@@ -47,6 +47,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 
 ## Architecture
 
@@ -1200,6 +1201,15 @@ configurations cc65 does not ship (+3 KB and +8 KB; +32 KB uses cc65's `vic20-32
 `EditorLayouts.Capabilities` returns no editors for them; adding a backend means removing that platform from the early
 return and declaring the editor in the capability table, with a case in `EditorLayoutTests` or `ClassicComputerTests`.
 VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectrum have no disk export.
+
+## MSX1 and MSX2
+
+`Platforms/Source/Msx.cs` holds the one platform `msx` with the profiles `msx1`, `msx1-disk`, `msx2` and `msx2-disk`
+and the build plan (`zcc +msx -subtype=rom|msxdos -compiler=sdcc`, `-DRETRO_MSX2=1` for the V9938). The runtime is our
+own: `retro_msx.h` (VDP, PSG and PPI ports), `retro_msx_keys.h` (keyboard matrix), `retro_gfx_msx.c` (screen 2 with
+hardware sprites on MSX1; screen 5 with the command engine on MSX2) and `retro_game_msx.c` (40-column text). No BIOS
+calls are needed. `Toolchains/MsxDisk.cs` writes the FAT12 image, `Emulators/OpenMsxRunner.cs` starts openMSX and
+`Assets/MsxSpriteExporters.cs` converts editor pictures to VDP data. Tests: `MsxPlatformTests`.
 
 ## Tool installer script
 

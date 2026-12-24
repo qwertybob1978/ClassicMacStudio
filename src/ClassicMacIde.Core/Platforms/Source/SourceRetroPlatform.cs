@@ -58,7 +58,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             // The MOD tracker draws its own 640-wide hires screen: offered for the two machines, not for single display modes.
             .Where(template => template.Id != Sound.ModTrackerProject.TemplateId || hardware.Id is "amiga-500" or "amiga-1200")
             .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType)).ToArray();
-        if (softwareType == RetroSoftwareType.Desktop && Apps.SpreadsheetApp.AppliesTo(Id))
+        if (softwareType == RetroSoftwareType.Desktop && Apps.SpreadsheetApp.AppliesTo(Id) && (Id != Msx.Id || Msx.IsDisk(hardware.Id)))
         {
             templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
         }
@@ -139,6 +139,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             "c64" or "c64u" or "apple2" => "retro_game_cc65.c",
             "cpm-z80" => "retro_game_cpm.c",
             "amiga" => "retro_game_amiga.c",
+            Msx.Id => "retro_game_msx.c",
             _ => null,
         };
         var sourceFiles = PortableGameTemplate.IsGame(templateId) && gameBackend is not null
@@ -147,6 +148,14 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             {
                 ["main.c"] = _mainSource(templateId, projectName),
             };
+        if (Id == Msx.Id && !PortableGameTemplate.IsGame(templateId))
+        {
+            foreach (var (fileName, content) in PortableGameTemplate.MsxTextRuntime())
+            {
+                sourceFiles[fileName] = content;
+            }
+        }
+
         if (Id == "apple2" && AppleGraphics.Is128K(profile.Id) && PortableGameTemplate.IsGraphics(templateId))
         {
             // The auxiliary-memory store of the 128 KB profile (retro_aux.h) ships with the game for the program to use.
@@ -211,7 +220,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     public static IReadOnlyList<MacTargetProfile> AllProfiles { get; } =
         Array.AsReadOnly(
             new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
-                    ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20() }
+                    ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20(), Msx.Create() }
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 
     public static SourceRetroPlatform CreateCommodore64() => new(

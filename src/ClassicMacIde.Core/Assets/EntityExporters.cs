@@ -16,6 +16,7 @@ public static class EntityExporters
         new("amiga", 320, 256),
         new("c64", 320, 200),
         new("apple2", 280, 192),
+        new("msx", 256, 192),
     ];
 
     public static IReadOnlyList<EntityScreen> SupportedScreens => Screens;

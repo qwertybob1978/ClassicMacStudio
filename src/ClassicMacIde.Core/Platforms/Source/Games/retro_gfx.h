@@ -107,6 +107,8 @@ void retro_gfx_beep(void);
 #endif
 #elif defined(__AMIGA__)
 #define RETRO_GFX_VOICES 2
+#elif defined(__MSX__)
+#define RETRO_GFX_VOICES 2
 #elif defined(__APPLE2__) || defined(__APPLE2ENH__)
 #define RETRO_GFX_VOICES 0
 #else

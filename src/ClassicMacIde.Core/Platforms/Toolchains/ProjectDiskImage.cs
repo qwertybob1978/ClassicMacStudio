@@ -31,6 +31,9 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         Drive: FloppyDriveType.FiveAndQuarterDd);
     public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
 
+    public static readonly FloppyMedium Msx720 = new("MSX 720 KB (double sided)", ".dsk", 737_280, "msx.2dd", 80);
+    public static readonly FloppyMedium Msx360 = new("MSX 360 KB (single sided)", ".dsk", 368_640, "msx.1dd", 80, 1);
+
     public static FloppyMedium? ForPlatform(string platformId) => platformId switch
     {
         "mac" => Macintosh,
@@ -39,6 +42,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "c64" or "c64u" or "vic20" => Commodore,
         "apple2" => Apple,
         "cpm-z80" => Cpm,
+        "msx" => Msx720,
         _ => null,
     };
 
@@ -47,6 +51,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "dos-x86" => [Dos, Dos720, Dos1200, Dos360],
         "mac" => [Macintosh, Macintosh400, Macintosh1440],
         "c64" or "c64u" => [Commodore, Commodore1571, Commodore1581],
+        "msx" => [Msx720, Msx360],
         _ => ForPlatform(platformId) is { } medium ? [medium] : [],
     };
 
@@ -62,7 +67,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "amiga" => Path.Combine(output, name),
             "c64" or "c64u" or "vic20" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
-            "cpm-z80" => Path.Combine(output, name + ".com"),
+            "cpm-z80" or "msx" => Path.Combine(output, name + ".com"),
             _ => null,
         };
         if (File.Exists(program))
@@ -107,6 +112,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             }),
             "c64" or "c64u" or "vic20" => CommodoreFloppy.Create(medium, label!, name, data),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
+            "msx" => MsxDisk.Create(name, data, medium != Msx360,
+                MsxDisk.ReadSystemFiles(ToolDirectories.Environment(MsxDisk.SystemFilesVariable))),
             _ => data,
         };
         if (image.Length != medium.Size ||

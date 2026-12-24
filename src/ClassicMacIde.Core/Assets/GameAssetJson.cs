@@ -116,5 +116,5 @@ internal static class GameAssetJson
         return text.Append("};\n").ToString();
     }
 
-    public static bool IsEightBit(string platformId) => Platforms.PlatformFamily.Base(platformId) is "c64" or "c128" or "apple2" or "cpm-z80";
+    public static bool IsEightBit(string platformId) => Platforms.PlatformFamily.Base(platformId) is "c64" or "c128" or "apple2" or "cpm-z80" or "msx";
 }

@@ -11,7 +11,7 @@
   directories, setting "ToolPaths"), so the IDE finds it without environment variables. Restart the IDE afterwards.
 
   Components (default set: everything that is a plain download):
-    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra
+    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra openmsx
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -246,7 +246,7 @@ $core['vice'] = @{
     }
 }
 $core['z88dk'] = @{
-    Setting = 'z88dk'; Label = 'Z88DK (Z80 C compiler for CP/M and ZX Spectrum)'
+    Setting = 'z88dk'; Label = 'Z88DK (Z80 C compiler for CP/M, ZX Spectrum and MSX)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'z88dk') { param($d) (Test-Path (Join-Path $d 'lib\config')) -and (Test-Path (Join-Path $d 'bin')) } 2 }
     Install = {
         $asset = Get-GitHubAsset 'z88dk/z88dk' '^z88dk-win32-.*\.zip$'
@@ -393,6 +393,20 @@ $core['altirra'] = @{
             name = 'Altirra-4.40.zip'
             sha256 = '8B0BE7D81211A97D4633D6C8FDB85F446AA874EBD1E2D82F3AA6B7E41EB42C87'
             destination = Join-Path $ToolsRoot 'altirra'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['openmsx'] = @{
+    Setting = 'openmsx'; Label = 'openMSX (MSX1 and MSX2 emulator; its C-BIOS machines need no ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'openmsx') { param($d) Has-File $d @('openmsx.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/openMSX/openMSX/releases/download/RELEASE_22_0/openmsx-22.0-windows-vc-x64-bin.zip'
+            name = 'openmsx-22.0-windows-vc-x64-bin.zip'
+            sha256 = '7168FE87D868915E49CCA006A9E6132198CEDF393BE973B58D53FE0DF286F7C9'
+            destination = Join-Path $ToolsRoot 'openmsx'
         }
         Install-VerifiedZip @release
     }

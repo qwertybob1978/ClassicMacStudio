@@ -29,7 +29,7 @@ public static class WorkshopGameAssets
 
     internal static bool IsTextGame(string id) => id is PortableGameTemplate.BellrootId or PortableGameTemplate.FloodplainId;
 
-    private static bool Compact(string platform) => platform is "c64" or "apple2" or "cpm-z80";
+    private static bool Compact(string platform) => platform is "c64" or "apple2" or "cpm-z80" or "msx";
 
     internal static string PlatformFor(string backend, string? hardware) => backend switch
     {
@@ -39,6 +39,7 @@ public static class WorkshopGameAssets
         "retro_gfx_amiga.c" or "retro_game_amiga.c" => "amiga",
         "retro_gfx_dos.c" or "retro_game_dos.c" => "dos-x86",
         "retro_game_cpm.c" => "cpm-z80",
+        "retro_gfx_msx.c" or "retro_game_msx.c" => "msx",
         _ => "mac",
     };
 

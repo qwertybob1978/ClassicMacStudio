@@ -8,6 +8,8 @@
  *   ^QS ^QD line start/end   ^QR ^QC top/bottom of the document   ^QF find   ^QA replace   ^L find again
  *   ^KS save   ^KD save and exit   ^KX exit   ^KR read a file   ^KB ^KK mark a block   ^KC copy   ^KY delete
  *   ^PB bold   ^PY italic   ^PS underline   ^OL ^OC ^OR align   ^J help
+ * On MSX (Z88DK, -subtype=msxdos) the same program draws the 40-column text screen itself; styles other than
+ * reverse are not visible there.
  * Compile with -DWP_HOST to run the same code on a PC with plain stdin and stdout (the unit test does).
  */
 #include <stdio.h>
@@ -19,10 +21,19 @@
 #include "wp_selftest.h"
 #endif
 
+#ifdef __MSX__
+#include "retro_msx_text.h"
+#include "retro_msx_keys.h"
+#define COLS 40
+#define TEXT_TOP 3
+#define TEXT_ROWS 20
+#define WIDTH 39
+#else
 #define COLS 80
 #define TEXT_TOP 3
 #define TEXT_ROWS 20
 #define WIDTH 78
+#endif
 
 static wp_doc doc;
 static char text_store[WP_CAPACITY];
@@ -40,10 +51,22 @@ static char clip[320];
 
 /* ---- terminal ---- */
 
+#ifdef __MSX__
+static unsigned char at_x, at_y;
+
+static void put(char c)
+{
+    char one[2];
+    one[0] = c;
+    one[1] = 0;
+    if (at_x < COLS) msx_text_put(at_x++, at_y, one, (unsigned char)(attr_now != 255 && (attr_now & 8)));
+}
+#else
 static void put(char c)
 {
     putchar(c);
 }
+#endif
 
 static void puts_(const char *s)
 {
@@ -69,7 +92,38 @@ static void num(unsigned int n)
  * Two terminals: ANSI/VT100 (default) and the ADM-31 console of the Commodore 128 in CP/M 3 mode
  * (define WP_TERM_ADM31 in wp_config.h; the C128 profiles do). Everything above this block is terminal independent.
  */
-#ifdef WP_TERM_ADM31
+#ifdef __MSX__
+
+static void goto_xy(unsigned int x, unsigned int y)
+{
+    at_x = (unsigned char)x;
+    at_y = (unsigned char)y;
+}
+
+static void set_attr(unsigned char a)
+{
+    attr_now = a;
+}
+
+static void clear_eol(void)
+{
+    unsigned char keep = attr_now;
+    attr_now = 0;
+    while (at_x < COLS) put(' ');
+    attr_now = keep;
+}
+
+static void clear_screen(void)
+{
+    msx_text_clear();
+}
+
+static void reset_attr(void)
+{
+    attr_now = 0;
+}
+
+#elif defined(WP_TERM_ADM31)
 
 static void goto_xy(unsigned int x, unsigned int y)
 {
@@ -164,6 +218,24 @@ static int read_key(void)
         exit(0);
     }
     return c;
+}
+#elif defined(__MSX__)
+static int read_key(void)
+{
+    unsigned int key;
+    do {
+        msx_wait_frame();
+        key = msx_read_event();
+    } while (!key);
+    switch (key) {
+    case MSX_KEY_UP: return 5;       /* the WordStar control codes of the cursor keys */
+    case MSX_KEY_DOWN: return 24;
+    case MSX_KEY_LEFT: return 19;
+    case MSX_KEY_RIGHT: return 4;
+    case MSX_KEY_HOME: return 17;
+    case MSX_KEY_STOP: return 27;
+    default: return (int)key;
+    }
 }
 #else
 static int read_key(void)
@@ -312,6 +384,17 @@ static void place_cursor(void)
     unsigned int s = wp_row_start(&doc, WIDTH, row);
     unsigned int e = content_end(s, wp_next_line(&doc, s, WIDTH));
     goto_xy(row_pad(s, e) + col, TEXT_TOP + row - top_row);
+#ifdef __MSX__
+    {
+        /* The text mode has no hardware cursor: show it as an inverted character. */
+        unsigned int address = (unsigned int)at_y * COLS + at_x;
+        unsigned char c;
+        msx_vram_read_address(address);
+        c = msx_vdp_data;
+        msx_vram_write_address(address);
+        msx_vdp_data = (unsigned char)(c ^ 0x80);
+    }
+#endif
 }
 
 static void scroll_to_cursor(void)
@@ -554,6 +637,10 @@ static unsigned char handle_key(int c)
 int main(void)
 {
     int c;
+#ifdef __MSX__
+    msx_ei();
+    msx_text_open();
+#endif
     wp_init(&doc, text_store, style_store, WP_CAPACITY);
     wp_deserialize(&doc, wp_welcome, (unsigned int)strlen(wp_welcome));
 #ifdef WP_SELFTEST
@@ -569,5 +656,8 @@ int main(void)
     reset_attr();
     clear_screen();
     puts_("Bye.\r\n");
+#ifdef __MSX__
+    __asm__("jp 0");
+#endif
     return 0;
 }

@@ -88,13 +88,14 @@ public static class VoiceBudgets
             "opl3" => Repeat(VoiceRole.Music, 15).Concat(Repeat(VoiceRole.Effect, 3)).ToArray(),
             "gus" => Repeat(VoiceRole.Music, 11).Concat(Repeat(VoiceRole.Effect, 3)).ToArray(),
             "midi" => Repeat(VoiceRole.Music, 13).Concat(Repeat(VoiceRole.Effect, 3)).ToArray(),
+            "msxpsg" => [VoiceRole.Music, VoiceRole.Shared, VoiceRole.Effect],
             "ay8910" => [VoiceRole.Music, VoiceRole.Music, VoiceRole.Music, VoiceRole.Music, VoiceRole.Shared, VoiceRole.Effect],
             "macsnd" => [VoiceRole.Music, VoiceRole.Music, VoiceRole.Music, VoiceRole.Effect],
             "pcspeaker" or "applespk" or "sbpcm" => [VoiceRole.Shared],
             _ => [VoiceRole.Music, VoiceRole.Music, VoiceRole.Shared],
         };
 
-        var perChip = chipId switch { "sid6581" or "sid8580" => 3, "ay8910" => 3, _ => roles.Length };
+        var perChip = chipId switch { "sid6581" or "sid8580" => 3, "ay8910" or "msxpsg" => 3, _ => roles.Length };
         var chipCount = chipId switch { "sid6581" or "sid8580" => sidCount, _ => 1 };
         var headroom = roles.Contains(VoiceRole.Effect) ? 0.25 : 0.0;
         var name = chipId switch
@@ -105,6 +106,7 @@ public static class VoiceBudgets
             "opl3" => "OPL3 (18 voices)",
             "gus" => "Gravis UltraSound (14 active voices)",
             "midi" => "General MIDI (16 channels)",
+            "msxpsg" => "MSX PSG (3 voices)",
             "ay8910" => "Mockingboard (2 x AY-3-8910, 6 voices)",
             "macsnd" => "Mac Sound Manager (4 mixed channels)",
             "pcspeaker" => "PC speaker (1 voice)",
