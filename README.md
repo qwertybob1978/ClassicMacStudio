@@ -1,4 +1,4 @@
-# ClassicStudio (formerly known as ClassicMacStudio)
+# ClassicStudio
 
 ClassicStudio is a Windows WPF IDE for writing C programs and games for classic computers. It provides
 one workspace format, visual editors for applications and games, and a Build & Run workflow for each supported target.
@@ -29,8 +29,6 @@ Greaseweazle setup lists Windows COM ports and checks the configured drive type 
 Macintosh exports support 400 KB, 800 KB and 1.44 MB HFS floppies. DOS exports support 360 KB, 720 KB, 1.2 MB and
 1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81.
 [Floppy hardware guide](docs/floppy-hardware.md)
-
-![Greaseweazle setup and tool tabs in ClassicStudio](docs/images/apps/floppy-options.png)
 
 ## Install
 
