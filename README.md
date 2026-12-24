@@ -26,6 +26,7 @@ Note: scroll all the way down to see part of my collection 😉
 | [Commodore Plus/4 and C16](docs/platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](docs/platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
+| [Amstrad CPC](docs/platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 
 DOS projects can also run on an emulated XT, 386 or Pentium with the graphics card of your choice: **Run > PCem** boots
 the build from a floppy made with your own DOS disk ([how](docs/platforms/dos-pc.md#run-in-pcem)).

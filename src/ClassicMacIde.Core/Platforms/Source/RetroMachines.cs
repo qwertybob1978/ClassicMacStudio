@@ -54,12 +54,13 @@ public sealed record RetroMachine(
 
     public string? TextBackendOverride { get; init; }
 
-    /// <summary>False when the machine has no terminal layer or file system for the spreadsheet.</summary>
-    public bool HasSpreadsheet => TextBackendOverride is null;
+    /// <summary>The spreadsheet's terminal layer, or null when the machine has none.</summary>
+    public string? SpreadsheetTerminal { get; init; }
+
+    public bool HasSpreadsheet => SpreadsheetTerminal is not null;
 
     /// <summary>The character-cell backend of the portable games.</summary>
-    public string TextBackend => TextBackendOverride ??
-        (Toolchain == MachineToolchain.Cc65 ? "retro_game_mcc65.c" : "retro_game_z88dk.c");
+    public string TextBackend => TextBackendOverride ?? "retro_game_mcc65.c";
 
     public MachineProfile Profile(string profileId) =>
         Profiles.FirstOrDefault(profile => profile.Id == profileId) ?? Profiles[0];
@@ -72,6 +73,13 @@ public static class RetroMachines
     public const string Plus4Id = "plus4";
     public const string OricId = "oric";
     public const string BbcId = "bbc";
+    public const string CpcId = "cpc";
+
+    /// <summary>Highest address a CPC program may use: AMSDOS keeps its workspace above this.</summary>
+    public const int CpcMemoryTop = 0xA6FC;
+
+    private static readonly string[] CpcArguments =
+        ["-subtype=dsk", "-create-app", "-m", "-Cz--blockname", "-CzGAME", "-lm"];
 
     public const string SpreadsheetNote = "The spreadsheet is offered where it fits.";
 
@@ -96,7 +104,8 @@ public static class RetroMachines
                 new("pet-8032", "PET 8032 (80 columns, 32 KB)", "MOS 6502 1 MHz", 32, "80 x 25 text", 640, 200, 80, 25,
                     "pet", ".prg", [], ["-model", "8032"], "Builds with cc65 and runs in VICE (xpet). Programs use the left 40 columns.")
                 { Excluded = [Apps.SpreadsheetApp.TemplateId] },
-            ]),
+            ])
+        { SpreadsheetTerminal = "ss_term_cc65.c" },
         new(Plus4Id, "Commodore Plus/4 and C16",
             "Text programs and games for the Commodore Plus/4, C16 and C116 (TED), built with cc65 into a PRG file.",
             "BASIC 3.5", MachineToolchain.Cc65, MacArchitecture.Mos6502, "vice-plus4",
@@ -109,7 +118,8 @@ public static class RetroMachines
                 new("c16-32k-pal", "C16 expanded to 32 KB (PAL)", "MOS 7501 1.77 MHz", 32, "40 x 25 text, 121 colours (TED)", 320, 200, 40, 25,
                     "c16", ".prg", ["-C", "c16-32k.cfg"], ["-model", "c16pal", "-ramsize", "32"], "Builds with cc65 and runs in VICE (xplus4).")
                 { Excluded = [PortableGameTemplate.HcmId, Apps.SpreadsheetApp.TemplateId] },
-            ]),
+            ])
+        { SpreadsheetTerminal = "ss_term_cc65.c" },
         new(OricId, "Oric Atmos and Telestrat",
             "Text programs and games for the Oric Atmos and Telestrat, built with cc65 into a TAP tape file.",
             "Oric BASIC 1.1", MachineToolchain.Cc65, MacArchitecture.Mos6502, "oricutron",
@@ -119,7 +129,8 @@ public static class RetroMachines
                 { Excluded = [Apps.SpreadsheetApp.TemplateId] },
                 new("oric-telestrat", "Oric Telestrat", "MOS 6502A 1 MHz", 64, "40 x 28 text, 8 colours", 240, 224, 40, 27,
                     "telestrat", ".tap", [], ["-mt"], "Builds with cc65; runs in Oricutron when you have installed it."),
-            ]),
+            ])
+        { SpreadsheetTerminal = "ss_term_cc65.c" },
         new(BbcId, "BBC Micro and Master 128",
             "MODE 7 text programs and games for the BBC Micro B and Master 128, built with cc65 into a bootable DFS disk.",
             "MOS 1.2 / 3.20", MachineToolchain.Cc65, MacArchitecture.Mos6502, "b-em",
@@ -132,6 +143,16 @@ public static class RetroMachines
                 { Excluded = [PortableGameTemplate.HcmId] },
             ])
         { TextBackendOverride = "retro_game_bbc.c" },
+        new(CpcId, "Amstrad CPC",
+            "Mode 1 text programs, games and a spreadsheet for the Amstrad CPC, built with Z88DK into an AMSDOS disk image.",
+            "AMSDOS / Locomotive BASIC", MachineToolchain.Z88dk, MacArchitecture.Z80, "caprice32",
+            [
+                new("cpc6128", "Amstrad CPC6128 (128 KB, disc)", "Z80A 4 MHz", 128, "Mode 1: 40 x 25, 4 colours", 320, 200, 40, 25,
+                    "cpc", ".bin", CpcArguments, ["--override=system.model=2"], "Builds with Z88DK and runs in Caprice32 from a disk image."),
+                new("cpc464", "Amstrad CPC464 (64 KB, DDI-1 disc)", "Z80A 4 MHz", 64, "Mode 1: 40 x 25, 4 colours", 320, 200, 40, 25,
+                    "cpc", ".bin", CpcArguments, ["--override=system.model=0"], "The same program as the CPC6128 build, loaded from disc."),
+            ])
+        { TextBackendOverride = "retro_game_cpc.c", SpreadsheetTerminal = "ss_term_cpc.c" },
     ];
 
     public static RetroMachine? Find(string? platformId) => All.FirstOrDefault(machine => machine.PlatformId == platformId);
@@ -282,9 +303,36 @@ public static class RetroMachines
         return program;
     }
 
+    /// <summary>Fails when the linker map shows static data above <see cref="CpcMemoryTop"/>.</summary>
+    public static void CheckCpcSize(string mapFile)
+    {
+        foreach (var line in File.ReadLines(mapFile))
+        {
+            if (!line.StartsWith("__BSS_END_tail ", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var end = Convert.ToInt32(line.Split('$')[1].Split(' ', ';')[0], 16);
+            if (end > CpcMemoryTop)
+            {
+                throw new InvalidDataException($"The program needs {end - CpcMemoryTop} bytes more than an Amstrad CPC with AMSDOS has free.");
+            }
+
+            return;
+        }
+    }
+
     /// <summary>The file the emulator starts when it is not the program itself, and the step that makes it.</summary>
     internal static string? DiskImage(RetroMachine machine, string program, List<Action> post)
     {
+        if (machine.PlatformId == CpcId)
+        {
+            // Z88DK writes the disk image itself and does not notice a program that does not fit.
+            post.Add(() => CheckCpcSize(Path.ChangeExtension(program, ".map")));
+            return Path.ChangeExtension(program, ".dsk");
+        }
+
         if (machine.PlatformId != BbcId)
         {
             return null;

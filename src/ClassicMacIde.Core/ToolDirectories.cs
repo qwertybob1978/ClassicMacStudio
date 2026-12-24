@@ -151,6 +151,8 @@ public static class ToolDirectoryCatalog
             root => NonEmpty(Local(root, "fuse"))),
         Exe("b-em", "B-em", "Other 8-bit machines", "Folder with b-em.exe and its DLLs (the BBC Micro emulator, installed by you).", "B_EM", ["b-em.exe"],
             root => NonEmpty(Local(root, "b-em"))),
+        Exe("caprice32", "Caprice32", "Other 8-bit machines", "Folder with cap32.exe and its rom folder (the Amstrad CPC emulator, installed by you).", "CAPRICE32", ["cap32.exe"],
+            root => NonEmpty(Local(root, "caprice32"))),
         Exe("oricutron", "Oricutron", "Other 8-bit machines", "Folder with oricutron.exe (the Oric emulator, installed by you).", "ORICUTRON", ["oricutron.exe"],
             root => NonEmpty(Local(root, "oricutron"))),
         Exe("winuae", "WinUAE", "Amiga", "Folder with WinUAE64.exe or WinUAE.exe.", "WINUAE", ["WinUAE64.exe", "WinUAE.exe"],

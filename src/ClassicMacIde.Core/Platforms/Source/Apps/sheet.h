@@ -25,7 +25,7 @@
 #ifndef SS_COLS
 #if defined(__C64__) && !defined(__C128__)
 #define SS_FIXED
-#define SS_COLS 10
+#define SS_COLS 8
 #define SS_ROWS 30
 #define SS_POOL 2048
 #define SS_STACK 32
@@ -43,6 +43,13 @@
 #define SS_FIXED
 #define SS_COLS 8
 #define SS_ROWS 16
+#define SS_POOL 512
+#define SS_STACK 24
+#elif defined(__CPC__)
+/* Amstrad CPC: the program, its data and the 2 KB AMSDOS buffer share about 38 KB below the firmware. */
+#define SS_FIXED
+#define SS_COLS 8
+#define SS_ROWS 20
 #define SS_POOL 512
 #define SS_STACK 24
 #elif defined(__CPM__) || defined(__Z88DK) || defined(__Z80)
@@ -86,7 +93,7 @@ typedef double ss_num;
 
 /* File handle: a stdio FILE pointer, or a plain file number where stdio costs too much memory (cc65).
    SS_FORCE_RAWIO selects the plain file calls on the host too, so the unit tests can run the cc65 file code. */
-#if defined(__CC65__) || defined(SS_FORCE_RAWIO)
+#if defined(__CC65__) || defined(__CPC__) || defined(SS_FORCE_RAWIO)
 #define SS_RAWIO
 typedef int ss_file;
 #else

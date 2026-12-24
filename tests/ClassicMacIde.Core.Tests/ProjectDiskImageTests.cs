@@ -11,8 +11,8 @@ public sealed class ProjectDiskImageTests : IDisposable
     [Fact]
     public void EveryWizardPlatformHasAnImageFormat()
     {
-        // Atari 8-bit (XEX), ZX Spectrum and Oric (TAP) have no floppy image export.
-        Assert.All(RetroPlatformCatalog.CreateDefault().All.Where(platform => platform.Id is not ("atari8" or "zx-spectrum" or "oric")), platform =>
+        // Oric has tape only; the CPC build writes its own .dsk and has no physical writer.
+        Assert.All(RetroPlatformCatalog.CreateDefault().All.Where(platform => platform.Id is not ("oric" or "cpc")), platform =>
             Assert.NotNull(ProjectDiskImage.ForPlatform(platform.Id)));
     }
 

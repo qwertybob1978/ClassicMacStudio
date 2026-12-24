@@ -300,6 +300,7 @@ internal static class SmokeTest
                 ("plus4", "plus4-pal", "depot-shift", "main.c"),
                 ("oric", "oric-atmos", "text-screen", "main.c"),
                 ("bbc", "bbc-b", "text-screen", "main.c"),
+                ("cpc", "cpc6128", "spreadsheet", "main.c"),
             })
             {
                 Checkpoint($"{platformId}/{template}");

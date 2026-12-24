@@ -160,9 +160,17 @@ public sealed class RetroMachineTests : IDisposable
                 continue;
             }
 
-            foreach (var step in plan.PostSteps ?? [])
+            try
             {
-                step();
+                foreach (var step in plan.PostSteps ?? [])
+                {
+                    step();
+                }
+            }
+            catch (InvalidDataException exception)
+            {
+                failures.Add($"{templateId}: {exception.Message}");
+                continue;
             }
 
             Assert.True(File.Exists(plan.EmulatorPath), templateId);

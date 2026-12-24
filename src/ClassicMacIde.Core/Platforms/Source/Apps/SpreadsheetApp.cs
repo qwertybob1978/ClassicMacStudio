@@ -45,8 +45,7 @@ public static class SpreadsheetApp
             "amiga" => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h"), ("ss_amiga.c", "main.c")],
             "c64" or "apple2" => TextFiles("ss_term_cc65.c"),
             "cpm-z80" => TextFiles("ss_term_cpm.c"),
-            _ when RetroMachines.Find(platformId) is { } machine => TextFiles(
-                machine.Toolchain == MachineToolchain.Cc65 ? "ss_term_cc65.c" : "ss_term_z88dk.c"),
+            _ when RetroMachines.Find(platformId) is { SpreadsheetTerminal: { } terminal } => TextFiles(terminal),
             _ => throw new ArgumentException($"There is no spreadsheet for '{platformId}'.", nameof(platformId)),
         };
         var result = new Dictionary<string, string>();

@@ -19,6 +19,7 @@ for profile requirements, build and launch steps and limitations.
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | Builds of every offered template; Breakwater Ledger and spreadsheet (Plus/4) and Flip Fields (C16) seen in VICE xplus4 | Keyboard play, file save, D64 loading, hardware |
 | [Oric Atmos and Telestrat](platforms/oric.md) | TAP builds of every offered template | Nothing has been run; hardware |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | SSD builds of every offered template; Breakwater Ledger and Depot Shift seen in B-em (Model B) | Master 128, keyboard play, file save, hardware, physical disks |
+| [Amstrad CPC](platforms/amstrad-cpc.md) | DSK builds of every offered template; games on CPC464 and 6128 and the spreadsheet with save/load self-test seen in Caprice32 | Keyboard play, hardware |
 
 ## Evidence required per profile
 

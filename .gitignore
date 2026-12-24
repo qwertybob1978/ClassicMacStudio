@@ -136,6 +136,7 @@ images/
 !/docs/images/platforms/plus4-spreadsheet.png
 !/docs/images/platforms/c16-flip-fields.png
 !/docs/images/platforms/bbc-breakwater-ledger.png
+!/docs/images/platforms/cpc-spreadsheet.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

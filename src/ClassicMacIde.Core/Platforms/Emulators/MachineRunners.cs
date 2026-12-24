@@ -22,6 +22,9 @@ public sealed class MachineRunner : IEmulatorRunner
         // B-em selects the model with -m<n> and boots the disk with -autoboot (as if SHIFT+BREAK were pressed).
         ["b-em"] = new("B-em", "B_EM", "b-em", ["b-em.exe"],
             (profile, program) => [.. profile.EmulatorArguments, "-autoboot", program]),
+        // The disk image holds one program, GAME; the override is also what makes Caprice32 see the disk.
+        ["caprice32"] = new("Caprice32", "CAPRICE32", "caprice32", ["cap32.exe"],
+            (profile, program) => [.. profile.EmulatorArguments, "-a", "run\"game", program]),
         ["oricutron"] = new("Oricutron", "ORICUTRON", "oricutron", ["oricutron.exe"],
             (profile, program) => [.. profile.EmulatorArguments, "-t", program]),
     };
