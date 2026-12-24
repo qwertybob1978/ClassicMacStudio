@@ -185,6 +185,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         written.AddRange(Sound.ModTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
         written.AddRange(MarsProjectAssets.Refresh(projectDirectory, SourceFolderName));
         written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
+        written.AddRange(FlightGameAssets.Refresh(projectDirectory, SourceFolderName, Id));
         if (_form is not null && _form.AppliesTo(project, directory) &&
             TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) is { } formProfile)
         {

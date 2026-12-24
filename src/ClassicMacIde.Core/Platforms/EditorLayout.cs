@@ -152,6 +152,10 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         [EditorIds.Level, EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Data, EditorIds.Sound]);
 
     public static GameProfile Vector { get; } = new("arena-vector", "Vector arena", [EditorIds.Mesh, EditorIds.Palette, EditorIds.Sound]);
+    public static GameProfile SpaceTrader { get; } = new("SPACE_TRADER", "Space trading and combat",
+        [EditorIds.Mesh, EditorIds.Level, EditorIds.Data, EditorIds.Palette, EditorIds.Sound, EditorIds.Config]);
+    public static GameProfile Bomber { get; } = new("BOMBER", "Diagonal bomber",
+        [EditorIds.Level, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Sound, EditorIds.Config]);
     public static GameProfile Roguelike { get; } = new("roguelike", "Roguelike", [EditorIds.Level, EditorIds.Generator, EditorIds.Tiles, EditorIds.Charset, EditorIds.Palette, EditorIds.Sound]);
 
     public static GameProfile PartyRpg { get; } = new("RPG_PARTY", "Party RPG",
@@ -167,7 +171,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         [EditorIds.Level, EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Animation,
          EditorIds.Unit, EditorIds.Tech, EditorIds.Entities, EditorIds.Sound, EditorIds.Config]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth, Rts];
+    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth, Rts, SpaceTrader, Bomber];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
@@ -193,6 +197,8 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
     private static GameProfile DetectBase(string projectDirectory, string sourceFolder, bool mesh, bool generator)
     {
         bool Has(string file) => GameWorkspace.FindData(projectDirectory, sourceFolder, file) is not null;
+        if (File.Exists(Path.Combine(projectDirectory, sourceFolder, "lantern_engine.h"))) return SpaceTrader;
+        if (File.Exists(Path.Combine(projectDirectory, sourceFolder, "thistle_engine.h"))) return Bomber;
         if (Has("watershed.cmhex")) return Strategy;
         if (Has("touchline.cmdata")) return Sports;
         if (Has("harbor.cmdata") || Has("metro.cmdata")) return Management;

@@ -16,7 +16,7 @@ public static class EditorAssetExport
     };
 
     internal static bool IsRuntimeSource(string fileName) => fileName is "retro_mesh.c" or "retro_mesh_tables.c" or
-        "retro_gen.c" or "retro_input.c" or "retro_options.c" ||
+        "retro_gen.c" or "retro_input.c" or "retro_options.c" or "flight_mono.c" ||
         (fileName.EndsWith(".c", StringComparison.Ordinal) &&
          (fileName.StartsWith("mesh_", StringComparison.Ordinal) || fileName.StartsWith("gen_", StringComparison.Ordinal) ||
           fileName.StartsWith("cfg_", StringComparison.Ordinal)));

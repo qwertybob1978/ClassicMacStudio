@@ -342,7 +342,7 @@ exit /b 0
 :PortableAssetSources
 set "GAME_ASSETS="
 type nul >game_assets.rsp
-for %%F in ("%SOURCE_DIR%\retro_mesh.c" "%SOURCE_DIR%\retro_mesh_tables.c" "%SOURCE_DIR%\retro_gen.c" "%SOURCE_DIR%\retro_input.c" "%SOURCE_DIR%\retro_options.c" "%SOURCE_DIR%\mesh_*.c" "%SOURCE_DIR%\gen_*.c" "%SOURCE_DIR%\cfg_*.c") do (
+for %%F in ("%SOURCE_DIR%\retro_mesh.c" "%SOURCE_DIR%\retro_mesh_tables.c" "%SOURCE_DIR%\retro_gen.c" "%SOURCE_DIR%\retro_input.c" "%SOURCE_DIR%\retro_options.c" "%SOURCE_DIR%\flight_mono.c" "%SOURCE_DIR%\mesh_*.c" "%SOURCE_DIR%\gen_*.c" "%SOURCE_DIR%\cfg_*.c") do (
     if exist "%%~fF" (
         wcc -q -za99 -bt=dos -0 -ml -os %* -i="%~dp0." -i="%SOURCE_DIR%" -fo="%%~nF.obj" "%%~fF"
         if errorlevel 1 exit /b 1

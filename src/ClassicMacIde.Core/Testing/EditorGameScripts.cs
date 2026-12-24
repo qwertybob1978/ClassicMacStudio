@@ -26,6 +26,21 @@ internal static class EditorGameScripts
                 _ => "q",
             },
             PortableGameTemplate.VectorArenaId => ending switch { "win" => new string(' ', 160), "lose" => new string('.', 480), "quit" => "q", _ => null },
+            // The test pilot ('z') in the engines' test hooks plays through the same controls as a player.
+            PortableGameTemplate.LanternId => ending switch
+            {
+                "win" => new string('z', 9000),
+                "lose" => "  dddd fffff" + new string('.', 3000),
+                "quit" => "q",
+                _ => null,
+            },
+            PortableGameTemplate.ThistleId => ending switch
+            {
+                "win" => new string('z', 9000),
+                "lose" => "  " + string.Concat(Enumerable.Repeat("rrrrrrwss", 3)),
+                "quit" => "q",
+                _ => null,
+            },
             PortableGameTemplate.MetroId => MetroScripts.Keys(ending),
             PortableGameTemplate.PongDuelId => ending switch
             {
