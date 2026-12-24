@@ -119,39 +119,50 @@ public sealed record DosMouseDriver(string Folder, string FileName, DosMouseDriv
         Kind == DosMouseDriverKind.Program ? [$"mount d \"{Folder}\"", LoadCommand("d:")] : [];
 }
 
-/// <summary>Writes a plain 1.44 MB FAT12 floppy image (no boot code) with files in the root directory.</summary>
+internal sealed record Fat12Geometry(int Sectors, int FatSectors, int RootEntries, int SectorsPerTrack,
+    byte SectorsPerCluster, byte Media)
+{
+    public static readonly Fat12Geometry K360 = new(720, 2, 112, 9, 2, 0xfd);
+    public static readonly Fat12Geometry K720 = new(1440, 3, 112, 9, 2, 0xf9);
+    public static readonly Fat12Geometry K1200 = new(2400, 7, 224, 15, 1, 0xf9);
+    public static readonly Fat12Geometry K1440 = new(2880, 9, 224, 18, 1, 0xf0);
+}
+
+/// <summary>Writes a FAT12 data floppy with files in the root directory.</summary>
 internal static class Fat12Floppy
 {
     private const int SectorSize = 512;
-    private const int Sectors = 2880;
-    private const int FatSectors = 9;
-    private const int RootEntries = 224;
 
-    public static byte[] Create(string label, IReadOnlyDictionary<string, byte[]> files)
+    public static byte[] Create(string label, IReadOnlyDictionary<string, byte[]> files, Fat12Geometry? format = null)
     {
-        var image = new byte[Sectors * SectorSize];
+        var geometry = format ?? Fat12Geometry.K1440;
+        var clusterBytes = geometry.SectorsPerCluster * SectorSize;
+        var fatBytes = geometry.FatSectors * SectorSize;
+        var image = new byte[geometry.Sectors * SectorSize];
         // Boot sector with a valid BIOS parameter block.
         image[0] = 0xEB; image[1] = 0x3C; image[2] = 0x90;
         Encoding.ASCII.GetBytes("CLASSIC ").CopyTo(image, 3);
         BitConverter.GetBytes((ushort)SectorSize).CopyTo(image, 11);
-        image[13] = 1;                                   // sectors per cluster
+        image[13] = geometry.SectorsPerCluster;
         BitConverter.GetBytes((ushort)1).CopyTo(image, 14); // reserved sectors
         image[16] = 2;                                   // FATs
-        BitConverter.GetBytes((ushort)RootEntries).CopyTo(image, 17);
-        BitConverter.GetBytes((ushort)Sectors).CopyTo(image, 19);
-        image[21] = 0xF0;                                // media descriptor
-        BitConverter.GetBytes((ushort)FatSectors).CopyTo(image, 22);
-        BitConverter.GetBytes((ushort)18).CopyTo(image, 24);
+        BitConverter.GetBytes((ushort)geometry.RootEntries).CopyTo(image, 17);
+        BitConverter.GetBytes((ushort)geometry.Sectors).CopyTo(image, 19);
+        image[21] = geometry.Media;
+        BitConverter.GetBytes((ushort)geometry.FatSectors).CopyTo(image, 22);
+        BitConverter.GetBytes((ushort)geometry.SectorsPerTrack).CopyTo(image, 24);
         BitConverter.GetBytes((ushort)2).CopyTo(image, 26);
         image[38] = 0x29;
         Encoding.ASCII.GetBytes(label.PadRight(11)[..11]).CopyTo(image, 43);
         Encoding.ASCII.GetBytes("FAT12   ").CopyTo(image, 54);
+        image[62] = 0xcd; image[63] = 0x18;               // BIOS continues to the next boot device.
+        image[64] = 0xeb; image[65] = 0xfe;               // If it returns, wait for reset.
         image[510] = 0x55; image[511] = 0xAA;
 
         var fatOffset = SectorSize;
-        var rootOffset = SectorSize * (1 + 2 * FatSectors);
-        var dataOffset = rootOffset + RootEntries * 32;
-        var fat = new byte[FatSectors * SectorSize];
+        var rootOffset = SectorSize + 2 * fatBytes;
+        var dataOffset = rootOffset + geometry.RootEntries * 32;
+        var fat = new byte[fatBytes];
         void SetFat(int cluster, int value)
         {
             var index = cluster * 3 / 2;
@@ -167,16 +178,16 @@ internal static class Fat12Floppy
             }
         }
 
-        SetFat(0, 0xFF0);
+        SetFat(0, 0xf00 | geometry.Media);
         SetFat(1, 0xFFF);
         var cluster = 2;
         var entry = 0;
         foreach (var (name, content) in files)
         {
-            var clusters = Math.Max(1, (content.Length + SectorSize - 1) / SectorSize);
-            if ((cluster - 2 + clusters) * SectorSize + dataOffset > image.Length || entry >= RootEntries)
+            var clusters = Math.Max(1, (content.Length + clusterBytes - 1) / clusterBytes);
+            if ((cluster - 2 + clusters) * clusterBytes + dataOffset > image.Length || entry >= geometry.RootEntries)
             {
-                throw new InvalidOperationException("The files do not fit on a 1.44 MB floppy.");
+                throw new InvalidOperationException($"The files do not fit on a {image.Length / 1024} KB floppy.");
             }
 
             var dir = rootOffset + entry++ * 32;
@@ -193,7 +204,7 @@ internal static class Fat12Floppy
             BitConverter.GetBytes((ushort)0x5821).CopyTo(image, dir + 24); // a fixed date keeps the image reproducible
             BitConverter.GetBytes((ushort)cluster).CopyTo(image, dir + 26);
             BitConverter.GetBytes((uint)content.Length).CopyTo(image, dir + 28);
-            content.CopyTo(image, dataOffset + (cluster - 2) * SectorSize);
+            content.CopyTo(image, dataOffset + (cluster - 2) * clusterBytes);
             for (var i = 0; i < clusters; i++)
             {
                 SetFat(cluster + i, i == clusters - 1 ? 0xFFF : cluster + i + 1);
@@ -203,7 +214,7 @@ internal static class Fat12Floppy
         }
 
         fat.CopyTo(image, fatOffset);
-        fat.CopyTo(image, fatOffset + FatSectors * SectorSize);
+        fat.CopyTo(image, fatOffset + fatBytes);
         return image;
     }
 }

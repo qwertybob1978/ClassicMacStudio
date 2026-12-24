@@ -282,9 +282,17 @@ public partial class MainWindow : Window
     private void About_Click(object sender, RoutedEventArgs e) =>
         new AboutWindow(ApplicationCommit) { Owner = this }.ShowDialog();
 
+    private bool _closingSmokeTest;
+
+    internal void CloseAfterSmokeTest()
+    {
+        _closingSmokeTest = true;
+        Close();
+    }
+
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
     {
-        if (!ConfirmDiscardChanges())
+        if (!_closingSmokeTest && !ConfirmDiscardChanges())
         {
             e.Cancel = true;
             return;

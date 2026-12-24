@@ -7,7 +7,7 @@ write overwrites its contents.
 | Target | Image made by the IDE | Physical interface and disk |
 |---|---|---|
 | Macintosh | Raw 800 KB HFS `.dsk` containing the application | Greaseweazle, compatible 3.5-inch DD drive and disk |
-| MS-DOS | 1.44 MB FAT12 `.img` containing `FRTOSGUI.EXE` | Greaseweazle, 3.5-inch HD drive and disk |
+| MS-DOS | 360 KB, 720 KB, 1.2 MB or 1.44 MB FAT12 `.img` containing `FRTOSGUI.EXE` | Greaseweazle, PC drive matching the selected format |
 | Amiga | 880 KB OFS `.adf` with a startup sequence | Greaseweazle, 3.5-inch DD drive and disk |
 | Commodore 64 / 128 and C64 Ultimate | 35-track `.d64` containing the compiled PRG | XUM1541 / ZoomFloppy with a 1541-compatible drive, or Greaseweazle with a compatible 5.25-inch drive |
 | Apple II | 140 KB ProDOS-order `.po` from the build | Greaseweazle, compatible 5.25-inch drive and disk |
@@ -16,6 +16,12 @@ write overwrites its contents.
 Boot the target OS separately for Macintosh, DOS and C128 CP/M data disks. The Apple II build uses your own ProDOS
 template. The Amiga image starts the program from its own startup sequence on a compatible Kickstart machine.
 [Installing tools and supplying system media](installing-tools.md)
+
+For DOS, select 360 KB for a 5.25-inch DD drive, 1.2 MB for a 5.25-inch HD drive, 720 KB for 3.5-inch DD, or
+1.44 MB for 3.5-inch HD. The boot sector identifies the FAT12 geometry and the disk opens from an existing DOS
+installation. [Greaseweazle IBM media definitions](https://github.com/keirf/greaseweazle/blob/master/src/greaseweazle/data/diskdefs_ibm.cfg)
+
+![DOS floppy format picker](images/apps/floppy-format.png)
 
 ## Greaseweazle
 

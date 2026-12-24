@@ -118,6 +118,7 @@ images/
 !/docs/images/apps/project-template-menu.png
 !/docs/images/apps/floppy-options.png
 !/docs/images/apps/floppy-write.png
+!/docs/images/apps/floppy-format.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

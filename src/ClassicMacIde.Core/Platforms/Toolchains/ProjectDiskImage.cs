@@ -15,6 +15,9 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
 {
     public static readonly FloppyMedium Macintosh = new("Macintosh 800 KB", ".dsk", 819_200, "mac.800", 80);
     public static readonly FloppyMedium Dos = new("DOS 1.44 MB FAT12", ".img", 1_474_560, "ibm.1440", 80);
+    public static readonly FloppyMedium Dos720 = new("DOS 720 KB FAT12", ".img", 737_280, "ibm.720", 80);
+    public static readonly FloppyMedium Dos1200 = new("DOS 1.2 MB FAT12", ".img", 1_228_800, "ibm.1200", 80);
+    public static readonly FloppyMedium Dos360 = new("DOS 360 KB FAT12", ".img", 368_640, "ibm.360", 40);
     public static readonly FloppyMedium Amiga = new("Amiga 880 KB DD", ".adf", 901_120, "amiga.amigados", 80);
     public static readonly FloppyMedium Commodore = new("Commodore 1541", ".d64", 174_848, "commodore.1541", 35, 1, 683);
     public static readonly FloppyMedium Apple = new("Apple II 140 KB ProDOS", ".po", 143_360, "apple2.prodos.140", 35, 1);
@@ -30,6 +33,10 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "cpm-z80" => Cpm,
         _ => null,
     };
+
+    public static IReadOnlyList<FloppyMedium> ChoicesForPlatform(string platformId) =>
+        platformId == "dos-x86" ? [Dos, Dos720, Dos1200, Dos360] :
+        ForPlatform(platformId) is { } medium ? [medium] : [];
 
     public static string? FindBuild(string projectFile, string platformId)
     {
@@ -55,10 +62,17 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         return platformId == "mac" && File.Exists(legacyMac) ? legacyMac : null;
     }
 
-    public static ProjectDiskImage Create(string platformId, string compiledPath)
+    public static ProjectDiskImage Create(string platformId, string compiledPath, FloppyMedium? format = null)
     {
-        var medium = ForPlatform(platformId) ??
-            throw new ArgumentException($"No floppy image format is available for {platformId}.", nameof(platformId));
+        var medium = format ?? ForPlatform(platformId);
+        if (medium is null || !ChoicesForPlatform(platformId).Contains(medium))
+        {
+            throw new ArgumentException($"The requested floppy format is unavailable for {platformId}.", nameof(format));
+        }
+        if (new FileInfo(compiledPath).Length > medium.Size)
+        {
+            throw new InvalidDataException($"The compiled output is too large for {medium.Name} ({medium.Size} bytes).");
+        }
         var data = File.ReadAllBytes(compiledPath);
         if (data.Length == 0)
         {
@@ -68,7 +82,10 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         var name = SourceBuildPlan.ProgramNameFor(Path.GetFileNameWithoutExtension(compiledPath)).ToUpperInvariant();
         var image = platformId switch
         {
-            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]> { ["FRTOSGUI.EXE"] = data }),
+            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]> { ["FRTOSGUI.EXE"] = data },
+                medium == Dos360 ? Fat12Geometry.K360 :
+                medium == Dos720 ? Fat12Geometry.K720 :
+                medium == Dos1200 ? Fat12Geometry.K1200 : Fat12Geometry.K1440),
             "amiga" => AmigaBootMedia.CreateBootDisk("ClassicStudio", new Dictionary<string, byte[]>
             {
                 ["Program"] = data,

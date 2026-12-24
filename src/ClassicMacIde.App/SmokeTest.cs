@@ -27,6 +27,7 @@ internal static class SmokeTest
             ClassicMacIdeSettingsStore.DataDirectoryVariable, dataDirectory);
         var logPath = Path.Combine(dataDirectory, "smoke-test.log");
         void Checkpoint(string stage) => TryWrite(logPath, $"Checking {stage}{Environment.NewLine}");
+        var startupOnly = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_STARTUP_ONLY") == "1";
 
         try
         {
@@ -39,7 +40,7 @@ internal static class SmokeTest
             Checkpoint("Help");
             // The help diagrams are checked first, in a window of their own: the wait would otherwise let the main window's
             // timers run and its "unsaved changes" prompt would block the later steps.
-            CheckHelpDiagrams();
+            if (!startupOnly) CheckHelpDiagrams();
             var main = Track(new MainWindow(), windows);
             // Optional: CLASSICSTUDIO_SMOKE_SIZE=<width>x<height> sizes the window (screenshots).
             var size = (Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SIZE") ?? "").Split('x');
@@ -100,6 +101,12 @@ internal static class SmokeTest
             if (!string.IsNullOrWhiteSpace(shot))
             {
                 SaveScreenshot(main, shot);
+            }
+            if (startupOnly)
+            {
+                main.CloseAfterSmokeTest();
+                TryDelete(dataDirectory);
+                return 0;
             }
 
             // The editor, completion and theme checks use a known workspace regardless of the startup sample.
@@ -314,7 +321,8 @@ internal static class SmokeTest
             Checkpoint("window shutdown");
             foreach (var window in windows.AsEnumerable().Reverse())
             {
-                window.Close();
+                if (window == main) main.CloseAfterSmokeTest();
+                else window.Close();
             }
 
             Pump();
@@ -380,6 +388,16 @@ internal static class SmokeTest
         }
         var writerShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_WRITE_SHOT");
         if (!string.IsNullOrWhiteSpace(writerShot)) SaveScreenshot(writer, writerShot);
+
+        var formats = Track(new FloppyFormatWindow(ProjectDiskImage.ChoicesForPlatform("dos-x86")), windows);
+        formats.Show();
+        Pump();
+        var picker = ((StackPanel)formats.Content).Children.OfType<ComboBox>().Single();
+        picker.SelectedItem = ProjectDiskImage.Dos360;
+        if (picker.Items.Count != 4 || formats.Format != ProjectDiskImage.Dos360)
+            throw new InvalidOperationException("The DOS disk-format picker did not select the 360 KB format.");
+        var formatShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_FORMAT_SHOT");
+        if (!string.IsNullOrWhiteSpace(formatShot)) SaveScreenshot(formats, formatShot);
     }
 
     /// <summary>

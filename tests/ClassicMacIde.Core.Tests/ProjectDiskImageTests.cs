@@ -84,6 +84,43 @@ public sealed class ProjectDiskImageTests : IDisposable
         Assert.Throws<InvalidDataException>(() => ProjectDiskImage.Create(platform, image));
     }
 
+    [Theory]
+    [InlineData(0, 2880, 1, 224, 9, 18, 0xf0, "ibm.1440")]
+    [InlineData(1, 1440, 2, 112, 3, 9, 0xf9, "ibm.720")]
+    [InlineData(2, 2400, 1, 224, 7, 15, 0xf9, "ibm.1200")]
+    [InlineData(3, 720, 2, 112, 2, 9, 0xfd, "ibm.360")]
+    public void DosFormatsHaveTheExpectedGeometryAndKeepTheProgram(int index, int sectors, int sectorsPerCluster,
+        int entries, int fatSectors, int sectorsPerTrack, int media, string fluxFormat)
+    {
+        var output = Path.Combine(_root.FullName, "FRTOSGUI.EXE");
+        var program = Enumerable.Range(0, 12345).Select(i => (byte)(i / 9)).ToArray();
+        File.WriteAllBytes(output, program);
+        var medium = ProjectDiskImage.ChoicesForPlatform("dos-x86")[index];
+        var image = ProjectDiskImage.Create("dos-x86", output, medium).Data;
+        int Field(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(offset));
+        Assert.Equal(sectors * 512, image.Length);
+        Assert.Equal(sectors, Field(19));
+        Assert.Equal(sectorsPerCluster, image[13]);
+        Assert.Equal(entries, Field(17));
+        Assert.Equal(fatSectors, Field(22));
+        Assert.Equal(sectorsPerTrack, Field(24));
+        Assert.Equal(media, image[21]);
+        Assert.Equal(media, image[512]);
+        Assert.Equal(0xaa55, Field(510));
+        Assert.Equal(fluxFormat, medium.FluxFormat);
+        var directory = (1 + 2 * fatSectors) * 512;
+        Assert.True(image.AsSpan(directory, 11).SequenceEqual("FRTOSGUIEXE"u8));
+        Assert.Equal(program, image.AsSpan(directory + entries * 32, program.Length).ToArray());
+    }
+
+    [Fact]
+    public void SmallDosImageRejectsAProgramThatOverfillsTheDataArea()
+    {
+        var output = Path.Combine(_root.FullName, "FRTOSGUI.EXE");
+        File.WriteAllBytes(output, new byte[ProjectDiskImage.Dos360.Size]);
+        Assert.Throws<InvalidOperationException>(() => ProjectDiskImage.Create("dos-x86", output, ProjectDiskImage.Dos360));
+    }
+
     private static void AssertFat12Contents(byte[] image, byte[] program)
     {
         Assert.Equal("FRTOSGUIEXE"u8.ToArray(), image.AsSpan(19 * 512, 11).ToArray());

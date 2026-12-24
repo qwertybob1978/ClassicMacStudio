@@ -19,7 +19,8 @@ public partial class MainWindow
 
         try
         {
-            var image = ProjectDiskImage.Create(_platform.Id, compiled);
+            if (SelectFloppyFormat() is not { } format) return;
+            var image = ProjectDiskImage.Create(_platform.Id, compiled, format);
             var extension = image.Medium.Extension;
             var dialog = new SaveFileDialog
             {
@@ -65,7 +66,8 @@ public partial class MainWindow
 
         try
         {
-            var image = ProjectDiskImage.Create(_platform.Id, compiled);
+            if (SelectFloppyFormat() is not { } format) return;
+            var image = ProjectDiskImage.Create(_platform.Id, compiled, format);
             var builtAt = File.GetLastWriteTimeUtc(compiled);
             var root = Path.GetDirectoryName(projectPath)!;
             var stale = _projectDirty || _codeFileDirty || HasWorkspaceChanges() ||
@@ -89,6 +91,14 @@ public partial class MainWindow
         {
             StatusText.Text = $"Could not prepare the floppy: {error.Message}";
         }
+    }
+
+    private FloppyMedium? SelectFloppyFormat()
+    {
+        var formats = ProjectDiskImage.ChoicesForPlatform(_platform.Id);
+        if (formats.Count <= 1) return formats.FirstOrDefault();
+        var choose = new FloppyFormatWindow(formats) { Owner = this };
+        return choose.ShowDialog() == true ? choose.Format : null;
     }
 
     internal bool HasBuildableProjectForSmoke()
