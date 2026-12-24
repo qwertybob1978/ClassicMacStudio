@@ -10,12 +10,12 @@ You need amiga-gcc in WSL, WinUAE and a Kickstart ROM you are licensed to use. S
 
 Choose one:
 
-- In the IDE: *Help > Create music tutorial project > For an Amiga 500, MOD (4 channels)* and pick a tune. This also works
-  in an installed copy of ClassicStudio.
+- In the IDE: *File > New Project*, Amiga 500, software type *Desktop*, template **Music tutorial: MOD tracker**, then pick
+  a song. This also works in an installed copy of ClassicStudio.
 - From the repository: open `tutorial/samples/amiga-mod-tracker/amiga-mod-tracker.cmideproj` with *File > Open*. Copy the
   folder first if you want to keep the original.
 
-For an Amiga 1200, pick the 1200 entry in the Help menu instead.
+For an Amiga 1200, pick the Amiga 1200 in the wizard instead.
 
 ## 2. Build and run
 

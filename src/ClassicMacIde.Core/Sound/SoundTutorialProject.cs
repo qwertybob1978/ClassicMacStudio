@@ -24,6 +24,13 @@ public static class SoundTutorialProject
     public static IReadOnlyList<(string Id, string Short, string Title)> OriginalSongs { get; } =
         [.. Sound.Songs.SynthSongs.All.Select(s => (s.Id, s.Id, s.Title + " (original, " + s.Character.Split(':')[0] + ")"))];
 
+    /// <summary>The song a new tracker project plays when none is chosen.</summary>
+    public const string DefaultSong = "neon-horizon";
+
+    /// <summary>Whether a wizard template is a tracker project, which takes a choice of song.</summary>
+    public static bool IsTrackerTemplate(string? templateId) =>
+        templateId == SidTrackerProject.TemplateId || templateId == ModTrackerProject.TemplateId || templateId == DosTrackerProject.TemplateId;
+
     /// <summary>The short file name of a song of either list.</summary>
     public static string ShortNameOf(string tuneId) => Songs.Concat(OriginalSongs).Single(s => s.Id == tuneId).Short;
 
@@ -31,8 +38,13 @@ public static class SoundTutorialProject
     /// Creates the project in <paramref name="directory"/> with <paramref name="tuneId"/> as the song the program plays, for the
     /// target profile <paramref name="profileId"/> (default: the Commodore 64 Ultimate), and returns the <c>.cmideproj</c> path.
     /// </summary>
-    public static string Create(string directory, string tuneId = "grieg-mountain-king", string profileId = PlatformFamily.UltimateU64)
+    public static string Create(string directory, string tuneId = "grieg-mountain-king", string profileId = PlatformFamily.UltimateU64) =>
+        CreateAt(Path.Combine(directory, new DirectoryInfo(directory).Name + ".cmideproj"), tuneId, profileId);
+
+    /// <summary>As <see cref="Create"/>, for a project file path (the New Project wizard's).</summary>
+    public static string CreateAt(string projectFilePath, string tuneId, string profileId)
     {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(projectFilePath))!;
         if (Songs.Concat(OriginalSongs).All(s => s.Id != tuneId)) { throw new ArgumentException("Unknown tutorial song: " + tuneId, nameof(tuneId)); }
         var platformId = profileId.StartsWith("c64u-", StringComparison.Ordinal) ? PlatformId
             : profileId.StartsWith("amiga-", StringComparison.Ordinal) ? "amiga"
@@ -57,8 +69,7 @@ public static class SoundTutorialProject
             (dos ? DosTrackerProject.Arrange(example) : amiga ? ModTrackerProject.Arrange(example) : SidTrackerProject.Arrange(example, platformId)).Save(path);
         }
 
-        var name = new DirectoryInfo(directory).Name;
-        var projectFile = GameWorkspace.CreateProject(platform, dos ? DosTrackerProject.TemplateId : amiga ? ModTrackerProject.TemplateId : TemplateId, profile, Path.Combine(directory, name + ".cmideproj"));
+        var projectFile = GameWorkspace.CreateProject(platform, dos ? DosTrackerProject.TemplateId : amiga ? ModTrackerProject.TemplateId : TemplateId, profile, projectFilePath);
 
         var arrangement = dos ? "arranged over twelve tracks; a sound card with fewer voices plays the first ones"
             : amiga ? "arranged for the four Paula channels, as a ProTracker module"
