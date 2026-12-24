@@ -61,13 +61,26 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (games and text programs) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (games and text programs) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs) |
 
-Atari 8-bit, ZX Spectrum and VIC-20 are at a first stage: choose the machine (for the VIC-20, its memory expansion),
-the **Text screen program** template and a name, edit `src/main.c` and use **Build & Run**. These projects show the code
-editor only: no designers, asset editors, Tests pane or sound.
+Atari 8-bit, ZX Spectrum and VIC-20: choose the machine (for the VIC-20, its memory expansion), then **Game** and a
+game, or **Desktop application** and **Text screen program**, and use **Build & Run**. Only games that work on the chosen
+machine are listed. A game project shows the editors of the documents its program is built from (Sprites, Tiles, Data,
+Level, Rules, Map strategy, Sound, Track, Scene, Entities, Animation, Input & Config, Mesh, Generator and Tests, as far as
+the game has them). **Save** rewrites the matching headers in `src`; then **Build & Run**.
+
+The Sprites and Tiles editors of these machines show the art as the screen does, and saving refuses art the screen
+cannot show (the status bar names the tile):
+
+- **ZX Spectrum:** each 8 x 8 screen cell has one ink and one paper, so use at most two colours per cell. Art that the
+  game shows doubled (Depot Shift, Flip Fields, Lucky Reels, the large pieces of Touchline Cup, Breakwater Ledger and
+  Watershed Councils) has that limit per 4 x 4 quarter.
+- **Atari 8-bit:** pixels are two wide, so give both pixels of each pair (columns 0-1, 2-3, ...) the same colour. Doubled
+  art has no such limit.
+
+A text screen program shows the code editor only.
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.

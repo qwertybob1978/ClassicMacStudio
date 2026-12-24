@@ -27,3 +27,7 @@ Open `floodplain.cmsound` in the Music designer to preview or edit the **Reed Si
 Press **M** in a graphical edition to toggle mute. **Sound** in Config sets the initial state. The Mac, DOS, Amiga and C64 graphical editions play the loop and cues. The Apple II speaker plays the cues. Text editions include the score for editing and preview in the IDE.
 
 **Full music edition.** On the Amiga the tune plays on three channels with one channel kept for effects; on the Commodore 64 it plays three tune tracks (bass, lead and arpeggio or echo) on the SID, with effects on the shared voice. The Commodore 64 Ultimate may use more SIDs through the song's SID count (see the [voice budget](../../../../developerManual.md#music-and-voice-budget)). The tunes are original and arranged by the Music designer's arranger; they are not measured on hardware.
+
+## Atari 8-bit and ZX Spectrum
+
+Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../platforms/zx-spectrum.md).

@@ -29,3 +29,7 @@ Open assets/generators/crypt.cmgen in the Project tree. Change the rooms, corrid
 Preview seeds and check that stairs remain reachable. Save and export the C recipe as gen_crypt. For a reduced
 target, this example uses the portable subset of operations. The game source allocates its map from the generated
 width and height, and its layout is designed for 30 × 20.
+
+## Atari 8-bit and ZX Spectrum
+
+Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../platforms/zx-spectrum.md).

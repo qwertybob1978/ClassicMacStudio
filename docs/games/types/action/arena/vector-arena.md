@@ -25,3 +25,7 @@ A driving minor tune, a laser shot, an explosion when a rock breaks, a hit when 
 Open ship.cmmesh or asteroid.cmmesh under assets/meshes in the Project tree. Change the outline in Mesh, then
 save the document and choose **Export C**. The game uses mesh_ship, mesh_asteroid and mesh_ship_camera from
 the generated headers. Rebuild to use your changes.
+
+## Atari 8-bit and ZX Spectrum
+
+Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../platforms/zx-spectrum.md).

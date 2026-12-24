@@ -56,3 +56,7 @@ file in `assets/tests`.
 
 The scripts are recorded for the default rules pack; if you change the weights or start positions they may need to be
 re-recorded.
+
+## Atari 8-bit and ZX Spectrum
+
+Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../platforms/zx-spectrum.md).

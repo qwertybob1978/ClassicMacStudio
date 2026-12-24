@@ -71,3 +71,7 @@ The Tests pane generates one control script per ending and runs it headless on t
 | `win` | Hop the pit, spring to the upper platform, take the keycard, spring to the ledge, cross the spikes, open the door and reach the exit. |
 | `perfect` | The same route, collecting every one of the 31 gems first. |
 | `lose` | Run right into the first pit until every life is used. |
+
+## Atari 8-bit and ZX Spectrum
+
+Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../platforms/zx-spectrum.md).

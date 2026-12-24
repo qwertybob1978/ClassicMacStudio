@@ -1,17 +1,39 @@
 # ZX Spectrum
 
-ClassicStudio builds C programs for the Sinclair ZX Spectrum with Z88DK into a `.tap` tape file. This is a first stage: a
-text screen program. There are no asset editors, beeper or AY sound model, game templates or disk export yet.
+ClassicStudio builds C games and programs for the Sinclair ZX Spectrum with Z88DK into a `.tap` tape file. There are no
+desktop applications or disk export yet.
 
-The text screen program has been seen on screen in Fuse 1.10.2 on the 48K and 128K machines. Key input, real hardware
-and replicas have not been tried.
+The games and programs have been run in Fuse 1.10.2 only; real hardware and replicas have not been tried.
 
 ## Profiles
 
 | Profile | Build | Fuse machine |
 |---|---|---|
-| ZX Spectrum 48K | `zcc +zx` | `48` |
-| ZX Spectrum 128K | the same program; the extra memory is not used | `128` |
+| ZX Spectrum 48K | `zcc +zx`, code from 24576 | `48` |
+| ZX Spectrum 128K | the same, with AY sound; the extra memory is not used | `128` |
+
+## Games
+
+Graphical games draw on the whole 256 x 192 screen with one ink and one paper per 8 x 8 cell, so a sprite can recolour
+the cell it crosses. Keys are read from the keyboard; CAPS SHIFT with 5 to 8 are the cursor keys and a Kempston joystick
+works as W, A, S, D and Space. On the 48K the beeper cannot play in the background: effects pause the game briefly and
+there is no tune. The 128K plays the tune and effects on the AY chip.
+
+Offered on both profiles: Switchboard puzzle, Depot Shift, Touchline Cup, Breakwater Ledger, Watershed Councils, Flip
+Fields, Twenty-One Table, Lucky Reels, Crypt Delve, Pong Duel, Bellroot Caravan and Floodplain Signals in text (40
+columns) and graphics; Cellar Chase, Starfall Guard, Ember Ledges, Canyon Strike, Torchlight Crypt, Comet Courier,
+Sunset Circuit, Orbit Pinball, Vector Arena, Metro Planner, Kiln Circuit and Glass Archive in graphics.
+
+Left out: HCM (the picture library overflows the program; the text edition has not been adapted) and Mars Conquest (no
+Spectrum backend and it does not build).
+
+Building is checked for every listed game; speed and play have not been tuned. Line drawing (Vector Arena) and large
+redraws (Sunset Circuit, Orbit Pinball) are slow.
+
+## Edit the game
+
+A game project shows editors for what its program is built from; **Save** rewrites the headers. In the Sprites and Tiles
+editors use at most two colours per 8 x 8 screen cell. See the [user manual](../userManual.md).
 
 ## Install the toolchain and emulator
 
@@ -23,7 +45,7 @@ and replicas have not been tried.
 
 ## Make and run a program
 
-1. **File > New**, choose **ZX Spectrum**, 48K or 128K, and **Text screen program**.
-2. Edit `src/main.c`. The screen is 32 x 24 and `<stdio.h>` output works.
+1. **File > New**, choose **ZX Spectrum**, 48K or 128K, and a game or **Text screen program**.
+2. Edit the source or the assets.
 3. **Build & Run**. The tape is written to `build/<name>.tap`; with Fuse installed it is loaded automatically.
    Without Fuse, load the TAP file in any Spectrum emulator (`LOAD ""`).

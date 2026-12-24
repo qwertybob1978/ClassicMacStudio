@@ -57,3 +57,7 @@ sound layer plays them on the PC speaker (DOS), Paula (Amiga) and the Sound Mana
 In **Window > Tests** run the generated scripts: win (45 months of a built-up city, population 400), bankrupt (13 power
 plants), dismissed (tax raised to 20 %) and quit. The engine exposes `test_endings[]`, `test_ending()` and `test_dump()`
 under `RETRO_TEST_HOOKS`.
+
+## Atari 8-bit and ZX Spectrum
+
+Offered on the Spectrum 48K and 128K. Not on the Atari: it overflows the 32 KB below the graphics screen. See [Atari 8-bit](../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../platforms/zx-spectrum.md).

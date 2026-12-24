@@ -1,7 +1,16 @@
 # Commodore VIC-20
 
-ClassicStudio builds C programs for the VIC-20 with cc65 into a `.prg` file and runs them in VICE (`xvic`). This is a
-first stage: a text screen program (22 x 23). There are no asset editors, VIC sound model or game templates yet.
+ClassicStudio builds C programs for the VIC-20 with cc65 into a `.prg` file and runs them in VICE (`xvic`). It has a text screen program and two puzzle games. There are no desktop applications or VIC sound model.
+
+## Games
+
+| Game | Memory | Notes |
+|---|---|---|
+| Switchboard puzzle | every configuration | 2.2 KB program |
+| Depot Shift | +8 KB or +32 KB | levels are edited in the **Data** tab |
+
+Both are character-mode editions laid out for the 22-column screen. The other games are left out: their boards, maps and
+text are laid out for 40 x 16 characters or 256 x 192 pixels, and the VIC-20 shows 22 x 23 characters (176 x 184 pixels).
 
 ## Memory configurations
 
@@ -24,7 +33,7 @@ override the `.local-tools` folders. VICE ships the VIC-20 ROMs it needs.
 
 ## Make and run a program
 
-1. **File > New**, choose **Commodore VIC-20**, a memory configuration, and **Text screen program**.
+1. **File > New**, choose **Commodore VIC-20**, a memory configuration, and a game or **Text screen program**.
 2. Edit `src/main.c`.
 3. **Build & Run**. The program is written to `build/<name>.prg` and autostarted in `xvic`.
 

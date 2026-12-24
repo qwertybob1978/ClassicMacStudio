@@ -47,3 +47,7 @@ A bright bouncy tune, a click for the bet, a tick for a held reel, a rising whir
 | `win` | A recorded sequence under a fixed seed that reaches the target credits. |
 | `lose` | A recorded sequence under a fixed seed that spends all credits. |
 | `quit` | Spin once, then `Q`. |
+
+## Atari 8-bit and ZX Spectrum
+
+Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../platforms/zx-spectrum.md).

@@ -44,9 +44,9 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (games and text programs) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (games and text programs) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs) |
 
 ## Architecture
 
@@ -1191,14 +1191,37 @@ Where assembler and platform tricks would speed up the games (backend primitives
 
 New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](../docs/editor-specs.md).
 
-## Atari 8-bit, ZX Spectrum and VIC-20 (first stage)
+## Atari 8-bit, ZX Spectrum and VIC-20
 
 `Platforms/Source/ClassicComputers.cs` holds the three platforms (`atari8`, `zx-spectrum`, `vic20`): profiles, the
-text screen template, the build steps (`cl65 -t atarixl|atari|vic20`, `zcc +zx -create-app`) and the two VIC-20 linker
+text screen template, the game list, the build steps (`cl65 -t atarixl|atari|vic20`, `zcc +zx -create-app`) and the two VIC-20 linker
 configurations cc65 does not ship (+3 KB and +8 KB; +32 KB uses cc65's `vic20-32k.cfg`). The runners are in
 `Emulators/ClassicComputerRunners.cs` (`AltirraRunner`, `FuseRunner`) and `ViceRunner("vic20")` (`xvic -memory`).
-`EditorLayouts.Capabilities` returns no editors for them; adding a backend means removing that platform from the early
-return and declaring the editor in the capability table, with a case in `EditorLayoutTests` or `ClassicComputerTests`.
+
+### Games
+
+`ClassicGameFit` lists what each machine offers. The portable games use these backends in `Platforms/Source/Games`:
+
+| Backend | Screen |
+|---|---|
+| `retro_gfx_spectrum.c` | 256 x 192, one ink and paper per 8 x 8 cell, software sprites; `RETRO_SPEC_128` adds AY sound |
+| `retro_gfx_atari.c` | ANTIC mode E, narrow playfield: 128 x 192 in 4 colours (a tile is 4 x 8 wide pixels), screen at `$A000`, two POKEY channels |
+| `retro_game_spectrum.c` | text games: 40 columns of 6-pixel cells |
+| `retro_game_atari.c`, `retro_game_vic20.c` | text games on the conio screen (VIC-20: 22 columns) |
+
+The Atari graphical build reserves the screen with `__RESERVED_MEMORY__` and uses the `atari` target on both profiles.
+The Spectrum build links at `$6000` with the stack at the top of memory. sccz80 scales a value added to a pointer
+returned by a function, so the Spectrum backends compute screen addresses as numbers.
+
+### Editors and assets
+
+`ClassicGameAssets` owns the assets. When a project is created the sprite and tile art is reduced to the machine
+(`Reduce`), the dataset palette becomes the machine's rendering of the 16 logical colours, and the art tables in
+`retro_art.h`, `flip_art.h`, `cards_art.h` and `reels_art.h` are written from the datasets. `Refresh` (called by
+`WriteGeneratedSources` and by the IDE's Save) checks the limits (`Problems`) and regenerates the art, data, rules, map,
+sound and track headers. `CompiledEditors` recognises these workspaces by their backend source and gives
+`GameProfile.Detect` exactly the editors whose documents reach the program; other programs of these platforms show none
+(`EditorLayouts.Resolve`). The other platforms' art tables are not generated from the datasets.
 VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectrum have no disk export.
 
 ## Tool installer script
