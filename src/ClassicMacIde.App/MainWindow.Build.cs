@@ -629,7 +629,8 @@ public partial class MainWindow
     private bool CurrentProjectIsStandaloneGame(string textBackend)
     {
         if (CurrentProjectHasSource(textBackend) || CurrentProjectHasSource("ss_mac.c") || CurrentProjectHasSource("ss_dos.c") ||
-            CurrentProjectHasSource(MacProjectSourceWriter.WordProcessorBackend) || CurrentProjectHasSource("wp_dos_text.c"))
+            CurrentProjectHasSource(MacProjectSourceWriter.WordProcessorBackend) || CurrentProjectHasSource("wp_dos_text.c") ||
+            CurrentProjectHasSource(Core.Sound.DosTrackerProject.PlayerFile))
         {
             return true;
         }

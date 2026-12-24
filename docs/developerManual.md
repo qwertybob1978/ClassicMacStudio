@@ -314,6 +314,17 @@ with synthesised samples (envelope plus loop, one-shot drums). The replayer is o
 copies a module of up to four channels unchanged for the `paula` chip (pattern-break rows are decimal in the file, binary in
 the song).
 
+**DOS tracker projects (`Sound/DosTrackerProject.cs`).** Template `dos-tracker` of the dos-x86 platform. Sources, all in
+`Sound/Players/`: `dostracker.c` (copied as `src/main.c`, screen and card selection), `dosaudio.h`, `dosplayer.c` (sequencer,
+mirrors `SoundSequencer`; its presence makes the project `ProjectKind.Sound`), `dossynth.c` (cards that make their own sound,
+ticked from the timer interrupt at the song rate) and `dospcm.c` (mixer, DMA ring, LPT and speaker output, GUS).
+`WriteGeneratedSources` calls `DosTrackerProject.Refresh`, which writes `src/song_data.h`, `src/song_data.c` (patterns of 5-byte
+cells, instruments with OPL, SID and MIDI settings and a sample; large arrays are `__far`) and `build/tracker-sound.conf`
+(the DOSBox-X sound sections for the song's card). `platforms/dos/runtime/build.bat` builds `TRACKER.EXE` (16-bit, large model,
+8086 code) and `build-and-run.ps1` starts it on an SVGA machine. The tracker uses text mode on every adapter, Hercules
+included. To add a card, add a `Driver` entry, its id to `SoundCardCatalog` and, when the IDE uses another id, an alias in
+`dostracker.c`; `DosTrackerProjectTests` checks that every DOS card of the IDE has a driver.
+
 **Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
 `ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.Create` (Help > Create SID music tutorial project) creates a sound project (below) for the chosen machine and writes the three songs (Grieg, Bach and the original Neon Horizon, which `scripts/music/make-neon-horizon.py` generates as MIDI); the chosen one becomes `assets/sound/song.cmsound`. A test imports each
 one through `SoundImporter` and checks that every entry is documented in `MUSIC-EXAMPLES-LICENSES.md`. Add a file only after

@@ -84,7 +84,9 @@ public static class DosTrackerProject
             Arrange(SoundExamples.All.Single(e => e.Id == DefaultExample)).Save(song);
         }
 
-        var (header, data) = Export(SoundProject.Load(song));
+        var loaded = SoundProject.Load(song);
+        var (header, data) = Export(loaded);
+        WriteEmulatorSound(projectDirectory, loaded.SoundCardId);
         var written = new List<string>();
         foreach (var (name, content) in new[] { ("song_data.h", header), ("song_data.c", data) })
         {
@@ -96,6 +98,18 @@ public static class DosTrackerProject
         }
 
         return written;
+    }
+
+    /// <summary>The file in <c>build/</c> that tells Build and Run which sound card the emulator needs.</summary>
+    public const string EmulatorSoundFile = "tracker-sound.conf";
+
+    private static void WriteEmulatorSound(string projectDirectory, string? cardId)
+    {
+        // Without a card of its own the song gets a Sound Blaster 16, which the player finds by itself.
+        var lines = SoundCardConfig.DosboxLines(string.IsNullOrEmpty(cardId) ? "sb16" : cardId);
+        var folder = Path.Combine(projectDirectory, "build");
+        Directory.CreateDirectory(folder);
+        File.WriteAllLines(Path.Combine(folder, EmulatorSoundFile), lines);
     }
 
     /// <summary>The song as the player's data.</summary>

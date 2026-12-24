@@ -16,6 +16,7 @@
 
 volatile unsigned long irq_count;
 unsigned long played_samples, mixed_samples, underruns;
+int sb_dsp_major;
 
 int cpu_class_value(void);
 #pragma aux cpu_class_value = \
@@ -297,14 +298,22 @@ static unsigned int dma_position(void)
     return left > ring_size ? 0 : (ring_size - left) % ring_size;
 }
 
+/* The mix as an unsigned 8-bit sample, three times louder, clipped. */
+static unsigned char sample8(int mixed)
+{
+    int s = (mixed >> 7) + (mixed >> 8);
+    if (s > 127) s = 127;
+    if (s < -128) s = -128;
+    return (unsigned char)(s + 128);
+}
+
 /* Turns mixed frames into the ring's sample format at offset "at" (which may wrap). */
 static void ring_store(const int* from, unsigned int frames, unsigned int at)
 {
     unsigned int n = frames * (ring_stereo ? 2 : 1);
     if (ring_bits == 16) {
         while (n--) {
-            long s = *from++;
-            s += s >> 2;
+            long s = (long)*from++ * 3;
             if (s > 32767L) s = 32767L;
             if (s < -32768L) s = -32768L;
             *(int __far*)(ring + at) = (int)s;
@@ -313,10 +322,7 @@ static void ring_store(const int* from, unsigned int frames, unsigned int at)
         }
     } else {
         while (n--) {
-            int s = *from++ >> 7;
-            if (s > 127) s = 127;
-            if (s < -128) s = -128;
-            ring[at] = (unsigned char)(s + 128);
+            ring[at] = sample8(*from++);
             if (++at >= ring_size) at = 0;
         }
     }
@@ -465,6 +471,7 @@ static int sb_start(void)
     const char* blaster = getenv("BLASTER");
     unsigned int rate, base;
     int major, stereo = 0, bits = 8, i;
+    unsigned char constant = 0;
     base = options.port ? options.port : env_number(blaster, 'a', 16, 0);
     if (base) { if (!dsp_reset(base)) return 0; }
     else {
@@ -475,6 +482,7 @@ static int sb_start(void)
     major = dsp_read();
     sb_version = (major << 8) | dsp_read();
     if (major < 1) return 0;
+    sb_dsp_major = major;
     if (sb_model && major > sb_model) major = sb_model;           /* /C:sb2.0 on an SB16: the older way */
     sb_irq = options.irq >= 0 ? options.irq : (int)env_number(blaster, 'i', 10, 0);
     sb_dma = options.dma >= 0 ? options.dma : (int)env_number(blaster, 'd', 10, 1);
@@ -491,6 +499,12 @@ static int sb_start(void)
         stereo = cpu_class() >= 3 && rate <= 22050;
     } else if (rate > 22050) {
         rate = 22050;
+    }
+    if (major < 4) {
+        /* The time constant only gives some rates: mix at the one the card will really play, or the pitch is off. */
+        unsigned long byte_rate = (unsigned long)rate * (stereo ? 2 : 1);
+        constant = (unsigned char)(256 - (1000000UL + byte_rate / 2) / byte_rate);
+        rate = (unsigned)(1000000UL / (256 - constant) / (stereo ? 2 : 1));
     }
     if (!ring_alloc(bits == 16 ? 16384u : 8192u, bits, stereo)) return 0;
     mix_start(rate, stereo, TRACKS);
@@ -511,8 +525,6 @@ static int sb_start(void)
         dsp_write((unsigned char)count);
         dsp_write((unsigned char)(count >> 8));
     } else {
-        unsigned long byte_rate = (unsigned long)rate * (stereo ? 2 : 1);
-        unsigned char constant = (unsigned char)(256 - (1000000UL + byte_rate / 2) / byte_rate);
         if (major == 3) {
             sb_mixer(0x22, 0xEE); sb_mixer(0x04, 0xEE);
             sb_mixer(0x0E, stereo ? 0x22 : 0x20);                  /* stereo, output filter off */
@@ -523,7 +535,7 @@ static int sb_start(void)
             dsp_write(0x48);
             dsp_write((unsigned char)(sb_block - 1));
             dsp_write((unsigned char)((sb_block - 1) >> 8));
-            dsp_write((unsigned char)(stereo || byte_rate > 22222UL ? 0x90 : 0x1C));   /* high speed above 22 kHz */
+            dsp_write((unsigned char)(stereo || rate > 22222u ? 0x90 : 0x1C));   /* high speed above 22 kHz */
         } else {
             sb_single_cycle();
         }
@@ -727,8 +739,9 @@ static int timed_stereo, timed_speaker;
 static void timed_pump(void)
 {
     unsigned int want = mix_rate / 8, width = timed_stereo ? 2 : 1;          /* an eighth of a second ahead */
+    int blocks = 8;                               /* bounded: a slow machine must still get back to the keys */
     if (want * width > FIFO - 512) want = (FIFO - 512) / width;
-    for (;;) {
+    while (blocks--) {
         unsigned int queued = (fifo_in - fifo_out) & (FIFO - 1), frames, i, at = fifo_in;
         const int* from = mixbuf;
         if (queued / width + 32 > want) break;
@@ -736,10 +749,7 @@ static void timed_pump(void)
         frames = mix_render(want - queued / width);
         if (!frames) break;
         for (i = 0; i < frames * width; ++i) {
-            int s = *from++ >> 7;
-            if (s > 127) s = 127;
-            if (s < -128) s = -128;
-            s += 128;
+            int s = sample8(*from++);
             if (timed_speaker) s = 1 + (int)(((unsigned long)s * speaker_levels) >> 8);
             fifo[at] = (unsigned char)s;
             at = (at + 1) & (FIFO - 1);
@@ -759,6 +769,8 @@ static int timed_start(unsigned int rate, int stereo, void (*handler)(void), uns
 {
     timed_stereo = stereo;
     fifo_in = fifo_out = 0;
+    /* The timer divides 1193182 Hz: mix at the rate its interrupts really have. */
+    if (interrupt_rate == rate) rate = (unsigned)(PIT_HZ / (PIT_HZ / rate));
     mix_start(rate, stereo, TRACKS);
     timed_pump();
     timer_start(interrupt_rate, handler);
@@ -964,7 +976,7 @@ static void gus_stop(void)
 
 Driver pcm_drivers[] = {
     { "gus", "Gravis UltraSound", GUS_VOICES, 0, gus_start, gus_tick, 0, gus_stop },
-    { "sb16", "Sound Blaster 16 / AWE32", TRACKS, 1, sb16_start, 0, dma_pump, sb_stop },
+    { "sb16", "Sound Blaster 16 / AWE32 (or older)", TRACKS, 1, sb16_start, 0, dma_pump, sb_stop },
     { "sbprov2", "Sound Blaster Pro", TRACKS, 1, sbpro_start, 0, dma_pump, sb_stop },
     { "sb2.0", "Sound Blaster 2.0", TRACKS, 1, sb2_start, 0, dma_pump, sb_stop },
     { "sb", "Sound Blaster 1.x", TRACKS, 1, sb1_start, 0, dma_pump, sb_stop },

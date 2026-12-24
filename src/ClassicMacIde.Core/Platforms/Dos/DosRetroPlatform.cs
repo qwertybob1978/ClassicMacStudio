@@ -70,6 +70,10 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                     "hello", "Hello, DOS",
                     "A title and a button whose OnClick handler you fill in. Shows the generated task and user_events.c.",
                     RetroSoftwareType.Desktop),
+                new RetroProjectTemplate(
+                    Sound.DosTrackerProject.TemplateId, "DOS tracker player (sound project)",
+                    "A music project: a player for the PC's sound cards and an on-screen tracker on the 80 column text screen. " +
+                    "The song is edited in the Sound tab.", RetroSoftwareType.Desktop),
                 .. Source.Apps.WordProcessorTemplate.For(PlatformId, hardware, softwareType),
             ]
             : [];
@@ -94,6 +98,13 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null,
                 new MacFormProperties { ShowTitleBar = false }, null, PlatformId);
             return new MacTemplateOutput(sheet, Source.Apps.SpreadsheetApp.SourceFiles(PlatformId));
+        }
+
+        if (templateId == Sound.DosTrackerProject.TemplateId)
+        {
+            var player = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null,
+                new MacFormProperties { ShowTitleBar = false }, null, PlatformId);
+            return new MacTemplateOutput(player, Sound.DosTrackerProject.SourceFiles());
         }
 
         if (Source.Apps.WordProcessorTemplate.Handles(templateId))
@@ -151,6 +162,11 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             return [.. Source.WorkshopGameAssets.Refresh(projectDirectory, sourceFolder, PlatformId),
                 .. Source.MarsProjectAssets.Refresh(projectDirectory, sourceFolder),
                 .. Assets.LevelProjectAssets.Refresh(projectDirectory, sourceFolder, PlatformId)];
+        if (Sound.DosTrackerProject.IsSoundProject(directory))
+        {
+            return Sound.DosTrackerProject.Refresh(projectDirectory, sourceFolder, PlatformId);
+        }
+
         if (File.Exists(Path.Combine(directory, "ss_dos.c")) || File.Exists(Path.Combine(directory, "wp_dos_text.c")))
         {
             return [];

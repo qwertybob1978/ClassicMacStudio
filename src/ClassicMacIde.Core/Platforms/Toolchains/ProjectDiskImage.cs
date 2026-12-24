@@ -58,7 +58,9 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         var program = platformId switch
         {
             "mac" => Path.Combine(output, "DesignerForm.dsk"),
-            "dos-x86" => Path.Combine(output, "FRTOSGUI.EXE"),
+            "dos-x86" => File.Exists(Path.Combine(output, Sound.DosTrackerProject.ProgramName))
+                ? Path.Combine(output, Sound.DosTrackerProject.ProgramName)
+                : Path.Combine(output, "FRTOSGUI.EXE"),
             "amiga" => Path.Combine(output, name),
             "c64" or "c64u" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
@@ -96,7 +98,11 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         var label = platformId is "c64" or "c64u" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
         var image = platformId switch
         {
-            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]> { ["FRTOSGUI.EXE"] = data },
+            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]>
+                {
+                    [Path.GetFileName(compiledPath).Equals(Sound.DosTrackerProject.ProgramName, StringComparison.OrdinalIgnoreCase)
+                        ? Sound.DosTrackerProject.ProgramName : "FRTOSGUI.EXE"] = data,
+                },
                 medium == Dos360 ? Fat12Geometry.K360 :
                 medium == Dos720 ? Fat12Geometry.K720 :
                 medium == Dos1200 ? Fat12Geometry.K1200 : Fat12Geometry.K1440),

@@ -8,7 +8,7 @@
  * The card is taken from /C, else from the choice made in ClassicStudio, else found: ULTRASND, BLASTER, then a probe.
  * /L lists the cards; /T plays for that many seconds, writes TRACKER.LOG and quits.
  *
- * Keys: SPACE pause, R restart, + / - next or previous order, 1-9 0 - = mute a track, cursor left / right more
+ * Keys: SPACE pause, R restart, + / - next or previous order, 1-9 0 [ ] mute a track, cursor left / right more
  * tracks, C choose the sound card, Q or ESC quit.
  */
 #include <stdio.h>
@@ -113,9 +113,40 @@ static int detect_card(void)
         if (!strcmp(id, "gus") && !getenv("ULTRASND")) continue;
         if (!strcmp(id, "cms") && !cms_present()) continue;
         if (!strcmp(id, "pssj") && !is_tandy()) continue;
-        if (start_card(card_by_id(id))) return 1;
+        /* Pulse width sound takes thousands of interrupts a second: only chosen by itself on a 386. */
+        if (!strcmp(id, "speaker") && cpu_class() < 3) continue;
+        if (start_card(card_by_id(id))) {
+            /* Name the Sound Blaster that was found, not the newest one. */
+            if (!strcmp(id, "sb16") && sb_dsp_major && sb_dsp_major < 4)
+                current = card_by_id(sb_dsp_major == 3 ? "sbprov2" : sb_dsp_major == 2 ? "sb2.0" : "sb");
+            return 1;
+        }
     }
     return 0;
+}
+
+/*
+ * The ticks the timer has counted. The sequencer runs once for each; the card is written once, with any note that
+ * started on the way. A slow machine that falls far behind drops ticks: the loop must always come back to the keys.
+ */
+static void run_ticks(Driver* card)
+{
+    unsigned char started[TRACKS];
+    unsigned int n;
+    int c;
+    _disable();
+    n = ticks_due;
+    ticks_due = 0;
+    _enable();
+    if (n > 4) n = 4;
+    memset(started, 0, sizeof(started));
+    while (n--) {
+        seq_tick();
+        ++mixed_samples;
+        for (c = 0; c < SONG_TRACKS; ++c) started[c] |= voice_tick[c].trigger;
+    }
+    for (c = 0; c < SONG_TRACKS; ++c) voice_tick[c].trigger = started[c];
+    card->tick(voice_tick, SONG_TRACKS);
 }
 
 /* ---------------------------------------------------------------- screen */
@@ -169,24 +200,36 @@ static void draw_frame(void)
     if (current >= 0) print(80 - 1 - (int)strlen(cards[current]->name), 0, cards[current]->name, title);
     print(1, 1, SONG_TITLE, names);
     print(1, 2, driver_info, dim);
-    sprintf(line, "SPACE PAUSE  R RESTART  +/- ORDER  1-9 0 - = MUTE  \x1B\x1A TRACKS  C CARD  Q QUIT");
+    sprintf(line, "SPACE PAUSE  R RESTART  +/- ORDER  1-9 0 [ ] MUTE  \x1B\x1A TRACKS  C CARD  Q QUIT");
     print(1, 24, line, dim);
 }
 
+static const char hex[] = "0123456789ABCDEF";
+
+static void put_hex(char* to, int value)
+{
+    to[0] = hex[(value >> 4) & 15];
+    to[1] = hex[value & 15];
+}
+
+/* "C-4 01 A0F" into a 10 character field; no printf here, an 8088 redraws 78 of these. */
 static void format_cell(char* to, const unsigned char __far* cell)
 {
     static const char note_names[] = "C-C#D-D#E-F-F#G-G#A-A#B-";
     int note = cell[0];
-    strcpy(to, "... .. ...");
+    memcpy(to, "... .. ...", 11);
     if (note == 1) memcpy(to, "===", 3);
     else if (note >= 2) {
         int midi = note - 2;
         to[0] = note_names[(midi % 12) * 2];
         to[1] = note_names[(midi % 12) * 2 + 1];
         to[2] = (char)('0' + midi / 12 - 1);
-        sprintf(to + 4, "%02X ...", cell[1] + 1);
+        put_hex(to + 4, cell[1] + 1);
     }
-    if (cell[2] != 0xFF) sprintf(to + 7, "%c%02X", cell[2] < 10 ? '0' + cell[2] : cell[2] < 16 ? 'A' + cell[2] - 10 : 'G' + cell[2] - 16, cell[3]);
+    if (cell[2] != 0xFF) {
+        to[7] = cell[2] < 16 ? hex[cell[2]] : (char)('G' + cell[2] - 16);
+        put_hex(to + 8, cell[3]);
+    }
 }
 
 static void draw_headers(const SongState* view)
@@ -201,29 +244,50 @@ static void draw_headers(const SongState* view)
     }
 }
 
-static void draw_pattern(const SongState* view)
+static void draw_row(int y, const SongState* view)
 {
-    int y, i, rows = song_pattern_rows[view->pattern];
-    char text[16];
-    for (y = 0; y < PATTERN_ROWS; ++y) {
-        int row = view->row - PATTERN_ROWS / 2 + y;
-        unsigned char attribute = y == PATTERN_ROWS / 2 ? cursor : (row & 3) ? normal : accent;
-        fill(0, PATTERN_TOP + y, 80, ' ', y == PATTERN_ROWS / 2 ? cursor : normal);
-        if (row < 0 || row >= rows) continue;
-        sprintf(text, "%02X", row);
-        print(1, PATTERN_TOP + y, text, attribute);
-        for (i = 0; i < SHOWN_TRACKS && first_track + i < SONG_TRACKS; ++i) {
-            format_cell(text, song_patterns[view->pattern] + ((unsigned)row * SONG_TRACKS + first_track + i) * 5);
-            print(4 + i * 12, PATTERN_TOP + y, text, attribute);
-            print(3 + i * 12, PATTERN_TOP + y, "\xB3", attribute);
-        }
+    int row = view->row - PATTERN_ROWS / 2 + y, i;
+    unsigned char attribute = y == PATTERN_ROWS / 2 ? cursor : (row & 3) ? normal : accent;
+    char text[12];
+    fill(0, PATTERN_TOP + y, 80, ' ', y == PATTERN_ROWS / 2 ? cursor : normal);
+    if (row < 0 || row >= song_pattern_rows[view->pattern]) return;
+    put_hex(text, row);
+    text[2] = 0;
+    print(1, PATTERN_TOP + y, text, attribute);
+    for (i = 0; i < SHOWN_TRACKS && first_track + i < SONG_TRACKS; ++i) {
+        format_cell(text, song_patterns[view->pattern] + ((unsigned)row * SONG_TRACKS + first_track + i) * 5);
+        print(4 + i * 12, PATTERN_TOP + y, text, attribute);
+        print(3 + i * 12, PATTERN_TOP + y, "\xB3", attribute);
     }
+}
+
+/* A step of one row scrolls the screen and draws only the three rows that change. */
+static void draw_pattern(const SongState* view, int redraw)
+{
+    static int pattern = -1, row = -1;
+    if (!redraw && view->pattern == pattern && view->row == row + 1) {
+        int x;
+        unsigned short __far* to = video + PATTERN_TOP * 80;
+        for (x = 0; x < (PATTERN_ROWS - 1) * 80; ++x) to[x] = to[x + 80];
+        draw_row(PATTERN_ROWS / 2 - 1, view);
+        draw_row(PATTERN_ROWS / 2, view);
+        draw_row(PATTERN_ROWS - 1, view);
+    } else if (redraw || view->pattern != pattern || view->row != row) {
+        int y;
+        for (y = 0; y < PATTERN_ROWS; ++y) draw_row(y, view);
+    }
+    pattern = view->pattern;
+    row = view->row;
 }
 
 static void draw_status(const SongState* view)
 {
-    char text[64];
-    sprintf(text, "ORDER %02X/%02X  PATTERN %02X  ROW %02X  SPEED %02X  ", view->order, SONG_ORDERS, view->pattern, view->row, view->speed);
+    char text[] = "ORDER 00/00  PATTERN 00  ROW 00  SPEED 00";
+    put_hex(text + 6, view->order);
+    put_hex(text + 9, SONG_ORDERS);
+    put_hex(text + 21, view->pattern);
+    put_hex(text + 29, view->row);
+    put_hex(text + 39, view->speed);
     print(1, 17, text, bright);
     print(60, 17, view->paused ? "PAUSED " : "PLAYING", view->paused ? warn : good);
 }
@@ -333,13 +397,7 @@ int main(int argc, char** argv)
                 card->pump();
                 seq_show(played_samples + 1, &view);
             } else {
-                while (ticks_due) {
-                    --ticks_due;
-                    if (ticks_due > 4) ticks_due = 0;        /* a long stall: drop rather than rush */
-                    seq_tick();
-                    card->tick(voice_tick, SONG_TRACKS);
-                    ++mixed_samples;
-                }
+                if (ticks_due) run_ticks(card);
                 view = song_state;
             }
         }
@@ -352,9 +410,9 @@ int main(int argc, char** argv)
         if (redraw || view.row != last_row || view.order != last_order) {
             last_row = view.row;
             last_order = view.order;
-            draw_headers(&view);
+            if (redraw) draw_headers(&view);
             draw_status(&view);
-            draw_pattern(&view);
+            draw_pattern(&view, redraw);
             redraw = 0;
         }
         if (view.ticks != last_tick) {
@@ -374,6 +432,7 @@ int main(int argc, char** argv)
             else if (key == ' ') { song_state.paused = !song_state.paused; view.paused = song_state.paused; }
             else if (key == 'r' || key == 'R') seq_reset(0);
             else if (key == '+') seq_reset(song_state.order + 1);
+            else if (key == '-') seq_reset(song_state.order ? song_state.order - 1 : SONG_ORDERS - 1);
             else if (key == 'c' || key == 'C') {
                 int chosen, previous = current;
                 stop_card();
@@ -388,7 +447,7 @@ int main(int argc, char** argv)
                     delay(1500);
                 }
             } else {
-                static const char mute_keys[] = "1234567890-=";
+                static const char mute_keys[] = "1234567890[]";
                 const char* p = key ? strchr(mute_keys, key) : 0;
                 if (p && p - mute_keys < SONG_TRACKS) song_state.muted[p - mute_keys] ^= 1;
             }

@@ -394,6 +394,49 @@ interrupt, so the screen may lag behind it but never delays it.
 
 ![The MOD tracker on an Amiga 500](images/mod-tracker-amiga.png)
 
+### DOS tracker player (MS-DOS sound project)
+
+The template **DOS tracker player** (every DOS machine of the wizard) makes a music project: a program, `TRACKER.EXE`, that
+plays `assets/sound/song.cmsound` on the PC's sound card and shows it on an 80 x 25 text screen (colour, or monochrome on MDA
+and Hercules) with the pattern, the order position and a level meter per track. Only the Code and Sound tabs appear.
+
+1. *File > New Project*, pick a DOS machine, software type *Desktop*, template **DOS tracker player (sound project)**. A new
+   project starts with *Neon Horizon* over 12 tracks. *Help > Create SID music tutorial project > For an MS-DOS PC* makes the
+   same project with Neon Horizon, Grieg or Bach.
+2. In the Sound tab edit or import a song and pick the sound card if you want to fix it; save.
+3. *Build and Run* (Open Watcom; DOSBox-X to run it from the IDE). Without DOSBox-X the program is still built: copy
+   `build/TRACKER.EXE` to the PC or emulator you use.
+
+Keys: SPACE pauses, R restarts, + and - step through the order list, 1 to 9, 0, [ and ] mute
+tracks 1 to 12, cursor left and right show more tracks, C chooses the sound card, Q or ESC quits.
+
+Command line: `TRACKER [/C:card] [/A:port] [/I:irq] [/D:dma] [/R:rate] [/T:seconds]`; `TRACKER /?` lists the card names.
+`/T` plays that long, writes `TRACKER.LOG` and quits. Without `/C` the program takes the card set in the song, else looks for
+a Gravis UltraSound (only when `ULTRASND` is set), a Sound Blaster (`BLASTER`, else a probe), ES1371, Windows Sound System,
+Game Blaster, OPL3, AdLib, Tandy, and last the PC speaker (digital on a 386 or better, else one voice of tones).
+
+A card with fewer voices than the song plays the first tracks; `-` next to a track name marks one that is silent.
+
+| `/C:` | Hardware | How it was checked |
+|---|---|---|
+| `sb16`, `sbprov2`, `sb2.0`, `sb` | Sound Blaster 16 / AWE, Pro, 2.0, 1.x | run and recorded in DOSBox 0.74 |
+| `gus` | Gravis UltraSound | run and recorded in DOSBox 0.74 |
+| `adlib`, `opl3` | AdLib (OPL2), OPL3 | run and recorded in DOSBox 0.74 |
+| `cms` | Game Blaster / CMS | run and recorded in DOSBox 0.74 |
+| `pssj` | Tandy / PCjr sound | run and recorded in DOSBox 0.74 |
+| `dss` | Disney Sound Source | run and recorded in DOSBox 0.74 |
+| `speaker`, `speaker-tone` | PC speaker, digital and tones | run and recorded in DOSBox 0.74 |
+| `covox`, `covox-stereo` | LPT DAC (port of LPT1, or `/A:`) | **not run** |
+| `wss`, `es1371` | Windows Sound System, Ensoniq ES1371 (PCI) | **not run** |
+| `ps1`, `mmb`, `ssi2001` | IBM PS/1 PSG, Mindscape Music Board, SSI-2001 (SID) | **not run** |
+| `mpu401` | General MIDI through an MPU-401 | **not run** |
+
+No card has been checked on real hardware yet. A PicoMEM presents most of these cards after the matching `PMINIT` option;
+give `/A:` when you choose a port the program does not expect (for example `/C:pssj /A:2C0` for `PMINIT /tdy`).
+
+Digital playback (Sound Blaster and the DACs) mixes on the CPU. A fast 386 or better is advisable; on a slow machine the song
+drags, so lower the rate with `/R:11025` or use a card that makes the sound itself.
+
 ### The Music designer (Sound editor)
 
 ![The Music designer for a C64 project: pattern grid, Music ribbon tab, Instruments, Music Inspector and Mixer](images/music-designer-c64.png)

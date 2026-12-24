@@ -83,6 +83,7 @@ extern Driver pcm_drivers[];
 extern int synth_driver_count, pcm_driver_count;
 extern volatile unsigned long irq_count;          /* sound card interrupts seen */
 extern unsigned long played_samples, mixed_samples, underruns;
+extern int sb_dsp_major;                          /* generation of the Sound Blaster that answered, 0 = none */
 
 /* The programmable interval timer: rate 0 restores the 18.2 Hz of DOS. */
 void timer_start(unsigned long hz, void (*handler)(void));
