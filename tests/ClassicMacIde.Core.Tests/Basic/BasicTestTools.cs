@@ -80,13 +80,17 @@ public static class BasicTestTools
     {
         public void Dispose()
         {
-            try
+            // A virus scanner or a compiler that has just ended can hold a file or folder for a moment.
+            for (var attempt = 0; attempt < 10 && Directory.Exists(directory); attempt++)
             {
-                Directory.Delete(directory, recursive: true);
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                // A virus scanner can still hold a fresh program file; the folder is only temporary.
+                try
+                {
+                    Directory.Delete(directory, recursive: true);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    Thread.Sleep(200);
+                }
             }
         }
     }
