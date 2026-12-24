@@ -212,6 +212,10 @@ internal static class PortableGameTemplate
             : BaseId(templateId) is not (WatershedId or CanyonBaseId or CryptBaseId or CometBaseId or PinballBaseId or HcmId or VectorArenaId or CryptDelveId or PongDuelId)));
     }
 
+    /// <summary>The character-cell backends: they draw each tile as its fallback character.</summary>
+    internal static bool IsTextBackend(string backend) =>
+        backend is "retro_game_cc65.c" or "retro_game_cpm.c" or "retro_game_mcc65.c" or "retro_game_z88dk.c";
+
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {
         var assembly = typeof(PortableGameTemplate).Assembly;
@@ -222,7 +226,7 @@ internal static class PortableGameTemplate
             throw new ArgumentException($"'{templateId}' needs a retro_gfx_<platform>.c backend, not '{backend}'.", nameof(backend));
         }
 
-        var drawing = backend is "retro_game_cc65.c" or "retro_game_cpm.c"
+        var drawing = IsTextBackend(backend)
             ? "retro_text_cells.h"
             : "retro_bitmap.h";
         var baseId = BaseId(templateId);

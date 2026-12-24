@@ -26,6 +26,8 @@ files in place and never copies them.
 - ZX Spectrum: emulators such as Fuse include the Sinclair ROMs, which Amstrad allows to be redistributed with
   emulators. ClassicStudio does not download them; you install Fuse yourself.
 - VIC-20: VICE includes the ROMs `xvic` uses.
+- PET, Plus/4 and C16: VICE includes the ROMs `xpet` and `xplus4` use.
+- Oric: you install Oricutron (with the ROMs its distribution carries) yourself.
 
 ## Apple II and Macintosh
 

@@ -409,6 +409,9 @@ public static class HelpLibrary
         ("docs/platforms/atari-8bit.md", "platform-atari-8bit", "Atari 8-bit", "Platforms"),
         ("docs/platforms/zx-spectrum.md", "platform-zx-spectrum", "ZX Spectrum", "Platforms"),
         ("docs/platforms/vic-20.md", "platform-vic-20", "Commodore VIC-20", "Platforms"),
+        ("docs/platforms/commodore-pet.md", "platform-commodore-pet", "Commodore PET", "Platforms"),
+        ("docs/platforms/commodore-plus4.md", "platform-commodore-plus4", "Commodore Plus/4 and C16", "Platforms"),
+        ("docs/platforms/oric.md", "platform-oric", "Oric Atmos and Telestrat", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];
 

@@ -296,6 +296,12 @@ public static class EditorLayouts
     /// <summary>Everything the platform supports (the upper bound; nothing can be shown beyond it).</summary>
     public static EditorLayout Capabilities(string platformId, string? hardwareId = null)
     {
+        if (Source.RetroMachines.Includes(platformId))
+        {
+            // Text-stage machines: the editors whose documents the text games compile. No graphics, sound or form backend.
+            return EditorLayout.From(Source.RetroMachines.Editors);
+        }
+
         if (Source.ClassicComputers.Includes(platformId))
         {
             return EditorLayout.From([]); // first stage: source code only, no editor has a backend for these machines yet
@@ -346,6 +352,11 @@ public static class EditorLayouts
             ProjectKind.Sound => [EditorIds.Sound],
             _ => [],
         };
+        if (Source.RetroMachines.Includes(platformId) && kind == ProjectKind.Game)
+        {
+            wanted = wanted.Where(id => Source.RetroMachines.EditorApplies(game ?? GameProfile.Puzzle, id));
+        }
+
         return EditorLayout.From(wanted.Where(capable.Has));
     }
 
@@ -387,7 +398,7 @@ public static class EditorLayouts
 
         var standalone = Has("ss_config.h") || Has(MacProjectSourceWriter.SpreadsheetBackend) || Has("ss_dos.c") ||
             Has(MacProjectSourceWriter.WordProcessorBackend) || Has("wp_dos_text.c");
-        var plainSource = (platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" || Source.ClassicComputers.Includes(platformId)) &&
+        var plainSource = (platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" || Source.ClassicComputers.Includes(platformId) || Source.RetroMachines.Includes(platformId)) &&
             Has("main.c") && !Has("form.c") && !Has("petwin_form.c") && !Has("gfxwin_form.c");
         return standalone || plainSource ? ProjectKind.SourceApplication : ProjectKind.Application;
     }

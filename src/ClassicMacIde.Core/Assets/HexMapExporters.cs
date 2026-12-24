@@ -8,9 +8,9 @@ public static class HexMapExporters
 {
     private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80"];
 
-    public static bool Supports(string platformId) => Platforms.Contains(Core.Platforms.PlatformFamily.Base(platformId));
+    public static bool Supports(string platformId) => Platforms.Contains(Core.Platforms.PlatformFamily.Base(platformId)) || Core.Platforms.Source.RetroMachines.Includes(platformId);
 
-    private static bool IsEightBit(string platformId) => Core.Platforms.PlatformFamily.Base(platformId) is "c64" or "apple2" or "cpm-z80";
+    private static bool IsEightBit(string platformId) => Core.Platforms.PlatformFamily.Base(platformId) is "c64" or "apple2" or "cpm-z80" || Core.Platforms.Source.RetroMachines.Includes(platformId);
 
     /// <summary>
     /// Exports compact C arrays: terrain bytes row-major, overlay/owner flags, terrain cost and defence tables, unit-type

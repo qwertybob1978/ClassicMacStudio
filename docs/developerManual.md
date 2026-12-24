@@ -47,6 +47,9 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
+| [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
+| [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 
 ## Architecture
 
@@ -1200,6 +1203,16 @@ configurations cc65 does not ship (+3 KB and +8 KB; +32 KB uses cc65's `vic20-32
 `EditorLayouts.Capabilities` returns no editors for them; adding a backend means removing that platform from the early
 return and declaring the editor in the capability table, with a case in `EditorLayoutTests` or `ClassicComputerTests`.
 VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectrum have no disk export.
+
+## Text-stage machines (`RetroMachines`)
+
+`Platforms/Source/RetroMachines.cs` is a table of machines that share one implementation: profiles (compiler target and
+arguments, output extension, emulator arguments, templates that do not fit), one `SourceRetroPlatform` each, the
+portable text games on `retro_game_mcc65.c` (cc65) or `retro_game_z88dk.c` (Z88DK), and `Emulators/MachineRunners.cs`.
+`RetroMachineAssets` regenerates the game headers from the editor documents before a build, and
+`RetroMachines.Editors` / `EditorApplies` declare which editors each game kind shows (`EditorLayoutTests`).
+To add a machine, add a table entry and an emulator entry in `MachineRunner`, run `RetroMachineTests` with the real
+compiler to find what does not fit, then add its platform page and matrix row.
 
 ## Tool installer script
 

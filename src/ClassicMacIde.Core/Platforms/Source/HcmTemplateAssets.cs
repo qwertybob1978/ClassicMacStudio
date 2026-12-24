@@ -69,10 +69,10 @@ internal static class HcmTemplateAssets
         {
             var master = SpriteDataset.FromJson(files["hcm_art.cmsprites"]);
             files.Remove("hcm_art.cmsprites");
-            if (backend is "retro_game_cc65.c" or "retro_game_cpm.c") files["hcm_ascii.h"] = HcmArt.AsciiHeader(master, wide);
+            if (PortableGameTemplate.IsTextBackend(backend)) files["hcm_ascii.h"] = HcmArt.AsciiHeader(master, wide);
         }
 
-        if (backend is "retro_game_cc65.c" or "retro_game_cpm.c")
+        if (PortableGameTemplate.IsTextBackend(backend))
         {
             files["hcm_config.h"] += "#define HCM_TERMINAL_ART 1\n";
             files[backend] = "#define RETRO_HCM 1\n" + files[backend];

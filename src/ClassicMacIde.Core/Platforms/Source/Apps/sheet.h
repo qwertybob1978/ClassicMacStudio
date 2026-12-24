@@ -51,6 +51,13 @@
 #define SS_ROWS 50
 #define SS_POOL 3072
 #define SS_STACK 64
+#elif defined(__CC65__)
+/* The other cc65 machines (PET, Plus/4, Telestrat): 32 KB or more of RAM, shared with the program. */
+#define SS_FIXED
+#define SS_COLS 8
+#define SS_ROWS 20
+#define SS_POOL 512
+#define SS_STACK 24
 #endif
 #endif
 

@@ -1,0 +1,248 @@
+using ClassicMacIde.Core.Platforms.Toolchains;
+
+namespace ClassicMacIde.Core.Platforms.Source;
+
+/// <summary>Which compiler builds a <see cref="RetroMachine"/>.</summary>
+public enum MachineToolchain
+{
+    Cc65,
+    Z88dk,
+}
+
+/// <summary>One hardware configuration of a <see cref="RetroMachine"/>.</summary>
+/// <param name="Target">The compiler target: <c>cl65 -t</c> or the <c>zcc +</c> name.</param>
+/// <param name="CompilerArguments">Extra compiler arguments (linker configuration, subtype, output options).</param>
+/// <param name="Extension">The file the build leaves in <c>build/</c>, with its dot.</param>
+/// <param name="EmulatorArguments">Arguments that select this hardware in the machine's emulator.</param>
+public sealed record MachineProfile(
+    string Id,
+    string Name,
+    string Cpu,
+    int RamKilobytes,
+    string Video,
+    int Width,
+    int Height,
+    int Columns,
+    int Rows,
+    string Target,
+    string Extension,
+    IReadOnlyList<string> CompilerArguments,
+    IReadOnlyList<string> EmulatorArguments,
+    string Notes)
+{
+    /// <summary>Portable text programs that do not fit this configuration (established by compiling them).</summary>
+    public IReadOnlyList<string> Excluded { get; init; } = [];
+}
+
+/// <summary>
+/// A machine of the expansion plan that is supported at the text stage: C programs in character mode, the portable
+/// text games and the spreadsheet where they fit, one build output and one emulator. No editors, no graphics backend
+/// and no music yet.
+/// </summary>
+public sealed record RetroMachine(
+    string PlatformId,
+    string DisplayName,
+    string Description,
+    string OsName,
+    MachineToolchain Toolchain,
+    MacArchitecture Architecture,
+    string EmulatorId,
+    IReadOnlyList<MachineProfile> Profiles)
+{
+    /// <summary>Bytes of static game data the asset editors allow on the machine (the roomiest configuration).</summary>
+    public int AssetBudget { get; init; } = 8 * 1024;
+
+    /// <summary>The character-cell backend of the portable games.</summary>
+    public string TextBackend => Toolchain == MachineToolchain.Cc65 ? "retro_game_mcc65.c" : "retro_game_z88dk.c";
+
+    public MachineProfile Profile(string profileId) =>
+        Profiles.FirstOrDefault(profile => profile.Id == profileId) ?? Profiles[0];
+}
+
+/// <summary>The table of the text-stage machines and what the rest of the IDE needs to know about them.</summary>
+public static class RetroMachines
+{
+    public const string PetId = "pet";
+    public const string Plus4Id = "plus4";
+    public const string OricId = "oric";
+
+    public const string SpreadsheetNote = "The spreadsheet is offered where it fits.";
+
+    /// <summary>The portable games with a character-cell (40 x 16) edition.</summary>
+    public static IReadOnlyList<RetroProjectTemplate> TextGames { get; } =
+    [
+        new(PortableGameTemplate.PuzzleId, "Switchboard puzzle", "Turn off the whole board by toggling cells and their neighbours.", RetroSoftwareType.Game),
+        PortableGameTemplate.Depot, PortableGameTemplate.Harbor, PortableGameTemplate.Watershed, PortableGameTemplate.Touchline,
+        PortableGameTemplate.Hcm, PortableGameTemplate.CryptDelve, PortableGameTemplate.PongDuel,
+        .. WorkshopGameAssets.TextTemplates, .. PortableGameTemplate.TableGames,
+    ];
+
+    public static IReadOnlyList<RetroMachine> All { get; } =
+    [
+        new(PetId, "Commodore PET",
+            "Text programs and games for the Commodore PET, built with cc65 into a PRG file.",
+            "BASIC 4", MachineToolchain.Cc65, MacArchitecture.Mos6502, "vice-pet",
+            [
+                new("pet-4032", "PET 4032 (40 columns, 32 KB)", "MOS 6502 1 MHz", 32, "40 x 25 text", 320, 200, 40, 25,
+                    "pet", ".prg", [], ["-model", "4032"], "Builds with cc65 and runs in VICE (xpet).")
+                { Excluded = [Apps.SpreadsheetApp.TemplateId] },
+                new("pet-8032", "PET 8032 (80 columns, 32 KB)", "MOS 6502 1 MHz", 32, "80 x 25 text", 640, 200, 80, 25,
+                    "pet", ".prg", [], ["-model", "8032"], "Builds with cc65 and runs in VICE (xpet). Programs use the left 40 columns.")
+                { Excluded = [Apps.SpreadsheetApp.TemplateId] },
+            ]),
+        new(Plus4Id, "Commodore Plus/4 and C16",
+            "Text programs and games for the Commodore Plus/4, C16 and C116 (TED), built with cc65 into a PRG file.",
+            "BASIC 3.5", MachineToolchain.Cc65, MacArchitecture.Mos6502, "vice-plus4",
+            [
+                new("plus4-pal", "Plus/4 (64 KB, PAL)", "MOS 8501 1.77 MHz", 64, "40 x 25 text, 121 colours (TED)", 320, 200, 40, 25,
+                    "plus4", ".prg", [], ["-model", "plus4pal"], "Builds with cc65 and runs in VICE (xplus4)."),
+                new("c16-pal", "C16 (16 KB, PAL)", "MOS 7501 1.77 MHz", 16, "40 x 25 text, 121 colours (TED)", 320, 200, 40, 25,
+                    "c16", ".prg", [], ["-model", "c16pal"], "Builds with cc65 and runs in VICE (xplus4). Only about 12 KB for the program.")
+                { Excluded = [PortableGameTemplate.HcmId, PortableGameTemplate.WatershedId, PortableGameTemplate.CryptDelveId, Apps.SpreadsheetApp.TemplateId] },
+                new("c16-32k-pal", "C16 expanded to 32 KB (PAL)", "MOS 7501 1.77 MHz", 32, "40 x 25 text, 121 colours (TED)", 320, 200, 40, 25,
+                    "c16", ".prg", ["-C", "c16-32k.cfg"], ["-model", "c16pal", "-ramsize", "32"], "Builds with cc65 and runs in VICE (xplus4).")
+                { Excluded = [PortableGameTemplate.HcmId, Apps.SpreadsheetApp.TemplateId] },
+            ]),
+        new(OricId, "Oric Atmos and Telestrat",
+            "Text programs and games for the Oric Atmos and Telestrat, built with cc65 into a TAP tape file.",
+            "Oric BASIC 1.1", MachineToolchain.Cc65, MacArchitecture.Mos6502, "oricutron",
+            [
+                new("oric-atmos", "Oric Atmos (48 KB)", "MOS 6502A 1 MHz", 48, "40 x 28 text, 8 colours", 240, 224, 40, 27,
+                    "atmos", ".tap", [], ["-ma"], "Builds with cc65; runs in Oricutron when you have installed it.")
+                { Excluded = [Apps.SpreadsheetApp.TemplateId] },
+                new("oric-telestrat", "Oric Telestrat", "MOS 6502A 1 MHz", 64, "40 x 28 text, 8 colours", 240, 224, 40, 27,
+                    "telestrat", ".tap", [], ["-mt"], "Builds with cc65; runs in Oricutron when you have installed it."),
+            ]),
+    ];
+
+    public static RetroMachine? Find(string? platformId) => All.FirstOrDefault(machine => machine.PlatformId == platformId);
+
+    public static bool Includes(string? platformId) => Find(platformId) is not null;
+
+    /// <summary>The editors a text-stage machine can use: each one has a document that a text game compiles.</summary>
+    public static IReadOnlyList<string> Editors { get; } =
+        [EditorIds.Data, EditorIds.Rules, EditorIds.Scene, EditorIds.Hex, EditorIds.Config, EditorIds.Generator, EditorIds.Tiles, EditorIds.Tests];
+
+    /// <summary>
+    /// Whether an editor's document reaches the text edition of a kind of game. The text games draw characters, so the
+    /// sprite, tile-art, palette, charset, level and sound documents of the graphical editions change nothing.
+    /// </summary>
+    public static bool EditorApplies(GameProfile game, string editorId) => editorId == EditorIds.Tests || (game.Id switch
+    {
+        "board-cards" => [EditorIds.Rules],
+        "adventure-scene" or "museum-mystery" => [EditorIds.Scene, EditorIds.Data],
+        "management" => [EditorIds.Data],
+        "sports-turn" => [EditorIds.Data, EditorIds.Config],
+        "strategy-hex" => [EditorIds.Hex, EditorIds.Data],
+        "RPG_PARTY" => [EditorIds.Tiles, EditorIds.Data, EditorIds.Scene, EditorIds.Config],
+        "TACTICS_GRID" => [EditorIds.Tiles, EditorIds.Data, EditorIds.Config],
+        "roguelike" => [EditorIds.Generator],
+        "puzzle-grid" => [EditorIds.Data],
+        _ => Array.Empty<string>(),
+    }).Contains(editorId);
+
+    /// <summary>False when a template is known not to fit the hardware; true for every other platform.</summary>
+    public static bool Offers(string platformId, string hardwareId, string templateId) =>
+        Find(platformId) is not { } machine || !machine.Profile(hardwareId).Excluded.Contains(templateId);
+
+    /// <summary>True when the text spreadsheet (ss_text.c on the conio terminal layer) is offered for the hardware.</summary>
+    public static bool Spreadsheet(string platformId, string hardwareId) =>
+        Find(platformId) is not null && Offers(platformId, hardwareId, Apps.SpreadsheetApp.TemplateId);
+
+    public static SourceRetroPlatform Create(RetroMachine machine)
+    {
+        var hardware = machine.Profiles.Select(profile => new RetroHardwareSpec(
+            profile.Id, profile.Name, profile.Cpu, profile.RamKilobytes, profile.Video,
+            new GraphicsProfile(profile.Width, profile.Height, 4, PaletteModel.Fixed), CanBuildAndRun: true, Notes: profile.Notes)).ToArray();
+        var templates = new List<RetroProjectTemplate>
+        {
+            new(ClassicComputers.TextTemplateId, "Text screen program", "A character-mode program in C.", RetroSoftwareType.Desktop),
+        };
+        // Crypt Delve, Pong Duel and the workshop games are appended by DescribedRetroPlatform.GetTemplates.
+        templates.AddRange(TextGames.Where(game => !IsAppended(game.Id)));
+        var meta = new DescribedRetroPlatform(machine.PlatformId, machine.DisplayName, machine.Description,
+            [new RetroPlatformVersion(machine.PlatformId + "-os", machine.OsName, hardware)], templates, []);
+        var profiles = machine.Profiles.Select(profile => new MacTargetProfile(
+            profile.Id, profile.Name, machine.Architecture, profile.Width, profile.Height, DisplayColorMode.Color, 4,
+            TargetVerificationState.Candidate, graphicsBackendId: "text", isFullScreen: true)
+        { PlatformId = machine.PlatformId }).ToArray();
+        return new SourceRetroPlatform(meta, profiles, (_, name) => MainSource(machine, name));
+    }
+
+    private static bool IsAppended(string id) =>
+        id is PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId ||
+        WorkshopGameAssets.TextTemplates.Any(template => template.Id == id);
+
+    /// <summary>The starter program of a machine.</summary>
+    public static string MainSource(RetroMachine machine, string projectName)
+    {
+        var title = new string(projectName.ToUpperInvariant().Where(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-').ToArray());
+        var columns = machine.Profiles.Min(profile => profile.Columns);
+        title = title.Length > columns - 4 ? title[..Math.Max(0, columns - 4)] : title;
+        return machine.Toolchain == MachineToolchain.Cc65
+            ? $$"""
+              /* {{title}} - a text screen program for the {{machine.DisplayName}} (cc65). */
+              #include <conio.h>
+
+              int main(void)
+              {
+                  clrscr();
+                  cputsxy(1, 2, "HELLO FROM");
+                  cputsxy(1, 3, "{{title}}");
+                  cputsxy(1, 5, "PRESS A KEY");
+                  cgetc();
+                  return 0;
+              }
+              """
+            : $$"""
+              /* {{title}} - a text screen program for the {{machine.DisplayName}} (Z88DK). */
+              #include <stdio.h>
+              #include <stdlib.h>
+
+              int main(void)
+              {
+                  putchar(12); /* clear the screen */
+                  puts("HELLO FROM");
+                  puts("{{title}}");
+                  puts("");
+                  puts("PRESS A KEY");
+                  fgetc_cons();
+                  return 0;
+              }
+              """;
+    }
+
+    /// <summary>The build of a machine project: the steps and the program they make, or the missing compiler.</summary>
+    internal static string PlanBuild(
+        RetroMachine machine, string profileId, string name, IReadOnlyList<string> sources, string projectDirectory,
+        string repositoryRoot, Func<string, string?>? environment, List<ToolCommand> steps, List<string> missing)
+    {
+        var profile = machine.Profile(profileId);
+        var buildDirectory = Path.Combine(projectDirectory, "build");
+        var baseName = Path.Combine(buildDirectory, name.ToLowerInvariant());
+        var program = baseName + profile.Extension;
+        if (machine.Toolchain == MachineToolchain.Cc65)
+        {
+            if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
+            {
+                var build = cc65.CreateBuild(profile.Target, sources, program, projectDirectory);
+                steps.Add(build with { Arguments = [.. build.Arguments.Take(2), .. profile.CompilerArguments, .. build.Arguments.Skip(2)] });
+            }
+            else
+            {
+                missing.Add("cc65 (extract it to .local-tools/cc65 or set CC65_HOME)");
+            }
+        }
+        else if (Z88dkToolchain.Locate(repositoryRoot, environment) is { } z88dk)
+        {
+            var build = z88dk.CreateBuild(profile.Target, sources, baseName + ".bin", projectDirectory);
+            steps.Add(build with { Arguments = [.. build.Arguments.Take(1), .. profile.CompilerArguments, .. build.Arguments.Skip(1)] });
+        }
+        else
+        {
+            missing.Add("Z88DK (extract it to .local-tools/z88dk or set Z88DK_HOME)");
+        }
+
+        return program;
+    }
+}

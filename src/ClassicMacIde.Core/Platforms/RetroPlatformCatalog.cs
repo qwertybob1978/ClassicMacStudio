@@ -22,6 +22,11 @@ public sealed class RetroPlatformCatalog
         catalog.Register(Source.ClassicComputers.CreateAtari8());
         catalog.Register(Source.ClassicComputers.CreateSpectrum());
         catalog.Register(Source.ClassicComputers.CreateVic20());
+        foreach (var machine in Source.RetroMachines.All)
+        {
+            catalog.Register(Source.RetroMachines.Create(machine));
+        }
+
         return catalog;
     }
 

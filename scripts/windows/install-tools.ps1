@@ -226,7 +226,7 @@ function Invoke-OpenCbmSetup([string]$program, [string[]]$arguments) {
 $core = [ordered]@{}
 
 $core['cc65'] = @{
-    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128, VIC-20, Atari 8-bit and Apple II)'
+    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128, VIC-20, PET, Plus/4, Atari 8-bit, Oric and Apple II)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'cc65') { param($d) Has-File (Join-Path $d 'bin') @('cl65.exe') } 1 }
     Install = {
         $zip = Save-Download 'https://sourceforge.net/projects/cc65/files/cc65-snapshot-win64.zip/download' 'cc65-snapshot-win64.zip'
@@ -234,7 +234,7 @@ $core['cc65'] = @{
     }
 }
 $core['vice'] = @{
-    Setting = 'vice'; Label = 'VICE (Commodore 64 / 128 / VIC-20 emulator)'
+    Setting = 'vice'; Label = 'VICE (Commodore 64 / 128 / VIC-20 / PET / Plus/4 emulator)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'vice') { param($d) (Has-File $d @('x64sc.exe')) -or (Has-File (Join-Path $d 'bin') @('x64sc.exe')) } 2 }
     Install = {
         $page = Invoke-WebRequest 'https://vice-emu.sourceforge.io/windows.html' -UseBasicParsing -UserAgent $userAgent

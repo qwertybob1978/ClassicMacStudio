@@ -15,6 +15,9 @@ for profile requirements, build and launch steps and limitations.
 | [Atari 8-bit](platforms/atari-8bit.md) | Text program built with cc65 and seen on screen in Altirra 4.40 (800XL PAL and 800 NTSC, replacement OS) | Real hardware and replicas, original Atari OS, key input |
 | [ZX Spectrum](platforms/zx-spectrum.md) | TAP file built with Z88DK and seen on screen in Fuse 1.10.2 (48K and 128K machines) | Real hardware and replicas, key input |
 | [Commodore VIC-20](platforms/vic-20.md) | Text program built with cc65 and seen on screen in VICE xvic unexpanded, +3 KB, +8 KB and +32 KB | Real hardware and replicas, NTSC, key input, D64 loading |
+| [Commodore PET](platforms/commodore-pet.md) | Builds of every offered template; text program and Depot Shift seen in VICE xpet (4032) | Keyboard play, 8032 on screen, D64 loading, hardware |
+| [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | Builds of every offered template; Breakwater Ledger and spreadsheet (Plus/4) and Flip Fields (C16) seen in VICE xplus4 | Keyboard play, file save, D64 loading, hardware |
+| [Oric Atmos and Telestrat](platforms/oric.md) | TAP builds of every offered template | Nothing has been run; hardware |
 
 ## Evidence required per profile
 
