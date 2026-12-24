@@ -12,6 +12,9 @@ for profile requirements, build and launch steps and limitations.
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | VICE REU and cartridge checks and REST test-server checks | Physical Ultimate deployment, turbo timing and memory limits |
 | [Apple II](platforms/apple-ii.md) | AppleWin graphical runs and Apple IIe application restart checks | Rendering and input across additional physical configurations |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK builds and host game and application checks | Guest application save and restart results |
+| [Atari 8-bit](platforms/atari-8bit.md) | Text program built with cc65 and seen on screen in Altirra 4.40 (800XL PAL and 800 NTSC, replacement OS) | Real hardware and replicas, original Atari OS, key input |
+| [ZX Spectrum](platforms/zx-spectrum.md) | TAP file built with Z88DK and its header block checked | Never run in an emulator or on hardware |
+| [Commodore VIC-20](platforms/vic-20.md) | Text program built with cc65 and seen on screen in VICE xvic unexpanded, +3 KB, +8 KB and +32 KB | Real hardware and replicas, NTSC, key input, D64 loading |
 
 ## Evidence required per profile
 

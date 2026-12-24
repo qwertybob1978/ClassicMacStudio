@@ -193,7 +193,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     /// <summary>The target profiles of every source platform (used by the profile catalog).</summary>
     public static IReadOnlyList<MacTargetProfile> AllProfiles { get; } =
         Array.AsReadOnly(
-            new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80() }
+            new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
+                    ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20() }
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 
     public static SourceRetroPlatform CreateCommodore64() => new(

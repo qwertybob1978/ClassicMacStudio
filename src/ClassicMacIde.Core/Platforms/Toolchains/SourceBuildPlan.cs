@@ -258,6 +258,12 @@ public sealed record SourceBuildPlan(
                 break;
             }
 
+            case Source.ClassicComputers.Atari8Id:
+            case Source.ClassicComputers.SpectrumId:
+            case Source.ClassicComputers.Vic20Id:
+                program = Source.ClassicComputers.PlanBuild(platformId, profileId, name, sources, projectDirectory, repositoryRoot, environment, files, steps, missing);
+                break;
+
             default:
                 throw new ArgumentException($"Platform '{platformId}' has no source build.", nameof(platformId));
         }

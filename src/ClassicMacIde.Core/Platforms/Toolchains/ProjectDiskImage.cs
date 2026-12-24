@@ -36,7 +36,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "mac" => Macintosh,
         "dos-x86" => Dos,
         "amiga" => Amiga,
-        "c64" or "c64u" => Commodore,
+        "c64" or "c64u" or "vic20" => Commodore,
         "apple2" => Apple,
         "cpm-z80" => Cpm,
         _ => null,
@@ -60,7 +60,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "mac" => Path.Combine(output, "DesignerForm.dsk"),
             "dos-x86" => Path.Combine(output, "FRTOSGUI.EXE"),
             "amiga" => Path.Combine(output, name),
-            "c64" or "c64u" => Path.Combine(output, name + ".prg"),
+            "c64" or "c64u" or "vic20" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
             "cpm-z80" => Path.Combine(output, name + ".com"),
             _ => null,
@@ -93,7 +93,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         }
 
         var name = SourceBuildPlan.ProgramNameFor(Path.GetFileNameWithoutExtension(compiledPath)).ToUpperInvariant();
-        var label = platformId is "c64" or "c64u" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
+        var label = platformId is "c64" or "c64u" or "vic20" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
         var image = platformId switch
         {
             "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]> { ["FRTOSGUI.EXE"] = data },
@@ -105,7 +105,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 ["Program"] = data,
                 ["s/Startup-Sequence"] = Encoding.ASCII.GetBytes(AmigaBootMedia.StartupSequence("Program", "SYS")),
             }),
-            "c64" or "c64u" => CommodoreFloppy.Create(medium, label!, name, data),
+            "c64" or "c64u" or "vic20" => CommodoreFloppy.Create(medium, label!, name, data),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
             _ => data,
         };

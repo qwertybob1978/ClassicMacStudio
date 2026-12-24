@@ -44,6 +44,9 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage; not run in an emulator) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
 
 ## Architecture
 
@@ -1167,6 +1170,16 @@ Where assembler and platform tricks would speed up the games (backend primitives
 ## Game specifications and the content rule
 
 New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](../docs/editor-specs.md).
+
+## Atari 8-bit, ZX Spectrum and VIC-20 (first stage)
+
+`Platforms/Source/ClassicComputers.cs` holds the three platforms (`atari8`, `zx-spectrum`, `vic20`): profiles, the
+text screen template, the build steps (`cl65 -t atarixl|atari|vic20`, `zcc +zx -create-app`) and the two VIC-20 linker
+configurations cc65 does not ship (+3 KB and +8 KB; +32 KB uses cc65's `vic20-32k.cfg`). The runners are in
+`Emulators/ClassicComputerRunners.cs` (`AltirraRunner`, `FuseRunner`) and `ViceRunner("vic20")` (`xvic -memory`).
+`EditorLayouts.Capabilities` returns no editors for them; adding a backend means removing that platform from the early
+return and declaring the editor in the capability table, with a case in `EditorLayoutTests` or `ClassicComputerTests`.
+VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectrum have no disk export.
 
 ## Tool installer script
 
