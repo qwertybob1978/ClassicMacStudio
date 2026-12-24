@@ -150,7 +150,7 @@ The [documentation index](docs/README.md) lists everything.
 
 ## CICD Setup
 
-I always prefer hardware-in-the-loop testing on projects next to simulator tests. For this project, which is all about fun, I am building this setup, see picture. The C128D's are equipped with Gideons Ultimate 64 cartdridges, and as much as possible equipment is connected over a serial cable. (Mac has RS422, Ultimate 64 (Cartridge) has Ethernet, PC has RS-232) Not on the picture yet are my Apple II/e machines, Compaq 386 Luggable and TRS-80 Model 4P. 
+I always prefer hardware-in-the-loop testing on projects next to simulator tests. For this project, which is all about fun, I am building this setup, see picture. The C128D's are equipped with Gideons Ultimate 64 cartridges, and as much as possible equipment is connected over a serial cable. (Mac has RS422, Ultimate 64 (Cartridge) has Ethernet, PC has RS-232) Not on the picture yet are my Apple II/e machines, Compaq 386 Luggable and TRS-80 Model 4P. 
 
 ![Continuous integration and delivery for retro platforms](docs/images/CICDRetro.jpeg)
 
