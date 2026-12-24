@@ -25,7 +25,6 @@ public sealed class RenderDebouncerTests
         for (var i = 0; i < 5; i++)
         {
             debouncer.Request();
-            await Task.Delay(5);
         }
 
         await WaitUntil(() => runs >= 1);
