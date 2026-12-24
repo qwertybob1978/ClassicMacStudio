@@ -338,6 +338,20 @@ internal static class SmokeTest
                 if (!string.IsNullOrWhiteSpace(assetShots)) SaveScreenshot(main, Path.Combine(assetShots, editor + ".png"));
             }
 
+            Checkpoint("the Terrain editor");
+            {
+                var platform = DesignerPlatforms.For("dos-x86");
+                var folder = Path.Combine(dataDirectory, "ridgefall");
+                var project = GameWorkspace.CreateProject(platform, Core.Platforms.Source.RidgefallProject.TemplateId,
+                    platform.TargetProfiles.Single(profile => profile.Id == "dos-80386-vga"), Path.Combine(folder, "Ridge.cmideproj"));
+                if (!main.OpenProjectFromCommandLine(project)) throw new InvalidOperationException("Could not open Ridgefall.");
+                var asset = GameWorkspace.FindData(folder, "src", "ridgeline.cmterrain") ?? throw new InvalidOperationException("Missing ridgeline.cmterrain.");
+                if (!main.OpenGameAssetForSmoke(asset) || !main.ShowIdeWindow(EditorIds.Terrain))
+                    throw new InvalidOperationException("Could not open the landscape in the Terrain editor.");
+                Pump();
+                if (!string.IsNullOrWhiteSpace(assetShots)) SaveScreenshot(main, Path.Combine(assetShots, EditorIds.Terrain + ".png"));
+            }
+
             Checkpoint("window shutdown");
             foreach (var window in windows.AsEnumerable().Reverse())
             {

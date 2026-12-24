@@ -93,7 +93,8 @@ public sealed class EditorLayoutTests
     {
         GameProfile[] spatial = [GameProfile.Puzzle, GameProfile.Strategy, GameProfile.RealTime,
             GameProfile.Platform, GameProfile.Scroller, GameProfile.TopDown, GameProfile.Pinball,
-            GameProfile.Roguelike, GameProfile.PartyRpg, GameProfile.GridTactics, GameProfile.Stealth, GameProfile.Rts];
+            GameProfile.Roguelike, GameProfile.PartyRpg, GameProfile.GridTactics, GameProfile.Stealth, GameProfile.Rts,
+            GameProfile.SpaceTrader, GameProfile.Bomber];
         foreach (var platform in Platforms)
         {
             Assert.True(EditorLayouts.Capabilities(platform).Level);
@@ -134,10 +135,11 @@ public sealed class EditorLayoutTests
             foreach (var profile in GameProfile.All)
             {
                 var layout = EditorLayouts.Defaults(platform, ProjectKind.Game, profile, hardware);
-                Assert.Equal(profile == GameProfile.Vector && capable.Mesh, layout.Mesh);
+                Assert.Equal((profile == GameProfile.Vector || profile == GameProfile.SpaceTrader) && capable.Mesh, layout.Mesh);
                 Assert.Equal(profile == GameProfile.Roguelike, layout.Generator);
                 GameProfile[] withConfig = [GameProfile.Arcade, GameProfile.Sports, GameProfile.Board, GameProfile.PartyRpg,
-                    GameProfile.GridTactics, GameProfile.Fighting, GameProfile.Stealth, GameProfile.Rts];
+                    GameProfile.GridTactics, GameProfile.Fighting, GameProfile.Stealth, GameProfile.Rts,
+                    GameProfile.SpaceTrader, GameProfile.Bomber];
                 Assert.Equal(withConfig.Contains(profile), layout.Config);
             }
         }
@@ -380,6 +382,8 @@ public sealed class EditorLayoutTests
                         "comet-courier" => GameProfile.Scroller,
                         "sunset-circuit" => GameProfile.Racing,
                         "vector-arena" => GameProfile.Vector,
+                        "lantern-reach" => GameProfile.SpaceTrader,
+                        "thistle-raid" => GameProfile.Bomber,
                         "crypt-delve" => GameProfile.Roguelike,
                         "pong-duel" => GameProfile.Sports,
                         "orbit-pinball" => GameProfile.Pinball,
@@ -436,7 +440,7 @@ public sealed class EditorLayoutTests
                     }
 
                     if (example.TemplateId.EndsWith("+gfx", StringComparison.Ordinal) &&
-                        expected != GameProfile.Vector && expected != GameProfile.Roguelike && !example.TemplateId.StartsWith("pong-duel", StringComparison.Ordinal))
+                        expected != GameProfile.Vector && expected != GameProfile.Roguelike && expected != GameProfile.SpaceTrader && !example.TemplateId.StartsWith("pong-duel", StringComparison.Ordinal))
                     {
                         Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "sprites"), "*.cmsprites"));
                     }
@@ -449,6 +453,20 @@ public sealed class EditorLayoutTests
         {
             Directory.Delete(root, true);
         }
+    }
+
+    [Theory]
+    [InlineData("mac")]
+    [InlineData("dos-x86")]
+    [InlineData("amiga")]
+    public void TheFlightGamesShowTheEditorsOfTheirContent(string platform)
+    {
+        var space = EditorLayouts.Resolve(platform, ProjectKind.Game, GameProfile.SpaceTrader, EditorPrefs.Empty);
+        Assert.True(space.Mesh && space.Level && space.Data && space.Sound && space.Config);
+        Assert.False(space.Designer || space.Sprites || space.Tiles || space.Track || space.Hex);
+        var bomber = EditorLayouts.Resolve(platform, ProjectKind.Game, GameProfile.Bomber, EditorPrefs.Empty);
+        Assert.True(bomber.Level && bomber.Sprites && bomber.Data && bomber.Sound && bomber.Config);
+        Assert.False(bomber.Designer || bomber.Mesh || bomber.Track || bomber.Hex);
     }
 
     [Fact]

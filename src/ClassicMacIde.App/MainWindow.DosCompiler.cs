@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using ClassicMacIde.Core;
 using ClassicMacIde.Core.Platforms.Dos;
 
 namespace ClassicMacIde.App;
@@ -13,7 +14,7 @@ public partial class MainWindow
         var shown = platformId == DosRetroPlatform.PlatformId && _projectFilePath is not null;
         DosProcessorMenuItem.Visibility = DosCoprocessorMenuItem.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         if (!shown) return;
-        var options = DosCompilerOptions.Load(Path.GetDirectoryName(_projectFilePath!)!);
+        var options = DosCompilerOptions.Load(Path.GetDirectoryName(_projectFilePath!)!, DosDisplayBackend());
         foreach (var item in DosProcessorMenuItem.Items.OfType<MenuItem>())
         {
             item.IsChecked = (string)item.Tag == options.Processor.ToString();
@@ -24,6 +25,9 @@ public partial class MainWindow
             item.IsChecked = (string)item.Tag == options.Coprocessor.ToString();
         }
     }
+
+    private string? DosDisplayBackend() =>
+        TargetProfileSelector.SelectedItem is MacTargetProfile profile ? PcemInstall.DisplayBackendFor(profile) : null;
 
     private void DosProcessor_Click(object sender, RoutedEventArgs e) =>
         SaveDosCompiler(options => options with { Processor = Enum.Parse<DosProcessor>((string)((MenuItem)sender).Tag) });
@@ -37,7 +41,7 @@ public partial class MainWindow
         var directory = Path.GetDirectoryName(_projectFilePath)!;
         try
         {
-            var options = change(DosCompilerOptions.Load(directory));
+            var options = change(DosCompilerOptions.Load(directory, DosDisplayBackend()));
             options.Save(directory);
             AppendBuildOutput($"DOS compiler: processor {options.Processor}, coprocessor {options.Coprocessor}. The next build uses it.");
         }

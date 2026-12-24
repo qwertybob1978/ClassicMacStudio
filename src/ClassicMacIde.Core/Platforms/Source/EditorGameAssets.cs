@@ -13,6 +13,9 @@ internal static class EditorGameAssets
         // These games draw lines, filled rectangles and text. Keep room for their runtime data below the VIC bank.
         if (backend == "retro_gfx_c64.c")
             files[backend] = "#define RETRO_C64_MAX_TILES 8\n" + files[backend];
+        // Crypt Delve's map is made of characters: multicolour text is only four double pixels wide and unreadable.
+        if (backend == "retro_gfx_c64.c" && game == PortableGameTemplate.CryptDelveId)
+            files[backend] = "#define RETRO_C64_HIRES 1\n" + files[backend];
 
         switch (game)
         {

@@ -7,7 +7,6 @@ and three lives.
 - **A** / **D** walk (until **S**), **W** or **Space** jumps, **P** pauses, **R** restarts, **Q** quits.
 - A gem scores 10, a stomped cinder 50 and a finished level 100. The door shows as open when no gem is left.
 
-![ember-ledges on the host backend](../../../../../tutorial/games/action/platform/single-screen-platformer/host/ember-ledges_1.png)
 ![ember-ledges on the host backend](../../../../../tutorial/games/action/platform/single-screen-platformer/host/ember-ledges_2.png)
 
 | Amiga 1200 (WinUAE) | Commodore 64 (VICE) |

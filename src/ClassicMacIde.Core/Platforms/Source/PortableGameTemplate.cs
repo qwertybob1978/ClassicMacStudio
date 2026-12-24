@@ -41,6 +41,8 @@ internal static class PortableGameTemplate
     internal const string PongDuelId = "pong-duel";
     internal const string MarsId = "mars-conquest";
     internal const string MetroId = "metro-planner";
+    internal const string LanternId = FlightGameAssets.LanternId;
+    internal const string ThistleId = FlightGameAssets.ThistleId;
     internal const string PinballBaseId = "orbit-pinball";
     internal const string PinballId = PinballBaseId + GraphicsSuffix;
     internal const string ArcadeId = ArcadeBaseId + GraphicsSuffix;
@@ -121,6 +123,11 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate Pinball { get; } = new(
         PinballId, "Orbit Pinball (graphics)", "Flip the ball up a tall scrolling table: bumpers, slingshots, lanes, drop targets, multipliers, tilt and three balls. Integer physics from a table you edit in the Data editor.", RetroSoftwareType.Game);
 
+    internal static RetroProjectTemplate Lantern { get; } = new(
+        LanternId + GraphicsSuffix, "Lantern Reach (graphics)", "Carry goods between lantern ports and fight off raiders in first-person wireframe: trade, chart a course, fly it.", RetroSoftwareType.Game);
+    internal static RetroProjectTemplate Thistle { get; } = new(
+        ThistleId + GraphicsSuffix, "Thistle Raid (graphics)", "Take off from a grass strip and bomb and strafe your way up two diagonally scrolling valleys, then land again.", RetroSoftwareType.Game);
+
     internal static RetroProjectTemplate HarborGraphics { get; } = ToGraphics(Harbor);
 
     internal static RetroProjectTemplate WatershedGraphics { get; } = ToGraphics(Watershed);
@@ -133,7 +140,8 @@ internal static class PortableGameTemplate
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplates { get; } =
         [HarborGraphics, WatershedGraphics, TouchlineGraphics, DepotGraphics, Maze, Arcade, Ledge, Canyon, Crypt, Comet, Race, Pinball, ToGraphics(Hcm),
          VectorArena, ToGraphics(CryptDelve), ToGraphics(PongDuel), Metro, ToGraphics(Bellroot), ToGraphics(Floodplain), ToGraphics(Kiln), ToGraphics(Glass), .. TableGames.Select(ToGraphics),
-         new(MarsId + GraphicsSuffix, "Mars Conquest (graphics)", "Prospect the Red Plain, build a legion, and face the Ceres Syndicate in two real-time campaigns.", RetroSoftwareType.Game)];
+         new(MarsId + GraphicsSuffix, "Mars Conquest (graphics)", "Prospect the Red Plain, build a legion, and face the Ceres Syndicate in two real-time campaigns.", RetroSoftwareType.Game),
+         Lantern, Thistle];
 
     private static RetroProjectTemplate ToGraphics(RetroProjectTemplate text) => new(
         text.Id + GraphicsSuffix, text.DisplayName + " (graphics)",
@@ -146,7 +154,7 @@ internal static class PortableGameTemplate
 
     internal static bool IsGame(string templateId) => IsGraphics(templateId)
         ? BaseId(templateId) is HarborId or WatershedId or TouchlineId or DepotId or "cellar-chase" or ArcadeBaseId or LedgeBaseId or CanyonBaseId or CryptBaseId or CometBaseId or RaceBaseId or PinballBaseId or HcmId or FlipId or TwentyOneId or ReelsId
-            or VectorArenaId or CryptDelveId or PongDuelId or MetroId or BellrootId or FloodplainId or KilnId or GlassId or MarsId
+            or VectorArenaId or CryptDelveId or PongDuelId or MetroId or BellrootId or FloodplainId or KilnId or GlassId or MarsId or LanternId or ThistleId
         : templateId is PuzzleId or HarborId or WatershedId or TouchlineId or DepotId or HcmId or CryptDelveId or PongDuelId or BellrootId or FloodplainId or FlipId or TwentyOneId or ReelsId;
 
     /// <summary>
@@ -204,6 +212,7 @@ internal static class PortableGameTemplate
         if (BaseId(templateId) == MarsId)
             return IsGraphics(templateId) && PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "atari-st" &&
                 (platformId != "apple2" || AppleGraphics.Is128K(hardwareId));
+        if (FlightGameAssets.Handles(BaseId(templateId))) return IsGraphics(templateId) && FlightGameAssets.Runs(platformId, hardwareId);
         // HCM with graphics overflows the Z80's 64 KB address space with Z88DK (checked on every MSX profile).
         if (platformId == "msx" && BaseId(templateId) == HcmId && IsGraphics(templateId)) return false;
         // The Commodore 64 Ultimate offers exactly what the C64 offers until its own editions land (spec phase 3).
@@ -291,12 +300,14 @@ internal static class PortableGameTemplate
             PinballBaseId => ["pinball_main.c", "pinball_engine.h", "pinball.cmdata"],
             HcmId => ["hcm_main.c", "hcm_engine.h", "hcm.cmdata", "hcm_rooms.cmscene",
                 .. graphics ? [] : new[] { "hcm_terminal.h", "hcm_art.cmsprites" }],
+            LanternId => ["lantern_main.c", "lantern_engine.h", "flight_common.h", "retro_mesh.h", "retro_mesh.c", "retro_input.h", "retro_input.c"],
+            ThistleId => ["thistle_main.c", "thistle_engine.h", "flight_common.h", "retro_input.h", "retro_input.c"],
             _ => ["main.c", "puzzle_level.h"],
         };
         // The graphical variant swaps the character backend for retro_gfx_<platform>.c and adds the shared art,
         // the game's presentation header and its sprite dataset (opens in the Sprites editor).
         string[] common = graphics
-            ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", "retro_sound.h", backend, .. baseId == HcmId || WorkshopGameAssets.Stem(baseId) is not null ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
+            ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", "retro_sound.h", backend, .. baseId == HcmId || FlightGameAssets.Handles(baseId) || WorkshopGameAssets.Stem(baseId) is not null ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
             : ["retro_game.h", backend, .. drawing is null ? Array.Empty<string>() : [drawing], .. baseId == HcmId ? new[] { "retro_gfx_game.h" } : []];
         if (backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_amiga.c" or "retro_gfx_apple2.c" or "retro_gfx_atarist.c")
             common = [.. common, "retro_gfx_dirty.h"];
@@ -417,6 +428,7 @@ internal static class PortableGameTemplate
         if (baseId == MarsId) MarsProjectAssets.Add(sources, backend, hardwareId);
         EditorGameAssets.Add(sources, baseId, backend, hardwareId);
         WorkshopGameAssets.Add(sources, baseId, backend, hardwareId);
+        FlightGameAssets.Add(sources, baseId, backend, hardwareId);
         // The full music edition switches the platform backend to its multi-voice tone code (see retro_gfx.h).
         if (graphics && sources.TryGetValue(GameSoundExporter.FileName, out var soundHeader) && GameSoundExporter.MultiSids(soundHeader) is { } sids)
             sources[backend] = GameSoundExporter.BackendPrefix(sids) + sources[backend];
@@ -483,7 +495,7 @@ internal static class PortableGameTemplate
         CryptBaseId => ["crypt_gfx.h", "crypt.cmsprites"],
         CometBaseId => ["comet_gfx.h", "comet.cmsprites"],
         RaceBaseId => ["race_gfx.h", "race.cmsprites"],
-        VectorArenaId or CryptDelveId or PongDuelId or MetroId or BellrootId or FloodplainId or KilnId or GlassId or MarsId => [],
+        VectorArenaId or CryptDelveId or PongDuelId or MetroId or BellrootId or FloodplainId or KilnId or GlassId or MarsId or LanternId or ThistleId => [],
         PinballBaseId => ["pinball_gfx.h", "pinball.cmsprites"],
         HcmId => ["hcm_gfx.h", "hcm_font.h", "hcm_art.cmsprites"],
         FlipId => ["flip_gfx.h", "flip_art.h", "flip.cmsprites"],

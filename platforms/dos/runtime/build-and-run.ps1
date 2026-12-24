@@ -22,7 +22,8 @@ if (-not $dosbox) {
 $outputDirectory = Join-Path $projectPath 'build'
 # The DOS tracker (sound project) builds TRACKER.EXE and runs on a faster machine with a sound card.
 $isTracker = Test-Path -LiteralPath (Join-Path $projectPath 'src\dosplayer.c') -PathType Leaf
-$programName = if ($isTracker) { 'TRACKER.EXE' } else { 'FRTOSGUI.EXE' }
+$isRidge = Test-Path -LiteralPath (Join-Path $projectPath 'src\ridge_engine.h') -PathType Leaf
+$programName = if ($isTracker) { 'TRACKER.EXE' } elseif ($isRidge) { 'RIDGE.EXE' } else { 'FRTOSGUI.EXE' }
 $executable = Join-Path $outputDirectory $programName
 
 if ($AgentPort -and $AgentPort -notmatch '^COM[1-9][0-9]*$') {
@@ -87,6 +88,18 @@ if ($isTracker) {
     return
 }
 
+if ($isRidge) {
+    $machine = if ($env:FREERTOSX86_DISPLAY -eq 'hercules') { 'hercules' } elseif ($env:FREERTOSX86_DISPLAY -eq 'cga640') { 'cga' } else { 'svga_s3' }
+    $ridgeConfig = Join-Path $outputDirectory 'dosbox-ridge.conf'
+    @('[sdl]', 'fullscreen = false', '', '[dosbox]', "machine = $machine", 'memsize = 4', 'startbanner = false', '',
+      '[cpu]', 'cycles = 20000', '', '[autoexec]', 'mount c .', 'c:', 'cd BUILD', 'RIDGE.EXE', 'exit') |
+        Set-Content -LiteralPath $ridgeConfig -Encoding ASCII
+    Push-Location -LiteralPath $projectPath
+    try { & $dosbox -nopromptfolder -conf $ridgeConfig -fastlaunch -exit }
+    finally { Pop-Location }
+    return
+}
+
 $agentConfigPath = Join-Path $outputDirectory 'DOSAGENT.CFG'
 if (-not (Test-Path -LiteralPath $agentConfigPath -PathType Leaf)) {
     @(
@@ -108,6 +121,14 @@ $linkSerialDevice = if ($LinkPort) {
 else {
     'dummy'
 }
+# The CPU the program was compiled for (see build.bat): a Hercules build is V20 code unless the project says otherwise.
+$cpu = if ($env:FREERTOSX86_DISPLAY -in 'cga640', 'cga320', 'vga') { '8086' } else { 'v20' }
+$compilerFile = Join-Path $projectPath 'dos-compiler.cfg'
+if (Test-Path -LiteralPath $compilerFile) {
+    $line = Get-Content -LiteralPath $compilerFile | Where-Object { $_ -match '^cpu=' } | Select-Object -Last 1
+    if ($line) { $cpu = $line.Substring(4).Trim() }
+}
+$cputype = switch ($cpu) { 'v20' { '80186' } '286' { '286' } default { '8086' } }
 $dosboxMachine = switch ($env:FREERTOSX86_DISPLAY) { 'cga640' { 'cga' } 'cga320' { 'cga' } 'vga' { 'vgaonly' } default { 'hercules' } }
 $configuration = @(
     '[sdl]',
@@ -122,7 +143,7 @@ $configuration = @(
     '',
     '[cpu]',
     'core = normal',
-    'cputype = 8086',
+    "cputype = $cputype",
     'cycles = 3000',
     '',
     '[dos]',

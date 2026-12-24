@@ -10,7 +10,6 @@ the treasure.
 - Rooms are laid out 2x2; leave through a gap in the wall to enter the next one. The key lies in the lower left room
   and the vault in the lower right.
 
-![torchlight-crypt on the host backend](../../../../../tutorial/games/adventure/action-adventure/top-down-action-adventure/host/torchlight-crypt_1.png)
 ![torchlight-crypt on the host backend](../../../../../tutorial/games/adventure/action-adventure/top-down-action-adventure/host/torchlight-crypt_2.png)
 
 | Amiga 1200 (WinUAE) | Commodore 64 (VICE) |

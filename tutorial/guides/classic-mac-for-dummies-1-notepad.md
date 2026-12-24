@@ -159,7 +159,7 @@ null-terminated or Unicode string. The sample reports file errors in
 2. Select **Run → Mini vMac (Mac SE)**. The toolchain (Retro68 in WSL),
    Mini vMac and the Mac ROM and System disk are not shipped with the IDE;
    point **Tools → Options** at them first (see the
-   [setup guide](../../README.md) and the
+   [setup guide](../../docs/installing-tools.md) and the
    [user manual](../../docs/userManual.md#6-tool-directories-tools--options)).
 3. Choose **Build & Test** on the Home ribbon. The IDE generates the form
    resources, builds the 68k application with Retro68, launches a disposable

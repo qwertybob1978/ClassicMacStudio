@@ -182,7 +182,8 @@ public static class DosBootDisk
     /// A boot floppy that starts <paramref name="programName"/>. A 360 KB or 720 KB disk suits an XT, whose BIOS cannot read
     /// 1.44 MB disks. The mouse driver, when given, is added and loaded before the program.
     /// </summary>
-    internal static byte[] Create(DosBootSource source, Fat12Geometry geometry, string programName, byte[] program, DosMouseDriver? mouse = null)
+    internal static byte[] Create(DosBootSource source, Fat12Geometry geometry, string programName, byte[] program, DosMouseDriver? mouse = null,
+        IReadOnlyDictionary<string, byte[]>? dataFiles = null)
     {
         var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         var system = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -211,6 +212,7 @@ public static class DosBootDisk
         files["CONFIG.SYS"] = Encoding.ASCII.GetBytes(config);
         files["AUTOEXEC.BAT"] = Encoding.ASCII.GetBytes(autoexec + programName + "\r\n");
         files[programName] = program;
+        foreach (var (name, data) in dataFiles ?? new Dictionary<string, byte[]>()) { files[name] = data; }
         return Fat12Floppy.Create("CLASSICBOOT", files, geometry, source.BootSector, system);
     }
 }

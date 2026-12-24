@@ -5,7 +5,7 @@
 ; Song format: song_patterns[pattern] -> one column pointer per voice -> entries of 5 bytes
 ; (row, note, instrument, effect, parameter), rows ascending, ended by row $FF. Equal columns are shared.
 ; Note $FF none, $FE off, else MIDI-12. Effects: 0 arpeggio, 1/2 slide, B jump, C master volume, D break, F speed,
-; 10 pulse delta per tick (signed), 12 retrigger every x ticks, 13 note cut after x ticks.
+; 10 pulse delta per tick (signed), 14 filter cutoff (high bits), 12 retrigger every x ticks, 13 note cut after x ticks.
 ; Sound comes first: everything here runs in the interrupt, so drawing never delays a note. Two ticks before a new note
 ; the voice is released with a zero envelope ("hard restart"), without which a real 6581/8580 drops or softens notes
 ; (the ADSR delay bug). NTSC machines get their own frequency table.
@@ -448,9 +448,28 @@ rowfx:                          ; effects that act at row start
         sta _player_speed
 @r:     rts
 @p:     cmp #$10
-        bne @r
+        bne @q
         lda c_par,x
         sta c_pwd,x
+        rts
+@q:     cmp #$14                ; filter cutoff (high bits) of every SID
+        bne @r
+        txa
+        pha
+        lda c_par,x
+        sta tmp2
+        ldx #SIDCOUNT-1
+@f1:    lda sidlo,x
+        sta sp_
+        lda sidhi,x
+        sta sp_+1
+        lda tmp2
+        ldy #$16
+        sta (sp_),y
+        dex
+        bpl @f1
+        pla
+        tax
         rts
 
 ; ---- per tick -----------------------------------------------------------------

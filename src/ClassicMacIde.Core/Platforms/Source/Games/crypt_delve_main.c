@@ -38,7 +38,11 @@ static void draw_map(void)
     for (y = top, screen_row = 1; y < gen_crypt_HEIGHT && screen_row <= visible_rows; ++y, ++screen_row) {
         for (x = 0; x < gen_crypt_WIDTH; ++x) {
             i = cells[y * gen_crypt_WIDTH + x];
-            line[x] = i == gen_crypt.floor ? '.' : i == gen_crypt.door ? '+' : i == gen_crypt.stairs ? '>' : '#';
+            /* Not one chained ?: expression: cc65 compiles that into the wrong characters. */
+            if (i == gen_crypt.floor) line[x] = '.';
+            else if (i == gen_crypt.door) line[x] = '+';
+            else if (i == gen_crypt.stairs) line[x] = '>';
+            else line[x] = '#';
         }
         for (i = 0; i < object_count; ++i)
             if (objects[i].y == y && objects[i].type != 255)

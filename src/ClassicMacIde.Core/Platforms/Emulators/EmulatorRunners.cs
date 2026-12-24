@@ -68,16 +68,21 @@ public sealed class DosboxXRunner : IEmulatorRunner
     {
         var configPath = Path.Combine(request.ProjectDirectory, "build", "dosbox-run.conf");
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
-        File.WriteAllText(configPath, CreateConfig(request.Profile, Path.GetFileName(request.ProgramPath), request.SoundCardId, request.MouseDriver ?? Dos.DosMouseDriver.Resolve(request.ProjectDirectory)));
+        File.WriteAllText(configPath, CreateConfig(request.Profile, Path.GetFileName(request.ProgramPath), request.SoundCardId, request.MouseDriver ?? Dos.DosMouseDriver.Resolve(request.ProjectDirectory),
+            Dos.DosCompilerOptions.Load(request.ProjectDirectory, Dos.PcemInstall.DisplayBackendFor(request.Profile))));
         return new EmulatorLaunch(
             executable,
             ["-nopromptfolder", "-conf", configPath, "-fastlaunch", "-exit"],
             request.ProjectDirectory);
     }
 
-    /// <summary>The DOSBox-X configuration for a profile (machine type, slow 8086, program autostart).</summary>
-    public static string CreateConfig(MacTargetProfile profile, string programName, string? soundCardId = null, Dos.DosMouseDriver? mouseDriver = null)
+    /// <summary>The DOSBox-X configuration for a profile (machine type, slow XT-class CPU, program autostart).</summary>
+    public static string CreateConfig(MacTargetProfile profile, string programName, string? soundCardId = null, Dos.DosMouseDriver? mouseDriver = null,
+        Dos.DosCompilerOptions? compiler = null)
     {
+        compiler ??= Dos.DosCompilerOptions.DefaultsFor(Dos.PcemInstall.DisplayBackendFor(profile));
+        // DOSBox-X runs the V20's 80186 instructions as an 80186.
+        var cpuType = compiler.Processor switch { Dos.DosProcessor.NecV20 => "80186", Dos.DosProcessor.Intel80286 => "286", _ => "8086" };
         // Mouse: DOSBox-X's built-in INT 33h driver is on by default. A user-supplied driver replaces it (mounted as D:,
         // serial mouse on COM1); without one nothing is added and programs use the built-in driver or the keyboard.
         var mouse = mouseDriver?.DosboxConfigLines() ?? [];
@@ -98,7 +103,7 @@ public sealed class DosboxXRunner : IEmulatorRunner
             "",
             "[cpu]",
             "core = normal",
-            "cputype = 8086",
+            $"cputype = {cpuType}",
             "cycles = 3000",
             "",
             "[dos]",
@@ -194,9 +199,12 @@ public sealed class PcemRunner : IEmulatorRunner
         var install = new Dos.PcemInstall(executable, environment("PCEM_ROMS"));
         var folder = Path.Combine(request.ProjectDirectory, "build", "pcem");
         var config = handMade;
+        Dos.PcemMachine? chosen = null;
         if (!File.Exists(handMade))
         {
-            var machine = install.SelectMachine(request.Profile);
+            var machine = install.SelectMachine(request.Profile,
+                Dos.DosCompilerOptions.Load(request.ProjectDirectory, Dos.PcemInstall.DisplayBackendFor(request.Profile)));
+            chosen = machine;
             var source = FindBootDisk(install, request.SystemDiskPath, environment);
             if (!File.Exists(request.ProgramPath))
             {
@@ -206,7 +214,13 @@ public sealed class PcemRunner : IEmulatorRunner
             Directory.CreateDirectory(folder);
             var disk = Path.Combine(folder, "boot.img");
             var image = Dos.DosBootDisk.Create(source, machine.FloppyGeometry,
-                Path.GetFileName(request.ProgramPath).ToUpperInvariant(), File.ReadAllBytes(request.ProgramPath), mouse);
+                Path.GetFileName(request.ProgramPath).ToUpperInvariant(), File.ReadAllBytes(request.ProgramPath), mouse,
+                // The DOS tracker's songs, as far as the floppy holds them beside DOS; other programs' data files.
+                Path.GetFileName(request.ProgramPath).Equals(Sound.DosTrackerProject.ProgramName, StringComparison.OrdinalIgnoreCase)
+                    ? Sound.DosTrackerProject.SongFilesBeside(request.ProgramPath,
+                        machine.FloppyGeometry.Sectors * 512L - new FileInfo(request.ProgramPath).Length - source.SystemFiles.Sum(f => (long)f.Data.Length) - source.CommandInterpreter.Length - 64 * 1024)
+                        .ToDictionary(f => f.Name, f => f.Data)
+                    : Source.RidgefallProject.DataFiles(request.ProgramPath));
             try
             {
                 File.WriteAllBytes(disk, image);
@@ -227,6 +241,11 @@ public sealed class PcemRunner : IEmulatorRunner
         }
 
         var program = install.PrepareHome(_home ?? Dos.PcemInstall.DefaultHome);
+        if (chosen is not null)
+        {
+            Dos.PcemInstall.SetCmosDisplay(Path.GetDirectoryName(program)!, chosen, request.Profile.GraphicsBackendId, config);
+        }
+
         return new EmulatorLaunch(program, ["--config", config], Path.GetDirectoryName(program)!);
     }
 

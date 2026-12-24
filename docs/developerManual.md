@@ -200,6 +200,12 @@ Z88DK's TAP file, writes a +3DOS file system with a `DISK` BASIC loader and wrap
 `CPU_ARGS` and `FPU_ARGS` for every `wcc` and `wcl` line. Open Watcom needs no patch: the V20 is an 80186 target, and
 its own opcodes are inline assembly in `platforms/dos/runtime/v20/nec_v20.h`.
 
+Without a `dos-compiler.cfg` a Hercules build is compiled for a V20 with an 8087, any other build for an 8088 with an
+automatic coprocessor. The rule is in two places that must agree: `DosCompilerOptions.DefaultsFor` (menu, DOSBox-X and
+PCem configuration) and the `HERCULES` variable of `build.bat` (with `build-and-run.ps1` for DOSBox-X `cputype`).
+PCem has no NEC processor and its 8088 executes the 80186 opcodes as jumps and returns, so `PcemInstall.CandidatesFor`
+gives V20 programs the `ami286` machine, and `SetCmosDisplay` sets the display type in its CMOS image.
+
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
 image writers and packages Commodore PRGs into D64, D71 or D81 with the selected PETSCII disk label.
@@ -350,7 +356,7 @@ the song).
 **DOS tracker projects (`Sound/DosTrackerProject.cs`).** Template `dos-tracker` of the dos-x86 platform. Sources, all in
 `Sound/Players/`: `dostracker.c` (copied as `src/main.c`, text screen and card selection), `dosherc.c` (the 720 x 348
 Hercules screen), `dosvga.c` (the 640 x 480 sixteen colour VGA screen; write mode 3 draws a glyph into all four planes with
-one write, write mode 1 scrolls the pattern through the latches), `dosaudio.h` (which declares the `GraphicScreen` table
+one write, write mode 1 scrolls the pattern through the latches), `dossongs.c` (song files), `dosaudio.h` (which declares the `GraphicScreen` table
 both screens fill, so `dostracker.c` treats them alike), `dosplayer.c` (sequencer,
 mirrors `SoundSequencer`; its presence makes the project `ProjectKind.Sound`), `dossynth.c` (cards that make their own sound,
 ticked from the timer interrupt at the song rate) and `dospcm.c` (mixer, DMA ring, LPT and speaker output, GUS).
@@ -364,6 +370,19 @@ to match the profile. The graphics screens draw in small pieces and call
 `screen_service` between them so that the card stays fed; wave panels are drawn one per song tick and skipped while
 `sound_late` is set. To add a card, add a `Driver` entry, its id to `SoundCardCatalog` and, when the IDE uses another id, an alias in
 `dostracker.c`; `DosTrackerProjectTests` checks that every DOS card of the IDE has a driver.
+
+**Original synthesizer songs (`Sound/Songs/`).** `SynthSongs` holds the nine songs as composition data (`SynthScore.cs`:
+chords, melody strings such as `d5:6 f5:2 | ...`, drum grooves, bass and arpeggio figures, sections and form).
+`SynthArranger.Arrange(song, variant)` composes the parts and maps them onto the voices of a `SynthVariant` (1, 2, 4 or 8
+SIDs, Paula, DOS) as an ordinary `SoundProject`; small machines merge parts (`Interleave`, `Gaps`) rather than dropping
+tracks. They are `SoundExampleKind.Song` entries of `SoundExamples`, so `Import(example, chipId, sidCount)` arranges
+instead of parsing a file, and the tracker projects' `Arrange` methods use the same path. Filter sweeps are effect `$14`
+cells, which `sid_player.s` writes to `$D416` of every SID. The builds write the library beside the program:
+`ModTrackerProject` as `build/songs/*.mod`, `DosTrackerProject` as `build/*.CTS` (layout in the header comment of
+`Sound/Players/dossongs.c`, which loads them; `song_data.h` therefore declares the song as a `SongInfo` struct with the
+`SONG_*` names as macros). `ProjectDiskImage` and `PcemRunner` add the files that fit on a floppy. Because the songs are
+code, a change to a song shows only in documents arranged afterwards. `SynthSongTests` checks length, loop, every variant
+and the player data limits.
 
 **Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
 `ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.Create` (Help > Create SID music tutorial project) creates a sound project (below) for the chosen machine and writes the three songs (Grieg, Bach and the original Neon Horizon, which `scripts/music/make-neon-horizon.py` generates as MIDI); the chosen one becomes `assets/sound/song.cmsound`. A test imports each
@@ -1264,6 +1283,47 @@ Where assembler and platform tricks would speed up the games (backend primitives
 ## Game specifications and the content rule
 
 New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](../docs/editor-specs.md).
+
+## The flight games (Lantern Reach and Thistle Raid)
+
+`Platforms/Source/FlightGameAssets.cs` adds the assets (`FlightContent.cs`, `FlightArt.cs`) to a new project, writes
+`flight_edition.h` (screen size, 1-bit flag) and re-exports the headers from the asset files at build (`Refresh`). The C
+files are `lantern_main.c` / `lantern_engine.h` (meshes of `retro_mesh.c`), `thistle_main.c` / `thistle_engine.h` and
+`flight_common.h`. Colour editions use the portable `retro_gfx.h` backend. The Hercules and compact Macintosh editions
+replace it with `mars_herc.c` / `mars_mac1.c` (screen and keys) and `flight_mono.c` (drawing on the native bitmap).
+
+Screen layout: the message and instrument bands are kept apart from the drawing. The mesh camera ends above the
+instrument panel, the top band is cleared before the message is written, and the 1-bit layouts leave a blank line between
+text rows. The DOS wizard passes the selected card to `ReadSourceFiles` for these two games only. Specifications:
+[Lantern Reach](game-specs/lantern-reach.md), [Thistle Raid](game-specs/thistle-raid.md).
+
+## Ridgefall and the height-field renderer
+
+`Platforms/Source/RidgefallProject.cs` creates the project and exports the assets; the C sources are embedded from
+`Platforms/Source/Games/` (`retro_terrain.[ch]`, `ridge_engine.h`, `ridge_dos.c` as `main.c`). A project with
+`src/ridge_engine.h` uses `GameProfile.Terrain3D`, and `platforms/dos/runtime/build.bat` builds it with `-ml` and
+`-3` unless `dos-compiler.cfg` asks for a V20 or 286.
+
+**Terrain document** (`.cmterrain`, `Assets/TerrainDocument.cs`): version, size (64, 128 or 256), heights and
+materials (base64, one byte a cell; material 0 means "by height and slope"), water level, snow line, wade depth, light
+(angle, elevation, ambient, bump noise), material rules, palette name, objects and seed. A document with wrong sizes
+is rejected.
+
+**Baked surface** (`TerrainMath.Bake`): each cell is `material << 5 | shade`. The shade comes from the height
+differences to the neighbouring cells dotted with the light direction, plus a little noise, so the runtime does no
+lighting. `build/MAPn.DAT` is `"RIDG"`, size (0 = 256), water, wade, 0, heights, surface.
+
+**Renderer:** front to back with a y-buffer per column, step `1 + (z >> 5)`, reciprocal table for the projection,
+fog `shade - (z >> 4)`, sky gradient above; billboards are clipped against the column heights stored every eight
+cells. `Assets/TerrainRenderer.cs` repeats the arithmetic exactly (for the future Terrain editor preview);
+`RidgefallTests` compares the two and a golden hash. On the 16-bit compiler the projection multiply and the span fill
+are inline assembler.
+
+**Terrain editor:** `MainWindow.Terrain.cs` (tab `EditorIds.Terrain`, capability on `dos-x86`, shown for
+`GameProfile.Terrain3D`) and `TerrainControls.cs` (map canvas and the 3D view, which calls `TerrainRenderer`). Brushes,
+generators (fractal, thermal erosion, terraces, island, river), resampling and the reachability check are in
+`TerrainMath`. Undo keeps whole documents. The specification's ramp, plateau, region copy, mirror, minimap, contour
+lines, material ramp editor, tile export and billboards in the 3D view are not implemented.
 
 ## Atari 8-bit, ZX Spectrum and VIC-20
 

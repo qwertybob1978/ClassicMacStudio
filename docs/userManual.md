@@ -339,15 +339,20 @@ The choice is kept in `dos-compiler.cfg` in the project folder and used by the n
 
 | Processor | Compiles | Runs on |
 |---|---|---|
-| Intel 8088 / 8086 (default) | `-0` | every PC |
-| NEC V20 / V30 | `-1`, and `#include "nec_v20.h"` works | V20, V30, 80186 and later (not an 8088) |
+| Intel 8088 / 8086 (default, except Hercules) | `-0` | every PC |
+| NEC V20 / V30 (default for Hercules) | `-1`, and `#include "nec_v20.h"` works | V20, V30, 80186 and later (not an 8088) |
 | Intel 80286 | `-2` | 80286 and later |
 
 | Math coprocessor | Compiles | Without a coprocessor in the machine |
 |---|---|---|
-| Automatic (default) | `-fpi` | emulated |
+| Automatic (default, except Hercules) | `-fpi` | emulated |
 | None | `-fpc` | runs; a coprocessor is never used |
-| Require 8087, 80287 or 80387 | `-fpi87` (`-fp2`, `-fp3`) | does not work |
+| Require 8087 (default for Hercules), 80287 or 80387 | `-fpi87` (`-fp2`, `-fp3`) | does not work |
+
+**Hercules builds are standard for a NEC V20 with an 8087.** A Hercules program does not run on a PC or XT with a plain
+8088. For such a machine choose **Intel 8088 / 8086** (and **Automatic** if it has no 8087) before you build. Ridgefall
+and the VGA spreadsheet are not Hercules builds and keep their own settings. PCem has no V20, so **Run** starts a
+Hercules program on its 8 MHz 286 with a 287 (the ROM `ami286/amic206.bin` is needed); DOSBox-X runs it as an 80186.
 
 `nec_v20.h` gives the NEC-only instructions (bit set, clear, test and invert; packed BCD add and subtract). An 8088
 crashes on them, so test `nec_v20_present()` first. Profiles for the 80386 keep their 386 code and take only the
@@ -521,7 +526,8 @@ project: a program that plays `assets/sound/song.cmsound` and shows it as a trac
 so only the Code and Sound tabs appear.
 
 1. *File > New Project*, pick the machine, software type *Desktop*, template **SID tracker player (sound project)**. A new
-   project starts with *Neon Horizon*.
+   project starts with *Neon Horizon*. To start with one of the [original synthesizer songs](#original-synthesizer-songs),
+   use *Help > Create music tutorial project*.
 2. Open the Sound tab, edit or import a song, and save.
 3. *Build and Run*. SPACE pauses, R restarts, + and - step through the order list, cursor left and right page through the voices,
    1 to 7 mute a voice and Q quits.
@@ -539,12 +545,18 @@ The template **MOD tracker player** (Amiga 500 and Amiga 1200) makes a music pro
 
 1. *File > New Project*, pick the Amiga 500 or 1200, software type *Desktop*, template **MOD tracker player (sound project)**.
    A new project starts with *Neon Horizon*. *Help > Create music tutorial project > For an Amiga ...* makes the same
-   project with Neon Horizon, Grieg or Bach. *Help > Amiga MOD tracker tutorial* walks through running and editing it
+   project with Neon Horizon, Grieg, Bach or one of the [original synthesizer songs](#original-synthesizer-songs).
+   *Help > Amiga MOD tracker tutorial* walks through running and editing it
    ([guide](../tutorial/guides/amiga-mod-tracker.md), [sample project](../tutorial/samples/amiga-mod-tracker/)).
 2. In the Sound tab edit notes, instruments (Paula samples: import WAV or raw data, loop, volume, finetune) and effects, and
    save. *Import* reads a `.mod` with its order, patterns, samples and effect commands unchanged (four channels at most).
 3. *Build and Run* (amiga-gcc in WSL, WinUAE). SPACE pauses, R restarts, + and - step through the order list, 1 to 4 mute a
    channel, Q or ESC quits.
+
+**Choosing a song on the Amiga.** Every build also writes the songs as ProTracker modules (`NEONHRZN.MOD`, `CHROMTID.MOD`
+and so on, their samples made by ClassicStudio) into `build/songs/`. Press **S** in the tracker for the list and type the
+letter or digit in front of a song. The tracker reads them from the drawer `songs` next to it or `DH1:songs`; a written
+floppy takes as many as fit. They are ordinary four-channel modules, so other Amiga MOD players can open them too.
 
 The player implements the ProTracker effects 0 to 7, 9 to D, F, and E0, E1, E2, E6, E9, EA to EE, timed by a CIA timer. The
 editor's preview does not sound the E commands or tremolo; listen to those on the Amiga or in WinUAE. The music runs from the
@@ -576,7 +588,7 @@ build again.
 
 1. *File > New Project*, pick a DOS machine, software type *Desktop*, template **DOS tracker player (sound project)**. A new
    project starts with *Neon Horizon* over 12 tracks. *Help > Create SID music tutorial project > For an MS-DOS PC* makes the
-   same project with Neon Horizon, Grieg or Bach.
+   same project with Neon Horizon, Grieg, Bach or one of the [original synthesizer songs](#original-synthesizer-songs).
 2. In the Sound tab edit or import a song and pick the sound card if you want to fix it; save.
 3. *Build and Run* (Open Watcom; DOSBox-X to run it from the IDE). Without DOSBox-X the program is still built: copy
    `build/TRACKER.EXE` to the PC or emulator you use.
@@ -588,9 +600,16 @@ OPL3 played at full speed at 3,500 cycles; a Sound Blaster 16 at 22 kHz stereo w
 8,000 cycles and played cleanly at 12,000. DOSBox cycles only approximate a real processor.
 
 Keys: SPACE pauses, R restarts, + and - step through the order list, 1 to 9, 0, [ and ] mute
-tracks 1 to 12, cursor left and right show more tracks, C chooses the sound card, Q or ESC quits.
+tracks 1 to 12, cursor left and right show more tracks, C chooses the sound card, S chooses the song, Q or ESC quits.
 
-Command line: `TRACKER [/C:card] [/A:port] [/I:irq] [/D:dma] [/R:rate] [/T:seconds] [/V:herc|text]`; `TRACKER /?` lists the card names.
+**Choosing a song in DOS.** Every build writes the songs as `.CTS` files (`NEONHRZN.CTS`, `CHROMTID.CTS` and so on) into
+`build/`, next to `TRACKER.EXE`. Press **S** for the list (arrows, Enter, Esc); the first entry is the project's own song.
+`TRACKER /S:CHROMTID` starts with one. Copy the files you want along with the program; a written floppy or a PCem boot
+floppy takes as many as fit.
+
+![The DOS tracker playing Voltage Runner](images/apps/dos-tracker-songs.png)
+
+Command line: `TRACKER [/C:card] [/A:port] [/I:irq] [/D:dma] [/R:rate] [/T:seconds] [/V:herc|vga|text] [/S:song]`; `TRACKER /?` lists the card names.
 `/T` plays that long, writes `TRACKER.LOG` and quits. Without `/C` the program takes the card set in the song, else looks for
 a Gravis UltraSound (only when `ULTRASND` is set), a Sound Blaster (`BLASTER`, else a probe), ES1371, Windows Sound System,
 Game Blaster, OPL3, AdLib, Tandy, and last the PC speaker (digital on a 386 or better, else one voice of tones).
@@ -618,6 +637,49 @@ Drawing gives way to the music: when the machine only just keeps up, the wave pa
 
 Digital playback (Sound Blaster and the DACs) mixes on the CPU. A fast 386 or better is advisable; on a slow machine the song
 drags, so lower the rate with `/R:11025` or use a card that makes the sound itself.
+
+### Ridgefall (first person landscape shooter)
+
+1. **File > New > Game**, choose **MS-DOS** and the profile **386 VGA**, then the template **Ridgefall**.
+2. **Build and Run** compiles `RIDGE.EXE` and writes `build/MAP1.DAT` to `MAP4.DAT` from `assets/terrain/`.
+3. Change the game in `assets/`: the Terrain editor opens its maps; the Sprites, Palette, Data and Charset editors its
+   art, colours, rules and letters.
+
+Controls, missions and measured frame rates are in the [game manual](games/types/shooter/first-person/ridgefall.md).
+
+### Lantern Reach and Thistle Raid
+
+1. **File > New > Game**, choose **MS-DOS** (profile **386 VGA** or **Hercules**), **Macintosh** or **Amiga**, then the
+   template **Lantern Reach** (wireframe space trading and combat) or **Thistle Raid** (diagonal bomber). The Hercules and
+   Macintosh Plus/SE profiles give a native 1-bit edition.
+2. **Build and Run**. Press Space on the title screen.
+3. Change the game in `assets/`: the Data, Level, Mesh, Sprites, Config and Music editors open its files. The build
+   exports them to C headers. Keep the table columns, row names and the action list.
+
+Keys and rules: [Lantern Reach](games/types/simulation/space/lantern-reach.md),
+[Thistle Raid](games/types/shooter/shoot-em-up/thistle-raid.md).
+
+### Editing a landscape
+
+The **Terrain** tab edits `.cmterrain` maps. It is shown for Ridgefall projects (MS-DOS).
+
+![The Terrain editor with the Ridgeline map](images/terrain-editor.png)
+
+1. Open a map from the Project pane (`assets/terrain/`), or type a name, choose a size and press **New**.
+2. Shape it: pick **Raise**, **Lower**, **Flatten**, **Smooth** or **Roughen**, set radius and strength and drag on the
+   map. The right mouse button picks up the height and material under the pointer and moves the camera there.
+3. Water and rivers: move **Water level**, or choose **River** and drag from the source to the mouth.
+4. Materials follow height and slope. To override them choose **Paint** and a material; **Auto materials** undoes all
+   painting.
+5. **Fractal** makes a new landscape (a new seed each press), **Erode**, **Terraces** and **Island** reshape it.
+6. Set the light with **Light angle**, **Light height**, **Ambient** and **Ground noise**: the shading you see is what
+   the game draws. The **View** box switches between materials, shaded relief and height.
+7. Objects: choose **Place**, an object type and click (**Remove** takes objects away). A map needs one `start` and one
+   `extraction`. The text below the tools lists what a player could not reach.
+8. Look around: click the 3D view; `W`/`S` walk, `A`/`D` turn, `Q`/`E` step aside, `R`/`F` look up and down, `G`
+   switches between walking and flying (`Space`/`C` rise and sink). It shows the terrain without the objects.
+9. **Save** (or File > Save), then **Build and Run**. `Ctrl+Z` / `Ctrl+Y` undo and redo. `Ctrl` and the mouse wheel
+   zoom. **Export C** writes `terrain_<name>.h` for your own programs.
 
 ### The Music designer (Sound editor)
 
@@ -712,10 +774,48 @@ Any other MIDI file or ProTracker module can be imported the same way (*Import* 
 
 ![Music designer with the transport, output device and the intended-device warning (generic synth ticked on a SID project)](images/music-designer-transport.png)
 
-**Examples.** *Example* in the *Preview* group lists eight bundled songs: three ProTracker modules (CityXen) and five MIDI
+**Examples.** *Example* in the *Preview* group lists the bundled songs: the nine
+[original synthesizer songs](#original-synthesizer-songs), three ProTracker modules (CityXen) and five MIDI
 files (Bach's C major prelude and Grieg's Hall of the Mountain King from the Mutopia Project, two CC0 pieces from OpenGameArt and *Neon Horizon*, an original CC0 piece written for ClassicStudio). A pick is imported onto the
 voices of the selected chip exactly like **Import**; the licence is shown in the status line and recorded in
 `MUSIC-EXAMPLES-LICENSES.md`.
+
+##### Original synthesizer songs
+
+Nine songs written for ClassicStudio in the style of 1980s and 1990s synthesizer music. Each runs between two and three
+and a half minutes, with an intro, a build-up, themes, a counter melody, a break, a climax and an ending that loops back
+into the song.
+
+| Song | Character | Short name |
+|---|---|---|
+| Chrome Tide | D minor, 100 BPM: slow and majestic, pads and a long-breathed theme | CHROMTID |
+| Glass Orbit | E dorian, 125 BPM: a bright running sequencer with a skipping melody | GLASSORB |
+| Arcade Nightline | G minor, 112 BPM: bouncy synth funk with a talking lead | ARCNIGHT |
+| Solar Harbor | F major, 90 BPM: a warm anthem ballad that opens into a wide finale | SOLHARBR |
+| Voltage Runner | F sharp minor, 150 BPM: a fast chip chase with blips and octave jumps | VOLTRUN |
+| Midnight Circuit | C minor, 129 BPM: a night drive over a pumping bass | MIDCIRC |
+| Aurora Gate | A major, 107 BPM: an optimistic call and answer | AURGATE |
+| Copper Skyline | B minor, 94 BPM: a cinematic half-time march | COPSKY |
+| Last Satellite | C sharp minor, 83 BPM: a weightless drift to a slow, big ending | LASTSAT |
+
+**Where to choose them.**
+* A new project: *Help > Create music tutorial project*, then the machine, then *Original synthesizer songs*.
+* An existing sound project: open `assets/sound/song.cmsound`, pick the song under *Example*, save, *Build and Run*.
+* On the running machine: key **S** in the Amiga and DOS trackers. The C64, C128 and Ultimate programs hold one song,
+  the one in `assets/sound/song.cmsound` when they were built.
+
+**Voices.** Each song is arranged separately for the machine; the smaller versions combine parts so that melody, bass and
+rhythm stay.
+
+| Machine | What plays |
+|---|---|
+| C64 Ultimate, 8 SIDs | up to 18 music voices, filter sweeps; six voices stay free for effects |
+| 2 or 4 SIDs | 5 or 9 music voices; set **SIDs** in the *Voices* group first, then pick the song under *Example* |
+| C64, C128 (one SID) | three voices: melody with counter melody in its rests, bass with drums, arpeggios and chords |
+| Amiga | four Paula channels with samples made by ClassicStudio |
+| MS-DOS | 12 tracks; a card with fewer voices plays the first ones (lead, bass, drums, arpeggio first) |
+
+The songs are ordinary editable sound documents once opened or created; change any note, instrument or pattern.
 
 **Sound in the example games.** The graphical editions of the example games (Depot Shift, Touchline Cup, Breakwater Ledger,
 Watershed Councils, Cellar Chase, Starfall Guard, Ember Ledges, Canyon Strike, Torchlight Crypt and HCM) play an original
@@ -739,9 +839,9 @@ row, Ctrl+C/X/V copy, cut and paste, Ctrl+Up/Down transpose, Ctrl+I fades the vo
 
 ![The Music designer for an Amiga project (Paula samples)](images/music-designer-amiga.png)
 
-![The Music designer for a DOS project (PC speaker, OPL cards); the dark theme with the piano roll](images/music-designer-dos.png)
+![The Music designer for a DOS project (PC speaker, OPL cards)](images/music-designer-dos.png)
 
-![Dark theme, piano roll view](images/music-designer-dark-piano-roll.png)
+![The piano roll view of an Amiga project in the dark theme](images/music-designer-dark-piano-roll.png)
 
 #### Recording from a MIDI keyboard
 

@@ -10,7 +10,6 @@ Clear five waves to win.
 - Squids score 30, crabs 20, grunts 10; the saucer 50 to 200. Bombs that hit a shield wear it down; bombs that hit
   the cannon cost a life (three to start). Invaders that reach the cannon row end the game.
 
-![starfall-guard on the host backend](../../../../../tutorial/games/shooter/shoot-em-up/fixed-shooter/host/starfall-guard_1.png)
 ![starfall-guard on the host backend](../../../../../tutorial/games/shooter/shoot-em-up/fixed-shooter/host/starfall-guard_2.png)
 
 | Amiga 1200 (WinUAE) | Commodore 64 (VICE) |

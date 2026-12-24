@@ -13,9 +13,11 @@ public sealed class DosCompilerOptionsTests
         try
         {
             Assert.Equal(new DosCompilerOptions(), DosCompilerOptions.Load(directory.FullName));
+            Assert.Equal(new DosCompilerOptions(DosProcessor.NecV20, DosCoprocessor.Intel8087), DosCompilerOptions.Load(directory.FullName, "hercules"));
+            Assert.Equal(new DosCompilerOptions(), DosCompilerOptions.Load(directory.FullName, "vga"));
             var chosen = new DosCompilerOptions(DosProcessor.NecV20, DosCoprocessor.None);
             chosen.Save(directory.FullName);
-            Assert.Equal(chosen, DosCompilerOptions.Load(directory.FullName));
+            Assert.Equal(chosen, DosCompilerOptions.Load(directory.FullName, "hercules"));   // the project's choice wins
             Assert.Equal("cpu=v20\r\nfpu=none\r\n", File.ReadAllText(Path.Combine(directory.FullName, DosCompilerOptions.FileName)));
 
             File.WriteAllText(Path.Combine(directory.FullName, DosCompilerOptions.FileName), "cpu=z80\nfpu=387\nnonsense\n");

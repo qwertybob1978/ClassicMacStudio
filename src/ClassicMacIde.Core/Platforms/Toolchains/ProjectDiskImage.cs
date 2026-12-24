@@ -92,7 +92,9 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         var program = platformId switch
         {
             "mac" => Path.Combine(output, "DesignerForm.dsk"),
-            "dos-x86" => File.Exists(Path.Combine(output, Sound.DosTrackerProject.ProgramName))
+            "dos-x86" => File.Exists(Path.Combine(output, Source.RidgefallProject.ProgramName))
+                ? Path.Combine(output, Source.RidgefallProject.ProgramName)
+                : File.Exists(Path.Combine(output, Sound.DosTrackerProject.ProgramName))
                 ? Path.Combine(output, Sound.DosTrackerProject.ProgramName)
                 : Path.Combine(output, "FRTOSGUI.EXE"),
             "amiga" => Path.Combine(output, name),
@@ -114,6 +116,37 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
 
         var legacyMac = Path.Combine(root, ".build", "DesignerForm.dsk");
         return platformId == "mac" && File.Exists(legacyMac) ? legacyMac : null;
+    }
+
+    /// <summary>The program with its data files, and for the DOS tracker as many of its song files as the disk has room for.</summary>
+    private static Dictionary<string, byte[]> DosFiles(string compiledPath, byte[] program, int size)
+    {
+        var compiled = Path.GetFileName(compiledPath);
+        var tracker = compiled.Equals(Sound.DosTrackerProject.ProgramName, StringComparison.OrdinalIgnoreCase);
+        var files = new Dictionary<string, byte[]>(Source.RidgefallProject.DataFiles(compiledPath))
+        {
+            [tracker ? Sound.DosTrackerProject.ProgramName
+                : compiled.Equals(Source.RidgefallProject.ProgramName, StringComparison.OrdinalIgnoreCase) ? Source.RidgefallProject.ProgramName
+                : "FRTOSGUI.EXE"] = program,
+        };
+        if (tracker)
+        {
+            foreach (var (name, data) in Sound.DosTrackerProject.SongFilesBeside(compiledPath, size - program.Length - 48 * 1024)) { files[name] = data; }
+        }
+
+        return files;
+    }
+
+    /// <summary>The program and its startup script, and for the MOD tracker as many of its modules as fit.</summary>
+    private static Dictionary<string, byte[]> AmigaFiles(string compiledPath, byte[] program, int size)
+    {
+        var files = new Dictionary<string, byte[]>
+        {
+            ["Program"] = program,
+            ["s/Startup-Sequence"] = Encoding.ASCII.GetBytes(AmigaBootMedia.StartupSequence("Program", "SYS")),
+        };
+        foreach (var (path, data) in Sound.ModTrackerProject.SongModulesBeside(compiledPath, size - program.Length - 64 * 1024)) { files[path] = data; }
+        return files;
     }
 
     public static ProjectDiskImage Create(string platformId, string compiledPath, FloppyMedium? format = null,
@@ -138,19 +171,11 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         var label = platformId is "c64" or "c64u" or "vic20" or "pet" or "plus4" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
         var image = platformId switch
         {
-            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]>
-                {
-                    [Path.GetFileName(compiledPath).Equals(Sound.DosTrackerProject.ProgramName, StringComparison.OrdinalIgnoreCase)
-                        ? Sound.DosTrackerProject.ProgramName : "FRTOSGUI.EXE"] = data,
-                },
+            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", DosFiles(compiledPath, data, medium.Size),
                 medium == Dos360 ? Fat12Geometry.K360 :
                 medium == Dos720 ? Fat12Geometry.K720 :
                 medium == Dos1200 ? Fat12Geometry.K1200 : Fat12Geometry.K1440),
-            "amiga" => AmigaBootMedia.CreateBootDisk("ClassicStudio", new Dictionary<string, byte[]>
-            {
-                ["Program"] = data,
-                ["s/Startup-Sequence"] = Encoding.ASCII.GetBytes(AmigaBootMedia.StartupSequence("Program", "SYS")),
-            }),
+            "amiga" => AmigaBootMedia.CreateBootDisk("ClassicStudio", AmigaFiles(compiledPath, data, medium.Size)),
             "c64" or "c64u" or "vic20" or "pet" or "plus4" => CommodoreFloppy.Create(medium, label!, name, data),
             "bbc" => DfsDisk.CreateBootDisk(name, data, Source.BbcRuntime.LoadAddress),
             "atari8" => AtariDisk.Create(data),

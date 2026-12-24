@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text.RegularExpressions;
 using ClassicMacIde.Core.Assets;
 using ClassicMacIde.Core.Platforms;
@@ -20,7 +20,7 @@ public sealed class DosTrackerProjectTests
             var profile = platform.TargetProfiles.Single(p => p.Id == "dos-80386-vga");
             GameWorkspace.CreateProject(platform, DosTrackerProject.TemplateId, profile, Path.Combine(directory.FullName, "Tune.cmideproj"));
 
-            Assert.Equal(["dosaudio.h", "dosherc.c", "dospcm.c", "dosplayer.c", "dossynth.c", "dosvga.c", "main.c", "screen_font.h", "song_data.c", "song_data.h"],
+            Assert.Equal(["dosaudio.h", "dosherc.c", "dospcm.c", "dosplayer.c", "dossongs.c", "dossynth.c", "dosvga.c", "main.c", "screen_font.h", "song_data.c", "song_data.h"],
                 Directory.GetFiles(Path.Combine(directory.FullName, "src")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
             var song = SoundProject.Load(Path.Combine(directory.FullName, "assets", "sound", "song.cmsound"));
             Assert.Equal("neon-horizon", song.Name);
@@ -67,8 +67,9 @@ public sealed class DosTrackerProjectTests
         Assert.Equal(DosTrackerProject.ArrangedTracks, song.ChannelCount);
         Assert.Empty(song.Validate());
         var (header, data) = DosTrackerProject.Export(song);
-        Assert.Contains($"#define SONG_TRACKS {DosTrackerProject.ArrangedTracks}", header);
-        Assert.Contains($"#define SONG_ORDERS {song.Order.Count}", header);
+        Assert.Contains("#define SONG_TRACKS (song.tracks)", header);
+        Assert.Contains($"    {DosTrackerProject.ArrangedTracks}, 50, ", data);
+        Assert.Contains($", {song.Order.Count}, ", data);
         Assert.Contains("__far pattern0[]", data);
         Assert.Contains("__far sample0[]", data);
         Assert.All(song.Instruments, i => Assert.Equal(11, DosTrackerProject.OplRegisters(i).Count));
