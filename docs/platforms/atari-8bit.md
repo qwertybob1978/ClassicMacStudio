@@ -1,8 +1,9 @@
 # Atari 8-bit
 
 ClassicStudio builds C programs for the Atari 400/800, XL and XE computers with cc65 into an `.xex` binary load file and
-runs them in [Altirra](https://www.virtualdub.org/altirra.html). This is a first stage: a text screen program. There are
-no asset editors, sound model (POKEY), game templates or cartridge export yet.
+runs them in [Altirra](https://www.virtualdub.org/altirra.html). It offers a text screen program, a spreadsheet, a word
+processor and a text-mode form built in the designer. There are no asset editors, sound model (POKEY) or cartridge
+export yet.
 
 ## Profiles
 
@@ -10,6 +11,44 @@ no asset editors, sound model (POKEY), game templates or cartridge export yet.
 |---|---|---|
 | Atari 800XL / 130XE (64 KB) | `atarixl` | 800XL, 64 KB, PAL |
 | Atari 800 (48 KB) | `atari` | 800, 48 KB, NTSC |
+
+## Applications
+
+| Application | 800XL / 130XE | 800 (48 KB) |
+|---|---|---|
+| Spreadsheet | 12 columns x 40 rows | 10 columns x 30 rows |
+| Word processor | 12000 characters | 8000 characters |
+| Text-mode form (petwin) | yes | yes |
+
+The desktop applications of the other platforms that need a graphics window system are not ported: the graphical form
+(`gfxwin`) has no Atari backend yet, and LVGL forms need a 32-bit machine.
+
+**File > New**, choose **Atari 8-bit**, a machine and **Spreadsheet**, **Word processor** or **Text-mode form (petwin)**,
+then **Build & Run**. The screen is 40 x 24.
+
+- Word processor: **ESC** opens the menu (S save, A save as, L load, N new, F find, R replace, M mark, C copy, X cut,
+  V paste, B/I/U bold, italic, underline, 1/2/3 alignment, W word count, Q quit). Bold and the other styles show in
+  inverse video.
+- Spreadsheet: type into a cell and press RETURN; **/** opens the menu, **ESC** cancels.
+- Files use the normal device names (`D:LETTER`, `H:LETTER`). A program started by the IDE runs without a DOS, so the
+  IDE gives Altirra the project's `build` folder as `H:`; save as `H:NAME`. On a real machine, load the `.xex` from a
+  DOS and save to `D:`. The bootable `.atr` below has no DOS, so nothing can be saved to it.
+- Redrawing takes a moment: a key press in the word processor is handled in about a quarter of a second.
+
+![The word processor on the Atari 800XL](../images/apps/word-processor-atari8.png)
+
+### The form designer
+
+The **Designer** places the same text-cell widgets as on the Commodore 64 on a 40 x 24 grid: windows, labels, buttons,
+check boxes, radio buttons, inputs, lists, spin boxes, progress bars, menu bar and status line. Build writes
+`src/petwin_form.c`; your handlers go in `src/user_events.c`. Cursor keys (CONTROL with - = + * on the machine)
+and TAB move the focus, RETURN operates a widget and **ESC** opens the menu bar. The Atari text screen has one ink and
+one paper, so the designer preview and the program are two shades of blue and a focused button is marked `>OK<`.
+
+![A form on the Atari 800XL](../images/apps/petwin-form-atari8.png)
+
+The applications have been run in Altirra (800XL) with scripted key input, including saving to `H:` and loading again;
+the form has been seen on screen. Typing by hand, the 48 KB Atari 800 and real hardware have not been tried.
 
 ## Install the toolchain and emulator
 

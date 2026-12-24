@@ -15,8 +15,9 @@ Hockey Club Manager is too big and is not offered.
 ## Tutorial: build and run a game
 
 1. Install `cc65` with the [tool installer](../installing-tools.md), or set `CC65_HOME`.
-2. Install [B-em](https://github.com/stardot/b-em/releases) yourself: unpack a release into `.local-tools/b-em`, or set
-   `B_EM` to `b-em.exe`, or choose its folder in the tool settings. The tool installer does not download it.
+2. Install [B-em](https://github.com/stardot/b-em/releases) with the [tool installer](../installing-tools.md)
+   (`-Components b-em`), or unpack a release into `.local-tools/b-em`, set `B_EM` to `b-em.exe`, or choose its folder
+   under **Tools > Options > Tool directories**.
 3. **File > New**, choose **BBC Micro and Master 128**, the **Model B** profile and a game.
 4. **Build** writes `build/<name>.bin` and the disk `build/<name>.ssd`.
 5. **Build & Run** starts B-em as a Model B (`-m3`) and boots the disk (`-autoboot`).

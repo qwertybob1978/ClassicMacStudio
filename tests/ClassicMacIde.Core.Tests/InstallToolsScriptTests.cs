@@ -47,6 +47,8 @@ public sealed class InstallToolsScriptTests
     [Theory]
     [InlineData("basilisk", "basilisk")]
     [InlineData("altirra", "altirra")]
+    [InlineData("b-em", "b-em")]
+    [InlineData("caprice32", "caprice32")]
     [InlineData("greaseweazle", "greaseweazle")]
     [InlineData("xum1541", "opencbm")]
     public void AddsVerifiedDownloadsWithTheMatchingIdeToolIds(string component, string setting)

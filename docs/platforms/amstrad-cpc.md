@@ -13,9 +13,10 @@ spreadsheet is 8 columns by 20 rows and saves to the disk through AMSDOS (the pr
 ## Tutorial: build and run the spreadsheet
 
 1. Install `z88dk` with the [tool installer](../installing-tools.md), or set `Z88DK_HOME`.
-2. Install [Caprice32](https://github.com/ColinPitrat/caprice32/releases) yourself: unpack a release into
-   `.local-tools/caprice32`, or set `CAPRICE32` to `cap32.exe`, or choose its folder in the tool settings. The release
-   carries the CPC ROMs. The tool installer does not download it.
+2. Install [Caprice32](https://github.com/ColinPitrat/caprice32/releases) with the
+   [tool installer](../installing-tools.md) (`-Components caprice32`), or unpack a release into `.local-tools/caprice32`,
+   set `CAPRICE32` to `cap32.exe`, or choose its folder under **Tools > Options > Tool directories**. The release
+   carries the CPC ROMs.
 3. **File > New**, choose **Amstrad CPC**, a profile and **Spreadsheet**.
 4. **Build** writes `build/<name>.dsk`.
 5. **Build & Run** starts Caprice32 with that disk and types `run"game`.

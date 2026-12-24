@@ -28,8 +28,8 @@ files in place and never copies them.
 - VIC-20: VICE includes the ROMs `xvic` uses.
 - PET, Plus/4 and C16: VICE includes the ROMs `xpet` and `xplus4` use.
 - Oric: you install Oricutron (with the ROMs its distribution carries) yourself.
-- BBC Micro: you install B-em (with the Acorn ROMs its distribution carries) yourself.
-- Amstrad CPC: you install Caprice32 (with the CPC ROMs its distribution carries) yourself.
+- BBC Micro: the B-em release the tool installer downloads carries the Acorn ROMs.
+- Amstrad CPC: the Caprice32 release the tool installer downloads carries the Amstrad CPC ROMs.
 
 ## Apple II and Macintosh
 

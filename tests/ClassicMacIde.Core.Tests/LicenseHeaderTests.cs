@@ -153,7 +153,10 @@ public sealed class LicenseHeaderTests
         foreach (var sample in Directory.GetDirectories(samples))
         {
             Assert.True(File.Exists(Path.Combine(sample, LicenseHeader.NoticeFileName)), sample);
-            foreach (var file in Directory.GetFiles(sample, "*", SearchOption.AllDirectories))
+            // build/ holds what a local build of a sample leaves behind; it is not part of the sample.
+            var build = Path.Combine(sample, "build") + Path.DirectorySeparatorChar;
+            foreach (var file in Directory.GetFiles(sample, "*", SearchOption.AllDirectories)
+                         .Where(f => !f.StartsWith(build, StringComparison.OrdinalIgnoreCase)))
             {
                 AssertHeader(file, File.ReadAllText(file));
             }

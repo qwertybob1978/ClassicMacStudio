@@ -11,7 +11,7 @@
   directories, setting "ToolPaths"), so the IDE finds it without environment variables. Restart the IDE afterwards.
 
   Components (default set: everything that is a plain download):
-    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra
+    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra b-em caprice32
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -399,6 +399,35 @@ $core['altirra'] = @{
 }
 
 # Optional components
+$core['b-em'] = @{
+    Setting = 'b-em'; Label = 'B-em (BBC Micro emulator; its release carries the Acorn ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'b-em') { param($d) (Has-File $d @('b-em.exe')) -and (Has-File $d @('libssp-0.dll')) } 1 }
+    Install = {
+        # A release that ships all its DLLs: the 64-bit archive of release issue219c lacks libssp-0.dll.
+        $release = @{
+            url = 'https://github.com/stardot/b-em/releases/download/issue216%231/b-em-0ad2b1a-w64.zip'
+            name = 'b-em-0ad2b1a-w64.zip'
+            sha256 = 'EED6789C42A7F0D301D1CF9426222654005A4A916382D0D365511557A292302D'
+            destination = Join-Path $ToolsRoot 'b-em'
+        }
+        Install-VerifiedZip @release
+    }
+}
+$core['caprice32'] = @{
+    Setting = 'caprice32'; Label = 'Caprice32 (Amstrad CPC emulator, with the CPC ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'caprice32') { param($d) Has-File $d @('cap32.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/ColinPitrat/caprice32/releases/download/v4.6.0/cap32-win64.zip'
+            name = 'cap32-4.6.0-win64.zip'
+            sha256 = 'EAB70906671A06BEE9834376BB787F2CC4F48B6AA014135F41BDD298E02B40DC'
+            destination = Join-Path $ToolsRoot 'caprice32'
+            prefix = 'release/cap32-win64/'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
 $optional = [ordered]@{}
 $optional['xum1541'] = @{
     Setting = 'opencbm'; Label = 'OpenCBM (XUM1541 / ZoomFloppy plugin, libusb and WinUSB setup)'

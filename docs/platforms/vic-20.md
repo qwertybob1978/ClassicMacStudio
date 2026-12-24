@@ -1,7 +1,8 @@
 # Commodore VIC-20
 
-ClassicStudio builds C programs for the VIC-20 with cc65 into a `.prg` file and runs them in VICE (`xvic`). This is a
-first stage: a text screen program (22 x 23). There are no asset editors, VIC sound model or game templates yet.
+ClassicStudio builds C programs for the VIC-20 with cc65 into a `.prg` file and runs them in VICE (`xvic`). Every memory
+configuration offers a text screen program (22 x 23); with the 32 KB cartridge there are also a word processor and a
+text-mode form built in the designer. There are no asset editors or VIC sound model yet.
 
 ## Memory configurations
 
@@ -16,6 +17,29 @@ A VIC-20 program loads at a different address depending on the expansion, so pic
 
 The 3 KB and 8 KB builds use a linker configuration that the build writes to `build/`. On the unexpanded machine avoid
 `printf` and other `<stdio.h>` functions; `<conio.h>` is small.
+
+## Applications (32 KB cartridge)
+
+| Application | VIC-20 + 32 KB | Smaller configurations |
+|---|---|---|
+| Word processor, 22 columns, 4000 characters | yes | no: the program alone is about 15 KB |
+| Text-mode form (petwin) | yes | no: the window library is about 15 KB |
+| Spreadsheet | no: its code alone is larger than the 27 KB available | no |
+
+The graphical form (`gfxwin`) is not offered: the VIC has no bitmap mode that can hold it.
+
+- Word processor: **RUN/STOP** opens the menu: S save, A save as, L load, N new, F find, R replace, M mark,
+  C copy, X cut, V paste, B/I/U styles, 1/2/3 alignment, W word count, Q quit. Documents are saved to drive 8.
+- Form: the **Designer** places the text-cell widgets on a 22 x 23 grid, previewed in the VIC-20's eight colours. Build
+  writes `src/petwin_form.c`; your handlers go in `src/user_events.c`. **F1** opens the menu bar. Text that does not fit
+  a widget or a message box is cut off.
+
+![The word processor on a VIC-20 with 32 KB](../images/apps/word-processor-vic20.png)
+
+![A form on a VIC-20 with 32 KB](../images/apps/petwin-form-vic20.png)
+
+Both have been run in `xvic`: the word processor with scripted key input, including saving to a D64 and loading it back;
+the form was seen on screen. Typing by hand and real hardware have not been tried.
 
 ## Install the toolchain and emulator
 
