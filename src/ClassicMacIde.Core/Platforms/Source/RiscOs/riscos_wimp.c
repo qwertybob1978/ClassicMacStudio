@@ -20,6 +20,7 @@ WIMP_R1(create_window, "0x400c1")
 WIMP_R1(open_window, "0x400c5")
 WIMP_R1(close_window, "0x400c6")
 WIMP_R1(redraw_window, "0x400c8")
+WIMP_R1(update_window, "0x400c9")
 WIMP_R1(get_rectangle, "0x400ca")
 
 /* The messages the task asks for beyond Message_Quit, which is always sent. */
@@ -92,24 +93,24 @@ void wimp_close(int window)
 int wimp_iconbar(const char *sprite)
 {
     static int block[9];
-    register int r0 asm("r0") = 0;
-    register int *r1 asm("r1") = block;
     block[0] = -1;                                 /* right of the icon bar */
     block[1] = 0; block[2] = 0; block[3] = 68; block[4] = 68;
     block[5] = 0x301a;                             /* sprite, centred, click button type */
     memset(&block[6], 0, 12);
     strncpy((char *)&block[6], sprite, 12);
+    {
+    /* The registers are loaded after the calls above: a function call may change r0 and r1. */
+    register int r0 asm("r0") = 0;
+    register int *r1 asm("r1") = block;
     asm volatile("swi 0x400c2" : "+r"(r0), "+r"(r1) : : "lr", "cc", "memory");
     return r0;
+    }
 }
 
 void wimp_menu(const char *title, const char *const *items, int count, int x, int y)
 {
     int i, width = 160;
     int *item;
-    register const int *r1 asm("r1") = menu_block;
-    register int r2 asm("r2");
-    register int r3 asm("r3");
     if (count > 8) count = 8;
     memset(menu_block, 0, sizeof menu_block);
     strncpy((char *)menu_block, title, 12);
@@ -123,9 +124,12 @@ void wimp_menu(const char *title, const char *const *items, int count, int x, in
         item[2] = 0x07000021;                      /* text, filled, black on white */
         strncpy((char *)&item[3], items[i], 12);
     }
-    r2 = x - 64;
-    r3 = y;
+    {
+    register const int *r1 asm("r1") = menu_block;
+    register int r2 asm("r2") = x - 64;
+    register int r3 asm("r3") = y;
     asm volatile("swi 0x400d4" : "+r"(r1), "+r"(r2), "+r"(r3) : : "r0", "lr", "cc", "memory");
+    }
 }
 
 int wimp_poll(WimpBlock *block)
@@ -157,13 +161,12 @@ int wimp_redraw(WimpBlock *block, int *origin_x, int *origin_y)
 
 int wimp_update(int window, int x0, int y0, int x1, int y1, WimpBlock *block, int *origin_x, int *origin_y)
 {
-    register int r0 asm("r0") = 0;
-    register void *r1 asm("r1") = block;
+    int more;
     block->w[0] = window;
     block->w[1] = x0; block->w[2] = y0; block->w[3] = x1; block->w[4] = y1;
-    asm volatile("swi 0x400c9" : "+r"(r0), "+r"(r1) : : "lr", "cc", "memory");
+    more = update_window(block);
     origin(block, origin_x, origin_y);
-    return r0;
+    return more;
 }
 
 int wimp_next_rectangle(WimpBlock *block)

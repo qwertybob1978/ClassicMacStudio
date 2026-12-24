@@ -23,12 +23,14 @@ static void char_size(int w, int h)
     riscos_write(vdu, 10);
 }
 
-static void restore_char_size(void)
+/* VDU 23,17,7 takes pixels, the cells are in OS units: a pixel is (1 << eig) units. This is also the size of the
+ * desktop's system font, so it is what the other tasks find afterwards. */
+static void cell_char_size(void)
 {
     static const int wanted[] = { 4, 5, -1 };
     int eig[2];
     riscos_vdu_variables(wanted, eig);
-    char_size(8 << eig[0], 8 << eig[1]);
+    char_size(CELL_W >> eig[0], CELL_H >> eig[1]);
 }
 
 static void draw_row(int row, int ox, int oy)
@@ -52,9 +54,8 @@ static void draw_row(int row, int ox, int oy)
 static void draw(int first, int last, int ox, int oy)
 {
     int row;
-    char_size(CELL_W, CELL_H);
+    cell_char_size();
     for (row = first; row <= last; ++row) draw_row(row, ox, oy);
-    restore_char_size();
 }
 
 static void flush(void)

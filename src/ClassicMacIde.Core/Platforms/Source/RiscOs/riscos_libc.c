@@ -120,6 +120,17 @@ static int find_open(int how, const char *name)
     return r0;
 }
 
+/* OS_Args: moves the file pointer to the end of the file (for appending). */
+static void seek_end(int handle)
+{
+    register int r0 asm("r0") = 2;             /* read the extent into r2 */
+    register int r1 asm("r1") = handle;
+    register int r2 asm("r2");
+    asm volatile("swi 0x20009" : "+r"(r0), "+r"(r1), "=r"(r2) : : "lr", "cc", "memory");
+    r0 = 1;                                    /* write the pointer */
+    asm volatile("swi 0x20009" : "+r"(r0), "+r"(r1), "+r"(r2) : : "lr", "cc", "memory");
+}
+
 /* OS_GBPB 4 (read) or 2 (write) at the file pointer; returns the bytes not transferred. */
 static int gbpb(int reason, int handle, void *data, int length)
 {
@@ -384,6 +395,10 @@ FILE *fopen(const char *name, const char *mode)
     riscos_name(name, host);
     /* &40 read, &80 new file, &C0 update; &0F: no path search, errors for directories and missing files */
     handle = find_open(mode[0] == 'w' ? 0x8f : mode[0] == 'a' ? 0xcf : 0x4f, host);
+    if (mode[0] == 'a') {
+        if (handle) seek_end(handle);
+        else handle = find_open(0x8f, host);
+    }
     if (!handle) return 0;
     files[i].handle = handle;
     files[i].eof = 0;

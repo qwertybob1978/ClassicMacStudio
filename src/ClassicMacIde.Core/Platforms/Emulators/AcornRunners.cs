@@ -89,3 +89,83 @@ public sealed class ArcEmRunner : IEmulatorRunner
         return string.Concat(bytes.Select(value => value.ToString("x2", CultureInfo.InvariantCulture) + "\n"));
     }
 }
+
+/// <summary>
+/// RPCEmu (GPL): Risc PC and A7000 emulation. It contains no ROM and no RISC OS disc: the user installs RISC OS 5
+/// (ROM in <c>roms</c>, the HardDisc4 contents at the top of <c>hostfs</c>). The runner copies the application into
+/// HostFS, adds a boot task that starts it, and sets the emulator's CMOS memory to start from HostFS. It writes only
+/// the folder <c>hostfs/!Name</c>, the file <c>Tasks/ZCStudio</c> and <c>cmos.ram</c>.
+/// </summary>
+public sealed class RpcEmuRunner : IEmulatorRunner
+{
+    public const string BootTask = "ZCStudio,feb";
+
+    public string Id => "rpcemu";
+
+    public string DisplayName => "RPCEmu";
+
+    public string PlatformId => AcornComputers.RiscPcId;
+
+    public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
+    {
+        environment ??= ToolDirectories.Environment;
+        var folder = Path.Combine(repositoryRoot, ".local-tools", "rpcemu");
+        return new[]
+        {
+            environment("RPCEMU"),
+            Path.Combine(folder, "RPCEmu-Recompiler.exe"),
+            Path.Combine(folder, "RPCEmu-Interpreter.exe"),
+        }.FirstOrDefault(candidate => !string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate));
+    }
+
+    public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
+
+    public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
+    {
+        var emulator = Path.GetDirectoryName(Path.GetFullPath(executable))!;
+        var hostfs = Path.Combine(emulator, "hostfs");
+        if (!Directory.Exists(Path.Combine(hostfs, "!Boot")))
+        {
+            throw new InvalidOperationException($"RPCEmu has no RISC OS disc: put the contents of HardDisc4 (with !Boot) in {hostfs}.");
+        }
+
+        var build = Path.GetDirectoryName(request.ProgramPath)!;
+        var application = Directory.EnumerateDirectories(build, "!*").OrderByDescending(Directory.GetLastWriteTimeUtc).FirstOrDefault()
+            ?? throw new InvalidOperationException("Build the project first: there is no application folder in build.");
+        var name = Path.GetFileName(application);
+        var target = Path.Combine(hostfs, name);
+        Directory.CreateDirectory(target);
+        foreach (var file in Directory.EnumerateFiles(application))
+        {
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
+        }
+
+        var tasks = Path.Combine(hostfs, "!Boot", "Choices", "Boot", "Tasks");
+        Directory.CreateDirectory(tasks);
+        File.WriteAllText(Path.Combine(tasks, BootTask), $"| Written by ClassicStudio\nRun HostFS::HostFS.$.{name}.!Run\n");
+        var cmos = Path.Combine(emulator, "cmos.ram");
+        if (File.Exists(cmos))
+        {
+            File.WriteAllBytes(cmos, BootFromHostFs(File.ReadAllBytes(cmos)));
+        }
+
+        return new EmulatorLaunch(executable, [], emulator);
+    }
+
+    /// <summary>
+    /// The 256-byte CMOS file of RPCEmu with HostFS as the filing system, boot on, and a correct check byte. Operating
+    /// system location n is at offset n + &amp;40 (below &amp;C0) of the file.
+    /// </summary>
+    public static byte[] BootFromHostFs(byte[] cmos)
+    {
+        if (cmos.Length != 256) return cmos;
+        var result = (byte[])cmos.Clone();
+        static int Offset(int location) => location < 0xC0 ? location + 0x40 : location - 0xB0;
+        result[Offset(5)] = 153;            // HostFS
+        result[Offset(0x10)] |= 0x10;       // boot at start-up
+        var sum = 0;
+        for (var location = 0; location < 239; location++) sum += result[Offset(location)];
+        result[Offset(239)] = (byte)(sum + 1);
+        return result;
+    }
+}
