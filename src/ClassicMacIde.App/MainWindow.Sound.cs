@@ -584,7 +584,9 @@ public partial class MainWindow
         try
         {
             StopSound();
-            ApplyImportedSound(SoundExamples.Import(example, SoundChipId), keepEffects: true);
+            // An original song is arranged for the voices at hand: the SIDs chosen for this song, else the machine's.
+            var sids = UsesSidCount && _sound.SidCount > 1 ? _sound.SidCount : SidTrackerProject.SidCountFor(_soundPlatformId);
+            ApplyImportedSound(SoundExamples.Import(example, SoundChipId, sids), keepEffects: true);
             _soundStatus!.Text += $" [{example.Title} by {example.Author}, {example.Licence}]";
             return true;
         }

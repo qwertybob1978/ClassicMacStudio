@@ -71,8 +71,8 @@ public static class SoundTutorialProject
             "Mutopia Project, Neon Horizon is an original CC0 piece). Nine more original songs open from the Sound tab's\n" +
             "Examples menu: open one, save it as assets/sound/song.cmsound and build.\n\n" +
             "Build and Run shows the tracker. Keys: SPACE pause, R restart, + and - order, " +
-            (dos ? "cursor left/right more tracks, 1-9 0 [ ] mute a track, C choose the sound card, Q quit.\n"
-                : amiga ? "1-4 mute a channel, Q quit.\n" : "cursor left/right other voices, 1-7 mute a voice, Q quit.\n") +
+            (dos ? "cursor left/right more tracks, 1-9 0 [ ] mute a track, C choose the sound card, S choose the song, Q quit.\n"
+                : amiga ? "1-4 mute a channel, S choose the song, Q quit.\n" : "cursor left/right other voices, 1-7 mute a voice, Q quit.\n") +
             "Edit the song in the Sound tab, save, and build again.\n" +
             "The full walk-through is `docs/sound-tutorial.md` in the ClassicStudio repository and in the Help menu.\n");
         return projectFile;
