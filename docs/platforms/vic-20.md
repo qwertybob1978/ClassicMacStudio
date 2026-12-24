@@ -1,0 +1,37 @@
+# Commodore VIC-20
+
+ClassicStudio builds C programs for the VIC-20 with cc65 into a `.prg` file and runs them in VICE (`xvic`). This is a
+first stage: a text screen program (22 x 23). There are no asset editors, VIC sound model or game templates yet.
+
+## Memory configurations
+
+A VIC-20 program loads at a different address depending on the expansion, so pick the machine you will run it on.
+
+| Profile | Load address | Program memory ends at | `xvic -memory` |
+|---|---|---|---|
+| Unexpanded (5 KB) | `$1001` | `$1E00` (about 3.3 KB) | `none` |
+| + 3 KB | `$0401` | `$1E00` | `3k` |
+| + 8 KB (also runs with 16 KB or more) | `$1201` | `$4000` | `8k` |
+| + 32 KB cartridge | `$1201` | `$8000` | `all` |
+
+The 3 KB and 8 KB builds use a linker configuration that the build writes to `build/`. On the unexpanded machine avoid
+`printf` and other `<stdio.h>` functions; `<conio.h>` is small.
+
+## Install the toolchain and emulator
+
+The [tool installer](../installing-tools.md) components `cc65` and `vice` provide both. `CC65_HOME` and `VICE_HOME`
+override the `.local-tools` folders. VICE ships the VIC-20 ROMs it needs.
+
+## Make and run a program
+
+1. **File > New**, choose **Commodore VIC-20**, a memory configuration, and **Text screen program**.
+2. Edit `src/main.c`.
+3. **Build & Run**. The program is written to `build/<name>.prg` and autostarted in `xvic`.
+
+**File > Export disk image** writes a `.d64` with the program.
+
+![The text screen program on an unexpanded VIC-20](../images/platforms/vic20-unexpanded.png)
+
+## Real hardware and replicas
+
+Loading the file on a real VIC-20 or in the VIC-20 mode of THEVIC20 has not been tried.

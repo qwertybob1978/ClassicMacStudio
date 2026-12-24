@@ -19,6 +19,9 @@ public sealed class RetroPlatformCatalog
         catalog.Register(Source.SourceRetroPlatform.CreateCommodore64Ultimate());
         catalog.Register(Source.SourceRetroPlatform.CreateAppleII());
         catalog.Register(Source.SourceRetroPlatform.CreateCpmZ80());
+        catalog.Register(Source.ClassicComputers.CreateAtari8());
+        catalog.Register(Source.ClassicComputers.CreateSpectrum());
+        catalog.Register(Source.ClassicComputers.CreateVic20());
         return catalog;
     }
 
