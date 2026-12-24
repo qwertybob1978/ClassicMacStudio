@@ -57,6 +57,9 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             .Where(template => _form?.OffersTemplate(template.Id, hardware.Id) ?? true)
             // The MOD tracker draws its own 640-wide hires screen: offered for the two machines, not for single display modes.
             .Where(template => template.Id != Sound.ModTrackerProject.TemplateId || hardware.Id is "amiga-500" or "amiga-1200")
+            // The Atari, Spectrum and VIC-20 offer only the games that work on the selected machine.
+            .Where(template => !ClassicComputers.Includes(Id) || template.SoftwareType != RetroSoftwareType.Game ||
+                ClassicComputers.Offers(Id, template.Id, hardware.Id))
             .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType)).ToArray();
         if (softwareType == RetroSoftwareType.Desktop && Apps.SpreadsheetApp.AppliesTo(Id))
         {
@@ -140,6 +143,9 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             "cpm-z80" => "retro_game_cpm.c",
             "amiga" => "retro_game_amiga.c",
             "atari-st" => "retro_game_atarist.c",
+            "atari8" => "retro_game_atari.c",
+            "zx-spectrum" => "retro_game_spectrum.c",
+            "vic20" => "retro_game_vic20.c",
             _ => null,
         };
         var sourceFiles = PortableGameTemplate.IsGame(templateId) && gameBackend is not null
@@ -191,6 +197,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         written.AddRange(Sound.ModTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
         written.AddRange(MarsProjectAssets.Refresh(projectDirectory, SourceFolderName));
         written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
+        written.AddRange(ClassicGameAssets.Refresh(projectDirectory, SourceFolderName, Id));
         if (_form is not null && _form.AppliesTo(project, directory) &&
             TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) is { } formProfile)
         {

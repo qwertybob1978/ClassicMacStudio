@@ -29,3 +29,7 @@ A bouncy square-wave march, a tick for the bat, a lower tick for the walls, a fa
 Open assets/config/options.cmcfg in ClassicStudio. Use the Config binding matrix to change the physical controls.
 Click **Validate**, save and choose **Export C**. Rebuild with the generated cfg_options.c and cfg_options.h.
 Keep the up, down and fire action IDs and the speed, points and two_players setting IDs used by the game source.
+
+## Atari 8-bit and ZX Spectrum
+
+Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).

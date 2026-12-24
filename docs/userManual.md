@@ -61,12 +61,28 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (games, text programs, spreadsheet, word processor, form designer) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (games, text programs, spreadsheet, word processor, form designer) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs; word processor and form designer with 32 KB) |
 | [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 
-For Atari 8-bit, ZX Spectrum and VIC-20 choose the machine (for the VIC-20, its memory expansion) and a template:
+Atari 8-bit, ZX Spectrum and VIC-20: choose the machine (for the VIC-20, its memory expansion), then **Game** and a
+game, or **Desktop application** and a template (below), and use **Build & Run**. Only games that work on the chosen
+machine are listed. A game project shows the editors of the documents its program is built from (Sprites, Tiles, Data,
+Level, Rules, Map strategy, Sound, Track, Scene, Entities, Animation, Input & Config, Mesh, Generator and Tests, as far as
+the game has them). **Save** rewrites the matching headers in `src`; then **Build & Run**.
+
+The Sprites and Tiles editors of these machines show the art as the screen does, and saving refuses art the screen
+cannot show (the status bar names the tile):
+
+- **ZX Spectrum:** each 8 x 8 screen cell has one ink and one paper, so use at most two colours per cell. Art that the
+  game shows doubled (Depot Shift, Flip Fields, Lucky Reels, the large pieces of Touchline Cup, Breakwater Ledger and
+  Watershed Councils) has that limit per 4 x 4 quarter.
+- **Atari 8-bit:** pixels are two wide, so give both pixels of each pair (columns 0-1, 2-3, ...) the same colour. Doubled
+  art has no such limit.
+
+
+The desktop application templates:
 
 | Template | Atari 800XL/800 | Spectrum 48K/128K | VIC-20 + 32 KB | Smaller VIC-20 | Editors shown |
 |---|---|---|---|---|---|
@@ -78,7 +94,7 @@ For Atari 8-bit, ZX Spectrum and VIC-20 choose the machine (for the VIC-20, its 
 To make a form, create a **Text-mode form (petwin)** project, drag widgets onto the grid in the **Designer** (40 x 24 on
 the Atari, 32 x 24 on the Spectrum, 22 x 23 on the VIC-20), set their text and properties, double-click a widget to write
 its handler in `src/user_events.c`, and use **Build & Run**. The platform guides list the keys, the sizes of each
-application and where its files are saved. These platforms have no asset editors, Tests pane or sound.
+application and where its files are saved. The applications have no asset editors, Tests pane or sound.
 
 Atari ST and STE projects offer TOS, GEM and sound programs, the portable games with their editors and Tests pane, the
 word processor and the spreadsheet. Choose the machine and the monitor in the wizard: a monochrome monitor runs the text

@@ -37,6 +37,20 @@ public static class ClassicComputers
     private static readonly RetroProjectTemplate TextScreen =
         new(TextTemplateId, "Text screen program", "A character-mode program in C.", RetroSoftwareType.Desktop);
 
+    /// <summary>
+    /// The games listed for these platforms; <see cref="Offers"/> narrows the list to the machines each one works on. The
+    /// wizard adds Crypt Delve, Pong Duel, the workshop text games and the graphical variants itself.
+    /// </summary>
+    private static readonly RetroProjectTemplate[] Games =
+    [
+        new(PortableGameTemplate.PuzzleId, "Switchboard puzzle", "A turn-based grid puzzle.", RetroSoftwareType.Game),
+        PortableGameTemplate.Harbor,
+        PortableGameTemplate.Watershed,
+        PortableGameTemplate.Touchline,
+        PortableGameTemplate.Depot,
+        .. PortableGameTemplate.TableGames,
+    ];
+
     private static readonly RetroProjectTemplate TextForm = new(
         Petwin.PetwinFormSupport.FormTemplateId, "Text-mode form (petwin)",
         "A windowed form built in the designer: windows, buttons, check boxes, lists, a menu bar and more, drawn in text cells.",
@@ -44,7 +58,7 @@ public static class ClassicComputers
 
     public static SourceRetroPlatform CreateAtari8() => Create(
         Atari8Id, "Atari 8-bit",
-        "Text programs, a spreadsheet and a word processor for the Atari 400/800, XL and XE computers, built with cc65 into an XEX file. No editors or sound model yet.",
+        "Games, text programs, a spreadsheet and a word processor for the Atari 400/800, XL and XE computers, built with cc65 into an XEX file.",
         new RetroPlatformVersion("atari-os", "Atari OS", [
             Hardware(Atari800XL, "Atari 800XL / 130XE (64 KB)", "MOS 6502C 1.77 MHz (PAL)", 64, "40 x 24 text (ANTIC/GTIA)", 320, 192, 2,
                 "Builds with cc65 (atarixl) and runs in Altirra with its built-in replacement OS."),
@@ -55,7 +69,7 @@ public static class ClassicComputers
 
     public static SourceRetroPlatform CreateSpectrum() => Create(
         SpectrumId, "ZX Spectrum",
-        "Text programs, a spreadsheet and a word processor for the Sinclair ZX Spectrum, built with Z88DK into a TAP tape file. No editors or sound model yet.",
+        "Games, text programs, a spreadsheet and a word processor for the Sinclair ZX Spectrum, built with Z88DK into a TAP tape file.",
         new RetroPlatformVersion("sinclair-basic", "Sinclair BASIC ROM", [
             Hardware(Spectrum48, "ZX Spectrum 48K", "Zilog Z80A 3.5 MHz", 48, "32 x 24 text, 256 x 192, 15 colours", 256, 192, 4,
                 "Builds with Z88DK; runs in Fuse when you have installed it."),
@@ -66,7 +80,7 @@ public static class ClassicComputers
 
     public static SourceRetroPlatform CreateVic20() => Create(
         Vic20Id, "Commodore VIC-20",
-        "Text programs for the Commodore VIC-20 in each memory configuration, and a word processor with the 32 KB cartridge, built with cc65 into a PRG file. No editors or sound model yet.",
+        "Two puzzle games and text programs for the Commodore VIC-20 in each memory configuration, and a word processor with the 32 KB cartridge, built with cc65 into a PRG file.",
         new RetroPlatformVersion("basic-v2", "BASIC V2", [
             Vic(Vic20Unexpanded, "VIC-20, unexpanded (5 KB)", 5, "Loads at $1001; about 3.3 KB for code, data and stack."),
             Vic(Vic20Ram3K, "VIC-20 + 3 KB RAM", 8, "Loads at $0401."),
@@ -86,7 +100,7 @@ public static class ClassicComputers
         string id, string name, string description, RetroPlatformVersion version, MacArchitecture architecture,
         Func<string, string, string> mainSource)
     {
-        var meta = new DescribedRetroPlatform(id, name, description, [version], [TextScreen, TextForm], []);
+        var meta = new DescribedRetroPlatform(id, name, description, [version], [TextScreen, TextForm, .. Games], []);
         var profiles = version.Hardware.Select(hardware => new MacTargetProfile(
             hardware.Id, hardware.DisplayName, architecture, hardware.Graphics.Width, hardware.Graphics.Height,
             DisplayColorMode.Color, hardware.Graphics.ColorDepthBits, TargetVerificationState.Candidate,
@@ -95,6 +109,9 @@ public static class ClassicComputers
         var rows = Petwin.PetwinCodeGenerator.RowsOf(profiles[0]);
         return new SourceRetroPlatform(meta, profiles, mainSource, new ClassicComputerForms(columns, rows));
     }
+
+    /// <summary>True when the game template builds and works on the machine (measured; see docs/platforms).</summary>
+    public static bool Offers(string platformId, string templateId, string? profileId) => ClassicGameFit.Offers(platformId, templateId, profileId);
 
     /// <summary>A C string literal of the project name in capitals that fits one screen line.</summary>
     private static string Title(string projectName, int columns)
@@ -233,16 +250,26 @@ public static class ClassicComputers
         if (platformId == SpectrumId)
         {
             var tape = baseName + ".tap";
+            var graphicsBuild = sources.Any(source => Path.GetFileName(source) == "retro_gfx_spectrum.c");
             if (Z88dkToolchain.Locate(repositoryRoot, environment) is { } z88dk)
             {
                 // -create-app turns the binary into <name>.tap: a BASIC loader followed by the code.
-                var compile = z88dk.CreateBuild("zx", sources, baseName + ".bin", projectDirectory);
+                // Games: code from 24576 (not the default 32768) with the stack at the top of memory, 8 KB more for the program.
+                var game = sources.Any(source => Path.GetFileName(source) is "retro_gfx_spectrum.c" or "retro_game_spectrum.c");
+                var compile = z88dk.CreateBuild("zx", sources, baseName + ".bin", projectDirectory, graphicsBuild);
+                string[] options = [];
+                if (game)
+                {
+                    options = ["-zorg=24576", "-pragma-define:REGISTER_SP=65535", "-lndos"];
+                    if (profileId == Spectrum128) options = [.. options, "-DRETRO_SPEC_128"];
+                }
+
+                // The spreadsheet and word processor need more than the 32 KB above $8000 too: they load at $6000 and
+                // keep the stack below the user-defined graphics.
                 string[] memory = sources.Any(source => Path.GetFileName(source) == "zx_tape.c")
-                    // The spreadsheet and word processor need more than the 32 KB above $8000: they load at $6000 and
-                    // keep the stack below the user-defined graphics.
                     ? ["-zorg=24576", "-pragma-define:REGISTER_SP=65368"]
                     : [];
-                steps.Add(compile with { Arguments = [.. compile.Arguments, .. memory, "-create-app"] });
+                steps.Add(compile with { Arguments = [compile.Arguments[0], .. options, .. compile.Arguments.Skip(1), .. memory, "-create-app"] });
             }
             else
             {
@@ -272,7 +299,15 @@ public static class ClassicComputers
             config = ["-C", path];
         }
 
-        var build = cc65.CreateBuild(target, sources, program, projectDirectory);
+        var graphics = sources.Any(source => Path.GetFileName(source) == "retro_gfx_atari.c");
+        if (graphics)
+        {
+            // The graphics screen and display list sit at $A000, below the OS text screen; a 1 KB C stack is enough.
+            target = "atari";
+            config = ["-Wl", "-D__RESERVED_MEMORY__=0x1C20", "-Wl", "-D__STACKSIZE__=0x400"];
+        }
+
+        var build = cc65.CreateBuild(target, sources, program, projectDirectory, graphics);
         steps.Add(build with { Arguments = [.. build.Arguments.Take(2), .. config, .. build.Arguments.Skip(2)] });
         return program;
     }

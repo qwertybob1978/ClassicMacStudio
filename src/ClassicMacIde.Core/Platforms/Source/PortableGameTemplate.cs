@@ -160,6 +160,8 @@ internal static class PortableGameTemplate
         "c64" when hardwareId != Petwin.C128Native.Vdc80 => "retro_gfx_c64.c",
         "apple2" => "retro_gfx_apple2.c",
         "atari-st" => "retro_gfx_atarist.c",
+        "atari8" => "retro_gfx_atari.c",
+        "zx-spectrum" => "retro_gfx_spectrum.c",
         "dos-x86" => hardwareId switch
         {
             // One backend source; the build selects the card with -DGFX_HERC / GFX_CGA2 / GFX_CGA4 / GFX_VGA.
@@ -196,6 +198,7 @@ internal static class PortableGameTemplate
         if (platformId == AtariSt.Id && AtariSt.IsMono(hardwareId) && IsGraphics(templateId) && BaseId(templateId) != MarsId)
             return false;
 
+        if (ClassicComputers.Includes(platformId)) return ClassicComputers.Offers(platformId, templateId, hardwareId);
         if (BaseId(templateId) == MarsId)
             return IsGraphics(templateId) && PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "atari-st" &&
                 (platformId != "apple2" || AppleGraphics.Is128K(hardwareId));
@@ -227,9 +230,12 @@ internal static class PortableGameTemplate
             throw new ArgumentException($"'{templateId}' needs a retro_gfx_<platform>.c backend, not '{backend}'.", nameof(backend));
         }
 
-        var drawing = backend is "retro_game_cc65.c" or "retro_game_cpm.c"
-            ? "retro_text_cells.h"
-            : "retro_bitmap.h";
+        var drawing = backend switch
+        {
+            "retro_game_cc65.c" or "retro_game_cpm.c" or "retro_game_atari.c" or "retro_game_vic20.c" => "retro_text_cells.h",
+            "retro_game_spectrum.c" => null, // its tiles and sprites are in the backend
+            _ => "retro_bitmap.h",
+        };
         var baseId = BaseId(templateId);
         if (WorkshopGameAssets.Stem(baseId) is not null &&
             !Fits(templateId, WorkshopGameAssets.PlatformFor(backend, hardwareId), hardwareId))
@@ -269,7 +275,7 @@ internal static class PortableGameTemplate
         // the game's presentation header and its sprite dataset (opens in the Sprites editor).
         string[] common = graphics
             ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", "retro_sound.h", backend, .. baseId == HcmId || WorkshopGameAssets.Stem(baseId) is not null ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
-            : ["retro_game.h", backend, drawing, .. baseId == HcmId ? new[] { "retro_gfx_game.h" } : []];
+            : ["retro_game.h", backend, .. drawing is null ? Array.Empty<string>() : [drawing], .. baseId == HcmId ? new[] { "retro_gfx_game.h" } : []];
         if (backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_amiga.c" or "retro_gfx_apple2.c" or "retro_gfx_atarist.c")
             common = [.. common, "retro_gfx_dirty.h"];
         if (graphics && backend != "retro_gfx_host.c")
@@ -388,7 +394,20 @@ internal static class PortableGameTemplate
             sources[backend] = GameSoundExporter.BackendPrefix(sids) + sources[backend];
         foreach (var (name, content) in GameStarterAssets.For(templateId))
         {
+            // The Atari and Spectrum games keep the sound document their header was made from (with all the effects).
+            if (name.EndsWith(".cmsound", StringComparison.Ordinal) && ClassicGameAssets.Handles(PlatformOfBackend(backend))) continue;
             sources[name] = content;
+        }
+
+        var classic = PlatformOfBackend(backend);
+        if (ClassicGameAssets.Handles(classic))
+        {
+            // The Atari and Spectrum art is reduced to what the screen shows, then the headers made from it are rewritten.
+            ClassicGameAssets.Convert(sources, classic);
+            if (baseId == "cellar-chase")
+                sources["maze_art.h"] = LevelProjectAssets.MazeArtHeader(LevelDocument.FromJson(sources["maze.cmlevel"]), SpriteDataset.FromJson(sources["maze.cmsprites"]));
+            if (WorkshopGameAssets.Stem(baseId) is not null)
+                foreach (var (name, code) in WorkshopGameAssets.Export(baseId, classic, sources.GetValueOrDefault)) sources[name] = code;
         }
 
         return sources;
@@ -402,6 +421,8 @@ internal static class PortableGameTemplate
         "retro_gfx_apple2.c" => "apple2",
         "retro_gfx_dos.c" => "dos-x86",
         "retro_gfx_atarist.c" => "atari-st",
+        "retro_gfx_atari.c" => "atari8",
+        "retro_gfx_spectrum.c" => "zx-spectrum",
         _ => "",
     };
 

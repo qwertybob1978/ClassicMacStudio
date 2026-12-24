@@ -44,9 +44,9 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (games, text programs, spreadsheet, word processor, form designer) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (games, text programs, spreadsheet, word processor, form designer) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs; word processor and form designer with 32 KB) |
 | [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 
 ## Architecture
@@ -1260,13 +1260,14 @@ New games with a new editor or a new engine technique are specified first in `do
 ## Atari 8-bit, ZX Spectrum and VIC-20
 
 `Platforms/Source/ClassicComputers.cs` holds the three platforms (`atari8`, `zx-spectrum`, `vic20`): profiles, the
-text screen template, the build steps (`cl65 -t atarixl|atari|vic20`, `zcc +zx -create-app`) and the two VIC-20 linker
+text screen template, the game list, the build steps (`cl65 -t atarixl|atari|vic20`, `zcc +zx -create-app`) and the two VIC-20 linker
 configurations cc65 does not ship (+3 KB and +8 KB; +32 KB uses cc65's `vic20-32k.cfg`). The runners are in
 `Emulators/ClassicComputerRunners.cs` (`AltirraRunner`, `FuseRunner`) and `ViceRunner("vic20")` (`xvic -memory`).
-`EditorLayouts.Capabilities` returns the Designer only, and only for the profiles of
-`ClassicComputers.SupportsForms` (every Atari and Spectrum profile, the VIC-20 with 32 KB); adding another backend means
-declaring its editor there, with a case in `EditorLayoutTests` or the tests named below.
-VIC-20 shares the Commodore floppy media (`ProjectDiskImage`).
+`EditorLayouts.Capabilities` returns the editors the games compile plus the Designer for the profiles of
+`ClassicComputers.SupportsForms` (every Atari and Spectrum profile, the VIC-20 with 32 KB); `Resolve` gives the asset
+editors to game projects only and the Designer to form projects only. Adding a backend means declaring its editor there,
+with a case in `EditorLayoutTests` or the tests named below.
+VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectrum disks are described below.
 
 **Applications.** The spreadsheet (`Apps/sheet.c`, `ss_text.c`, grid sizes per machine in `sheet.h`) and the small-screen
 word processor (`Apps/wp_small.c` over `wp_core`) draw through the terminal layer `ss_term.h`: `ss_term_cc65.c` on the
@@ -1279,6 +1280,31 @@ tape routines) and `ss_zx_file.c`, and its application builds use `-zorg=24576`.
 to fit. The runtime `platforms/c64/petwin/petwin.c` has one screen backend per machine; code outside the Commodore
 machines names glyphs with the `G_*` macros. `PetwinPalette.For` holds the colour maps the designer preview shares with
 the runtime (keep them equal). `SmallComputerFormTests` checks the layout, the editors and the build of each profile.
+
+### Games
+
+`ClassicGameFit` lists what each machine offers. The portable games use these backends in `Platforms/Source/Games`:
+
+| Backend | Screen |
+|---|---|
+| `retro_gfx_spectrum.c` | 256 x 192, one ink and paper per 8 x 8 cell, software sprites; `RETRO_SPEC_128` adds AY sound |
+| `retro_gfx_atari.c` | ANTIC mode E, narrow playfield: 128 x 192 in 4 colours (a tile is 4 x 8 wide pixels), screen at `$A000`, two POKEY channels |
+| `retro_game_spectrum.c` | text games: 40 columns of 6-pixel cells |
+| `retro_game_atari.c`, `retro_game_vic20.c` | text games on the conio screen (VIC-20: 22 columns) |
+
+The Atari graphical build reserves the screen with `__RESERVED_MEMORY__` and uses the `atari` target on both profiles.
+The Spectrum build links at `$6000` with the stack at the top of memory. sccz80 scales a value added to a pointer
+returned by a function, so the Spectrum backends compute screen addresses as numbers.
+
+### Editors and assets
+
+`ClassicGameAssets` owns the assets. When a project is created the sprite and tile art is reduced to the machine
+(`Reduce`), the dataset palette becomes the machine's rendering of the 16 logical colours, and the art tables in
+`retro_art.h`, `flip_art.h`, `cards_art.h` and `reels_art.h` are written from the datasets. `Refresh` (called by
+`WriteGeneratedSources` and by the IDE's Save) checks the limits (`Problems`) and regenerates the art, data, rules, map,
+sound and track headers. `CompiledEditors` recognises these workspaces by their backend source and gives
+`GameProfile.Detect` exactly the editors whose documents reach the program; other programs of these platforms show none
+(`EditorLayouts.Resolve`). The other platforms' art tables are not generated from the datasets.
 
 ## Atari ST and STE
 

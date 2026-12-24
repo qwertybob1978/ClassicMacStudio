@@ -45,7 +45,8 @@ public sealed class ClassicComputerTests : IDisposable
         var wizard = new NewProjectWizardModel(RetroPlatformCatalog.CreateDefault());
         wizard.SelectPlatform(platformId);
         wizard.SelectHardware(profileId);
-        Assert.Equal([RetroSoftwareType.Desktop], platform.GetSoftwareTypes(wizard.Hardware!));
+        Assert.Equal([RetroSoftwareType.Desktop, RetroSoftwareType.Game], platform.GetSoftwareTypes(wizard.Hardware!).Order());
+        wizard.SelectSoftwareType(RetroSoftwareType.Desktop);
         Assert.Equal("text-screen", wizard.TemplateOptions[0].Id); // the applications follow: SmallComputerAppTests
         Assert.Equal(platformId, Profile(profileId).PlatformId);
         Assert.Contains(version.Hardware, hardware => hardware.Id == profileId);

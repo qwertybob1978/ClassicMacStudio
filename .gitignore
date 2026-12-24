@@ -129,6 +129,14 @@ images/
 !/docs/images/apps/spreadsheet-atari-st.png
 !/docs/images/apps/word-processor-atari-st.png
 !/docs/images/apps/word-processor-atari-st-mono.png
+!/docs/images/apps/petwin-form-atari8.png
+!/docs/images/apps/petwin-form-vic20.png
+!/docs/images/apps/petwin-form-zx-spectrum.png
+!/docs/images/apps/spreadsheet-atari8.png
+!/docs/images/apps/spreadsheet-zx-spectrum.png
+!/docs/images/apps/word-processor-atari8.png
+!/docs/images/apps/word-processor-vic20.png
+!/docs/images/apps/word-processor-zx-spectrum.png
 !/docs/images/sid-tracker-c64.png
 !/docs/images/sid-tracker-c128-80.png
 !/docs/images/mod-tracker-amiga.png
@@ -139,6 +147,9 @@ images/
 !/docs/images/platforms/atari-800xl.png
 !/docs/images/platforms/vic20-unexpanded.png
 !/docs/images/platforms/atari-st-mars-mono.png
+!/docs/images/platforms/atari-depot-shift.png
+!/docs/images/platforms/zx-depot-shift.png
+!/docs/images/platforms/vic20-depot-shift.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

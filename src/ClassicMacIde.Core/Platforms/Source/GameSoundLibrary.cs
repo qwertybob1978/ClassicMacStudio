@@ -19,6 +19,8 @@ internal static class GameSoundLibrary
         "dos-x86" => "pcspeaker",
         "mac" => "macsnd",
         "apple2" => "applespk",
+        "atari8" => "pokey",
+        "zx-spectrum" => "ay8910",
         _ => string.Empty,
     };
 
