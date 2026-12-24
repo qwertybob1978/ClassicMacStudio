@@ -10,6 +10,7 @@ project (GPLv3, same author).
 | Path | What |
 |---|---|
 | `runtime/` | FreeRTOS config, LVGL 8.3 port for DOS, Hercules driver (`hgc.asm`), serial agent, `build.bat`, `build-and-run.ps1`, example project |
+| `runtime/extended/` | Optional "Extended PC" API (PicoMEM card and LIM EMS), see the [MS-DOS guide](../../docs/platforms/dos-pc.md#extended-pc-support) |
 | `runtime/third_party/lvgl-v8.3/` | LVGL v8.3 (MIT), see `UPSTREAM.md` and `LICENCE.txt` |
 
 ## Toolchain (not in the repository)
@@ -51,6 +52,5 @@ Only the `dos-8088-hercules` profile builds today; the other DOS profiles are de
 ## Emulators
 
 `src/ClassicMacIde.Core/Platforms/Emulators` holds the runner abstraction (`IEmulatorRunner`):
-DOSBox-X for the 8088 profiles and PCem for the 80386 profiles. PCem (v17 Windows build) and its
-ROM set (https://github.com/BaRRaKudaRain/PCem-ROMs) live in the git-ignored `.local-tools/pcem`
-folder; set `PCEM` to use another install. ROMs are never committed.
+DOSBox-X, or PCem (v17) when **Run > PCem** is selected. PCem needs ROMs you are licensed to use and a DOS boot disk you
+own; see [Run in PCem](../../docs/platforms/dos-pc.md#run-in-pcem). ROMs and DOS files are never committed.

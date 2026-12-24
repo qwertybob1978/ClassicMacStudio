@@ -30,6 +30,9 @@ public sealed record ClassicMacIdeSettings
     /// <summary>Selected emulator name (<see cref="MacEmulator"/>).</summary>
     public string Emulator { get; init; } = nameof(MacEmulator.MiniVmac);
 
+    /// <summary>Which emulator Build &amp; Run uses for DOS projects: <c>dosbox-x</c> or <c>pcem</c>.</summary>
+    public string DosEmulator { get; init; } = "dosbox-x";
+
     public string? BasiliskSerialA { get; init; }
 
     public string? BasiliskSerialB { get; init; }

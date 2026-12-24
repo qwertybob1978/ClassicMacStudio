@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 4,
+  "ide": "ClassicStudio 1.0.0",
+  "name": "amiga-mod-tracker",
+  "platformId": "amiga",
+  "targetProfileId": "amiga-500",
+  "formTitle": "amiga-mod-tracker",
+  "formTypeName": "MainForm",
+  "formProperties": {
+    "showTitleBar": false,
+    "resizable": false,
+    "hasCloseBox": false,
+    "hasZoomBox": false,
+    "visible": true,
+    "centerOnScreen": true,
+    "movable": false,
+    "left": 24,
+    "top": 32,
+    "width": 320,
+    "height": 256
+  },
+  "applicationInfo": null,
+  "controls": [],
+  "components": []
+}

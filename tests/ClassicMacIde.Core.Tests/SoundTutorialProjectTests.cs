@@ -75,6 +75,21 @@ public sealed class SoundTutorialProjectTests
     }
 
     [Fact]
+    public void TutorialProjectForDosIsADosTrackerProject()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "tutorial-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            SoundTutorialProject.Create(dir, "neon-horizon", "dos-80386-vga");
+            Assert.True(File.Exists(Path.Combine(dir, "src", "dosplayer.c")));
+            var songs = Directory.GetFiles(dir, "*.cmsound", SearchOption.AllDirectories);
+            Assert.Equal(3, songs.Length);
+            Assert.All(songs, path => Assert.Equal(12, SoundProject.Load(path).ChannelCount));
+        }
+        finally { if (Directory.Exists(dir)) { Directory.Delete(dir, true); } }
+    }
+
+    [Fact]
     public void NeonHorizonIsAnOriginalMultiThemeSongWithManyNotes()
     {
         var result = SoundExamples.Import(SoundExamples.All.Single(e => e.Id == "neon-horizon"), "sid6581");

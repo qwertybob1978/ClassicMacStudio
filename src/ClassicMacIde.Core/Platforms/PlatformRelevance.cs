@@ -6,6 +6,9 @@ public enum PlatformCommand
     /// <summary>Choosing between the Mac emulators (Mini vMac, Basilisk II) in the Run menu.</summary>
     MacEmulatorChoice,
 
+    /// <summary>Choosing between DOSBox-X and PCem in the Run menu.</summary>
+    DosEmulatorChoice,
+
     /// <summary>Copying the build into an HFS disk image (Mac, BlueSCSI, SCSI2SD).</summary>
     DeployDiskImage,
 
@@ -77,6 +80,7 @@ public static class PlatformRelevance
             PlatformCommand.MacEmulatorChoice or PlatformCommand.DeployDiskImage or PlatformCommand.CheckCode
                 or PlatformCommand.BuildAndTest or PlatformCommand.SerialAgentConnection =>
                 mac ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
+            PlatformCommand.DosEmulatorChoice => platformId == DosId ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
             PlatformCommand.NativePreview => platformId == DosId ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
             PlatformCommand.RunOnHardware => platformId == PlatformFamily.UltimateId ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
             _ => PlatformCommandState.Shown,
