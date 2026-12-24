@@ -1278,6 +1278,19 @@ Where assembler and platform tricks would speed up the games (backend primitives
 
 New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](../docs/editor-specs.md).
 
+## The flight games (Lantern Reach and Thistle Raid)
+
+`Platforms/Source/FlightGameAssets.cs` adds the assets (`FlightContent.cs`, `FlightArt.cs`) to a new project, writes
+`flight_edition.h` (screen size, 1-bit flag) and re-exports the headers from the asset files at build (`Refresh`). The C
+files are `lantern_main.c` / `lantern_engine.h` (meshes of `retro_mesh.c`), `thistle_main.c` / `thistle_engine.h` and
+`flight_common.h`. Colour editions use the portable `retro_gfx.h` backend. The Hercules and compact Macintosh editions
+replace it with `mars_herc.c` / `mars_mac1.c` (screen and keys) and `flight_mono.c` (drawing on the native bitmap).
+
+Screen layout: the message and instrument bands are kept apart from the drawing. The mesh camera ends above the
+instrument panel, the top band is cleared before the message is written, and the 1-bit layouts leave a blank line between
+text rows. The DOS wizard passes the selected card to `ReadSourceFiles` for these two games only. Specifications:
+[Lantern Reach](game-specs/lantern-reach.md), [Thistle Raid](game-specs/thistle-raid.md).
+
 ## Ridgefall and the height-field renderer
 
 `Platforms/Source/RidgefallProject.cs` creates the project and exports the assets; the C sources are embedded from

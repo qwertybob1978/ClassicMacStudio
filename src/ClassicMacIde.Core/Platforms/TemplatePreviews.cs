@@ -67,7 +67,7 @@ public static class TemplatePreviews
         "flip-fields", "floodplain-signals", "glass-archive", "harbor-management", "hcm", "kiln-circuit", "lucky-reels",
         "metro-planner", "orbit-pinball", "portable-puzzle", "starfall-guard", "sunset-circuit", "torchlight-crypt",
         "touchline-football", "twentyone-table", "vector-arena", "watershed-strategy",
-        "mars-conquest",
+        "mars-conquest", "lantern-reach", "thistle-raid",
     };
 
     // Captures that exist only outside docs/images/overview (older screenshots in docs/images/games).

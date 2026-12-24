@@ -89,6 +89,7 @@ The IDE supports C, the language closest to machine language available on every 
 
 - **Mars Conquest**: a two-mission real-time strategy campaign for Macintosh, DOS, Amiga, C64 (also Ultimate) and Apple IIe, with native 1-bit Hercules and Macintosh editions ([manual](docs/games/types/strategy/rts/mars-conquest.md)).
 - **Ridgefall**: a first person shooter in a bump-mapped landscape for MS-DOS VGA, 386 or better ([manual](docs/games/types/shooter/first-person/ridgefall.md)).
+- **Lantern Reach** (wireframe space trading and combat) and **Thistle Raid** (diagonal bomber) for DOS VGA and Hercules, Amiga and Macintosh ([Lantern Reach](docs/games/types/simulation/space/lantern-reach.md), [Thistle Raid](docs/games/types/shooter/shoot-em-up/thistle-raid.md)).
 - **HCM**: a museum mystery with photographs converted for each machine ([manual](docs/games/types/adventure/investigation/hcm.md)).
 - **A sample for each genre**: puzzle, sports, management, strategy, action, adventure, racing, pinball, board, card and casino games, party RPG, tactics, fighting and stealth, each with editable assets and ending tests ([platforms and examples](docs/platforms-and-examples.md), [game overview](docs/games-overview.md)).
 
@@ -96,6 +97,10 @@ The IDE supports C, the language closest to machine language available on every 
 <tr>
 <td align="center" width="50%"><img src="docs/images/overview/mars-conquest-hercules.png" width="440" alt="Mars Conquest, Hercules"><br><sub>Mars Conquest, Hercules</sub></td>
 <td align="center" width="50%"><img src="docs/images/ridgefall-dos-vga.png" width="440" alt="Ridgefall, MS-DOS VGA"><br><sub>Ridgefall, MS-DOS VGA</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/images/lantern-reach-hercules.png" width="440" alt="Lantern Reach, Hercules"><br><sub>Lantern Reach, Hercules</sub></td>
+<td align="center" width="50%"><img src="docs/images/overview/thistle-raid-dos-vga.png" width="440" alt="Thistle Raid, MS-DOS VGA"><br><sub>Thistle Raid, MS-DOS VGA</sub></td>
 </tr>
 </table>
 

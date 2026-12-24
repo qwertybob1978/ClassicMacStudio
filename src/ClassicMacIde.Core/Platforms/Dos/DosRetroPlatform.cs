@@ -155,7 +155,9 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                     ? Source.PortableGameTemplate.GraphicsBackend(PlatformId, profile.Id)
                       ?? throw new ArgumentException($"'{profile.Id}' has no graphics backend.", nameof(profile))
                     : "retro_game_dos.c",
-                templateId)
+                templateId,
+                // The flight games have a native Hercules edition, so their assets depend on the selected card.
+                Source.FlightGameAssets.Handles(Source.PortableGameTemplate.BaseId(templateId)) ? profile.Id : null)
             : new Dictionary<string, string>());
     }
 
@@ -176,7 +178,8 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         if (GameWorkspace.IsGameProject(projectDirectory, sourceFolder))
             return [.. Source.WorkshopGameAssets.Refresh(projectDirectory, sourceFolder, PlatformId),
                 .. Source.MarsProjectAssets.Refresh(projectDirectory, sourceFolder),
-                .. Assets.LevelProjectAssets.Refresh(projectDirectory, sourceFolder, PlatformId)];
+                .. Assets.LevelProjectAssets.Refresh(projectDirectory, sourceFolder, PlatformId),
+                .. Source.FlightGameAssets.Refresh(projectDirectory, sourceFolder, PlatformId)];
         if (Sound.DosTrackerProject.IsSoundProject(directory))
         {
             return Sound.DosTrackerProject.Refresh(projectDirectory, sourceFolder, PlatformId);

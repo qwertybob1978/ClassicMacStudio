@@ -38,6 +38,7 @@ internal static class GameSoundLibrary
         PortableGameTemplate.BellrootId, PortableGameTemplate.FloodplainId,
         PortableGameTemplate.KilnId, PortableGameTemplate.GlassId,
         PortableGameTemplate.MarsId,
+        PortableGameTemplate.LanternId, PortableGameTemplate.ThistleId,
     ];
 
     /// <summary>
@@ -63,7 +64,8 @@ internal static class GameSoundLibrary
     {
         if (backend == "retro_gfx_c64.c" && C64FullGames.Contains(baseId)) return (C64StockTracks, 1);
         // The Amiga has memory and a 50 Hz loop to spare in every game except the ones that draw their world per frame with the CPU.
-        if (backend == "retro_gfx_amiga.c" && baseId is not (PortableGameTemplate.RaceBaseId or PortableGameTemplate.VectorArenaId or PortableGameTemplate.MetroId)) return (AmigaTracks, 1);
+        if (backend == "retro_gfx_amiga.c" && baseId is not (PortableGameTemplate.RaceBaseId or PortableGameTemplate.VectorArenaId or PortableGameTemplate.MetroId
+            or PortableGameTemplate.LanternId or PortableGameTemplate.ThistleId)) return (AmigaTracks, 1);
         // The ST has three YM2149 channels: two tune voices and one for effects.
         if (backend == "retro_gfx_atarist.c" && baseId is not (PortableGameTemplate.RaceBaseId or PortableGameTemplate.VectorArenaId or PortableGameTemplate.MetroId)) return (AtariTracks, 1);
         return default;
@@ -109,6 +111,8 @@ internal static class GameSoundLibrary
         PortableGameTemplate.CanyonBaseId => "canyon",
         PortableGameTemplate.CryptBaseId => "crypt",
         PortableGameTemplate.VectorArenaId => "vector_arena",
+        PortableGameTemplate.LanternId => "lantern",
+        PortableGameTemplate.ThistleId => "thistle",
         PortableGameTemplate.CryptDelveId => "crypt_delve",
         PortableGameTemplate.PongDuelId => "pong_duel",
         PortableGameTemplate.MetroId => "metro",
@@ -143,6 +147,8 @@ internal static class GameSoundLibrary
             PortableGameTemplate.PongDuelId => PongDuel(),
             PortableGameTemplate.MetroId => Metro(),
             PortableGameTemplate.MarsId => Mars(),
+            PortableGameTemplate.LanternId => FlightContent.LanternSound(),
+            PortableGameTemplate.ThistleId => FlightContent.ThistleSound(),
             PortableGameTemplate.PinballBaseId => PinballStarterAssets.CreateSound(),
             PortableGameTemplate.FlipId => Flip(),
             PortableGameTemplate.TwentyOneId => TwentyOne(),
@@ -165,7 +171,7 @@ internal static class GameSoundLibrary
     /// <c>r:2</c> a rest, <c>@1</c> switches to instrument 1. Bars (|) are only for reading. A note of two or more rows is
     /// released on its last row, so repeated notes stay separate.
     /// </summary>
-    private static SoundPattern Phrase(string name, string notation, int channels = 1)
+    internal static SoundPattern Phrase(string name, string notation, int channels = 1)
     {
         var tokens = notation.Split([' ', '|', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
         var rows = tokens.Where(token => token[0] != '@').Sum(token => int.Parse(token[(token.IndexOf(':') + 1)..]));

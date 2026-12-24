@@ -222,6 +222,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
 
         written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
         written.AddRange(ClassicGameAssets.Refresh(projectDirectory, SourceFolderName, Id));
+        written.AddRange(FlightGameAssets.Refresh(projectDirectory, SourceFolderName, Id));
         if (_form is not null && _form.AppliesTo(project, directory) &&
             TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) is { } formProfile)
         {

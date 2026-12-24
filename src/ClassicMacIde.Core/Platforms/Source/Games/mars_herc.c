@@ -74,6 +74,9 @@ static void herc_cursor_hide(void)
 
 static void herc_cursor_show(void)
 {
+#ifdef MONO_NO_POINTER
+    return;     /* keyboard games show no pointer */
+#endif
     if (!herc_mouse.present || herc_cursor_on) return;
     herc_cursor_x = herc_mouse_x;
     herc_cursor_y = herc_mouse_y;
