@@ -1,5 +1,7 @@
 /*
- * petwin - a small character-cell windowing toolkit for the Commodore 64 and Commodore 128 (cc65).
+ * petwin - a small character-cell windowing toolkit for the Commodore 64 and Commodore 128 (cc65), the VIC-20 with
+ * the 32 KB cartridge (cc65, 22 x 23), the Atari 8-bit (cc65, 40 x 24, one colour) and the ZX Spectrum (Z88DK,
+ * 32 x 24). The theme's colour numbers are the VIC-II ones; each machine maps them to what it has.
  *
  * Original work for ClassicStudio (MIT). Ideas, not code, come from the public concepts of text-mode
  * toolkits (window / widget / focus ring / damage restore) such as Contiki CTK, Turbo Vision and newt.
@@ -12,8 +14,28 @@
 #ifndef PETWIN_H
 #define PETWIN_H
 
+#define PW_MODE_22 22
+#define PW_MODE_32 32
 #define PW_MODE_40 40
 #define PW_MODE_80 80
+
+/* The text screen of the machine being compiled for (the C128 switches to 80 columns at run time). */
+#if defined(__C64__) || defined(__C128__)
+#define PW_CBM
+#define PW_COLUMNS 40
+#define PW_ROWS 25
+#elif defined(__VIC20__)
+#define PW_CBM
+#define PW_COLUMNS 22
+#define PW_ROWS 23
+#elif defined(__ATARI__)
+#define PW_COLUMNS 40
+#define PW_ROWS 24
+#else
+#define PW_COLUMNS 32
+#define PW_ROWS 24
+#define PW_HEAP 2500        /* bytes for the screen contents saved under windows and popups */
+#endif
 
 #define PW_CHARSET_GRAPHICS 0   /* upper case + all graphics (rounded corners available) */
 #define PW_CHARSET_LOWER    1   /* lower / upper case (single and block frames only)      */

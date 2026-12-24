@@ -117,10 +117,32 @@ static int scan(void)
     return 0;
 }
 
-int term_key(void)
+/* The key that was just pressed (with auto repeat while it stays down), or 0; call once a frame. */
+static int next_key(void)
 {
     static int last = 0;
     static unsigned char held = 0;
+    int key = scan();
+    if (key != last) {
+        last = key;
+        held = 0;
+        return key;
+    }
+    if (key != 0 && ++held >= 25) {
+        held = 22;                 /* auto repeat after half a second, then about 16 per second */
+        return key;
+    }
+    return 0;
+}
+
+int term_poll(void)
+{
+    wait_frame();
+    return next_key();
+}
+
+int term_key(void)
+{
     int key;
 #ifdef SS_DEMO
     /* Test builds only: scripted keystrokes are returned before the real keyboard is read. */
@@ -128,18 +150,10 @@ int term_key(void)
     static const char *demo = SS_DEMO_KEYS;
     if (*demo != 0) { return (unsigned char)*demo++; }
 #endif
-    for (;;) {
-        wait_frame();
-        key = scan();
-        if (key != last) {
-            last = key;
-            held = 0;
-            if (key != 0) { return key; }
-        } else if (key != 0 && ++held >= 25) {
-            held = 22;                 /* auto repeat after half a second, then about 16 per second */
-            return key;
-        }
-    }
+    do {
+        key = term_poll();
+    } while (key == 0);
+    return key;
 }
 
 const char *term_name(void)

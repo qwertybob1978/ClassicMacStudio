@@ -26,6 +26,9 @@ int  term_height(void);
 void term_clear(void);
 void term_at(int x, int y, const char *text, int inverse);   /* text must fit on the line */
 int  term_key(void);                                         /* waits for a key */
+#ifdef __SPECTRUM__
+int  term_poll(void);                                        /* a key when one is pressed, else 0 (no waiting) */
+#endif
 const char *term_name(void);                                 /* "COMMODORE 64", ... */
 
 #endif
