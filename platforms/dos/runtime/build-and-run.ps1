@@ -3,7 +3,9 @@ param(
     [string] $ProjectDirectory,
     [string] $AgentPort,
     [string] $LinkPort,
-    [switch] $SmokeTest
+    [switch] $SmokeTest,
+    # Build only: the caller starts another emulator (PCem).
+    [switch] $NoLaunch
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +20,10 @@ if (-not $dosbox) {
     else { $dosbox = (Get-Command dosbox-x.exe -ErrorAction SilentlyContinue).Source }
 }
 $outputDirectory = Join-Path $projectPath 'build'
-$executable = Join-Path $outputDirectory 'FRTOSGUI.EXE'
+# The DOS tracker (sound project) builds TRACKER.EXE and runs on a faster machine with a sound card.
+$isTracker = Test-Path -LiteralPath (Join-Path $projectPath 'src\dosplayer.c') -PathType Leaf
+$programName = if ($isTracker) { 'TRACKER.EXE' } else { 'FRTOSGUI.EXE' }
+$executable = Join-Path $outputDirectory $programName
 
 if ($AgentPort -and $AgentPort -notmatch '^COM[1-9][0-9]*$') {
     throw "AgentPort must be a Windows COM port name such as COM2, not '$AgentPort'."
@@ -50,9 +55,35 @@ if ($LASTEXITCODE -ne 0) {
 if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
     throw "The build did not produce '$executable'."
 }
+if ($NoLaunch -and -not $SmokeTest) {
+    Write-Output "Built '$executable'."
+    return
+}
 if (-not $dosbox -or -not (Test-Path -LiteralPath $dosbox -PathType Leaf)) {
     if ($SmokeTest) { throw "DOSBox-X was not found at '$dosbox'." }
     Write-Output "Built '$executable'. Configure DOSBox-X to launch it from ClassicStudio."
+    return
+}
+
+if ($isTracker) {
+    # ClassicStudio writes the song's sound card here when it generates the sources.
+    $soundPath = Join-Path $outputDirectory 'tracker-sound.conf'
+    $sound = if (Test-Path -LiteralPath $soundPath) { Get-Content -LiteralPath $soundPath } else { @() }
+    $trackerConfig = Join-Path $outputDirectory 'dosbox-tracker.conf'
+    # A Hercules profile shows the tracker's own 720 x 348 screen.
+    $machine = if ($env:FREERTOSX86_DISPLAY -in 'cga640', 'cga320') { 'cga' } elseif ($env:FREERTOSX86_DISPLAY -eq 'vga') { 'svga_s3' } else { 'hercules' }
+    @('[sdl]', 'fullscreen = false', '', '[dosbox]', "machine = $machine", 'memsize = 4', 'startbanner = false', '',
+      '[cpu]', 'cycles = 20000', '') + $sound +
+    @('[autoexec]', 'mount c .', 'c:', 'cd BUILD', 'TRACKER.EXE', 'exit') |
+        Set-Content -LiteralPath $trackerConfig -Encoding ASCII
+    Push-Location -LiteralPath $projectPath
+    try {
+        Write-Output 'Starting DOSBox-X with the tracker. Press ESC in the guest to exit.'
+        & $dosbox -nopromptfolder -conf $trackerConfig -fastlaunch -exit
+    }
+    finally {
+        Pop-Location
+    }
     return
 }
 

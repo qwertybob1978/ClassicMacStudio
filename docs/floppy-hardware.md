@@ -111,6 +111,23 @@ fails, check the USB cable, drive power, select jumper, ribbon orientation and d
 
 ![ClassicStudio write dialog and interface selection](images/apps/floppy-write.png)
 
+## Atari 8-bit and ZX Spectrum +3 disks
+
+| Platform | Image | Written as | Drive |
+|---|---|---|---|
+| Atari 8-bit | `.atr`, 90 KB, FM, 40 tracks x 18 sectors x 128 bytes | `atari.90` | 5.25-inch, 40 tracks |
+| ZX Spectrum +3 | `.dsk`, 180 KB, MFM, 40 tracks x 9 sectors x 512 bytes | `zx.3dos.ss40` | the +3's 3-inch drive or a 3.5-inch replacement |
+
+Greaseweazle is given the bare sector data (`.img`), without the `.atr` header or the `.dsk` track headers; **Prepare
+image** saves that file beside the image. Neither has been written to physical media yet.
+
+## MSX disks
+
+MSX builds give a `.dsk` in FAT12: 720 KB double sided (`msx.2dd`) or 360 KB single sided (`msx.1dd`), written to a
+3.5-inch drive. It holds the program and `AUTOEXEC.BAT`, and MSX-DOS only when you provide it (see the
+[MSX guide](platforms/msx.md#disk-programs)). The 720 KB image has been read back with openMSX's disk manipulator and
+converted by Greaseweazle without hardware; nothing has been written to physical media.
+
 ## Verification status
 
 Image export, command construction and process handling are covered by the software tests.

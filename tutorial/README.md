@@ -2,7 +2,7 @@
 
 Use the listed sample project as a reference and follow its guide, which
 explains when to start a new project (**File > New Project...**, the wizard)
-or edit a working copy. The four walkthroughs use the Macintosh target. Follow the [Macintosh guide](../docs/platforms/macintosh.md)
+or edit a working copy. The Macintosh walkthroughs use the Macintosh target; the MOD tracker tutorial uses the Amiga. Follow the [Macintosh guide](../docs/platforms/macintosh.md)
 for their Build & Run prerequisites. The [platform guides](../docs/README.md#per-platform) cover the other targets,
 and the [game manuals](../docs/README.md#games) describe the cross-platform wizard examples. The guides use the current docking
 layout: Project pane, Designer and Code documents, Inspector, Output pane and
@@ -11,6 +11,7 @@ whole IDE.
 
 | Guide | Project |
 | --- | --- |
+| [Amiga MOD tracker](guides/amiga-mod-tracker.md) | [amiga-mod-tracker.cmideproj](samples/amiga-mod-tracker/amiga-mod-tracker.cmideproj) |
 | [Notepad](guides/classic-mac-for-dummies-1-notepad.md) | [Notepad.cmideproj](samples/notepad/Notepad.cmideproj) |
 | [Serial terminal](guides/classic-mac-for-dummies-2-serial-terminal.md) | [SerialTerminal.cmideproj](samples/serial-terminal/SerialTerminal.cmideproj) |
 | [Text adventure](guides/classic-mac-for-dummies-3-text-based-game.md) | [TextAdventure.cmideproj](samples/text-adventure/TextAdventure.cmideproj) |

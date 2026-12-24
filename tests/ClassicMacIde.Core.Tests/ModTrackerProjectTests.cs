@@ -8,6 +8,17 @@ namespace ClassicMacIde.Core.Tests;
 
 public sealed class ModTrackerProjectTests
 {
+    [Fact]
+    public void TheCheckedInSampleHasTheCurrentPlayerSources()
+    {
+        var sample = Path.Combine(GuestEmulator.RepoRoot(), "tutorial", "samples", "amiga-mod-tracker", "src");
+        foreach (var (name, text) in ModTrackerProject.SourceFiles())
+        {
+            // A new project's files begin with the licence header the IDE adds.
+            Assert.EndsWith(text.ReplaceLineEndings("\n"), File.ReadAllText(Path.Combine(sample, name)).ReplaceLineEndings("\n"));
+        }
+    }
+
     [Theory]
     [InlineData("amiga-500")]
     [InlineData("amiga-1200")]

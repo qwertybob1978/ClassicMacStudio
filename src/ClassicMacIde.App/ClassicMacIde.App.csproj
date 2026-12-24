@@ -38,6 +38,7 @@
     <EmbeddedResource Include="..\..\docs\installing-tools.md" LogicalName="Help/docs/installing-tools.md" />
     <EmbeddedResource Include="..\..\docs\floppy-hardware.md" LogicalName="Help/docs/floppy-hardware.md" />
     <EmbeddedResource Include="..\..\docs\sound-tutorial.md" LogicalName="Help/docs/sound-tutorial.md" />
+    <EmbeddedResource Include="..\..\tutorial\guides\amiga-mod-tracker.md" LogicalName="Help/tutorial/guides/amiga-mod-tracker.md" />
     <EmbeddedResource Include="..\..\docs\platforms-and-examples.md" LogicalName="Help/docs/platforms-and-examples.md" />
     <EmbeddedResource Include="..\..\docs\serial-and-transfer.md" LogicalName="Help/docs/serial-and-transfer.md" />
     <EmbeddedResource Include="..\..\docs\development.md" LogicalName="Help/docs/development.md" />

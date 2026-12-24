@@ -276,9 +276,10 @@ public partial class MainWindow
         RefreshProjectTree();
     }
 
-    /// <summary>The C64 petwin and gfxwin forms call handlers as <c>void name(void)</c>; the Mac and LVGL forms pass the form and an item.</summary>
+    /// <summary>The petwin and gfxwin forms call handlers as <c>void name(void)</c>; the Mac and LVGL forms pass the form and an item.</summary>
     private bool UsesParameterlessHandlers =>
-        AssetPlatformId == "c64" && _formTypeName is "GfxWinForm" or "MainForm";
+        (AssetPlatformId == "c64" || Core.Platforms.Source.ClassicComputers.Includes(AssetPlatformId)) &&
+        _formTypeName is "GfxWinForm" or "MainForm";
 
     private void UpdateBoundEventHandlerFormTypes(string oldFormTypeName, string newFormTypeName)
     {

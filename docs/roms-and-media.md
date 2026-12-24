@@ -51,7 +51,8 @@ entitled to use. Store the dump in your own folder.
 
 ## MS-DOS and PC hardware profiles
 
-DOSBox-X needs no ROM. PCem emulates real PC hardware and needs the ROM set of the machine you pick, in its `roms`
+DOSBox-X needs no ROM. PCem also needs a bootable DOS floppy image you own; see
+[Run in PCem](platforms/dos-pc.md#run-in-pcem). PCem emulates real PC hardware and needs the ROM set of the machine you pick, in its `roms`
 folder (the installer creates it and registers it as **PCem ROMs**). Obtain those ROMs from hardware you own or from a
 source you are licensed to use. Boot media (MS-DOS, drivers such as a mouse driver) must also be your own.
 

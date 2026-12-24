@@ -44,9 +44,9 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 
 ## Architecture
@@ -168,8 +168,29 @@ setting is skipped, so it never hides a working variable. New tools add a catalo
 their locator; tests pass `resolver.Environment` explicitly (`ToolDirectoryTests`). The Macintosh PowerShell scripts get
 `MINIVMAC_DIR`, `BASILISK_DIR` and `MAC_IMAGES_DIR` from `ToolDirectories.MacScriptEnvironment()`. The IDE passes
 `-WslDistribution` and `-Retro68Toolchain` from the tool-directory entries. The UI is `ToolOptionsWindow`
-(Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
-entry is validated and shown but PCem itself is not redirected.
+(Tools > Options). For PCem see below.
+
+**Running in PCem.** `PcemRunner` (in `EmulatorRunners.cs`) uses `PcemInstall` and `DosBootDisk` in `Platforms/Dos`.
+`PcemInstall.SelectMachine` picks a machine from the profile (CPU, card bus) whose ROM files exist, and checks the card's
+video BIOS (`CardRoms`, names as in PCem's `vid_*.c`). `DosBootDisk` reads a user's bootable FAT12 floppy (boot sector,
+kernel files, `COMMAND.COM`) and writes a new one with `Fat12Floppy`, rewriting only the BPB so the geometry suits the
+machine; system files come first in the root directory. PCem derives every writable path from the folder of its
+executable, and writes `flash.bin` into the first ROM path holding the board's folder. `PrepareHome` therefore copies the
+program and DLLs to a private home, writes `pcem.cfg` there with `roms_paths` = `<home>/roms` (empty board folders) then
+the user's ROM folder, and seeds `nvr/default` with the factory CMOS images minus their hard disk. Memory sizes in the
+machine table match those images, and XT machines get two floppy drives (the IBM XT BIOS reports error 601 otherwise).
+The run writes `build/pcem/boot.img` and `classicstudio-<machine>.cfg`. The IDE's DOS build calls `build-and-run.ps1
+-NoLaunch` when **Run > PCem** is selected (`ClassicMacIdeSettings.DosEmulator`). Tests: `PcemRunTests` (made-up ROMs and DOS
+files).
+
+**Atari and Spectrum disks.** `AtariDisk` builds a bootable ATR from an XEX with the loader in `atari_boot.s` (its
+assembled bytes are embedded and checked against the source when cc65 is present). `Plus3Disk` takes the CODE blocks of
+Z88DK's TAP file, writes a +3DOS file system with a `DISK` BASIC loader and wraps it in a `.dsk`. A `FloppyMedium` with
+`RawSize` set is written to a physical disk from `ToFlux`, its bare sector data.
+
+**DOS processor and coprocessor.** `DosCompilerOptions` writes `dos-compiler.cfg`; `build.bat` turns it into
+`CPU_ARGS` and `FPU_ARGS` for every `wcc` and `wcl` line. Open Watcom needs no patch: the V20 is an 80186 target, and
+its own opcodes are inline assembly in `platforms/dos/runtime/v20/nec_v20.h`.
 
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
@@ -317,6 +338,22 @@ with synthesised samples (envelope plus loop, one-shot drums). The replayer is o
 `audio.device` channel allocation, DMA restart with raster-line waits; it uses no Kickstart 2.0 calls. `SoundImporter.FromMod`
 copies a module of up to four channels unchanged for the `paula` chip (pattern-break rows are decimal in the file, binary in
 the song).
+
+**DOS tracker projects (`Sound/DosTrackerProject.cs`).** Template `dos-tracker` of the dos-x86 platform. Sources, all in
+`Sound/Players/`: `dostracker.c` (copied as `src/main.c`, text screen and card selection), `dosherc.c` (the 720 x 348
+Hercules screen), `dosaudio.h`, `dosplayer.c` (sequencer,
+mirrors `SoundSequencer`; its presence makes the project `ProjectKind.Sound`), `dossynth.c` (cards that make their own sound,
+ticked from the timer interrupt at the song rate) and `dospcm.c` (mixer, DMA ring, LPT and speaker output, GUS).
+`WriteGeneratedSources` calls `DosTrackerProject.Refresh`, which writes `src/song_data.h`, `src/song_data.c` (patterns of 5-byte
+cells, instruments with OPL, SID and MIDI settings and a sample; large arrays are `__far`) and `build/tracker-sound.conf`
+(the DOSBox-X sound sections for the song's card), plus `src/screen_font.h` from `assets/charsets/tracker.cmchars` (the
+bundled `tracker.cmchars` is written there when the project has none). The charset platform `dos-x86` exists for this: the
+Charset editor is shown by default in DOS sound projects only, not in DOS games. `platforms/dos/runtime/build.bat` builds `TRACKER.EXE` (16-bit, large model,
+8086 code) and `build-and-run.ps1` starts it, on a Hercules, CGA or SVGA machine
+to match the profile. `dosherc.c` draws in small pieces and calls
+`herc_service` between them so that the card stays fed; wave panels are drawn one per song tick and skipped while
+`sound_late` is set. To add a card, add a `Driver` entry, its id to `SoundCardCatalog` and, when the IDE uses another id, an alias in
+`dostracker.c`; `DosTrackerProjectTests` checks that every DOS card of the IDE has a driver.
 
 **Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
 `ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.Create` (Help > Create SID music tutorial project) creates a sound project (below) for the chosen machine and writes the three songs (Grieg, Bach and the original Neon Horizon, which `scripts/music/make-neon-horizon.py` generates as MIDI); the chosen one becomes `assets/sound/song.cmsound`. A test imports each
@@ -887,6 +924,32 @@ compare seven generator recipes at 100 seeds each using FNV-1a fixtures, and tes
 The Config test covers input masks and options-file corruption. `--smoke-test` opens all three shipped assets, and
 `CLASSICSTUDIO_SMOKE_ASSET_SHOTS` saves their IDE screenshots to the chosen folder.
 
+## DOS extended PC package (PicoMEM and EMS)
+
+`platforms/dos/runtime/extended/` is an optional C library for DOS projects, original code under GPLv3. `xpc.h` is the
+public API; `xpc_card.c` (detection, command channel, device services), `xpc_ems.c` (LIM EMS through INT 67h) and
+`xpc_hw.c` (the only code touching ports, interrupts and far memory, behind `xpc_hw.h`) implement it. Core embeds the
+files (`ClassicMacIde.Extended.*`); `DosExtendedPackage` copies them into `<project>/extended/`, and `MainWindow.ExtendedPc.cs`
+is the **Run** menu toggle. The presence of `extended/xpc.h` is the whole opt-in state: there is no project-file field.
+`build.bat` then adds `-dXPC_ENABLED -i=<project>\extended`, compiles every `.c` in the folder and links the objects in all
+of its build paths. `ProjectPackage` includes the folder. The native preview links `platforms/dos/preview/xpc_hw_none.c`
+(no card, no driver) in place of `xpc_hw.c`.
+
+The card interface, as read from the PicoMEM firmware:
+
+| Item | Detail |
+|---|---|
+| Detection | INT 13h `AH=60h AL=00h DX=1234h` answers `DX=AA55h`, `AX`=port, `BX`=BIOS segment, `CX`=IRQ and device bits; without the BIOS the test port (base+3, counts up on each read) is probed at 2A0h |
+| Ports | base+0 command (write) and status (read: 0 ready, 1 busy, 2 error, 3 unknown), base+1/+2 data low and high |
+| BIOS functions | 1: EMS port and page frame; 3: board, firmware revision, offset of the command parameter block |
+| Shared memory | BIOS segment, offset 4000h; command answers in the parameter block, the clock buffer at offset 5F00h |
+
+To add a command: add its `XPC_CMD_` number and a wrapper in `xpc_card.c`, answer it in the simulation in
+`tests/dos-extended/xpc_sim_test.c` and add checks there. A new source file also goes into
+`DosExtendedPackage.FileNames` (a test compares the list with the folder). `DosExtendedPackageTests` compiles the simulation
+with Open Watcom and runs it on the host, compiles the DOS check program and builds projects through `build.bat`.
+`tests/dos-extended/xpc_dos_check.c` is the program to run in an emulator with EMS or on real hardware.
+
 ## Rule: 1-bit screens use native, dedicated graphics
 
 Repository rule 6: editions for the Hercules card (720 x 348) and for 1-bit Macintoshes (512 x 342: Plus, SE, Classic) must not run
@@ -1192,15 +1255,28 @@ Where assembler and platform tricks would speed up the games (backend primitives
 
 New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](../docs/editor-specs.md).
 
-## Atari 8-bit, ZX Spectrum and VIC-20 (first stage)
+## Atari 8-bit, ZX Spectrum and VIC-20
 
 `Platforms/Source/ClassicComputers.cs` holds the three platforms (`atari8`, `zx-spectrum`, `vic20`): profiles, the
 text screen template, the build steps (`cl65 -t atarixl|atari|vic20`, `zcc +zx -create-app`) and the two VIC-20 linker
 configurations cc65 does not ship (+3 KB and +8 KB; +32 KB uses cc65's `vic20-32k.cfg`). The runners are in
 `Emulators/ClassicComputerRunners.cs` (`AltirraRunner`, `FuseRunner`) and `ViceRunner("vic20")` (`xvic -memory`).
-`EditorLayouts.Capabilities` returns no editors for them; adding a backend means removing that platform from the early
-return and declaring the editor in the capability table, with a case in `EditorLayoutTests` or `ClassicComputerTests`.
-VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectrum have no disk export.
+`EditorLayouts.Capabilities` returns the Designer only, and only for the profiles of
+`ClassicComputers.SupportsForms` (every Atari and Spectrum profile, the VIC-20 with 32 KB); adding another backend means
+declaring its editor there, with a case in `EditorLayoutTests` or the tests named below.
+VIC-20 shares the Commodore floppy media (`ProjectDiskImage`).
+
+**Applications.** The spreadsheet (`Apps/sheet.c`, `ss_text.c`, grid sizes per machine in `sheet.h`) and the small-screen
+word processor (`Apps/wp_small.c` over `wp_core`) draw through the terminal layer `ss_term.h`: `ss_term_cc65.c` on the
+Atari and VIC-20, `ss_term_zx.c` (ROM font, keyboard matrix) on the Spectrum. The Spectrum saves with `zx_tape.c` (ROM
+tape routines) and `ss_zx_file.c`, and its application builds use `-zorg=24576`. `SpreadsheetApp.AppliesTo` and
+`WordProcessorTemplate` decide which profiles are offered. `SmallComputerAppTests` creates and builds every one.
+
+**Forms.** `ClassicComputerForms` wraps `PetwinFormSupport` with the machine's width. `PetwinCodeGenerator.ColumnsOf` and
+`RowsOf` give 40 x 24, 32 x 24 and 22 x 23; `PetwinWidgetCatalog.CreateRegistry(columns, rows)` cuts default widget sizes
+to fit. The runtime `platforms/c64/petwin/petwin.c` has one screen backend per machine; code outside the Commodore
+machines names glyphs with the `G_*` macros. `PetwinPalette.For` holds the colour maps the designer preview shares with
+the runtime (keep them equal). `SmallComputerFormTests` checks the layout, the editors and the build of each profile.
 
 ## MSX1 and MSX2
 
