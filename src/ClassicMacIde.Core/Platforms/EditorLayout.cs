@@ -343,8 +343,10 @@ public static class EditorLayouts
         IEnumerable<string> wanted = kind switch
         {
             ProjectKind.Application => [EditorIds.Designer, EditorIds.Flow],
-            ProjectKind.Game => [.. (game ?? GameProfile.Puzzle).Editors, EditorIds.Tests],
-            ProjectKind.Sound => [EditorIds.Sound],
+            // No DOS game reads a character set, so the Charset editor is not offered to one by default.
+            ProjectKind.Game => [.. (game ?? GameProfile.Puzzle).Editors.Where(id => platformId != "dos-x86" || id != EditorIds.Charset), EditorIds.Tests],
+            // The DOS tracker's Hercules screen draws with the project's own font.
+            ProjectKind.Sound => platformId == "dos-x86" ? [EditorIds.Sound, EditorIds.Charset] : [EditorIds.Sound],
             _ => [],
         };
         return EditorLayout.From(wanted.Where(capable.Has));
@@ -356,7 +358,7 @@ public static class EditorLayouts
         var capable = Capabilities(platformId, hardwareId);
         var defaults = Defaults(platformId, kind, game, hardwareId);
         var ids = EditorIds.All.Where(id => capable.Has(id) &&
-            AppliesToKind(id, kind) &&
+            (AppliesToKind(id, kind) || (kind == ProjectKind.Sound && id == EditorIds.Charset && platformId == "dos-x86")) &&
             (defaults.Has(id) || prefs.Show.Contains(id)) && !prefs.Hide.Contains(id));
         return EditorLayout.From(ids);
     }

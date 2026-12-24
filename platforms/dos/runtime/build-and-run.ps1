@@ -70,7 +70,9 @@ if ($isTracker) {
     $soundPath = Join-Path $outputDirectory 'tracker-sound.conf'
     $sound = if (Test-Path -LiteralPath $soundPath) { Get-Content -LiteralPath $soundPath } else { @() }
     $trackerConfig = Join-Path $outputDirectory 'dosbox-tracker.conf'
-    @('[sdl]', 'fullscreen = false', '', '[dosbox]', 'machine = svga_s3', 'memsize = 4', 'startbanner = false', '',
+    # A Hercules profile shows the tracker's own 720 x 348 screen.
+    $machine = if ($env:FREERTOSX86_DISPLAY -in 'cga640', 'cga320') { 'cga' } elseif ($env:FREERTOSX86_DISPLAY -eq 'vga') { 'svga_s3' } else { 'hercules' }
+    @('[sdl]', 'fullscreen = false', '', '[dosbox]', "machine = $machine", 'memsize = 4', 'startbanner = false', '',
       '[cpu]', 'cycles = 20000', '') + $sound +
     @('[autoexec]', 'mount c .', 'c:', 'cd BUILD', 'TRACKER.EXE', 'exit') |
         Set-Content -LiteralPath $trackerConfig -Encoding ASCII
