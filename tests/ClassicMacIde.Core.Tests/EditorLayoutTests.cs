@@ -8,6 +8,32 @@ public sealed class EditorLayoutTests
 {
     private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80"];
 
+    [Theory]
+    [InlineData("mac", "ss_mac.c")]
+    [InlineData("dos-x86", "wp_dos_text.c")]
+    [InlineData("amiga", "ss_config.h")]
+    [InlineData("c64", "main.c")]
+    public void SourceApplicationsUseTheCodeEditor(string platformId, string entryFile)
+    {
+        var directory = Directory.CreateTempSubdirectory("cms-source-layout-");
+        try
+        {
+            var source = Directory.CreateDirectory(Path.Combine(directory.FullName, "src"));
+            File.WriteAllText(Path.Combine(source.FullName, entryFile), "");
+            var kind = EditorLayouts.KindOf(directory.FullName, "src", platformId);
+            Assert.Equal(ProjectKind.SourceApplication, kind);
+            var prefs = new EditorPrefs([EditorIds.Designer, EditorIds.Flow], []);
+            var layout = EditorLayouts.Resolve(platformId, kind, null, prefs);
+            Assert.False(layout.Designer);
+            Assert.False(layout.Flow);
+            Assert.Equal([DockIds.Code], DockLayouts.DefaultPlan(kind, layout).VisibleEditors);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void LevelEditorDefaultsToSpatialProfiles()
     {

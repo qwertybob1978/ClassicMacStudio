@@ -56,29 +56,7 @@ public static class ExampleGames
         var platform = DesignerPlatforms.For(platformId);
         var profile = ProfileFor(platform, profileId);
         var name = platformId + "-" + templateId;
-        var output = platform.CreateProject(templateId, name, profile);
-        var sourceFolder = GameWorkspace.SourceFolderForNewProject(platform, templateId);
-        Directory.CreateDirectory(directory);
         var file = Path.Combine(directory, name + ".cmideproj");
-        if (platformId == "mac")
-        {
-            MacProjectTemplates.WriteProject(output, file);
-        }
-        else
-        {
-            ClassicMacProjectSerializer.Save(file, output.Project);
-            var source = Path.Combine(directory, sourceFolder);
-            Directory.CreateDirectory(source);
-            foreach (var (fileName, content) in output.SourceFiles)
-            {
-                File.WriteAllText(Path.Combine(source, fileName), content);
-            }
-
-            platform.WriteGeneratedSources(output.Project, directory);
-            LicenseHeader.WriteNotice(directory);
-        }
-
-        GameWorkspace.Scaffold(directory, platformId, sourceFolder, name);
-        return file;
+        return GameWorkspace.CreateProject(platform, templateId, profile, file);
     }
 }

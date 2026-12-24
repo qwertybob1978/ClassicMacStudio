@@ -37,7 +37,7 @@ public partial class MainWindow
         {
             content = CreatePetwinPreview(model);
         }
-        else if (_platform.Id != "mac")
+        else if (_platform.Id != "mac" || CurrentProjectIsLvglForm)
         {
             content = CreateGenericWidgetPreview(model, definition);
         }

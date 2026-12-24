@@ -20,11 +20,30 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -Comp
 The script starts with a disclaimer: you use it at your own permission and risk, the author accepts no liability, and
 nothing happens until you type `I AGREE` in capitals. It installs cc65, VICE, Z88DK, AppleWin, AppleCommander,
 DOSBox-X, PCem, Open Watcom, WinUAE, Mini vMac (stock Mac II build), and the FreeRTOS kernel. With `-All` or by name it
-also installs MinGW through winget and builds Retro68 and amiga-gcc inside WSL (about an hour each). No ROMs or
+also installs OpenCBM for XUM1541, installs MinGW through winget and builds Retro68 and amiga-gcc inside WSL (about
+an hour each). The default set also includes Basilisk II and Greaseweazle. No ROMs or
 licensed media are downloaded; the script ends with the list of what you still need and
 [ROMs, system disks and licensed media](../docs/roms-and-media.md) explains how to get each legally: Amiga Forever for the Amiga,
 C64 Forever for the Commodore 64, a ROM dump from hardware you own for Apple II and Macintosh.
 Each platform guide lists manual installation steps.
+
+To install just the Macintosh emulator and floppy tools, run the following in PowerShell.
+
+```powershell
+& .\scripts\windows\install-tools.ps1 -Components basilisk,greaseweazle,xum1541
+```
+
+- Basilisk II includes its bundled Windows runtime libraries. Supply your own Macintosh ROM and compatible system
+  disk for emulation. [Basilisk II for Windows releases](https://www.emaculation.com/forum/viewtopic.php?t=5282)
+- Greaseweazle includes its host runtime. Windows 10 and 11 load Microsoft's USB serial driver when you attach the
+  board. [Greaseweazle installation guide](https://github.com/keirf/greaseweazle/wiki/Software-Installation)
+- OpenCBM includes `cbmctrl`, `d64copy`, `imgcopy`, `cbmformat`, the XUM1541 plugin and libusb. Windows may ask for
+  administrator permission to register the plugin. For a connected XUM1541 or ZoomFloppy that needs a USB driver,
+  add `-InstallXum1541Driver` when installing the `xum1541` component.
+  [OpenCBM Windows setup](https://opencbm.trikaliotis.net/opencbm-12.html)
+
+The installer records the resulting folders. Review them under **Tools > Options > Tool directories** for Basilisk II
+and on the two hardware tabs for floppy writers. [Floppy hardware guide](floppy-hardware.md)
 
 ## Windows and tool directories
 

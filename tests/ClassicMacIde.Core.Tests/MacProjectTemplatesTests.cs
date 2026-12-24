@@ -58,9 +58,8 @@ public sealed class MacProjectTemplatesTests : IDisposable
     public void UnknownTemplateIsRejected() =>
         Assert.Throws<ArgumentException>(() => MacProjectTemplates.Get("nope"));
 
-    // An empty form is not buildable by design ("Add at least one widget").
     public static IEnumerable<object[]> BuildableTemplateIds() =>
-        MacProjectTemplates.All.Where(t => t.Id != "blank").Select(t => new object[] { t.Id });
+        MacProjectTemplates.All.Select(t => new object[] { t.Id });
 
     [RetroTheory]
     [MemberData(nameof(BuildableTemplateIds))]

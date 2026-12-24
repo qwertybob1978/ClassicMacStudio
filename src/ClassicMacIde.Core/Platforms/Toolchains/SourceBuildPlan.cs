@@ -27,6 +27,12 @@ public sealed record SourceBuildPlan(
 
     public bool CanBuild => Missing.Count == 0;
 
+    public static string ProgramNameFor(string projectName)
+    {
+        var name = new string(projectName.Where(char.IsAsciiLetterOrDigit).ToArray());
+        return name.Length == 0 ? "program" : name;
+    }
+
     /// <summary>
     /// Plans a build of <c>src/*.c</c> in <paramref name="projectDirectory"/> into <c>build/</c> for a source platform.
     /// Returns a plan whose <see cref="Missing"/> lists the absent tools when they are not installed.
@@ -49,11 +55,7 @@ public sealed record SourceBuildPlan(
                                            !Path.GetFileName(path).Equals("retro_gfx_host.c", StringComparison.OrdinalIgnoreCase));
         var settings = environment ?? ToolDirectories.Environment;
         var fps = graphics && settings("RETRO_FPS") == "1";
-        var name = new string(projectName.Where(char.IsAsciiLetterOrDigit).ToArray());
-        if (name.Length == 0)
-        {
-            name = "program";
-        }
+        var name = ProgramNameFor(projectName);
 
         var missing = new List<string>();
         var copies = new List<BuildCopy>();
@@ -121,7 +123,7 @@ public sealed record SourceBuildPlan(
                 diskName = diskName.Length > 15 ? diskName[..15] : diskName;
                 var binary = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".apple");
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".po");
-                var template = AppleCommanderTool.LocateProDosTemplate(repositoryRoot);
+                var template = AppleCommanderTool.LocateProDosTemplate(repositoryRoot, environment);
                 // A program that uses the enhanced IIe features (MouseText, 80 columns) builds for apple2enh.
                 var enhanced = sources.Any(path => File.ReadAllText(path).Contains("<apple2enh.h>", StringComparison.Ordinal));
                 var large = graphics && Source.AppleGraphics.Is128K(profileId);
@@ -159,7 +161,7 @@ public sealed record SourceBuildPlan(
                 }
                 else if (template is null)
                 {
-                    missing.Add("a bootable ProDOS image (ProDOS_2_4_3.po from AppleWin in .local-tools/applewin)");
+                    missing.Add("a bootable ProDOS image (ProDOS_2_4_3.po in the AppleWin folder)");
                 }
                 else
                 {

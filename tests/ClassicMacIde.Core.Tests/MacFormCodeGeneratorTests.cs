@@ -678,13 +678,15 @@ public class MacFormCodeGeneratorTests
     }
 
     [Fact]
-    public void RequiresAtLeastOneControlToBuildAModalForm()
+    public void BlankFormGeneratesAWindowWithNoWidgets()
     {
-        Assert.Throws<ArgumentException>(() => MacFormCodeGenerator.Generate(
+        var generated = MacFormCodeGenerator.Generate(
             MacTargetProfiles.All[0],
             "DesignerForm",
             "Empty",
-            []));
+            []);
+        Assert.Contains("\"Empty\"", generated.ResourceSource);
+        Assert.Contains("resource 'DITL' (128)", generated.ResourceSource);
     }
 
     [Fact]

@@ -136,7 +136,7 @@ public sealed class WordProcessorTests : IDisposable
     {
         var project = WordProcessorTemplate.CreateWorkspace(platformId, WordProcessorTemplate.TemplateId, Path.Combine(_work, platformId));
         var directory = Path.GetDirectoryName(project)!;
-        var source = Path.Combine(directory, DesignerPlatforms.For(platformId).SourceFolderName);
+        var source = Path.Combine(directory, GameWorkspace.SourceFolder);
         Assert.True(File.Exists(project));
         Assert.True(File.Exists(Path.Combine(source, "wp_core.c")));
         Assert.True(File.Exists(Path.Combine(source, "wp_core.h")));

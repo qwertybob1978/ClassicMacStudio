@@ -155,10 +155,17 @@ public sealed record AppleCommanderTool(string Executable)
     }
 
     /// <summary>The bootable ProDOS template image shipped with AppleWin, when present.</summary>
-    public static string? LocateProDosTemplate(string repositoryRoot) =>
-        ToolLookup.FirstExisting(
-            [ToolLookup.LocalTools(repositoryRoot, "applewin", "ProDOS_2_4_3.po")],
+    public static string? LocateProDosTemplate(string repositoryRoot, Func<string, string?>? environment = null)
+    {
+        environment ??= ToolDirectories.Environment;
+        var appleWin = environment("APPLEWIN");
+        var directory = File.Exists(appleWin) ? Path.GetDirectoryName(appleWin) : appleWin;
+        const string fileName = "ProDOS_2_4_3.po";
+        return ToolLookup.FirstExisting(
+            [string.IsNullOrWhiteSpace(directory) ? null : Path.Combine(directory, fileName),
+                ToolLookup.LocalTools(repositoryRoot, "applewin", fileName)],
             File.Exists);
+    }
 
     /// <summary>
     /// Copies the template to <paramref name="diskPath"/> and returns the AppleCommander steps that put the

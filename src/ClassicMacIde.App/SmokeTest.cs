@@ -1,8 +1,10 @@
 ﻿using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using ClassicMacIde.Core;
 using ClassicMacIde.Core.Platforms;
+using ClassicMacIde.Core.Platforms.Toolchains;
 
 namespace ClassicMacIde.App;
 
@@ -24,6 +26,8 @@ internal static class SmokeTest
         Environment.SetEnvironmentVariable(
             ClassicMacIdeSettingsStore.DataDirectoryVariable, dataDirectory);
         var logPath = Path.Combine(dataDirectory, "smoke-test.log");
+        void Checkpoint(string stage) => TryWrite(logPath, $"Checking {stage}{Environment.NewLine}");
+        var startupOnly = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_STARTUP_ONLY") == "1";
 
         try
         {
@@ -33,9 +37,10 @@ internal static class SmokeTest
             }
 
             var windows = new List<Window>();
+            Checkpoint("Help");
             // The help diagrams are checked first, in a window of their own: the wait would otherwise let the main window's
             // timers run and its "unsaved changes" prompt would block the later steps.
-            CheckHelpDiagrams();
+            if (!startupOnly) CheckHelpDiagrams();
             var main = Track(new MainWindow(), windows);
             // Optional: CLASSICSTUDIO_SMOKE_SIZE=<width>x<height> sizes the window (screenshots).
             var size = (Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SIZE") ?? "").Split('x');
@@ -47,15 +52,21 @@ internal static class SmokeTest
             }
 
             main.Show();
+            Checkpoint("main window startup");
             Pump();
             if (commandLine.ProjectPath is not null)
             {
+                Checkpoint("the startup project");
                 var opened = main.OpenProjectFromCommandLine(commandLine.ProjectPath);
                 Pump();
                 if (!opened)
                 {
                     throw new InvalidOperationException(
                         $"Could not open project '{commandLine.ProjectPath}'.");
+                }
+                if (!main.HasBuildableProjectForSmoke())
+                {
+                    throw new InvalidOperationException("The startup project's editor or build controls were unavailable.");
                 }
             }
 
@@ -91,7 +102,23 @@ internal static class SmokeTest
             {
                 SaveScreenshot(main, shot);
             }
+            if (startupOnly)
+            {
+                main.CloseAfterSmokeTest();
+                TryDelete(dataDirectory);
+                return 0;
+            }
 
+            // The editor, completion and theme checks use a known workspace regardless of the startup sample.
+            Checkpoint("the Macintosh designer fixture");
+            var mac = DesignerPlatforms.For("mac");
+            var fixture = GameWorkspace.CreateProject(mac, "counter", mac.TargetProfiles.Single(p => p.Id == "mac-plus-68k"),
+                Path.Combine(dataDirectory, "smoke-designer", "Counter.cmideproj"));
+            if (!main.OpensSampleInExpectedEditor(fixture, null))
+                throw new InvalidOperationException("The Macintosh Toolbox designer fixture did not open.");
+            Pump();
+
+            Checkpoint("the docking layout");
             var dockProblem = main.SelfTestDockLayout();
             Pump();
             if (dockProblem is not null)
@@ -99,6 +126,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Docking self-test: " + dockProblem);
             }
 
+            Checkpoint("the Window menu");
             var windowProblem = main.SelfTestWindowDropDown(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_WINDOW_SHOT"));
             Pump();
             if (windowProblem is not null)
@@ -106,6 +134,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Window drop-down self-test: " + windowProblem);
             }
 
+            Checkpoint("designer history, editing and profiles");
             var historyProblem = main.HasWidgetDesigner ? main.SelfTestHistory() : null;
             Pump();
             if (historyProblem is not null)
@@ -133,6 +162,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Memory report self-test: " + memoryProblem);
             }
 
+            Checkpoint("the Problems pane and application settings");
             var problemsProblem = main.HasWidgetDesigner ? main.SelfTestProblems() : null;
             Pump();
             if (problemsProblem is not null)
@@ -147,7 +177,14 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
             }
 
-            var editorsProblem = main.SelfTestEditors(dataDirectory) ?? main.SelfTestSound(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SOUND_SHOT")) ?? main.SelfTestWidgetGallery() ?? main.SelfTestHelp(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_HELP_SHOT")) ?? main.SelfTestTheme(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_LIGHT_SHOT"), Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_DARK_SHOT")) ?? main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TESTS_SHOT")) ?? main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TESTS_SHOT"));
+            Checkpoint("platform editors, Help, themes and game tests");
+            var editorsProblem = main.SelfTestEditors(dataDirectory) ??
+                main.SelfTestSound(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SOUND_SHOT")) ??
+                main.SelfTestWidgetGallery() ??
+                main.SelfTestHelp(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_HELP_SHOT")) ??
+                main.SelfTestTheme(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_LIGHT_SHOT"),
+                    Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_DARK_SHOT")) ??
+                main.SelfTestGameTests(dataDirectory, Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_TESTS_SHOT"));
             Pump();
             if (editorsProblem is not null)
             {
@@ -162,6 +199,7 @@ internal static class SmokeTest
             }
 
             var gitFolder = Path.Combine(dataDirectory, "git-check");
+            Checkpoint("source control and code assistance");
             ClassicMacIde.Core.GitRepository.Init(gitFolder);
             File.WriteAllText(Path.Combine(gitFolder, "a.c"), "int a;\n");
             var sourceControl = Track(new SourceControlWindow(gitFolder), windows);
@@ -185,6 +223,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Assistant/feedback self-test: " + assistantProblem);
             }
 
+            Checkpoint("the wizards and floppy dialogs");
             var wizard = Track(new NewProjectWindow(), windows);
             wizard.Show();
             if (wizard.SelectedTemplate is null || wizard.SelectedProfile is null)
@@ -228,11 +267,44 @@ internal static class SmokeTest
             {
                 SaveScreenshot(options, optionsShot);
             }
+            CheckFloppyWindows(options, windows, dataDirectory);
 
             Track(new HelpWindow(), windows).Show();
-            Track(new SerialTerminalWindow(null, null), windows).Show();
+            var terminal = Track(new SerialTerminalWindow("COM23", null), windows);
+            terminal.Show();
+            Pump();
+            ((ComboBox)terminal.FindName("TerminalComPortComboBox")).Text = "COM24";
+            ((Button)terminal.FindName("RefreshPortsButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (((ComboBox)terminal.FindName("TerminalComPortComboBox")).Text != "COM24" ||
+                ((ComboBox)terminal.FindName("BasiliskComPortComboBox")).Text != "COM23")
+                throw new InvalidOperationException("Refreshing serial ports erased a configured COM endpoint.");
+            var serialShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SERIAL_PORTS_SHOT");
+            if (!string.IsNullOrWhiteSpace(serialShot)) SaveScreenshot(terminal, serialShot);
             Track(new SerialAgentConnectionWindow(), windows).Show();
             Pump();
+
+            foreach (var (platformId, profileId, template, entry) in new (string, string, string, string?)[]
+            {
+                ("mac", "mac-plus-68k", "spreadsheet", "ss_mac.c"),
+                ("mac", "mac-plus-68k", "lvgl-form", null),
+                ("dos-x86", "dos-80386-vga", "spreadsheet", "ss_dos.c"),
+                ("amiga", "amiga-1200", "hello-window", "main.c"),
+                ("c64", "c128-native-80", "spreadsheet", "main.c"),
+                ("c64u", "c64u-elite2", "spreadsheet", "main.c"),
+                ("apple2", "apple-iie", "spreadsheet", "main.c"),
+                ("cpm-z80", "c128-cpm", "spreadsheet", "main.c"),
+            })
+            {
+                Checkpoint($"{platformId}/{template}");
+                var platform = DesignerPlatforms.For(platformId);
+                var profile = platform.TargetProfiles.Single(candidate => candidate.Id == profileId);
+                var file = GameWorkspace.CreateProject(platform, template, profile,
+                    Path.Combine(dataDirectory, platformId + "-" + template, "Sample.cmideproj"));
+                if (!main.OpensSampleInExpectedEditor(file, entry))
+                {
+                    throw new InvalidOperationException($"{platformId}/{template} did not open in its editor with Build & Run available.");
+                }
+            }
 
             var assetShots = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_ASSET_SHOTS");
             if (!string.IsNullOrWhiteSpace(assetShots)) Directory.CreateDirectory(assetShots);
@@ -255,9 +327,11 @@ internal static class SmokeTest
                 if (!string.IsNullOrWhiteSpace(assetShots)) SaveScreenshot(main, Path.Combine(assetShots, editor + ".png"));
             }
 
+            Checkpoint("window shutdown");
             foreach (var window in windows.AsEnumerable().Reverse())
             {
-                window.Close();
+                if (window == main) main.CloseAfterSmokeTest();
+                else window.Close();
             }
 
             Pump();
@@ -283,6 +357,134 @@ internal static class SmokeTest
         encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
         using var stream = File.Create(path);
         encoder.Save(stream);
+    }
+
+    /// <summary>Walks the setup wizard with a fake tool, so no hardware and no real program is involved.</summary>
+    private static void CheckFloppySetup(List<Window> windows, string directory)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(directory, "greaseweazle"));
+        File.WriteAllBytes(Path.Combine(folder.FullName, "gw.exe"), []);
+        var commands = new List<string>();
+        var confirmations = 0;
+        var wizard = Track(new FloppySetupWindow(ProjectDiskImage.Dos, new FloppyHardwareSettings(),
+            new Dictionary<string, string> { ["greaseweazle"] = folder.FullName }, null, run: (command, output, _, _) =>
+            {
+                commands.Add(string.Join(' ', command.Arguments));
+                foreach (var line in command.Arguments[0] switch
+                {
+                    "info" => new[] { "Host Tools: 1.23", "Device:", "  Model:    Greaseweazle V4", "  Firmware: 1.6" },
+                    "rpm" => ["Ar.Mean: 200.02ms = 299.97 RPM"],
+                    _ => ["All tracks verified"],
+                }) output(line);
+                return Task.FromResult(0);
+            }, confirm: _ => ++confirmations > 0), windows);
+        wizard.Show();
+        Pump();
+        var buttons = ((DockPanel)wizard.Content).Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
+        void Next()
+        {
+            buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump();
+        }
+
+        var shot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_SETUP_SHOT");
+        if (!string.IsNullOrWhiteSpace(shot)) SaveScreenshot(wizard, shot);
+        // The fake runner completes at once, so each check has finished when its task is returned.
+        Next();
+        Next();
+        wizard.DetectAsync().GetAwaiter().GetResult();
+        Next();
+        wizard.MeasureAsync().GetAwaiter().GetResult();
+        wizard.ScratchAsync().GetAwaiter().GetResult();
+        Pump();
+        Next();
+        var summary = string.Join(' ', ((StackPanel)((ContentControl)((ScrollViewer)((DockPanel)wizard.Content).Children
+            .OfType<ScrollViewer>().Single()).Content).Content).Children.OfType<TextBlock>().Select(text => text.Text));
+        if (commands.Count != 3 || confirmations != 1 || !commands[2].Contains("--tracks=c=0:h=0") ||
+            summary.Contains("failed") || summary.Contains("not run") || (string)buttons[1].Content != "Finish")
+        {
+            throw new InvalidOperationException("The floppy setup wizard did not complete its checks: " + summary);
+        }
+    }
+
+    private static void CheckFloppyWindows(ToolOptionsWindow options, List<Window> windows, string directory)
+    {
+        var tabs = ((DockPanel)options.Content).Children.OfType<TabControl>().Single();
+        string[] labels = ["Tool directories", "Greaseweazle", "XUM1541", "Code assistance", "Feedback"];
+        if (!tabs.Items.OfType<TabItem>().Select(tab => tab.Header as string).SequenceEqual(labels))
+        {
+            throw new InvalidOperationException("The tabbed Options dialog is missing a settings page.");
+        }
+        foreach (var tab in tabs.Items.OfType<TabItem>())
+        {
+            tabs.SelectedItem = tab;
+            Pump();
+            if (tab.Content is not ScrollViewer { ActualHeight: > 0 })
+            {
+                throw new InvalidOperationException($"The Options tab '{tab.Header}' did not render.");
+            }
+        }
+
+        tabs.SelectedIndex = 1;
+        Pump();
+        var optionsShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_OPTIONS_SHOT");
+        if (!string.IsNullOrWhiteSpace(optionsShot)) SaveScreenshot(options, optionsShot);
+
+        var program = Path.Combine(directory, "Sample.prg");
+        File.WriteAllBytes(program, [0x01, 0x08, 0x00, 0x00]);
+        var image = ProjectDiskImage.Create("c64", program);
+        var toolFolder = Directory.CreateDirectory(Path.Combine(directory, "opencbm"));
+        foreach (var executable in new[] { "cbmctrl.exe", "cbmformat.exe", "d64copy.exe" })
+            File.WriteAllBytes(Path.Combine(toolFolder.FullName, executable), []);
+        var resolver = new ToolDirectoryResolver(new Dictionary<string, string> { ["opencbm"] = toolFolder.FullName }, _ => null);
+        var writer = Track(new FloppyWriteWindow(image, "Sample", false,
+            options.FloppySettings with { CommodoreFormat = true, CommodoreReset = true }, resolver), windows);
+        writer.Show();
+        Pump();
+        var prepared = Path.Combine(directory, "Prepared.d64");
+        writer.PrepareImage(prepared);
+        var commandPreview = ((DockPanel)writer.Content).Children.OfType<TextBox>().Single().Text;
+        if (writer.Result is null || !File.ReadAllBytes(prepared).AsSpan().SequenceEqual(image.Data) ||
+            !commandPreview.Contains("cbmformat.exe") || !commandPreview.Contains("SAMPLE,01") ||
+            !commandPreview.Contains("\"reset\"") || !commandPreview.Contains("d64copy.exe"))
+        {
+            throw new InvalidOperationException("The floppy dialog did not prepare the compiled image.");
+        }
+        var writerShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_WRITE_SHOT");
+        if (!string.IsNullOrWhiteSpace(writerShot)) SaveScreenshot(writer, writerShot);
+
+        CheckFloppySetup(windows, directory);
+
+        var formats = Track(new FloppyFormatWindow(ProjectDiskImage.ChoicesForPlatform("dos-x86")), windows);
+        formats.Show();
+        Pump();
+        var picker = ((StackPanel)formats.Content).Children.OfType<ComboBox>().Single();
+        picker.SelectedItem = ProjectDiskImage.Dos360;
+        if (picker.Items.Count != 4 || formats.Format != ProjectDiskImage.Dos360)
+            throw new InvalidOperationException("The DOS disk-format picker did not select the 360 KB format.");
+        var formatShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_FORMAT_SHOT");
+        if (!string.IsNullOrWhiteSpace(formatShot)) SaveScreenshot(formats, formatShot);
+
+        var commodore = Track(new FloppyFormatWindow(ProjectDiskImage.ChoicesForPlatform("c64"), "Spreadsheet"), windows);
+        commodore.Show();
+        Pump();
+        var commodorePicker = ((StackPanel)commodore.Content).Children.OfType<ComboBox>().Single();
+        commodorePicker.SelectedItem = ProjectDiskImage.Commodore1571;
+        if (commodorePicker.Items.Count != 3 || commodore.Format != ProjectDiskImage.Commodore1571 ||
+            commodore.DiskLabel is not { Name: "SPREADSHEET", Id: "01" })
+            throw new InvalidOperationException("The Commodore floppy format or disk label did not load.");
+        var commodoreShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_COMMODORE_FORMAT_SHOT");
+        if (!string.IsNullOrWhiteSpace(commodoreShot)) SaveScreenshot(commodore, commodoreShot);
+
+        var mac = Track(new FloppyFormatWindow(ProjectDiskImage.ChoicesForPlatform("mac")), windows);
+        mac.Show();
+        Pump();
+        var macPicker = ((StackPanel)mac.Content).Children.OfType<ComboBox>().Single();
+        macPicker.SelectedItem = ProjectDiskImage.Macintosh400;
+        if (macPicker.Items.Count != 3 || mac.Format != ProjectDiskImage.Macintosh400)
+            throw new InvalidOperationException("The Macintosh disk-format picker did not select the 400 KB format.");
+        var macShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_MAC_FORMAT_SHOT");
+        if (!string.IsNullOrWhiteSpace(macShot)) SaveScreenshot(mac, macShot);
     }
 
     /// <summary>

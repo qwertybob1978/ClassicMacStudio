@@ -10,7 +10,7 @@ namespace ClassicMacIde.Mcp;
 public sealed class McpServer(IReadOnlyList<McpTool> tools)
 {
     public const string ServerName = "classicstudio";
-    public const string ServerVersion = "0.1";
+    public const string ServerVersion = "0.3";
     private const string DefaultProtocolVersion = "2024-11-05";
 
     private readonly Dictionary<string, McpTool> _tools = tools.ToDictionary(tool => tool.Name, StringComparer.Ordinal);

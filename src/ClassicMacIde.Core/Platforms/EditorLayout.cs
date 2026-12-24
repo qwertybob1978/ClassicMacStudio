@@ -10,6 +10,7 @@ public enum ProjectKind
 {
     Application,
     Game,
+    SourceApplication,
 }
 
 /// <summary>Stable editor IDs used by <see cref="EditorLayout"/> and the per-project preferences.</summary>
@@ -331,9 +332,12 @@ public static class EditorLayouts
     public static EditorLayout Defaults(string platformId, ProjectKind kind, GameProfile? game, string? hardwareId = null)
     {
         var capable = Capabilities(platformId, hardwareId);
-        IEnumerable<string> wanted = kind == ProjectKind.Application
-            ? [EditorIds.Designer, EditorIds.Flow]
-            : [.. (game ?? GameProfile.Puzzle).Editors, EditorIds.Tests];
+        IEnumerable<string> wanted = kind switch
+        {
+            ProjectKind.Application => [EditorIds.Designer, EditorIds.Flow],
+            ProjectKind.Game => [.. (game ?? GameProfile.Puzzle).Editors, EditorIds.Tests],
+            _ => [],
+        };
         return EditorLayout.From(wanted.Where(capable.Has));
     }
 
@@ -343,12 +347,29 @@ public static class EditorLayouts
         var capable = Capabilities(platformId, hardwareId);
         var defaults = Defaults(platformId, kind, game, hardwareId);
         var ids = EditorIds.All.Where(id => capable.Has(id) &&
-            (kind == ProjectKind.Game || !EditorIds.IsNewGameAsset(id)) &&
+            AppliesToKind(id, kind) &&
             (defaults.Has(id) || prefs.Show.Contains(id)) && !prefs.Hide.Contains(id));
         return EditorLayout.From(ids);
     }
 
     /// <summary>The ProjectKind of a workspace folder.</summary>
-    public static ProjectKind KindOf(string projectDirectory, string sourceFolder) =>
-        GameWorkspace.IsGameProject(projectDirectory, sourceFolder) ? ProjectKind.Game : ProjectKind.Application;
+    public static bool AppliesToKind(string editorId, ProjectKind kind) =>
+        (kind == ProjectKind.Game || !EditorIds.IsNewGameAsset(editorId)) &&
+        (kind != ProjectKind.SourceApplication || editorId is not (EditorIds.Designer or EditorIds.Flow));
+
+    public static ProjectKind KindOf(string projectDirectory, string sourceFolder, string? platformId = null)
+    {
+        if (GameWorkspace.IsGameProject(projectDirectory, sourceFolder))
+        {
+            return ProjectKind.Game;
+        }
+
+        var source = Path.Combine(projectDirectory, GameWorkspace.ResolveSourceFolder(projectDirectory, sourceFolder));
+        bool Has(string file) => File.Exists(Path.Combine(source, file));
+        var standalone = Has("ss_config.h") || Has(MacProjectSourceWriter.SpreadsheetBackend) || Has("ss_dos.c") ||
+            Has(MacProjectSourceWriter.WordProcessorBackend) || Has("wp_dos_text.c");
+        var plainSource = platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" &&
+            Has("main.c") && !Has("form.c") && !Has("petwin_form.c") && !Has("gfxwin_form.c");
+        return standalone || plainSource ? ProjectKind.SourceApplication : ProjectKind.Application;
+    }
 }

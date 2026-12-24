@@ -73,7 +73,7 @@ public partial class MainWindow
             StatusText.Text = "Build & Test is supported only with Mini vMac.";
             return;
         }
-        if (_controls.Count == 0 && !standaloneGame)
+        if (_projectFilePath is null && _controls.Count == 0)
         {
             StatusText.Text = "Add at least one widget to the form before building it.";
             return;
@@ -104,8 +104,11 @@ public partial class MainWindow
             if (!bootSetup.IsComplete)
             {
                 AppendBuildOutput(bootSetup.Error!);
-                StatusText.Text = "Build & Run stopped: no compatible System disk or ROM. See output below.";
-                return;
+                if (runTests)
+                {
+                    StatusText.Text = "Build & Test needs a compatible System disk and ROM. See Output.";
+                    return;
+                }
             }
 
             var scriptPath = Path.Combine(
@@ -122,10 +125,10 @@ public partial class MainWindow
                 : Path.GetDirectoryName(_projectFilePath);
             var sourceDirectory = projectRoot is null
                 ? Path.Combine(temporaryProjectDirectory, "source")
-                : Path.Combine(projectRoot, "src");
+                : Path.Combine(projectRoot, ProjectSourceFolder);
             var buildDirectory = projectRoot is null
                 ? Path.Combine(temporaryProjectDirectory, "build")
-                : Path.Combine(projectRoot, ".build");
+                : MacBuildCleaner.BuildDirectoryFor(_projectFilePath!);
             var generatedForm = standaloneGame || lvglForm ? null : MacFormCodeGenerator.Generate(
                 profile,
                 "DesignerForm",
@@ -200,6 +203,10 @@ public partial class MainWindow
             {
                 processStart.ArgumentList.Add(argument);
             }
+            if (!bootSetup.IsComplete)
+            {
+                processStart.ArgumentList.Add("-BuildOnly");
+            }
 
             foreach (var (variable, value) in ToolDirectories.MacScriptEnvironment())
             {
@@ -211,6 +218,8 @@ public partial class MainWindow
                 processStart.ArgumentList.Add("-WslDistribution");
                 processStart.ArgumentList.Add(distribution);
             }
+            processStart.ArgumentList.Add("-Retro68Toolchain");
+            processStart.ArgumentList.Add(ToolDirectories.Retro68Toolchain);
 
             using var process = new Process { StartInfo = processStart };
             process.OutputDataReceived += (_, args) =>
@@ -261,8 +270,7 @@ public partial class MainWindow
             }
             else
             {
-                StatusText.Text =
-                    "Emulator session ended. Confirm the generated form was shown in the guest.";
+                StatusText.Text = "Build finished. See Output for the application disk and emulator status.";
             }
         }
         catch (Win32Exception error)
@@ -472,7 +480,8 @@ public partial class MainWindow
             _formTypeName,
             _nonVisualComponents,
             _formProperties,
-            _applicationInfo);
+            _applicationInfo,
+            _platform.Id);
         IReadOnlyList<string> written;
         try
         {
@@ -643,14 +652,15 @@ public partial class MainWindow
         if (_platform.Id != "mac")
         {
             BuildRunButton.IsEnabled = _projectFilePath is not null &&
-                (IsSourcePlatform || _controls.Count > 0 || CurrentProjectIsStandaloneGame("retro_game_dos.c"));
+                (IsSourcePlatform || TargetProfileSelector.SelectedItem is MacTargetProfile { BuildSupported: true } ||
+                CurrentProjectIsStandaloneGame("retro_game_dos.c"));
             BuildTestButton.IsEnabled = false; // DOS smoke test is not reliable yet (see platforms/dos/README.md)
             return;
         }
 
         var standaloneGame = CurrentProjectIsStandaloneGame(MacProjectSourceWriter.StandaloneGameBackend);
         var isAvailable =
-            (standaloneGame || _controls.Count > 0) &&
+            (_projectFilePath is not null || _controls.Count > 0) &&
             TargetProfileSelector.SelectedItem is MacTargetProfile selected &&
             MacBuildRunCommand.IsSupportedCombination(selected, _selectedEmulator);
         BuildRunButton.IsEnabled = isAvailable;

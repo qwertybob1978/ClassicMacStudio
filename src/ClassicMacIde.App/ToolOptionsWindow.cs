@@ -1,13 +1,15 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ClassicMacIde.Core;
 using ClassicMacIde.Core.CodeAssist;
+using ClassicMacIde.Core.Platforms.Toolchains;
 
 namespace ClassicMacIde.App;
 
-/// <summary>Tools &gt; Options &gt; Tool directories: one folder per third-party tool or asset root, with a validation indicator.</summary>
+/// <summary>Per-user tools, physical floppy interfaces, editing assistance and feedback preferences.</summary>
 public sealed class ToolOptionsWindow : Window
 {
     private sealed record Row(ToolDirectoryDefinition Definition, TextBox Box, Ellipse Light, TextBlock Status);
@@ -26,21 +28,42 @@ public sealed class ToolOptionsWindow : Window
     private readonly TextBox _aiMaxCharacters = new() { Width = 80, Padding = new Thickness(3) };
     private readonly TextBox _aiDelay = new() { Width = 80, Padding = new Thickness(3) };
     private readonly Func<int>? _resetIntelliCode;
+    private readonly ComboBox _floppyPort = new() { IsEditable = true, MinWidth = 110, ToolTip = "Leave empty for automatic USB device selection." };
+    private readonly ComboBox _floppyDrive = new() { ItemsSource = FloppyHardwareSettings.Drives, Width = 100 };
+    private readonly ComboBox _floppyDriveType = new() { MinWidth = 150 };
+    private readonly Dictionary<string, FloppyDriveType> _fluxDriveTypes = new(StringComparer.Ordinal);
+    private readonly ComboBox _density = new() { MinWidth = 110 };
+    private readonly ComboBox _floppyRetries = new() { ItemsSource = Enumerable.Range(0, 11), Width = 100 };
+    private readonly CheckBox _doubleStep = new() { Content = "Double-step a 40-track disk in an 80-track drive" };
+    private readonly CheckBox _preErase = new() { Content = "Erase each track before writing" };
+    private readonly CheckBox _fluxVerify = new() { Content = "Verify tracks after writing" };
+    private readonly CheckBox _checkSpeed = new() { Content = "Check drive speed before writing" };
+    private readonly ComboBox _rpm = new() { ItemsSource = new[] { 300, 360 }, Width = 100 };
+    private readonly ComboBox _iecDevice = new() { ItemsSource = Enumerable.Range(8, 4), Width = 100 };
+    private readonly ComboBox _iecTransfer = new() { ItemsSource = FloppyHardwareSettings.TransferModes, Width = 120 };
+    private readonly ComboBox _iecRetries = new() { ItemsSource = Enumerable.Range(0, 11), Width = 100 };
+    private readonly CheckBox _iecVerify = new() { Content = "Read the disk back and compare the image" };
+    private readonly CheckBox _iecReset = new() { Content = "Reset the IEC bus before writing" };
+    private readonly CheckBox _iecFormat = new() { Content = "Offer to format a 1541 disk before writing" };
 
     public ToolOptionsWindow(
         IReadOnlyDictionary<string, string> current,
         string? repositoryRoot,
         string feedbackEmail = "",
         CodeAssistSettings? codeAssist = null,
-        Func<int>? resetIntelliCode = null)
+        Func<int>? resetIntelliCode = null,
+        FloppyHardwareSettings? floppyHardware = null,
+        FloppyWriter? openHardwareTab = null)
     {
         _codeAssist = (codeAssist ?? new CodeAssistSettings()).Normalized();
         _resetIntelliCode = resetIntelliCode;
         Title = "Options";
         Width = 860;
-        Height = 640;
+        Height = 720;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
+        SetResourceReference(BackgroundProperty, "Theme.Window");
+        SetResourceReference(ForegroundProperty, "Theme.WindowText");
         _repositoryRoot = repositoryRoot;
 
         var list = new StackPanel { Margin = new Thickness(12) };
@@ -51,8 +74,8 @@ public sealed class ToolOptionsWindow : Window
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 8),
         });
-        list.Children.Add(new TextBlock { Text = "Feedback", FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 4, 0, 4) });
-        list.Children.Add(new TextBlock
+        var feedback = Panel();
+        feedback.Children.Add(new TextBlock
         {
             Text = "The address that Help > Send feedback and the crash dialog mail their report to, through your mail program (you press Send there). " +
                    "Empty by default: with no address the report can only be copied or saved. Also settable as FeedbackEmail in settings.json.",
@@ -60,15 +83,16 @@ public sealed class ToolOptionsWindow : Window
             Margin = new Thickness(0, 0, 0, 4),
         });
         _feedbackEmail.Text = feedbackEmail;
-        list.Children.Add(_feedbackEmail);
+        feedback.Children.Add(_feedbackEmail);
         _feedbackProblem.Foreground = Brushes.Firebrick;
-        list.Children.Add(_feedbackProblem);
+        feedback.Children.Add(_feedbackProblem);
         _feedbackEmail.TextChanged += (_, _) => _feedbackProblem.Text =
             _feedbackEmail.Text.Trim().Length == 0 || ClassicMacIde.Core.Feedback.FeedbackMail.IsValidAddress(_feedbackEmail.Text)
                 ? string.Empty
                 : "This does not look like a single mail address.";
-        AddCodeAssistSection(list);
-        foreach (var group in ToolDirectoryCatalog.All.GroupBy(d => d.Group))
+        var assist = Panel();
+        AddCodeAssistSection(assist);
+        foreach (var group in ToolDirectoryCatalog.All.Where(d => d.Id is not ("greaseweazle" or "opencbm")).GroupBy(d => d.Group))
         {
             list.Children.Add(new TextBlock { Text = group.Key, FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 12, 0, 4) });
             foreach (var definition in group)
@@ -77,18 +101,30 @@ public sealed class ToolOptionsWindow : Window
             }
         }
 
+        var settings = (floppyHardware ?? new FloppyHardwareSettings()).Normalized();
+        var tabs = new TabControl();
+        tabs.Items.Add(Tab("Tool directories", list));
+        tabs.Items.Add(Tab("Greaseweazle", CreateGreaseweazleTab(current, settings)));
+        tabs.Items.Add(Tab("XUM1541", CreateXum1541Tab(current, settings)));
+        tabs.Items.Add(Tab("Code assistance", assist));
+        tabs.Items.Add(Tab("Feedback", feedback));
+        tabs.SelectedIndex = openHardwareTab switch { FloppyWriter.Greaseweazle => 1, FloppyWriter.Xum1541 => 2, _ => 0 };
+
         var ok = new Button { Content = "Save", IsDefault = true, Width = 80, Margin = new Thickness(0, 0, 8, 0) };
         ok.Click += (_, _) =>
         {
             if (_feedbackEmail.Text.Trim().Length > 0 && !ClassicMacIde.Core.Feedback.FeedbackMail.IsValidAddress(_feedbackEmail.Text))
             {
                 _feedbackProblem.Text = "Enter one mail address, or leave the field empty.";
+                tabs.SelectedIndex = 4;
                 return;
             }
 
             if (!int.TryParse(_aiMaxCharacters.Text.Trim(), out _) || !int.TryParse(_aiDelay.Text.Trim(), out _))
             {
                 _feedbackProblem.Text = "The AI context size and the inline delay must be whole numbers.";
+                MessageBox.Show(this, _feedbackProblem.Text, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                tabs.SelectedIndex = 3;
                 return;
             }
 
@@ -105,9 +141,196 @@ public sealed class ToolOptionsWindow : Window
         var root = new DockPanel();
         DockPanel.SetDock(buttons, Dock.Bottom);
         root.Children.Add(buttons);
-        root.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        root.Children.Add(tabs);
         Content = root;
     }
+
+    internal static readonly (string Label, FloppyDriveType Kind)[] DriveTypeChoices =
+    [
+        ("Auto", FloppyDriveType.Auto),
+        ("3.5-inch DD", FloppyDriveType.ThreeAndHalfDd),
+        ("3.5-inch HD", FloppyDriveType.ThreeAndHalfHd),
+        ("5.25-inch DD (40-track)", FloppyDriveType.FiveAndQuarterDd),
+        ("5.25-inch HD (80-track)", FloppyDriveType.FiveAndQuarterHd),
+    ];
+
+    private static StackPanel Panel() => new() { Margin = new Thickness(12) };
+
+    private static TabItem Tab(string title, StackPanel body) =>
+        new() { Header = title, Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
+
+    private StackPanel CreateGreaseweazleTab(IReadOnlyDictionary<string, string> current, FloppyHardwareSettings settings)
+    {
+        var panel = Panel();
+        var definition = ToolDirectoryCatalog.All.Single(tool => tool.Id == "greaseweazle");
+        panel.Children.Add(CreateRow(definition, current.GetValueOrDefault(definition.Id, "")));
+        _floppyPort.Text = settings.GreaseweazlePort;
+        var refresh = new Button { Content = "Refresh ports", Margin = new Thickness(8, 0, 0, 0),
+            ToolTip = "Refresh the COM ports reported by Windows." };
+        refresh.Click += (_, _) => RefreshSerialPorts();
+        RefreshSerialPorts();
+        var portRow = new StackPanel { Orientation = Orientation.Horizontal, Children = { _floppyPort, refresh } };
+        panel.Children.Add(new TextBlock { Text = "USB serial port (optional)", Margin = new Thickness(0, 9, 0, 3) });
+        panel.Children.Add(portRow);
+
+        foreach (var (slot, kind) in settings.GreaseweazleDriveTypes) _fluxDriveTypes[slot] = kind;
+        foreach (var (label, kind) in DriveTypeChoices)
+            _floppyDriveType.Items.Add(new ComboBoxItem { Content = label, Tag = kind });
+        _floppyDrive.SelectedItem = settings.GreaseweazleDrive;
+        void SelectDriveType()
+        {
+            var kind = _fluxDriveTypes.GetValueOrDefault(_floppyDrive.SelectedItem as string ?? "A");
+            _floppyDriveType.SelectedItem = _floppyDriveType.Items.OfType<ComboBoxItem>().Single(item => (FloppyDriveType)item.Tag == kind);
+        }
+        SelectDriveType();
+        _floppyDrive.SelectionChanged += (_, _) => SelectDriveType();
+        _floppyDriveType.SelectionChanged += (_, _) =>
+        {
+            if (_floppyDrive.SelectedItem is string slot && _floppyDriveType.SelectedItem is ComboBoxItem { Tag: FloppyDriveType kind })
+                _fluxDriveTypes[slot] = kind;
+        };
+        foreach (var (label, pin) in new[] { ("Automatic", ""), ("High", "H"), ("Low", "L") })
+            _density.Items.Add(new ComboBoxItem { Content = label, Tag = pin });
+        _density.SelectedItem = _density.Items.OfType<ComboBoxItem>().Single(item => (string)item.Tag == settings.GreaseweazleDensitySelect);
+        _floppyRetries.SelectedItem = settings.GreaseweazleRetries;
+        _doubleStep.IsChecked = settings.GreaseweazleDoubleStep;
+        _preErase.IsChecked = settings.GreaseweazlePreErase;
+        _fluxVerify.IsChecked = settings.GreaseweazleVerify;
+        _checkSpeed.IsChecked = settings.GreaseweazleCheckSpeed;
+        _rpm.SelectedItem = settings.GreaseweazleExpectedRpm;
+        AddSetting(panel, "Drive select", _floppyDrive);
+        AddSetting(panel, "Drive type for this slot", _floppyDriveType);
+        AddSetting(panel, "Density-select pin", _density);
+        AddSetting(panel, "Verification retries", _floppyRetries);
+        panel.Children.Add(_doubleStep);
+        panel.Children.Add(_preErase);
+        panel.Children.Add(_fluxVerify);
+        panel.Children.Add(_checkSpeed);
+        AddSetting(panel, "Expected drive speed (RPM)", _rpm);
+        _floppyPort.ToolTip = "Leave empty to let Greaseweazle find its USB serial port.";
+        _floppyDrive.ToolTip = "Match the drive select to your drive's jumper and cable wiring.";
+        _floppyDriveType.ToolTip = "Select the connected drive type to check whether the drive can write the chosen disk format.";
+        _density.ToolTip = "Override pin 2 only if your drive needs a specific density-select level.";
+        _rpm.ToolTip = "Most drives use 300 RPM. Select 360 for a 5¼-inch HD drive that runs at 360 RPM.";
+        AddDetect(panel, FloppyWriter.Greaseweazle);
+        return panel;
+    }
+
+    private void RefreshSerialPorts()
+    {
+        try
+        {
+            SerialPortChoices.RefreshEditable(_floppyPort, SerialPortChoices.Available().Prepend(""));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            SerialPortChoices.RefreshEditable(_floppyPort, [""]);
+        }
+    }
+
+    private StackPanel CreateXum1541Tab(IReadOnlyDictionary<string, string> current, FloppyHardwareSettings settings)
+    {
+        var panel = Panel();
+        var definition = ToolDirectoryCatalog.All.Single(tool => tool.Id == "opencbm");
+        panel.Children.Add(CreateRow(definition, current.GetValueOrDefault(definition.Id, "")));
+        _iecDevice.SelectedItem = settings.CommodoreDevice;
+        _iecTransfer.SelectedItem = settings.CommodoreTransfer;
+        _iecRetries.SelectedItem = settings.CommodoreRetries;
+        _iecVerify.IsChecked = settings.CommodoreVerify;
+        _iecReset.IsChecked = settings.CommodoreReset;
+        _iecFormat.IsChecked = settings.CommodoreFormat;
+        AddSetting(panel, "IEC device number", _iecDevice);
+        AddSetting(panel, "Transfer mode", _iecTransfer);
+        AddSetting(panel, "Transfer retries", _iecRetries);
+        panel.Children.Add(_iecVerify);
+        panel.Children.Add(_iecReset);
+        panel.Children.Add(_iecFormat);
+        _iecReset.ToolTip = "Resets every device connected to the selected IEC bus.";
+        _iecFormat.ToolTip = "Requires cbmformat.exe. The write dialog asks before formatting.";
+        _iecDevice.ToolTip = "The device number of the drive connected to the Commodore IEC bus.";
+        _iecTransfer.ToolTip = "Auto lets OpenCBM select a transfer mode supported by the drive.";
+        AddDetect(panel, FloppyWriter.Xum1541);
+        return panel;
+    }
+
+    private static void AddSetting(StackPanel panel, string title, Control control)
+    {
+        panel.Children.Add(new TextBlock { Text = title, Margin = new Thickness(0, 9, 0, 3) });
+        control.HorizontalAlignment = HorizontalAlignment.Left;
+        control.MinWidth = 100;
+        panel.Children.Add(control);
+    }
+
+    private void AddDetect(StackPanel panel, FloppyWriter writer)
+    {
+        var detect = new Button { Content = "Detect", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 4) };
+        var output = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Children = { detect } };
+        var speed = new Button { Content = "Check speed", Margin = new Thickness(8, 12, 0, 4),
+            ToolTip = "Measure spindle speed with a disk inserted in the selected drive." };
+        if (writer == FloppyWriter.Greaseweazle) actions.Children.Add(speed);
+        panel.Children.Add(actions);
+        panel.Children.Add(output);
+        detect.Click += async (_, _) => await Diagnose(measure: false);
+        speed.Click += async (_, _) => await Diagnose(measure: true);
+
+        async Task Diagnose(bool measure)
+        {
+            var resolver = new ToolDirectoryResolver(Result, repositoryRoot: _repositoryRoot);
+            if (FloppyHardware.LocateControl(writer, resolver) is not { } executable)
+            {
+                output.Text = "Choose the folder containing the installed tool first.";
+                return;
+            }
+
+            detect.IsEnabled = speed.IsEnabled = false;
+            output.Clear();
+            try
+            {
+                var options = FloppySettings;
+                var command = measure ? FloppyHardware.MeasureSpeed(executable, options) : FloppyHardware.Detect(writer, executable, options);
+                var code = await FloppyHardware.RunAsync(command,
+                    line => Dispatcher.InvokeAsync(() =>
+                    {
+                        output.AppendText(line + Environment.NewLine);
+                        if (measure && FloppyHardware.MeasuredRpm(line) is { } rpm && Math.Abs(rpm - options.GreaseweazleExpectedRpm) > 3)
+                            output.AppendText($"The measured speed is outside {options.GreaseweazleExpectedRpm} ± 3 RPM.{Environment.NewLine}");
+                    }), TimeSpan.FromSeconds(15));
+                if (code != 0)
+                {
+                    output.AppendText($"Detection exited with code {code}.");
+                }
+            }
+            catch (Exception error) when (error is IOException or InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception)
+            {
+                output.AppendText(error.Message);
+            }
+            finally
+            {
+                detect.IsEnabled = speed.IsEnabled = true;
+            }
+        }
+    }
+
+    public FloppyHardwareSettings FloppySettings => new FloppyHardwareSettings
+    {
+        GreaseweazlePort = _floppyPort.Text,
+        GreaseweazleDrive = _floppyDrive.SelectedItem as string ?? "A",
+        GreaseweazleRetries = _floppyRetries.SelectedItem is int retries ? retries : 3,
+        GreaseweazleDoubleStep = _doubleStep.IsChecked == true,
+        GreaseweazlePreErase = _preErase.IsChecked == true,
+        GreaseweazleVerify = _fluxVerify.IsChecked == true,
+        GreaseweazleCheckSpeed = _checkSpeed.IsChecked == true,
+        GreaseweazleExpectedRpm = _rpm.SelectedItem is int rpm ? rpm : 300,
+        GreaseweazleDriveTypes = new Dictionary<string, FloppyDriveType>(_fluxDriveTypes, StringComparer.Ordinal),
+        GreaseweazleDensitySelect = (_density.SelectedItem as ComboBoxItem)?.Tag as string ?? "",
+        CommodoreDevice = _iecDevice.SelectedItem is int device ? device : 8,
+        CommodoreTransfer = _iecTransfer.SelectedItem as string ?? "auto",
+        CommodoreRetries = _iecRetries.SelectedItem is int iecRetries ? iecRetries : 3,
+        CommodoreVerify = _iecVerify.IsChecked == true,
+        CommodoreReset = _iecReset.IsChecked == true,
+        CommodoreFormat = _iecFormat.IsChecked == true,
+    }.Normalized();
 
     private static readonly (AiContextLevel Level, string Text)[] ContextChoices =
     [

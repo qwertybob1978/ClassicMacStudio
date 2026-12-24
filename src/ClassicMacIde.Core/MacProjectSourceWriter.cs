@@ -22,6 +22,20 @@ public static class MacProjectSourceWriter
     /// <summary>The user interface of the word processor example, a complete application with its own main().</summary>
     public const string WordProcessorBackend = "wp_mac.c";
 
+    internal const string SkipLegacyFormSources = """
+        # Older IDE versions left Toolbox form scaffolding in standalone workspaces.
+        list(REMOVE_ITEM APP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/designer_form.c")
+        foreach(legacy_name IN ITEMS main.c user_events.c)
+            set(legacy_file "${CMAKE_CURRENT_SOURCE_DIR}/${legacy_name}")
+            if(EXISTS "${legacy_file}")
+                file(STRINGS "${legacy_file}" legacy_include REGEX "^[ \t]*#[ \t]*include.*designer_form[.]h" LIMIT_COUNT 1)
+                if(legacy_include)
+                    list(REMOVE_ITEM APP_SOURCES "${legacy_file}")
+                endif()
+            endif()
+        endforeach()
+        """;
+
     /// <summary>The standalone-game backend present in a project's source folder, or null for a form project.</summary>
     public static string? FindStandaloneBackend(string sourceDirectory)
     {

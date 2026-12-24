@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Downloads and installs the compilers and emulators ClassicStudio drives, then points the IDE at them.
+  Downloads and installs the compilers, emulators and hardware tools ClassicStudio uses.
 
 .DESCRIPTION
   Everything comes from the tools' own download sites. NO ROMs, system disks or licensed media are downloaded or
@@ -11,11 +11,12 @@
   directories, setting "ToolPaths"), so the IDE finds it without environment variables. Restart the IDE afterwards.
 
   Components (default set: everything that is a plain download):
-    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac freertos
+    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
     amiga-gcc  Amiga 68k cross compiler, built inside WSL (about an hour)
+    xum1541    OpenCBM, its XUM1541 plugin and the USB setup utility
 
 .PARAMETER Components   Names to install; default is the plain-download set.
 .PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc).
@@ -24,6 +25,7 @@
 .PARAMETER List         Show the components and their state, change nothing.
 .PARAMETER DryRun       Show what would be downloaded and written, change nothing.
 .PARAMETER SkipSettings Install only; do not touch the IDE settings.
+.PARAMETER InstallXum1541Driver Apply OpenCBM's WinUSB driver to a connected XUM1541 or ZoomFloppy when that component is selected.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1
@@ -38,7 +40,8 @@ param(
     [switch]$Force,
     [switch]$List,
     [switch]$DryRun,
-    [switch]$SkipSettings
+    [switch]$SkipSettings,
+    [switch]$InstallXum1541Driver
 )
 
 # --- disclaimer: nothing happens before the user types the agreement --------------------------------------------------
@@ -165,9 +168,61 @@ function Has-File([string]$dir, [string[]]$names) {
     return $false
 }
 
+function Install-VerifiedZip([string]$url, [string]$name, [string]$sha256, [string]$destination, [string]$prefix = '',
+    [string[]]$omit = @()) {
+    $archive = Save-Download $url $name
+    if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $sha256) {
+        throw "The checksum for $name did not match the verified release."
+    }
+
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $toolRoot = [IO.Path]::GetFullPath($ToolsRoot).TrimEnd('\') + '\'
+    $target = [IO.Path]::GetFullPath($destination).TrimEnd('\') + '\'
+    if (-not $target.StartsWith($toolRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "The destination for $name is outside the tools folder."
+    }
+
+    $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+    try {
+        foreach ($entry in $zip.Entries) {
+            if (-not $entry.Name -or $entry.Name -in $omit -or -not $entry.FullName.StartsWith($prefix, [StringComparison]::Ordinal)) { continue }
+            $relative = $entry.FullName.Substring($prefix.Length).Replace('/', '\')
+            $file = [IO.Path]::GetFullPath([IO.Path]::Combine($target, $relative))
+            if (-not $file.StartsWith($target, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "Unexpected archive entry in $name."
+            }
+            New-Item -ItemType Directory -Force -Path (Split-Path -LiteralPath $file) | Out-Null
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $file, $true)
+        }
+    }
+    finally { $zip.Dispose() }
+}
+
+function Test-OpenCbmFiles([string]$folder) {
+    foreach ($name in @('cbmctrl.exe', 'd64copy.exe', 'imgcopy.exe', 'cbmformat.exe', 'opencbm.dll', 'opencbm-xum1541.dll', 'libusb-1.0.dll')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $folder $name) -PathType Leaf)) { return $false }
+    }
+    return $true
+}
+
+function Test-Xum1541Plugin {
+    $config = Join-Path ([Environment]::GetFolderPath('System')) 'opencbm.conf'
+    return (Test-Path -LiteralPath $config) -and (Select-String -LiteralPath $config -Pattern '^\s*\[xum1541\]\s*$' -Quiet)
+}
+
+function Invoke-OpenCbmSetup([string]$program, [string[]]$arguments) {
+    Write-Note "Running OpenCBM setup. Windows may ask for administrator permission."
+    $setup = @{
+        FilePath = $program; WorkingDirectory = Split-Path -LiteralPath $program
+        ArgumentList = $arguments; Verb = 'RunAs'; WindowStyle = 'Hidden'; Wait = $true; PassThru = $true
+    }
+    $process = Start-Process @setup
+    if ($process.ExitCode -ne 0) { throw "$(Split-Path -Leaf $program) exited with code $($process.ExitCode)." }
+}
+
 # --- component table -----------------------------------------------------------------------------------------------
 # Each component: Setting (the Tools > Options id), Check (finds the installed folder or $null), Install (does the work
-# and returns nothing). Setting folders are what Tools > Options expects for that id.
+# and returns nothing), and an optional Configure step for existing as well as newly installed files.
 $core = [ordered]@{}
 
 $core['cc65'] = @{
@@ -287,6 +342,38 @@ $core['minivmac'] = @{
         Expand-Into $zip (Join-Path $ToolsRoot 'emulators\MiniVmac-II') -FlattenSingleFolder
     }
 }
+$core['basilisk'] = @{
+    Setting = 'basilisk'; Label = 'Basilisk II (Macintosh emulator with its Windows runtime libraries)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'emulators\BasiliskII') { param($d)
+        (Has-File $d @('BasiliskII.exe')) -and (Has-File $d @('BasiliskIIGUI.exe')) -and
+        (Has-File $d @('libgtk-win32-2.0-0.dll')) -and (Has-File $d @('libgcc_s_dw2-1.dll'))
+    } 1 }
+    Install = {
+        # Published by the Windows build maintainer in the Basilisk II for Windows forum thread.
+        $release = @{
+            url = 'https://drive.usercontent.google.com/download?id=1192HulI7C3RQSQmXS-ZTF1HrU5XM6Zyi&export=download&confirm=t'
+            name = 'BasiliskII-Windows-31-01-2025.zip'
+            sha256 = '73FC15BC91853006F43F14F31DAE91AEF4433254EB48D8D59FCB9E2F85BB7C3C'
+            destination = Join-Path $ToolsRoot 'emulators\BasiliskII'
+            omit = @('startup.wav')
+        }
+        Install-VerifiedZip @release
+    }
+}
+$core['greaseweazle'] = @{
+    Setting = 'greaseweazle'; Label = 'Greaseweazle host tools (Windows USB serial driver)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'greaseweazle') { param($d) Has-File $d @('gw.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/keirf/greaseweazle/releases/download/v1.23/greaseweazle-1.23-win64.zip'
+            name = 'greaseweazle-1.23-win64.zip'
+            sha256 = 'F409AE2411506EACECD60915C361C7BFA7293795E3E488FAD4927DDD7D146464'
+            destination = Join-Path $ToolsRoot 'greaseweazle'
+            prefix = 'greaseweazle-1.23/'
+        }
+        Install-VerifiedZip @release
+    }
+}
 $core['freertos'] = @{
     Setting = 'freertos'; Label = 'FreeRTOS kernel (for the LVGL / FreeRTOS projects)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'FreeRTOS-Kernel') { param($d) Has-File $d @('tasks.c') } 1 }
@@ -299,6 +386,45 @@ $core['freertos'] = @{
 
 # Optional components
 $optional = [ordered]@{}
+$optional['xum1541'] = @{
+    Setting = 'opencbm'; Label = 'OpenCBM (XUM1541 / ZoomFloppy plugin, libusb and WinUSB setup)'
+    Check   = {
+        $local = Join-Path $ToolsRoot 'opencbm\amd64'
+        if (Test-OpenCbmFiles $local) { return $local }
+        $system = Join-Path $env:ProgramFiles 'opencbm'
+        if ((Test-OpenCbmFiles $system) -and (Test-Xum1541Plugin)) { return $system }
+        return $null
+    }
+    Install = {
+        $release = @{
+            url = 'https://spiro.trikaliotis.net/download/opencbm-0.4.99.104/opencbm-0.4.99.104.zip'
+            name = 'opencbm-0.4.99.104.zip'
+            sha256 = '2AE80FF68F2DE79DB2288B9EA26C88E06FC7D88094E07D2A6D40358E16247684'
+            destination = Join-Path $ToolsRoot 'opencbm'
+            prefix = 'opencbm-0.4.99.104/'
+        }
+        Install-VerifiedZip @release
+    }
+    Configure = {
+        param($folder)
+        if (-not (Test-Xum1541Plugin)) {
+            Invoke-OpenCbmSetup (Join-Path $folder 'instcbm.exe') @('xum1541')
+            if (-not (Test-Xum1541Plugin)) { throw 'OpenCBM did not register the XUM1541 plugin.' }
+        }
+        if ($InstallXum1541Driver) {
+            $devices = Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -match '^USB\\VID_16D0&PID_0504(?:&|\\)' }
+            if (-not $devices) {
+                Write-Note 'Connect the XUM1541 or ZoomFloppy and rerun with -InstallXum1541Driver to install its WinUSB driver.'
+                return
+            }
+            $bundled = Join-Path (Split-Path -LiteralPath $folder) 'tools'
+            $installed = Join-Path $folder 'tools'
+            $driverFolder = @($installed, $bundled) | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'INFer.exe') } | Select-Object -First 1
+            if (-not $driverFolder) { throw 'OpenCBM driver utility not found. Use -Force to extract the verified package.' }
+            Invoke-OpenCbmSetup (Join-Path $driverFolder 'INFer.exe') @('-f', 'opencbm.inf')
+        }
+    }
+}
 $optional['mingw'] = @{
     Setting = 'mingw'; Label = 'MinGW GCC through MSYS2 (native preview)'
     Check   = { Find-Folder 'C:\msys64\mingw64\bin' { param($d) Has-File $d @('gcc.exe') } 0 }
@@ -419,6 +545,9 @@ else {
     $selected = @($core.Keys)
     if ($All) { $selected += @($optional.Keys) }
 }
+if ($InstallXum1541Driver -and $selected -notcontains 'xum1541') {
+    throw 'Select the xum1541 component along with -InstallXum1541Driver.'
+}
 
 Write-Host "ClassicStudio tool installer"
 Write-Host "Tools root : $ToolsRoot"
@@ -448,6 +577,7 @@ foreach ($name in $selected) {
         if (-not $folder) { throw "The installation finished but the tool was not found afterwards." }
         $value = if ($entry.SettingValue) { $entry.SettingValue } else { $folder }
         $newSettings[$entry.Setting] = $value
+        if ($entry.Configure) { & $entry.Configure $folder }
         if ($entry.Extra) { foreach ($pair in (& $entry.Extra).GetEnumerator()) { $newSettings[$pair.Key] = $pair.Value } }
         if ($entry.Wsl) { $newSettings['wsl-distro'] = Get-WslDistro }
         Write-Note "OK: $value"

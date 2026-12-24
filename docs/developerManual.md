@@ -9,7 +9,7 @@ Run these commands from the repository root in PowerShell.
 
 ```powershell
 .\build-installer.ps1
-.\build-installer.ps1 -Configuration Release -Version 0.1.0 -OutputDir .\dist -SelfContained
+.\build-installer.ps1 -Configuration Release -Version 0.3.0 -OutputDir .\dist -SelfContained
 .\installer\Test-InstallerPayload.ps1
 ```
 
@@ -162,9 +162,45 @@ toolchain and emulator locators (`Cc65Toolchain`, `Z88dkToolchain`, `AppleComman
 expects: a folder for `CC65_HOME`, an executable for `DOSBOX_X`) and from the real environment otherwise. An invalid
 setting is skipped, so it never hides a working variable. New tools add a catalogue entry and use the variable name in
 their locator; tests pass `resolver.Environment` explicitly (`ToolDirectoryTests`). The Macintosh PowerShell scripts get
-`MINIVMAC_DIR`, `BASILISK_DIR` and `MAC_IMAGES_DIR` from `ToolDirectories.MacScriptEnvironment()` and `-WslDistribution`
-from the WSL entry. The UI is `ToolOptionsWindow` (Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
+`MINIVMAC_DIR`, `BASILISK_DIR` and `MAC_IMAGES_DIR` from `ToolDirectories.MacScriptEnvironment()`. The IDE passes
+`-WslDistribution` and `-Retro68Toolchain` from the tool-directory entries. The UI is `ToolOptionsWindow`
+(Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
 entry is validated and shown but PCem itself is not redirected.
+
+**Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
+validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
+image writers and packages Commodore PRGs into D64, D71 or D81 with the selected PETSCII disk label.
+`FloppyHardware` builds argument lists for Greaseweazle and
+OpenCBM based on the selected medium. The DOS format picker uses the geometry-specific FAT12 images from
+`Fat12Floppy`, which also backs the DOS mouse-driver disk.
+The Macintosh 400 KB export adjusts the HFS allocation map and alternate volume header of the 800 KB build image
+after checking that all allocated blocks fit. The 1.44 MB export uses Retro68's HFS tools to copy the compiled
+MacBinary into a temporary volume, preserving both forks.
+The process runner streams output with a cancellation token and deadline and parses track progress, spindle speed
+and completed transfers. `FloppyWriteWindow` confirms the destination before writing, compares IEC read-back bytes,
+and saves tool commands, versions and output in the IDE data folder under `floppy-logs/`.
+The IEC preflight uses `cbmctrl detect` and `dir`, checks reported drive types against the image, and plans any requested
+reset and 1541 format. The formatter's drive status must report success before image transfer.
+Greaseweazle options store a drive type for each select line and an optional density-pin level. The write dialog uses
+`CheckFluxDrive` to validate the declared drive against the medium and show geometry warnings before confirmation.
+`ToolOptionsWindow` has independent interface tabs and stores drive and verification preferences in
+`settings.json` under `floppyHardware`. [Floppy hardware guide](floppy-hardware.md)
+
+`FloppySetupWindow` is the guided setup. `FloppySetup` (Core) turns tool output into pass or fail results with advice
+and builds the one-track scratch test; `gw info` is judged by its output because it exits 0 without a board. The window
+takes the tool runner and confirmation as parameters, so the smoke test walks it without hardware.
+
+`SerialPortChoices` shares Windows COM enumeration between Greaseweazle setup, Serial Terminal and the Serial
+Agent connection window. Editable selectors retain their text when the port list is refreshed.
+
+The tool installer verifies the release archives for Greaseweazle, Basilisk II and OpenCBM before extracting
+their runtime files to the tools folder. The optional XUM1541 configuration step checks OpenCBM's registered
+plugin and can invoke the vendor WinUSB setup for a connected adapter. [Installing tools](installing-tools.md)
+
+The Macintosh build translates the workspace's `src/` and `build/` paths for WSL and passes them directly to CMake.
+Unchanged generated sources retain their timestamps, so CMake reuses each project's object files on the next build.
+The same build directory holds the HFS disk, MacBinary and linked ELF for deploy and memory reporting.
+`MacBuildCleaner` removes the workspace cache as part of Clean Build Output.
 
 **Music designer.** The Sound editor (id `sound`, document `MainWindow.SoundDesigner.cs`) is integrated like the Form and
 Flow designers. Core: `DockIds.MusicInspector`, `DockIds.Instruments` and `DockIds.Mixer` (`DockIds.MusicPanes`) are tool panes
@@ -783,8 +819,14 @@ while retaining the project's existing profile. The Config defaults are Arcade, 
 Vector and the Generator default is Roguelike. The dock placement table assigns inspectors to the right, and Parts and
 Steps to the left. F1 opens the corresponding user manual section.
 
-New game workspaces use `src/` on all targets. The DOS build and Project tree also recognise previously created DOS
-game workspaces whose sources are under `generated/`.
+New workspaces use `src/` on all targets. The DOS build, native form preview and Project tree also recognise previously
+created DOS workspaces whose sources are under `generated/`.
+
+**Project templates.** `ProjectPackage` writes `.cmspkg` ZIP archives with one `project.cmideproj` entry, workspace files
+from `src/`, legacy `generated/`, `include/`, `assets/`, and `docs/`, and selected root metadata such as `flow.graph.json`.
+Import checks archive entry paths, extracts into a temporary sibling directory, validates the project with its platform
+registry, and regenerates the sources before publishing the new folder. The IDE opens it through the ordinary project
+loader. The File menu opens `Templates/` beside the per-user settings by default.
 
 - **Mesh** stores signed coordinates, unordered edges, outward-wound faces, poses in 256ths of a turn and a camera.
   Scene instances reference the name of a mesh in the project. Nonplanarity is reported as a warning. `MeshProjection`
@@ -1018,6 +1060,13 @@ To add an editor: give it a `PanelGroup` in `EditorPanels.GroupOf` and `Editors`
 `PanelPlacement.Panes` (role and size), `PanelPlacement.Relevant` and `DefaultPlan`, a `Relevant` rule, and `RegisterTool` in `InitializeDock`.
 
 ## Spreadsheet example application
+
+`GameWorkspace.CreateProject` writes the wizard, example game and word processor workspaces through the same path.
+It writes template sources to `src/`, moves editable assets into their workspace folders, calls the target's source
+generator, and saves the project file. The wizard then uses the regular project-open path so platform registries,
+validation and editor selection match a later reopen. `EditorLayouts` selects Code for source-based applications and
+the IDE opens their C entry file. Classic Macintosh forms can build with an empty dialog item list.
+Mac LVGL applies its own widget registry when reopening and uses the shared preview renderer for LVGL controls.
 
 `src/ClassicMacIde.Core/Platforms/Source/Apps/` holds the sources of the Spreadsheet template; they are embedded in
 the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by `SpreadsheetApp` (the template id is

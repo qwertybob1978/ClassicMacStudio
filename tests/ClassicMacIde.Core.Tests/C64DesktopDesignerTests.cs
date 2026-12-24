@@ -3,11 +3,11 @@ using Xunit;
 
 namespace ClassicMacIde.Core.Tests;
 
-/// <summary>Every Commodore desktop-application project (all models and modes) must open with the form designer.</summary>
+/// <summary>Commodore desktop templates open in the editor suited to their project type.</summary>
 public sealed class C64DesktopDesignerTests
 {
     [Fact]
-    public void EveryC64AndC128DesktopTemplateGetsTheDesigner()
+    public void C64AndC128DesktopTemplatesGetTheCorrectEditor()
     {
         var catalog = RetroPlatformCatalog.CreateDefault();
         var platform = catalog.Get("c64");
@@ -36,10 +36,11 @@ public sealed class C64DesktopDesignerTests
                             designer.WriteGeneratedSources(output.Project, folder);
                             GameWorkspace.Scaffold(folder, designer.Id, designer.SourceFolderName, "Demo");
                             var kind = EditorLayouts.KindOf(folder, designer.SourceFolderName);
-                            Assert.Equal(ProjectKind.Application, kind);
+                            var sourceApplication = template.Id == "spreadsheet";
+                            Assert.Equal(sourceApplication ? ProjectKind.SourceApplication : ProjectKind.Application, kind);
                             var layout = EditorLayouts.Resolve(designer.Id, kind, GameProfile.Detect(folder, designer.SourceFolderName), EditorPrefs.Empty);
                             var where = $"{hardware.Id}/{template.Id}";
-                            Assert.True(layout.Designer, where + ": designer hidden");
+                            Assert.True(layout.Designer != sourceApplication, where + ": designer visibility does not match the project type");
                             Assert.True(designer.CreateWidgetRegistry().Definitions.Count > 0, where + ": no widgets");
                             checkedCount++;
                         }

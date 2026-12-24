@@ -15,6 +15,7 @@ public partial class MainWindow
         EditorsMenuItem.Items.Clear();
         var capable = EditorLayouts.Capabilities(_platform.Id, AssetHardwareId);
         var folder = ProjectFolder;
+        var kind = CurrentProjectKind;
         foreach (var id in IdeWindows.EditorIdsInMenu)
         {
             var title = IdeWindows.Title(id);
@@ -24,7 +25,7 @@ public partial class MainWindow
                 IsCheckable = true,
                 IsChecked = _editorLayout.Has(id),
                 IsEnabled = folder is not null && capable.Has(id) &&
-                    (CurrentProjectKind == ProjectKind.Game || !EditorIds.IsNewGameAsset(id)),
+                    EditorLayouts.AppliesToKind(id, kind),
             };
             var editorId = id;
             item.Click += (_, _) => ToggleEditor(editorId, item.IsChecked);
@@ -52,7 +53,7 @@ public partial class MainWindow
         }
 
         var source = ProjectSourceFolder;
-        var kind = EditorLayouts.KindOf(folder, source);
+        var kind = CurrentProjectKind;
         var defaults = EditorLayouts.Defaults(_platform.Id, kind, GameProfile.Detect(folder, source), AssetHardwareId);
         var prefs = EditorPrefs.Load(folder);
         var ids = editorIds.ToArray();

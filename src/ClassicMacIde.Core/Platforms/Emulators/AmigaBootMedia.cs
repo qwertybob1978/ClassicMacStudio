@@ -33,13 +33,17 @@ public static class AmigaBootMedia
         var used = new HashSet<int> { 0, 1, RootBlock, BitmapBlock };
         int Allocate()
         {
-            while (used.Contains(next))
+            for (var index = 0; index < Blocks; index++)
             {
-                next++;
+                var block = next;
+                next = (next + 1) % Blocks;
+                if (used.Add(block))
+                {
+                    return block;
+                }
             }
 
-            used.Add(next);
-            return next++;
+            throw new InvalidOperationException("The generated Amiga floppy is full.");
         }
 
         Span<byte> Block(int index) => image.AsSpan(index * BlockSize, BlockSize);
@@ -101,11 +105,6 @@ public static class AmigaBootMedia
                 dataBlocks.Add(Allocate());
             }
 
-            if (dataBlocks.Count > HashSize)
-            {
-                throw new InvalidOperationException("The generated Amiga boot disk holds small files only.");
-            }
-
             var header = Allocate();
             for (var index = 0; index < dataBlocks.Count; index++)
             {
@@ -123,9 +122,9 @@ public static class AmigaBootMedia
             var block = Block(header);
             Put(block, 0, 2);
             Put(block, 1, header);
-            Put(block, 2, dataBlocks.Count);
+            Put(block, 2, Math.Min(dataBlocks.Count, HashSize));
             Put(block, 4, dataBlocks.Count > 0 ? dataBlocks[0] : 0);
-            for (var index = 0; index < dataBlocks.Count; index++)
+            for (var index = 0; index < Math.Min(dataBlocks.Count, HashSize); index++)
             {
                 Put(block, 77 - index, dataBlocks[index]);
             }
@@ -137,7 +136,34 @@ public static class AmigaBootMedia
             Put(block, 125, parentBlock);
             Put(block, 127, -3);
             Link(parentHash, name, header, image);
+
+            var previous = header;
+            for (var offset = HashSize; offset < dataBlocks.Count; offset += HashSize)
+            {
+                var extensionNumber = Allocate();
+                var previousBlock = Block(previous);
+                Put(previousBlock, 126, extensionNumber);
+                Checksum(previousBlock, 5);
+
+                var extension = Block(extensionNumber);
+                var count = Math.Min(HashSize, dataBlocks.Count - offset);
+                Put(extension, 0, 16);                // File list block.
+                Put(extension, 1, extensionNumber);
+                Put(extension, 2, count);
+                Put(extension, 125, header);          // Owning file header.
+                Put(extension, 127, -3);
+                for (var index = 0; index < count; index++)
+                {
+                    Put(extension, 77 - index, dataBlocks[offset + index]);
+                }
+                previous = extensionNumber;
+            }
+
             Checksum(block, 5);
+            if (previous != header)
+            {
+                Checksum(Block(previous), 5);
+            }
         }
 
         foreach (var (directoryBlock, hash) in directories.Values)

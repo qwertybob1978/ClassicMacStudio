@@ -78,6 +78,11 @@
             </Grid>
             <StackPanel Margin="0,0,0,8"
                         Orientation="Horizontal">
+                <Button x:Name="RefreshPortsButton"
+                        Margin="0,0,8,0"
+                        Padding="10,5"
+                        Click="RefreshPorts_Click"
+                        Content="Refresh ports" />
                 <Button Margin="0,0,8,0"
                         Padding="10,5"
                         Click="ApplyBasiliskSettings_Click"

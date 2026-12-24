@@ -44,7 +44,8 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
 
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType) =>
-        [.. _templates.Where(template => template.SoftwareType == softwareType),
+        [.. _templates.Where(template => template.SoftwareType == softwareType &&
+            (template.Id != "sprite-game" || !Source.Petwin.C128Native.IsNative(hardware.Id))),
          .. softwareType == RetroSoftwareType.Game
             ? new[] { Source.PortableGameTemplate.CryptDelve, Source.PortableGameTemplate.PongDuel }
                 .Concat(Source.WorkshopGameAssets.TextTemplates)

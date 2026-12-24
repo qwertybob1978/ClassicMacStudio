@@ -40,7 +40,15 @@ The help (**F1**) renders the manuals as web pages, including Mermaid diagrams, 
 1. Open **File > New** or choose **Create a new project** in the start wizard.
 2. Pick the **platform**, OS **version** and **hardware**. The wizard skips steps with a single choice.
 3. Pick the **software type** and a **template**. The profile filters the available templates. The template page shows a screenshot of the selected game or desktop application below its description (our own captures; templates without a capture show only the description).
-4. Enter the project name and location. The IDE creates a named workspace and copies the template sources and assets.
+4. Enter a project name and location, then select **Finish**. The IDE creates and opens the workspace. A form template
+   opens in **Designer**. A source-based example opens its C entry file in **Code**, with its files under **Project > Source Files**.
+5. Select **Build & Run** in the Home ribbon. Once the target compiler is configured, the IDE builds the sample using
+   the profile you chose and starts the configured emulator when available. Macintosh and DOS can also build when their
+   emulator or boot media are unavailable. Check **Output** for the build result.
+
+For Macintosh projects, build a second time to reuse the compiled objects in the project's `build/` folder.
+Choose **Run > Clean Build Output** when you want the next build to compile from scratch.
+The Macintosh build also leaves the disk image and deployable MacBinary in `build/`.
 
 ### Platforms
 
@@ -60,13 +68,24 @@ display, memory constraints and run options. See [Installing tools](installing-t
 ### Application or game
 
 A **Desktop application** can start as a form, a console program or a complete example app.
-A **Game** gets the editors for its game type and a Tests pane. Both use the same workspace format.
+A portable **Game** gets the editors for its game type and a Tests pane. Applications and games use the same workspace format.
 
 ### Example projects
 
 Use [Platforms, examples and tests](platforms-and-examples.md) to find editable examples and
 learn how to run a game test. The platform guides describe which templates the wizard offers.
 Game manuals are available in the **Game manuals** group in Help.
+
+### Reuse a project as a template
+
+1. Open a saved project and choose **File > Save Project as Template**. Choose a name for the `.cmspkg` package.
+   The save dialog opens the local ClassicStudio **Templates** folder by default.
+2. Choose **File > New from Template** and select that package.
+3. Enter a new project name in the location picker. ClassicStudio creates a folder with that name and opens the project
+   with the template's target profile. Select **Build & Run** to build it with your configured tools.
+
+The package carries the project, editable source, assets and documentation. Build output, ROMs and disk images stay out
+of the template.
 
 ## 2. The workspace
 
@@ -93,6 +112,7 @@ for profiles that support the listed editors.
 | Project | Editors shown by default |
 |---|---|
 | Application | Widget designer, Flow |
+| Source-based application | Code |
 | Grid puzzle game | Rules, Sprites, Tiles, Palette, Data, Sound |
 | Board or card game | Rules, Sprites, Palette, Data, Sound |
 | Graphic adventure | Scenes, Sprites, Palette, Data, Sound |
@@ -580,10 +600,40 @@ for the settings used by each target.
 - Type a folder or press **...** to browse. An empty row uses the environment variable or an auto-detected location.
 - Green means the tool was found, red means the typed path is invalid, and grey means no tool was found.
   Blue indicates a Linux path that Windows cannot check.
-- The **Feedback** field at the top holds the address that Help > Send feedback and the crash dialog mail their reports to. It is empty until you set it; see [Feedback and crash reports](#feedback-and-crash-reports).
+- **Greaseweazle** and **XUM1541** each have a tab for the tool folder, drive and verification settings, and device
+  detection. **Code assistance** and **Feedback** have their own tabs. Set an address on **Feedback** if you use
+  [Feedback and crash reports](#feedback-and-crash-reports).
+- **Help > Install tools** can install Basilisk II and Greaseweazle. Use the installer script's `xum1541` component
+  for OpenCBM. [Installing tools](installing-tools.md)
 - Settings live in `%LOCALAPPDATA%\ClassicStudio\settings.json` per user.
 
-![Tools > Options](images/tool-options.png)
+![Tools > Options > Greaseweazle](images/apps/floppy-options.png)
+
+Connect a serial adapter or create a virtual COM pair, then select **Refresh ports** in the Serial Terminal or
+Serial Agent connection window. The Serial Terminal refreshes both the IDE and Basilisk dropdowns and keeps any
+manually entered port. Greaseweazle has its own **Refresh ports** button in Options.
+
+![COM port selection in ClassicStudio's Serial Terminal](images/apps/serial-port-selection.png)
+
+### Save or write a compiled floppy
+
+1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target. For
+   Macintosh or DOS, select a capacity that matches your drive. For Commodore, select D64, D71 or D81 and review
+   the disk name and two-character ID.
+2. To write a physical disk, set it up once with **Tools > Floppy Setup Wizard**: choose the interface, find its
+   tool, detect the hardware, test the drive and choose **Finish**. The wizard also opens on your first write when no
+   floppy tool is found. Change individual settings later in **Tools > Floppy Hardware**. Use **Detect** to
+   check the connection. For Greaseweazle, use **Refresh ports** to list COM ports and set the drive type for the
+   selected slot. Insert a disk and use **Check speed** to test the selected drive.
+3. Open **Home > Write to floppy**. Check the image format, destination and verification setting. On a Commodore
+   target, choose XUM1541 / ZoomFloppy or Greaseweazle. Enable **Format the 1541 disk first** when using XUM1541
+   with a blank 1541 disk and OpenCBM's formatter.
+4. Choose **Prepare only…** to save an image and display the commands without running them. To use the drive,
+   insert a suitable disk and choose **Write floppy**. The XUM1541 check identifies the drive and reads the directory
+   of a formatted Commodore disk before asking you to confirm the overwrite. Watch the track progress and output,
+   then choose **Open log** for the saved result.
+
+See the [floppy hardware guide](floppy-hardware.md) for disk formats and drive requirements.
 
 ## 7. Game tests (Tests pane)
 
@@ -636,9 +686,13 @@ The text variants of a game are tested through the graphical build of the same e
 
 ## Spreadsheet example
 
-Choose **Desktop application > Spreadsheet** on a supported profile. The workspace includes the shared
-`sheet.c` / `sheet.h` engine and its platform frontend. Build and run the project, select a cell
-and enter text, a number or a formula. See the [formula and file format reference](spreadsheet-formulas.md),
+1. In **File > New Project**, choose a supported platform and hardware profile, then choose
+   **Desktop > Spreadsheet** and finish the wizard.
+2. The **Code** tab opens the platform frontend, for example `src/ss_mac.c` on Macintosh or `src/ss_dos.c` on DOS.
+   Open `sheet.c` or `sheet.h` from **Project > Source Files** to browse the shared engine.
+3. Select **Build & Run**. In the running spreadsheet, select a cell and enter text, a number or a formula.
+
+See the [formula and file format reference](spreadsheet-formulas.md),
 the [save and open procedure](platforms-and-examples.md#save-and-open-are-tested) and the [platform guides](#platforms)
 for display limits and controls.
 

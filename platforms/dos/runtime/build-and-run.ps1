@@ -8,8 +8,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $projectPath = (Resolve-Path -LiteralPath $ProjectDirectory).Path
-$studioRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$repositoryRoot = (Resolve-Path (Join-Path $studioRoot '..')).Path
+$repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $buildScript = Join-Path $PSScriptRoot 'build.bat'
 # DOSBox-X: DOSBOX_X env var, else a local copy under .local-tools, else the PATH.
 $dosbox = $env:DOSBOX_X
@@ -36,10 +35,6 @@ if ($AgentPort -and $LinkPort -and $AgentPort -eq $LinkPort) {
     throw 'AgentPort and LinkPort must use separate Windows COM ports.'
 }
 
-if (-not (Test-Path -LiteralPath $dosbox -PathType Leaf)) {
-    throw "DOSBox-X was not found at '$dosbox'."
-}
-
 # Windows PowerShell 5.1 turns compiler warnings on stderr into terminating errors; keep going.
 $ErrorActionPreference = 'Continue'
 if ($SmokeTest) {
@@ -54,6 +49,11 @@ if ($LASTEXITCODE -ne 0) {
 }
 if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
     throw "The build did not produce '$executable'."
+}
+if (-not $dosbox -or -not (Test-Path -LiteralPath $dosbox -PathType Leaf)) {
+    if ($SmokeTest) { throw "DOSBox-X was not found at '$dosbox'." }
+    Write-Output "Built '$executable'. Configure DOSBox-X to launch it from ClassicStudio."
+    return
 }
 
 $agentConfigPath = Join-Path $outputDirectory 'DOSAGENT.CFG'

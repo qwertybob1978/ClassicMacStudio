@@ -7,8 +7,6 @@ namespace ClassicMacIde.Core.Tests.Apps;
 /// <summary>The spreadsheet application template: registration on every platform and the portable engine on the host.</summary>
 public sealed class SpreadsheetAppTests
 {
-    private static readonly string[] SpreadsheetPlatforms = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80"];
-
     private static string RepoRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -26,9 +24,10 @@ public sealed class SpreadsheetAppTests
     [InlineData("amiga", "amiga-1200")]
     [InlineData("c64", "c64-pal")]
     [InlineData("c64", "c128-native-80")]
+    [InlineData("c64u", PlatformFamily.UltimateU64)]
     [InlineData("apple2", "apple-iie")]
     [InlineData("cpm-z80", "c128-cpm")]
-    public void EveryPlatformOffersTheSpreadsheetAsADesktopApplication(string platformId, string profileId)
+    public void EveryPlatformOffersTheSpreadsheetAndReopensItsWorkspace(string platformId, string profileId)
     {
         var platform = DesignerPlatforms.For(platformId);
         var found = platform.Versions
@@ -39,14 +38,30 @@ public sealed class SpreadsheetAppTests
         Assert.True(found, $"{platformId}/{profileId}");
 
         var profile = platform.TargetProfiles.Single(item => item.Id == profileId);
-        var output = platform.CreateProject(SpreadsheetApp.TemplateId, "Sheet", profile);
-        Assert.Equal(platformId, output.Project.PlatformId);
-        Assert.Contains("sheet.c", output.SourceFiles.Keys);
-        Assert.Contains("sheet.h", output.SourceFiles.Keys);
-        Assert.All(output.SourceFiles.Values, content => Assert.False(string.IsNullOrWhiteSpace(content)));
-        if (platformId is "c64" or "apple2" or "cpm-z80" or "amiga")
+        var directory = Directory.CreateTempSubdirectory("cms-sheet-");
+        try
         {
-            Assert.Contains("main.c", output.SourceFiles.Keys);
+            var file = GameWorkspace.CreateProject(platform, SpreadsheetApp.TemplateId, profile,
+                Path.Combine(directory.FullName, "Sheet.cmideproj"));
+            var project = ClassicMacProjectSerializer.Load(file, platform.CreateWidgetRegistry(), platform.CreateComponentRegistry());
+            Assert.Equal(platformId, project.PlatformId);
+            Assert.Equal(profileId, project.TargetProfileId);
+            var source = Path.Combine(directory.FullName, "src");
+            Assert.True(File.Exists(Path.Combine(source, "sheet.c")));
+            Assert.True(File.Exists(Path.Combine(source, "sheet.h")));
+
+            var entry = platformId switch { "mac" => "ss_mac.c", "dos-x86" => "ss_dos.c", _ => "main.c" };
+            Assert.False(string.IsNullOrWhiteSpace(File.ReadAllText(Path.Combine(source, entry))));
+            if (platformId == "mac")
+            {
+                Assert.True(File.Exists(Path.Combine(source, "CMakeLists.txt")));
+                Assert.False(File.Exists(Path.Combine(source, "main.c")));
+                Assert.False(File.Exists(Path.Combine(source, "user_events.c")));
+            }
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
         }
     }
 
@@ -83,13 +98,25 @@ public sealed class SpreadsheetAppTests
     }
 
     [Fact]
-    public void SpreadsheetProjectsAreApplicationsWithTheirPlatformEditors()
+    public void OlderDosSpreadsheetOpensFromGeneratedFolderWithFullScreenProperties()
     {
-        foreach (var platform in SpreadsheetPlatforms)
+        var directory = Directory.CreateTempSubdirectory("cms-sheet-");
+        try
         {
-            var layout = EditorLayouts.Defaults(platform, ProjectKind.Application, null);
-            Assert.Equal(EditorLayouts.Capabilities(platform).Designer, layout.Designer);
-            Assert.False(layout.Sprites || layout.Sound || layout.Entities, platform);
+            var platform = DesignerPlatforms.For("dos-x86");
+            var source = Directory.CreateDirectory(Path.Combine(directory.FullName, "generated"));
+            File.WriteAllText(Path.Combine(source.FullName, "ss_dos.c"), "int main(void) { return 0; }");
+            var file = Path.Combine(directory.FullName, "Sheet.cmideproj");
+            ClassicMacProjectSerializer.Save(file, new ClassicMacProject("Sheet", "dos-80386-vga", "Sheet", [], platformId: platform.Id));
+
+            var project = ClassicMacProjectSerializer.Load(file, platform.CreateWidgetRegistry(), platform.CreateComponentRegistry());
+            Assert.False(project.FormProperties.ShowTitleBar);
+            Assert.Empty(platform.WriteGeneratedSources(project, directory.FullName));
+            Assert.False(File.Exists(Path.Combine(source.FullName, "gui_task.c")));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
         }
     }
 
@@ -146,22 +173,14 @@ public sealed class SpreadsheetAppTests
     [RetroFact]
     public void MacSpreadsheetBuildsWithRetro68()
     {
-        var work = Path.Combine(RepoRoot(), ".local-tools", "compile-tests", "sheet-mac");
-        if (Directory.Exists(work))
-        {
-            Directory.Delete(work, true);
-        }
+        var work = Path.Combine(RepoRoot(), ".local-tools", "compile-tests", "sheet-mac-" + Guid.NewGuid().ToString("N"));
 
-        var source = Path.Combine(work, "src");
-        Directory.CreateDirectory(source);
         var platform = DesignerPlatforms.For("mac");
-        var output = platform.CreateProject(SpreadsheetApp.TemplateId, "Sheet", platform.TargetProfiles.Single(item => item.Id == "mac-plus-68k"));
-        foreach (var file in output.SourceFiles)
-        {
-            File.WriteAllText(Path.Combine(source, file.Key), file.Value);
-        }
-
-        platform.WriteGeneratedSources(output.Project, work);
+        GameWorkspace.CreateProject(platform, SpreadsheetApp.TemplateId,
+            platform.TargetProfiles.Single(item => item.Id == "mac-plus-68k"), Path.Combine(work, "Sheet.cmideproj"));
+        var source = Path.Combine(work, "src");
+        // Projects made by the old wizard still have these two files.
+        MacProjectSourceWriter.EnsureUserSourceFiles(source);
         Assert.True(File.Exists(Path.Combine(source, "CMakeLists.txt")));
         var build = Path.Combine(work, "build");
         var (code, text) = RetroToolchain.Bash(
@@ -182,11 +201,7 @@ public sealed class SpreadsheetAppTests
             return; // Open Watcom is not installed
         }
 
-        var work = Path.Combine(RepoRoot(), ".local-tools", "compile-tests", "sheet-dos");
-        if (Directory.Exists(work))
-        {
-            Directory.Delete(work, true);
-        }
+        var work = Path.Combine(RepoRoot(), ".local-tools", "compile-tests", "sheet-dos-" + Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(work);
         var platform = DesignerPlatforms.For("dos-x86");

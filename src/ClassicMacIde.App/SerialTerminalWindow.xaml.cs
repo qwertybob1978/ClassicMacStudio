@@ -20,13 +20,7 @@ public partial class SerialTerminalWindow : Window
     {
         InitializeComponent();
 
-        foreach (var portName in SerialPort.GetPortNames().OrderBy(
-                     name => name,
-                     StringComparer.OrdinalIgnoreCase))
-        {
-            TerminalComPortComboBox.Items.Add(portName);
-            BasiliskComPortComboBox.Items.Add(portName);
-        }
+        RefreshPorts();
 
         if (!string.IsNullOrWhiteSpace(basiliskSerialA))
         {
@@ -44,6 +38,24 @@ public partial class SerialTerminalWindow : Window
     }
 
     public event Action<string?, string?>? BasiliskSerialPortsChanged;
+
+    private void RefreshPorts_Click(object sender, RoutedEventArgs e) => RefreshPorts(showStatus: true);
+
+    private void RefreshPorts(bool showStatus = false)
+    {
+        try
+        {
+            var ports = SerialPortChoices.Available();
+            SerialPortChoices.RefreshEditable(TerminalComPortComboBox, ports);
+            SerialPortChoices.RefreshEditable(BasiliskComPortComboBox, ports);
+            if (showStatus && _serialPort?.IsOpen != true)
+                StatusText.Text = ports.Length == 0 ? "Windows reports no COM ports." : "COM ports refreshed.";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            StatusText.Text = $"Could not list COM ports. {error.Message}";
+        }
+    }
 
     private void ApplyBasiliskSettings_Click(object sender, RoutedEventArgs e) =>
         TryApplyBasiliskSettings();

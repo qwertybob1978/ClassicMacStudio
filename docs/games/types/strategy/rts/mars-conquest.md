@@ -26,7 +26,7 @@ The story text lives in the `story` table of `assets/data/mars.cmdata`, so it ca
 ## Start a campaign
 
 1. Choose **New Project > Game > Mars Conquest** on one of the supported target profiles.
-2. Save the workspace and choose **Build & Run**. Press **Enter** at the introduction and again at the mission briefing.
+2. Select **Finish** to open the workspace at `src/main.c`. Choose **Build & Run**, then press **Enter** at the introduction and again at the mission briefing.
 3. Move a Legionary toward the glowing ferrite to reveal the deposit. Your **Castrum** is the command centre. Keep it intact.
 4. Open the build list with **B**, choose **Solar Array**, and confirm. Move the placement cursor to free rock touching your Castrum and place it with **Space**. Wait for construction to finish.
 5. Build a **Fornax** on adjacent rock, then train a **Fossor**. The Fossor automatically mines revealed ferrite and returns to a Fornax. Watch both the credits and the campaign's ferrite total rise after unloading.

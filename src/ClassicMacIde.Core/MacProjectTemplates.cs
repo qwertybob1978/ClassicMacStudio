@@ -355,7 +355,7 @@ public static class MacProjectTemplates
     }
     /// <summary>
     /// Writes a template's project file and C sources into a folder and returns
-    /// the project file path. Existing files are never overwritten.
+    /// the project file path. Existing editable sources are preserved.
     /// </summary>
     public static string WriteProject(
         MacTemplateOutput output,
@@ -377,16 +377,16 @@ public static class MacProjectTemplates
 
         LicenseHeader.WriteNotice(directory);
 
-        if (Platforms.Source.MacLvglForm.IsLvglProject(output.Project))
+        if (Platforms.Source.MacLvglForm.IsLvglProject(output.Project) ||
+            MacProjectSourceWriter.FindStandaloneBackend(source) is not null)
         {
             Platforms.DesignerPlatforms.For(output.Project).WriteGeneratedSources(output.Project, directory);
         }
-        else if (!output.SourceFiles.ContainsKey(MacProjectSourceWriter.StandaloneGameBackend) &&
-            !output.SourceFiles.ContainsKey(MacProjectSourceWriter.GraphicsGameBackend) &&
-            !output.SourceFiles.ContainsKey(MacProjectSourceWriter.WordProcessorBackend))
+        else
         {
             MacProjectSourceWriter.EnsureUserSourceFiles(source);
         }
+
         ClassicMacProjectSerializer.Save(projectFilePath, output.Project);
         return projectFilePath;
     }

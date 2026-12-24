@@ -1,9 +1,10 @@
 namespace ClassicMacIde.Core;
 
-/// <summary>Removes a project's build output (<c>.build</c>) and nothing else.</summary>
+/// <summary>Removes a project's build output.</summary>
 public static class MacBuildCleaner
 {
-    public const string BuildDirectoryName = ".build";
+    public const string BuildDirectoryName = "build";
+    private const string LegacyBuildDirectoryName = ".build";
 
     /// <summary>The build directory for a project file.</summary>
     public static string BuildDirectoryFor(string projectFilePath) =>
@@ -12,9 +13,7 @@ public static class MacBuildCleaner
             BuildDirectoryName);
 
     /// <summary>
-    /// Deletes <c>&lt;project folder&gt;\.build</c>. Returns the number of bytes freed
-    /// (0 when there was nothing to clean). Refuses anything that is not a
-    /// directory literally named <c>.build</c> directly inside the project folder.
+    /// Deletes build output directories directly inside the project folder and returns the bytes freed.
     /// </summary>
     public static long Clean(string projectFilePath)
     {
@@ -26,24 +25,24 @@ public static class MacBuildCleaner
             throw new InvalidOperationException("Refusing to clean outside a project folder.");
         }
 
-        var build = new DirectoryInfo(BuildDirectoryFor(projectFilePath));
-        if (!build.Exists)
+        var directories = new[] { BuildDirectoryName, LegacyBuildDirectoryName }
+            .Select(name => new DirectoryInfo(Path.Combine(projectDirectory, name)))
+            .Where(directory => directory.Exists)
+            .ToArray();
+        foreach (var directory in directories)
         {
-            return 0;
+            if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                throw new InvalidOperationException($"Refusing to delete '{directory.FullName}'.");
+            }
         }
 
-        if (build.Name != BuildDirectoryName ||
-            !string.Equals(
-                build.Parent?.FullName.TrimEnd('\\', '/'),
-                projectDirectory.TrimEnd('\\', '/'),
-                StringComparison.OrdinalIgnoreCase) ||
-            build.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        var bytes = 0L;
+        foreach (var directory in directories)
         {
-            throw new InvalidOperationException($"Refusing to delete '{build.FullName}'.");
+            bytes += directory.EnumerateFiles("*", SearchOption.AllDirectories).Sum(file => file.Length);
+            directory.Delete(recursive: true);
         }
-
-        var bytes = build.EnumerateFiles("*", SearchOption.AllDirectories).Sum(file => file.Length);
-        build.Delete(recursive: true);
         return bytes;
     }
 }

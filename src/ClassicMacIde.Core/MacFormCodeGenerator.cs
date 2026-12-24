@@ -221,13 +221,6 @@ public static partial class MacFormCodeGenerator
                 nameof(formTypeName));
         }
 
-        if (controls.Count == 0)
-        {
-            throw new ArgumentException(
-                "Add at least one widget before building the form.",
-                nameof(controls));
-        }
-
         if (controls.Count > short.MaxValue)
         {
             throw new ArgumentException(

@@ -316,7 +316,10 @@ public partial class MainWindow
     {
         if (_editorsShowAll)
         {
-            return EditorLayouts.Capabilities(_platform.Id, AssetHardwareId);
+            var capabilities = EditorLayouts.Capabilities(_platform.Id, AssetHardwareId);
+            return CurrentProjectKind == ProjectKind.SourceApplication
+                ? capabilities with { Designer = false, Flow = false }
+                : capabilities;
         }
 
         if (ProjectFolder is not { } folder)
@@ -326,13 +329,14 @@ public partial class MainWindow
 
         var source = ProjectSourceFolder;
         return EditorLayouts.Resolve(
-            _platform.Id, EditorLayouts.KindOf(folder, source), GameProfile.Detect(folder, source), EditorPrefs.Load(folder), AssetHardwareId);
+            _platform.Id, CurrentProjectKind, GameProfile.Detect(folder, source), EditorPrefs.Load(folder), AssetHardwareId);
     }
 
     /// <summary>Shows only the editors the project needs and its platform can do, with that platform's formats.</summary>
     private void ApplyPlatformEditors()
     {
-        NativePreviewButton.Visibility = _platform.Id == "dos-x86" ? Visibility.Visible : Visibility.Collapsed;
+        NativePreviewButton.Visibility = _platform.Id == "dos-x86" && CurrentProjectKind == ProjectKind.Application
+            ? Visibility.Visible : Visibility.Collapsed;
         LiveNativeToggle.Visibility = NativePreviewButton.Visibility;
         if (LiveNativeToggle.Visibility != Visibility.Visible)
         {
@@ -399,17 +403,7 @@ public partial class MainWindow
             RibbonTabs.SelectedIndex = 0;
         }
 
-        var game = ProjectFolder is { } folder && GameWorkspace.IsGameProject(folder, ProjectSourceFolder);
-        _gameMode = game;
-        if (game)
-        {
-            var main = Path.Combine(ProjectFolder!, ProjectSourceFolder, "main.c");
-            if (File.Exists(main) &&
-                (_openCodeFilePath is null || !_openCodeFilePath.StartsWith(ProjectFolder!, StringComparison.OrdinalIgnoreCase)))
-            {
-                OpenCodeFile(main);
-            }
-        }
+        _gameMode = CurrentProjectKind == ProjectKind.Game;
 
         ApplyDockLayout();
         if (WorkspaceTabs.SelectedItem is not TabItem { Visibility: Visibility.Visible })
@@ -422,8 +416,8 @@ public partial class MainWindow
 
     private static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>False for source platforms (C64, Amiga, ...) that have no widget designer.</summary>
-    internal bool HasWidgetDesigner => _widgetRegistry.Definitions.Any(definition => definition.Id == "button");
+    /// <summary>Whether the current project shows a designer with a standard button.</summary>
+    internal bool HasWidgetDesigner => _editorLayout.Designer && _widgetRegistry.Definitions.Any(definition => definition.Id == "button");
 
     /// <summary>Smoke-test check: every platform shows only its own editors and formats.</summary>
     internal string? SelfTestEditors(string dataDirectory)

@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace ClassicMacIde.Core;
 
 /// <summary>
@@ -9,7 +11,7 @@ public static class HfsImageDeployer
 {
     // Note: wsl.exe expands $VARIABLES in an outer shell, so a variable defined and
     // used inside one command line would be empty. Spell the path out each time.
-    private static string Bin => ToolDirectories.Retro68Toolchain.TrimEnd('/') + "/bin";
+    private static string Bin => Retro68Tools.BashBinDirectory;
 
     /// <summary>Single-quotes a value for bash.</summary>
     public static string Quote(string value) => "'" + value.Replace("'", "'\\''") + "'";
@@ -37,8 +39,8 @@ public static class HfsImageDeployer
     {
         RequireFile(imagePath);
         var (code, output) = await Retro68Tools.RunBashAsync(
-            $"\"{Bin}/hmount\" {Quote(Retro68Tools.ToWslPath(imagePath))} >/dev/null && " +
-            $"\"{Bin}/hls\" -1; rc=$?; \"{Bin}/humount\" >/dev/null 2>&1; exit $rc",
+            $"{Bin}/hmount {Quote(Retro68Tools.ToWslPath(imagePath))} >/dev/null && " +
+            $"{Bin}/hls -1; rc=$?; {Bin}/humount >/dev/null 2>&1; exit $rc",
             TimeSpan.FromSeconds(60),
             cancellationToken);
         if (code != 0)
@@ -64,10 +66,10 @@ public static class HfsImageDeployer
         RequireFile(macBinaryPath);
         var name = Path.GetFileNameWithoutExtension(macBinaryPath);
         var (code, output) = await Retro68Tools.RunBashAsync(
-            $"\"{Bin}/hmount\" {Quote(Retro68Tools.ToWslPath(imagePath))} >/dev/null && " +
-            $"{{ \"{Bin}/hdel\" {Quote(name)} >/dev/null 2>&1; " +
-            $"\"{Bin}/hcopy\" -m {Quote(Retro68Tools.ToWslPath(macBinaryPath))} :; }}; " +
-            $"rc=$?; \"{Bin}/humount\" >/dev/null 2>&1; exit $rc",
+            $"{Bin}/hmount {Quote(Retro68Tools.ToWslPath(imagePath))} >/dev/null && " +
+            $"{{ {Bin}/hdel {Quote(name)} >/dev/null 2>&1; " +
+            $"{Bin}/hcopy -m {Quote(Retro68Tools.ToWslPath(macBinaryPath))} :; }}; " +
+            $"rc=$?; {Bin}/humount >/dev/null 2>&1; exit $rc",
             TimeSpan.FromSeconds(120),
             cancellationToken);
         if (code != 0)
@@ -104,13 +106,71 @@ public static class HfsImageDeployer
         var wsl = Quote(Retro68Tools.ToWslPath(imagePath));
         var (code, output) = await Retro68Tools.RunBashAsync(
             $"dd if=/dev/zero of={wsl} bs=1024 count={sizeKb} 2>/dev/null && " +
-            $"\"{Bin}/hformat\" -f -l {Quote(volumeName)} {wsl} >/dev/null",
+            $"{Bin}/hformat -f -l {Quote(volumeName)} {wsl} >/dev/null",
             TimeSpan.FromMinutes(5),
             cancellationToken);
         if (code != 0)
         {
             throw new IOException($"Could not create the disk image: {output.Trim()}");
         }
+    }
+
+    internal static async Task CreateApplicationImageAsync(string imagePath, string macBinary, int sizeKb, CancellationToken token)
+    {
+        using (var image = new FileStream(imagePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            image.SetLength(sizeKb * 1024L);
+        }
+        var destination = Quote(Retro68Tools.ToWslPath(imagePath));
+        var source = Quote(Retro68Tools.ToWslPath(macBinary));
+        // hformat makes the volume current. Address it by its unique name while copying from MacBinary.
+        var label = "Application-" + Guid.NewGuid().ToString("N")[..10];
+        var (code, output) = await Retro68Tools.RunBashAsync(
+            $"{Bin}/hformat -f -l {Quote(label)} {destination} >/dev/null && " +
+            $"{Bin}/hcopy -m {source} {Quote(label + ":")}; rc=$?; {Bin}/humount {destination} >/dev/null 2>&1; exit $rc",
+            TimeSpan.FromMinutes(2), token);
+        token.ThrowIfCancellationRequested();
+        if (code != 0)
+            throw new IOException($"Could not create the {sizeKb} KB Macintosh disk with Retro68. {output.Trim()}");
+    }
+
+    internal static byte[] CompactFloppy(byte[] original, int targetSize)
+    {
+        const int sectorSize = 512;
+        var image = original.AsSpan(0, targetSize).ToArray();
+        var header = image.AsSpan(2 * sectorSize, sectorSize);
+        ushort Field(int offset) =>
+            BinaryPrimitives.ReadUInt16BigEndian(image.AsSpan(2 * sectorSize + offset));
+
+        var bitmapOffset = Field(14) * sectorSize;
+        var blocks = Field(18);
+        var blockSize = BinaryPrimitives.ReadInt32BigEndian(header[20..]);
+        var allocationStart = Field(28) * sectorSize;
+        var free = Field(34);
+        var alternateHeaderOffset = targetSize - 2 * sectorSize;
+        if (blockSize <= 0 || blockSize % sectorSize != 0 || allocationStart >= alternateHeaderOffset || free > blocks ||
+            allocationStart + (long)blocks * blockSize > original.Length - 2 * sectorSize ||
+            bitmapOffset < 3 * sectorSize || bitmapOffset + (blocks + 7) / 8 > allocationStart)
+        {
+            throw new InvalidDataException("The Macintosh build has an invalid HFS allocation table.");
+        }
+
+        var retained = Math.Min(blocks, (alternateHeaderOffset - allocationStart) / blockSize);
+        var removed = blocks - retained;
+        if (removed > free)
+            throw new InvalidDataException("The application does not fit on a 400 KB Macintosh floppy.");
+        for (var index = retained; index < blocks; index++)
+        {
+            if ((image[bitmapOffset + index / 8] & (0x80 >> (index % 8))) != 0)
+                throw new InvalidDataException("The application occupies blocks outside the 400 KB Macintosh floppy.");
+        }
+
+        if (Field(16) >= retained)
+            BinaryPrimitives.WriteUInt16BigEndian(header[16..], 0);
+        BinaryPrimitives.WriteUInt16BigEndian(header[18..], (ushort)retained);
+        BinaryPrimitives.WriteUInt16BigEndian(header[34..], (ushort)(free - removed));
+        header.CopyTo(image.AsSpan(alternateHeaderOffset, sectorSize));
+        return image;
     }
 
     private static void RequireFile(string path)

@@ -1,5 +1,6 @@
 # User-managed emulator/build settings may contain personal paths.
 feasibility/profile-config.local.json
+docs/classicstudio-platform-master-plan.md
 
 # Ignore local hidden directories while keeping repository configuration.
 **/.*/
@@ -112,6 +113,17 @@ images/
 !/docs/images/overview/
 /docs/images/overview/*
 !/docs/images/overview/mars-conquest-*.png
+!/docs/images/apps/
+/docs/images/apps/*
+!/docs/images/apps/spreadsheet-mac-ide.png
+!/docs/images/apps/project-template-menu.png
+!/docs/images/apps/floppy-options.png
+!/docs/images/apps/floppy-write.png
+!/docs/images/apps/floppy-format.png
+!/docs/images/apps/floppy-commodore-format.png
+!/docs/images/apps/floppy-mac-format.png
+!/docs/images/apps/serial-port-selection.png
+!/docs/images/apps/floppy-setup.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

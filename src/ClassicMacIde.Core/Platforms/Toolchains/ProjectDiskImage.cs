@@ -1,0 +1,169 @@
+using System.Text;
+using ClassicMacIde.Core.Platforms.Dos;
+using ClassicMacIde.Core.Platforms.Emulators;
+
+namespace ClassicMacIde.Core.Platforms.Toolchains;
+
+public sealed record FloppyMedium(string Name, string Extension, int Size, string FluxFormat, int Cylinders,
+    int Heads = 2, int IecBlocks = 0, FloppyDriveType Drive = FloppyDriveType.ThreeAndHalfDd)
+{
+    public bool SupportsXum1541 => IecBlocks > 0;
+}
+
+public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string ProgramName)
+{
+    public CommodoreDiskLabel? DiskLabel { get; init; }
+
+    public static readonly FloppyMedium Macintosh = new("Macintosh 800 KB", ".dsk", 819_200, "mac.800", 80);
+    public static readonly FloppyMedium Macintosh400 = new("Macintosh 400 KB", ".dsk", 409_600, "mac.400", 80, 1);
+    public static readonly FloppyMedium Macintosh1440 = new("Macintosh 1.44 MB (SuperDrive)", ".dsk", 1_474_560, "ibm.1440", 80,
+        Drive: FloppyDriveType.ThreeAndHalfHd);
+    public static readonly FloppyMedium Dos = new("DOS 1.44 MB FAT12", ".img", 1_474_560, "ibm.1440", 80, Drive: FloppyDriveType.ThreeAndHalfHd);
+    public static readonly FloppyMedium Dos720 = new("DOS 720 KB FAT12", ".img", 737_280, "ibm.720", 80);
+    public static readonly FloppyMedium Dos1200 = new("DOS 1.2 MB FAT12", ".img", 1_228_800, "ibm.1200", 80, Drive: FloppyDriveType.FiveAndQuarterHd);
+    public static readonly FloppyMedium Dos360 = new("DOS 360 KB FAT12", ".img", 368_640, "ibm.360", 40, Drive: FloppyDriveType.FiveAndQuarterDd);
+    public static readonly FloppyMedium Amiga = new("Amiga 880 KB DD", ".adf", 901_120, "amiga.amigados", 80);
+    public static readonly FloppyMedium Commodore = new("Commodore 1541", ".d64", 174_848, "commodore.1541", 35, 1, 683, FloppyDriveType.FiveAndQuarterDd);
+    public static readonly FloppyMedium Commodore1571 = new("Commodore 1571 (double-sided)", ".d71", 349_696, "commodore.1571", 35,
+        IecBlocks: 1366, Drive: FloppyDriveType.FiveAndQuarterDd);
+    public static readonly FloppyMedium Commodore1581 = new("Commodore 1581", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
+    public static readonly FloppyMedium Apple = new("Apple II 140 KB ProDOS", ".po", 143_360, "apple2.prodos.140", 35, 1,
+        Drive: FloppyDriveType.FiveAndQuarterDd);
+    public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
+
+    public static FloppyMedium? ForPlatform(string platformId) => platformId switch
+    {
+        "mac" => Macintosh,
+        "dos-x86" => Dos,
+        "amiga" => Amiga,
+        "c64" or "c64u" => Commodore,
+        "apple2" => Apple,
+        "cpm-z80" => Cpm,
+        _ => null,
+    };
+
+    public static IReadOnlyList<FloppyMedium> ChoicesForPlatform(string platformId) => platformId switch
+    {
+        "dos-x86" => [Dos, Dos720, Dos1200, Dos360],
+        "mac" => [Macintosh, Macintosh400, Macintosh1440],
+        "c64" or "c64u" => [Commodore, Commodore1571, Commodore1581],
+        _ => ForPlatform(platformId) is { } medium ? [medium] : [],
+    };
+
+    public static string? FindBuild(string projectFile, string platformId)
+    {
+        var root = Path.GetDirectoryName(Path.GetFullPath(projectFile))!;
+        var output = Path.Combine(root, "build");
+        var name = SourceBuildPlan.ProgramNameFor(Path.GetFileNameWithoutExtension(projectFile)).ToLowerInvariant();
+        var program = platformId switch
+        {
+            "mac" => Path.Combine(output, "DesignerForm.dsk"),
+            "dos-x86" => Path.Combine(output, "FRTOSGUI.EXE"),
+            "amiga" => Path.Combine(output, name),
+            "c64" or "c64u" => Path.Combine(output, name + ".prg"),
+            "apple2" => Path.Combine(output, name + ".po"),
+            "cpm-z80" => Path.Combine(output, name + ".com"),
+            _ => null,
+        };
+        if (File.Exists(program))
+        {
+            return program;
+        }
+
+        var legacyMac = Path.Combine(root, ".build", "DesignerForm.dsk");
+        return platformId == "mac" && File.Exists(legacyMac) ? legacyMac : null;
+    }
+
+    public static ProjectDiskImage Create(string platformId, string compiledPath, FloppyMedium? format = null,
+        CommodoreDiskLabel? diskLabel = null)
+    {
+        var medium = format ?? ForPlatform(platformId);
+        if (medium is null || !ChoicesForPlatform(platformId).Contains(medium))
+        {
+            throw new ArgumentException($"The requested floppy format is unavailable for {platformId}.", nameof(format));
+        }
+        if (new FileInfo(compiledPath).Length > medium.Size)
+        {
+            throw new InvalidDataException($"The compiled output is too large for {medium.Name} ({medium.Size} bytes).");
+        }
+        var data = File.ReadAllBytes(compiledPath);
+        if (data.Length == 0)
+        {
+            throw new InvalidDataException("The compiled file is empty.");
+        }
+
+        var name = SourceBuildPlan.ProgramNameFor(Path.GetFileNameWithoutExtension(compiledPath)).ToUpperInvariant();
+        var label = platformId is "c64" or "c64u" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
+        var image = platformId switch
+        {
+            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]> { ["FRTOSGUI.EXE"] = data },
+                medium == Dos360 ? Fat12Geometry.K360 :
+                medium == Dos720 ? Fat12Geometry.K720 :
+                medium == Dos1200 ? Fat12Geometry.K1200 : Fat12Geometry.K1440),
+            "amiga" => AmigaBootMedia.CreateBootDisk("ClassicStudio", new Dictionary<string, byte[]>
+            {
+                ["Program"] = data,
+                ["s/Startup-Sequence"] = Encoding.ASCII.GetBytes(AmigaBootMedia.StartupSequence("Program", "SYS")),
+            }),
+            "c64" or "c64u" => CommodoreFloppy.Create(medium, label!, name, data),
+            "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
+            _ => data,
+        };
+        if (image.Length != medium.Size ||
+            platformId == "mac" && !image.AsSpan(1024, 2).SequenceEqual("BD"u8) ||
+            medium == Apple && (image[1028] >> 4 != 0xf || (image[1028] & 0xf) == 0))
+        {
+            throw new InvalidDataException($"The build is not a {medium.Name} disk image ({medium.Size} bytes).");
+        }
+
+        return new ProjectDiskImage(medium, image, name) { DiskLabel = label };
+    }
+
+    public static async Task<ProjectDiskImage> CreateFromBuildAsync(string platformId, string compiledPath,
+        FloppyMedium medium, CommodoreDiskLabel? diskLabel = null, CancellationToken token = default)
+    {
+        if (platformId != "mac" || medium == Macintosh)
+            return Create(platformId, compiledPath, medium, diskLabel);
+        token.ThrowIfCancellationRequested();
+        if (medium == Macintosh400)
+        {
+            var original = Create(platformId, compiledPath, Macintosh);
+            return new ProjectDiskImage(medium, HfsImageDeployer.CompactFloppy(original.Data, medium.Size), original.ProgramName);
+        }
+        if (medium != Macintosh1440)
+            throw new ArgumentException("Select a Macintosh floppy format.", nameof(medium));
+
+        var binary = Path.ChangeExtension(Path.GetFullPath(compiledPath), ".bin");
+        if (!File.Exists(binary))
+            throw new FileNotFoundException("Build the Macintosh application to create its MacBinary file before changing the disk size.", binary);
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(binary)!, ".floppy-" + Guid.NewGuid().ToString("N")));
+        try
+        {
+            var path = Path.Combine(folder.FullName, "Application.dsk");
+            await HfsImageDeployer.CreateApplicationImageAsync(path, binary, medium.Size / 1024, token);
+            return Create(platformId, path, medium);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    public void Save(string path)
+    {
+        var target = Path.GetFullPath(path);
+        var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllBytes(temporary, Data);
+            File.Move(temporary, target, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+            {
+                File.Delete(temporary);
+            }
+        }
+    }
+}

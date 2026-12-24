@@ -91,7 +91,8 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                 throw new ArgumentException($"The spreadsheet needs a VGA display, not '{profile.Id}'.", nameof(profile));
             }
 
-            var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, new MacFormProperties(), null, PlatformId);
+            var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null,
+                new MacFormProperties { ShowTitleBar = false }, null, PlatformId);
             return new MacTemplateOutput(sheet, Source.Apps.SpreadsheetApp.SourceFiles(PlatformId));
         }
 
@@ -144,11 +145,13 @@ public sealed class DosRetroPlatform : IDesignerPlatform
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
-        if (GameWorkspace.ResolveSourceFolder(projectDirectory, SourceFolderName) == GameWorkspace.SourceFolder)
-            return [.. Source.WorkshopGameAssets.Refresh(projectDirectory, GameWorkspace.SourceFolder, PlatformId),
-                .. Source.MarsProjectAssets.Refresh(projectDirectory, GameWorkspace.SourceFolder),
-                .. Assets.LevelProjectAssets.Refresh(projectDirectory, GameWorkspace.SourceFolder, PlatformId)];
-        if (Source.Apps.SpreadsheetApp.IsSpreadsheetFolder(Path.Combine(projectDirectory, SourceFolderName)))
+        var sourceFolder = GameWorkspace.ResolveSourceFolder(projectDirectory, SourceFolderName);
+        var directory = Path.Combine(projectDirectory, sourceFolder);
+        if (GameWorkspace.IsGameProject(projectDirectory, sourceFolder))
+            return [.. Source.WorkshopGameAssets.Refresh(projectDirectory, sourceFolder, PlatformId),
+                .. Source.MarsProjectAssets.Refresh(projectDirectory, sourceFolder),
+                .. Assets.LevelProjectAssets.Refresh(projectDirectory, sourceFolder, PlatformId)];
+        if (File.Exists(Path.Combine(directory, "ss_dos.c")) || File.Exists(Path.Combine(directory, "wp_dos_text.c")))
         {
             return [];
         }
@@ -162,7 +165,6 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         }
 
         var generated = FreeRTOSx86GuiCodeGenerator.Generate(profile, project.Controls.ToArray(), CreateWidgetRegistry());
-        var directory = Path.Combine(projectDirectory, SourceFolderName);
         Directory.CreateDirectory(directory);
         var written = new List<string>();
         foreach (var (name, content) in new[]

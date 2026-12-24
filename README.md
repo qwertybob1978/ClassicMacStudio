@@ -22,6 +22,15 @@ Note: scroll all the way down to see part of my collection 😉
 
 The platform guides list project templates, compilers, emulator options, media requirements and compatibility.
 Use **Tools > Options** to configure your local installs.
+After a build, save a floppy image from **Home > Disk image**, or choose **Write to floppy** to use Greaseweazle or
+OpenCBM on supported Commodore drives. **Tools > Floppy Setup Wizard** guides detection and a drive test; **Tools > Floppy Hardware** holds all settings.
+The XUM1541 route checks the detected IEC drive and can format a 1541 disk after confirmation.
+Greaseweazle setup lists Windows COM ports and checks the configured drive type against the disk format.
+Macintosh exports support 400 KB, 800 KB and 1.44 MB HFS floppies. DOS exports support 360 KB, 720 KB, 1.2 MB and
+1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81.
+[Floppy hardware guide](docs/floppy-hardware.md)
+
+![Greaseweazle setup and tool tabs in ClassicStudio](docs/images/apps/floppy-options.png)
 
 ## Install
 
@@ -30,6 +39,8 @@ all-users install, a Start menu shortcut and an optional desktop shortcut. The f
 the x64 .NET 10 Desktop Runtime. The self-contained setup includes it.
 
 See [Installing tools](docs/installing-tools.md) to set up Build & Run (or run `scripts/windows/install-tools.ps1` or **Help > Install tools** in the IDE, to download the emulators and compilers and set the IDE paths in one step), or [build the installer](docs/developerManual.md#build-the-windows-installer) from a source checkout.
+The tool installer includes Basilisk II and Greaseweazle. Select the optional `xum1541` component for OpenCBM.
+Windows COM port lists can be refreshed from Greaseweazle setup and the serial windows.
 
 ## What you can do with it 
 
@@ -43,7 +54,9 @@ The IDE supports C, the language closest to machine language available on every 
 
   <img src="docs/images/overview/mars-conquest-dos-vga-preview.png" width="384" alt="The DOS VGA command post in the ClassicStudio host preview">
 
-- **Start** from a wizard that lists your last 20 projects or creates a new one; menus and target profiles show only what the open platform needs.
+- **Start** from a wizard that lists your last 20 projects or creates a build-ready sample workspace. Form templates open in the designer, and source-based samples open their C entry file.
+- **Reuse projects** with **File > Save Project as Template** and **New from Template**. A `.cmspkg` template carries editable source and assets into a new workspace.
+- **Build incrementally** on Macintosh with a CMake cache in each workspace. The build directory contains the application disk, MacBinary and linked program for deployment and memory reporting.
 - **Design** forms and desktop applications with the widget designer on supported platforms, then bind events to C handlers. The word processor and spreadsheet use target-specific interfaces.
 - **Play four editable examples** covering party RPGs, grid tactics, fighting and stealth in Bellroot Caravan, Floodplain Signals, Kiln Circuit and Glass Archive, each with editable scores and ending tests.
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure,
@@ -67,13 +80,17 @@ The IDE supports C, the language closest to machine language available on every 
 - **Work your way**: a docking workspace with one big central editor area (all editors as tabs), Project and Components on the left, the Inspector on the right and Output along the bottom; side panes appear only for the editor in front (a form shows its toolbox and inspector, the Music designer its instruments, inspector and mixer) and every pane stays reachable from the Window drop-down; tabs and panes can be dragged, floated, auto-hidden, saved and reset as layouts, light and dark themes, built-in help (F1), an MCP server for AI
   assistants, and one directory setting per third-party tool under **Tools > Options**.
 
-![A game project: all editors as tabs of the central area, Project on the left, Output along the bottom](docs/images/ide-code-editor.png)
+![A game project in the dark theme: all editors as tabs of the central area, Project on the left, Output along the bottom](docs/images/ide-code-editor.png)
 
-![An application project with the widget designer](docs/images/ide-designer.png)
+![An application project with the widget designer in the light theme](docs/images/ide-designer.png)
 
-![Mesh editor showing the Vector Arena ship](docs/images/editors/mesh.png)
+![The Macintosh Spreadsheet sample open in Code in the dark theme, with its editable sources in Project Explorer](docs/images/apps/spreadsheet-mac-ide.png)
 
-![Music designer with an original song arranged over eight SIDs on a Commodore 64 Ultimate: 18 music voices, 6 effect voices, a SID number on every channel](docs/images/music-designer-8sid.png)
+![The File menu with New from Template and Save Project as Template](docs/images/apps/project-template-menu.png)
+
+![Mesh editor in the dark theme showing the Vector Arena ship](docs/images/editors/mesh.png)
+
+![Music designer in the dark theme with an original song arranged over eight SIDs on a Commodore 64 Ultimate: 18 music voices, 6 effect voices, a SID number on every channel](docs/images/music-designer-8sid.png)
 
 ## Same idea, every machine
 

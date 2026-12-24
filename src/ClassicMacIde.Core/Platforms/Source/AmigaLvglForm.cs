@@ -44,13 +44,13 @@ public static class AmigaLvglForm
 
         source.Append(FreeRTOSx86GuiCodeGenerator.GenerateFormFunction(controls, "prvDrawForm", false, "lv_color_black()"));
         source.AppendLine("/* Optional hook: define form_ready() in your own file to find the controls once they exist. */");
-        source.AppendLine("extern void form_ready(void) __attribute__((weak));");
+        source.AppendLine("__attribute__((weak)) void form_ready(void) {}");
         source.AppendLine();
         source.AppendLine("void form_create(lv_obj_t * screen)");
         source.AppendLine("{");
         source.AppendLine("    (void)screen;");
         source.AppendLine("    prvDrawForm();");
-        source.AppendLine("    if (form_ready) form_ready();");
+        source.AppendLine("    form_ready();");
         source.AppendLine("}");
         return source.ToString();
     }
