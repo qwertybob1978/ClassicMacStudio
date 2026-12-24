@@ -32,7 +32,15 @@ public sealed class HatariRunner : IEmulatorRunner
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request, Func<string, string?> environment)
     {
         var id = request.Profile.Id;
-        var program = Path.GetFullPath(request.ProgramPath);
+        // Hatari resolves relative paths against its own working directory and then stops at a console prompt, so every
+        // path on the command line is absolute and is checked first.
+        var project = Path.GetFullPath(request.ProjectDirectory);
+        var program = Path.GetFullPath(request.ProgramPath, project);
+        if (!File.Exists(program))
+        {
+            throw new FileNotFoundException($"Hatari: the program to run does not exist: {program}. Build the project first.", program);
+        }
+
         var arguments = new List<string>
         {
             "--machine", AtariSt.IsSte(id) ? "ste" : "st",
@@ -42,10 +50,10 @@ public sealed class HatariRunner : IEmulatorRunner
         };
         if (environment(TosVariable) is { Length: > 0 } tos && File.Exists(tos))
         {
-            arguments.AddRange(["--tos", tos]);
+            arguments.AddRange(["--tos", Path.GetFullPath(tos)]);
         }
 
         arguments.AddRange(["--harddrive", Path.GetDirectoryName(program)!, "--auto", "C:\\" + Path.GetFileName(program).ToUpperInvariant()]);
-        return new(executable, arguments, request.ProjectDirectory);
+        return new(executable, arguments, project);
     }
 }

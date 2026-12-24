@@ -5,7 +5,7 @@
 #include <mint/osbind.h>
 #include "ss_term.h"
 
-static short old_rez;
+static short old_rez, old_paper, old_ink;
 
 static void out(char c)
 {
@@ -21,7 +21,14 @@ static void escape(char code)
 void term_init(void)
 {
     old_rez = Getrez();
-    if (old_rez == 0) Setscreen((void *)-1L, (void *)-1L, 1);
+    if (old_rez == 0) {
+        /* Medium resolution writes text in colour 3, which the low resolution palette has in yellow. */
+        Setscreen((void *)-1L, (void *)-1L, 1);
+        old_paper = Setcolor(0, -1);
+        old_ink = Setcolor(3, -1);
+        Setcolor(0, 0x777);
+        Setcolor(3, 0x000);
+    }
     Cursconf(0, 0);
     escape('w');                    /* no line wrap */
     term_clear();
@@ -31,7 +38,11 @@ void term_done(void)
 {
     term_clear();
     escape('v');
-    if (old_rez == 0) Setscreen((void *)-1L, (void *)-1L, 0);
+    if (old_rez == 0) {
+        Setcolor(0, old_paper);
+        Setcolor(3, old_ink);
+        Setscreen((void *)-1L, (void *)-1L, 0);
+    }
     Cursconf(1, 0);
 }
 

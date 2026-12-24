@@ -65,6 +65,7 @@ public sealed class AtariStTests : IDisposable
     {
         var runner = Assert.IsType<HatariRunner>(EmulatorRunners.For(Profile(profileId)));
         var program = Path.Combine(_root.FullName, "game.prg");
+        File.WriteAllBytes(program, [0x60, 0x1A]);
 
         var launch = runner.CreateLaunch("hatari.exe", new EmulatorRunRequest(_root.FullName, program, Profile(profileId)), _ => null);
 
@@ -74,6 +75,26 @@ public sealed class AtariStTests : IDisposable
         Assert.DoesNotContain("--fullscreen", launch.Arguments);
         Assert.DoesNotContain("--tos", launch.Arguments);
         Assert.Equal(["--harddrive", _root.FullName, "--auto", "C:\\GAME.PRG"], launch.Arguments.TakeLast(4));
+    }
+
+    [Fact]
+    public void HatariOnlyGetsAbsolutePathsOfFilesThatExist()
+    {
+        var profile = Profile("atari-st-color");
+        var runner = new HatariRunner();
+        var build = _root.CreateSubdirectory("build");
+        File.WriteAllBytes(Path.Combine(build.FullName, "game.prg"), [0x60, 0x1A]);
+
+        // A program path relative to the project, not to the IDE's current directory.
+        var launch = runner.CreateLaunch("hatari.exe",
+            new EmulatorRunRequest(_root.FullName, Path.Combine("build", "game.prg"), profile), _ => null);
+
+        var folder = launch.Arguments[launch.Arguments.ToList().IndexOf("--harddrive") + 1];
+        Assert.True(Path.IsPathFullyQualified(folder));
+        Assert.Equal(build.FullName, folder);
+        Assert.True(Path.IsPathFullyQualified(launch.WorkingDirectory));
+        Assert.Throws<FileNotFoundException>(() => runner.CreateLaunch("hatari.exe",
+            new EmulatorRunRequest(_root.FullName, Path.Combine("build", "missing.prg"), profile), _ => null));
     }
 
     [Fact]

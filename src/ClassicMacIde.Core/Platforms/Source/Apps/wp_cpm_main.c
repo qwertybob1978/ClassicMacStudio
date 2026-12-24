@@ -621,8 +621,15 @@ int main(void)
 #ifdef WP_TERM_VT52
     /* 80 columns: medium resolution on a colour monitor; the text cursor on, no line wrap. */
     {
-        short rez = Getrez();
-        if (rez == 0) Setscreen((void *)-1L, (void *)-1L, 1);
+        short rez = Getrez(), paper = 0, ink = 0;
+        if (rez == 0) {
+            /* Medium resolution writes text in colour 3, which the low resolution palette has in yellow. */
+            Setscreen((void *)-1L, (void *)-1L, 1);
+            paper = Setcolor(0, -1);
+            ink = Setcolor(3, -1);
+            Setcolor(0, 0x777);
+            Setcolor(3, 0x000);
+        }
         put(27);
         put('w');
         Cursconf(1, 0);
@@ -637,7 +644,11 @@ int main(void)
     reset_attr();
     clear_screen();
 #ifdef WP_TERM_VT52
-        if (rez == 0) Setscreen((void *)-1L, (void *)-1L, 0);
+        if (rez == 0) {
+            Setcolor(0, paper);
+            Setcolor(3, ink);
+            Setscreen((void *)-1L, (void *)-1L, 0);
+        }
     }
 #endif
     puts_("Bye.\r\n");
