@@ -58,7 +58,7 @@ public static class WordProcessorTemplate
         "c64u" => true,
         "c64" => hardwareId == "c64-pal" || hardwareId.EndsWith("-text", StringComparison.Ordinal) ||
                  C128Native.IsNative(hardwareId),
-        _ => true,
+        _ => PlatformIds.Contains(platformId),
     };
 
     public static string Describe(string platformId) => PlatformFamily.Base(platformId) switch
