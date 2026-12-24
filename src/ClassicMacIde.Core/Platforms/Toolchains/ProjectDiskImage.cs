@@ -12,6 +12,8 @@ public sealed record FloppyMedium(string Name, string Extension, int Size, strin
 
 public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string ProgramName)
 {
+    public CommodoreDiskLabel? DiskLabel { get; init; }
+
     public static readonly FloppyMedium Macintosh = new("Macintosh 800 KB", ".dsk", 819_200, "mac.800", 80);
     public static readonly FloppyMedium Macintosh400 = new("Macintosh 400 KB", ".dsk", 409_600, "mac.400", 80, 1);
     public static readonly FloppyMedium Macintosh1440 = new("Macintosh 1.44 MB (SuperDrive)", ".dsk", 1_474_560, "ibm.1440", 80);
@@ -88,6 +90,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         }
 
         var name = SourceBuildPlan.ProgramNameFor(Path.GetFileNameWithoutExtension(compiledPath)).ToUpperInvariant();
+        var label = platformId is "c64" or "c64u" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
         var image = platformId switch
         {
             "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]> { ["FRTOSGUI.EXE"] = data },
@@ -99,7 +102,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 ["Program"] = data,
                 ["s/Startup-Sequence"] = Encoding.ASCII.GetBytes(AmigaBootMedia.StartupSequence("Program", "SYS")),
             }),
-            "c64" or "c64u" => CommodoreFloppy.Create(medium, diskLabel ?? CommodoreDiskLabel.DefaultFor(name), name, data),
+            "c64" or "c64u" => CommodoreFloppy.Create(medium, label!, name, data),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
             _ => data,
         };
@@ -110,7 +113,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             throw new InvalidDataException($"The build is not a {medium.Name} disk image ({medium.Size} bytes).");
         }
 
-        return new ProjectDiskImage(medium, image, name);
+        return new ProjectDiskImage(medium, image, name) { DiskLabel = label };
     }
 
     public static async Task<ProjectDiskImage> CreateFromBuildAsync(string platformId, string compiledPath,

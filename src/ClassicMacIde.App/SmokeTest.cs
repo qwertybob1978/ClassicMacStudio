@@ -376,13 +376,20 @@ internal static class SmokeTest
         var program = Path.Combine(directory, "Sample.prg");
         File.WriteAllBytes(program, [0x01, 0x08, 0x00, 0x00]);
         var image = ProjectDiskImage.Create("c64", program);
-        var resolver = new ToolDirectoryResolver(new Dictionary<string, string>(), _ => null);
-        var writer = Track(new FloppyWriteWindow(image, "Sample", false, options.FloppySettings, resolver), windows);
+        var toolFolder = Directory.CreateDirectory(Path.Combine(directory, "opencbm"));
+        foreach (var executable in new[] { "cbmctrl.exe", "cbmformat.exe", "d64copy.exe" })
+            File.WriteAllBytes(Path.Combine(toolFolder.FullName, executable), []);
+        var resolver = new ToolDirectoryResolver(new Dictionary<string, string> { ["opencbm"] = toolFolder.FullName }, _ => null);
+        var writer = Track(new FloppyWriteWindow(image, "Sample", false,
+            options.FloppySettings with { CommodoreFormat = true, CommodoreReset = true }, resolver), windows);
         writer.Show();
         Pump();
         var prepared = Path.Combine(directory, "Prepared.d64");
         writer.PrepareImage(prepared);
-        if (writer.Result is null || !File.ReadAllBytes(prepared).AsSpan().SequenceEqual(image.Data))
+        var commandPreview = ((DockPanel)writer.Content).Children.OfType<TextBox>().Single().Text;
+        if (writer.Result is null || !File.ReadAllBytes(prepared).AsSpan().SequenceEqual(image.Data) ||
+            !commandPreview.Contains("cbmformat.exe") || !commandPreview.Contains("SAMPLE,01") ||
+            !commandPreview.Contains("\"reset\"") || !commandPreview.Contains("d64copy.exe"))
         {
             throw new InvalidOperationException("The floppy dialog did not prepare the compiled image.");
         }

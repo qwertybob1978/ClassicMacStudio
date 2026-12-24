@@ -23,6 +23,9 @@ public sealed record FloppyHardwareSettings
     public int CommodoreDevice { get; init; } = 8;
     public string CommodoreTransfer { get; init; } = "auto";
     public bool CommodoreVerify { get; init; } = true;
+    public int CommodoreRetries { get; init; } = 3;
+    public bool CommodoreReset { get; init; }
+    public bool CommodoreFormat { get; init; }
 
     public static IReadOnlyList<string> Drives { get; } = ["A", "B", "0", "1", "2"];
     public static IReadOnlyList<string> TransferModes { get; } = ["auto", "original", "serial1", "serial2"];
@@ -34,6 +37,7 @@ public sealed record FloppyHardwareSettings
         GreaseweazleRetries = Math.Clamp(GreaseweazleRetries, 0, 10),
         GreaseweazleExpectedRpm = GreaseweazleExpectedRpm == 360 ? 360 : 300,
         CommodoreDevice = Math.Clamp(CommodoreDevice, 8, 11),
+        CommodoreRetries = Math.Clamp(CommodoreRetries, 0, 10),
         CommodoreTransfer = TransferModes.Contains(CommodoreTransfer) ? CommodoreTransfer : "auto",
     };
 }
@@ -66,6 +70,14 @@ public static partial class FloppyHardware
     }
 
     public static string XumCopyProgram(FloppyMedium medium) => medium.Extension == ".d81" ? "imgcopy.exe" : "d64copy.exe";
+
+    public static string? LocateXumFormatter(ToolDirectoryResolver resolver)
+    {
+        var control = LocateControl(FloppyWriter.Xum1541, resolver);
+        if (control is null) return null;
+        var format = Path.Combine(WorkingDirectory(control), "cbmformat.exe");
+        return File.Exists(format) ? format : null;
+    }
 
     public static string XumTransfer(FloppyMedium medium, FloppyHardwareSettings settings) => medium.Extension switch
     {
@@ -100,6 +112,41 @@ public static partial class FloppyHardware
     public static ToolCommand Version(FloppyWriter writer, string executable, FloppyHardwareSettings settings) =>
         writer == FloppyWriter.Greaseweazle ? Detect(writer, executable, settings) : new ToolCommand(executable, ["--version"], WorkingDirectory(executable));
 
+    public static ToolCommand XumDirectory(string executable, FloppyHardwareSettings settings) =>
+        new(executable, [XumAdapter, "dir", DeviceNumber(settings.Normalized())], WorkingDirectory(executable));
+
+    public static ToolCommand XumReset(string executable) =>
+        new(executable, [XumAdapter, "reset"], WorkingDirectory(executable));
+
+    public static ToolCommand XumFormat(string executable, CommodoreDiskLabel label, FloppyHardwareSettings settings) =>
+        new(executable, [XumAdapter, "--original", "--verify", "--status", DeviceNumber(settings.Normalized()), label.Name + "," + label.Id],
+            WorkingDirectory(executable));
+
+    private static string DeviceNumber(FloppyHardwareSettings settings) =>
+        settings.CommodoreDevice.ToString(CultureInfo.InvariantCulture);
+
+    public static string? DetectedCommodoreDrive(string line, int device)
+    {
+        var match = IecDevice().Match(line);
+        return int.TryParse(match.Groups[1].ValueSpan, CultureInfo.InvariantCulture, out var port) && port == device
+            ? match.Groups[2].Value.Trim() : null;
+    }
+
+    public static string? IecDriveMismatch(FloppyMedium medium, string drive)
+    {
+        var model = IecDriveModel().Match(drive).Value;
+        return medium.Extension switch
+        {
+            ".d81" when model.Length > 0 && model != "1581" => $"{medium.Name} requires a 1581 drive. The detected drive is {drive}.",
+            ".d71" when model.Length > 0 && model != "1571" => $"{medium.Name} requires a double-sided 1571 drive. The detected drive is {drive}.",
+            ".d64" when model == "1581" => $"A {drive} drive requires a D81 image.",
+            _ => null,
+        };
+    }
+
+    public static bool IsIecStatusOk(string line) =>
+        IecStatusOk().IsMatch(line);
+
     public static IReadOnlyList<ToolCommand> WriteCommands(
         FloppyWriter writer, FloppyMedium medium, string executable, string image, string readBack, FloppyHardwareSettings settings)
     {
@@ -125,14 +172,15 @@ public static partial class FloppyHardware
             throw new ArgumentException("XUM1541 requires a Commodore disk format.", nameof(medium));
         }
 
-        var device = options.CommodoreDevice.ToString(CultureInfo.InvariantCulture);
+        var device = DeviceNumber(options);
         string[] drive = medium.Extension switch
         {
             ".d81" => ["--drive-type=1581"],
             ".d71" => ["--two-sided", "--drive-type=1571"],
             _ => [],
         };
-        string[] transport = [XumAdapter, .. drive, "--no-warp", "--transfer=" + XumTransfer(medium, options)];
+        string[] transport = [XumAdapter, .. drive, "--no-warp", "--transfer=" + XumTransfer(medium, options),
+            "--retry-count=" + options.CommodoreRetries.ToString(CultureInfo.InvariantCulture)];
         var folder = WorkingDirectory(executable);
         var write = new ToolCommand(executable, [.. transport, Path.GetFullPath(image), device], folder);
         return options.CommodoreVerify
@@ -198,6 +246,15 @@ public static partial class FloppyHardware
 
     [GeneratedRegex(@"^Ar\.Mean:.*?([0-9]+(?:\.[0-9]+)?)\s+RPM", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex DriveSpeed();
+
+    [GeneratedRegex(@"^\s*(\d+):\s*(\S.*)", RegexOptions.CultureInvariant)]
+    private static partial Regex IecDevice();
+
+    [GeneratedRegex(@"(?<!\d)(1541|1570|1571|1581)(?!\d)", RegexOptions.CultureInvariant)]
+    private static partial Regex IecDriveModel();
+
+    [GeneratedRegex(@"^\s*00,\s*OK,\s*00,\s*00\s*$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex IecStatusOk();
 
     public static async Task<int> RunAsync(
         ToolCommand command, Action<string> onOutput, TimeSpan timeout, CancellationToken cancellationToken = default)

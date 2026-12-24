@@ -38,7 +38,10 @@ public sealed class ToolOptionsWindow : Window
     private readonly ComboBox _rpm = new() { ItemsSource = new[] { 300, 360 }, Width = 100 };
     private readonly ComboBox _iecDevice = new() { ItemsSource = Enumerable.Range(8, 4), Width = 100 };
     private readonly ComboBox _iecTransfer = new() { ItemsSource = FloppyHardwareSettings.TransferModes, Width = 120 };
+    private readonly ComboBox _iecRetries = new() { ItemsSource = Enumerable.Range(0, 11), Width = 100 };
     private readonly CheckBox _iecVerify = new() { Content = "Read the disk back and compare the image" };
+    private readonly CheckBox _iecReset = new() { Content = "Reset the IEC bus before writing" };
+    private readonly CheckBox _iecFormat = new() { Content = "Offer to format a 1541 disk before writing" };
 
     public ToolOptionsWindow(
         IReadOnlyDictionary<string, string> current,
@@ -179,10 +182,18 @@ public sealed class ToolOptionsWindow : Window
         panel.Children.Add(CreateRow(definition, current.GetValueOrDefault(definition.Id, "")));
         _iecDevice.SelectedItem = settings.CommodoreDevice;
         _iecTransfer.SelectedItem = settings.CommodoreTransfer;
+        _iecRetries.SelectedItem = settings.CommodoreRetries;
         _iecVerify.IsChecked = settings.CommodoreVerify;
+        _iecReset.IsChecked = settings.CommodoreReset;
+        _iecFormat.IsChecked = settings.CommodoreFormat;
         AddSetting(panel, "IEC device number", _iecDevice);
         AddSetting(panel, "Transfer mode", _iecTransfer);
+        AddSetting(panel, "Transfer retries", _iecRetries);
         panel.Children.Add(_iecVerify);
+        panel.Children.Add(_iecReset);
+        panel.Children.Add(_iecFormat);
+        _iecReset.ToolTip = "Resets every device connected to the selected IEC bus.";
+        _iecFormat.ToolTip = "Requires cbmformat.exe. The write dialog asks before formatting.";
         _iecDevice.ToolTip = "The device number of the drive connected to the Commodore IEC bus.";
         _iecTransfer.ToolTip = "Auto lets OpenCBM select a transfer mode supported by the drive.";
         AddDetect(panel, FloppyWriter.Xum1541);
@@ -260,7 +271,10 @@ public sealed class ToolOptionsWindow : Window
         GreaseweazleExpectedRpm = _rpm.SelectedItem is int rpm ? rpm : 300,
         CommodoreDevice = _iecDevice.SelectedItem is int device ? device : 8,
         CommodoreTransfer = _iecTransfer.SelectedItem as string ?? "auto",
+        CommodoreRetries = _iecRetries.SelectedItem is int iecRetries ? iecRetries : 3,
         CommodoreVerify = _iecVerify.IsChecked == true,
+        CommodoreReset = _iecReset.IsChecked == true,
+        CommodoreFormat = _iecFormat.IsChecked == true,
     }.Normalized();
 
     private static readonly (AiContextLevel Level, string Text)[] ContextChoices =

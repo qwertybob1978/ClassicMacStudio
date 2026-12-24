@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -20,6 +21,7 @@ public sealed class FloppyWriteWindow : Window
     private ToolDirectoryResolver _resolver;
     private readonly ComboBox _writer = new() { MinWidth = 160, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly CheckBox _verify = new() { Content = "Verify after writing", Margin = new Thickness(0, 8, 0, 4) };
+    private readonly CheckBox _format = new() { Content = "Format the 1541 disk first", Margin = new Thickness(0, 0, 0, 4) };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
     private readonly TextBox _output = new()
     {
@@ -90,6 +92,7 @@ public sealed class FloppyWriteWindow : Window
         }
         top.Children.Add(destination);
         top.Children.Add(_verify);
+        top.Children.Add(_format);
         top.Children.Add(_status);
         top.Children.Add(_progress);
         DockPanel.SetDock(top, Dock.Top);
@@ -123,6 +126,8 @@ public sealed class FloppyWriteWindow : Window
 
         _writer.SelectionChanged += (_, _) => UpdateDestination();
         _writer.SelectedIndex = image.Medium.SupportsXum1541 ? 1 : 0;
+        _format.Checked += (_, _) => UpdateWriteButton();
+        _format.Unchecked += (_, _) => UpdateWriteButton();
         _prepare.Click += (_, _) => PrepareOnly();
         _write.Click += async (_, _) => await WriteAsync();
         _cancel.Click += (_, _) =>
@@ -148,15 +153,26 @@ public sealed class FloppyWriteWindow : Window
             $"({FloppyHardware.XumTransfer(_image.Medium, _settings)} transfer)";
 
     private string ToolName => Writer == FloppyWriter.Greaseweazle ? "gw.exe" : FloppyHardware.XumCopyProgram(_image.Medium);
+    private bool FormatBeforeWrite => _format.Visibility == Visibility.Visible && _format.IsChecked == true;
 
     private void UpdateDestination()
     {
         _verify.IsChecked = Writer == FloppyWriter.Greaseweazle ? _settings.GreaseweazleVerify : _settings.CommodoreVerify;
+        _format.Visibility = Writer == FloppyWriter.Xum1541 && _image.Medium == ProjectDiskImage.Commodore
+            ? Visibility.Visible : Visibility.Collapsed;
+        _format.IsChecked = _settings.CommodoreFormat;
+        UpdateWriteButton();
+        _status.Text = _write.IsEnabled ? Destination : _write.ToolTip?.ToString();
+    }
+
+    private void UpdateWriteButton()
+    {
         var installed = FloppyHardware.Locate(Writer, _image.Medium, _resolver) is not null;
-        _write.IsEnabled = installed;
-        _status.Text = installed
-            ? Destination
-            : $"{Destination}. Configure the folder containing {ToolName} in Tools > Options.";
+        var canFormat = !FormatBeforeWrite || FloppyHardware.LocateXumFormatter(_resolver) is not null;
+        _write.IsEnabled = installed && canFormat && _active is null;
+        ToolTipService.SetShowOnDisabled(_write, true);
+        _write.ToolTip = !installed ? $"{Destination}. Configure the folder containing {ToolName} in Tools > Options." :
+            !canFormat ? "Install cbmformat.exe in your OpenCBM folder or clear Format the 1541 disk first." : Destination;
     }
 
     private IReadOnlyList<ToolCommand> Commands(string tool, string image, string readBack)
@@ -192,6 +208,12 @@ public sealed class FloppyWriteWindow : Window
         var tool = FloppyHardware.Locate(Writer, _image.Medium, _resolver) ?? ToolName;
         _output.Clear();
         Report($"Image SHA-256 {Convert.ToHexString(SHA256.HashData(_image.Data))}");
+        if (Writer == FloppyWriter.Xum1541)
+        {
+            var control = FloppyHardware.LocateControl(Writer, _resolver) ?? "cbmctrl.exe";
+            foreach (var command in XumPreparation(control, FloppyHardware.LocateXumFormatter(_resolver) ?? "cbmformat.exe"))
+                Report(DisplayCommand(command));
+        }
         foreach (var command in Commands(tool, path, Path.ChangeExtension(path, ".verify" + _image.Medium.Extension)))
         {
             Report(DisplayCommand(command));
@@ -202,21 +224,10 @@ public sealed class FloppyWriteWindow : Window
     private async Task WriteAsync()
     {
         if (FloppyHardware.Locate(Writer, _image.Medium, _resolver) is not { } executable) return;
-        var warning = $"Overwrite the floppy in {Destination}?\n\n" +
-            $"Image: {_name}{_image.Medium.Extension}, {_image.Medium.Name}, {_image.Data.Length:N0} bytes.\n" +
-            "The existing contents of the floppy will be lost.";
-        if (_stale) warning += "\n\nThe image contains the last compiled version.";
-        if (Writer == FloppyWriter.Greaseweazle && _settings.GreaseweazlePreErase)
-            warning += "\n\nEach track will be erased before it is written.";
-        if (MessageBox.Show(this, warning, Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
-        {
-            return;
-        }
-
         using var cancellation = new CancellationTokenSource();
         _active = cancellation;
         var writer = Writer;
-        _writer.IsEnabled = _verify.IsEnabled = _prepare.IsEnabled = _write.IsEnabled = _setup.IsEnabled = false;
+        _writer.IsEnabled = _verify.IsEnabled = _prepare.IsEnabled = _write.IsEnabled = _setup.IsEnabled = _format.IsEnabled = false;
         _openLog.IsEnabled = false;
         _logPath = null;
         _cancel.Content = "Cancel write";
@@ -227,20 +238,52 @@ public sealed class FloppyWriteWindow : Window
         Report($"{DateTimeOffset.Now:O}  {Destination}");
         Report($"{_image.Medium.Name}  {_name}{_image.Medium.Extension}  SHA-256 {Convert.ToHexString(SHA256.HashData(_image.Data))}");
         DirectoryInfo? temporary = null;
+        var mediaWriteStarted = false;
         try
         {
+            await ReadToolOutputAsync(FloppyHardware.Version(writer, executable, _settings), TimeSpan.FromSeconds(15), cancellation.Token);
+            var notes = new List<string>();
+            string? control = null;
+            string? formatter = null;
+            if (writer == FloppyWriter.Greaseweazle && _settings.GreaseweazleCheckSpeed)
+            {
+                var warning = await CheckSpeedAsync(executable, cancellation.Token);
+                if (warning is not null) notes.Add(warning);
+            }
+            if (writer == FloppyWriter.Xum1541)
+            {
+                control = FloppyHardware.LocateControl(writer, _resolver) ??
+                    throw new FileNotFoundException("OpenCBM's cbmctrl.exe is required to detect the selected drive.");
+                if (FormatBeforeWrite)
+                {
+                    formatter = FloppyHardware.LocateXumFormatter(_resolver) ??
+                        throw new FileNotFoundException("OpenCBM's cbmformat.exe is required for 1541 formatting.");
+                }
+                notes.Add(await InspectIecDiskAsync(control, cancellation.Token));
+            }
+            cancellation.Token.ThrowIfCancellationRequested();
+            if (!ConfirmOverwrite(notes))
+            {
+                Result = "Floppy write cancelled before making changes.";
+                return;
+            }
+            if (control is not null)
+            {
+                foreach (var command in XumPreparation(control, formatter))
+                {
+                    var formatting = command.FileName == formatter;
+                    mediaWriteStarted |= formatting;
+                    _status.Text = formatting ? "Formatting the 1541 disk…" : "Resetting the IEC bus…";
+                    var result = await ReadToolOutputAsync(command, TimeSpan.FromMinutes(3), cancellation.Token);
+                    if (result.Code != 0 || formatting && !result.Lines.Any(FloppyHardware.IsIecStatusOk))
+                        throw new InvalidOperationException($"{Path.GetFileName(command.FileName)} did not complete successfully.");
+                }
+            }
+
             temporary = Directory.CreateTempSubdirectory("cms-floppy-");
             var image = Path.Combine(temporary.FullName, "program" + _image.Medium.Extension);
             var readBack = Path.Combine(temporary.FullName, "verify" + _image.Medium.Extension);
             _image.Save(image);
-            var version = FloppyHardware.Version(writer, executable, _settings);
-            Report(DisplayCommand(version));
-            await FloppyHardware.RunAsync(version, line => Dispatcher.InvokeAsync(() => Report(line)),
-                TimeSpan.FromSeconds(15), cancellation.Token);
-            if (writer == FloppyWriter.Greaseweazle && _settings.GreaseweazleCheckSpeed)
-            {
-                await CheckSpeedAsync(executable, cancellation.Token);
-            }
             var commands = Commands(executable, image, readBack);
             var verify = _verify.IsChecked == true;
             for (var index = 0; index < commands.Count; index++)
@@ -251,6 +294,8 @@ public sealed class FloppyWriteWindow : Window
                 _status.Text = index == 0 ? "Writing floppy…" : "Reading the floppy back for verification…";
                 Report(DisplayCommand(command));
                 var complete = 0;
+                cancellation.Token.ThrowIfCancellationRequested();
+                mediaWriteStarted = true;
                 var code = await FloppyHardware.RunAsync(command, line =>
                 {
                     if (writer == FloppyWriter.Greaseweazle
@@ -281,7 +326,8 @@ public sealed class FloppyWriteWindow : Window
         }
         catch (OperationCanceledException)
         {
-            Result = "Floppy write cancelled. The disk may be incomplete.";
+            Result = mediaWriteStarted ? "Floppy write cancelled. The disk may be incomplete." :
+                "Floppy write cancelled before making changes.";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or
                                       InvalidDataException or InvalidOperationException or TimeoutException)
@@ -291,7 +337,8 @@ public sealed class FloppyWriteWindow : Window
         finally
         {
             _active = null;
-            _writer.IsEnabled = _verify.IsEnabled = _prepare.IsEnabled = _write.IsEnabled = _setup.IsEnabled = true;
+            _writer.IsEnabled = _verify.IsEnabled = _prepare.IsEnabled = _setup.IsEnabled = _format.IsEnabled = true;
+            UpdateWriteButton();
             _status.Text = Result;
             _cancel.Content = "Close";
             _progress.IsIndeterminate = false;
@@ -303,26 +350,68 @@ public sealed class FloppyWriteWindow : Window
         }
     }
 
-    private async Task CheckSpeedAsync(string executable, CancellationToken token)
+    private async Task<string?> CheckSpeedAsync(string executable, CancellationToken token)
     {
         _status.Text = "Measuring drive speed…";
         var command = FloppyHardware.MeasureSpeed(executable, _settings);
-        double? observed = null;
+        var result = await ReadToolOutputAsync(command, TimeSpan.FromSeconds(15), token);
+        var observed = result.Lines.Select(FloppyHardware.MeasuredRpm).FirstOrDefault(value => value.HasValue);
+        if (result.Code != 0 || observed is not { } rpm)
+            throw new InvalidOperationException("Drive speed could not be measured. Check the inserted disk and selected drive.");
+        var expected = _settings.GreaseweazleExpectedRpm;
+        return Math.Abs(rpm - expected) > 3 ? $"The drive measured {rpm:F1} RPM. The configured speed is {expected} ± 3 RPM." : null;
+    }
+
+    private bool ConfirmOverwrite(List<string> notes)
+    {
+        var warning = $"Overwrite the floppy in {Destination}?\n\n" +
+            $"Image: {_name}{_image.Medium.Extension}, {_image.Medium.Name}, {_image.Data.Length:N0} bytes.\n" +
+            "The existing contents of the floppy will be lost.";
+        if (_stale) notes.Add("The image contains the last compiled version.");
+        if (FormatBeforeWrite && _image.DiskLabel is { } label) notes.Add($"Format the disk as {label.Name}, ID {label.Id}, before writing.");
+        if (Writer == FloppyWriter.Xum1541 && _settings.CommodoreReset) notes.Add("Every device on the selected IEC bus will be reset.");
+        if (Writer == FloppyWriter.Greaseweazle && _settings.GreaseweazlePreErase) notes.Add("Each track will be erased before it is written.");
+        if (notes.Count != 0) warning += "\n\n" + string.Join("\n", notes);
+        return MessageBox.Show(this, warning, Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+    }
+
+    private async Task<string> InspectIecDiskAsync(string control, CancellationToken token)
+    {
+        var probe = await ReadToolOutputAsync(FloppyHardware.Detect(FloppyWriter.Xum1541, control, _settings), TimeSpan.FromSeconds(20), token);
+        var device = probe.Lines.Select(line => FloppyHardware.DetectedCommodoreDrive(line, _settings.CommodoreDevice))
+            .FirstOrDefault(line => line is not null);
+        if (probe.Code != 0 || device is null)
+            throw new InvalidOperationException($"OpenCBM did not find IEC device {_settings.CommodoreDevice}. Check power, wiring and device number.");
+        if (FloppyHardware.IecDriveMismatch(_image.Medium, device) is { } error)
+            throw new InvalidOperationException(error);
+        if (_image.Medium == ProjectDiskImage.Cpm) return $"Detected drive: {device}.";
+
+        _status.Text = "Reading the existing disk directory…";
+        var listing = await ReadToolOutputAsync(FloppyHardware.XumDirectory(control, _settings), TimeSpan.FromSeconds(20), token);
+        var volume = listing.Lines.FirstOrDefault(line => line.Contains('"'));
+        return listing.Code == 0 && volume is not null
+            ? $"Detected drive: {device}. Existing disk: {volume.Trim()}."
+            : $"Detected drive: {device}. The disk directory could not be read.";
+    }
+
+    private IEnumerable<ToolCommand> XumPreparation(string control, string? formatter)
+    {
+        if (_settings.CommodoreReset)
+            yield return FloppyHardware.XumReset(control);
+        if (FormatBeforeWrite && formatter is not null && _image.DiskLabel is { } label)
+            yield return FloppyHardware.XumFormat(formatter, label, _settings);
+    }
+
+    private async Task<(int Code, IReadOnlyList<string> Lines)> ReadToolOutputAsync(ToolCommand command, TimeSpan timeout, CancellationToken token)
+    {
+        var lines = new ConcurrentQueue<string>();
         Report(DisplayCommand(command));
         var code = await FloppyHardware.RunAsync(command, line =>
         {
-            if (FloppyHardware.MeasuredRpm(line) is { } measured) observed = measured;
+            lines.Enqueue(line);
             Dispatcher.InvokeAsync(() => Report(line));
-        }, TimeSpan.FromSeconds(15), token);
-        if (code != 0 || observed is not { } rpm)
-            throw new InvalidOperationException("Drive speed could not be measured. Check the inserted disk and selected drive.");
-        var expected = _settings.GreaseweazleExpectedRpm;
-        if (Math.Abs(rpm - expected) > 3 && MessageBox.Show(this,
-            $"The drive measured {rpm:F1} RPM. The configured drive speed is {expected} ± 3 RPM. Continue with the write?",
-            Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
-        {
-            throw new OperationCanceledException();
-        }
+        }, timeout, token);
+        return (code, lines.ToArray());
     }
 
     private void Report(string line)

@@ -179,6 +179,8 @@ MacBinary into a temporary volume, preserving both forks.
 The process runner streams output with a cancellation token and deadline and parses track progress, spindle speed
 and completed transfers. `FloppyWriteWindow` confirms the destination before writing, compares IEC read-back bytes,
 and saves tool commands, versions and output in the IDE data folder under `floppy-logs/`.
+The IEC preflight uses `cbmctrl detect` and `dir`, checks reported drive types against the image, and plans any requested
+reset and 1541 format. The formatter's drive status must report success before image transfer.
 `ToolOptionsWindow` has independent interface tabs and stores drive and verification preferences in
 `settings.json` under `floppyHardware`. [Floppy hardware guide](floppy-hardware.md)
 

@@ -63,7 +63,8 @@ fails, check the USB cable, drive power, select jumper, ribbon orientation and d
    Select **Detect** to run `cbmctrl --adapter=xum1541 detect`.
 3. Select the drive's IEC device number (8–11). Use **auto** transfer for D64 unless your setup needs another mode.
    D81 uses the original transfer mode on a 1581. Save the settings.
-4. Use a formatted, writable disk. For D64 and D71 the IDE sends the image to the selected device with `d64copy`; for D81 it
+4. Insert a writable disk. Blank 1541 disks can be formatted from the write dialog if `cbmformat.exe` is installed.
+   Format double-sided 1571 and 1581 disks on the Commodore first. For D64 and D71 the IDE sends the image to the selected device with `d64copy`; for D81 it
    uses `imgcopy`. When verification is enabled, it reads the disk back to a temporary file and compares the bytes.
    [d64copy reference](https://opencbm.trikaliotis.net/opencbm-21.html) · [imgcopy reference](https://www.gsp.com/cgi-bin/man.cgi?section=1&topic=imgcopy)
 
@@ -72,6 +73,9 @@ fails, check the USB cable, drive power, select jumper, ribbon orientation and d
 - **Prepare only…** saves the image and displays the planned commands and image SHA-256 without starting the tools.
 - **Write floppy** shows the interface, drive, format and image size before starting. The dialog flags source changes
   newer than the compiled file. If you cancel a write, rebuild if needed and write the entire image again.
+- On the XUM1541 route, the confirmation shows the detected drive and the existing Commodore disk label when readable.
+  The optional reset affects every device on that IEC bus. The IDE waits for a successful formatter status if you
+  selected 1541 formatting. [OpenCBM drive commands](https://opencbm.trikaliotis.net/opencbm-18.html) · [1541 formatter](https://opencbm.trikaliotis.net/opencbm-19.html)
 - **Configure…** opens the selected interface's settings. **Tools > Floppy Hardware** opens the same settings from the IDE.
 - **Copy diagnostics** copies the progress and tool output. **Open log** opens the saved report. Completed, failed
   and cancelled writes save a log under

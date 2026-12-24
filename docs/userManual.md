@@ -615,9 +615,11 @@ for the settings used by each target.
 2. To write a physical disk, configure the interface and drive in **Tools > Floppy Hardware**. Use **Detect** to
    check the connection. For Greaseweazle, insert a disk and use **Check speed** to test the selected drive.
 3. Open **Home > Write to floppy**. Check the image format, destination and verification setting. On a Commodore
-   target, choose XUM1541 / ZoomFloppy or Greaseweazle.
+   target, choose XUM1541 / ZoomFloppy or Greaseweazle. Enable **Format the 1541 disk first** when using XUM1541
+   with a blank 1541 disk and OpenCBM's formatter.
 4. Choose **Prepare only…** to save an image and display the commands without running them. To use the drive,
-   insert a suitable disk, choose **Write floppy**, and confirm the overwrite. Watch the track progress and output,
+   insert a suitable disk and choose **Write floppy**. The XUM1541 check identifies the drive and reads the directory
+   of a formatted Commodore disk before asking you to confirm the overwrite. Watch the track progress and output,
    then choose **Open log** for the saved result.
 
 See the [floppy hardware guide](floppy-hardware.md) for disk formats and drive requirements.

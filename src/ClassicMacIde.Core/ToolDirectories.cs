@@ -150,7 +150,7 @@ public static class ToolDirectoryCatalog
         Wsl("amiga-gcc", "amiga-gcc prefix (inside WSL)", "Linux install prefix of the Amiga cross compiler.", "AMIGA_GCC_PREFIX", "~/amiga/opt"),
         Exe("greaseweazle", "Greaseweazle tools", "Greaseweazle", "Folder containing gw.exe.", "CLASSICSTUDIO_GREASEWEAZLE", ["gw.exe"],
             root => NonEmpty(Local(root, "greaseweazle"), FindOnPath("gw.exe") ?? "")),
-        Exe("opencbm", "OpenCBM tools", "XUM1541", "Folder with cbmctrl.exe, d64copy.exe and imgcopy.exe.", "CLASSICSTUDIO_OPENCBM", ["cbmctrl.exe"],
+        Exe("opencbm", "OpenCBM tools", "XUM1541", "Folder with cbmctrl.exe, d64copy.exe or imgcopy.exe, and optional cbmformat.exe.", "CLASSICSTUDIO_OPENCBM", ["cbmctrl.exe"],
             root => NonEmpty(Local(root, "opencbm"), FindOnPath("cbmctrl.exe") ?? "")),
     ];
 

@@ -73,6 +73,28 @@ public sealed class FloppyHardwareTests : IDisposable
         Assert.False(FloppyHardware.IsCommodoreCopyComplete("683 blocks copied.", medium));
     }
 
+    [Fact]
+    public void IecPreflightUsesTheConfiguredDeviceAndKeepsFormattingArgumentsTogether()
+    {
+        var options = new FloppyHardwareSettings { CommodoreDevice = 10, CommodoreRetries = 5 };
+        var control = Tool("cbmctrl.exe");
+        Assert.Equal(new[] { "--adapter=xum1541", "dir", "10" }, FloppyHardware.XumDirectory(control, options).Arguments);
+        Assert.Equal(new[] { "--adapter=xum1541", "reset" }, FloppyHardware.XumReset(control).Arguments);
+        var label = CommodoreDiskLabel.TryCreate("Disk test", "42")!;
+        var format = FloppyHardware.XumFormat(Tool("cbmformat.exe"), label, options);
+        Assert.Equal(new[] { "--adapter=xum1541", "--original", "--verify", "--status", "10", "DISK TEST,42" }, format.Arguments);
+        Assert.Contains("--retry-count=5", FloppyHardware.WriteCommands(FloppyWriter.Xum1541, ProjectDiskImage.Commodore,
+            Tool("d64copy.exe"), Tool("disk.d64"), Tool("verify.d64"), options)[0].Arguments);
+        Assert.True(FloppyHardware.IsIecStatusOk("00, OK,00,00"));
+        Assert.False(FloppyHardware.IsIecStatusOk("26, WRITE PROTECT ON,18,01"));
+        Assert.Equal("JiffyDOS 1571", FloppyHardware.DetectedCommodoreDrive("10: JiffyDOS 1571", 10));
+        Assert.Null(FloppyHardware.DetectedCommodoreDrive("8: 1541-II", 10));
+        Assert.Null(FloppyHardware.IecDriveMismatch(ProjectDiskImage.Commodore1571, "JiffyDOS 1571"));
+        Assert.NotNull(FloppyHardware.IecDriveMismatch(ProjectDiskImage.Commodore1571, "1570"));
+        Assert.NotNull(FloppyHardware.IecDriveMismatch(ProjectDiskImage.Commodore, "1581"));
+        Assert.NotNull(FloppyHardware.IecDriveMismatch(ProjectDiskImage.Cpm, "1541-II"));
+    }
+
     [Theory]
     [InlineData("dos-x86")]
     [InlineData("mac")]
