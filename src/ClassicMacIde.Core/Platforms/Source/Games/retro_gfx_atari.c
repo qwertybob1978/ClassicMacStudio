@@ -315,21 +315,21 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
 static const unsigned short font[64] = {
     000000, 022202, 055000, 057575, 036736, 041241, 025357, 022000, 012221, 042224, 005250, 002720, 000024, 000700, 000002, 011244,
     075557, 026227, 071747, 071717, 055711, 074717, 074757, 071111, 075757, 075717, 002020, 002024, 012421, 007070, 042124, 071202,
-    025543, 025755, 065656, 034443, 065556, 074647, 074644, 034553, 055755, 072227, 011152, 055655, 044447, 057755, 057775, 025552,
+    025543, 025755, 065656, 034443, 065556, 074647, 074644, 034553, 055755, 072227, 011152, 056465, 044447, 057755, 065555, 025552,
     065644, 025563, 065655, 034216, 072222, 055557, 055552, 055775, 055255, 055222, 071247, 064446, 044211, 031113, 025000, 000007
 };
 
 void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, const char *text)
 {
-    static unsigned char glyph, line, bits, out, even, odd, *p;
+    static unsigned char glyph, line, bits, out, ink, *p;
     static unsigned short rows;
     static const unsigned char order[8] = {255, 0, 1, 1, 2, 3, 3, 4}; /* a blank line, then five rows on seven lines */
     if (row >= 24 || col >= 32 || !*text) return;
     touch(col, (unsigned char)(row * 8), 31, (unsigned char)(row * 8 + 7));
-    even = even_fill[color & 15];
-    odd = odd_fill[color & 15];
-    if (!even) even = 0x55;
-    if (!odd) odd = even;
+    /* Text is one solid colour: the line-dithered pairs of the fills make a 3 x 5 font hard to read. */
+    ink = even_fill[color & 15];
+    if (!ink) ink = odd_fill[color & 15];
+    if (!ink) ink = 0x55;
     while (*text && col < 32) {
         glyph = (unsigned char)*text++;
 #if '_' == 0x5F && 'a' == 0x61
@@ -346,7 +346,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
                 if (bits & 2) out |= 0x30;
                 if (bits & 1) out |= 0x0C;
             }
-            *p = (unsigned char)(out & ((line & 1) ? odd : even));
+            *p = (unsigned char)(out & ink);
         }
         ++col;
     }
