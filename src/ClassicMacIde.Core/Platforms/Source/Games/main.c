@@ -56,7 +56,12 @@ static void draw_screen(unsigned char x, unsigned char y)
 {
     retro_clear();
     retro_text(2, 1, "SWITCHBOARD");
+#if defined(__VIC20__)
+    retro_text(2, 11, "WASD MOVE");
+    retro_text(2, 13, "SPACE TOGGLE");
+#else
     retro_text(2, 11, "WASD MOVE, SPACE TOGGLE");
+#endif
     retro_text(2, 12, "R RESTART, Q QUIT");
     draw(x, y);
 }

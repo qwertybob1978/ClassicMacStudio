@@ -6,10 +6,12 @@
 #if RETRO_GRAPHICS
 #include "retro_gfx.h"
 #endif
-#if defined(__C64__) || defined(__C128__) || defined(__APPLE2__) || defined(__APPLE2ENH__)
+#if defined(__C64__) || defined(__C128__) || defined(__APPLE2__) || defined(__APPLE2ENH__) || defined(__ATARI__)
 #include <joystick.h>
 #elif defined(__DOS__)
 #include <conio.h>
+#elif defined(__SPECTRUM__) || defined(SPECTRUM)
+#include <stdlib.h>
 #endif
 
 #define BIT(button) (1U << ((button) - 1))
@@ -18,7 +20,7 @@ static const RetroCfg *current;
 static unsigned int actions[4];
 static int last_key;
 static unsigned char requested[5];
-#if defined(__C64__) || defined(__C128__) || defined(__APPLE2__) || defined(__APPLE2ENH__)
+#if defined(__C64__) || defined(__C128__) || defined(__APPLE2__) || defined(__APPLE2ENH__) || defined(__ATARI__)
 static unsigned char joystick_ready;
 #endif
 
@@ -29,7 +31,7 @@ void retro_input_init(const RetroCfg *cfg)
     memset(actions, 0, sizeof(actions));
     memset(requested, 0, sizeof(requested));
     for (i = 0; i < cfg->binding_count; ++i) requested[cfg->bindings[i].device] = 1;
-#if defined(__C64__) || defined(__C128__) || defined(__APPLE2__) || defined(__APPLE2ENH__)
+#if defined(__C64__) || defined(__C128__) || defined(__APPLE2__) || defined(__APPLE2ENH__) || defined(__ATARI__)
     if (!joystick_ready && (requested[1] || requested[2] || requested[4]))
         joystick_ready = joy_install(joy_static_stddrv) == JOY_ERR_OK;
 #endif
@@ -50,7 +52,7 @@ static unsigned int directions(int x, int y, int low, int high)
 
 static void devices(unsigned int bits[5])
 {
-#if defined(__C64__) || defined(__C128__)
+#if defined(__C64__) || defined(__C128__) || defined(__ATARI__)
     unsigned char i, j;
     if (joystick_ready) {
         for (i = 1; i <= 2; ++i) if (requested[i]) {
@@ -104,6 +106,18 @@ static void devices(unsigned int bits[5])
             bits[i] |= ((unsigned int)~status >> (2 * i + 2)) & 3;
         }
     }
+#elif defined(__SPECTRUM__) || defined(SPECTRUM)
+    /* Kempston joystick as joystick 1. */
+    if (requested[1]) {
+        unsigned char j = (unsigned char)inp(31);
+        if (!(j & 0xE0)) {
+            if (j & 8) bits[1] |= BIT(5);
+            if (j & 4) bits[1] |= BIT(6);
+            if (j & 2) bits[1] |= BIT(7);
+            if (j & 1) bits[1] |= BIT(8);
+            if (j & 16) bits[1] |= BIT(1);
+        }
+    }
 #elif defined(__APPLE2__) || defined(__APPLE2ENH__)
     unsigned char j;
     if (requested[4] && joystick_ready) {
@@ -137,6 +151,11 @@ static int read_key(void)
     if (key == 0x9d) return RETRO_CFG_LEFT;
     if (key == 0x1d) return RETRO_CFG_RIGHT;
     if (key == 3) return RETRO_QUIT;
+#elif defined(__ATARI__)
+    if (key == 28) return RETRO_CFG_UP;
+    if (key == 29) return RETRO_CFG_DOWN;
+    if (key == 30) return RETRO_CFG_LEFT;
+    if (key == 31) return RETRO_CFG_RIGHT;
 #elif defined(__APPLE2__) || defined(__APPLE2ENH__)
     if (key == 0x0b) return RETRO_CFG_UP;
     if (key == 0x0a) return RETRO_CFG_DOWN;

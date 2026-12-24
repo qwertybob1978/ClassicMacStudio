@@ -178,6 +178,12 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
             return null;
         }
 
+        // Atari 8-bit, Spectrum and VIC-20 games: exactly the editors whose documents the program is built from.
+        if (Source.ClassicGameAssets.CompiledEditors(projectDirectory, sourceFolder) is { } compiled)
+        {
+            return new GameProfile("classic-8bit", "8-bit game", compiled);
+        }
+
         var mesh = HasAsset(projectDirectory, sourceFolder, MeshDocument.FileExtension);
         var generator = HasAsset(projectDirectory, sourceFolder, GeneratorDocument.FileExtension);
         var config = HasAsset(projectDirectory, sourceFolder, ConfigDocument.FileExtension);
@@ -298,7 +304,13 @@ public static class EditorLayouts
     {
         if (Source.ClassicComputers.Includes(platformId))
         {
-            return EditorLayout.From([]); // first stage: source code only, no editor has a backend for these machines yet
+            // Only the editors whose documents these machines' games compile (ClassicGameAssets); programs that are not
+            // games show none. The VIC-20 editions are character games with data tables only.
+            return EditorLayout.From(platformId == Source.ClassicComputers.Vic20Id
+                ? [EditorIds.Data, EditorIds.Tests]
+                : [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Data, EditorIds.Rules, EditorIds.Hex, EditorIds.Level,
+                    EditorIds.Sound, EditorIds.Animation, EditorIds.Entities, EditorIds.Scene, EditorIds.Track,
+                    EditorIds.Config, EditorIds.Mesh, EditorIds.Generator, EditorIds.Tests]);
         }
 
         var platform = PlatformEditors.For(platformId);
@@ -352,7 +364,10 @@ public static class EditorLayouts
     /// <summary>The defaults adjusted by the project's preferences, never beyond what the platform can do.</summary>
     public static EditorLayout Resolve(string platformId, ProjectKind kind, GameProfile? game, EditorPrefs prefs, string? hardwareId = null)
     {
-        var capable = Capabilities(platformId, hardwareId);
+        // The editors of the Atari 8-bit, Spectrum and VIC-20 belong to their games; their other programs are plain C.
+        var capable = kind != ProjectKind.Game && Source.ClassicComputers.Includes(platformId)
+            ? EditorLayout.From([])
+            : Capabilities(platformId, hardwareId);
         var defaults = Defaults(platformId, kind, game, hardwareId);
         var ids = EditorIds.All.Where(id => capable.Has(id) &&
             AppliesToKind(id, kind) &&

@@ -17,6 +17,9 @@ internal static class EditorGameAssets
             "retro_gfx_amiga.c" or "retro_game_amiga.c" => "amiga",
             "retro_gfx_dos.c" or "retro_game_dos.c" => "dos-x86",
             "retro_game_cpm.c" => "cpm-z80",
+        "retro_gfx_atari.c" or "retro_game_atari.c" => "atari8",
+        "retro_gfx_spectrum.c" or "retro_game_spectrum.c" => "zx-spectrum",
+        "retro_game_vic20.c" => "vic20",
             _ => "mac",
         };
         // These games draw lines, filled rectangles and text. Keep room for their runtime data below the VIC bank.

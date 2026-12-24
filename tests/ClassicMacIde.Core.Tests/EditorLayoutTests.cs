@@ -414,4 +414,49 @@ public sealed class EditorLayoutTests
             }
         }
     }
+
+    [Theory]
+    [InlineData("zx-48k", "depot-shift+gfx", "sprites,data,sound")]
+    [InlineData("atari-800xl", "cellar-chase+gfx", "sprites,level,sound")]
+    [InlineData("atari-800xl", "watershed-strategy+gfx", "sprites,data,hex,sound")]
+    [InlineData("zx-48k", "kiln-circuit+gfx", "sprites,data,animation,sound,cfg")]
+    [InlineData("zx-48k", "flip-fields", "rules")]
+    [InlineData("zx-128k", "depot-shift", "data")]
+    [InlineData("vic20-8k", "depot-shift", "data")]
+    [InlineData("vic20-unexpanded", "portable-puzzle", "")]
+    public void EightBitGamesShowTheEditorsOfWhatTheirProgramCompiles(string profileId, string templateId, string editors)
+    {
+        var profile = TargetProfileCatalog.Find(profileId)!;
+        var folder = Directory.CreateTempSubdirectory("cms-classic-layout-");
+        try
+        {
+            GameWorkspace.CreateProject(DesignerPlatforms.For(profile.PlatformId), templateId, profile,
+                Path.Combine(folder.FullName, "g.cmideproj"));
+            var kind = EditorLayouts.KindOf(folder.FullName, "src", profile.PlatformId);
+            var game = GameProfile.Detect(folder.FullName, "src");
+
+            var layout = EditorLayouts.Resolve(profile.PlatformId, kind, game, EditorPrefs.Empty, profileId);
+
+            Assert.Equal(ProjectKind.Game, kind);
+            var expected = editors.Split(',', StringSplitOptions.RemoveEmptyEntries).Append(EditorIds.Tests);
+            Assert.Equal(expected.Order(), layout.Ids.Order());
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("atari8")]
+    [InlineData("zx-spectrum")]
+    [InlineData("vic20")]
+    public void EightBitProgramsThatAreNotGamesShowNoEditors(string platformId)
+    {
+        var prefs = new EditorPrefs(EditorIds.All, []);
+
+        Assert.Empty(EditorLayouts.Resolve(platformId, ProjectKind.SourceApplication, null, prefs).Ids);
+        Assert.False(EditorLayouts.Capabilities(platformId).Designer);
+        Assert.False(EditorLayouts.Capabilities(platformId).Palette);
+    }
 }

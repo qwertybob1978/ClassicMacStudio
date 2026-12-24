@@ -105,9 +105,9 @@ void retro_gfx_beep(void);
 #define RETRO_GFX_FX_VOICES 6
 #define RETRO_GFX_SHARED_VOICES 0
 #endif
-#elif defined(__AMIGA__)
+#elif defined(__AMIGA__) || defined(__ATARI__) || defined(RETRO_SPEC_128)
 #define RETRO_GFX_VOICES 2
-#elif defined(__APPLE2__) || defined(__APPLE2ENH__)
+#elif defined(__APPLE2__) || defined(__APPLE2ENH__) || defined(__SPECTRUM__) || defined(SPECTRUM)
 #define RETRO_GFX_VOICES 0
 #else
 #define RETRO_GFX_VOICES 1
