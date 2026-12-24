@@ -62,8 +62,9 @@ Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and 
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
 
-## Game Boy
+## Game Boy and Game Boy Color
 
 The view scrolls sideways across the maze and the score line is the window layer. See the [Game Boy guide](../../../../platforms/gameboy.md).
 
 ![Cellar Chase on the Game Boy](../../../../images/platforms/gameboy-cellar-chase-play.png)
+![Cellar Chase on the Game Boy Color](../../../../images/platforms/gameboy-color-cellar-chase-play.png)

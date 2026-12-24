@@ -81,6 +81,37 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void TheGameBoyColorAddsThePaletteEditorToSpriteGames()
+    {
+        Assert.True(EditorLayouts.Capabilities("gameboy", "gbc").Palette);
+
+        var directory = Directory.CreateTempSubdirectory("cms-gameboy-color-layout-");
+        try
+        {
+            GameWorkspace.CreateProject(DesignerPlatforms.For("gameboy"), "depot-shift+gfx",
+                TargetProfileCatalog.Find("gbc")!, Path.Combine(directory.FullName, "depot.cmideproj"));
+            var profile = GameProfile.Detect(directory.FullName, "src");
+            Assert.True(EditorLayouts.Defaults("gameboy", ProjectKind.Game, profile, "gbc").Palette);
+            Assert.False(EditorLayouts.Defaults("gameboy", ProjectKind.Game, profile, "gb").Palette);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GameBoyColorPalettesExportAsFifteenBitWords()
+    {
+        ClassicMacRgbColor[] colors = [new(255, 0, 0), new(0, 255, 0), new(0, 0, 255), new(255, 255, 255)];
+
+        var bytes = ClassicMacIde.Core.Assets.PaletteCapabilities.ToGbcColorBytes(colors);
+
+        Assert.Equal([0x1F, 0x00, 0xE0, 0x03, 0x00, 0x7C, 0xFF, 0x7F], bytes);
+        Assert.Equal(colors, ClassicMacIde.Core.Assets.PaletteCapabilities.FromGbcColorBytes(bytes));
+    }
+
+    [Fact]
     public void AMonochromeSpriteExportsOneBitPerPixelWithTheLeftmostInBitSeven()
     {
         var bitmap = new ClassicMacIde.Core.Assets.IndexedBitmap(16, 1, 2);

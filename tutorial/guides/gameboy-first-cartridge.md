@@ -21,6 +21,8 @@ the levels (`depot.cmdata`).
 
 ## 4. Build and run
 
+For colour, choose the hardware **Game Boy Color** in step 2 instead; the **Palette** editor then changes the colours.
+
 Choose **Build & Run**. The cartridge is written to `build/depot.gb` and SameBoy opens. Use the arrows to walk, `X`
 (button A) to start and `Z` (button B) to undo. Push both crates onto the marks: the next level is saved in the
 cartridge RAM, and the title screen then offers **B FROM LEVEL 2**.

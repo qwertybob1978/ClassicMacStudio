@@ -33,6 +33,7 @@ Every picture below was built by the IDE from a project of its own kind and capt
 </tr>
 <tr>
 <td align="center" width="25%"><img src="docs/images/platforms/gameboy-depot-shift-play.png" width="230" alt="Depot Shift on Game Boy"><br><sub>Game Boy</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/gameboy-color-ember-ledges-play.png" width="230" alt="Ember Ledges on Game Boy Color"><br><sub>Game Boy Color (Ember Ledges)</sub></td>
 </tr>
 </table>
 
@@ -81,7 +82,7 @@ the project's platform and kind.
 | [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](docs/platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](docs/platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
-| [Game Boy](docs/platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
+| [Game Boy and Game Boy Color](docs/platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
 
 Each guide lists project templates, compilers, emulator options, media requirements and how far the platform is tested.
 

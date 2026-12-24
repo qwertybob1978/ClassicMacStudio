@@ -23,7 +23,7 @@ public sealed class GameBoyPlatformTests : IDisposable
         get
         {
             var data = new TheoryData<string, string>();
-            foreach (var profile in new[] { "gb" })
+            foreach (var profile in new[] { "gb", "gbc" })
             foreach (var template in Games.Prepend("text-screen"))
                 data.Add(profile, template);
             return data;
@@ -56,6 +56,8 @@ public sealed class GameBoyPlatformTests : IDisposable
         Assert.Equal(Games.Order(), platform.GetTemplates(version, hardware, RetroSoftwareType.Game).Select(t => t.Id).Order());
         Assert.Equal(["text-screen"], platform.GetTemplates(version, hardware, RetroSoftwareType.Desktop).Select(t => t.Id));
         Assert.Equal("gameboy", Profile("gb").PlatformId);
+        Assert.Equal(["gb", "gbc"], version.Hardware.Select(item => item.Id));
+        Assert.Equal(DisplayColorMode.Color, Profile("gbc").ColorMode);
     }
 
     [Fact]
@@ -251,7 +253,7 @@ public sealed class GameBoyPlatformTests : IDisposable
         var header = GameBoyCartridge.ReadHeader(rom);
         Assert.True(header.HeaderChecksumValid && header.GlobalChecksumValid);
         Assert.Equal("MYGAME", header.Title);
-        Assert.False(header.ColorOnly);
+        Assert.Equal(profileId == "gbc", header.ColorOnly);
         Assert.Equal(template == "text-screen" ? 0x00 : 0x1B, header.CartridgeType);
         Assert.Equal(template == "text-screen" ? 0 : 8 * 1024, header.RamBytes);
         Assert.Equal(header.RomBytes, rom.Length);

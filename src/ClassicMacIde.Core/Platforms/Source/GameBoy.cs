@@ -21,7 +21,10 @@ public static class GameBoy
 
     private const string Runtime = "retro_gb.h";
 
-    public static bool IsColor(string? profileId) => false;
+    /// <summary>The Game Boy Color: its own cartridges (.gbc), colour palettes and the faster CPU clock.</summary>
+    public const string Cgb = "gbc";
+
+    public static bool IsColor(string? profileId) => profileId == Cgb;
 
     private sealed record Game(
         RetroProjectTemplate Template, string Stem, string Main, string[] Files, string Art);
@@ -48,7 +51,10 @@ public static class GameBoy
         var dmg = new RetroHardwareSpec(Dmg, "Game Boy (DMG)", "Sharp SM83 4.19 MHz", 8, "160 x 144, four shades, 40 sprites",
             new GraphicsProfile(160, 144, 2, PaletteModel.Fixed, HardwareSprites: true, TileWidth: 8, TileHeight: 8),
             CanBuildAndRun: true, Notes: "Builds a .gb cartridge ROM with GBDK-2020 and runs in SameBoy (its own free boot ROM).");
-        var version = new RetroPlatformVersion("gameboy", "Cartridge (no operating system)", [dmg]);
+        var cgb = new RetroHardwareSpec(Cgb, "Game Boy Color", "Sharp SM83 4.19 / 8.39 MHz", 8, "160 x 144, 32768 colours, 40 sprites",
+            new GraphicsProfile(160, 144, 15, PaletteModel.Clut, HardwareSprites: true, TileWidth: 8, TileHeight: 8),
+            CanBuildAndRun: true, Notes: "Builds a colour-only .gbc cartridge ROM with GBDK-2020 and runs in SameBoy.");
+        var version = new RetroPlatformVersion("gameboy", "Cartridge (no operating system)", [dmg, cgb]);
         var meta = new DescribedRetroPlatform(
             Id, "Nintendo Game Boy",
             "Games for the Game Boy, built with GBDK-2020 into cartridge ROMs and run in SameBoy.",
@@ -59,7 +65,7 @@ public static class GameBoy
             ],
             []);
         var profiles = version.Hardware.Select(hardware => new MacTargetProfile(
-            hardware.Id, hardware.DisplayName, MacArchitecture.Sm83, 160, 144, DisplayColorMode.Grayscale, 2,
+            hardware.Id, hardware.DisplayName, MacArchitecture.Sm83, 160, 144, IsColor(hardware.Id) ? DisplayColorMode.Color : DisplayColorMode.Grayscale, IsColor(hardware.Id) ? 15 : 2,
             TargetVerificationState.Candidate, graphicsBackendId: Id, isFullScreen: true) { PlatformId = Id }).ToArray();
         return new SourceRetroPlatform(meta, profiles, Main);
     }
@@ -72,11 +78,14 @@ public static class GameBoy
         return $$"""
             /* {{title}} - a text screen program for the Game Boy (GBDK-2020). */
             #include <gb/gb.h>
+            #include <gb/cgb.h>
             #include <gbdk/console.h>
             #include <stdio.h>
 
             void main(void)
             {
+                /* A colour-only cartridge starts with all-white palettes: load the four shades. */
+                if (_cpu == CGB_TYPE) cgb_compatibility();
                 gotoxy(0, 1);
                 printf("{{title}}");
                 gotoxy(0, 4);
@@ -182,7 +191,11 @@ public static class GameBoy
         if (names.Count == 0) return null;
         bool Any(string extension) => names.Any(name => Path.GetExtension(name) == extension);
         var editors = new List<string>();
-        if (Any(SpriteDataset.FileExtension)) editors.Add(EditorIds.Sprites);
+        if (Any(SpriteDataset.FileExtension))
+        {
+            editors.Add(EditorIds.Sprites);
+            editors.Add(EditorIds.Palette); // shown for Game Boy Color only (EditorLayouts.Capabilities)
+        }
         if (Any(".cmdata")) editors.Add(EditorIds.Data);
         if (Any(".cmrules")) editors.Add(EditorIds.Rules);
         if (Any(".cmlevel")) editors.Add(EditorIds.Level);

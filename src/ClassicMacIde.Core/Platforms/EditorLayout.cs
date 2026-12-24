@@ -345,7 +345,9 @@ public static class EditorLayouts
         if (platformId == Source.GameBoy.Id)
         {
             // The editors whose documents the cartridge games compile (Source.GameBoy).
-            return EditorLayout.From([EditorIds.Sprites, EditorIds.Tiles, EditorIds.Data, EditorIds.Rules, EditorIds.Level, EditorIds.Sound]);
+            // The Color's sprite documents carry the palettes the cartridge loads; the original's four shades are fixed.
+            string[] shared = [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Data, EditorIds.Rules, EditorIds.Level, EditorIds.Sound];
+            return EditorLayout.From(Source.GameBoy.IsColor(hardwareId) ? [.. shared, EditorIds.Palette] : shared);
         }
 
         var platform = PlatformEditors.For(platformId);

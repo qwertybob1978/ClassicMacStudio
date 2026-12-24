@@ -56,7 +56,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
-| [Game Boy](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
+| [Game Boy and Game Boy Color](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
 
 ## Architecture
 
@@ -1443,7 +1443,7 @@ calls are needed. `Toolchains/MsxDisk.cs` writes the FAT12 image, `Emulators/Ope
 
 ## Game Boy
 
-`Platforms/Source/GameBoy.cs` holds the platform `gameboy` (profile `gb`), its templates and the build plan.
+`Platforms/Source/GameBoy.cs` holds the platform `gameboy` (profiles `gb` and `gbc`; the Color build adds `-Wm-yC -DGB_COLOR` and reads the `gbc_` pictures), its templates and the build plan.
 `Source/GameBoy/` has the runtime (`retro_gb.c`: tiles, sprites, window status line, pad, sound registers, save RAM),
 one `gb_<game>_main.c` per game on the portable `*_engine.h` rules, and the pictures. `Assets/GameBoyArtExporter.cs`
 turns `.cmsprites` into 2bpp tile data in a switched bank (`gb_art.h`, `gb_art.c`), `Toolchains/GbdkToolchain.cs` calls

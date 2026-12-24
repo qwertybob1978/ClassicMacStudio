@@ -64,8 +64,9 @@ Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and 
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
 
-## Game Boy
+## Game Boy and Game Boy Color
 
 The view follows the climber; A or up jumps. See the [Game Boy guide](../../../../platforms/gameboy.md).
 
 ![Ember Ledges on the Game Boy](../../../../images/platforms/gameboy-ember-ledges-play.png)
+![Ember Ledges on the Game Boy Color](../../../../images/platforms/gameboy-color-ember-ledges-play.png)
