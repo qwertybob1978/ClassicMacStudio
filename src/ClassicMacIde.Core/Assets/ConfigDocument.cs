@@ -125,7 +125,7 @@ public sealed class ConfigDocument
     public static bool SupportsDevice(string platformId, string device) => device switch
     {
         "keyboard" => EditorAssetExport.IsSupported(platformId),
-        "joystick1" or "joystick2" => Platforms.PlatformFamily.Base(platformId) is "dos-x86" or "amiga" or "c64" or "c128",
+        "joystick1" or "joystick2" => Platforms.PlatformFamily.Base(platformId) is "dos-x86" or "amiga" or "c64" or "c128" or "msx" or "atari8" or "zx-spectrum" or "atari-st",
         "mouse" => platformId is "dos-x86" or "amiga",
         "paddle" => platformId == "apple2",
         _ => false,
@@ -239,7 +239,7 @@ public sealed class ConfigDocument
 
     public IReadOnlyList<string> PortabilityWarnings(string selectedTarget) =>
         Bindings.Select(b => b.Device).Where(d => d != "keyboard").Distinct(StringComparer.Ordinal)
-            .Select(d => (Device: d, Targets: new[] { "mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80" }
+            .Select(d => (Device: d, Targets: new[] { "mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80", "atari-st", "msx", "archimedes" }
                 .Where(p => p != selectedTarget && !SupportsDevice(p, d)).ToArray()))
             .Where(item => item.Targets.Length > 0)
             .Select(item => $"{item.Device} is unavailable on {string.Join(", ", item.Targets)}.").ToArray();

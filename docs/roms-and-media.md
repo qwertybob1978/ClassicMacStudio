@@ -19,13 +19,40 @@ Workbench disks and a licensed WinUAE setup. Then set **Amiga files (ROMs, Workb
 (normally `C:\Users\Public\Documents\Amiga Files`, holding `Shared\rom` and `Shared\adf`). ClassicStudio reads the
 files in place and never copies them.
 
+## Acorn Archimedes, Risc PC and A7000
+
+ArcEm and RPCEmu contain no ROMs, and ClassicStudio downloads none.
+
+- Archimedes: the free [ArcLibre](https://github.com/acorn-playground/arclibre) ROM (Apache 2.0, compatible with RISC OS
+  3.11, built from the Apache-licensed RISC OS sources), or an image of a RISC OS 3 ROM from a machine or licence you own.
+  Do not use ROM dumps of unknown origin.
+- Risc PC and A7000: RISC OS 5 (Apache 2.0) from [RISC OS Open](https://www.riscosopen.org/content/downloads/riscpc):
+  the IOMD ROM image and the HardDisc4 disc. Check the published MD5 sums.
+
 ## Atari 8-bit, ZX Spectrum and VIC-20
 
 - Atari: Altirra contains replacement OS and BASIC firmware, so no Atari ROMs are needed. Use original ROMs only if you
   own them.
 - ZX Spectrum: emulators such as Fuse include the Sinclair ROMs, which Amstrad allows to be redistributed with
-  emulators. ClassicStudio does not download them; you install Fuse yourself.
+  emulators. The tool installer downloads Fuse from the project's own release, ROMs included;
+  ClassicStudio never ships or copies them.
 - VIC-20: VICE includes the ROMs `xvic` uses.
+- PET, Plus/4 and C16: VICE includes the ROMs `xpet` and `xplus4` use.
+- Oric: you install Oricutron (with the ROMs its distribution carries) yourself.
+- BBC Micro: the B-em release carries the Acorn ROMs, so the tool installer downloads it only when you ask (`-Components b-em` or `-All`).
+- Amstrad CPC: the Caprice32 release the tool installer downloads carries the Amstrad CPC ROMs.
+
+## Atari ST and STE
+
+Hatari's Windows build includes [EmuTOS](https://emutos.sourceforge.io/), a free replacement for TOS, so no Atari ROM is
+needed. To test on original TOS, dump the ROM of a machine you own and set **Atari ST TOS image** to it. ClassicStudio
+never downloads or ships a TOS ROM.
+
+## MSX
+
+openMSX includes C-BIOS, a free replacement for the MSX BIOS, which runs the cartridge builds; no ROMs are needed. C-BIOS
+has no disk ROM or BASIC. Disk programs need an openMSX machine with firmware you own (`OPENMSX_MACHINE`) and your own
+`MSXDOS.SYS` and `COMMAND.COM` (`MSXDOS_FILES`). ClassicStudio downloads and ships none of these.
 
 ## Apple II and Macintosh
 

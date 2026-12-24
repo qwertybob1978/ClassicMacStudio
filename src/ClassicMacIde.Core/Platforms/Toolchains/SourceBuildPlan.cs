@@ -270,7 +270,62 @@ public sealed record SourceBuildPlan(
                 program = Source.ClassicComputers.PlanBuild(platformId, profileId, name, sources, projectDirectory, repositoryRoot, environment, files, steps, missing);
                 break;
 
+            case Source.AtariSt.Id:
+            {
+                program = Path.Combine(buildDirectory, Source.AtariSt.ProgramName(projectName).ToLowerInvariant() + ".prg");
+                if (AtariStToolchain.Locate(repositoryRoot, environment) is { } atari)
+                {
+                    var defines = new List<string>();
+                    if (Source.AtariSt.IsMono(profileId)) defines.Add("-DRETRO_ST_MONO=1");
+                    if (Source.AtariSt.IsSte(profileId)) defines.Add("-DRETRO_STE=1");
+                    var gem = sources.Any(path => File.ReadAllText(path).Contains("<gem.h>", StringComparison.Ordinal));
+                    steps.Add(atari.CreateBuild(sources, program, projectDirectory, graphics, defines, gem, fps));
+                }
+                else
+                {
+                    missing.Add("the m68k-atari-mintelf GCC (extract it to .local-tools/atari-gcc or set ATARI_GCC_HOME)");
+                }
+
+                break;
+            }
+
+            case Source.AcornComputers.ArchimedesId:
+            case Source.AcornComputers.RiscPcId:
+            {
+                var application = AcornPackage.ApplicationName(name);
+                var runImage = Path.Combine(buildDirectory, "RunImage");
+                program = Path.Combine(buildDirectory, application, "!RunImage,ff8");
+                var disc = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".adf");
+                runPath = disc;
+                if (AcornToolchain.Locate(environment) is { } riscosGcc)
+                {
+                    var startup = Path.Combine(buildDirectory, "crt0.s");
+                    files.Add(new BuildFile(startup, Source.AcornComputers.StartupAssembler(platformId).ReplaceLineEndings("\n")));
+                    steps.Add(riscosGcc.CreateBuild(platformId, profileId, sources, startup, Path.Combine(buildDirectory, "obj"),
+                        runImage, projectDirectory, graphics));
+                    var desktop = sources.Any(path => Path.GetFileName(path).Equals("riscos_wimp.c", StringComparison.OrdinalIgnoreCase));
+                    post.Add(() => AcornPackage.Write(runImage, buildDirectory, disc, name, desktop, DateTime.Now));
+                }
+                else
+                {
+                    missing.Add("WSL with the GCCSDK APCS-26 compiler (set RISCOS_GCC to its prefix)");
+                }
+
+                break;
+            }
+            case Source.Msx.Id:
+                program = Source.Msx.PlanBuild(profileId, name, sources, projectDirectory, repositoryRoot, environment, graphics,
+                    steps, missing, post, ref runPath, ref runner);
+                break;
+
             default:
+                if (Source.RetroMachines.Find(platformId) is { } machine)
+                {
+                    program = Source.RetroMachines.PlanBuild(machine, profileId, name, sources, projectDirectory, repositoryRoot, environment, files, steps, missing);
+                    runPath = Source.RetroMachines.DiskImage(machine, program, post);
+                    break;
+                }
+
                 throw new ArgumentException($"Platform '{platformId}' has no source build.", nameof(platformId));
         }
 

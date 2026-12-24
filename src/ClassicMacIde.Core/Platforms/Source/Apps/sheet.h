@@ -25,7 +25,7 @@
 #ifndef SS_COLS
 #if defined(__C64__) && !defined(__C128__)
 #define SS_FIXED
-#define SS_COLS 10
+#define SS_COLS 8
 #define SS_ROWS 30
 #define SS_POOL 2048
 #define SS_STACK 32
@@ -45,12 +45,53 @@
 #define SS_ROWS 16
 #define SS_POOL 512
 #define SS_STACK 24
+#elif defined(__CPC__)
+/* Amstrad CPC: the program, its data and the 2 KB AMSDOS buffer share about 38 KB below the firmware. */
+#define SS_FIXED
+#define SS_COLS 8
+#define SS_ROWS 20
+#define SS_POOL 512
+#define SS_STACK 24
+#elif defined(__riscos__)
+/* The ARM2 and ARM3 have no floating point unit and the runtime links no floating point library. */
+#define SS_FIXED
+#elif defined(__ATARIXL__)
+/* 800XL and 130XE: 40 columns and the RAM under the OS. */
+#define SS_FIXED
+#define SS_COLS 12
+#define SS_ROWS 40
+#define SS_POOL 2048
+#define SS_STACK 32
+#define SS_DEFAULT_WIDTH 8
+#elif defined(__ATARI__)
+/* Atari 800 with 48 KB: a smaller grid, the program and its data end below the screen at $BC20. */
+#define SS_FIXED
+#define SS_COLS 10
+#define SS_ROWS 30
+#define SS_POOL 1536
+#define SS_STACK 24
+#define SS_DEFAULT_WIDTH 8
+#elif defined(__SPECTRUM__)
+/* The 48K build (also run on the 128K): the program starts at $6000 to leave room for the grid. */
+#define SS_FIXED
+#define SS_COLS 10
+#define SS_ROWS 30
+#define SS_POOL 1536
+#define SS_STACK 24
+#define SS_DEFAULT_WIDTH 7
 #elif defined(__CPM__) || defined(__Z88DK) || defined(__Z80)
 #define SS_FIXED
 #define SS_COLS 16
 #define SS_ROWS 50
 #define SS_POOL 3072
 #define SS_STACK 64
+#elif defined(__CC65__)
+/* The other cc65 machines (PET, Plus/4, Telestrat): 32 KB or more of RAM, shared with the program. */
+#define SS_FIXED
+#define SS_COLS 8
+#define SS_ROWS 20
+#define SS_POOL 512
+#define SS_STACK 24
 #endif
 #endif
 
@@ -79,7 +120,10 @@ typedef double ss_num;
 
 /* File handle: a stdio FILE pointer, or a plain file number where stdio costs too much memory (cc65).
    SS_FORCE_RAWIO selects the plain file calls on the host too, so the unit tests can run the cc65 file code. */
-#if defined(__CC65__) || defined(SS_FORCE_RAWIO)
+#if defined(__SPECTRUM__)
+#define SS_EXTERNAL_IO             /* tape files: ss_zx_file.c */
+typedef int ss_file;
+#elif defined(__CC65__) || defined(__CPC__) || defined(SS_FORCE_RAWIO)
 #define SS_RAWIO
 typedef int ss_file;
 #else
@@ -151,5 +195,9 @@ int  ss_fvalid(ss_file file);                        /* 1 when ss_fopen worked *
 int  ss_fclose(ss_file file);                        /* 0 ok */
 int  ss_save(ss_file file);                          /* 0 ok */
 int  ss_load(ss_file file);                          /* number of cells loaded, or -1 when the file is not a sheet */
+#ifdef SS_EXTERNAL_IO
+int  io_puts(ss_file file, const char *text);        /* supplied by the platform, with ss_fopen and ss_fclose */
+int  io_getline(ss_file file, char *line, int size);
+#endif
 
 #endif

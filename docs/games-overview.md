@@ -202,3 +202,11 @@ Museum investigation adventure.
 | Macintosh Plus | MS-DOS VGA | Amiga 1200 | Commodore 64 | Apple IIe 128 KB |
 |---|---|---|---|---|
 | <img src="images/overview/hcm-mac.png" width="190" alt="HCM (Home Computer Museum) on Macintosh Plus"> | <img src="images/overview/hcm-dos-vga.png" width="190" alt="HCM (Home Computer Museum) on MS-DOS VGA"> | <img src="images/overview/hcm-amiga.png" width="190" alt="HCM (Home Computer Museum) on Amiga 1200"> | withheld (page not rendered) | <img src="images/overview/hcm-apple2.png" width="190" alt="HCM (Home Computer Museum) on Apple IIe 128 KB"> |
+
+## [Ridgefall](games/types/shooter/first-person/ridgefall.md)
+
+First person shooter in a bump-mapped landscape. MS-DOS VGA (386 or better) only so far.
+
+| MS-DOS VGA, Ridgeline | MS-DOS VGA, Summit |
+|---|---|
+| <img src="images/ridgefall-dos-vga.png" width="320" alt="Ridgefall second mission"> | <img src="images/ridgefall-dos-summit.png" width="320" alt="Ridgefall night mission"> |

@@ -72,7 +72,9 @@ public partial class MainWindow
         {
             var launch = runner.CreateLaunch(executable, new EmulatorRunRequest(
                 projectDirectory, Path.Combine(projectDirectory, "build", CurrentProjectHasSource(Core.Sound.DosTrackerProject.PlayerFile)
-                    ? Core.Sound.DosTrackerProject.ProgramName : "FRTOSGUI.EXE"), profile, SoundCardId: SelectedSoundCardId));
+                    ? Core.Sound.DosTrackerProject.ProgramName
+                    : CurrentProjectHasSource(Core.Platforms.Source.RidgefallProject.EngineFile)
+                        ? Core.Platforms.Source.RidgefallProject.ProgramName : "FRTOSGUI.EXE"), profile, SoundCardId: SelectedSoundCardId));
             var start = new ProcessStartInfo(launch.FileName) { WorkingDirectory = launch.WorkingDirectory, UseShellExecute = false };
             foreach (var argument in launch.Arguments)
             {
@@ -678,7 +680,8 @@ public partial class MainWindow
     {
         if (CurrentProjectHasSource(textBackend) || CurrentProjectHasSource("ss_mac.c") || CurrentProjectHasSource("ss_dos.c") ||
             CurrentProjectHasSource(MacProjectSourceWriter.WordProcessorBackend) || CurrentProjectHasSource("wp_dos_text.c") ||
-            CurrentProjectHasSource(Core.Sound.DosTrackerProject.PlayerFile))
+            CurrentProjectHasSource(Core.Sound.DosTrackerProject.PlayerFile) ||
+            CurrentProjectHasSource(Core.Platforms.Source.RidgefallProject.EngineFile))
         {
             return true;
         }

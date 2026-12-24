@@ -101,6 +101,9 @@ public partial class MainWindow
         _paletteTab.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         var modes = AssetPlatformId switch
         {
+            // An ST has 3 bits per gun; the STE modes are offered for the STE profiles only, and first.
+            "atari-st" => PaletteCapabilities.All.Where(c => c.ModeId == "atari-st" ||
+                (c.ModeId == "atari-ste" && ClassicMacIde.Core.Platforms.Source.AtariSt.IsSte(AssetHardwareId))).OrderByDescending(c => c.ModeId),
             "amiga" => PaletteCapabilities.All.Where(c => c.ModeId.StartsWith("amiga", StringComparison.Ordinal)),
             "dos-x86" => PaletteCapabilities.All.Where(c => c.ModeId is "ega" or "vga"),
             "mac" => PaletteCapabilities.All.Where(c => c.ModeId == "mac"),

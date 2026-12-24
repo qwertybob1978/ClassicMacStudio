@@ -55,6 +55,9 @@ public static class SoundTables
     public static int AppleHalfPeriodCycles(double hz) => (int)Math.Round(AppleCpuClock / (2 * hz));
 
     /// <summary>AY-3-8910 tone period: clock / (16 * f), 12 bits.</summary>
+    /// <summary>The PSG clock of every MSX (half the 3.58 MHz CPU clock).</summary>
+    public const double MsxPsgClock = 1_789_772.5;
+
     public static int PsgPeriod(double hz, double clock = PsgClock) => (int)Math.Clamp(Math.Round(clock / (16 * hz)), 1, 4095);
 
     public static readonly int[] SidAttackMs = [2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000];
@@ -497,19 +500,21 @@ public static class SoundExporters
 
     // ---------------------------------------------------------------- AY-3-8910 PSG
 
+    private static double PsgClockOf(SoundProject project) => project.ChipId == "msxpsg" ? SoundTables.MsxPsgClock : SoundTables.PsgClock;
+
     private static IReadOnlyList<SoundExportFile> ExportPsg(SoundProject project)
     {
         var id = Ident(project.Name);
         var sb = new StringBuilder();
-        sb.AppendLine($"/* {project.Name}: AY-3-8910 tone periods (clock {SoundTables.PsgClock:0} Hz). Registers 0..5 tone, 7 mixer, 8..10 volume. */");
-        sb.AppendLine($"static const unsigned short {id}_psg_periods[96] = {{ {string.Join(", ", Enumerable.Range(12, 96).Select(m => SoundTables.PsgPeriod(SoundTables.MidiToHz(m))))} }};");
+        sb.AppendLine($"/* {project.Name}: AY-3-8910 tone periods (clock {PsgClockOf(project):0} Hz). Registers 0..5 tone, 7 mixer, 8..10 volume. */");
+        sb.AppendLine($"static const unsigned short {id}_psg_periods[96] = {{ {string.Join(", ", Enumerable.Range(12, 96).Select(m => SoundTables.PsgPeriod(SoundTables.MidiToHz(m), PsgClockOf(project))))} }};");
         foreach (var (fx, i) in project.Effects.Select((fx, i) => (fx, i)))
         {
             var steps = new List<string>();
             for (var t = 0; t < fx.DurationMs; t += 20)
             {
                 var hz = fx.StartHz * Math.Pow(fx.EndHz / fx.StartHz, (double)t / fx.DurationMs);
-                steps.Add($"{SoundTables.PsgPeriod(hz)}");
+                steps.Add($"{SoundTables.PsgPeriod(hz, PsgClockOf(project))}");
             }
 
             sb.AppendLine($"/* effect {fx.Name}: one tone period per 20 ms frame, volume {fx.Volume}, {(fx.Waveform == SoundWaveform.Noise ? "noise" : "tone")} */");

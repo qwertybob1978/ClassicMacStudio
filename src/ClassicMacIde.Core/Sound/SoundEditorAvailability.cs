@@ -9,8 +9,12 @@ public static class SoundEditorAvailability
     {
         "c64" => [SoundExportFormat.Sid, SoundExportFormat.SidPlayer, SoundExportFormat.GameSound],
         "amiga" => [SoundExportFormat.Paula, SoundExportFormat.GameSound],
+        "atari8" or "zx-spectrum" => [SoundExportFormat.GameSound],
         "apple2" => [SoundExportFormat.AppleSpeaker, SoundExportFormat.Psg, SoundExportFormat.GameSound],
+        "msx" => [SoundExportFormat.Psg, SoundExportFormat.GameSound],
         "dos-x86" => [SoundExportFormat.PcSpeaker, SoundExportFormat.AdLib, SoundExportFormat.OplStream, SoundExportFormat.GameSound],
+        "atari-st" => [SoundExportFormat.Psg, SoundExportFormat.GameSound],
+        "archimedes" => [SoundExportFormat.GameSound],
         "mac" => [SoundExportFormat.MacSndNotes, SoundExportFormat.MacSndSampled, SoundExportFormat.GameSound],
         _ => [],
     };

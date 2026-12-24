@@ -15,6 +15,15 @@ for profile requirements, build and launch steps and limitations.
 | [Atari 8-bit](platforms/atari-8bit.md) | Text program built with cc65 and seen on screen in Altirra 4.40 (800XL PAL and 800 NTSC, replacement OS) | Real hardware and replicas, original Atari OS, key input |
 | [ZX Spectrum](platforms/zx-spectrum.md) | TAP file built with Z88DK and seen on screen in Fuse 1.10.2 (48K and 128K machines) | Real hardware and replicas, key input |
 | [Commodore VIC-20](platforms/vic-20.md) | Text program built with cc65 and seen on screen in VICE xvic unexpanded, +3 KB, +8 KB and +32 KB | Real hardware and replicas, NTSC, key input, D64 loading |
+| [Atari ST and STE](platforms/atari-st.md) | All templates built for four profiles; a selection seen in Hatari 2.6.1 with EmuTOS (both monitors, ST and STE), ST and MSA images booted | Original TOS, real hardware and replicas, physical keyboard and mouse, sound by ear, floppy writing |
+| [Acorn Archimedes](platforms/archimedes.md) | Text, Wimp and several games built with GCCSDK APCS-26 and seen on screen in ArcEm with the ArcLibre ROM (ARM2) | Acorn RISC OS 3, ARM3, 1 MB, mouse, sound, file save, real hardware and disks |
+| [Acorn Risc PC / A7000](platforms/archimedes.md) | Text, Wimp, spreadsheet, word processor and Depot Shift seen on screen in RPCEmu with RISC OS 5.30 (Risc PC 610) | StrongARM, A7000, keyboard input, sound, file save, real hardware |
+| [MSX1 / MSX2](platforms/msx.md) | Cartridge ROMs built with Z88DK and seen on screen in openMSX 22.0 with C-BIOS; MSX2 disk programs run by loading the .com with the debugger | Booting the disk under MSX-DOS, file saving, sound by ear, real hardware |
+| [Commodore PET](platforms/commodore-pet.md) | Builds of every offered template; text program and Depot Shift seen in VICE xpet (4032) | Keyboard play, 8032 on screen, D64 loading, hardware |
+| [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | Builds of every offered template; Breakwater Ledger and spreadsheet (Plus/4) and Flip Fields (C16) seen in VICE xplus4 | Keyboard play, file save, D64 loading, hardware |
+| [Oric Atmos and Telestrat](platforms/oric.md) | TAP builds of every offered template | Nothing has been run; hardware |
+| [BBC Micro and Master 128](platforms/bbc-micro.md) | SSD builds of every offered template; Breakwater Ledger and Depot Shift seen in B-em (Model B) | Master 128, keyboard play, file save, hardware, physical disks |
+| [Amstrad CPC](platforms/amstrad-cpc.md) | DSK builds of every offered template; games on CPC464 and 6128 and the spreadsheet with save/load self-test seen in Caprice32 | Keyboard play, hardware |
 
 ## Evidence required per profile
 

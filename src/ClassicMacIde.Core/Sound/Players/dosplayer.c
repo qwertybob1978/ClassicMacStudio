@@ -195,6 +195,8 @@ void seq_tick(void)
         v->volume = (unsigned char)volume;
         v->level = (unsigned char)(((unsigned long)t->envelope * volume) >> 14);
         song_state.levels[c] = v->level;
+        song_state.instruments[c] = v->instrument;
+        song_state.pitches[c] = v->pitch;
         if (t->since < 255) ++t->since;
     }
 }

@@ -50,6 +50,30 @@ public static class PetwinPalette
         0x6F4F25, 0x433900, 0x9A6759, 0x444444, 0x6C6C6C, 0x9AD284, 0x6C5EB5, 0x959595,
     ];
 
+    /// <summary>
+    /// What the 16 colour numbers of a petwin form look like on a platform, following the maps of <c>petwin.c</c>:
+    /// the VIC-20 has eight colours, the Spectrum uses its own inks and BRIGHT, and the Atari text screen has one ink
+    /// on one paper (black, the window shadow, is not drawn).
+    /// </summary>
+    public static IReadOnlyList<int> For(string platformId) => platformId switch
+    {
+        ClassicComputers.Atari8Id => [.. Enumerable.Range(0, 16).Select(colour => colour is 0 or Blue ? 0x005E8A : 0x5FC0EA)],
+        ClassicComputers.SpectrumId => [.. ZxMap.Select(SpectrumColour)],
+        ClassicComputers.Vic20Id => [.. VicMap.Select(colour => Vic20[colour])],
+        _ => Vic,
+    };
+
+    private static readonly int[] Vic20 = [0x000000, 0xFFFFFF, 0xB62F2F, 0x80F0FF, 0xA040E0, 0x60F090, 0x6535F5, 0xF8F870];
+    private static readonly int[] VicMap = [0, 1, 2, 3, 4, 5, 6, 7, 7, 2, 2, 0, 6, 5, 6, 1];
+    private static readonly int[] ZxMap = [0, 15, 2, 5, 3, 4, 1, 14, 6, 2, 10, 1, 1, 12, 9, 7];
+
+    /// <summary>A Spectrum colour: bit 0 blue, bit 1 red, bit 2 green, plus 8 for BRIGHT.</summary>
+    private static int SpectrumColour(int colour)
+    {
+        var level = colour >= 8 ? 0xFF : 0xC0;
+        return ((colour & 2) != 0 ? level << 16 : 0) | ((colour & 4) != 0 ? level << 8 : 0) | ((colour & 1) != 0 ? level : 0);
+    }
+
     /// <summary>The roles of the default theme in the order of the C library's <c>PW_R_*</c> constants (colour | 0x80 = reverse).</summary>
     public static IReadOnlyList<int> DefaultTheme { get; } =
     [

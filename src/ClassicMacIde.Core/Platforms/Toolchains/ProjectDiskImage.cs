@@ -43,21 +43,34 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         Drive: FloppyDriveType.FiveAndQuarterDd);
     public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
 
+    public static readonly FloppyMedium Bbc = new("BBC Micro 100 KB DFS", ".ssd", DfsDisk.Size, "acorn.dfs.ss", 40, 1,
+        Drive: FloppyDriveType.FiveAndQuarterDd);
+    public static readonly FloppyMedium AtariSt = new("Atari ST 720 KB DS/DD", ".st", AtariStDisk.Size, "atarist.720", 80);
+    /// <summary>The compressed image of the same disk, for emulators and tools that read MSA; its size varies.</summary>
+    public static readonly FloppyMedium AtariStMsa = new("Atari ST MSA image (720 KB disk)", ".msa", AtariStDisk.Size, "atarist.720", 80);
+    public static readonly FloppyMedium Msx720 = new("MSX 720 KB (double sided)", ".dsk", 737_280, "msx.2dd", 80);
+    public static readonly FloppyMedium Msx360 = new("MSX 360 KB (single sided)", ".dsk", 368_640, "msx.1dd", 80, 1);
     public static readonly FloppyMedium Atari = new("Atari 90 KB single density (bootable)", ".atr", AtariDisk.ImageSize, "atari.90", 40, 1,
         Drive: FloppyDriveType.FiveAndQuarterDd, RawSize: AtariDisk.ImageSize - AtariDisk.HeaderSize);
     public static readonly FloppyMedium SpectrumPlus3 = new("ZX Spectrum +3 180 KB", ".dsk", Plus3Disk.ImageSize, "zx.3dos.ss40", 40, 1,
         RawSize: Plus3Disk.RawSize);
+
+    public static readonly FloppyMedium Acorn = new("Acorn ADFS D 800 KB (bootable)", ".adf", AdfsImage.Size, "acorn.adfs.800", 80);
 
     public static FloppyMedium? ForPlatform(string platformId) => platformId switch
     {
         "mac" => Macintosh,
         "dos-x86" => Dos,
         "amiga" => Amiga,
-        "c64" or "c64u" or "vic20" => Commodore,
+        "c64" or "c64u" or "vic20" or "pet" or "plus4" => Commodore,
         "apple2" => Apple,
         "cpm-z80" => Cpm,
+        "bbc" => Bbc,
+        "atari-st" => AtariSt,
+        "msx" => Msx720,
         "atari8" => Atari,
         "zx-spectrum" => SpectrumPlus3,
+        "archimedes" or "riscpc" => Acorn,
         _ => null,
     };
 
@@ -65,7 +78,9 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
     {
         "dos-x86" => [Dos, Dos720, Dos1200, Dos360],
         "mac" => [Macintosh, Macintosh400, Macintosh1440],
+        "atari-st" => [AtariSt, AtariStMsa],
         "c64" or "c64u" => [Commodore, Commodore1571, Commodore1581],
+        "msx" => [Msx720, Msx360],
         _ => ForPlatform(platformId) is { } medium ? [medium] : [],
     };
 
@@ -77,15 +92,21 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         var program = platformId switch
         {
             "mac" => Path.Combine(output, "DesignerForm.dsk"),
-            "dos-x86" => File.Exists(Path.Combine(output, Sound.DosTrackerProject.ProgramName))
+            "dos-x86" => File.Exists(Path.Combine(output, Source.RidgefallProject.ProgramName))
+                ? Path.Combine(output, Source.RidgefallProject.ProgramName)
+                : File.Exists(Path.Combine(output, Sound.DosTrackerProject.ProgramName))
                 ? Path.Combine(output, Sound.DosTrackerProject.ProgramName)
                 : Path.Combine(output, "FRTOSGUI.EXE"),
             "amiga" => Path.Combine(output, name),
-            "c64" or "c64u" or "vic20" => Path.Combine(output, name + ".prg"),
+            "c64" or "c64u" or "vic20" or "pet" or "plus4" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
-            "cpm-z80" => Path.Combine(output, name + ".com"),
+            "bbc" => Path.Combine(output, name + ".bin"),
+            "cpm-z80" or "msx" => Path.Combine(output, name + ".com"),
+            "atari-st" => Path.Combine(output, Source.AtariSt.ProgramName(Path.GetFileNameWithoutExtension(projectFile)).ToLowerInvariant() + ".prg"),
             "atari8" => Path.Combine(output, name + ".xex"),
             "zx-spectrum" => Path.Combine(output, name + ".tap"),
+            // The build writes the complete disc image with the application and its !Boot.
+            "archimedes" or "riscpc" => Path.Combine(output, name + ".adf"),
             _ => null,
         };
         if (File.Exists(program))
@@ -116,13 +137,15 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         }
 
         var name = SourceBuildPlan.ProgramNameFor(Path.GetFileNameWithoutExtension(compiledPath)).ToUpperInvariant();
-        var label = platformId is "c64" or "c64u" or "vic20" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
+        var label = platformId is "c64" or "c64u" or "vic20" or "pet" or "plus4" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
         var image = platformId switch
         {
-            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]>
+            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]>(Source.RidgefallProject.DataFiles(compiledPath))
                 {
                     [Path.GetFileName(compiledPath).Equals(Sound.DosTrackerProject.ProgramName, StringComparison.OrdinalIgnoreCase)
-                        ? Sound.DosTrackerProject.ProgramName : "FRTOSGUI.EXE"] = data,
+                        ? Sound.DosTrackerProject.ProgramName
+                        : Path.GetFileName(compiledPath).Equals(Source.RidgefallProject.ProgramName, StringComparison.OrdinalIgnoreCase)
+                            ? Source.RidgefallProject.ProgramName : "FRTOSGUI.EXE"] = data,
                 },
                 medium == Dos360 ? Fat12Geometry.K360 :
                 medium == Dos720 ? Fat12Geometry.K720 :
@@ -132,12 +155,21 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 ["Program"] = data,
                 ["s/Startup-Sequence"] = Encoding.ASCII.GetBytes(AmigaBootMedia.StartupSequence("Program", "SYS")),
             }),
-            "c64" or "c64u" or "vic20" => CommodoreFloppy.Create(medium, label!, name, data),
+            "c64" or "c64u" or "vic20" or "pet" or "plus4" => CommodoreFloppy.Create(medium, label!, name, data),
+            "bbc" => DfsDisk.CreateBootDisk(name, data, Source.BbcRuntime.LoadAddress),
             "atari8" => AtariDisk.Create(data),
             "zx-spectrum" => Plus3Disk.Create(data),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
+            "atari-st" => AtariStDisk.Create(name.Length > 8 ? name[..8] : name, data, autoStart: !IsGemProgram(compiledPath)),
+            "msx" => MsxDisk.Create(name, data, medium != Msx360,
+                MsxDisk.ReadSystemFiles(ToolDirectories.Environment(MsxDisk.SystemFilesVariable))),
             _ => data,
         };
+        if (medium == AtariStMsa)
+        {
+            return new ProjectDiskImage(medium, AtariStDisk.ToMsa(image), name);
+        }
+
         if (image.Length != medium.Size ||
             platformId == "mac" && !image.AsSpan(1024, 2).SequenceEqual("BD"u8) ||
             medium == Apple && (image[1028] >> 4 != 0xf || (image[1028] & 0xf) == 0))
@@ -176,6 +208,14 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         {
             folder.Delete(recursive: true);
         }
+    }
+
+    /// <summary>A GEM application (its project calls <c>appl_init</c>) must start from the desktop, not from the AUTO folder.</summary>
+    private static bool IsGemProgram(string compiledPath)
+    {
+        var sources = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(compiledPath)))!, "src");
+        return Directory.Exists(sources) && Directory.EnumerateFiles(sources, "*.c")
+            .Any(path => File.ReadAllText(path).Contains("appl_init", StringComparison.Ordinal));
     }
 
     public void Save(string path)

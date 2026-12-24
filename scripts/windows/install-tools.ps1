@@ -3,23 +3,27 @@
   Downloads and installs the compilers, emulators and hardware tools ClassicStudio uses.
 
 .DESCRIPTION
-  Everything comes from the tools' own download sites. NO ROMs, system disks or licensed media are downloaded or
-  bundled: after the install the script lists, per platform, how to obtain those legally (see docs/roms-and-media.md).
+  Everything comes from the tools' own download sites. No system disks or licensed media are downloaded, and nothing
+  is bundled. Some emulators' own packages carry firmware their authors may distribute (Fuse: the Spectrum ROMs;
+  Hatari: EmuTOS); no other ROMs are fetched: after the install the script lists, per platform, how to obtain those legally (see docs/roms-and-media.md).
 
   Each tool goes to <ToolsRoot>\<tool> (default: the checkout's .local-tools folder, which Git ignores). When a tool is
   installed and verified, its folder is written to the per-user ClassicStudio settings (Tools > Options > Tool
   directories, setting "ToolPaths"), so the IDE finds it without environment variables. Restart the IDE afterwards.
 
   Components (default set: everything that is a plain download):
-    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra
+    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32
+    fuse hatari atari-gcc arcem rpcemu openmsx
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
     amiga-gcc  Amiga 68k cross compiler, built inside WSL (about an hour)
+    riscos-gcc GCCSDK APCS-26 compiler for the Acorn platforms, built inside WSL
     xum1541    OpenCBM, its XUM1541 plugin and the USB setup utility
+    b-em       BBC Micro emulator; its release carries the Acorn ROMs
 
 .PARAMETER Components   Names to install; default is the plain-download set.
-.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc).
+.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc, riscos-gcc, xum1541, b-em).
 .PARAMETER ToolsRoot    Install folder; default <checkout>\.local-tools.
 .PARAMETER Force        Download and install again even when the tool is already present.
 .PARAMETER List         Show the components and their state, change nothing.
@@ -196,6 +200,28 @@ function Install-VerifiedZip([string]$url, [string]$name, [string]$sha256, [stri
         }
     }
     finally { $zip.Dispose() }
+}
+
+# The MiNT GCC comes as separate tar.xz archives: the compiler (mingw64\) and the libraries (usr\<target>\sys-root\).
+function Install-AtariGcc([string]$base, [string]$destination, [object[]]$parts) {
+    $staging = Join-Path $downloads 'atari-gcc-staging'
+    if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $staging | Out-Null
+    foreach ($part in $parts) {
+        $archive = Save-Download ($base + $part.name) $part.name
+        if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $part.sha256) {
+            throw "The checksum for $($part.name) did not match the verified release."
+        }
+        # Time zone data and the 16-bit GEM library are symbolic links that Windows cannot create; neither is used.
+        # The bsdtar of Windows (a GNU tar earlier on PATH would read "C:" as a remote host).
+        $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+        & $tar -xf $archive -C $staging --exclude '*localtime' --exclude '*zoneinfo*' --exclude '*libgem16.a'
+        if ($LASTEXITCODE -ne 0) { throw "tar could not extract $($part.name)." }
+    }
+    if (Test-Path $destination) { Remove-Item $destination -Recurse -Force }
+    Move-Item (Join-Path $staging 'mingw64') $destination
+    Copy-Item (Join-Path $staging 'usr\m68k-atari-mintelf\sys-root') (Join-Path $destination 'm68k-atari-mintelf') -Recurse -Force
+    Remove-Item $staging -Recurse -Force
 }
 
 function Test-OpenCbmFiles([string]$folder) {
@@ -398,8 +424,124 @@ $core['altirra'] = @{
     }
 }
 
+$core['fuse'] = @{
+    Setting = 'fuse'; Label = 'Fuse (ZX Spectrum emulator; its official download includes the Spectrum ROMs, under Amstrad''s permission)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'fuse') { param($d) Has-File $d @('fuse.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://sourceforge.net/projects/fuse-emulator/files/fuse/1.10.2/fuse-1.10.2-win32.zip/download'
+            name = 'fuse-1.10.2-win32.zip'
+            sha256 = '16026AC7994FEB12DA20E8B7C9E0EDF55DC5167766E0F47A51A79AD9EAFCC926'
+            destination = Join-Path $ToolsRoot 'fuse'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['hatari'] = @{
+    Setting = 'hatari'; Label = 'Hatari (Atari ST / STE emulator; its download includes EmuTOS, so no Atari ROM is needed)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'hatari') { param($d) Has-File $d @('hatari.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://framagit.org/hatari/releases/-/raw/main/v2.6.1/hatari-2.6.1_windows64.zip'
+            name = 'hatari-2.6.1_windows64.zip'
+            sha256 = '996FF8DF1FD6BD909DED90D5460D5639F3D8DEE2C74921F3983A4CD10FF02812'
+            destination = Join-Path $ToolsRoot 'hatari'
+            prefix = 'hatari-2.6.1_windows64/'
+        }
+        Install-VerifiedZip @release
+    }
+}
+$core['atari-gcc'] = @{
+    Setting = 'atari-gcc'; Label = 'Atari ST cross compiler (m68k-atari-mintelf GCC, MiNTLib, GEMlib; native Windows build)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'atari-gcc') { param($d) Has-File (Join-Path $d 'bin') @('m68k-atari-mintelf-gcc.exe') } 1 }
+    Install = {
+        # Thorsten Otto's MiNT builds. The site publishes no checksums: these are the SHA-256 of the files the
+        # project was built and tested with.
+        Install-AtariGcc 'https://tho-otto.m68k.eu/download/mint/' (Join-Path $ToolsRoot 'atari-gcc') @(
+        @{ name = 'binutils-2.45-mintelf-20250812-bin-mingw64.tar.xz'; sha256 = '57384A7BAB966A8845965CA8FA090D283BC9FCCFC476F1F7C1A75A37832870F4' }
+        @{ name = 'gcc-15.2.0-mintelf-20250810-bin-mingw64.tar.xz'; sha256 = '74C4B7DED9C1FB14639D7EDE8CA6F5C06032BCFF383DA6E978E616FBCD93C865' }
+        @{ name = 'mintlib-0.60.1-mintelf-20240718-dev.tar.xz'; sha256 = '0A9F4F61C976AF26B3B4C2FDFBFCAAA19C671174A6A1C874496375F775FF33EC' }
+        @{ name = 'gemlib-0.44.0-mintelf-20240425-dev.tar.xz'; sha256 = '5118CE86936C156DBB11386A3F9F9B29CBACFA5D6FE5A0F4B8E55A2D225DA794' }
+        @{ name = 'fdlibm-20240425-mintelf-dev.tar.xz'; sha256 = '24C684E25E8E9E3C5ECF19AB1B7BA4A8AE538C2722CCFBF4447C478A513665E7' }
+        )
+    }
+}
+
+$core['arcem'] = @{
+    Setting = 'arcem'; Label = 'ArcEm (Acorn Archimedes emulator; no ROM: install ArcLibre or your RISC OS 3 yourself)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'arcem') { param($d) Has-File $d @('ArcEm.exe') } 2 }
+    Install = {
+        $release = @{
+            url = 'https://sourceforge.net/projects/arcem/files/arcem/1.50/arcem-1.50-windows.zip/download'
+            name = 'arcem-1.50-windows.zip'
+            sha256 = 'B541254593AB87C28BB7016EA7D0590EFD1FE0995C182CCFC5BA4447F5A10CAE'
+            destination = Join-Path $ToolsRoot 'arcem'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['rpcemu'] = @{
+    Setting = 'rpcemu'; Label = 'RPCEmu (Acorn Risc PC emulator; no ROM and no RISC OS disc: install RISC OS 5 yourself)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'rpcemu') { param($d) Has-File $d @('RPCEmu-Interpreter.exe', 'RPCEmu-Recompiler.exe') } 2 }
+    Install = {
+        $release = @{
+            url = 'https://www.marutan.net/rpcemu/cgi/download.php?sFName=0.9.5/rpcemu-win32-archive-0.9.5.zip'
+            name = 'rpcemu-0.9.5.zip'
+            sha256 = 'BC57D19713B90BAF9D9F8BE51DEC2B9AB158EC74EEDC3FC0A84B6D3FD8510329'
+            destination = Join-Path $ToolsRoot 'rpcemu'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['openmsx'] = @{
+    Setting = 'openmsx'; Label = 'openMSX (MSX1 and MSX2 emulator; its C-BIOS machines need no ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'openmsx') { param($d) Has-File $d @('openmsx.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/openMSX/openMSX/releases/download/RELEASE_22_0/openmsx-22.0-windows-vc-x64-bin.zip'
+            name = 'openmsx-22.0-windows-vc-x64-bin.zip'
+            sha256 = '7168FE87D868915E49CCA006A9E6132198CEDF393BE973B58D53FE0DF286F7C9'
+            destination = Join-Path $ToolsRoot 'openmsx'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['caprice32'] = @{
+    Setting = 'caprice32'; Label = 'Caprice32 (Amstrad CPC emulator, with the CPC ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'caprice32') { param($d) Has-File $d @('cap32.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/ColinPitrat/caprice32/releases/download/v4.6.0/cap32-win64.zip'
+            name = 'cap32-4.6.0-win64.zip'
+            sha256 = 'EAB70906671A06BEE9834376BB787F2CC4F48B6AA014135F41BDD298E02B40DC'
+            destination = Join-Path $ToolsRoot 'caprice32'
+            prefix = 'release/cap32-win64/'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
 # Optional components
 $optional = [ordered]@{}
+# Optional: the B-em release carries the Acorn ROMs, so it is installed only when named or with -All.
+$optional['b-em'] = @{
+    Setting = 'b-em'; Label = 'B-em (BBC Micro emulator; its release carries the Acorn ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'b-em') { param($d) (Has-File $d @('b-em.exe')) -and (Has-File $d @('libssp-0.dll')) } 1 }
+    Install = {
+        # A release that ships all its DLLs: the 64-bit archive of release issue219c lacks libssp-0.dll.
+        $release = @{
+            url = 'https://github.com/stardot/b-em/releases/download/issue216%231/b-em-0ad2b1a-w64.zip'
+            name = 'b-em-0ad2b1a-w64.zip'
+            sha256 = 'EED6789C42A7F0D301D1CF9426222654005A4A916382D0D365511557A292302D'
+            destination = Join-Path $ToolsRoot 'b-em'
+        }
+        Install-VerifiedZip @release
+    }
+}
 $optional['xum1541'] = @{
     Setting = 'opencbm'; Label = 'OpenCBM (XUM1541 / ZoomFloppy plugin, libusb and WinUSB setup)'
     Check   = {
@@ -468,6 +610,16 @@ $optional['amiga-gcc'] = @{
         Invoke-Wsl "bash '$(ConvertTo-WslPath $wslScripts)/build-amiga-gcc.sh'"
     }
     SettingValue = '~/amiga/opt'
+}
+
+$optional['riscos-gcc'] = @{
+    Setting = 'riscos-gcc'; Label = 'GCCSDK APCS-26 compiler (Acorn cross compiler, built inside WSL)'; Wsl = $true
+    Check   = { if (Test-WslFile '$HOME/riscos-apcs26/bin/drlink') { 'wsl' } else { $null } }
+    Install = {
+        Assert-Wsl
+        Invoke-Wsl "bash '$(ConvertTo-WslPath $wslScripts)/build-riscos-gcc.sh'"
+    }
+    SettingValue = '~/riscos-apcs26'
 }
 
 function Get-WslDistro {

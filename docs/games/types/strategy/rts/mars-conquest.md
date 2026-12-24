@@ -53,7 +53,7 @@ The side panel is context sensitive. Select the Castrum (the construction yard) 
 | R | Buy the Collegium upgrade after the Collegium is complete |
 | M / Q | Toggle sound / leave the campaign |
 
-On Macintosh, DOS and Amiga, click a unit or drag across a force. A right click issues a move or attack order, and a click on the radar centres the view. With a one-button Macintosh mouse, Option-click or use **A** or **Enter** after selecting. DOS mouse input needs an INT 33h driver. On the Commodore 64, 128 and 64 Ultimate a 1351 mouse in port 1 shows an arrow pointer and works the same way (left button selects, builds and drags a force, right button orders). Joystick users on Commodore can use port 2 for the cursor and fire for selection. **M** mutes the music only; sound effects keep playing. On the IIe, a connected joystick can move the cursor and select. The keyboard supplies the remaining orders.
+On Macintosh, DOS, Amiga and Atari ST, click a unit or drag across a force. A right click issues a move or attack order, and a click on the radar centres the view. With a one-button Macintosh mouse, Option-click or use **A** or **Enter** after selecting. DOS mouse input needs an INT 33h driver. On the Commodore 64, 128 and 64 Ultimate a 1351 mouse in port 1 shows an arrow pointer and works the same way (left button selects, builds and drags a force, right button orders). Joystick users on Commodore can use port 2 for the cursor and fire for selection. **M** mutes the music only; sound effects keep playing. On the IIe, a connected joystick can move the cursor and select. The keyboard supplies the remaining orders.
 
 ## Production
 
@@ -67,6 +67,8 @@ On Macintosh, DOS and Amiga, click a unit or drag across a force. A right click 
 | Target | Campaign and hardware |
 |---|---|
 | Macintosh Plus, SE and Classic | A full-screen 512 x 342 window drawn natively with QuickDraw CopyBits (no scaling, no dithering) with hand-pixeled 1-bit tiles, 16 x 16 cells, a larger map window and a wider command panel. The menu bar is hidden while the game runs. |
+| Atari ST and STE, colour | 64 x 64 maps, 48 actors in low resolution with the mouse; see the [Atari ST guide](../../../../platforms/atari-st.md). |
+| Atari ST and STE, monochrome | The full 640 x 400 screen with the 1-bit art, 16 x 16 cells, a 30 x 24 map window and the mouse. |
 | Colour Macintosh | 64 x 64 maps, 48 actors, larger rings and approaches, and a 16-colour QuickDraw presentation. |
 | DOS CGA | 48 x 48 maps, 32 actors, a compact command post and high-contrast stamps for the 320 x 200 display. |
 | DOS Hercules | Runs full screen on the 720 x 348 Hercules graphics page with hand-pixeled 1-bit art, 16 x 16 cells and a larger command panel (mars_herc.c, mars_mono.h). |

@@ -9,6 +9,8 @@
  *   mars_mono_dirty()   tells the backend which rows changed
  *   mars_mono_pointer() mouse position in screen pixels and the held buttons
  *
+ * The Atari ST with a monochrome monitor (640 x 400) is a third such screen.
+ *
  * The art is the game's own 1-bit set (mars.cmsprites: 16 x 16 terrain and unit cells, 32 x 32 buildings) exported to
  * mars_art.h as mars_pixels[id][32] (16 rows of two bytes). Ink is lit on the Hercules and black on the Macintosh. */
 #include "mars_mono_font.h"
@@ -24,6 +26,17 @@
 #define MARS_LIST_WIDTH 18
 #define MARS_FRAME_DIVISOR 5
 #define MARS_CAPTION "HERCULES COMMAND POST"
+#elif defined(MARS_EDITION_STMONO)
+/* Atari ST monochrome monitor (640 x 400): 30 x 24 map cells, a 160 pixel wide side panel with a 128 x 128 minimap. */
+#define MONO_W 640
+#define MONO_H 400
+#define MARS_PANEL_X 480
+#define MARS_MINI_SCALE 2
+#define MARS_LIST_ROWS 14
+#define MARS_LIST_NAME 11
+#define MARS_LIST_WIDTH 18
+#define MARS_FRAME_DIVISOR 6
+#define MARS_CAPTION "MONOCHROME COMMAND DESK"
 #else
 /* Macintosh Plus, SE and Classic: 23 x 20 map cells, a 144 pixel wide side panel with a 128 x 128 minimap (64 x 64 map). */
 #define MONO_W 512

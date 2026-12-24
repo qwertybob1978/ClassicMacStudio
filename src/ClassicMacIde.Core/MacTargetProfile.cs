@@ -12,6 +12,10 @@ public enum MacArchitecture
     Mos6502,
     /// <summary>Zilog Z80 (CP/M, Commodore 128 Z80 mode) built with Z88DK.</summary>
     Z80,
+    /// <summary>26-bit ARM (ARM2, ARM3): the Acorn Archimedes.</summary>
+    Arm26,
+    /// <summary>32-bit ARM (ARM6 and later): the Acorn Risc PC and A7000.</summary>
+    Arm32,
 }
 
 public enum DisplayColorMode

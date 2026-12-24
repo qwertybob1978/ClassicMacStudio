@@ -29,6 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
+        <None Include="Fixtures\v1\*.cmideproj" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\tutorial\samples\serial-terminal\SerialTerminal.cmideproj"
           Link="Samples\SerialTerminal.cmideproj"
           CopyToOutputDirectory="PreserveNewest" />

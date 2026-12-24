@@ -62,6 +62,8 @@ typedef struct SongState {
     int order, pattern, row, speed, tick, paused;
     unsigned char muted[TRACKS];
     unsigned char levels[TRACKS];   /* 0..64, for the meters */
+    unsigned char instruments[TRACKS];
+    int pitches[TRACKS];            /* MIDI note * 16 */
     unsigned long ticks;
 } SongState;
 
@@ -84,11 +86,36 @@ extern int synth_driver_count, pcm_driver_count;
 extern volatile unsigned long irq_count;          /* sound card interrupts seen */
 extern unsigned long played_samples, mixed_samples, underruns;
 extern int sb_dsp_major;                          /* generation of the Sound Blaster that answered, 0 = none */
+extern unsigned char sound_late;                  /* the machine is only just keeping up: draw less */
 
 /* The programmable interval timer: rate 0 restores the 18.2 Hz of DOS. */
 void timer_start(unsigned long hz, void (*handler)(void));
 void timer_stop(void);
 
 int cpu_class(void);                              /* 0 = 8086/186, 2 = 286, 3 = 386 or better */
+
+/* ---- main.c ---- */
+/* "C-4 01 A0F": a pattern cell of five bytes as ten characters and a zero. */
+void format_cell(char* to, const unsigned char __far* cell);
+
+/* ---- dosherc.c and dosvga.c: the tracker's own graphics screens ---- */
+typedef struct GraphicScreen {
+    const char* id;                               /* for the log */
+    int tracks;                                   /* tracks of pattern it shows */
+    int (*present)(void);
+    void (*open)(void);
+    void (*close)(void);
+    void (*frame)(const char* card);
+    void (*headers)(const SongState* view, int first, int audible);
+    void (*status)(const SongState* view);
+    void (*pattern)(const SongState* view, int first, int redraw);
+    void (*meters)(const SongState* view, int reset);
+    void (*list)(const char* const* names, int count, int at);
+    void (*message)(const char* message);
+} GraphicScreen;
+
+extern const GraphicScreen herc_screen;           /* 720 x 348, one bit per pixel */
+extern const GraphicScreen vga_screen;            /* 640 x 480, sixteen colours */
+extern void (*screen_service)(void);              /* keeps the sound going; called while drawing */
 
 #endif
