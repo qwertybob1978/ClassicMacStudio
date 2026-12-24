@@ -418,7 +418,7 @@ public sealed class EditorLayoutTests
     [Theory]
     [InlineData("zx-48k", "depot-shift+gfx", "sprites,data,sound")]
     [InlineData("atari-800xl", "cellar-chase+gfx", "sprites,level,sound")]
-    [InlineData("atari-800xl", "watershed-strategy+gfx", "sprites,data,hex,sound")]
+    [InlineData("atari-800xl", "watershed-strategy+gfx", "sprites,hex,sound")]
     [InlineData("zx-48k", "kiln-circuit+gfx", "sprites,data,animation,sound,cfg")]
     [InlineData("zx-48k", "flip-fields", "rules")]
     [InlineData("zx-128k", "depot-shift", "data")]
