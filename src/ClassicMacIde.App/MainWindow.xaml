@@ -164,6 +164,12 @@
                           Header="_Deploy to Disk Image..."
                           ToolTip="Copy the last build into an HFS disk image (for BlueSCSI, SCSI2SD or an emulator)."
                           Click="DeployImage_Click" />
+                <MenuItem x:Name="ExtendedPcMenuItem"
+                          Header="E_xtended PC support (PicoMEM, EMS)"
+                          IsCheckable="True"
+                          Visibility="Collapsed"
+                          ToolTip="Add the xpc.h API for the PicoMEM card and expanded memory to this DOS project."
+                          Click="ExtendedPcMenuItem_Click" />
                 <Separator x:Name="UltimateRunSeparator" />
                 <MenuItem x:Name="RunOnHardwareMenuItem"
                           Header="Run on _Hardware (Commodore 64 Ultimate)"

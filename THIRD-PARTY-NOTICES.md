@@ -47,6 +47,12 @@ GoatTracker (GPL), SID-Wizard (GPL), Furnace (GPL), DefleMask, MilkyTracker/ProT
 PCem (GPLv2; sound card names and OPL 4-op/rate facts read from its sources), DOSBox dbopl (GPL) and the PSID file specification were
 consulted for documented formats and chip behaviour only. See the sound-chip reference notes (kept out of the repository).
 
+## PicoMEM (interface facts only, no code copied)
+
+The [ISA-PicoMEM](https://github.com/FreddyVRetro/ISA-PicoMEM) firmware and BIOS by Freddy Vetele (GPL-2.0-or-later) were read
+for the card's port protocol, command numbers, BIOS functions and shared memory layout. The DOS extended PC package
+(`platforms/dos/runtime/extended`) is original code. No PicoMEM firmware, driver or BIOS file is included in this repository.
+
 ## HCM · Where in the Museum is my Home Computer?
 
 HCM is an independent game and a homage to the HomeComputerMuseum in Helmond. The English collection

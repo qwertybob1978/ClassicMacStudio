@@ -78,6 +78,26 @@ Open Watcom executable. Timing, driver behaviour and display memory should be ch
 The [Amiga](amiga.md#desktop-templates) and [Macintosh](macintosh.md#lvgl-on-the-classic-macintosh)
 LVGL templates share the widget and form generation code with different runtimes.
 
+## Extended PC support
+
+**Run > Extended PC support (PicoMEM, EMS)** adds the `xpc.h` API to a DOS project; the
+[user manual](../userManual.md#extended-pc-support-picomem-and-ems) has the steps and the function groups.
+
+For a PicoMEM machine: enable EMS in the card's BIOS setup, copy `PMEMM.EXE` from the card project's `drivers` folder and
+add `DEVICE=PMEMM.EXE /n` to `CONFIG.SYS`. Load `PMMOUSE.EXE` for a USB mouse, `PM2000.COM 0x60` for networking and
+`PMDFS.EXE` for the microSD and USB drives. Those drivers are not shipped with the IDE.
+
+Test status:
+
+| Part | Checked | Not checked |
+|---|---|---|
+| EMS | DOSBox 0.74-3 with its EMS driver: 256 pages (4 MB) allocated, written and verified, and a 100,000-byte buffer round trip | PMEMM on a real PicoMEM, EMM386, PCem |
+| Card absent | DOSBox: the card calls report no card | Other PC BIOSes |
+| Card present | A host simulation of the port protocol and BIOS functions taken from the firmware sources | Everything on real hardware: detection, commands, status text, Wi-Fi, clock, floppy swapping |
+
+To check a machine, build `tests/dos-extended/xpc_dos_check.c` with the library (the command is at the top of the file),
+run it and read `XPC.TXT`.
+
 ## Mouse in DOS programs
 
 DOS programs built with the IDE (the FreeRTOS/LVGL form applications and the portable games) read the mouse through the
