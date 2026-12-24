@@ -37,7 +37,9 @@ override the `.local-tools` folders. VICE ships the VIC-20 ROMs it needs.
 2. Edit `src/main.c`.
 3. **Build & Run**. The program is written to `build/<name>.prg` and autostarted in `xvic`.
 
-**File > Export disk image** writes a `.d64` with the program.
+**Home > Disk image** saves a `.d64` with the program, and **Home > Write to floppy** writes it to a 1541 disk with a
+XUM1541 or a Greaseweazle (see the [floppy hardware guide](../floppy-hardware.md)). Writing for the VIC-20 has not been
+tried on real hardware.
 
 ![The text screen program on an unexpanded VIC-20](../images/platforms/vic20-unexpanded.png)
 

@@ -17,6 +17,7 @@ public partial class MainWindow
         var id = RelevancePlatformId;
         SaveTemplateMenuItem.IsEnabled = id is not null;
         UpdateDiskExportAvailability();
+        UpdateExtendedPcMenu(id);
         bool Visible(PlatformCommand command) => PlatformRelevance.IsVisible(id, command);
         static Visibility Show(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 
@@ -25,6 +26,12 @@ public partial class MainWindow
         BasiliskIIMenuItem.Visibility = Show(emulatorChoice);
         CheckCodeMenuItem.Visibility = Show(Visible(PlatformCommand.CheckCode));
         MacRunSeparator.Visibility = Show(emulatorChoice);
+        var dosChoice = Show(Visible(PlatformCommand.DosEmulatorChoice));
+        DosboxMenuItem.Visibility = dosChoice;
+        PcemMenuItem.Visibility = dosChoice;
+        DosRunSeparator.Visibility = dosChoice;
+        PcemMenuItem.IsChecked = UsePcem;
+        DosboxMenuItem.IsChecked = !UsePcem;
         DeployImageMenuItem.Visibility = Show(Visible(PlatformCommand.DeployDiskImage));
         SerialAgentConnectionWindowMenuItem.Visibility = Show(Visible(PlatformCommand.SerialAgentConnection));
         BuildTestButton.Visibility = Show(Visible(PlatformCommand.BuildAndTest));

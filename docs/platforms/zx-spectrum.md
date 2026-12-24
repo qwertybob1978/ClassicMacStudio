@@ -1,7 +1,7 @@
 # ZX Spectrum
 
 ClassicStudio builds C games and programs for the Sinclair ZX Spectrum with Z88DK into a `.tap` tape file. There are no
-desktop applications or disk export yet.
+desktop applications yet.
 
 The games and programs have been run in Fuse 1.10.2 only; real hardware and replicas have not been tried.
 
@@ -49,3 +49,12 @@ editors use at most two colours per 8 x 8 screen cell. See the [user manual](../
 2. Edit the source or the assets.
 3. **Build & Run**. The tape is written to `build/<name>.tap`; with Fuse installed it is loaded automatically.
    Without Fuse, load the TAP file in any Spectrum emulator (`LOAD ""`).
+
+## Disk (+3)
+
+After a build, **Home > Disk image** saves a `.dsk` for the Spectrum +3 (180 KB, +3DOS). Start it with the +3 menu item
+*Loader*: a BASIC file called `DISK` loads the code from the disk and runs it. **Home > Write to floppy** writes it with a
+Greaseweazle to a disk for a +3 drive or its 3.5-inch replacement. The 48K and 128K machines have no disk drive of their
+own; use the tape file there. TR-DOS (Beta Disk) images are not made.
+
+The disk has been booted in Fuse as a +3. Writing a physical disk has not been tried.

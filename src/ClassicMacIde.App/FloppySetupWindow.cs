@@ -426,8 +426,8 @@ internal sealed class FloppySetupWindow : Window
         var folder = Directory.CreateTempSubdirectory("cms-floppy-setup-");
         try
         {
-            var image = Path.Combine(folder.FullName, "scratch" + _medium.Extension);
-            File.WriteAllBytes(image, new byte[_medium.Size]);
+            var image = Path.Combine(folder.FullName, "scratch" + _medium.FluxExtension);
+            File.WriteAllBytes(image, new byte[_medium.FluxSize]);
             await CheckAsync(FloppySetup.ScratchTrackWrite(_medium, tool, image, settings), _testOutput, _testResult, TimeSpan.FromMinutes(2),
                 (code, lines) => _scratchCheck = code == 0 && lines.Any(line => FloppyHardware.IsGreaseweazleWriteComplete(line, verify: true))
                     ? new(true, "A test track was written and verified.")
