@@ -37,6 +37,23 @@ static unsigned char encode(const RetroCfg *cfg, unsigned char bytes[70])
     return (unsigned char)at;
 }
 
+#if defined(__ATMOS__) || defined(__BBC__) || defined(__CPC__)
+/* The tape-only Oric Atmos, the BBC start-up code and the CPC C library have no usable stdio files: options last until the
+   program ends. */
+int retro_options_save(const RetroCfg *cfg, const char *path)
+{
+    (void)cfg;
+    (void)path;
+    return 0;
+}
+
+int retro_options_load(const RetroCfg *cfg, const char *path)
+{
+    (void)path;
+    retro_options_defaults(cfg);
+    return 0;
+}
+#else
 int retro_options_save(const RetroCfg *cfg, const char *path)
 {
     FILE *file;
@@ -73,6 +90,8 @@ int retro_options_load(const RetroCfg *cfg, const char *path)
         cfg->values[i] = (unsigned short)(bytes[at] | ((unsigned int)bytes[at + 1] << 8));
     return 1;
 }
+
+#endif
 
 static void number(char text[6], unsigned short value)
 {

@@ -54,6 +54,7 @@ public static class SpreadsheetApp
             "atari-st" => TextFiles("ss_term_st.c"),
             "archimedes" => TextFiles("ss_term_riscos.c"),
             "msx" => TextFiles("ss_term_msx.c"),
+            _ when RetroMachines.Find(platformId) is { SpreadsheetTerminal: { } terminal } => TextFiles(terminal),
             _ => throw new ArgumentException($"There is no spreadsheet for '{platformId}'.", nameof(platformId)),
         };
         var result = new Dictionary<string, string>();

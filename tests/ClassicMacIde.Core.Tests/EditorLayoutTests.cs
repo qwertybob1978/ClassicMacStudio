@@ -70,6 +70,23 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void TextStageMachinesShowOnlyTheEditorsWhoseDocumentsTheTextGamesCompile()
+    {
+        foreach (var machine in ClassicMacIde.Core.Platforms.Source.RetroMachines.All)
+        {
+            var id = machine.PlatformId;
+            Assert.Equal([EditorIds.Data, EditorIds.Tests], EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Management).Ids.Where(item => item != EditorIds.Hex));
+            Assert.Equal([EditorIds.Rules, EditorIds.Tests], EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Board).Ids);
+            Assert.True(EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Strategy).Hex);
+            Assert.True(EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Roguelike).Generator);
+            Assert.False(EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Puzzle).Sprites);
+            Assert.Empty(EditorLayouts.Defaults(id, ProjectKind.SourceApplication, null).Ids);
+            var capable = EditorLayouts.Capabilities(id);
+            Assert.False(capable.Designer || capable.Sprites || capable.Sound || capable.Palette || capable.Charset || capable.Level);
+        }
+    }
+
+    [Fact]
     public void LevelEditorDefaultsToSpatialProfiles()
     {
         GameProfile[] spatial = [GameProfile.Puzzle, GameProfile.Strategy, GameProfile.RealTime,

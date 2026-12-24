@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Platforms.Toolchains;
 
@@ -11,8 +11,8 @@ public sealed class ProjectDiskImageTests : IDisposable
     [Fact]
     public void EveryWizardPlatformHasAnImageFormat()
     {
-        // Atari 8-bit (XEX) and ZX Spectrum (TAP) have no floppy image export yet.
-        Assert.All(RetroPlatformCatalog.CreateDefault().All.Where(platform => platform.Id is not ("atari8" or "zx-spectrum")), platform =>
+        // Oric has tape only; the CPC build writes its own .dsk and has no physical writer.
+        Assert.All(RetroPlatformCatalog.CreateDefault().All.Where(platform => platform.Id is not ("oric" or "cpc")), platform =>
             Assert.NotNull(ProjectDiskImage.ForPlatform(platform.Id)));
     }
 
@@ -23,6 +23,9 @@ public sealed class ProjectDiskImageTests : IDisposable
     [InlineData("c64", "project.prg", 174_848)]
     [InlineData("c64u", "project.prg", 174_848)]
     [InlineData("vic20", "project.prg", 174_848)]
+    [InlineData("pet", "project.prg", 174_848)]
+    [InlineData("plus4", "project.prg", 174_848)]
+    [InlineData("bbc", "project.bin", 102_400)]
     [InlineData("apple2", "project.po", 143_360)]
     [InlineData("cpm-z80", "project.com", 819_200)]
     public void BuildsAnImageFromTheNormalCompilerOutput(string platform, string artifact, int size)
@@ -66,7 +69,7 @@ public sealed class ProjectDiskImageTests : IDisposable
             case "amiga":
                 AssertAmigaContents(image.Data, original);
                 break;
-            case "c64" or "c64u" or "vic20":
+            case "c64" or "c64u" or "vic20" or "pet" or "plus4":
                 AssertD64Contents(image.Data, original);
                 break;
             case "cpm-z80":

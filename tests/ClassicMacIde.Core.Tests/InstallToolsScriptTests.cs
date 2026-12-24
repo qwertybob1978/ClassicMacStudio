@@ -36,8 +36,13 @@ public sealed class InstallToolsScriptTests
     [InlineData("fuse")]
     [InlineData("hatari")]
     [InlineData("openmsx")]
+    [InlineData("caprice32")]
     public void InstallsEverySupportedEmulatorByDefault(string component) =>
         Assert.Matches(@"(?m)^\$core\['" + component + @"'\] = @\{", Script());
+
+    [Fact]
+    public void BEmIsOptionalBecauseItsDownloadCarriesAcornRoms() =>
+        Assert.Matches(@"(?m)^\$optional\['b-em'\] = @\{", Script());
 
     [Fact]
     public void TheDisclaimerComesFirstAndNeedsTheTypedAgreement()
@@ -78,6 +83,8 @@ public sealed class InstallToolsScriptTests
     [InlineData("arcem", "arcem")]
     [InlineData("rpcemu", "rpcemu")]
     [InlineData("openmsx", "openmsx")]
+    [InlineData("b-em", "b-em")]
+    [InlineData("caprice32", "caprice32")]
     [InlineData("greaseweazle", "greaseweazle")]
     [InlineData("xum1541", "opencbm")]
     public void AddsVerifiedDownloadsWithTheMatchingIdeToolIds(string component, string setting)

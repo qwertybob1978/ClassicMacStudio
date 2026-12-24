@@ -237,6 +237,9 @@ internal static class PortableGameTemplate
     /// <summary>The files an MSX program on the text backend needs besides its own <c>main.c</c>.</summary>
     internal static Dictionary<string, string> MsxTextRuntime() =>
         Resources("retro_game.h", "retro_game_msx.c", "retro_msx.h", "retro_msx_keys.h", "retro_msx_text.h", "retro_hgr_font.h", "retro_text_cells.h");
+    /// <summary>The character-cell backends: they draw each tile as its fallback character.</summary>
+    internal static bool IsTextBackend(string backend) =>
+        backend is "retro_game_cc65.c" or "retro_game_cpm.c" or "retro_game_mcc65.c" or "retro_game_z88dk.c" or "retro_game_bbc.c" or "retro_game_cpc.c";
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {
@@ -250,7 +253,8 @@ internal static class PortableGameTemplate
 
         var drawing = backend switch
         {
-            "retro_game_cc65.c" or "retro_game_cpm.c" or "retro_game_atari.c" or "retro_game_vic20.c" or "retro_game_msx.c" => "retro_text_cells.h",
+            _ when IsTextBackend(backend) => "retro_text_cells.h",
+            "retro_game_atari.c" or "retro_game_vic20.c" or "retro_game_msx.c" => "retro_text_cells.h",
             "retro_game_spectrum.c" => null, // its tiles and sprites are in the backend
             _ => "retro_bitmap.h",
         };

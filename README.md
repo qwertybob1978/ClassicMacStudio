@@ -26,6 +26,11 @@ Note: scroll all the way down to see part of my collection 😉
 | [Acorn Archimedes](docs/platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](docs/platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](docs/platforms/msx.md) | Z88DK, openMSX |
+| [Commodore PET](docs/platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
+| [Commodore Plus/4 and C16](docs/platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
+| [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
+| [BBC Micro and Master 128](docs/platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
+| [Amstrad CPC](docs/platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 
 ![Mars Conquest on an Atari ST with a monochrome monitor, in Hatari](docs/images/platforms/atari-st-mars-mono.png)
 

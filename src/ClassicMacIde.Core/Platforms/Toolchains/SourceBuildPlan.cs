@@ -319,6 +319,13 @@ public sealed record SourceBuildPlan(
                 break;
 
             default:
+                if (Source.RetroMachines.Find(platformId) is { } machine)
+                {
+                    program = Source.RetroMachines.PlanBuild(machine, profileId, name, sources, projectDirectory, repositoryRoot, environment, files, steps, missing);
+                    runPath = Source.RetroMachines.DiskImage(machine, program, post);
+                    break;
+                }
+
                 throw new ArgumentException($"Platform '{platformId}' has no source build.", nameof(platformId));
         }
 

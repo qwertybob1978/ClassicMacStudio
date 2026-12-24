@@ -55,13 +55,14 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     {
         var templates = _meta.GetTemplates(version, hardware, softwareType)
             .Where(template => _form?.OffersTemplate(template.Id, hardware.Id) ?? true)
+            .Where(template => RetroMachines.Offers(Id, hardware.Id, template.Id))
             // The MOD tracker draws its own 640-wide hires screen: offered for the two machines, not for single display modes.
             .Where(template => template.Id != Sound.ModTrackerProject.TemplateId || hardware.Id is "amiga-500" or "amiga-1200")
             // The Atari, Spectrum and VIC-20 offer only the games that work on the selected machine.
             .Where(template => !ClassicComputers.Includes(Id) || template.SoftwareType != RetroSoftwareType.Game ||
                 ClassicComputers.Offers(Id, template.Id, hardware.Id))
             .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType)).ToArray();
-        if (softwareType == RetroSoftwareType.Desktop && Apps.SpreadsheetApp.AppliesTo(Id) && (Id != Msx.Id || Msx.IsDisk(hardware.Id)))
+        if (softwareType == RetroSoftwareType.Desktop && ((Apps.SpreadsheetApp.AppliesTo(Id) && (Id != Msx.Id || Msx.IsDisk(hardware.Id))) || RetroMachines.Spreadsheet(Id, hardware.Id)))
         {
             templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
         }
@@ -148,7 +149,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             "vic20" => "retro_game_vic20.c",
             AcornComputers.ArchimedesId or AcornComputers.RiscPcId => "retro_game_riscos.c",
             Msx.Id => "retro_game_msx.c",
-            _ => null,
+            _ => RetroMachines.Find(Id)?.TextBackend,
         };
         var sourceFiles = PortableGameTemplate.IsGame(templateId) && gameBackend is not null
             ? PortableGameTemplate.ReadSourceFiles(gameBackend, templateId, profile.Id)
@@ -210,10 +211,15 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             return MacProjectSourceWriter.WriteIfChanged(Path.Combine(directory, "form.c"), lvglForm) ? ["form.c"] : [];
         }
 
-        var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
+        var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, RetroMachines.Includes(Id) ? "cpm-z80" : PlatformFamily.Base(Id)));
         written.AddRange(Sound.SidTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
         written.AddRange(Sound.ModTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
         written.AddRange(MarsProjectAssets.Refresh(projectDirectory, SourceFolderName));
+        if (RetroMachines.Find(Id) is { } machine)
+        {
+            written.AddRange(RetroMachineAssets.Refresh(projectDirectory, SourceFolderName, machine));
+        }
+
         written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
         written.AddRange(ClassicGameAssets.Refresh(projectDirectory, SourceFolderName, Id));
         if (_form is not null && _form.AppliesTo(project, directory) &&
@@ -244,6 +250,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
                     ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20(), AtariSt.CreatePlatform(),
                     AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create() }
+                .Concat(RetroMachines.All.Select(RetroMachines.Create))
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 
     public static SourceRetroPlatform CreateCommodore64() => new(

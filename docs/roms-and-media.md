@@ -37,6 +37,10 @@ ArcEm and RPCEmu contain no ROMs, and ClassicStudio downloads none.
   emulators. The tool installer downloads Fuse from the project's own release, ROMs included;
   ClassicStudio never ships or copies them.
 - VIC-20: VICE includes the ROMs `xvic` uses.
+- PET, Plus/4 and C16: VICE includes the ROMs `xpet` and `xplus4` use.
+- Oric: you install Oricutron (with the ROMs its distribution carries) yourself.
+- BBC Micro: the B-em release carries the Acorn ROMs, so the tool installer downloads it only when you ask (`-Components b-em` or `-All`).
+- Amstrad CPC: the Caprice32 release the tool installer downloads carries the Amstrad CPC ROMs.
 
 ## Atari ST and STE
 

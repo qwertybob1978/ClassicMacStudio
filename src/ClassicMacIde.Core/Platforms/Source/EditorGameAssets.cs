@@ -9,22 +9,7 @@ internal static class EditorGameAssets
     internal static void Add(Dictionary<string, string> files, string game, string backend, string? hardware)
     {
         if (game is not (PortableGameTemplate.VectorArenaId or PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId)) return;
-        var platform = backend switch
-        {
-            "retro_gfx_apple2.c" => "apple2",
-            "retro_game_cc65.c" when hardware?.StartsWith("apple-", StringComparison.Ordinal) == true => "apple2",
-            "retro_gfx_c64.c" or "retro_game_cc65.c" => "c64",
-            "retro_gfx_amiga.c" or "retro_game_amiga.c" => "amiga",
-            "retro_gfx_dos.c" or "retro_game_dos.c" => "dos-x86",
-            "retro_gfx_atarist.c" or "retro_game_atarist.c" => "atari-st",
-            "retro_game_cpm.c" => "cpm-z80",
-        "retro_gfx_atari.c" or "retro_game_atari.c" => "atari8",
-        "retro_gfx_spectrum.c" or "retro_game_spectrum.c" => "zx-spectrum",
-        "retro_game_vic20.c" => "vic20",
-            "retro_gfx_riscos.c" or "retro_game_riscos.c" => AcornComputers.ArchimedesId,
-            "retro_gfx_msx.c" or "retro_game_msx.c" => "msx",
-            _ => "mac",
-        };
+        var platform = WorkshopGameAssets.PlatformFor(backend, hardware);
         // These games draw lines, filled rectangles and text. Keep room for their runtime data below the VIC bank.
         if (backend == "retro_gfx_c64.c")
             files[backend] = "#define RETRO_C64_MAX_TILES 8\n" + files[backend];

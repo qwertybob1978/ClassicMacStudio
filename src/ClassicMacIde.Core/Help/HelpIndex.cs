@@ -413,6 +413,11 @@ public static class HelpLibrary
         ("docs/platforms/atari-st.md", "platform-atari-st", "Atari ST and STE", "Platforms"),
         ("docs/platforms/archimedes.md", "platform-acorn", "Acorn Archimedes and Risc PC", "Platforms"),
         ("docs/platforms/msx.md", "platform-msx", "MSX1 / MSX2", "Platforms"),
+        ("docs/platforms/commodore-pet.md", "platform-commodore-pet", "Commodore PET", "Platforms"),
+        ("docs/platforms/commodore-plus4.md", "platform-commodore-plus4", "Commodore Plus/4 and C16", "Platforms"),
+        ("docs/platforms/oric.md", "platform-oric", "Oric Atmos and Telestrat", "Platforms"),
+        ("docs/platforms/bbc-micro.md", "platform-bbc-micro", "BBC Micro and Master 128", "Platforms"),
+        ("docs/platforms/amstrad-cpc.md", "platform-amstrad-cpc", "Amstrad CPC", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];
 

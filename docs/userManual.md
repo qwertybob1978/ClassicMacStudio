@@ -68,6 +68,11 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
+| [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
+| [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
+| [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
+| [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
+| [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 
 For the Acorn machines see the [Acorn guide](platforms/archimedes.md): choose the platform, the machine and a template,
 then **Build & Run**; the build also writes the application folder and a bootable `.adf` disc for **Home > Disk image** and
@@ -116,6 +121,27 @@ report a picture that breaks the colour limits (one colour per sprite or sprite 
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.
+
+### Other 8-bit machines (text stage)
+
+PET, Plus/4 and C16, Oric, BBC Micro and Amstrad CPC are built from one machine table. **File > New** offers a text screen program, the text
+editions of the portable games that fit the machine, and the spreadsheet where it fits. There is no form designer,
+graphics or music.
+
+A game shows only the editors whose documents it compiles. Edit, save, then **Build**: the headers in `src/` are
+regenerated from the documents.
+
+| Game kind | Editors |
+|---|---|
+| Harbor, reels, Depot Shift | Data |
+| HCM | Scene, Data |
+| Watershed Councils | Hex map, Data |
+| Flip Fields, Twenty-One | Rules |
+| Touchline Cup, Pong Duel | Data, Options |
+| Bellroot Caravan, Floodplain Signals | Tiles (maps), Data, Options, Scene (Bellroot) |
+| Crypt Delve | Generator |
+
+The **Tests** pane is available for every game.
 
 ### Application or game
 

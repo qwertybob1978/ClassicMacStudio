@@ -125,6 +125,12 @@ const char *term_name(void)
     return "COMMODORE 64";
 #elif defined(__APPLE2ENH__)
     return "APPLE IIE";
+#elif defined(__PET__)
+    return "COMMODORE PET";
+#elif defined(__PLUS4__) || defined(__C16__)
+    return "COMMODORE TED";
+#elif defined(__TELESTRAT__)
+    return "ORIC TELESTRAT";
 #elif defined(__ATARI__)
     return "ATARI";
 #elif defined(__VIC20__)

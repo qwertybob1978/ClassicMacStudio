@@ -51,6 +51,11 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
+| [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
+| [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
+| [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
+| [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
+| [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 
 ## Architecture
 
@@ -1308,6 +1313,26 @@ returned by a function, so the Spectrum backends compute screen addresses as num
 sound and track headers. `CompiledEditors` recognises these workspaces by their backend source and gives
 `GameProfile.Detect` exactly the editors whose documents reach the program; other programs of these platforms show none
 (`EditorLayouts.Resolve`). The other platforms' art tables are not generated from the datasets.
+
+## Text-stage machines (`RetroMachines`)
+
+`Platforms/Source/RetroMachines.cs` is a table of machines that share one implementation: profiles (compiler target and
+arguments, output extension, emulator arguments, templates that do not fit), one `SourceRetroPlatform` each, the
+portable text games on `retro_game_mcc65.c` unless the machine names its own backend (`TextBackendOverride`), and `Emulators/MachineRunners.cs`.
+`RetroMachineAssets` regenerates the game headers from the editor documents before a build, and
+`RetroMachines.Editors` / `EditorApplies` declare which editors each game kind shows (`EditorLayoutTests`).
+To add a machine, add a table entry and an emulator entry in `MachineRunner`, run `RetroMachineTests` with the real
+compiler to find what does not fit, then add its platform page and matrix row.
+
+The BBC Micro has no cc65 library: `BbcRuntime` holds the start-up code and linker configuration the build writes, the
+game backend is `retro_game_bbc.c` (VDU and OSBYTE calls), and `Toolchains/DfsDisk.cs` writes a 40-track single-sided
+DFS image (two 10-sector catalogue sectors, files stored from sector 2, `!BOOT` with boot option 3).
+
+The Amstrad CPC is built with Z88DK: `retro_game_cpc.c` and `ss_term_cpc.c` call the firmware jump blocks (stack
+arguments in `__naked` functions, because sccz80 ignores `__z88dk_fastcall` here). Z88DK's appmake writes the disk
+image; a post-build step reads `__BSS_END_tail` from the linker map and fails above `&A6FC`, because the linker does not.
+The spreadsheet calls CAS IN/OUT itself: the Z88DK AMSDOS library reports a missing file as open and never reports the
+end of a file.
 
 ## Atari ST and STE
 

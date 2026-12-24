@@ -60,7 +60,8 @@ public static class PlatformRelevance
     /// <summary>The platforms the shell knows.</summary>
     public static IReadOnlyList<string> PlatformIds { get; } = [MacId, DosId, "amiga", "c64", PlatformFamily.UltimateId, "apple2", "cpm-z80",
         Source.ClassicComputers.Atari8Id, Source.ClassicComputers.SpectrumId, Source.ClassicComputers.Vic20Id, Source.AtariSt.Id,
-        Source.AcornComputers.ArchimedesId, Source.AcornComputers.RiscPcId, Source.Msx.Id];
+        Source.AcornComputers.ArchimedesId, Source.AcornComputers.RiscPcId, Source.Msx.Id,
+        .. Source.RetroMachines.All.Select(machine => machine.PlatformId)];
 
     /// <summary>How the shell treats <paramref name="command"/> when <paramref name="platformId"/> is open.</summary>
     public static PlatformCommandState StateOf(string? platformId, PlatformCommand command)

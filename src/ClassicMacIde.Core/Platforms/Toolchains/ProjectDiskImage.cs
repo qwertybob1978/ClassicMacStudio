@@ -43,6 +43,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         Drive: FloppyDriveType.FiveAndQuarterDd);
     public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
 
+    public static readonly FloppyMedium Bbc = new("BBC Micro 100 KB DFS", ".ssd", DfsDisk.Size, "acorn.dfs.ss", 40, 1,
+        Drive: FloppyDriveType.FiveAndQuarterDd);
     public static readonly FloppyMedium AtariSt = new("Atari ST 720 KB DS/DD", ".st", AtariStDisk.Size, "atarist.720", 80);
     /// <summary>The compressed image of the same disk, for emulators and tools that read MSA; its size varies.</summary>
     public static readonly FloppyMedium AtariStMsa = new("Atari ST MSA image (720 KB disk)", ".msa", AtariStDisk.Size, "atarist.720", 80);
@@ -60,9 +62,10 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "mac" => Macintosh,
         "dos-x86" => Dos,
         "amiga" => Amiga,
-        "c64" or "c64u" or "vic20" => Commodore,
+        "c64" or "c64u" or "vic20" or "pet" or "plus4" => Commodore,
         "apple2" => Apple,
         "cpm-z80" => Cpm,
+        "bbc" => Bbc,
         "atari-st" => AtariSt,
         "msx" => Msx720,
         "atari8" => Atari,
@@ -93,8 +96,9 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 ? Path.Combine(output, Sound.DosTrackerProject.ProgramName)
                 : Path.Combine(output, "FRTOSGUI.EXE"),
             "amiga" => Path.Combine(output, name),
-            "c64" or "c64u" or "vic20" => Path.Combine(output, name + ".prg"),
+            "c64" or "c64u" or "vic20" or "pet" or "plus4" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
+            "bbc" => Path.Combine(output, name + ".bin"),
             "cpm-z80" or "msx" => Path.Combine(output, name + ".com"),
             "atari-st" => Path.Combine(output, Source.AtariSt.ProgramName(Path.GetFileNameWithoutExtension(projectFile)).ToLowerInvariant() + ".prg"),
             "atari8" => Path.Combine(output, name + ".xex"),
@@ -131,7 +135,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         }
 
         var name = SourceBuildPlan.ProgramNameFor(Path.GetFileNameWithoutExtension(compiledPath)).ToUpperInvariant();
-        var label = platformId is "c64" or "c64u" or "vic20" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
+        var label = platformId is "c64" or "c64u" or "vic20" or "pet" or "plus4" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
         var image = platformId switch
         {
             "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", new Dictionary<string, byte[]>
@@ -147,7 +151,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 ["Program"] = data,
                 ["s/Startup-Sequence"] = Encoding.ASCII.GetBytes(AmigaBootMedia.StartupSequence("Program", "SYS")),
             }),
-            "c64" or "c64u" or "vic20" => CommodoreFloppy.Create(medium, label!, name, data),
+            "c64" or "c64u" or "vic20" or "pet" or "plus4" => CommodoreFloppy.Create(medium, label!, name, data),
+            "bbc" => DfsDisk.CreateBootDisk(name, data, Source.BbcRuntime.LoadAddress),
             "atari8" => AtariDisk.Create(data),
             "zx-spectrum" => Plus3Disk.Create(data),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),

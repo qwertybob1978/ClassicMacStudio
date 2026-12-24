@@ -16,7 +16,7 @@ public partial class MainWindow
         "c64", "c64u", "apple2", "cpm-z80", "amiga", "atari8", "zx-spectrum", "vic20", "atari-st", "msx", "archimedes", "riscpc",
     };
 
-    private bool IsSourcePlatform => SourcePlatformIds.Contains(_platform.Id);
+    private bool IsSourcePlatform => SourcePlatformIds.Contains(_platform.Id) || Core.Platforms.Source.RetroMachines.Includes(_platform.Id);
 
     private static string? FindRepositoryRoot()
     {
