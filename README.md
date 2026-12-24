@@ -128,7 +128,7 @@ The IDE supports C, the language closest to machine language available on every 
 - **Ask the assistant** (Claude, OpenAI, or a local model); every edit it makes needs your approval ([assistant](docs/userManual.md#the-assistant)).
 - **Build, test and run** in an emulator, with scripted game tests and an MCP server for AI assistants.
 - **Write disks**: floppy images, or real floppies through Greaseweazle and OpenCBM ([floppy hardware](docs/floppy-hardware.md)).
-- **PC extras**: PCem hardware emulation, NEC V20 and coprocessor options, and [EMS and PicoMEM support](docs/userManual.md#extended-pc-support-picomem-and-ems).
+- **PC extras**: PCem hardware emulation, NEC V20 and coprocessor options (Hercules builds are standard for a V20 with an 8087), and [EMS and PicoMEM support](docs/userManual.md#extended-pc-support-picomem-and-ems).
 
 ## Install
 

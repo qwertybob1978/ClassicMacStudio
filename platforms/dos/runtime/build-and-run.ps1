@@ -121,6 +121,14 @@ $linkSerialDevice = if ($LinkPort) {
 else {
     'dummy'
 }
+# The CPU the program was compiled for (see build.bat): a Hercules build is V20 code unless the project says otherwise.
+$cpu = if ($env:FREERTOSX86_DISPLAY -in 'cga640', 'cga320', 'vga') { '8086' } else { 'v20' }
+$compilerFile = Join-Path $projectPath 'dos-compiler.cfg'
+if (Test-Path -LiteralPath $compilerFile) {
+    $line = Get-Content -LiteralPath $compilerFile | Where-Object { $_ -match '^cpu=' } | Select-Object -Last 1
+    if ($line) { $cpu = $line.Substring(4).Trim() }
+}
+$cputype = switch ($cpu) { 'v20' { '80186' } '286' { '286' } default { '8086' } }
 $dosboxMachine = switch ($env:FREERTOSX86_DISPLAY) { 'cga640' { 'cga' } 'cga320' { 'cga' } 'vga' { 'vgaonly' } default { 'hercules' } }
 $configuration = @(
     '[sdl]',
@@ -135,7 +143,7 @@ $configuration = @(
     '',
     '[cpu]',
     'core = normal',
-    'cputype = 8086',
+    "cputype = $cputype",
     'cycles = 3000',
     '',
     '[dos]',

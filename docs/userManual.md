@@ -339,15 +339,20 @@ The choice is kept in `dos-compiler.cfg` in the project folder and used by the n
 
 | Processor | Compiles | Runs on |
 |---|---|---|
-| Intel 8088 / 8086 (default) | `-0` | every PC |
-| NEC V20 / V30 | `-1`, and `#include "nec_v20.h"` works | V20, V30, 80186 and later (not an 8088) |
+| Intel 8088 / 8086 (default, except Hercules) | `-0` | every PC |
+| NEC V20 / V30 (default for Hercules) | `-1`, and `#include "nec_v20.h"` works | V20, V30, 80186 and later (not an 8088) |
 | Intel 80286 | `-2` | 80286 and later |
 
 | Math coprocessor | Compiles | Without a coprocessor in the machine |
 |---|---|---|
-| Automatic (default) | `-fpi` | emulated |
+| Automatic (default, except Hercules) | `-fpi` | emulated |
 | None | `-fpc` | runs; a coprocessor is never used |
-| Require 8087, 80287 or 80387 | `-fpi87` (`-fp2`, `-fp3`) | does not work |
+| Require 8087 (default for Hercules), 80287 or 80387 | `-fpi87` (`-fp2`, `-fp3`) | does not work |
+
+**Hercules builds are standard for a NEC V20 with an 8087.** A Hercules program does not run on a PC or XT with a plain
+8088. For such a machine choose **Intel 8088 / 8086** (and **Automatic** if it has no 8087) before you build. Ridgefall
+and the VGA spreadsheet are not Hercules builds and keep their own settings. PCem has no V20, so **Run** starts a
+Hercules program on its 8 MHz 286 with a 287 (the ROM `ami286/amic206.bin` is needed); DOSBox-X runs it as an 80186.
 
 `nec_v20.h` gives the NEC-only instructions (bit set, clear, test and invert; packed BCD add and subtract). An 8088
 crashes on them, so test `nec_v20_present()` first. Profiles for the 80386 keep their 386 code and take only the

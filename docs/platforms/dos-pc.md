@@ -22,7 +22,8 @@ See [ROMs, system disks and licensed media](../roms-and-media.md#ms-dos-and-pc-h
 
 Choose the PC and display adapter in the wizard. The profile controls the designer canvas and which
 templates have a buildable display backend. The 8088 profiles describe a 640 KB machine. Budget
-conventional memory for the program, its assets and the guest drivers. The 386 VGA profile can run the
+conventional memory for the program, its assets and the guest drivers. Hercules builds are standard for a NEC V20 with
+an 8087; see [processor and math coprocessor](../userManual.md#processor-and-math-coprocessor-dos) to build for a plain 8088. The 386 VGA profile can run the
 VGA games and spreadsheet with the implemented DOS build path. A general protected-mode form runtime
 is listed as planned.
 
@@ -82,7 +83,8 @@ configuration next to it and starts PCem. An XT takes about a minute to test its
 
 | Profile | Machine (first one with ROMs) | RAM | Floppy |
 |---|---|---|---|
-| 8088 Hercules and CGA, 8-bit ISA cards (MDA, CGA, Hercules, EGA) | IBM XT, generic XT, DTK XT | 640 KB | 720 KB, two drives |
+| Hercules (V20 build, the standard) | AMI 286 clone, 8 MHz, with a 287 | 2 MB | 1.44 MB |
+| 8088 CGA and other 8-bit ISA cards, and 8088 Hercules builds | IBM XT, generic XT, DTK XT | 640 KB | 720 KB, two drives |
 | 80386 VGA, ISA VGA and SVGA cards | AMI 386DX, AMI 486, then a PCI board | 8 MB or more | 1.44 MB |
 | VLB and PCI cards | Shuttle HOT-557 (430VX), SiS 496 | 64 MB | 1.44 MB |
 

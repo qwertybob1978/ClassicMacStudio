@@ -29,7 +29,8 @@ public enum DosCoprocessor
 
 /// <summary>
 /// A DOS project's processor and coprocessor choice, kept in <c>dos-compiler.cfg</c> in the project folder, which
-/// <c>platforms/dos/runtime/build.bat</c> reads. No file means 8088 and an automatic coprocessor.
+/// <c>platforms/dos/runtime/build.bat</c> reads. Without the file a Hercules build is compiled for a NEC V20 with an
+/// 8087 (<see cref="Hercules"/>), every other build for an 8088 with an automatic coprocessor.
 /// </summary>
 public sealed record DosCompilerOptions(DosProcessor Processor = DosProcessor.Intel8088, DosCoprocessor Coprocessor = DosCoprocessor.Auto)
 {
@@ -38,10 +39,16 @@ public sealed record DosCompilerOptions(DosProcessor Processor = DosProcessor.In
     private static readonly string[] Processors = ["8086", "v20", "286"];
     private static readonly string[] Coprocessors = ["auto", "none", "8087", "287", "387"];
 
-    public static DosCompilerOptions Load(string projectDirectory)
+    /// <summary>The standard for Hercules builds: a PC or XT with a NEC V20 and an 8087.</summary>
+    public static DosCompilerOptions Hercules { get; } = new(DosProcessor.NecV20, DosCoprocessor.Intel8087);
+
+    /// <summary>The choice of a project without its own, for a <c>build.bat</c> display backend.</summary>
+    public static DosCompilerOptions DefaultsFor(string? displayBackend) => displayBackend == "hercules" ? Hercules : new();
+
+    public static DosCompilerOptions Load(string projectDirectory, string? displayBackend = null)
     {
         var path = Path.Combine(projectDirectory, FileName);
-        var options = new DosCompilerOptions();
+        var options = DefaultsFor(displayBackend);
         if (!File.Exists(path))
         {
             return options;

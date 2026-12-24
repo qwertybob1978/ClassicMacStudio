@@ -200,6 +200,12 @@ Z88DK's TAP file, writes a +3DOS file system with a `DISK` BASIC loader and wrap
 `CPU_ARGS` and `FPU_ARGS` for every `wcc` and `wcl` line. Open Watcom needs no patch: the V20 is an 80186 target, and
 its own opcodes are inline assembly in `platforms/dos/runtime/v20/nec_v20.h`.
 
+Without a `dos-compiler.cfg` a Hercules build is compiled for a V20 with an 8087, any other build for an 8088 with an
+automatic coprocessor. The rule is in two places that must agree: `DosCompilerOptions.DefaultsFor` (menu, DOSBox-X and
+PCem configuration) and the `HERCULES` variable of `build.bat` (with `build-and-run.ps1` for DOSBox-X `cputype`).
+PCem has no NEC processor and its 8088 executes the 80186 opcodes as jumps and returns, so `PcemInstall.CandidatesFor`
+gives V20 programs the `ami286` machine, and `SetCmosDisplay` sets the display type in its CMOS image.
+
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
 image writers and packages Commodore PRGs into D64, D71 or D81 with the selected PETSCII disk label.

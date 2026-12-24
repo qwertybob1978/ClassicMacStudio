@@ -141,6 +141,7 @@ public partial class MainWindow
         }
 
         ApplyTargetProfile(profile);
+        UpdateDosCompilerMenu(_platform.Id);   // the default processor follows the screen (Hercules: V20 and 8087)
         if (_platform.Id == "apple2" && _meshTab is not null) ApplyPlatformEditors();
         if (!_loadingProject && e.RemovedItems.Count > 0)
         {

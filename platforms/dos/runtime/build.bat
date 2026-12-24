@@ -33,6 +33,13 @@ if not exist "%WATCOM%\binnt64\wcl.exe" (
 rem Processor and math coprocessor of this project (Run menu in the IDE): dos-compiler.cfg, lines cpu= and fpu=.
 set "DOS_CPU=8086"
 set "DOS_FPU=auto"
+rem A Hercules build is standard for a NEC V20 with an 8087. Ridgefall (386) and the VGA spreadsheet are not Hercules builds.
+set "HERCULES=1"
+for %%D in (cga640 cga320 vga) do if /I "%FREERTOSX86_DISPLAY%"=="%%D" set "HERCULES="
+if exist "%SOURCE_DIR%\ridge_engine.h" set "HERCULES="
+if exist "%SOURCE_DIR%\ss_dos.c" set "HERCULES="
+if defined HERCULES set "DOS_CPU=v20"
+if defined HERCULES set "DOS_FPU=8087"
 if exist "%PROJECT%\dos-compiler.cfg" for /f "usebackq tokens=1,2 delims==" %%A in ("%PROJECT%\dos-compiler.cfg") do (
     if /i "%%A"=="cpu" set "DOS_CPU=%%B"
     if /i "%%A"=="fpu" set "DOS_FPU=%%B"
@@ -197,7 +204,7 @@ if errorlevel 1 (
 )
 popd
 
-echo Built "%OUTPUT%\FRTOSGUI.EXE" for 8086-compatible DOS.
+echo Built "%OUTPUT%\FRTOSGUI.EXE" for DOS (cpu=%DOS_CPU%, fpu=%DOS_FPU%).
 exit /b 0
 
 :BuildFailed
@@ -267,7 +274,7 @@ if exist "%SOURCE_DIR%\dosvga.c" set SCREENS=%SCREENS% "%SOURCE_DIR%\dosvga.c"
 wcl -q -bt=dos %CPU_ARGS% %FPU_ARGS% -ml -ox -s -k8192 -i="%SOURCE_DIR%" -fe=TRACKER.EXE "%SOURCE_DIR%\main.c" "%SOURCE_DIR%\dosplayer.c" "%SOURCE_DIR%\dossynth.c" "%SOURCE_DIR%\dospcm.c" %SCREENS% "%SOURCE_DIR%\song_data.c"
 if errorlevel 1 goto :BuildFailed
 popd
-echo Built "%OUTPUT%\TRACKER.EXE" for 8086-compatible DOS.
+echo Built "%OUTPUT%\TRACKER.EXE" for DOS (cpu=%DOS_CPU%, fpu=%DOS_FPU%).
 exit /b 0
 
 :BuildSheet
@@ -324,7 +331,7 @@ wcl -q -za99 -bt=dos %XPC_ARGS% %XPC_OBJECTS% %GFX_CPU% -ml -ox -oh -oi -ol+ %GF
     "%SOURCE_DIR%\main.c" "%GFX_SOURCE%" %GAME_ASSETS%
 if errorlevel 1 goto :BuildFailed
 popd
-echo Built "%OUTPUT%\FRTOSGUI.EXE" with the graphics backend %GFX_NAME%.
+echo Built "%OUTPUT%\FRTOSGUI.EXE" with the graphics backend %GFX_NAME% (cpu=%DOS_CPU%, fpu=%DOS_FPU%).
 exit /b 0
 
 :BuildTextProgram
@@ -341,7 +348,7 @@ wcl -q -za99 -bt=dos %CPU_ARGS% %FPU_ARGS% -ml -os %XPC_ARGS% %XPC_OBJECTS% -i="
     "%SOURCE_DIR%\wp_dos_text.c" "%SOURCE_DIR%\wp_core.c"
 if errorlevel 1 goto :BuildFailed
 popd
-echo Built "%OUTPUT%\FRTOSGUI.EXE" for 8086-compatible DOS.
+echo Built "%OUTPUT%\FRTOSGUI.EXE" for DOS (cpu=%DOS_CPU%, fpu=%DOS_FPU%).
 exit /b 0
 
 :BuildRetroGame

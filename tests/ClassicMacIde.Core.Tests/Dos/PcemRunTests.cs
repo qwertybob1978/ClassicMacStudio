@@ -104,10 +104,14 @@ public sealed class PcemRunTests : IDisposable
     [Fact]
     public void MachineFollowsProfileAndRoms()
     {
-        var install = new PcemInstall(Install("mda.rom", "ibm_vga.bin", "genxt/pcxt.rom", "ami386dx/opt495sx.ami",
+        var install = new PcemInstall(Install("mda.rom", "ibm_vga.bin", "genxt/pcxt.rom", "ami286/amic206.bin", "ami386dx/opt495sx.ami",
             "430vx/55xwuq0e.bin", "86c375_1.bin"));
 
-        Assert.Equal("genxt", install.SelectMachine(Profile("dos-8088-hercules")).Model);
+        var hercules = install.SelectMachine(Profile("dos-8088-hercules"));
+        Assert.Equal(("ami286", "287"), (hercules.Model, hercules.Coprocessor));
+        var xt = install.SelectMachine(Profile("dos-8088-hercules"), new DosCompilerOptions(DosProcessor.Intel8088, DosCoprocessor.Intel8087));
+        Assert.Equal(("genxt", "8087"), (xt.Model, xt.Coprocessor));
+        Assert.Equal("genxt", install.SelectMachine(Profile("dos-8088-cga-640")).Model);
         Assert.Equal("ami386dx", install.SelectMachine(Profile("dos-80386-vga")).Model);
         Assert.Equal("430vx", install.SelectMachine(Profile("dos-pcem-virge375-800x600x8")).Model);
         var missing = Assert.Throws<InvalidOperationException>(() => install.SelectMachine(Profile("dos-pcem-et4000ax-800x600x8")));
@@ -128,7 +132,7 @@ public sealed class PcemRunTests : IDisposable
     [Fact]
     public void RunWritesDiskAndConfigAndLeavesTheInstallAlone()
     {
-        var executable = Install("mda.rom", "ibmxt/xt.rom", "430vx/55xwuq0e.bin");
+        var executable = Install("mda.rom", "ami286/amic206.bin", "430vx/55xwuq0e.bin");
         var before = Snapshot(Path.Combine(_root, "install"));
         var boot = BootImage("dos/disk1.img");
         var project = Path.Combine(_root, "project");
@@ -142,10 +146,11 @@ public sealed class PcemRunTests : IDisposable
         Assert.Equal(home, launch.WorkingDirectory);
         var config = File.ReadAllText(launch.Arguments[1]);
         Assert.StartsWith(Path.Combine(project, "build", "pcem"), launch.Arguments[1]);
-        Assert.Contains("model = ibmxt", config);
+        Assert.Contains("model = ami286", config);
+        Assert.Contains("fpu = 287", config);
         Assert.Contains("gfxcard = hercules", config);
         Assert.Contains("sndcard = adlib", config);
-        Assert.Contains("drive_b_type = 4", config);
+        Assert.Contains("drive_b_type = 0", config);
         Assert.Contains("disc_a = " + Path.Combine(project, "build", "pcem", "boot.img"), config);
         var settings = File.ReadAllText(Path.Combine(home, "pcem.cfg"));
         Assert.Contains($"roms_paths = {Path.Combine(home, "roms")}{Path.DirectorySeparatorChar};{Path.Combine(_root, "install", "roms")}", settings);
@@ -157,7 +162,7 @@ public sealed class PcemRunTests : IDisposable
     [Fact]
     public void AHandMadeConfigWinsAndAMissingBootDiskIsReported()
     {
-        var executable = Install("mda.rom", "ibmxt/xt.rom");
+        var executable = Install("mda.rom", "ami286/amic206.bin");
         var project = Path.Combine(_root, "project");
         var program = Write("project/build/FRTOSGUI.EXE", [1]);
         var request = new EmulatorRunRequest(project, program, Profile("dos-8088-hercules"));
@@ -185,6 +190,22 @@ public sealed class PcemRunTests : IDisposable
         Assert.Equal(0, cleared[0x2E]);
         var unknown = new byte[] { 1, 2, 3 };
         Assert.Same(unknown, PcemInstall.WithoutHardDisk(unknown));
+    }
+
+    [Theory]
+    [InlineData("hercules", 0x75)]
+    [InlineData("cga", 0x65)]
+    [InlineData("vga", 0x45)]
+    public void TheCmosDisplayTypeFollowsTheCard(string card, int equipment)
+    {
+        var cmos = new byte[128];
+        cmos[0x14] = 0x45;
+        cmos[0x2F] = 0x45;
+
+        var set = PcemInstall.WithDisplayType(cmos, card);
+
+        Assert.Equal(equipment, set[0x14]);
+        Assert.Equal(equipment, set[0x2F]);
     }
 
     [Fact]

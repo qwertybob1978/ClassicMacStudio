@@ -21,7 +21,9 @@ public sealed class EmulatorRunnerTests
         var config = DosboxXRunner.CreateConfig(TargetProfileCatalog.Find("dos-8088-hercules")!, "FRTOSGUI.EXE");
 
         Assert.Contains("machine = hercules", config);
-        Assert.Contains("cputype = 8086", config);
+        Assert.Contains("cputype = 80186", config);   // V20 code is the Hercules standard
+        Assert.Contains("cputype = 8086", DosboxXRunner.CreateConfig(TargetProfileCatalog.Find("dos-8088-hercules")!, "X.EXE",
+            compiler: new ClassicMacIde.Core.Platforms.Dos.DosCompilerOptions()));
         Assert.Contains("FRTOSGUI.EXE", config);
         Assert.Contains("machine = cga", DosboxXRunner.CreateConfig(TargetProfileCatalog.Find("dos-8088-cga-640")!, "X.EXE"));
     }

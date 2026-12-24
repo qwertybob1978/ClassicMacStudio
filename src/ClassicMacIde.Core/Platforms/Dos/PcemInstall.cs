@@ -12,6 +12,9 @@ namespace ClassicMacIde.Core.Platforms.Dos;
 public sealed record PcemMachine(string Model, int CpuIndex, bool FloatingPoint, bool Recompiler, int MemoryKilobytes, int FloppyType,
     IReadOnlyList<IReadOnlyList<string>> Roms)
 {
+    /// <summary>The add-on coprocessor (PCem's name, such as 8087 or 287); null for none or a built-in one.</summary>
+    public string? Coprocessor { get; init; }
+
     /// <summary>The IBM XT BIOS fails its diskette test (error 601) unless the second drive its switches expect exists.</summary>
     public bool SecondFloppy => FloppyType == 4;
 
@@ -47,6 +50,12 @@ public sealed class PcemInstall
         new("ibmxt", 0, false, false, 640, 4, [["ibmxt/xt.rom"], ["ibmxt/5000027.u19", "ibmxt/1501512.u18"]]),
         new("genxt", 0, false, false, 640, 4, [["genxt/pcxt.rom"]]),
         new("dtk", 0, false, false, 640, 4, [["dtk/dtk_erso_2.42_2764.bin"]]),
+    ];
+
+    // PCem has no NEC V20, and its 8088 runs the V20's 80186 instructions as jumps and returns. An 8 MHz 286 stands in.
+    private static readonly PcemMachine[] At286Machines =
+    [
+        new("ami286", 1, false, false, 2048, 5, [["ami286/amic206.bin"]]),   // 2 MB matches the factory CMOS image
     ];
 
     // AT class memory sizes match PCem's factory CMOS images, so the BIOS does not stop with a memory size mismatch.
@@ -96,19 +105,28 @@ public sealed class PcemInstall
         CardRoms.TryGetValue(cardId, out var files) ? [.. files.Where(file => !HasRom(file))] : [];
 
     /// <summary>The machines that can carry a profile's CPU and graphics card, best first, whether or not their ROMs exist.</summary>
-    public static IReadOnlyList<PcemMachine> CandidatesFor(MacTargetProfile profile)
+    public static IReadOnlyList<PcemMachine> CandidatesFor(MacTargetProfile profile, DosCompilerOptions? compiler = null)
     {
+        compiler ??= DosCompilerOptions.DefaultsFor(DisplayBackendFor(profile));
         var card = PcemVideoCards.Find(profile.GraphicsBackendId);
         if (card?.Bus == PcemBus.Bus)
         {
             return PciMachines;
         }
 
-        return profile.Architecture == MacArchitecture.Intel8088 ? XtMachines : [.. At386Machines, .. PciMachines];
+        if (profile.Architecture != MacArchitecture.Intel8088)
+        {
+            return [.. At386Machines, .. PciMachines];
+        }
+
+        var needsUnit = compiler.Coprocessor is DosCoprocessor.Intel8087 or DosCoprocessor.Intel80287 or DosCoprocessor.Intel80387;
+        return compiler.Processor == DosProcessor.Intel8088
+            ? [.. XtMachines.Select(machine => machine with { Coprocessor = needsUnit ? "8087" : null })]
+            : [.. At286Machines.Select(machine => machine with { Coprocessor = compiler.Coprocessor == DosCoprocessor.None ? null : "287" })];
     }
 
     /// <summary>The machine this install can run for a profile; throws <see cref="InvalidOperationException"/> naming what is missing.</summary>
-    public PcemMachine SelectMachine(MacTargetProfile profile)
+    public PcemMachine SelectMachine(MacTargetProfile profile, DosCompilerOptions? compiler = null)
     {
         var missingCard = MissingCardRoms(profile.GraphicsBackendId);
         if (missingCard.Count > 0)
@@ -117,7 +135,7 @@ public sealed class PcemInstall
                 $"PCem cannot emulate the {profile.GraphicsBackendId} graphics card: {RomDirectory} lacks {string.Join(", ", missingCard)}.");
         }
 
-        var candidates = CandidatesFor(profile);
+        var candidates = CandidatesFor(profile, compiler);
         return candidates.FirstOrDefault(machine => machine.Roms.Any(set => set.All(HasRom)))
             ?? throw new InvalidOperationException(
                 $"PCem has no machine ROM for this profile: {RomDirectory} needs one of {string.Join("; ", candidates.Select(machine => string.Join(" + ", machine.Roms[0])))}.");
@@ -130,7 +148,7 @@ public sealed class PcemInstall
             model = {machine.Model}
             cpu_manufacturer = 0
             cpu = {machine.CpuIndex}
-            fpu = {(machine.FloatingPoint ? "builtin" : "none")}
+            fpu = {machine.Coprocessor ?? (machine.FloatingPoint ? "builtin" : "none")}
             cpu_use_dynarec = {(machine.Recompiler ? 1 : 0)}
             cpu_waitstates = 0
             gfxcard = {cardId}
@@ -161,18 +179,67 @@ public sealed class PcemInstall
     /// </summary>
     internal static byte[] WithoutHardDisk(byte[] cmos)
     {
-        static int Sum(byte[] data) => data.Skip(0x10).Take(0x1E).Sum(value => value);
-        if (cmos.Length is not (64 or 128 or 256) || Sum(cmos) != (cmos[0x2E] << 8 | cmos[0x2F]))
+        if (!HasValidChecksum(cmos))
         {
             return cmos;
         }
 
         var copy = (byte[])cmos.Clone();
         copy[0x12] = 0;
-        var sum = Sum(copy);
-        copy[0x2E] = (byte)(sum >> 8);
-        copy[0x2F] = (byte)sum;
-        return copy;
+        return WithChecksum(copy);
+    }
+
+    /// <summary>
+    /// The 286's factory CMOS image declares an EGA/VGA display, and its BIOS stops at "CMOS display type mismatch" with
+    /// another card. Sets the display type in the home folder's images (the default and the one the guest saved for
+    /// <paramref name="configPath"/>); other machines are left alone.
+    /// </summary>
+    public static void SetCmosDisplay(string home, PcemMachine machine, string cardId, string configPath)
+    {
+        if (machine.Model != "ami286")
+        {
+            return;
+        }
+
+        var nvr = Path.Combine(home, "nvr");
+        foreach (var file in new[]
+        {
+            Path.Combine(nvr, "default", machine.Model + ".nvr"),
+            Path.Combine(nvr, $"{Path.GetFileNameWithoutExtension(configPath)}.{machine.Model}.nvr"),
+        })
+        {
+            if (File.Exists(file))
+            {
+                File.WriteAllBytes(file, WithDisplayType(File.ReadAllBytes(file), cardId));
+            }
+        }
+    }
+
+    /// <summary>Bits 4 and 5 of the equipment byte (14h): 0 EGA/VGA, 2 CGA, 3 monochrome. Updates the checksum.</summary>
+    internal static byte[] WithDisplayType(byte[] cmos, string cardId)
+    {
+        if (!HasValidChecksum(cmos))
+        {
+            return cmos;
+        }
+
+        var type = cardId is "hercules" or "incolor" or "mda" ? 3 : cardId == "cga" ? 2 : 0;
+        var copy = (byte[])cmos.Clone();
+        copy[0x14] = (byte)((copy[0x14] & ~0x30) | type << 4);
+        return WithChecksum(copy);
+    }
+
+    private static int Checksum(byte[] cmos) => cmos.Skip(0x10).Take(0x1E).Sum(value => value);
+
+    private static bool HasValidChecksum(byte[] cmos) =>
+        cmos.Length is 64 or 128 or 256 && Checksum(cmos) == (cmos[0x2E] << 8 | cmos[0x2F]);
+
+    private static byte[] WithChecksum(byte[] cmos)
+    {
+        var sum = Checksum(cmos);
+        cmos[0x2E] = (byte)(sum >> 8);
+        cmos[0x2F] = (byte)sum;
+        return cmos;
     }
 
     /// <summary>The folder ClassicStudio runs PCem from by default.</summary>
