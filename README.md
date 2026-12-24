@@ -77,17 +77,17 @@ Windows COM port lists can be refreshed from Greaseweazle setup and the serial w
 - **Work your way**: a docking workspace with one big central editor area (all editors as tabs), Project and Components on the left, the Inspector on the right and Output along the bottom; side panes appear only for the editor in front (a form shows its toolbox and inspector, the Music designer its instruments, inspector and mixer) and every pane stays reachable from the Window drop-down; tabs and panes can be dragged, floated, auto-hidden, saved and reset as layouts, light and dark themes, built-in help (F1), an MCP server for AI
   assistants, and one directory setting per third-party tool under **Tools > Options**.
 
-![A game project: all editors as tabs of the central area, Project on the left, Output along the bottom](docs/images/ide-code-editor.png)
+![A game project in the dark theme: all editors as tabs of the central area, Project on the left, Output along the bottom](docs/images/ide-code-editor.png)
 
-![An application project with the widget designer](docs/images/ide-designer.png)
+![An application project with the widget designer in the light theme](docs/images/ide-designer.png)
 
-![The Macintosh Spreadsheet sample open in Code with its editable sources in Project Explorer](docs/images/apps/spreadsheet-mac-ide.png)
+![The Macintosh Spreadsheet sample open in Code in the dark theme, with its editable sources in Project Explorer](docs/images/apps/spreadsheet-mac-ide.png)
 
 ![The File menu with New from Template and Save Project as Template](docs/images/apps/project-template-menu.png)
 
-![Mesh editor showing the Vector Arena ship](docs/images/editors/mesh.png)
+![Mesh editor in the dark theme showing the Vector Arena ship](docs/images/editors/mesh.png)
 
-![Music designer with an original song arranged over eight SIDs on a Commodore 64 Ultimate: 18 music voices, 6 effect voices, a SID number on every channel](docs/images/music-designer-8sid.png)
+![Music designer in the dark theme with an original song arranged over eight SIDs on a Commodore 64 Ultimate: 18 music voices, 6 effect voices, a SID number on every channel](docs/images/music-designer-8sid.png)
 
 ## Same idea, every machine
 
