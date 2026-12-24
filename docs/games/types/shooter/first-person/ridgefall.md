@@ -30,14 +30,20 @@ playing. You are a survey pilot on foot: destroy the turrets, then reach the bea
 | Platform | State |
 |---|---|
 | MS-DOS, VGA profile (386 or better) | offered: mode 13h, 160 x 200 view doubled to 320 x 200 |
-| Every other profile and platform | not offered yet |
+| MS-DOS, Hercules and CGA | not offered. The 1-bit front end in `ridge_dos.c` (`-dGFX_HERC`, `-dGFX_CGA2`) runs in DOSBox at 14 and 18 frames a second (`cycles=25000`), but it dithers the colour sprites; 1-bit editions need art drawn for those screens first |
+| Amiga 1200 | not offered: too slow. See below |
+| Atari ST/STE, Archimedes, Macintosh, C64 Ultimate | not offered: no edition built yet |
+| C64, C128, Apple II, CP/M | not planned as real time (memory and speed) |
 
-A 1-bit front end for Hercules and CGA is in `ridge_dos.c` (`-dGFX_HERC`, `-dGFX_CGA2`) but has not been run, so those
-profiles do not offer the game.
+**Amiga measurement.** A trial front end (160 x 100 doubled to 320 x 200, 256 colours, `WriteChunkyPixels`) was run in
+WinUAE and not kept. On an A1200 with chip memory only it reached 0.7 frames a second: about 0.3 s a frame for drawing
+and 1 s for the chunky to planar conversion. An A4000 profile (68040) reached 3.4 frames a second, on a busy host. A
+playable edition needs its own chunky to planar routine, assembler in the ray loop and fast memory. (A program started
+by the IDE's start-up script must call `SetChipRev` itself to get AGA modes.)
 
-Frame rate measured in DOSBox 0.74 with the self-running mode, mission 1: 5 frames a second at `cycles=8000`, 16 at
-`cycles=25000`, 18.5 at `cycles=max` on the test computer. These are emulator figures; it has not been timed on real
-hardware or in PCem.
+Frame rates of the VGA edition in DOSBox 0.74 with the self-running mode, mission 1: 5 frames a second at
+`cycles=8000`, 16 at `cycles=25000`, 18.5 at `cycles=max` on the test computer. These are emulator figures; nothing has
+been timed on real hardware or in PCem.
 
 ## Start it
 

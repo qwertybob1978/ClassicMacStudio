@@ -231,7 +231,7 @@ static void screen_text(int column, int y, const char* s)
 
 static void hud(void)
 {
-    char line[SCREEN_BYTES + 1];
+    char line[160];
     int y = VIEW_H * BLOCK_H + 3, n;
     n = sprintf(line, " HEALTH %-4d %-8s %-4d TURRETS %-3d TIME %-5ld %s", game.health,
         game.weapon == 0 ? "RIFLE" : game.weapon == 1 ? "GRENADE" : "MINE", game.ammo[game.weapon], game.targets,
