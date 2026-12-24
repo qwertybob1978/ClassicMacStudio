@@ -32,7 +32,7 @@ public static class ClassicComputers
 
     public static SourceRetroPlatform CreateAtari8() => Create(
         Atari8Id, "Atari 8-bit",
-        "Text programs for the Atari 400/800, XL and XE computers, built with cc65 into an XEX file. No editors or sound model yet.",
+        "Text programs, a spreadsheet and a word processor for the Atari 400/800, XL and XE computers, built with cc65 into an XEX file. No editors or sound model yet.",
         new RetroPlatformVersion("atari-os", "Atari OS", [
             Hardware(Atari800XL, "Atari 800XL / 130XE (64 KB)", "MOS 6502C 1.77 MHz (PAL)", 64, "40 x 24 text (ANTIC/GTIA)", 320, 192, 2,
                 "Builds with cc65 (atarixl) and runs in Altirra with its built-in replacement OS."),
@@ -43,7 +43,7 @@ public static class ClassicComputers
 
     public static SourceRetroPlatform CreateSpectrum() => Create(
         SpectrumId, "ZX Spectrum",
-        "Text programs for the Sinclair ZX Spectrum, built with Z88DK into a TAP tape file. No editors or sound model yet.",
+        "Text programs, a spreadsheet and a word processor for the Sinclair ZX Spectrum, built with Z88DK into a TAP tape file. No editors or sound model yet.",
         new RetroPlatformVersion("sinclair-basic", "Sinclair BASIC ROM", [
             Hardware(Spectrum48, "ZX Spectrum 48K", "Zilog Z80A 3.5 MHz", 48, "32 x 24 text, 256 x 192, 15 colours", 256, 192, 4,
                 "Builds with Z88DK; runs in Fuse when you have installed it."),
@@ -54,7 +54,7 @@ public static class ClassicComputers
 
     public static SourceRetroPlatform CreateVic20() => Create(
         Vic20Id, "Commodore VIC-20",
-        "Text programs for the Commodore VIC-20 in each memory configuration, built with cc65 into a PRG file. No editors or sound model yet.",
+        "Text programs for the Commodore VIC-20 in each memory configuration, and a word processor with the 32 KB cartridge, built with cc65 into a PRG file. No editors or sound model yet.",
         new RetroPlatformVersion("basic-v2", "BASIC V2", [
             Vic(Vic20Unexpanded, "VIC-20, unexpanded (5 KB)", 5, "Loads at $1001; about 3.3 KB for code, data and stack."),
             Vic(Vic20Ram3K, "VIC-20 + 3 KB RAM", 8, "Loads at $0401."),
@@ -208,7 +208,12 @@ public static class ClassicComputers
             {
                 // -create-app turns the binary into <name>.tap: a BASIC loader followed by the code.
                 var compile = z88dk.CreateBuild("zx", sources, baseName + ".bin", projectDirectory);
-                steps.Add(compile with { Arguments = [.. compile.Arguments, "-create-app"] });
+                string[] memory = sources.Any(source => Path.GetFileName(source) == "zx_tape.c")
+                    // The spreadsheet and word processor need more than the 32 KB above $8000: they load at $6000 and
+                    // keep the stack below the user-defined graphics.
+                    ? ["-zorg=24576", "-pragma-define:REGISTER_SP=65368"]
+                    : [];
+                steps.Add(compile with { Arguments = [.. compile.Arguments, .. memory, "-create-app"] });
             }
             else
             {

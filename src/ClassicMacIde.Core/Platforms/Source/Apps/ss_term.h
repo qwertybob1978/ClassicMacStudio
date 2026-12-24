@@ -1,8 +1,9 @@
 /*
  * ss_term.h - the small terminal layer under the text-mode spreadsheet (ss_text.c).
  *
- * Commodore 64, Commodore 128, Apple II and CP/M all share the same user interface; each supplies this layer:
- * ss_term_cc65.c (conio: C64, C128, Apple II) and ss_term_cpm.c (ANSI or ADM-31 terminal).
+ * The text user interfaces (the spreadsheet and the small-screen word processor) reach the machine through this
+ * layer: ss_term_cc65.c (conio: C64, C128, Apple II, Atari 8-bit, VIC-20), ss_term_cpm.c (ANSI or ADM-31 terminal)
+ * and ss_term_zx.c (ZX Spectrum).
  */
 #ifndef SS_TERM_H
 #define SS_TERM_H
@@ -18,6 +19,7 @@
 #define K_ENTER  0x0D
 
 void term_init(void);
+void term_mixed_case(void);                                  /* show lower case letters where the machine can */
 void term_done(void);
 int  term_width(void);
 int  term_height(void);

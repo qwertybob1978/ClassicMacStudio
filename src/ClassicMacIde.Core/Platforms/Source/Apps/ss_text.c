@@ -1,6 +1,6 @@
 /*
- * ss_text.c - the text-mode spreadsheet user interface, shared by the Commodore 64, Commodore 128, Apple II
- * and CP/M examples. Everything it needs from the machine is in ss_term.h; the numbers, formulas and files
+ * ss_text.c - the text-mode spreadsheet user interface, shared by the Commodore 64, Commodore 128, Apple II,
+ * CP/M, Atari 8-bit, ZX Spectrum and VIC-20 examples. Everything it needs from the machine is in ss_term.h; the numbers, formulas and files
  * are the portable engine in sheet.c.
  *
  *   row 0          title bar
@@ -119,6 +119,12 @@ static void draw_cell(int c, int r, int x, int y, int inverse)
     term_at(x, y, line, inverse);
 }
 
+/* The Spectrum (32 columns) and the VIC-20 (22) get shorter texts. */
+static const char *narrow(const char *wide, const char *small)
+{
+    return W >= 38 ? wide : small;
+}
+
 static void draw_formula_bar(const char *editing)
 {
     char name[8], line[MAXW + 1], body[SS_MAX_INPUT + 2];
@@ -181,8 +187,10 @@ static void draw_chrome(void)
     term_at(0, 0, line, 1);
     if (W >= 70) {
         fit(line, " /S)AVE /L)OAD /B)LANK /C)LEAR /F)ORMAT /R)EPL /W)IDTH /G)OTO /V)CHART /Q)UIT", W);
-    } else {
+    } else if (W >= 30) {
         fit(line, " /S SAVE /L LOAD /F FMT /V CHART /?", W);
+    } else {
+        fit(line, "/S SAVE /L LOAD /V BAR", W);
     }
     term_at(0, 1, line, 0);
 }
@@ -193,7 +201,7 @@ static void draw_status(void)
     fit(line, message, W);
     term_at(0, H - 2, line, 0);
     if (W >= 70) { fit(line, " ARROWS MOVE  TYPE TO ENTER  = FORMULA  / COMMANDS  ESC CANCEL", W); }
-    else { fit(line, " TYPE=ENTER  /=MENU  ESC=CANCEL", W); }
+    else { fit(line, narrow(" TYPE=ENTER  /=MENU  ESC=CANCEL", " /=MENU  ESC=CANCEL"), W); }
     term_at(0, H - 1, line, 0);
 }
 
@@ -330,7 +338,7 @@ static void cmd_format(void)
     char buf[6];
     int c0, r0, c1, r1, c, r;
     buf[0] = 0;
-    if (!ask("FORMAT 0-9 DECIMALS OR G FOR GENERAL:", buf, sizeof(buf))) { return; }
+    if (!ask(narrow("FORMAT 0-9 DECIMALS OR G FOR GENERAL:", "DECIMALS 0-9 OR G:"), buf, sizeof(buf))) { return; }
     {
         int fmt = (buf[0] >= '0' && buf[0] <= '9') ? buf[0] - '0' : SS_FMT_GENERAL;
         c0 = c1 = cur_c; r0 = r1 = cur_r;
@@ -360,7 +368,7 @@ static void cmd_replicate(void)
     char buf[20];
     int c0, r0, c1, r1, c, r, count = 0;
     buf[0] = 0;
-    if (!ask("COPY TO (A1 OR B2:B9):", buf, sizeof(buf))) { return; }
+    if (!ask(narrow("COPY TO (A1 OR B2:B9):", "COPY TO:"), buf, sizeof(buf))) { return; }
     if (!parse_range(buf, &c0, &r0, &c1, &r1)) { say("NOT A RANGE"); return; }
     for (r = r0; r <= r1; r++) {
         for (c = c0; c <= c1; c++) {
@@ -377,7 +385,7 @@ static void cmd_replicate(void)
 static void cmd_chart(void)
 {
     char buf[20], line[MAXW + 1], label[12], value[16];
-    int c0, r0, c1, r1, r, c, rows, labw = 8, valw = 10, barw, n = 0;
+    int c0, r0, c1, r1, r, c, rows, labw = W >= 38 ? 8 : 6, valw = W >= 38 ? 10 : 7, barw, n = 0;
     ss_num top = 0, v;
     long scaled;
     if (have_chart) { ss_cell_name(chart_c0, chart_r0, buf); }
@@ -440,7 +448,7 @@ static void cmd_clear_all(void)
 {
     char buf[4];
     buf[0] = 0;
-    if (!ask("CLEAR THE WHOLE SHEET? (Y/N):", buf, sizeof(buf))) { return; }
+    if (!ask(narrow("CLEAR THE WHOLE SHEET? (Y/N):", "CLEAR ALL? (Y/N):"), buf, sizeof(buf))) { return; }
     if (buf[0] == 'Y' || buf[0] == 'y') {
         ss_clear_all();
         ss_recalc();
@@ -455,7 +463,7 @@ static int slash_menu(void)
 {
     int key;
     prompt(W >= 70 ? "/ B)LANK C)LEAR E)DIT F)ORMAT G)OTO R)EPLICATE S)AVE L)OAD V)CHART W)IDTH Q)UIT"
-                   : "/ B C E F G R S L V W Q");
+                   : W >= 30 ? "/ B C E F G R S L V W Q" : "/BCEFGRSLVWQ");
     key = term_key();
     if (key >= 'a' && key <= 'z') { key = key - 'a' + 'A'; }
     switch (key) {
@@ -492,7 +500,7 @@ static void seed_example(void)
         if (ss_parse_ref(rows[i], &c, &r)) { ss_set(c, r, rows[i + 1]); }
     }
     for (r = 1; r < 8; r++) { ss_set_format(3, r, 2); }
-    ss_set_col_width(0, 12);
+    ss_set_col_width(0, W >= 38 ? 12 : 8);
     ss_recalc();
 }
 
@@ -507,7 +515,8 @@ void ss_text_main(void)
     lw = SS_ROWS >= 100 ? 4 : 3;
     ss_init();
     seed_example();
-    say("WELCOME - TYPE A NUMBER, TEXT OR =FORMULA; / OPENS THE COMMAND MENU");
+    say(W >= 70 ? "WELCOME - TYPE A NUMBER, TEXT OR =FORMULA; / OPENS THE COMMAND MENU"
+                : narrow("WELCOME - TYPE, OR / FOR MENU", "TYPE, OR / FOR MENU"));
 #ifdef SS_SELFTEST
     say(ss_selftest());
 #endif

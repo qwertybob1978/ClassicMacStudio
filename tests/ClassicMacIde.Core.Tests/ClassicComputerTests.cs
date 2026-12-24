@@ -38,7 +38,7 @@ public sealed class ClassicComputerTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Profiles))]
-    public void TheWizardOffersATextScreenProgramForEveryProfile(string platformId, string profileId)
+    public void TheWizardOffersATextScreenProgramFirstForEveryProfile(string platformId, string profileId)
     {
         var platform = RetroPlatformCatalog.CreateDefault().Get(platformId);
         var version = Assert.Single(platform.Versions);
@@ -46,7 +46,7 @@ public sealed class ClassicComputerTests : IDisposable
         wizard.SelectPlatform(platformId);
         wizard.SelectHardware(profileId);
         Assert.Equal([RetroSoftwareType.Desktop], platform.GetSoftwareTypes(wizard.Hardware!));
-        Assert.Equal("text-screen", Assert.Single(wizard.TemplateOptions).Id);
+        Assert.Equal("text-screen", wizard.TemplateOptions[0].Id); // the applications follow: SmallComputerAppTests
         Assert.Equal(platformId, Profile(profileId).PlatformId);
         Assert.Contains(version.Hardware, hardware => hardware.Id == profileId);
     }

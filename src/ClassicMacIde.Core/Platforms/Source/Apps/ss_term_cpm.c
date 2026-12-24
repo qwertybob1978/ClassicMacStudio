@@ -48,6 +48,10 @@ void term_init(void)
     term_clear();
 }
 
+void term_mixed_case(void)
+{
+}
+
 void term_done(void)
 {
     term_clear();
