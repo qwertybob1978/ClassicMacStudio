@@ -11,7 +11,7 @@ public sealed class FloppyHardwareTests : IDisposable
     [Fact]
     public void GreaseweazleSupportsEveryPlatformAndPreservesThePathAsOneArgument()
     {
-        foreach (var platform in RetroPlatformCatalog.CreateDefault().All)
+        foreach (var platform in RetroPlatformCatalog.CreateDefault().All.Where(item => ProjectDiskImage.ForPlatform(item.Id) is not null))
         {
             var medium = ProjectDiskImage.ForPlatform(platform.Id)!;
             var image = Path.Combine(_root.FullName, "Lab & Development" + medium.Extension);

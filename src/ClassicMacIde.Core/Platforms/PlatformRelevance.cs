@@ -55,7 +55,8 @@ public static class PlatformRelevance
     public const string DosId = "dos-x86";
 
     /// <summary>The platforms the shell knows.</summary>
-    public static IReadOnlyList<string> PlatformIds { get; } = [MacId, DosId, "amiga", "c64", PlatformFamily.UltimateId, "apple2", "cpm-z80"];
+    public static IReadOnlyList<string> PlatformIds { get; } = [MacId, DosId, "amiga", "c64", PlatformFamily.UltimateId, "apple2", "cpm-z80",
+        Source.ClassicComputers.Atari8Id, Source.ClassicComputers.SpectrumId, Source.ClassicComputers.Vic20Id];
 
     /// <summary>How the shell treats <paramref name="command"/> when <paramref name="platformId"/> is open.</summary>
     public static PlatformCommandState StateOf(string? platformId, PlatformCommand command)

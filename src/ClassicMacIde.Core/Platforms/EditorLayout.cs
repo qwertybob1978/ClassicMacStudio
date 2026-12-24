@@ -296,6 +296,11 @@ public static class EditorLayouts
     /// <summary>Everything the platform supports (the upper bound; nothing can be shown beyond it).</summary>
     public static EditorLayout Capabilities(string platformId, string? hardwareId = null)
     {
+        if (Source.ClassicComputers.Includes(platformId))
+        {
+            return EditorLayout.From([]); // first stage: source code only, no editor has a backend for these machines yet
+        }
+
         var platform = PlatformEditors.For(platformId);
         var hasDesigner = false;
         try
@@ -382,7 +387,7 @@ public static class EditorLayouts
 
         var standalone = Has("ss_config.h") || Has(MacProjectSourceWriter.SpreadsheetBackend) || Has("ss_dos.c") ||
             Has(MacProjectSourceWriter.WordProcessorBackend) || Has("wp_dos_text.c");
-        var plainSource = platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" &&
+        var plainSource = (platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" || Source.ClassicComputers.Includes(platformId)) &&
             Has("main.c") && !Has("form.c") && !Has("petwin_form.c") && !Has("gfxwin_form.c");
         return standalone || plainSource ? ProjectKind.SourceApplication : ProjectKind.Application;
     }
