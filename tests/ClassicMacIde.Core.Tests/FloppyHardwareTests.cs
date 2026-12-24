@@ -35,6 +35,28 @@ public sealed class FloppyHardwareTests : IDisposable
         Assert.DoesNotContain(amiga.Arguments, argument => argument.StartsWith("--tracks=", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void FluxDriveChecksOnlyTheSelectedSlotAndRequiresTheCorrectGeometry()
+    {
+        var options = new FloppyHardwareSettings
+        {
+            GreaseweazleDrive = "B", GreaseweazleDensitySelect = "H",
+            GreaseweazleDriveTypes = new Dictionary<string, FloppyDriveType>
+            {
+                ["A"] = FloppyDriveType.ThreeAndHalfHd,
+                ["B"] = FloppyDriveType.FiveAndQuarterHd,
+            },
+        };
+        Assert.NotNull(FloppyHardware.CheckFluxDrive(ProjectDiskImage.Dos360, options).Error);
+        Assert.NotNull(FloppyHardware.CheckFluxDrive(ProjectDiskImage.Dos360, options with { GreaseweazleDoubleStep = true }).Warning);
+        Assert.Null(FloppyHardware.CheckFluxDrive(ProjectDiskImage.Dos1200, options).Error);
+        Assert.NotNull(FloppyHardware.CheckFluxDrive(ProjectDiskImage.Dos720, options).Error);
+        Assert.NotNull(FloppyHardware.CheckFluxDrive(ProjectDiskImage.Dos720, options with { GreaseweazleDrive = "A" }).Warning);
+        var command = Assert.Single(FloppyHardware.WriteCommands(FloppyWriter.Greaseweazle, ProjectDiskImage.Dos1200, Tool("gw.exe"),
+            Tool("game.img"), "", options));
+        Assert.Contains("--densel=H", command.Arguments);
+    }
+
     [Theory]
     [InlineData("c64", ".d64", "d64copy.exe", "serial1")]
     [InlineData("c64u", ".d64", "d64copy.exe", "serial1")]
@@ -130,6 +152,10 @@ public sealed class FloppyHardwareTests : IDisposable
             {
                 GreaseweazlePort = " COM8 ", GreaseweazleRetries = 20, CommodoreDevice = 7,
                 CommodoreVerify = false, CommodoreTransfer = "unknown",
+                GreaseweazleDriveTypes = new Dictionary<string, FloppyDriveType>
+                {
+                    ["A"] = FloppyDriveType.ThreeAndHalfHd, ["F"] = FloppyDriveType.ThreeAndHalfDd,
+                },
             },
         });
         var hardware = store.Load().FloppyHardware;
@@ -138,6 +164,8 @@ public sealed class FloppyHardwareTests : IDisposable
         Assert.Equal(8, hardware.CommodoreDevice);
         Assert.Equal("auto", hardware.CommodoreTransfer);
         Assert.False(hardware.CommodoreVerify);
+        Assert.Equal(FloppyDriveType.ThreeAndHalfHd, hardware.GreaseweazleDriveTypes["A"]);
+        Assert.False(hardware.GreaseweazleDriveTypes.ContainsKey("F"));
     }
 
     [Theory]

@@ -613,7 +613,8 @@ for the settings used by each target.
    Macintosh or DOS, select a capacity that matches your drive. For Commodore, select D64, D71 or D81 and review
    the disk name and two-character ID.
 2. To write a physical disk, configure the interface and drive in **Tools > Floppy Hardware**. Use **Detect** to
-   check the connection. For Greaseweazle, insert a disk and use **Check speed** to test the selected drive.
+   check the connection. For Greaseweazle, use **Refresh ports** to list COM ports and set the drive type for the
+   selected slot. Insert a disk and use **Check speed** to test the selected drive.
 3. Open **Home > Write to floppy**. Check the image format, destination and verification setting. On a Commodore
    target, choose XUM1541 / ZoomFloppy or Greaseweazle. Enable **Format the 1541 disk first** when using XUM1541
    with a blank 1541 disk and OpenCBM's formatter.

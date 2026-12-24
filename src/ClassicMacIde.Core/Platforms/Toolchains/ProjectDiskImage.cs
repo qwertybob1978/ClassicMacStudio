@@ -5,7 +5,7 @@ using ClassicMacIde.Core.Platforms.Emulators;
 namespace ClassicMacIde.Core.Platforms.Toolchains;
 
 public sealed record FloppyMedium(string Name, string Extension, int Size, string FluxFormat, int Cylinders,
-    int Heads = 2, int IecBlocks = 0)
+    int Heads = 2, int IecBlocks = 0, FloppyDriveType Drive = FloppyDriveType.ThreeAndHalfDd)
 {
     public bool SupportsXum1541 => IecBlocks > 0;
 }
@@ -16,16 +16,19 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
 
     public static readonly FloppyMedium Macintosh = new("Macintosh 800 KB", ".dsk", 819_200, "mac.800", 80);
     public static readonly FloppyMedium Macintosh400 = new("Macintosh 400 KB", ".dsk", 409_600, "mac.400", 80, 1);
-    public static readonly FloppyMedium Macintosh1440 = new("Macintosh 1.44 MB (SuperDrive)", ".dsk", 1_474_560, "ibm.1440", 80);
-    public static readonly FloppyMedium Dos = new("DOS 1.44 MB FAT12", ".img", 1_474_560, "ibm.1440", 80);
+    public static readonly FloppyMedium Macintosh1440 = new("Macintosh 1.44 MB (SuperDrive)", ".dsk", 1_474_560, "ibm.1440", 80,
+        Drive: FloppyDriveType.ThreeAndHalfHd);
+    public static readonly FloppyMedium Dos = new("DOS 1.44 MB FAT12", ".img", 1_474_560, "ibm.1440", 80, Drive: FloppyDriveType.ThreeAndHalfHd);
     public static readonly FloppyMedium Dos720 = new("DOS 720 KB FAT12", ".img", 737_280, "ibm.720", 80);
-    public static readonly FloppyMedium Dos1200 = new("DOS 1.2 MB FAT12", ".img", 1_228_800, "ibm.1200", 80);
-    public static readonly FloppyMedium Dos360 = new("DOS 360 KB FAT12", ".img", 368_640, "ibm.360", 40);
+    public static readonly FloppyMedium Dos1200 = new("DOS 1.2 MB FAT12", ".img", 1_228_800, "ibm.1200", 80, Drive: FloppyDriveType.FiveAndQuarterHd);
+    public static readonly FloppyMedium Dos360 = new("DOS 360 KB FAT12", ".img", 368_640, "ibm.360", 40, Drive: FloppyDriveType.FiveAndQuarterDd);
     public static readonly FloppyMedium Amiga = new("Amiga 880 KB DD", ".adf", 901_120, "amiga.amigados", 80);
-    public static readonly FloppyMedium Commodore = new("Commodore 1541", ".d64", 174_848, "commodore.1541", 35, 1, 683);
-    public static readonly FloppyMedium Commodore1571 = new("Commodore 1571 (double-sided)", ".d71", 349_696, "commodore.1571", 35, IecBlocks: 1366);
+    public static readonly FloppyMedium Commodore = new("Commodore 1541", ".d64", 174_848, "commodore.1541", 35, 1, 683, FloppyDriveType.FiveAndQuarterDd);
+    public static readonly FloppyMedium Commodore1571 = new("Commodore 1571 (double-sided)", ".d71", 349_696, "commodore.1571", 35,
+        IecBlocks: 1366, Drive: FloppyDriveType.FiveAndQuarterDd);
     public static readonly FloppyMedium Commodore1581 = new("Commodore 1581", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
-    public static readonly FloppyMedium Apple = new("Apple II 140 KB ProDOS", ".po", 143_360, "apple2.prodos.140", 35, 1);
+    public static readonly FloppyMedium Apple = new("Apple II 140 KB ProDOS", ".po", 143_360, "apple2.prodos.140", 35, 1,
+        Drive: FloppyDriveType.FiveAndQuarterDd);
     public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
 
     public static FloppyMedium? ForPlatform(string platformId) => platformId switch

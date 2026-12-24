@@ -181,6 +181,8 @@ and completed transfers. `FloppyWriteWindow` confirms the destination before wri
 and saves tool commands, versions and output in the IDE data folder under `floppy-logs/`.
 The IEC preflight uses `cbmctrl detect` and `dir`, checks reported drive types against the image, and plans any requested
 reset and 1541 format. The formatter's drive status must report success before image transfer.
+Greaseweazle options store a drive type for each select line and an optional density-pin level. The write dialog uses
+`CheckFluxDrive` to validate the declared drive against the medium and show geometry warnings before confirmation.
 `ToolOptionsWindow` has independent interface tabs and stores drive and verification preferences in
 `settings.json` under `floppyHardware`. [Floppy hardware guide](floppy-hardware.md)
 

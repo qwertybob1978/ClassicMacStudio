@@ -44,11 +44,15 @@ a 1581 disk. Edit the volume name and two-character disk ID to identify the flop
    match A or B to the drive's connector. For a straight Shugart cable, match the numbered selection to the jumper.
    Check the pinout before connecting a 26-pin drive or any drive with a proprietary connector.
 3. In **Tools > Options > Greaseweazle**, choose the folder containing `gw.exe`. Leave the serial port blank for
-   automatic detection, or enter its COM port. Select **Detect** to run `gw info` and see the detected board and firmware.
-4. Select the drive, verification retries and expected spindle speed. Most drives run at 300 RPM and some
+   automatic detection, or use **Refresh ports** and select its COM port. Select **Detect** to run `gw info` and see
+   the detected board and firmware.
+4. Select the drive and set its type for that slot. An incompatible configured drive blocks writing. The dialog
+   warns when using an HD drive on DD media or an 80-track 5.25-inch drive on 40-track media. Set the density-select
+   pin only if the drive requires a specific level.
+5. Select verification retries and expected spindle speed. Most drives run at 300 RPM and some
    5.25-inch HD drives run at 360 RPM. Insert a disk and use **Check speed**. The write dialog can repeat the
    measurement and asks for confirmation if the result differs by more than 3 RPM.
-5. Enable double-stepping only when using a compatible 80-track drive for short-format media. Enable track
+6. Enable double-stepping only when using a compatible 80-track drive for short-format media. Enable track
    pre-erasing if your drive or media needs it. Save the settings and use the density indicated in the table.
 
 The IDE uses `gw write --format=… --drive=… --retries=…`. Verification is enabled by default. If detection or writing

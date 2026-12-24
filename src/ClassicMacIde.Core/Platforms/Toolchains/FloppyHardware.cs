@@ -10,6 +10,17 @@ public enum FloppyWriter
     Xum1541,
 }
 
+public enum FloppyDriveType
+{
+    Auto,
+    ThreeAndHalfDd,
+    ThreeAndHalfHd,
+    FiveAndQuarterDd,
+    FiveAndQuarterHd,
+}
+
+public sealed record FloppyDriveCheck(string? Error = null, string? Warning = null);
+
 public sealed record FloppyHardwareSettings
 {
     public string GreaseweazlePort { get; init; } = "";
@@ -20,6 +31,8 @@ public sealed record FloppyHardwareSettings
     public bool GreaseweazleVerify { get; init; } = true;
     public bool GreaseweazleCheckSpeed { get; init; } = true;
     public int GreaseweazleExpectedRpm { get; init; } = 300;
+    public IReadOnlyDictionary<string, FloppyDriveType> GreaseweazleDriveTypes { get; init; } = new Dictionary<string, FloppyDriveType>();
+    public string GreaseweazleDensitySelect { get; init; } = "";
     public int CommodoreDevice { get; init; } = 8;
     public string CommodoreTransfer { get; init; } = "auto";
     public bool CommodoreVerify { get; init; } = true;
@@ -36,6 +49,10 @@ public sealed record FloppyHardwareSettings
         GreaseweazleDrive = Drives.Contains(GreaseweazleDrive) ? GreaseweazleDrive : "A",
         GreaseweazleRetries = Math.Clamp(GreaseweazleRetries, 0, 10),
         GreaseweazleExpectedRpm = GreaseweazleExpectedRpm == 360 ? 360 : 300,
+        GreaseweazleDriveTypes = (GreaseweazleDriveTypes ?? new Dictionary<string, FloppyDriveType>())
+            .Where(item => Drives.Contains(item.Key) && Enum.IsDefined(item.Value))
+            .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal),
+        GreaseweazleDensitySelect = GreaseweazleDensitySelect is "H" or "L" ? GreaseweazleDensitySelect : "",
         CommodoreDevice = Math.Clamp(CommodoreDevice, 8, 11),
         CommodoreRetries = Math.Clamp(CommodoreRetries, 0, 10),
         CommodoreTransfer = TransferModes.Contains(CommodoreTransfer) ? CommodoreTransfer : "auto",
@@ -47,6 +64,24 @@ public static partial class FloppyHardware
     private const string XumAdapter = "--adapter=xum1541";
     private static readonly IReadOnlyDictionary<string, string> GreaseweazleEnvironment =
         new Dictionary<string, string> { ["PYTHONUNBUFFERED"] = "1" };
+
+    public static FloppyDriveCheck CheckFluxDrive(FloppyMedium medium, FloppyHardwareSettings settings)
+    {
+        var options = settings.Normalized();
+        var configured = options.GreaseweazleDriveTypes.GetValueOrDefault(options.GreaseweazleDrive);
+        if (configured == FloppyDriveType.FiveAndQuarterDd && options.GreaseweazleDoubleStep)
+            return new(Error: "Disable double-stepping for a 40-track drive.");
+        if (configured is FloppyDriveType.Auto || configured == medium.Drive) return new();
+        if (configured == FloppyDriveType.ThreeAndHalfHd && medium.Drive == FloppyDriveType.ThreeAndHalfDd)
+            return new(Warning: "Use a double-density disk and check your drive's density-select setting.");
+        if (configured == FloppyDriveType.FiveAndQuarterHd && medium.Drive == FloppyDriveType.FiveAndQuarterDd)
+        {
+            return options.GreaseweazleDoubleStep
+                ? new(Warning: "An 80-track 5.25-inch drive writes narrower tracks. Test the disk in the intended 40-track drive.")
+                : new(Error: "Enable double-stepping before writing this disk on an 80-track 5.25-inch drive.");
+        }
+        return new(Error: $"The selected drive type is incompatible with {medium.Name}. Check the drive type in Greaseweazle settings.");
+    }
 
     public static string? Locate(FloppyWriter writer, FloppyMedium medium, ToolDirectoryResolver resolver)
     {
@@ -161,6 +196,7 @@ public static partial class FloppyHardware
                     ["write", $"--format={medium.FluxFormat}", $"--drive={options.GreaseweazleDrive}",
                         "--retries=" + options.GreaseweazleRetries.ToString(CultureInfo.InvariantCulture),
                         .. GreaseweazlePort(options), .. stepping,
+                        .. (options.GreaseweazleDensitySelect.Length == 0 ? [] : new[] { "--densel=" + options.GreaseweazleDensitySelect }),
                         .. (options.GreaseweazlePreErase ? new[] { "--pre-erase" } : []),
                         .. (options.GreaseweazleVerify ? Array.Empty<string>() : ["--no-verify"]),
                         Path.GetFullPath(image)], WorkingDirectory(executable), GreaseweazleEnvironment),

@@ -169,10 +169,11 @@ public sealed class FloppyWriteWindow : Window
     {
         var installed = FloppyHardware.Locate(Writer, _image.Medium, _resolver) is not null;
         var canFormat = !FormatBeforeWrite || FloppyHardware.LocateXumFormatter(_resolver) is not null;
-        _write.IsEnabled = installed && canFormat && _active is null;
+        var fluxDriveIssue = Writer == FloppyWriter.Greaseweazle ? FloppyHardware.CheckFluxDrive(_image.Medium, _settings).Error : null;
+        _write.IsEnabled = installed && canFormat && fluxDriveIssue is null && _active is null;
         ToolTipService.SetShowOnDisabled(_write, true);
         _write.ToolTip = !installed ? $"{Destination}. Configure the folder containing {ToolName} in Tools > Options." :
-            !canFormat ? "Install cbmformat.exe in your OpenCBM folder or clear Format the 1541 disk first." : Destination;
+            !canFormat ? "Install cbmformat.exe in your OpenCBM folder or clear Format the 1541 disk first." : fluxDriveIssue ?? Destination;
     }
 
     private IReadOnlyList<ToolCommand> Commands(string tool, string image, string readBack)
@@ -224,6 +225,12 @@ public sealed class FloppyWriteWindow : Window
     private async Task WriteAsync()
     {
         if (FloppyHardware.Locate(Writer, _image.Medium, _resolver) is not { } executable) return;
+        var driveCheck = Writer == FloppyWriter.Greaseweazle ? FloppyHardware.CheckFluxDrive(_image.Medium, _settings) : new FloppyDriveCheck();
+        if (driveCheck.Error is { } driveError)
+        {
+            _status.Text = Result = driveError;
+            return;
+        }
         using var cancellation = new CancellationTokenSource();
         _active = cancellation;
         var writer = Writer;
@@ -243,6 +250,7 @@ public sealed class FloppyWriteWindow : Window
         {
             await ReadToolOutputAsync(FloppyHardware.Version(writer, executable, _settings), TimeSpan.FromSeconds(15), cancellation.Token);
             var notes = new List<string>();
+            if (driveCheck.Warning is { } driveWarning) notes.Add(driveWarning);
             string? control = null;
             string? formatter = null;
             if (writer == FloppyWriter.Greaseweazle && _settings.GreaseweazleCheckSpeed)

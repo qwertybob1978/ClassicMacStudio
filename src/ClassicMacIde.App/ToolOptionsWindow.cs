@@ -6,6 +6,7 @@ using System.Windows.Shapes;
 using ClassicMacIde.Core;
 using ClassicMacIde.Core.CodeAssist;
 using ClassicMacIde.Core.Platforms.Toolchains;
+using Microsoft.Win32;
 
 namespace ClassicMacIde.App;
 
@@ -28,8 +29,11 @@ public sealed class ToolOptionsWindow : Window
     private readonly TextBox _aiMaxCharacters = new() { Width = 80, Padding = new Thickness(3) };
     private readonly TextBox _aiDelay = new() { Width = 80, Padding = new Thickness(3) };
     private readonly Func<int>? _resetIntelliCode;
-    private readonly TextBox _floppyPort = new() { Padding = new Thickness(3), ToolTip = "Leave empty to use automatic USB device selection." };
+    private readonly ComboBox _floppyPort = new() { IsEditable = true, MinWidth = 110, ToolTip = "Leave empty for automatic USB device selection." };
     private readonly ComboBox _floppyDrive = new() { ItemsSource = FloppyHardwareSettings.Drives, Width = 100 };
+    private readonly ComboBox _floppyDriveType = new() { MinWidth = 150 };
+    private readonly Dictionary<string, FloppyDriveType> _fluxDriveTypes = new(StringComparer.Ordinal);
+    private readonly ComboBox _density = new() { MinWidth = 110 };
     private readonly ComboBox _floppyRetries = new() { ItemsSource = Enumerable.Range(0, 11), Width = 100 };
     private readonly CheckBox _doubleStep = new() { Content = "Double-step a 40-track disk in an 80-track drive" };
     private readonly CheckBox _preErase = new() { Content = "Erase each track before writing" };
@@ -56,7 +60,7 @@ public sealed class ToolOptionsWindow : Window
         _resetIntelliCode = resetIntelliCode;
         Title = "Options";
         Width = 860;
-        Height = 640;
+        Height = 720;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         SetResourceReference(BackgroundProperty, "Theme.Window");
@@ -153,15 +157,49 @@ public sealed class ToolOptionsWindow : Window
         var definition = ToolDirectoryCatalog.All.Single(tool => tool.Id == "greaseweazle");
         panel.Children.Add(CreateRow(definition, current.GetValueOrDefault(definition.Id, "")));
         _floppyPort.Text = settings.GreaseweazlePort;
+        var refresh = new Button { Content = "Refresh ports", Margin = new Thickness(8, 0, 0, 0),
+            ToolTip = "Refresh the COM ports reported by Windows." };
+        refresh.Click += (_, _) => RefreshSerialPorts();
+        RefreshSerialPorts();
+        var portRow = new StackPanel { Orientation = Orientation.Horizontal, Children = { _floppyPort, refresh } };
+        panel.Children.Add(new TextBlock { Text = "USB serial port (optional)", Margin = new Thickness(0, 9, 0, 3) });
+        panel.Children.Add(portRow);
+
+        foreach (var (slot, kind) in settings.GreaseweazleDriveTypes) _fluxDriveTypes[slot] = kind;
+        foreach (var (label, kind) in new (string, FloppyDriveType)[]
+        {
+            ("Auto", FloppyDriveType.Auto),
+            ("3.5-inch DD", FloppyDriveType.ThreeAndHalfDd),
+            ("3.5-inch HD", FloppyDriveType.ThreeAndHalfHd),
+            ("5.25-inch DD (40-track)", FloppyDriveType.FiveAndQuarterDd),
+            ("5.25-inch HD (80-track)", FloppyDriveType.FiveAndQuarterHd),
+        })
+            _floppyDriveType.Items.Add(new ComboBoxItem { Content = label, Tag = kind });
         _floppyDrive.SelectedItem = settings.GreaseweazleDrive;
+        void SelectDriveType()
+        {
+            var kind = _fluxDriveTypes.GetValueOrDefault(_floppyDrive.SelectedItem as string ?? "A");
+            _floppyDriveType.SelectedItem = _floppyDriveType.Items.OfType<ComboBoxItem>().Single(item => (FloppyDriveType)item.Tag == kind);
+        }
+        SelectDriveType();
+        _floppyDrive.SelectionChanged += (_, _) => SelectDriveType();
+        _floppyDriveType.SelectionChanged += (_, _) =>
+        {
+            if (_floppyDrive.SelectedItem is string slot && _floppyDriveType.SelectedItem is ComboBoxItem { Tag: FloppyDriveType kind })
+                _fluxDriveTypes[slot] = kind;
+        };
+        foreach (var (label, pin) in new[] { ("Automatic", ""), ("High", "H"), ("Low", "L") })
+            _density.Items.Add(new ComboBoxItem { Content = label, Tag = pin });
+        _density.SelectedItem = _density.Items.OfType<ComboBoxItem>().Single(item => (string)item.Tag == settings.GreaseweazleDensitySelect);
         _floppyRetries.SelectedItem = settings.GreaseweazleRetries;
         _doubleStep.IsChecked = settings.GreaseweazleDoubleStep;
         _preErase.IsChecked = settings.GreaseweazlePreErase;
         _fluxVerify.IsChecked = settings.GreaseweazleVerify;
         _checkSpeed.IsChecked = settings.GreaseweazleCheckSpeed;
         _rpm.SelectedItem = settings.GreaseweazleExpectedRpm;
-        AddSetting(panel, "USB serial port (optional)", _floppyPort);
         AddSetting(panel, "Drive select", _floppyDrive);
+        AddSetting(panel, "Drive type for this slot", _floppyDriveType);
+        AddSetting(panel, "Density-select pin", _density);
         AddSetting(panel, "Verification retries", _floppyRetries);
         panel.Children.Add(_doubleStep);
         panel.Children.Add(_preErase);
@@ -170,9 +208,28 @@ public sealed class ToolOptionsWindow : Window
         AddSetting(panel, "Expected drive speed (RPM)", _rpm);
         _floppyPort.ToolTip = "Leave empty to let Greaseweazle find its USB serial port.";
         _floppyDrive.ToolTip = "Match the drive select to your drive's jumper and cable wiring.";
+        _floppyDriveType.ToolTip = "Select the connected drive type to check whether the drive can write the chosen disk format.";
+        _density.ToolTip = "Override pin 2 only if your drive needs a specific density-select level.";
         _rpm.ToolTip = "Most drives use 300 RPM. Select 360 for a 5¼-inch HD drive that runs at 360 RPM.";
         AddDetect(panel, FloppyWriter.Greaseweazle);
         return panel;
+    }
+
+    private void RefreshSerialPorts()
+    {
+        var current = _floppyPort.Text;
+        try
+        {
+            using var devices = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DEVICEMAP\SERIALCOMM");
+            _floppyPort.ItemsSource = devices?.GetValueNames().Select(name => devices.GetValue(name) as string)
+                .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).Prepend("").ToArray()
+                ?? new[] { "" };
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            _floppyPort.ItemsSource = new[] { "" };
+        }
+        _floppyPort.Text = current;
     }
 
     private StackPanel CreateXum1541Tab(IReadOnlyDictionary<string, string> current, FloppyHardwareSettings settings)
@@ -269,6 +326,8 @@ public sealed class ToolOptionsWindow : Window
         GreaseweazleVerify = _fluxVerify.IsChecked == true,
         GreaseweazleCheckSpeed = _checkSpeed.IsChecked == true,
         GreaseweazleExpectedRpm = _rpm.SelectedItem is int rpm ? rpm : 300,
+        GreaseweazleDriveTypes = new Dictionary<string, FloppyDriveType>(_fluxDriveTypes, StringComparer.Ordinal),
+        GreaseweazleDensitySelect = (_density.SelectedItem as ComboBoxItem)?.Tag as string ?? "",
         CommodoreDevice = _iecDevice.SelectedItem is int device ? device : 8,
         CommodoreTransfer = _iecTransfer.SelectedItem as string ?? "auto",
         CommodoreRetries = _iecRetries.SelectedItem is int iecRetries ? iecRetries : 3,
