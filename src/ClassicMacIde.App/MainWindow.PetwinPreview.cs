@@ -3,28 +3,31 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms.Source;
 using ClassicMacIde.Core.Platforms.Source.Petwin;
 
 namespace ClassicMacIde.App;
 
 /// <summary>
-/// Designer preview of petwin (C64/C128 text-cell) widgets: each widget is drawn as 8 x 8 pixel character cells
+/// Designer preview of petwin (text-cell) widgets: each widget is drawn as 8 x 8 pixel character cells
 /// with self-drawn PETSCII-style glyphs (lines, corners, blocks, shades) and the UI's monospaced font for letters.
 /// No Commodore font or ROM data is used.
 /// </summary>
 public partial class MainWindow
 {
-    /// <summary>The desktop colour of the petwin theme (VIC-II blue) behind the form.</summary>
-    private static readonly Brush PetwinDesktopBrush = new SolidColorBrush(
-        Color.FromRgb((byte)(PetwinPalette.Vic[PetwinPalette.Blue] >> 16), (byte)(PetwinPalette.Vic[PetwinPalette.Blue] >> 8), (byte)PetwinPalette.Vic[PetwinPalette.Blue]));
+    private static Brush PetwinBrush(int rgb) =>
+        new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
 
-    private static FrameworkElement CreatePetwinPreview(DesignerControl model) =>
-        new PetwinCellElement(PetwinCellRenderer.Render(model));
+    /// <summary>The desktop colour of the petwin theme behind the form, as the platform shows it.</summary>
+    private static Brush PetwinDesktopBrush(string platformId) => PetwinBrush(PetwinPalette.For(platformId)[PetwinPalette.Blue]);
 
-    /// <summary>The C64 designer works on the 8 x 8 character grid: grid spacing 8 with snapping on.</summary>
+    private FrameworkElement CreatePetwinPreview(DesignerControl model) =>
+        new PetwinCellElement(PetwinCellRenderer.Render(model), PetwinPalette.For(AssetPlatformId));
+
+    /// <summary>A petwin designer works on the 8 x 8 character grid: grid spacing 8 with snapping on.</summary>
     private void ApplyPetwinGrid()
     {
-        if (AssetPlatformId != "c64" || GridSpacingSelector is null || SnapToGridToggle is null)
+        if ((AssetPlatformId != "c64" && !ClassicComputers.Includes(AssetPlatformId)) || GridSpacingSelector is null || SnapToGridToggle is null)
         {
             return;
         }
@@ -38,14 +41,12 @@ public partial class MainWindow
     {
         private const double Cell = PetwinGeometry.CellSize;
         private static readonly Typeface Face = new("Consolas");
-        private static readonly Brush[] Palette = PetwinPalette.Vic
-            .Select(rgb => (Brush)new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)))
-            .ToArray();
-
+        private readonly Brush[] _palette;
         private readonly PetwinCellGrid _grid;
 
-        public PetwinCellElement(PetwinCellGrid grid)
+        public PetwinCellElement(PetwinCellGrid grid, IReadOnlyList<int> palette)
         {
+            _palette = palette.Select(PetwinBrush).ToArray();
             _grid = grid;
             Width = grid.Cols * Cell;
             Height = grid.Rows * Cell;
@@ -56,14 +57,14 @@ public partial class MainWindow
 
         protected override void OnRender(DrawingContext dc)
         {
-            var background = Palette[PetwinPalette.Blue];
+            var background = _palette[PetwinPalette.Blue];
             for (var y = 0; y < _grid.Rows; y++)
             {
                 for (var x = 0; x < _grid.Cols; x++)
                 {
                     var cell = _grid[x, y];
                     var area = new Rect(x * Cell, y * Cell, Cell, Cell);
-                    var foreground = Palette[cell.Colour];
+                    var foreground = _palette[cell.Colour];
                     var paper = cell.Reverse ? foreground : background;
                     var ink = cell.Reverse ? background : foreground;
                     dc.DrawRectangle(paper, null, area);

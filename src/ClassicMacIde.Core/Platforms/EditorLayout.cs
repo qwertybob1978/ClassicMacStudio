@@ -298,7 +298,10 @@ public static class EditorLayouts
     {
         if (Source.ClassicComputers.Includes(platformId))
         {
-            return EditorLayout.From([]); // first stage: source code only, no editor has a backend for these machines yet
+            // Only the text-mode form designer has a backend for these machines, and only where its library fits.
+            return EditorLayout.From(hardwareId is null || Source.ClassicComputers.SupportsForms(hardwareId)
+                ? [EditorIds.Designer]
+                : []);
         }
 
         var platform = PlatformEditors.For(platformId);

@@ -18,8 +18,9 @@ public partial class MainWindow
         // Screen surface.
         PreviewCanvas.Width = profile.ScreenWidth;
         PreviewCanvas.Height = profile.ScreenHeight;
-        PreviewCanvas.Background = PlatformFamily.Base(profile.PlatformId) == "c64"
-            ? PetwinDesktopBrush
+        PreviewCanvas.Background = PlatformFamily.Base(profile.PlatformId) == "c64" ||
+                Core.Platforms.Source.ClassicComputers.Includes(profile.PlatformId)
+            ? PetwinDesktopBrush(profile.PlatformId)
             : profile.ColorMode == DisplayColorMode.Monochrome
             ? Brushes.White
             : Brushes.LightGray;

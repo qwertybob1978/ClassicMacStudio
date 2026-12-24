@@ -28,12 +28,14 @@ public static class SpreadsheetApp
         "amiga" => "A working spreadsheet on a 16-colour Intuition screen: toolbar, formula bar and a coloured bar chart. 26 x 100 cells, double precision.",
         "c64" => "A working spreadsheet for the 40-column screen (Commodore 64) or the 80-column screen (Commodore 128): VisiCalc-style commands and a text bar chart.",
         "apple2" => "A working spreadsheet for the Apple II 80-column screen with MouseText toolbar, formula bar and a text bar chart.",
+        "atari8" => "A working spreadsheet for the Atari 40-column screen: VisiCalc-style commands and a text bar chart. Fixed-point numbers, 12 x 40 cells (800XL, 130XE) or 10 x 30 (Atari 800).",
+        "zx-spectrum" => "A working spreadsheet for the Spectrum's 32-column screen with VisiCalc-style commands, a text bar chart and sheets saved to tape. Fixed-point numbers, 10 x 30 cells.",
         "cpm-z80" => "A working spreadsheet for a CP/M terminal (ANSI/VT100 or the C128 CP/M ADM-31 terminal) with VisiCalc-style slash commands.",
         _ => "A working spreadsheet with formulas.",
     };
 
     public static bool AppliesTo(string platformId) =>
-        PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "cpm-z80";
+        PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "cpm-z80" or "atari8" or "zx-spectrum";
 
     /// <summary>The editable source files of the template for a platform, by project-relative name inside the source folder.</summary>
     public static Dictionary<string, string> SourceFiles(string platformId, MacTargetProfile? profile = null)
@@ -43,7 +45,8 @@ public static class SpreadsheetApp
             "mac" => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h"), ("ss_mac.c", "ss_mac.c")],
             "dos-x86" => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h"), ("ss_dos.c", "ss_dos.c")],
             "amiga" => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h"), ("ss_amiga.c", "main.c")],
-            "c64" or "apple2" => TextFiles("ss_term_cc65.c"),
+            "c64" or "apple2" or "atari8" => TextFiles("ss_term_cc65.c"),
+            "zx-spectrum" => [.. TextFiles("ss_term_zx.c"), ("zx_tape.c", "zx_tape.c"), ("zx_tape.h", "zx_tape.h"), ("ss_zx_file.c", "ss_zx_file.c")],
             "cpm-z80" => TextFiles("ss_term_cpm.c"),
             _ => throw new ArgumentException($"There is no spreadsheet for '{platformId}'.", nameof(platformId)),
         };
@@ -62,7 +65,10 @@ public static class SpreadsheetApp
             result["ss_config.h"] = TextConfig();
         }
 
-        result["ss_selftest.h"] = Read("ss_selftest.h");
+        if (platformId != "zx-spectrum") // the self-test reopens a file, which a tape cannot do by itself
+        {
+            result["ss_selftest.h"] = Read("ss_selftest.h");
+        }
 
         return result;
     }

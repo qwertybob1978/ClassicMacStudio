@@ -30,10 +30,12 @@ public sealed class AltirraRunner : IEmulatorRunner
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
         var xl = request.Profile.Id != ClassicComputers.Atari800;
+        // The H: device: programs run without a DOS, so this is where their files go (H:NAME, the build folder).
+        var files = Path.Combine(request.ProjectDirectory, "build");
         return new(executable,
             // /portable keeps the emulator's settings beside it (not in the registry); BASIC must be off for a binary program.
             ["/portable", "/skipsetup", xl ? "/hardware:800xl" : "/hardware:800", xl ? "/memsize:64K" : "/memsize:48K",
-                xl ? "/pal" : "/ntsc", "/nobasic", "/run", request.ProgramPath],
+                xl ? "/pal" : "/ntsc", "/nobasic", "/hdpathrw:" + files, "/run", request.ProgramPath],
             request.ProjectDirectory);
     }
 }

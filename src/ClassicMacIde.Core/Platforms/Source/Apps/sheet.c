@@ -1265,7 +1265,9 @@ int ss_copy(int scol, int srow, int dcol, int drow)
 
 /* ------------------------------------------------------------------ file access */
 
-#ifdef SS_RAWIO
+#if defined(SS_EXTERNAL_IO)
+/* ss_fopen, ss_fvalid, ss_fclose, io_puts and io_getline come from the platform (ss_zx_file.c). */
+#elif defined(SS_RAWIO)
 /* cc65 uses the low-level file calls: the stdio layer costs more memory than a small machine can spare. */
 static char io_buf[64];
 static int io_len, io_pos;

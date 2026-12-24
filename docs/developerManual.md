@@ -44,9 +44,9 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
 
 ## Architecture
 
@@ -1254,15 +1254,28 @@ Where assembler and platform tricks would speed up the games (backend primitives
 
 New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](../docs/editor-specs.md).
 
-## Atari 8-bit, ZX Spectrum and VIC-20 (first stage)
+## Atari 8-bit, ZX Spectrum and VIC-20
 
 `Platforms/Source/ClassicComputers.cs` holds the three platforms (`atari8`, `zx-spectrum`, `vic20`): profiles, the
 text screen template, the build steps (`cl65 -t atarixl|atari|vic20`, `zcc +zx -create-app`) and the two VIC-20 linker
 configurations cc65 does not ship (+3 KB and +8 KB; +32 KB uses cc65's `vic20-32k.cfg`). The runners are in
 `Emulators/ClassicComputerRunners.cs` (`AltirraRunner`, `FuseRunner`) and `ViceRunner("vic20")` (`xvic -memory`).
-`EditorLayouts.Capabilities` returns no editors for them; adding a backend means removing that platform from the early
-return and declaring the editor in the capability table, with a case in `EditorLayoutTests` or `ClassicComputerTests`.
-VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectrum have no disk export.
+`EditorLayouts.Capabilities` returns the Designer only, and only for the profiles of
+`ClassicComputers.SupportsForms` (every Atari and Spectrum profile, the VIC-20 with 32 KB); adding another backend means
+declaring its editor there, with a case in `EditorLayoutTests` or the tests named below.
+VIC-20 shares the Commodore floppy media (`ProjectDiskImage`).
+
+**Applications.** The spreadsheet (`Apps/sheet.c`, `ss_text.c`, grid sizes per machine in `sheet.h`) and the small-screen
+word processor (`Apps/wp_small.c` over `wp_core`) draw through the terminal layer `ss_term.h`: `ss_term_cc65.c` on the
+Atari and VIC-20, `ss_term_zx.c` (ROM font, keyboard matrix) on the Spectrum. The Spectrum saves with `zx_tape.c` (ROM
+tape routines) and `ss_zx_file.c`, and its application builds use `-zorg=24576`. `SpreadsheetApp.AppliesTo` and
+`WordProcessorTemplate` decide which profiles are offered. `SmallComputerAppTests` creates and builds every one.
+
+**Forms.** `ClassicComputerForms` wraps `PetwinFormSupport` with the machine's width. `PetwinCodeGenerator.ColumnsOf` and
+`RowsOf` give 40 x 24, 32 x 24 and 22 x 23; `PetwinWidgetCatalog.CreateRegistry(columns, rows)` cuts default widget sizes
+to fit. The runtime `platforms/c64/petwin/petwin.c` has one screen backend per machine; code outside the Commodore
+machines names glyphs with the `G_*` macros. `PetwinPalette.For` holds the colour maps the designer preview shares with
+the runtime (keep them equal). `SmallComputerFormTests` checks the layout, the editors and the build of each profile.
 
 ## Tool installer script
 
