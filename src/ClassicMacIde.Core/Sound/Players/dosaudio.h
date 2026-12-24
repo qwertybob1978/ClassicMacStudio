@@ -62,6 +62,8 @@ typedef struct SongState {
     int order, pattern, row, speed, tick, paused;
     unsigned char muted[TRACKS];
     unsigned char levels[TRACKS];   /* 0..64, for the meters */
+    unsigned char instruments[TRACKS];
+    int pitches[TRACKS];            /* MIDI note * 16 */
     unsigned long ticks;
 } SongState;
 
@@ -84,11 +86,30 @@ extern int synth_driver_count, pcm_driver_count;
 extern volatile unsigned long irq_count;          /* sound card interrupts seen */
 extern unsigned long played_samples, mixed_samples, underruns;
 extern int sb_dsp_major;                          /* generation of the Sound Blaster that answered, 0 = none */
+extern unsigned char sound_late;                  /* the machine is only just keeping up: draw less */
 
 /* The programmable interval timer: rate 0 restores the 18.2 Hz of DOS. */
 void timer_start(unsigned long hz, void (*handler)(void));
 void timer_stop(void);
 
 int cpu_class(void);                              /* 0 = 8086/186, 2 = 286, 3 = 386 or better */
+
+/* ---- main.c ---- */
+/* "C-4 01 A0F": a pattern cell of five bytes as ten characters and a zero. */
+void format_cell(char* to, const unsigned char __far* cell);
+
+/* ---- dosherc.c: the 720 x 348 Hercules screen ---- */
+#define HERC_TRACKS 8
+extern void (*herc_service)(void);                /* keeps the sound going; called while drawing */
+int herc_present(void);
+void herc_open(void);
+void herc_close(void);
+void herc_frame(const char* card);
+void herc_headers(const SongState* view, int first, int audible);
+void herc_status(const SongState* view);
+void herc_pattern(const SongState* view, int first, int redraw);
+void herc_meters(const SongState* view, int reset);
+void herc_list(const char* const* names, int count, int at);
+void herc_message(const char* message);
 
 #endif

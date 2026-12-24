@@ -28,7 +28,7 @@ public static class GameWorkspace
             folders.Add("assets/tiles");
         }
 
-        if (layout.Charset || (layout.Tiles && CharsetPlatforms.Supports(platformId))) folders.Add("assets/charsets");
+        if (layout.Charset || (layout.Tiles && platformId != "dos-x86" && CharsetPlatforms.Supports(platformId))) folders.Add("assets/charsets");
         if (layout.Rules) folders.Add("assets/rules");
         if (layout.Scene) folders.Add("assets/scenes");
         if (layout.Level) folders.Add("assets/levels");
@@ -111,11 +111,10 @@ public static class GameWorkspace
     {
         ArgumentException.ThrowIfNullOrEmpty(projectDirectory);
         var profile = GameProfile.Detect(projectDirectory, sourceFolder);
-        // A sound project has no game content: it gets the sound folder only.
-        IReadOnlyList<string> assetFolders = Sound.SidTrackerProject.IsSoundProject(Path.Combine(projectDirectory, sourceFolder)) ||
-            Sound.ModTrackerProject.IsSoundProject(Path.Combine(projectDirectory, sourceFolder)) ||
-            Sound.DosTrackerProject.IsSoundProject(Path.Combine(projectDirectory, sourceFolder))
-            ? ["assets/sound"]
+        // A sound project has no game content: it gets the sound folder, and on DOS the folder of the tracker's font.
+        var sourcePath = Path.Combine(projectDirectory, sourceFolder);
+        IReadOnlyList<string> assetFolders = Sound.DosTrackerProject.IsSoundProject(sourcePath) ? ["assets/sound", "assets/charsets"]
+            : Sound.SidTrackerProject.IsSoundProject(sourcePath) || Sound.ModTrackerProject.IsSoundProject(sourcePath) ? ["assets/sound"]
             : AssetFolders(platformId, profile);
         foreach (var folder in assetFolders.Concat(["docs", "build", sourceFolder]))
         {
