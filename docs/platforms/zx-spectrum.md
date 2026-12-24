@@ -3,8 +3,8 @@
 ClassicStudio builds C programs for the Sinclair ZX Spectrum with Z88DK into a `.tap` tape file. This is a first stage: a
 text screen program. There are no asset editors, beeper or AY sound model, game templates or disk export yet.
 
-> **Not verified in an emulator.** The build is checked (the TAP file is produced and its structure read), but the
-> program has not been run in Fuse or on a Spectrum.
+The text screen program has been seen on screen in Fuse 1.10.2 on the 48K and 128K machines. Key input, real hardware
+and replicas have not been tried.
 
 ## Profiles
 

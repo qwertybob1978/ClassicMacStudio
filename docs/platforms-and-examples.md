@@ -13,7 +13,7 @@ templates that fit the target. For a game manual or capture, use the [game galle
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage; not run in an emulator) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
 
 ## Desktop application example: Spreadsheet

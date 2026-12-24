@@ -20,7 +20,7 @@ Note: scroll all the way down to see part of my collection 😉
 | [Apple II](docs/platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](docs/platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
 | [Atari 8-bit](docs/platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](docs/platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage; not run in an emulator) |
+| [ZX Spectrum](docs/platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](docs/platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
 
 The platform guides list project templates, compilers, emulator options, media requirements and compatibility.
