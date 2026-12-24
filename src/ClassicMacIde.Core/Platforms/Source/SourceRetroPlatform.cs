@@ -107,7 +107,13 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         if (Apps.SpreadsheetApp.IsSpreadsheet(templateId))
         {
             var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
-            return new MacTemplateOutput(sheet, Apps.SpreadsheetApp.SourceFiles(Id, profile));
+            var sheetFiles = Apps.SpreadsheetApp.SourceFiles(Id, profile);
+            foreach (var (fileName, content) in RetroMachines.Runtime(Id))
+            {
+                sheetFiles[fileName] = content;
+            }
+
+            return new MacTemplateOutput(sheet, sheetFiles);
         }
 
         if (Sound.SidTrackerProject.Supports(Id) && templateId == Sound.SidTrackerProject.TemplateId)
@@ -184,6 +190,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             {
                 sourceFiles[fileName] = content;
             }
+        }
+
+        foreach (var (fileName, content) in RetroMachines.Runtime(Id))
+        {
+            sourceFiles[fileName] = content;
         }
 
         if (Id == PlatformFamily.UltimateId)

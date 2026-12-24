@@ -41,6 +41,8 @@ ArcEm and RPCEmu contain no ROMs, and ClassicStudio downloads none.
 - Oric: you install Oricutron (with the ROMs its distribution carries) yourself.
 - BBC Micro: the B-em release carries the Acorn ROMs, so the tool installer downloads it only when you ask (`-Components b-em` or `-All`).
 - Amstrad CPC: the Caprice32 release the tool installer downloads carries the Amstrad CPC ROMs.
+- TRS-80 Model 4 / 4P: trs80gp has the ROMs and DOS disks built in, so the tool installer downloads it only when you ask
+  (`-Components trs80gp` or `-All`). The disks ClassicStudio builds contain no ROM or DOS code.
 
 ## Atari ST and STE
 

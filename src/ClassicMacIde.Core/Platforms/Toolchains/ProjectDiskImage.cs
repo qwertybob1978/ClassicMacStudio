@@ -19,6 +19,7 @@ public sealed record FloppyMedium(string Name, string Extension, int Size, strin
 
     public byte[] ToFlux(byte[] image) => RawSize == 0 ? image
         : Extension == ".atr" ? image[AtariDisk.HeaderSize..]
+        : Extension == ".jv3" ? image[Trs80Disk.HeaderSize..]
         : Plus3Disk.Sectors(image);
 }
 
@@ -45,6 +46,9 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
 
     public static readonly FloppyMedium Bbc = new("BBC Micro 100 KB DFS", ".ssd", DfsDisk.Size, "acorn.dfs.ss", 40, 1,
         Drive: FloppyDriveType.FiveAndQuarterDd);
+    /// <summary>A JV3 image; the flux writer gets its sectors (40 tracks of 18 x 256 bytes, numbered from 0).</summary>
+    public static readonly FloppyMedium Trs80 = new("TRS-80 Model 4 180 KB (bootable)", ".jv3", Trs80Disk.ImageSize, "zx.opus.ss40", 40, 1,
+        Drive: FloppyDriveType.FiveAndQuarterDd, RawSize: Trs80Disk.RawSize);
     public static readonly FloppyMedium AtariSt = new("Atari ST 720 KB DS/DD", ".st", AtariStDisk.Size, "atarist.720", 80);
     /// <summary>The compressed image of the same disk, for emulators and tools that read MSA; its size varies.</summary>
     public static readonly FloppyMedium AtariStMsa = new("Atari ST MSA image (720 KB disk)", ".msa", AtariStDisk.Size, "atarist.720", 80);
@@ -66,6 +70,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "apple2" => Apple,
         "cpm-z80" => Cpm,
         "bbc" => Bbc,
+        "trs80" => Trs80,
         "atari-st" => AtariSt,
         "msx" => Msx720,
         "atari8" => Atari,
@@ -101,6 +106,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "c64" or "c64u" or "vic20" or "pet" or "plus4" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
             "bbc" => Path.Combine(output, name + ".bin"),
+            // The build writes the complete bootable disk.
+            "trs80" => Path.Combine(output, name + ".jv3"),
             "cpm-z80" or "msx" => Path.Combine(output, name + ".com"),
             "atari-st" => Path.Combine(output, Source.AtariSt.ProgramName(Path.GetFileNameWithoutExtension(projectFile)).ToLowerInvariant() + ".prg"),
             "atari8" => Path.Combine(output, name + ".xex"),

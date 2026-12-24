@@ -25,6 +25,8 @@ see the [Acorn guide](platforms/archimedes.md)), and the FreeRTOS kernel. It als
 includes the Spectrum ROMs under Amstrad's permission; the Caprice32 release likewise carries the Amstrad ROMs, as VICE does the
 Commodore ones. B-em (BBC Micro) is optional: its release carries the Acorn ROMs, whose redistribution is not confirmed, so you
 decide whether to install it (name `b-em`, or use `-All`). Oricutron (Oric) is not installed: no official download was reachable.
+trs80gp (TRS-80) is optional too (`trs80gp`, or `-All`): the program has the TRS-80 ROMs and DOS disks built in. Its download
+is checked against the SHA-256 the script pins.
 With `-All` or by name it
 also installs OpenCBM for XUM1541, installs MinGW through winget and builds Retro68 and amiga-gcc inside WSL (about
 an hour each) and the Acorn compiler (`riscos-gcc`). The default set also includes Basilisk II and Greaseweazle. No ROMs or
@@ -95,3 +97,4 @@ Set-Location C:\src\ClassicStudio
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
