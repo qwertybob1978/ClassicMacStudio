@@ -67,6 +67,7 @@ The IDE supports C, the language closest to machine language available on every 
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure,
   pseudo-3D racing (Sunset Circuit, using the Track editor) and more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
 - **Play table games**: Flip Fields (board), Twenty-One Table (cards) and Lucky Reels (casino), see [Flip Fields](docs/games/types/board/reversi/flip-fields.md), [Twenty-One Table](docs/games/types/cards/blackjack/twentyone-table.md) and [Lucky Reels](docs/games/types/casino/slot-machine/lucky-reels.md).
+- **Processor and coprocessor choice for DOS**: compile for the 8088, NEC V20/V30 or 80286, with automatic, no or required 8087/80287/80387 floating point.
 - **Extended PC support for DOS**: one menu item adds a C API (`xpc.h`) to a DOS project for expanded memory (LIM EMS, 4 MB with a [PicoMEM](https://github.com/FreddyVRetro/ISA-PicoMEM) card) and the card's command interface, USB devices, Wi-Fi status, clock and floppy images. Programs keep running without the hardware. See [Extended PC support](docs/userManual.md#extended-pc-support-picomem-and-ems).
 - **Simulate a city** with Metro Planner: zone, build roads and power, set taxes and survive disasters, with rule tables in the Data editor.
 - **Model, generate and configure** with Mesh, Generator and Config. Vector Arena uses exported mesh geometry, Crypt

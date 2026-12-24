@@ -187,6 +187,10 @@ assembled bytes are embedded and checked against the source when cc65 is present
 Z88DK's TAP file, writes a +3DOS file system with a `DISK` BASIC loader and wraps it in a `.dsk`. A `FloppyMedium` with
 `RawSize` set is written to a physical disk from `ToFlux`, its bare sector data.
 
+**DOS processor and coprocessor.** `DosCompilerOptions` writes `dos-compiler.cfg`; `build.bat` turns it into
+`CPU_ARGS` and `FPU_ARGS` for every `wcc` and `wcl` line. Open Watcom needs no patch: the V20 is an 80186 target, and
+its own opcodes are inline assembly in `platforms/dos/runtime/v20/nec_v20.h`.
+
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
 image writers and packages Commodore PRGs into D64, D71 or D81 with the selected PETSCII disk label.

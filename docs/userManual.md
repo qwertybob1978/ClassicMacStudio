@@ -261,6 +261,28 @@ See [Run in PCem](platforms/dos-pc.md#run-in-pcem) for the machines, ROMs and li
 The **Run** menu shows additional operations according to the project's capabilities.
 Use **Window > Editors > Tests** for the shared host game tests.
 
+### Processor and math coprocessor (DOS)
+
+For a DOS project, **Run > Processor (compile for)** and **Run > Math coprocessor** set what Open Watcom compiles for.
+The choice is kept in `dos-compiler.cfg` in the project folder and used by the next build, also from the command line.
+
+| Processor | Compiles | Runs on |
+|---|---|---|
+| Intel 8088 / 8086 (default) | `-0` | every PC |
+| NEC V20 / V30 | `-1`, and `#include "nec_v20.h"` works | V20, V30, 80186 and later (not an 8088) |
+| Intel 80286 | `-2` | 80286 and later |
+
+| Math coprocessor | Compiles | Without a coprocessor in the machine |
+|---|---|---|
+| Automatic (default) | `-fpi` | emulated |
+| None | `-fpc` | runs; a coprocessor is never used |
+| Require 8087, 80287 or 80387 | `-fpi87` (`-fp2`, `-fp3`) | does not work |
+
+`nec_v20.h` gives the NEC-only instructions (bit set, clear, test and invert; packed BCD add and subtract). An 8088
+crashes on them, so test `nec_v20_present()` first. Profiles for the 80386 keep their 386 code and take only the
+coprocessor choice. The FreeRTOS programs do not save coprocessor registers when they switch tasks: use floating point
+in one task only.
+
 ### Extended PC support (PicoMEM and EMS)
 
 A DOS project can use expanded memory and the [PicoMEM](https://github.com/FreddyVRetro/ISA-PicoMEM) ISA card from your
