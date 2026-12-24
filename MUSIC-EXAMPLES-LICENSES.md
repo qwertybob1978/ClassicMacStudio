@@ -15,6 +15,21 @@ ever parsed as data by the MOD/MIDI importers.
 | `rhythmove.mid` | Rhythmove | northivanastan | https://opengameart.org/content/rhythmove | CC0 1.0 |
 | `melody-town-theme.mid` | Melody Town Theme | CleytonKauffman | https://opengameart.org/content/midi-town-theme-melody | CC0 1.0 |
 
+The nine original synthesizer songs are not files from elsewhere: their notes are written in
+[`SynthSongs.cs`](https://github.com/qwertybob1978/ClassicStudio/blob/main/src/ClassicMacIde.Core/Sound/Songs/SynthSongs.cs),
+as original compositions for ClassicStudio, and their samples are synthesised by ClassicStudio's own code. They are dedicated
+to the public domain under CC0 1.0, as *Neon Horizon* is. Their titles:
+
+- Chrome Tide
+- Glass Orbit
+- Arcade Nightline
+- Solar Harbor
+- Voltage Runner
+- Midnight Circuit
+- Aurora Gate
+- Copper Skyline
+- Last Satellite
+
 Credit line for the three CityXen modules: music by CityXen (CXN), https://github.com/cityxen/mods.
 
 Do not add a file here unless its licence can be verified on its source page; list it in `SoundExamples` and in this table.

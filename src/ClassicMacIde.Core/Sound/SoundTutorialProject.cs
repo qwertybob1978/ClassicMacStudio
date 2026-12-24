@@ -20,13 +20,20 @@ public static class SoundTutorialProject
         ("neon-horizon", "neon-horizon", "Neon Horizon (original, rhythmic, several themes)"),
     ];
 
+    /// <summary>The original synthesizer songs a project can be created with as well.</summary>
+    public static IReadOnlyList<(string Id, string Short, string Title)> OriginalSongs { get; } =
+        [.. Sound.Songs.SynthSongs.All.Select(s => (s.Id, s.Id, s.Title + " (original, " + s.Character.Split(':')[0] + ")"))];
+
+    /// <summary>The short file name of a song of either list.</summary>
+    public static string ShortNameOf(string tuneId) => Songs.Concat(OriginalSongs).Single(s => s.Id == tuneId).Short;
+
     /// <summary>
     /// Creates the project in <paramref name="directory"/> with <paramref name="tuneId"/> as the song the program plays, for the
     /// target profile <paramref name="profileId"/> (default: the Commodore 64 Ultimate), and returns the <c>.cmideproj</c> path.
     /// </summary>
     public static string Create(string directory, string tuneId = "grieg-mountain-king", string profileId = PlatformFamily.UltimateU64)
     {
-        if (Songs.All(s => s.Id != tuneId)) { throw new ArgumentException("Unknown tutorial song: " + tuneId, nameof(tuneId)); }
+        if (Songs.Concat(OriginalSongs).All(s => s.Id != tuneId)) { throw new ArgumentException("Unknown tutorial song: " + tuneId, nameof(tuneId)); }
         var platformId = profileId.StartsWith("c64u-", StringComparison.Ordinal) ? PlatformId
             : profileId.StartsWith("amiga-", StringComparison.Ordinal) ? "amiga"
             : profileId.StartsWith("dos-", StringComparison.Ordinal) ? "dos-x86" : "c64";
@@ -43,7 +50,7 @@ public static class SoundTutorialProject
         // The chosen song is the one the program plays. The IDE loads every asset of assets/ into its editors and the last one
         // wins, so the other songs live in docs/songs and are opened from the Project explorer.
         var suffix = dos ? "-dos" : amiga ? "-mod" : SidTrackerProject.SidCountFor(platformId) == 8 ? "-8sid" : "-3voice";
-        foreach (var (id, shortName, _) in Songs)
+        foreach (var (id, shortName, _) in Songs.Concat(OriginalSongs.Where(s => s.Id == tuneId)))
         {
             var path = id == tuneId ? Path.Combine(soundFolder, SidTrackerProject.SongFile) : Path.Combine(otherSongs, shortName + suffix + ".cmsound");
             var example = SoundExamples.All.Single(e => e.Id == id);
@@ -58,13 +65,14 @@ public static class SoundTutorialProject
             : suffix == "-8sid" ? "arranged over 8 SIDs (18 music voices, 6 voices kept free for effects)" : "arranged for the three voices of one SID";
         File.WriteAllText(Path.Combine(directory, "docs", "SOUND-TUTORIAL.md"),
             "# Music tutorial project\n\n" +
-            "`assets/sound/song.cmsound` is the song the program plays: " + Songs.Single(s => s.Id == tuneId).Title + ",\n" +
+            "`assets/sound/song.cmsound` is the song the program plays: " + Songs.Concat(OriginalSongs).Single(s => s.Id == tuneId).Title + ",\n" +
             arrangement + ".\n" +
             "The other songs in `docs/songs` are arranged the same way (Grieg and Bach are public domain from the\n" +
-            "Mutopia Project, Neon Horizon is an original CC0 piece).\n\n" +
+            "Mutopia Project, Neon Horizon is an original CC0 piece). Nine more original songs open from the Sound tab's\n" +
+            "Examples menu: open one, save it as assets/sound/song.cmsound and build.\n\n" +
             "Build and Run shows the tracker. Keys: SPACE pause, R restart, + and - order, " +
-            (dos ? "cursor left/right more tracks, 1-9 0 [ ] mute a track, C choose the sound card, Q quit.\n"
-                : amiga ? "1-4 mute a channel, Q quit.\n" : "cursor left/right other voices, 1-7 mute a voice, Q quit.\n") +
+            (dos ? "cursor left/right more tracks, 1-9 0 [ ] mute a track, C choose the sound card, S choose the song, Q quit.\n"
+                : amiga ? "1-4 mute a channel, S choose the song, Q quit.\n" : "cursor left/right other voices, 1-7 mute a voice, Q quit.\n") +
             "Edit the song in the Sound tab, save, and build again.\n" +
             "The full walk-through is `docs/sound-tutorial.md` in the ClassicStudio repository and in the Help menu.\n");
         return projectFile;
@@ -73,6 +81,7 @@ public static class SoundTutorialProject
     /// <summary>The song of <paramref name="example"/> imported onto the SID and arranged over 8 SIDs with the effect voices kept free.</summary>
     public static SoundProject Arrange(SoundExample example, int? tracks = null)
     {
+        if (example.Kind == SoundExampleKind.Song) { return SoundExamples.Import(example, "sid6581", 8).Project; }
         var project = SoundExamples.Import(example, "sid6581").Project;
         project.SidCount = 8;
         project.ReserveEffectVoices = true;

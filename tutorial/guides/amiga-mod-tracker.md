@@ -31,6 +31,7 @@ The screen shows the current pattern (one column per Paula channel), and a wavef
 | R | Restart the song |
 | + and - | Next or previous position in the order list |
 | 1 to 4 | Mute a channel |
+| S | Choose another song (the modules in `build/songs/`) |
 | Q or ESC | Quit |
 
 Mute three channels to hear what the fourth plays on its own.

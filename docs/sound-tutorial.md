@@ -24,6 +24,9 @@ Choose *Help > Create SID music tutorial project* and pick a song from the subme
   chord stabs, a pad, two themes with their own melodies, a counter melody, a rising bridge and an outro.
   `scripts/music/make-neon-horizon.py` writes the notes, so you can read and change the composition.
 
+*Original synthesizer songs*, in the menu and in each machine's submenu, starts the project with one of nine longer songs
+([list](userManual.md#original-synthesizer-songs)).
+
 The submenus *For an Amiga 500* and *For an Amiga 1200* make a four-channel **MOD tracker** project (see the
 [user manual](userManual.md)); the steps below follow the SID machines.
 

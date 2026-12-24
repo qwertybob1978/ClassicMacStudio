@@ -114,7 +114,7 @@ static void herc_frame(const char* card)
     rule(32);
     rule(44);
     rule(220);
-    text(1, 340, "SPACE PAUSE   R RESTART   +/- ORDER   1-9 0 [ ] MUTE   \x1B\x1A TRACKS   C CARD   Q QUIT", 0);
+    text(1, 340, "SPACE PAUSE  R RESTART  +/- ORDER  1-9 0 [ ] MUTE  \x1B\x1A TRACKS  C CARD  S SONG  Q QUIT", 0);
 }
 
 static void herc_headers(const SongState* view, int first, int audible)
@@ -272,11 +272,11 @@ static void herc_meters(const SongState* view, int reset)
     }
 }
 
-static void herc_list(const char* const* names, int count, int at)
+static void herc_list(const char* heading, const char* const* names, int count, int at)
 {
     int i;
     fill(20, 20, 50, 16 + count * ROW_HEIGHT, 0xFF);
-    text(24, 23, "SOUND CARD  (UP, DOWN, ENTER, ESC)", 1);
+    text(24, 23, heading, 1);
     for (i = 0; i < count; ++i) {
         int y = 34 + i * ROW_HEIGHT;
         fill(21, y, 48, ROW_HEIGHT, i == at ? 0xFF : 0);

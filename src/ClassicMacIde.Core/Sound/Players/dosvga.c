@@ -131,7 +131,7 @@ static void two_hex(char* to, int value)
 }
 
 /* ---------------------------------------------------------------- the parts of the screen */
-static const char keys[] = "SPACE PAUSE  R RESTART  +/- ORDER  1-9 0 [ ] MUTE  \x1B\x1A TRACKS  C CARD  Q QUIT";
+static const char keys[] = "SPACE PAUSE R RESTART +/- ORDER 1-9 0 [ ] MUTE \x1B\x1A TRACKS C CARD S SONG Q QUIT";
 
 static void vga_frame(const char* card)
 {
@@ -332,11 +332,11 @@ static void vga_meters(const SongState* view, int reset)
     }
 }
 
-static void vga_list(const char* const* names, int count, int at)
+static void vga_list(const char* heading, const char* const* names, int count, int at)
 {
     int i;
     fill(16, 40, 48, 28 + count * 12, BLUE);
-    text(20, 46, "SOUND CARD  (UP, DOWN, ENTER, ESC)", YELLOW, BLUE, 1);
+    text(20, 46, heading, YELLOW, BLUE, 1);
     for (i = 0; i < count; ++i) {
         int y = 62 + i * 12, back = i == at ? CYAN : BLUE;
         fill(17, y, 46, 12, back);

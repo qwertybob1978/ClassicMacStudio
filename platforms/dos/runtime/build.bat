@@ -266,12 +266,15 @@ call "%WATCOM%\owsetenv.bat" >nul
 if errorlevel 1 exit /b 2
 pushd "%OUTPUT%"
 if errorlevel 1 exit /b 2
+rem Projects made before the song files have no dossongs.c.
+set "SONG_LOADER="
+if exist "%SOURCE_DIR%\dossongs.c" set SONG_LOADER="%SOURCE_DIR%\dossongs.c"
 rem -s: the interrupt handlers run on the interrupted stack. 8086 code; 386 instructions only behind a CPU check.
 rem The graphics screens are linked when the project has them (an older tracker project may not).
 set "SCREENS="
 if exist "%SOURCE_DIR%\dosherc.c" set SCREENS="%SOURCE_DIR%\dosherc.c"
 if exist "%SOURCE_DIR%\dosvga.c" set SCREENS=%SCREENS% "%SOURCE_DIR%\dosvga.c"
-wcl -q -bt=dos %CPU_ARGS% %FPU_ARGS% -ml -ox -s -k8192 -i="%SOURCE_DIR%" -fe=TRACKER.EXE "%SOURCE_DIR%\main.c" "%SOURCE_DIR%\dosplayer.c" "%SOURCE_DIR%\dossynth.c" "%SOURCE_DIR%\dospcm.c" %SCREENS% "%SOURCE_DIR%\song_data.c"
+wcl -q -bt=dos %CPU_ARGS% %FPU_ARGS% -ml -ox -s -k8192 -i="%SOURCE_DIR%" -fe=TRACKER.EXE "%SOURCE_DIR%\main.c" "%SOURCE_DIR%\dosplayer.c" "%SOURCE_DIR%\dossynth.c" "%SOURCE_DIR%\dospcm.c" %SCREENS% "%SOURCE_DIR%\song_data.c" %SONG_LOADER%
 if errorlevel 1 goto :BuildFailed
 popd
 echo Built "%OUTPUT%\TRACKER.EXE" for DOS (cpu=%DOS_CPU%, fpu=%DOS_FPU%).
