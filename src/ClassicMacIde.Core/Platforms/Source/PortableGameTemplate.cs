@@ -159,6 +159,7 @@ internal static class PortableGameTemplate
         "amiga" => "retro_gfx_amiga.c",
         "c64" when hardwareId != Petwin.C128Native.Vdc80 => "retro_gfx_c64.c",
         "apple2" => "retro_gfx_apple2.c",
+        "atari-st" => "retro_gfx_atarist.c",
         "dos-x86" => hardwareId switch
         {
             // One backend source; the build selects the card with -DGFX_HERC / GFX_CGA2 / GFX_CGA4 / GFX_VGA.
@@ -191,8 +192,12 @@ internal static class PortableGameTemplate
     /// </summary>
     internal static bool Fits(string templateId, string platformId, string? hardwareId = null)
     {
+        // The ST's monochrome monitor gets no dithered copies of the colour art: only Mars Conquest has dedicated 1-bit art.
+        if (platformId == AtariSt.Id && AtariSt.IsMono(hardwareId) && IsGraphics(templateId) && BaseId(templateId) != MarsId)
+            return false;
+
         if (BaseId(templateId) == MarsId)
-            return IsGraphics(templateId) && PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" &&
+            return IsGraphics(templateId) && PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "atari-st" &&
                 (platformId != "apple2" || AppleGraphics.Is128K(hardwareId));
         // The Commodore 64 Ultimate offers exactly what the C64 offers until its own editions land (spec phase 3).
         platformId = PlatformFamily.Base(platformId);
@@ -265,7 +270,7 @@ internal static class PortableGameTemplate
         string[] common = graphics
             ? ["retro_game.h", "retro_gfx.h", "retro_gfx_game.h", "retro_sound.h", backend, .. baseId == HcmId || WorkshopGameAssets.Stem(baseId) is not null ? [] : new[] { "retro_art.h" }, .. GraphicsFiles(baseId)]
             : ["retro_game.h", backend, drawing, .. baseId == HcmId ? new[] { "retro_gfx_game.h" } : []];
-        if (backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_amiga.c" or "retro_gfx_apple2.c")
+        if (backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_amiga.c" or "retro_gfx_apple2.c" or "retro_gfx_atarist.c")
             common = [.. common, "retro_gfx_dirty.h"];
         if (graphics && backend != "retro_gfx_host.c")
             common = [.. common, "retro_gfx_fps.h"];
@@ -323,7 +328,7 @@ internal static class PortableGameTemplate
             if (backend == "retro_gfx_c64.c") sources[backend] = "#define RETRO_C64_MAX_TILES 64\n#define SAVE_POOL 8\n" + sources[backend];
             if (backend == "retro_gfx_apple2.c") sources[backend] = "#define RETRO_A2_MAX_TILES 64\n" + sources[backend];
             // The fill-based road of the DOS and host builds is too slow for the Amiga and the 68000 Macintosh: they draw it from tiles.
-            if (backend is "retro_gfx_amiga.c" or "retro_gfx_mac.c") sources["main.c"] = "#define RACE_REDUCED 1\n" + sources["main.c"];
+            if (backend is "retro_gfx_amiga.c" or "retro_gfx_mac.c" or "retro_gfx_atarist.c") sources["main.c"] = "#define RACE_REDUCED 1\n" + sources["main.c"];
         }
         if (baseId == FlipId)
         {
@@ -396,6 +401,7 @@ internal static class PortableGameTemplate
         "retro_gfx_c64.c" => "c64",
         "retro_gfx_apple2.c" => "apple2",
         "retro_gfx_dos.c" => "dos-x86",
+        "retro_gfx_atarist.c" => "atari-st",
         _ => "",
     };
 

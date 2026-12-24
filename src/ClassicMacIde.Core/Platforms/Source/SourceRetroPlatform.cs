@@ -139,6 +139,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             "c64" or "c64u" or "apple2" => "retro_game_cc65.c",
             "cpm-z80" => "retro_game_cpm.c",
             "amiga" => "retro_game_amiga.c",
+            "atari-st" => "retro_game_atarist.c",
             _ => null,
         };
         var sourceFiles = PortableGameTemplate.IsGame(templateId) && gameBackend is not null
@@ -153,6 +154,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             using var aux = typeof(SourceRetroPlatform).Assembly.GetManifestResourceStream("ClassicMacIde.Games.retro_aux.h")!;
             using var reader = new StreamReader(aux);
             sourceFiles["retro_aux.h"] = reader.ReadToEnd();
+        }
+
+        if (Id == AtariSt.Id)
+        {
+            AtariSt.AddRuntime(sourceFiles, templateId);
         }
 
         if (Id == PlatformFamily.UltimateId)
@@ -211,7 +217,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     public static IReadOnlyList<MacTargetProfile> AllProfiles { get; } =
         Array.AsReadOnly(
             new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
-                    ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20() }
+                    ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20(), AtariSt.CreatePlatform() }
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 
     public static SourceRetroPlatform CreateCommodore64() => new(

@@ -24,7 +24,7 @@ public static class WordProcessorTemplate
     public static bool Handles(string templateId) => templateId is TemplateId or TextTemplateId;
 
     /// <summary>The platforms that have the example.</summary>
-    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80"];
+    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "atari-st"];
 
     /// <summary>The wizard entries for a platform (empty when the hardware cannot run the example).</summary>
     public static IReadOnlyList<RetroProjectTemplate> For(string platformId, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
@@ -68,6 +68,7 @@ public static class WordProcessorTemplate
         "dos-x86" => "An LVGL word processor with a toolbar, a page view and a status bar, built with Open Watcom. " +
                      "Hercules and CGA 640 profiles.",
         "amiga" => "An LVGL word processor with a colour toolbar, a styled page (two sizes, colours, underline) and a status bar.",
+        "atari-st" => "A WordStar-style word processor for TOS on 80 columns (monochrome, or medium resolution on a colour monitor): menu bar, ruler, block commands and find and replace.",
         "c64" => "A petwin PETSCII word processor: menu bar, toolbar buttons, colour styles and a status line. " +
                  "The 80-column C128 profile shows a wider page and more statistics.",
         "apple2" => "An 80-column word processor for the enhanced IIe: MouseText menu bar and toolbar, dropdown menus and " +
@@ -148,6 +149,10 @@ public static class WordProcessorTemplate
                 files["main.c"] = Read("wp_cpm_main.c");
                 files["wp_config.h"] = Config("#define WP_CAPACITY 10000\r\n/* The Commodore 128 CP/M console is an ADM-31; remove this line for an ANSI/VT100 terminal. */\r\n#define WP_TERM_ADM31");
                 break;
+            case "atari-st":
+                files["main.c"] = Read("wp_cpm_main.c");
+                files["wp_config.h"] = Config("#define WP_CAPACITY 20000\r\n#define WP_TERM_VT52");
+                break;
             default:
                 throw new ArgumentException($"Platform '{platformId}' has no word processor example.", nameof(platformId));
         }
@@ -163,6 +168,7 @@ public static class WordProcessorTemplate
         "mac" => "mac-plus-68k",
         "dos-x86" => "dos-8088-hercules",
         "amiga" => "amiga-1200",
+        "atari-st" => AtariSt.StColor,
         "c64" => "c64-pal",
         "apple2" => "apple-iie",
         _ => "c128-cpm",

@@ -47,7 +47,7 @@ public partial class MainWindow
     /// <summary>Smoke-test check: games show the Tests pane, applications do not, and the pane generates and passes every script of a real game.</summary>
     internal string? SelfTestGameTests(string dataDirectory, string? shot)
     {
-        foreach (var platform in new[] { "c64", "c64u", "mac", "dos-x86", "amiga", "apple2", "cpm-z80" })
+        foreach (var platform in new[] { "c64", "c64u", "mac", "dos-x86", "amiga", "apple2", "cpm-z80", "atari-st" })
         {
             if (!EditorLayouts.Defaults(platform, ProjectKind.Game, GameProfile.Arcade).Tests) return $"{platform}: a game does not show the Tests pane.";
             if (EditorLayouts.Defaults(platform, ProjectKind.Application, null).Tests) return $"{platform}: an application shows the Tests pane.";

@@ -678,7 +678,7 @@ public partial class MainWindow
             {
                 // The platform backend must agree with the header about the multi-voice (full music) edition.
                 var headerText = System.Text.Encoding.UTF8.GetString(header.Data);
-                foreach (var backend in new[] { "retro_gfx_c64.c", "retro_gfx_amiga.c" })
+                foreach (var backend in new[] { "retro_gfx_c64.c", "retro_gfx_amiga.c", "retro_gfx_atarist.c" })
                 {
                     var path = Path.Combine(directory, backend);
                     if (!File.Exists(path)) { continue; }
@@ -729,7 +729,7 @@ public partial class MainWindow
         _editorsShowAll = true;
         try
         {
-            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "dos-x86", "cpm-z80", "mac" })
+            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "dos-x86", "cpm-z80", "mac", "atari-st" })
             {
                 ApplyPlatform(DesignerPlatforms.For(id));
                 if ((_soundTab!.Visibility == Visibility.Visible) != SoundEditorAvailability.IsVisible(id))

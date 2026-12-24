@@ -101,6 +101,7 @@ public partial class MainWindow
         _paletteTab.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         var modes = AssetPlatformId switch
         {
+            "atari-st" => PaletteCapabilities.All.Where(c => c.ModeId.StartsWith("atari-st", StringComparison.Ordinal)),
             "amiga" => PaletteCapabilities.All.Where(c => c.ModeId.StartsWith("amiga", StringComparison.Ordinal)),
             "dos-x86" => PaletteCapabilities.All.Where(c => c.ModeId is "ega" or "vga"),
             "mac" => PaletteCapabilities.All.Where(c => c.ModeId == "mac"),

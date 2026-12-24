@@ -28,12 +28,13 @@ public static class SpreadsheetApp
         "amiga" => "A working spreadsheet on a 16-colour Intuition screen: toolbar, formula bar and a coloured bar chart. 26 x 100 cells, double precision.",
         "c64" => "A working spreadsheet for the 40-column screen (Commodore 64) or the 80-column screen (Commodore 128): VisiCalc-style commands and a text bar chart.",
         "apple2" => "A working spreadsheet for the Apple II 80-column screen with MouseText toolbar, formula bar and a text bar chart.",
+        "atari-st" => "A working spreadsheet for TOS: the 80-column screen of the monochrome or medium-resolution monitor, VisiCalc-style slash commands and a text bar chart.",
         "cpm-z80" => "A working spreadsheet for a CP/M terminal (ANSI/VT100 or the C128 CP/M ADM-31 terminal) with VisiCalc-style slash commands.",
         _ => "A working spreadsheet with formulas.",
     };
 
     public static bool AppliesTo(string platformId) =>
-        PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "cpm-z80";
+        PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "cpm-z80" or "atari-st";
 
     /// <summary>The editable source files of the template for a platform, by project-relative name inside the source folder.</summary>
     public static Dictionary<string, string> SourceFiles(string platformId, MacTargetProfile? profile = null)
@@ -45,6 +46,7 @@ public static class SpreadsheetApp
             "amiga" => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h"), ("ss_amiga.c", "main.c")],
             "c64" or "apple2" => TextFiles("ss_term_cc65.c"),
             "cpm-z80" => TextFiles("ss_term_cpm.c"),
+            "atari-st" => TextFiles("ss_term_st.c"),
             _ => throw new ArgumentException($"There is no spreadsheet for '{platformId}'.", nameof(platformId)),
         };
         var result = new Dictionary<string, string>();

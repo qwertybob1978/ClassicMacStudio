@@ -67,6 +67,7 @@ public static class SoundChips
         {
             "c64" => ["sid6581", "sid8580"],
             "amiga" => ["paula"],
+            "atari-st" => ["ay8910"],
             "apple2" => ["applespk", "ay8910"],
             "dos-x86" => ["pcspeaker", "opl2", "opl3", "sbpcm", "gus", "midi"],
             "mac" => ["macsnd"],

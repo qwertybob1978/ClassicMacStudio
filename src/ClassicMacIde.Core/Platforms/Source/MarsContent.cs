@@ -10,12 +10,12 @@ namespace ClassicMacIde.Core.Platforms.Source;
 /// </summary>
 internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool Compact, bool Mono, bool Native = false)
 {
-    internal int ScreenWidth => Id == "mac" ? 512 : 720;
-    internal int ScreenHeight => Id == "mac" ? 342 : 348;
+    internal int ScreenWidth => Id switch { "mac" => 512, "stmono" => 640, _ => 720 };
+    internal int ScreenHeight => Id switch { "mac" => 342, "stmono" => 400, _ => 348 };
 
     /// <summary>Visible map cells of the native layouts (16 x 16 pixel cells).</summary>
-    internal int ViewColumns => Id == "mac" ? 23 : 35;
-    internal int ViewRows => Id == "mac" ? 20 : 21;
+    internal int ViewColumns => Id switch { "mac" => 23, "stmono" => 30, _ => 35 };
+    internal int ViewRows => Id switch { "mac" => 20, "stmono" => 24, _ => 21 };
 
     internal static MarsEdition For(string backend, string? hardware)
     {
@@ -25,6 +25,7 @@ internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool
             else if (hardware.StartsWith("mac-")) backend = "retro_gfx_mac.c";
             else if (hardware.StartsWith("amiga-")) backend = "retro_gfx_amiga.c";
             else if (hardware.StartsWith("apple-")) backend = "retro_gfx_apple2.c";
+            else if (hardware.StartsWith("atari-st")) backend = "retro_gfx_atarist.c";
             else if (hardware.StartsWith("c64") || hardware.StartsWith("c128")) backend = "retro_gfx_c64.c";
         }
 
@@ -34,6 +35,8 @@ internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool
                 hardware.Contains("classic-") && !hardware.Contains("color") => new("mac", 64, 48, 12, false, true, true),
             "retro_gfx_mac.c" => new("mac", 64, 48, 12, false, false),
             "retro_gfx_amiga.c" => new("amiga", 64, 48, 12, false, false),
+            "retro_gfx_atarist.c" when hardware?.Contains("mono") == true => new("stmono", 64, 48, 12, false, true, true),
+            "retro_gfx_atarist.c" => new("st", 64, 48, 12, false, false),
             "retro_gfx_c64.c" when hardware is PlatformFamily.UltimateU64 or PlatformFamily.UltimateElite2 => new("ultimate", 64, 48, 12, false, false),
             "retro_gfx_c64.c" when hardware?.StartsWith("c128-native-", StringComparison.Ordinal) == true => new("c128", 32, 20, 4, true, false),
             "retro_gfx_c64.c" => new("vic", 32, 20, 4, true, false),
@@ -46,7 +49,7 @@ internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool
         };
     }
 
-    internal string Platform => Id switch { "vic" or "c128" or "ultimate" => "c64", "iie" => "apple2", "dos" => "dos-x86", _ => Id };
+    internal string Platform => Id switch { "vic" or "c128" or "ultimate" => "c64", "iie" => "apple2", "dos" => "dos-x86", "st" or "stmono" => "atari-st", _ => Id };
 }
 
 internal static class MarsContent

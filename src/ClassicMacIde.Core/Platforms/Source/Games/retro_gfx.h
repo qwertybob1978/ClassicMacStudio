@@ -105,7 +105,12 @@ void retro_gfx_beep(void);
 #define RETRO_GFX_FX_VOICES 6
 #define RETRO_GFX_SHARED_VOICES 0
 #endif
-#elif defined(__AMIGA__)
+#elif defined(RETRO_SOUND_MULTI) && defined(__atarist__)
+/* Atari ST: the three YM2149 channels, two tune voices and one reserved for effects. */
+#define RETRO_GFX_VOICES 3
+#define RETRO_GFX_FX_VOICES 1
+#define RETRO_GFX_SHARED_VOICES 0
+#elif defined(__AMIGA__) || defined(__atarist__)
 #define RETRO_GFX_VOICES 2
 #elif defined(__APPLE2__) || defined(__APPLE2ENH__)
 #define RETRO_GFX_VOICES 0
