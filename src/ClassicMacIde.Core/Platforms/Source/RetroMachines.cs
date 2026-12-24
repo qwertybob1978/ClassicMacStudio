@@ -74,6 +74,15 @@ public static class RetroMachines
     public const string OricId = "oric";
     public const string BbcId = "bbc";
     public const string CpcId = "cpc";
+    public const string OsborneId = "osborne1";
+    public const string OsborneSingle = "osborne1-sd";
+    public const string OsborneDouble = "osborne1-dd";
+
+    /// <summary>
+    /// Highest address an Osborne 1 program may reach: a 60 KB CP/M 2.2 has its BDOS near 0xDC00 (assumed, not read
+    /// from a machine), and the stack grows down from there.
+    /// </summary>
+    public const int OsborneMemoryTop = 0xD000;
 
     /// <summary>Highest address a CPC program may use: AMSDOS keeps its workspace above this.</summary>
     public const int CpcMemoryTop = 0xA6FC;
@@ -153,6 +162,16 @@ public static class RetroMachines
                     "cpc", ".bin", CpcArguments, ["--override=system.model=0"], "The same program as the CPC6128 build, loaded from disc."),
             ])
         { TextBackendOverride = "retro_game_cpc.c", SpreadsheetTerminal = "ss_term_cpc.c" },
+        new(OsborneId, "Osborne 1",
+            "Text programs, games and applications for the Osborne 1 under CP/M 2.2, built with Z88DK into a COM file and an Osborne floppy image.",
+            "CP/M 2.2", MachineToolchain.Z88dk, MacArchitecture.Z80, "mame-osborne1",
+            [
+                new(OsborneSingle, "Osborne 1 (single density)", "Z80A 4 MHz", 64, "52 x 24 text", 416, 240, 52, 24,
+                    "cpm", ".com", ["-m"], ["osborne1"], "Builds with Z88DK into a single-density (92 KB) disk; runs in MAME with your own ROMs."),
+                new(OsborneDouble, "Osborne 1 (double-density upgrade)", "Z80A 4 MHz", 64, "52 x 24 text", 416, 240, 52, 24,
+                    "cpm", ".com", ["-m"], ["osborne1"], "The same program on a double-density (185 KB) disk, for machines with the upgrade."),
+            ])
+        { TextBackendOverride = "retro_game_osborne.c", SpreadsheetTerminal = "ss_term_osborne.c" },
     ];
 
     public static RetroMachine? Find(string? platformId) => All.FirstOrDefault(machine => machine.PlatformId == platformId);
@@ -224,6 +243,26 @@ public static class RetroMachines
             return BbcRuntime.MainSource(title);
         }
 
+        if (machine.PlatformId == OsborneId)
+        {
+            return $$"""
+              /* {{title}} - a text screen program for the Osborne 1 (CP/M 2.2, Z88DK). */
+              #include <stdio.h>
+              #include <cpm.h>
+
+              int main(void)
+              {
+                  putchar(26); /* clear the screen */
+                  puts("HELLO FROM");
+                  puts("{{title}}");
+                  puts("");
+                  puts("PRESS A KEY");
+                  while ((bdos(CPM_DCIO, 0xFF) & 0xFF) == 0) { }
+                  return 0;
+              }
+              """;
+        }
+
         return machine.Toolchain == MachineToolchain.Cc65
             ? $$"""
               /* {{title}} - a text screen program for the {{machine.DisplayName}} (cc65). */
@@ -292,7 +331,8 @@ public static class RetroMachines
         }
         else if (Z88dkToolchain.Locate(repositoryRoot, environment) is { } z88dk)
         {
-            var build = z88dk.CreateBuild(profile.Target, sources, baseName + ".bin", projectDirectory);
+            // With -subtype=... -create-app Z88DK names its own files; a plain CP/M build writes the COM file itself.
+            var build = z88dk.CreateBuild(profile.Target, sources, profile.Extension == ".com" ? program : baseName + ".bin", projectDirectory);
             steps.Add(build with { Arguments = [.. build.Arguments.Take(1), .. profile.CompilerArguments, .. build.Arguments.Skip(1)] });
         }
         else
@@ -304,7 +344,14 @@ public static class RetroMachines
     }
 
     /// <summary>Fails when the linker map shows static data above <see cref="CpcMemoryTop"/>.</summary>
-    public static void CheckCpcSize(string mapFile)
+    public static void CheckCpcSize(string mapFile) =>
+        CheckMemoryTop(mapFile, CpcMemoryTop, "an Amstrad CPC with AMSDOS");
+
+    /// <summary>Fails when the linker map shows static data above <see cref="OsborneMemoryTop"/>.</summary>
+    public static void CheckOsborneSize(string mapFile) =>
+        CheckMemoryTop(mapFile, OsborneMemoryTop, "an Osborne 1 with 60 KB CP/M");
+
+    private static void CheckMemoryTop(string mapFile, int top, string machine)
     {
         foreach (var line in File.ReadLines(mapFile))
         {
@@ -314,9 +361,9 @@ public static class RetroMachines
             }
 
             var end = Convert.ToInt32(line.Split('$')[1].Split(' ', ';')[0], 16);
-            if (end > CpcMemoryTop)
+            if (end > top)
             {
-                throw new InvalidDataException($"The program needs {end - CpcMemoryTop} bytes more than an Amstrad CPC with AMSDOS has free.");
+                throw new InvalidDataException($"The program needs {end - top} bytes more than {machine} has free.");
             }
 
             return;
@@ -324,8 +371,22 @@ public static class RetroMachines
     }
 
     /// <summary>The file the emulator starts when it is not the program itself, and the step that makes it.</summary>
-    internal static string? DiskImage(RetroMachine machine, string program, List<Action> post)
+    internal static string? DiskImage(RetroMachine machine, string profileId, string program, List<Action> post)
     {
+        if (machine.PlatformId == OsborneId)
+        {
+            var image = Path.ChangeExtension(program, ".imd");
+            var dense = profileId == OsborneDouble;
+            post.Add(() =>
+            {
+                CheckOsborneSize(Path.ChangeExtension(program, ".map"));
+                var system = OsborneDisk.ReadSystemTracks(ToolDirectories.Environment(OsborneDisk.SystemDiskVariable), dense);
+                File.WriteAllBytes(image, OsborneDisk.Create(Path.GetFileNameWithoutExtension(program),
+                    File.ReadAllBytes(program), dense, system));
+            });
+            return image;
+        }
+
         if (machine.PlatformId == CpcId)
         {
             // Z88DK writes the disk image itself and does not notice a program that does not fit.

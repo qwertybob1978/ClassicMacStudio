@@ -42,6 +42,18 @@ ArcEm and RPCEmu contain no ROMs, and ClassicStudio downloads none.
 - BBC Micro: the B-em release carries the Acorn ROMs, so the tool installer downloads it only when you ask (`-Components b-em` or `-All`).
 - Amstrad CPC: the Caprice32 release the tool installer downloads carries the Amstrad CPC ROMs.
 
+## Osborne 1
+
+The tool installer downloads MAME, which carries no ROMs. You need, from a machine or licence of your own:
+
+- `osborne1.zip` with the boot ROM and character ROM that your MAME version names (`mame -listroms osborne1`), in the
+  folder set as **MAME ROMs** (`MAME_ROMS`), or in MAME's `roms` folder;
+- an Osborne CP/M 2.2 system disk image (`.imd` or raw sectors), set as **Osborne 1 system disk**
+  (`OSBORNE_SYSTEM_DISK`). Its three system tracks are copied onto the disks you build so that they boot; such an image
+  contains CP/M from your disk, so keep it to yourself.
+
+ClassicStudio downloads and ships neither.
+
 ## Atari ST and STE
 
 Hatari's Windows build includes [EmuTOS](https://emutos.sourceforge.io/), a free replacement for TOS, so no Atari ROM is

@@ -12,7 +12,7 @@
   directories, setting "ToolPaths"), so the IDE finds it without environment variables. Restart the IDE afterwards.
 
   Components (default set: everything that is a plain download):
-    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32
+    cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32 mame
     fuse hatari atari-gcc arcem rpcemu openmsx
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
@@ -525,6 +525,20 @@ $core['caprice32'] = @{
     }
 }
 
+$core['mame'] = @{
+    Setting = 'mame'; Label = 'MAME (Osborne 1 emulator; no ROMs, about 90 MB)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'mame') { param($d) Has-File $d @('mame.exe') } 1 }
+    Install = {
+        # The official Windows package is a self-extracting 7-Zip archive: tar unpacks it, so it is never run.
+        $name = 'mame0289b_x64.exe'
+        $archive = Save-Download "https://github.com/mamedev/mame/releases/download/mame0289/$name" $name
+        if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne 'A1AA7912168C9D1B05E611906BC21B8B9BE3935822AEAD36D12A1DA363150B7D') {
+            throw "The checksum for $name did not match the verified release."
+        }
+        Expand-Into $archive (Join-Path $ToolsRoot 'mame')
+    }
+}
+
 # Optional components
 $optional = [ordered]@{}
 # Optional: the B-em release carries the Acorn ROMs, so it is installed only when named or with -All.
@@ -771,6 +785,8 @@ Write-Host '== ROMs, system disks and licensed media (not downloaded, never bund
     '                   for the Mac set Tools > Options > "Mac ROMs and disk images" to that folder. ProDOS 2.4.x disk images: https://prodos8.com/',
     'MS-DOS / PC      : PCem needs ROMs for the machine you choose in PCem''s roms folder, and DOS boot media you own.',
     'CP/M 3 (C128)    : a CP/M 3 .d71 system disk you own; set it under Tools > Options > "CP/M 3 system disk folder".',
+    'Osborne 1        : MAME needs the machine''s boot and character ROMs (osborne1.zip) and you need a CP/M 2.2 system disk, both your own;',
+    '                   set Tools > Options > "MAME ROMs" and "Osborne 1 system disk".',
     'Details and step-by-step instructions: docs/roms-and-media.md'
 ) | ForEach-Object { Write-Host $_ }
 

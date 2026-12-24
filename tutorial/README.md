@@ -17,7 +17,8 @@ whole IDE.
 | [Text adventure](guides/classic-mac-for-dummies-3-text-based-game.md) | [TextAdventure.cmideproj](samples/text-adventure/TextAdventure.cmideproj) |
 | [RetroTerm](guides/classic-mac-for-dummies-4-retroterm.md) | [RetroTerm.cmideproj](../feasibility/samples/retroterm/RetroTerm.cmideproj) |
 
-For MSX, see [Your first MSX cartridge](guides/msx-first-cartridge.md).
+For MSX, see [Your first MSX cartridge](guides/msx-first-cartridge.md). For the Osborne 1, see
+[Your first Osborne 1 program](guides/osborne-1-first-program.md) with the [osborne-hello sample](samples/osborne-hello/).
 
 The [hello-mac sample](samples/hello-mac/) is the minimal Retro68 toolchain
 smoke test. Tutorial screenshots are stored in [evidence](evidence/); they

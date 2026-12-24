@@ -14,6 +14,27 @@ public sealed class MachineRunner : IEmulatorRunner
 
     private static string[] Vice(MachineProfile profile, string program) => ["-default", .. profile.EmulatorArguments, "-autostart", program];
 
+    /// <summary>
+    /// MAME's osborne1 driver in a small window. The ROMs are the owner's (MAME_ROMS, else MAME's own roms folder).
+    /// A disk without system tracks cannot boot: the owner's CP/M disk then goes in drive A and the program in drive B.
+    /// </summary>
+    private static string[] Mame(MachineProfile profile, string program)
+    {
+        var roms = ToolDirectories.Environment("MAME_ROMS");
+        var system = ToolDirectories.Environment(Toolchains.OsborneDisk.SystemDiskVariable);
+        string[] disks = !string.IsNullOrWhiteSpace(system) && File.Exists(system) && File.Exists(program) &&
+            !Toolchains.OsborneDisk.IsBootable(File.ReadAllBytes(program))
+                ? ["-flop1", system, "-flop2", program]
+                : ["-flop1", program];
+        return
+        [
+            .. profile.EmulatorArguments, "-window", "-nomaximize", "-resolution", "640x480", "-skip_gameinfo",
+            "-cfg_directory", "build/mame", "-nvram_directory", "build/mame",
+            .. string.IsNullOrWhiteSpace(roms) ? Array.Empty<string>() : ["-rompath", roms],
+            .. disks,
+        ];
+    }
+
     private static readonly Dictionary<string, Emulator> Emulators = new()
     {
         // VICE is one folder (VICE_HOME) with one executable per machine.
@@ -25,6 +46,7 @@ public sealed class MachineRunner : IEmulatorRunner
         // The disk image holds one program, GAME; the override is also what makes Caprice32 see the disk.
         ["caprice32"] = new("Caprice32", "CAPRICE32", "caprice32", ["cap32.exe"],
             (profile, program) => [.. profile.EmulatorArguments, "-a", "run\"game", program]),
+        ["mame-osborne1"] = new("MAME", "MAME", "mame", ["mame.exe"], Mame),
         ["oricutron"] = new("Oricutron", "ORICUTRON", "oricutron", ["oricutron.exe"],
             (profile, program) => [.. profile.EmulatorArguments, "-t", program]),
     };

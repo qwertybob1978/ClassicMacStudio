@@ -419,6 +419,7 @@ public static class HelpLibrary
         ("docs/platforms/oric.md", "platform-oric", "Oric Atmos and Telestrat", "Platforms"),
         ("docs/platforms/bbc-micro.md", "platform-bbc-micro", "BBC Micro and Master 128", "Platforms"),
         ("docs/platforms/amstrad-cpc.md", "platform-amstrad-cpc", "Amstrad CPC", "Platforms"),
+        ("docs/platforms/osborne-1.md", "platform-osborne-1", "Osborne 1", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];
 

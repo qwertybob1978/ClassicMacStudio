@@ -56,6 +56,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [Osborne 1](platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
 
 ## Architecture
 
@@ -1393,6 +1394,16 @@ arguments in `__naked` functions, because sccz80 ignores `__z88dk_fastcall` here
 image; a post-build step reads `__BSS_END_tail` from the linker map and fails above `&A6FC`, because the linker does not.
 The spreadsheet calls CAS IN/OUT itself: the Z88DK AMSDOS library reports a missing file as open and never reports the
 end of a file.
+
+The Osborne 1 (`osborne1`) is a CP/M machine in the same table: `retro_game_osborne.c`, `ss_term_osborne.c` and the
+`WP_TERM_OSBORNE` branch of `wp_cpm_main.c` use the BIOS console codes (`^Z` clear, `ESC =` row column, `ESC l`/`ESC m`
+underline, `ESC T` erase to end of line) through BDOS direct console I/O. A post-build step checks `__BSS_END_tail`
+against `0xD000` and `Toolchains/OsborneDisk.cs` writes the disk. That class holds the format: 40 tracks, one side,
+three reserved tracks, 64 directory entries; single density 10 x 256 bytes with 2 KB blocks and sector skew 0 2 4 6 8 1
+3 5 7 9, double density 5 x 1024 bytes with 1 KB blocks. It writes ImageDisk (`.imd`) files with a fixed header (so each
+density has one size), gives bare sectors to Greaseweazle (`occ1.sd`, `occ1.dd`), and copies system tracks from the
+owner's disk (`OSBORNE_SYSTEM_DISK`), in which case the program is `AUTOST.COM`. The runner is `mame-osborne1` in
+`MachineRunners.cs`. See [the platform page](platforms/osborne-1.md) for what has not been run.
 
 ## Atari ST and STE
 

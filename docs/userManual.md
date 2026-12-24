@@ -73,6 +73,7 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [Osborne 1](platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
 
 For the Acorn machines see the [Acorn guide](platforms/archimedes.md): choose the platform, the machine and a template,
 then **Build & Run**; the build also writes the application folder and a bootable `.adf` disc for **Home > Disk image** and
@@ -124,7 +125,7 @@ display, memory constraints and run options. See [Installing tools](installing-t
 
 ### Other 8-bit machines (text stage)
 
-PET, Plus/4 and C16, Oric, BBC Micro and Amstrad CPC are built from one machine table. **File > New** offers a text screen program, the text
+PET, Plus/4 and C16, Oric, BBC Micro, Amstrad CPC and Osborne 1 are built from one machine table. **File > New** offers a text screen program, the text
 editions of the portable games that fit the machine, and the spreadsheet where it fits. There is no form designer,
 graphics or music.
 
