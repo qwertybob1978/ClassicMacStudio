@@ -106,7 +106,7 @@ The IDE supports C, the language closest to machine language available on every 
 
 ### Sound and music
 
-- **Music designer** with MIDI and MOD import, MIDI keyboard recording and 1 to 8 SIDs on the C64 Ultimate ([tutorial](docs/sound-tutorial.md)). Bundled MOD examples are by CityXen, used with credit ([licences](MUSIC-EXAMPLES-LICENSES.md)).
+- **Music designer** with MIDI and MOD import, MIDI keyboard recording and 1 to 8 SIDs on the C64 Ultimate ([tutorial](docs/sound-tutorial.md)). Bundled MOD examples are by CityXen, used with credit ([licences](./MUSIC-EXAMPLES-LICENSES.md)).
 - **Trackers that run on the machine**: SID (C64, C128, Ultimate), MOD (Amiga 500 and 1200) and MS-DOS, with drivers from the PC speaker to Gravis UltraSound ([what has been run](docs/userManual.md#dos-tracker-player-ms-dos-sound-project)).
 
 <table>
