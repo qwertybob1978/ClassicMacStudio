@@ -22,7 +22,8 @@ start a new game. Contributions and forks are welcome. [Support the project](htt
 The platform guides list project templates, compilers, emulator options, media requirements and compatibility.
 Use **Tools > Options** to configure your local installs.
 After a build, save a floppy image from **Home > Disk image**, or choose **Write to floppy** to use Greaseweazle or
-OpenCBM on supported Commodore drives. [Floppy hardware guide](docs/floppy-hardware.md)
+OpenCBM on supported Commodore drives. **Tools > Floppy Hardware** opens setup and drive diagnostics.
+[Floppy hardware guide](docs/floppy-hardware.md)
 
 ![Greaseweazle setup and tool tabs in ClassicStudio](docs/images/apps/floppy-options.png)
 

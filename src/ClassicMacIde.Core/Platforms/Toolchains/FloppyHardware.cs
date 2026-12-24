@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace ClassicMacIde.Core.Platforms.Toolchains;
 
@@ -15,7 +16,10 @@ public sealed record FloppyHardwareSettings
     public string GreaseweazleDrive { get; init; } = "A";
     public int GreaseweazleRetries { get; init; } = 3;
     public bool GreaseweazleDoubleStep { get; init; }
+    public bool GreaseweazlePreErase { get; init; }
     public bool GreaseweazleVerify { get; init; } = true;
+    public bool GreaseweazleCheckSpeed { get; init; } = true;
+    public int GreaseweazleExpectedRpm { get; init; } = 300;
     public int CommodoreDevice { get; init; } = 8;
     public string CommodoreTransfer { get; init; } = "auto";
     public bool CommodoreVerify { get; init; } = true;
@@ -28,12 +32,13 @@ public sealed record FloppyHardwareSettings
         GreaseweazlePort = GreaseweazlePort?.Trim() ?? "",
         GreaseweazleDrive = Drives.Contains(GreaseweazleDrive) ? GreaseweazleDrive : "A",
         GreaseweazleRetries = Math.Clamp(GreaseweazleRetries, 0, 10),
+        GreaseweazleExpectedRpm = GreaseweazleExpectedRpm == 360 ? 360 : 300,
         CommodoreDevice = Math.Clamp(CommodoreDevice, 8, 11),
         CommodoreTransfer = TransferModes.Contains(CommodoreTransfer) ? CommodoreTransfer : "auto",
     };
 }
 
-public static class FloppyHardware
+public static partial class FloppyHardware
 {
     private const string XumAdapter = "--adapter=xum1541";
     private static readonly IReadOnlyDictionary<string, string> GreaseweazleEnvironment =
@@ -78,6 +83,16 @@ public static class FloppyHardware
             : new ToolCommand(executable, [XumAdapter, "detect"], WorkingDirectory(executable));
     }
 
+    public static ToolCommand MeasureSpeed(string executable, FloppyHardwareSettings settings)
+    {
+        var options = settings.Normalized();
+        return new ToolCommand(executable, ["rpm", "--nr=5", $"--drive={options.GreaseweazleDrive}", .. GreaseweazlePort(options)],
+            WorkingDirectory(executable), GreaseweazleEnvironment);
+    }
+
+    public static ToolCommand Version(FloppyWriter writer, string executable, FloppyHardwareSettings settings) =>
+        writer == FloppyWriter.Greaseweazle ? Detect(writer, executable, settings) : new ToolCommand(executable, ["--version"], WorkingDirectory(executable));
+
     public static IReadOnlyList<ToolCommand> WriteCommands(
         FloppyWriter writer, FloppyMedium medium, string executable, string image, string readBack, FloppyHardwareSettings settings)
     {
@@ -92,6 +107,7 @@ public static class FloppyHardware
                     ["write", $"--format={medium.FluxFormat}", $"--drive={options.GreaseweazleDrive}",
                         "--retries=" + options.GreaseweazleRetries.ToString(CultureInfo.InvariantCulture),
                         .. GreaseweazlePort(options), .. stepping,
+                        .. (options.GreaseweazlePreErase ? new[] { "--pre-erase" } : []),
                         .. (options.GreaseweazleVerify ? Array.Empty<string>() : ["--no-verify"]),
                         Path.GetFullPath(image)], WorkingDirectory(executable), GreaseweazleEnvironment),
             ];
@@ -123,6 +139,54 @@ public static class FloppyHardware
         verify
             ? line.Trim().Equals("All tracks verified", StringComparison.OrdinalIgnoreCase)
             : line.Contains("Reason: Verify disabled", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsCommodoreCopyComplete(string line, FloppyMedium medium)
+    {
+        var value = IecCompletion().Match(line).Groups[1].ValueSpan;
+        return medium.SupportsXum1541 && int.TryParse(value, CultureInfo.InvariantCulture, out var blocks) && blocks == medium.IecBlocks;
+    }
+
+    public static double? Progress(FloppyWriter writer, FloppyMedium medium, string line)
+    {
+        if (writer == FloppyWriter.Greaseweazle)
+        {
+            var groups = FluxTrackProgress().Match(line).Groups;
+            if (int.TryParse(groups[1].ValueSpan, CultureInfo.InvariantCulture, out var cylinder) &&
+                int.TryParse(groups[2].ValueSpan, CultureInfo.InvariantCulture, out var head) &&
+                cylinder < medium.Cylinders && head < medium.Heads)
+            {
+                return (double)(cylinder * medium.Heads + head) / (medium.Cylinders * medium.Heads);
+            }
+        }
+        else
+        {
+            var value = IecTrackProgress().Match(line).Groups[1].ValueSpan;
+            var total = medium.Extension == ".d71" ? 70 : medium.Cylinders;
+            if (int.TryParse(value, CultureInfo.InvariantCulture, out var track) && track is > 0 && track <= total)
+            {
+                return (double)(track - 1) / total;
+            }
+        }
+        return null;
+    }
+
+    public static double? MeasuredRpm(string line)
+    {
+        var value = DriveSpeed().Match(line).Groups[1].ValueSpan;
+        return double.TryParse(value, CultureInfo.InvariantCulture, out var rpm) ? rpm : null;
+    }
+
+    [GeneratedRegex(@"^T(\d+)\.([01]).*:\s+Writing Track", RegexOptions.CultureInvariant)]
+    private static partial Regex FluxTrackProgress();
+
+    [GeneratedRegex(@"^\s*(\d+):\s+\*", RegexOptions.CultureInvariant)]
+    private static partial Regex IecTrackProgress();
+
+    [GeneratedRegex(@"^\s*(\d+)\s+blocks copied\.", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex IecCompletion();
+
+    [GeneratedRegex(@"^Ar\.Mean:.*?([0-9]+(?:\.[0-9]+)?)\s+RPM", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex DriveSpeed();
 
     public static async Task<int> RunAsync(
         ToolCommand command, Action<string> onOutput, TimeSpan timeout, CancellationToken cancellationToken = default)

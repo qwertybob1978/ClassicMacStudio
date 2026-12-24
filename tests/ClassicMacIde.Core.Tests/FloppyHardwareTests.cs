@@ -111,6 +111,29 @@ public sealed class FloppyHardwareTests : IDisposable
         Assert.Equal(success, FloppyHardware.IsGreaseweazleWriteComplete(line, verify));
 
     [Fact]
+    public void ReportsTrackProgressAndRequiresAFullIecTransfer()
+    {
+        Assert.Equal(0.5, FloppyHardware.Progress(FloppyWriter.Greaseweazle, ProjectDiskImage.Apple,
+            "T17.0 -> Drive 34.0: Writing Track (Verify Failure: Retry #1)")!.Value, 1);
+        Assert.Equal(0.5, FloppyHardware.Progress(FloppyWriter.Greaseweazle, ProjectDiskImage.Amiga, "T40.0: Writing Track"));
+        Assert.Null(FloppyHardware.Progress(FloppyWriter.Greaseweazle, ProjectDiskImage.Amiga, "T40.0: Erasing Track"));
+        Assert.Equal(0.5, FloppyHardware.Progress(FloppyWriter.Xum1541, ProjectDiskImage.Cpm, "41: *****"));
+        Assert.True(FloppyHardware.IsCommodoreCopyComplete("683 blocks copied.", ProjectDiskImage.Commodore));
+        Assert.False(FloppyHardware.IsCommodoreCopyComplete("682 blocks copied.", ProjectDiskImage.Commodore));
+        Assert.True(FloppyHardware.IsCommodoreCopyComplete("3200 blocks copied.", ProjectDiskImage.Cpm));
+    }
+
+    [Fact]
+    public void SpindleSpeedUsesTheConfiguredDriveAndReadsTheMean()
+    {
+        var options = new FloppyHardwareSettings { GreaseweazleDrive = "0", GreaseweazlePort = "COM4" };
+        var command = FloppyHardware.MeasureSpeed(Tool("gw.exe"), options);
+        Assert.Equal(new[] { "rpm", "--nr=5", "--drive=0", "--device=COM4" }, command.Arguments);
+        Assert.Equal(299.741, FloppyHardware.MeasuredRpm("Ar.Mean:  Rate: 299.741 rpm ; Period: 200.173 ms"));
+        Assert.Null(FloppyHardware.MeasuredRpm("Command Failed: No Index"));
+    }
+
+    [Fact]
     public async Task RunnerStreamsBothOutputsAndReturnsTheExitCode()
     {
         if (!OperatingSystem.IsWindows()) return;
@@ -121,6 +144,18 @@ public sealed class FloppyHardwareTests : IDisposable
         Assert.Equal(7, code);
         Assert.Contains(notes, line => line.Trim() == "progress");
         Assert.Contains(notes, line => line.Trim() == "diagnostic");
+    }
+
+    [Fact]
+    public async Task RunnerCanCancelAndTimeoutAStartedProcess()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var program = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+        var command = new ToolCommand(program, ["-NoLogo", "-NoProfile", "-Command", "Write-Output Ready; Start-Sleep 30"], _root.FullName);
+        using var cancel = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => FloppyHardware.RunAsync(command,
+            line => { if (line == "Ready") cancel.Cancel(); }, TimeSpan.FromSeconds(15), cancel.Token));
+        await Assert.ThrowsAsync<TimeoutException>(() => FloppyHardware.RunAsync(command, _ => { }, TimeSpan.FromMilliseconds(250)));
     }
 
     private string Tool(string name) => Path.Combine(_root.FullName, name);

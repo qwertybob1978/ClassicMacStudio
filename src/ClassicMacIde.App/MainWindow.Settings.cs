@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms.Toolchains;
 
 namespace ClassicMacIde.App;
 
@@ -41,10 +42,16 @@ public partial class MainWindow
         RefreshRecentProjectsMenu();
     }
 
-    private void ToolOptions_Click(object sender, RoutedEventArgs e)
+    private void ToolOptions_Click(object sender, RoutedEventArgs e) => ShowToolOptions(this);
+
+    private void FloppyOptions_Click(object sender, RoutedEventArgs e) =>
+        ShowToolOptions(this, ProjectDiskImage.ForPlatform(_platform.Id)?.SupportsXum1541 == true
+            ? FloppyWriter.Xum1541 : FloppyWriter.Greaseweazle);
+
+    private void ShowToolOptions(Window owner, FloppyWriter? openHardwareTab = null)
     {
         var dialog = new ToolOptionsWindow(_settings.ToolPaths, FindRepositoryRoot(), _settings.FeedbackEmail,
-            _settings.CodeAssist, ResetIntelliCode, _settings.FloppyHardware) { Owner = this };
+            _settings.CodeAssist, ResetIntelliCode, _settings.FloppyHardware, openHardwareTab) { Owner = owner };
         if (dialog.ShowDialog() != true)
         {
             return;

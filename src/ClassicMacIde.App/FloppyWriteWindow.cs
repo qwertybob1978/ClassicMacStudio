@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Windows;
@@ -15,8 +16,8 @@ public sealed class FloppyWriteWindow : Window
     private readonly ProjectDiskImage _image;
     private readonly string _name;
     private readonly bool _stale;
-    private readonly FloppyHardwareSettings _settings;
-    private readonly ToolDirectoryResolver _resolver;
+    private FloppyHardwareSettings _settings;
+    private ToolDirectoryResolver _resolver;
     private readonly ComboBox _writer = new() { MinWidth = 160, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly CheckBox _verify = new() { Content = "Verify after writing", Margin = new Thickness(0, 8, 0, 4) };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
@@ -29,10 +30,14 @@ public sealed class FloppyWriteWindow : Window
     private readonly Button _write = new() { Content = "Write floppy", MinWidth = 105 };
     private readonly Button _prepare = new() { Content = "Prepare only…", MinWidth = 105 };
     private readonly Button _cancel = new() { Content = "Close", MinWidth = 80 };
+    private readonly Button _setup = new() { Content = "Configure…", Margin = new Thickness(8, 0, 0, 0), MinWidth = 95 };
+    private readonly Button _openLog = new() { Content = "Open log", IsEnabled = false };
+    private string? _logPath;
     private CancellationTokenSource? _active;
 
     public FloppyWriteWindow(ProjectDiskImage image, string name, bool stale,
-        FloppyHardwareSettings settings, ToolDirectoryResolver resolver)
+        FloppyHardwareSettings settings, ToolDirectoryResolver resolver,
+        Func<Window, FloppyWriter, (FloppyHardwareSettings Settings, ToolDirectoryResolver Resolver)>? configure = null)
     {
         _image = image;
         _name = name;
@@ -64,13 +69,26 @@ public sealed class FloppyWriteWindow : Window
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8),
             });
         }
-        _writer.Items.Add(new ComboBoxItem { Content = "Greaseweazle", Tag = FloppyWriter.Greaseweazle });
+        _writer.Items.Add(new ComboBoxItem
+        {
+            Content = image.Medium.SupportsXum1541 ? "Greaseweazle (PC drive)" : "Greaseweazle", Tag = FloppyWriter.Greaseweazle,
+        });
         if (image.Medium.SupportsXum1541)
         {
             _writer.Items.Add(new ComboBoxItem { Content = "XUM1541 / ZoomFloppy", Tag = FloppyWriter.Xum1541 });
         }
         AutomationProperties.SetName(_writer, "Floppy interface");
-        top.Children.Add(_writer);
+        var destination = new StackPanel { Orientation = Orientation.Horizontal, Children = { _writer } };
+        if (configure is not null)
+        {
+            destination.Children.Add(_setup);
+            _setup.Click += (_, _) =>
+            {
+                (_settings, _resolver) = configure(this, Writer);
+                UpdateDestination();
+            };
+        }
+        top.Children.Add(destination);
         top.Children.Add(_verify);
         top.Children.Add(_status);
         top.Children.Add(_progress);
@@ -87,7 +105,13 @@ public sealed class FloppyWriteWindow : Window
             }
         };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        foreach (var button in new[] { copy, _prepare, _write, _cancel })
+        _openLog.Click += (_, _) =>
+        {
+            if (_logPath is not { } path) return;
+            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+            catch (Exception error) when (error is IOException or Win32Exception) { _status.Text = error.Message; }
+        };
+        foreach (var button in new[] { copy, _openLog, _prepare, _write, _cancel })
         {
             button.Margin = new Thickness(8, 12, 0, 0);
             buttons.Children.Add(button);
@@ -182,6 +206,8 @@ public sealed class FloppyWriteWindow : Window
             $"Image: {_name}{_image.Medium.Extension}, {_image.Medium.Name}, {_image.Data.Length:N0} bytes.\n" +
             "The existing contents of the floppy will be lost.";
         if (_stale) warning += "\n\nThe image contains the last compiled version.";
+        if (Writer == FloppyWriter.Greaseweazle && _settings.GreaseweazlePreErase)
+            warning += "\n\nEach track will be erased before it is written.";
         if (MessageBox.Show(this, warning, Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
         {
             return;
@@ -189,11 +215,14 @@ public sealed class FloppyWriteWindow : Window
 
         using var cancellation = new CancellationTokenSource();
         _active = cancellation;
-        _writer.IsEnabled = _verify.IsEnabled = _prepare.IsEnabled = _write.IsEnabled = false;
+        var writer = Writer;
+        _writer.IsEnabled = _verify.IsEnabled = _prepare.IsEnabled = _write.IsEnabled = _setup.IsEnabled = false;
+        _openLog.IsEnabled = false;
+        _logPath = null;
         _cancel.Content = "Cancel write";
         _progress.Visibility = Visibility.Visible;
         _progress.IsIndeterminate = true;
-        _status.Text = "Writing floppy…";
+        _status.Text = "Checking the floppy interface…";
         _output.Clear();
         Report($"{DateTimeOffset.Now:O}  {Destination}");
         Report($"{_image.Medium.Name}  {_name}{_image.Medium.Extension}  SHA-256 {Convert.ToHexString(SHA256.HashData(_image.Data))}");
@@ -204,20 +233,45 @@ public sealed class FloppyWriteWindow : Window
             var image = Path.Combine(temporary.FullName, "program" + _image.Medium.Extension);
             var readBack = Path.Combine(temporary.FullName, "verify" + _image.Medium.Extension);
             _image.Save(image);
+            var version = FloppyHardware.Version(writer, executable, _settings);
+            Report(DisplayCommand(version));
+            await FloppyHardware.RunAsync(version, line => Dispatcher.InvokeAsync(() => Report(line)),
+                TimeSpan.FromSeconds(15), cancellation.Token);
+            if (writer == FloppyWriter.Greaseweazle && _settings.GreaseweazleCheckSpeed)
+            {
+                await CheckSpeedAsync(executable, cancellation.Token);
+            }
             var commands = Commands(executable, image, readBack);
             var verify = _verify.IsChecked == true;
-            foreach (var command in commands)
+            for (var index = 0; index < commands.Count; index++)
             {
+                var command = commands[index];
+                _progress.IsIndeterminate = true;
+                _progress.Value = 0;
+                _status.Text = index == 0 ? "Writing floppy…" : "Reading the floppy back for verification…";
                 Report(DisplayCommand(command));
                 var complete = 0;
                 var code = await FloppyHardware.RunAsync(command, line =>
                 {
-                    if (FloppyHardware.IsGreaseweazleWriteComplete(line, verify)) Interlocked.Exchange(ref complete, 1);
-                    Dispatcher.InvokeAsync(() => Report(line));
-                }, TimeSpan.FromMinutes(15), cancellation.Token);
+                    if (writer == FloppyWriter.Greaseweazle
+                        ? FloppyHardware.IsGreaseweazleWriteComplete(line, verify)
+                        : FloppyHardware.IsCommodoreCopyComplete(line, _image.Medium))
+                    {
+                        Interlocked.Exchange(ref complete, 1);
+                    }
+                    Dispatcher.InvokeAsync(() =>
+                    {
+                        Report(line);
+                        if (FloppyHardware.Progress(writer, _image.Medium, line) is { } fraction)
+                        {
+                            _progress.IsIndeterminate = false;
+                            _progress.Value = Math.Max(_progress.Value, 100 * fraction);
+                        }
+                    });
+                }, TimeSpan.FromMinutes(_image.Medium.Extension == ".d81" ? 45 : 15), cancellation.Token);
                 if (code != 0) throw new InvalidOperationException($"{Path.GetFileName(command.FileName)} exited with code {code}.");
-                if (Writer == FloppyWriter.Greaseweazle && complete == 0)
-                    throw new InvalidOperationException("Greaseweazle did not report a completed write. See the tool output.");
+                if (complete == 0)
+                    throw new InvalidOperationException($"{Path.GetFileName(command.FileName)} did not report a complete transfer. See the tool output.");
             }
             if (commands.Count > 1 && !_image.Data.AsSpan().SequenceEqual(File.ReadAllBytes(readBack)))
             {
@@ -237,7 +291,7 @@ public sealed class FloppyWriteWindow : Window
         finally
         {
             _active = null;
-            _writer.IsEnabled = _verify.IsEnabled = _prepare.IsEnabled = _write.IsEnabled = true;
+            _writer.IsEnabled = _verify.IsEnabled = _prepare.IsEnabled = _write.IsEnabled = _setup.IsEnabled = true;
             _status.Text = Result;
             _cancel.Content = "Close";
             _progress.IsIndeterminate = false;
@@ -246,6 +300,28 @@ public sealed class FloppyWriteWindow : Window
             try { temporary?.Delete(recursive: true); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Report(error.Message); }
             SaveLog();
+        }
+    }
+
+    private async Task CheckSpeedAsync(string executable, CancellationToken token)
+    {
+        _status.Text = "Measuring drive speed…";
+        var command = FloppyHardware.MeasureSpeed(executable, _settings);
+        double? observed = null;
+        Report(DisplayCommand(command));
+        var code = await FloppyHardware.RunAsync(command, line =>
+        {
+            if (FloppyHardware.MeasuredRpm(line) is { } measured) observed = measured;
+            Dispatcher.InvokeAsync(() => Report(line));
+        }, TimeSpan.FromSeconds(15), token);
+        if (code != 0 || observed is not { } rpm)
+            throw new InvalidOperationException("Drive speed could not be measured. Check the inserted disk and selected drive.");
+        var expected = _settings.GreaseweazleExpectedRpm;
+        if (Math.Abs(rpm - expected) > 3 && MessageBox.Show(this,
+            $"The drive measured {rpm:F1} RPM. The configured drive speed is {expected} ± 3 RPM. Continue with the write?",
+            Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            throw new OperationCanceledException();
         }
     }
 
@@ -263,6 +339,8 @@ public sealed class FloppyWriteWindow : Window
             Directory.CreateDirectory(folder);
             var path = Path.Combine(folder, $"floppy-{DateTime.UtcNow:yyyyMMdd-HHmmssfff}-{Guid.NewGuid():N}.log");
             File.WriteAllText(path, _output.Text);
+            _logPath = path;
+            _openLog.IsEnabled = true;
             Report($"Log saved to {path}");
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

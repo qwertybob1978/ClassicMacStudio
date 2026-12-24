@@ -74,7 +74,11 @@ public partial class MainWindow
                     .Where(Directory.Exists).SelectMany(path => Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
                     .Any(path => File.GetLastWriteTimeUtc(path) > builtAt);
             var window = new FloppyWriteWindow(image, Path.GetFileNameWithoutExtension(projectPath), stale,
-                _settings.FloppyHardware, ToolDirectories.CreateResolver(FindRepositoryRoot())) { Owner = this };
+                _settings.FloppyHardware, ToolDirectories.CreateResolver(FindRepositoryRoot()), (owner, writer) =>
+                {
+                    ShowToolOptions(owner, writer);
+                    return (_settings.FloppyHardware, ToolDirectories.CreateResolver(FindRepositoryRoot()));
+                }) { Owner = this };
             window.ShowDialog();
             if (window.Result is { } result)
             {
@@ -85,5 +89,18 @@ public partial class MainWindow
         {
             StatusText.Text = $"Could not prepare the floppy: {error.Message}";
         }
+    }
+
+    internal bool HasBuildableProjectForSmoke()
+    {
+        if (_projectFilePath is not { } path || !BuildRunButton.IsEnabled ||
+            SaveDiskImageButton.Visibility != Visibility.Visible || WriteDiskButton.Visibility != Visibility.Visible)
+        {
+            return false;
+        }
+
+        var built = ProjectDiskImage.FindBuild(path, _platform.Id) is not null;
+        return SaveDiskImageButton.IsEnabled == built && WriteDiskButton.IsEnabled == built &&
+            (WorkspaceTabs.SelectedItem != CodeTab || CodeEditor.Document.TextLength > 0);
     }
 }

@@ -5,16 +5,20 @@ using ClassicMacIde.Core.Platforms.Emulators;
 
 namespace ClassicMacIde.Core.Platforms.Toolchains;
 
-public sealed record FloppyMedium(string Name, string Extension, int Size, string FluxFormat, int Cylinders, bool SupportsXum1541 = false);
+public sealed record FloppyMedium(string Name, string Extension, int Size, string FluxFormat, int Cylinders,
+    int Heads = 2, int IecBlocks = 0)
+{
+    public bool SupportsXum1541 => IecBlocks > 0;
+}
 
 public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string ProgramName)
 {
     public static readonly FloppyMedium Macintosh = new("Macintosh 800 KB", ".dsk", 819_200, "mac.800", 80);
     public static readonly FloppyMedium Dos = new("DOS 1.44 MB FAT12", ".img", 1_474_560, "ibm.1440", 80);
     public static readonly FloppyMedium Amiga = new("Amiga 880 KB DD", ".adf", 901_120, "amiga.amigados", 80);
-    public static readonly FloppyMedium Commodore = new("Commodore 1541", ".d64", 174_848, "commodore.1541", 35, true);
-    public static readonly FloppyMedium Apple = new("Apple II 140 KB ProDOS", ".po", 143_360, "apple2.prodos.140", 35);
-    public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, true);
+    public static readonly FloppyMedium Commodore = new("Commodore 1541", ".d64", 174_848, "commodore.1541", 35, 1, 683);
+    public static readonly FloppyMedium Apple = new("Apple II 140 KB ProDOS", ".po", 143_360, "apple2.prodos.140", 35, 1);
+    public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
 
     public static FloppyMedium? ForPlatform(string platformId) => platformId switch
     {

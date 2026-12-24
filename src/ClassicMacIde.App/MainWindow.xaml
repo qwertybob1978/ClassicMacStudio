@@ -187,9 +187,11 @@
             </MenuItem>
             <MenuItem Header="_Tools">
                 <MenuItem x:Name="ToolOptionsMenuItem"
-                          Header="_Options... (tool directories, feedback address)"
-                          ToolTip="Folders of the third-party tools, ROMs and disk images the IDE uses."
+                          Header="_Options..."
+                          ToolTip="Configure tools, floppy hardware, code assistance and feedback."
                           Click="ToolOptions_Click" />
+                <MenuItem Header="_Floppy Hardware..."
+                          Click="FloppyOptions_Click" />
             </MenuItem>
             <MenuItem Header="_Window">
                 <MenuItem x:Name="ToolboxPaneMenuItem"

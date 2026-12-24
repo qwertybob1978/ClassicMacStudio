@@ -170,8 +170,9 @@ entry is validated and shown but PCem itself is not redirected.
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
 image writers and packages Commodore PRGs into D64. `FloppyHardware` builds argument lists for Greaseweazle and
-OpenCBM and streams their output with a cancellation token and deadline. `FloppyWriteWindow` confirms the destination
-before starting a process, compares IEC read-back bytes, and saves logs in the IDE data folder under `floppy-logs/`.
+OpenCBM and streams their output with a cancellation token and deadline. It parses track progress, spindle speed
+and completed transfers. `FloppyWriteWindow` confirms the destination before writing, compares IEC read-back bytes,
+and saves tool commands, versions and output in the IDE data folder under `floppy-logs/`.
 `ToolOptionsWindow` has independent interface tabs and stores drive and verification preferences in
 `settings.json` under `floppyHardware`. [Floppy hardware guide](floppy-hardware.md)
 

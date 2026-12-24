@@ -32,7 +32,10 @@ public sealed class ToolOptionsWindow : Window
     private readonly ComboBox _floppyDrive = new() { ItemsSource = FloppyHardwareSettings.Drives, Width = 100 };
     private readonly ComboBox _floppyRetries = new() { ItemsSource = Enumerable.Range(0, 11), Width = 100 };
     private readonly CheckBox _doubleStep = new() { Content = "Double-step a 40-track disk in an 80-track drive" };
+    private readonly CheckBox _preErase = new() { Content = "Erase each track before writing" };
     private readonly CheckBox _fluxVerify = new() { Content = "Verify tracks after writing" };
+    private readonly CheckBox _checkSpeed = new() { Content = "Check drive speed before writing" };
+    private readonly ComboBox _rpm = new() { ItemsSource = new[] { 300, 360 }, Width = 100 };
     private readonly ComboBox _iecDevice = new() { ItemsSource = Enumerable.Range(8, 4), Width = 100 };
     private readonly ComboBox _iecTransfer = new() { ItemsSource = FloppyHardwareSettings.TransferModes, Width = 120 };
     private readonly CheckBox _iecVerify = new() { Content = "Read the disk back and compare the image" };
@@ -43,7 +46,8 @@ public sealed class ToolOptionsWindow : Window
         string feedbackEmail = "",
         CodeAssistSettings? codeAssist = null,
         Func<int>? resetIntelliCode = null,
-        FloppyHardwareSettings? floppyHardware = null)
+        FloppyHardwareSettings? floppyHardware = null,
+        FloppyWriter? openHardwareTab = null)
     {
         _codeAssist = (codeAssist ?? new CodeAssistSettings()).Normalized();
         _resetIntelliCode = resetIntelliCode;
@@ -98,7 +102,7 @@ public sealed class ToolOptionsWindow : Window
         tabs.Items.Add(Tab("XUM1541", CreateXum1541Tab(current, settings)));
         tabs.Items.Add(Tab("Code assistance", assist));
         tabs.Items.Add(Tab("Feedback", feedback));
-        tabs.SelectedIndex = 0;
+        tabs.SelectedIndex = openHardwareTab switch { FloppyWriter.Greaseweazle => 1, FloppyWriter.Xum1541 => 2, _ => 0 };
 
         var ok = new Button { Content = "Save", IsDefault = true, Width = 80, Margin = new Thickness(0, 0, 8, 0) };
         ok.Click += (_, _) =>
@@ -149,14 +153,21 @@ public sealed class ToolOptionsWindow : Window
         _floppyDrive.SelectedItem = settings.GreaseweazleDrive;
         _floppyRetries.SelectedItem = settings.GreaseweazleRetries;
         _doubleStep.IsChecked = settings.GreaseweazleDoubleStep;
+        _preErase.IsChecked = settings.GreaseweazlePreErase;
         _fluxVerify.IsChecked = settings.GreaseweazleVerify;
+        _checkSpeed.IsChecked = settings.GreaseweazleCheckSpeed;
+        _rpm.SelectedItem = settings.GreaseweazleExpectedRpm;
         AddSetting(panel, "USB serial port (optional)", _floppyPort);
         AddSetting(panel, "Drive select", _floppyDrive);
         AddSetting(panel, "Verification retries", _floppyRetries);
         panel.Children.Add(_doubleStep);
+        panel.Children.Add(_preErase);
         panel.Children.Add(_fluxVerify);
+        panel.Children.Add(_checkSpeed);
+        AddSetting(panel, "Expected drive speed (RPM)", _rpm);
         _floppyPort.ToolTip = "Leave empty to let Greaseweazle find its USB serial port.";
         _floppyDrive.ToolTip = "Match the drive select to your drive's jumper and cable wiring.";
+        _rpm.ToolTip = "Most drives use 300 RPM. Select 360 for a 5¼-inch HD drive that runs at 360 RPM.";
         AddDetect(panel, FloppyWriter.Greaseweazle);
         return panel;
     }
@@ -190,9 +201,16 @@ public sealed class ToolOptionsWindow : Window
     {
         var detect = new Button { Content = "Detect", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 4) };
         var output = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
-        panel.Children.Add(detect);
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Children = { detect } };
+        var speed = new Button { Content = "Check speed", Margin = new Thickness(8, 12, 0, 4),
+            ToolTip = "Measure spindle speed with a disk inserted in the selected drive." };
+        if (writer == FloppyWriter.Greaseweazle) actions.Children.Add(speed);
+        panel.Children.Add(actions);
         panel.Children.Add(output);
-        detect.Click += async (_, _) =>
+        detect.Click += async (_, _) => await Diagnose(measure: false);
+        speed.Click += async (_, _) => await Diagnose(measure: true);
+
+        async Task Diagnose(bool measure)
         {
             var resolver = new ToolDirectoryResolver(Result, repositoryRoot: _repositoryRoot);
             if (FloppyHardware.LocateControl(writer, resolver) is not { } executable)
@@ -201,12 +219,19 @@ public sealed class ToolOptionsWindow : Window
                 return;
             }
 
-            detect.IsEnabled = false;
+            detect.IsEnabled = speed.IsEnabled = false;
             output.Clear();
             try
             {
-                var code = await FloppyHardware.RunAsync(FloppyHardware.Detect(writer, executable, FloppySettings),
-                    line => Dispatcher.InvokeAsync(() => output.AppendText(line + Environment.NewLine)), TimeSpan.FromSeconds(15));
+                var options = FloppySettings;
+                var command = measure ? FloppyHardware.MeasureSpeed(executable, options) : FloppyHardware.Detect(writer, executable, options);
+                var code = await FloppyHardware.RunAsync(command,
+                    line => Dispatcher.InvokeAsync(() =>
+                    {
+                        output.AppendText(line + Environment.NewLine);
+                        if (measure && FloppyHardware.MeasuredRpm(line) is { } rpm && Math.Abs(rpm - options.GreaseweazleExpectedRpm) > 3)
+                            output.AppendText($"The measured speed is outside {options.GreaseweazleExpectedRpm} ± 3 RPM.{Environment.NewLine}");
+                    }), TimeSpan.FromSeconds(15));
                 if (code != 0)
                 {
                     output.AppendText($"Detection exited with code {code}.");
@@ -218,9 +243,9 @@ public sealed class ToolOptionsWindow : Window
             }
             finally
             {
-                detect.IsEnabled = true;
+                detect.IsEnabled = speed.IsEnabled = true;
             }
-        };
+        }
     }
 
     public FloppyHardwareSettings FloppySettings => new FloppyHardwareSettings
@@ -229,7 +254,10 @@ public sealed class ToolOptionsWindow : Window
         GreaseweazleDrive = _floppyDrive.SelectedItem as string ?? "A",
         GreaseweazleRetries = _floppyRetries.SelectedItem is int retries ? retries : 3,
         GreaseweazleDoubleStep = _doubleStep.IsChecked == true,
+        GreaseweazlePreErase = _preErase.IsChecked == true,
         GreaseweazleVerify = _fluxVerify.IsChecked == true,
+        GreaseweazleCheckSpeed = _checkSpeed.IsChecked == true,
+        GreaseweazleExpectedRpm = _rpm.SelectedItem is int rpm ? rpm : 300,
         CommodoreDevice = _iecDevice.SelectedItem is int device ? device : 8,
         CommodoreTransfer = _iecTransfer.SelectedItem as string ?? "auto",
         CommodoreVerify = _iecVerify.IsChecked == true,

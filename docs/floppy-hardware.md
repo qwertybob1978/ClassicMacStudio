@@ -26,8 +26,11 @@ template. The Amiga image starts the program from its own startup sequence on a 
    Check the pinout before connecting a 26-pin drive or any drive with a proprietary connector.
 3. In **Tools > Options > Greaseweazle**, choose the folder containing `gw.exe`. Leave the serial port blank for
    automatic detection, or enter its COM port. Select **Detect** to run `gw info` and see the detected board and firmware.
-4. Select the drive, verification retry count and whether to double-step when using a compatible 80-track drive for
-   short-format media. Save the settings. Use media of the density indicated in the table.
+4. Select the drive, verification retries and expected spindle speed. Most drives run at 300 RPM and some
+   5.25-inch HD drives run at 360 RPM. Insert a disk and use **Check speed**. The write dialog can repeat the
+   measurement and asks for confirmation if the result differs by more than 3 RPM.
+5. Enable double-stepping only when using a compatible 80-track drive for short-format media. Enable track
+   pre-erasing if your drive or media needs it. Save the settings and use the density indicated in the table.
 
 The IDE uses `gw write --format=… --drive=… --retries=…`. Verification is enabled by default. If detection or writing
 fails, check the USB cable, drive power, select jumper, ribbon orientation and disk write-protect tab.
@@ -50,7 +53,9 @@ fails, check the USB cable, drive power, select jumper, ribbon orientation and d
 - **Prepare only…** saves the image and displays the planned commands and image SHA-256 without starting the tools.
 - **Write floppy** shows the interface, drive, format and image size before starting. The dialog flags source changes
   newer than the compiled file. If you cancel a write, rebuild if needed and write the entire image again.
-- **Copy diagnostics** copies the output. Completed, failed and cancelled writes save a log under
+- **Configure…** opens the selected interface's settings. **Tools > Floppy Hardware** opens the same settings from the IDE.
+- **Copy diagnostics** copies the progress and tool output. **Open log** opens the saved report. Completed, failed
+  and cancelled writes save a log under
   `%LOCALAPPDATA%\ClassicStudio\floppy-logs` by default.
 
 ![ClassicStudio write dialog and interface selection](images/apps/floppy-write.png)

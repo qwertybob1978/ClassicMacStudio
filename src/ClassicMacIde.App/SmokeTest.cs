@@ -26,6 +26,7 @@ internal static class SmokeTest
         Environment.SetEnvironmentVariable(
             ClassicMacIdeSettingsStore.DataDirectoryVariable, dataDirectory);
         var logPath = Path.Combine(dataDirectory, "smoke-test.log");
+        void Checkpoint(string stage) => TryWrite(logPath, $"Checking {stage}{Environment.NewLine}");
 
         try
         {
@@ -35,6 +36,7 @@ internal static class SmokeTest
             }
 
             var windows = new List<Window>();
+            Checkpoint("Help");
             // The help diagrams are checked first, in a window of their own: the wait would otherwise let the main window's
             // timers run and its "unsaved changes" prompt would block the later steps.
             CheckHelpDiagrams();
@@ -49,15 +51,21 @@ internal static class SmokeTest
             }
 
             main.Show();
+            Checkpoint("main window startup");
             Pump();
             if (commandLine.ProjectPath is not null)
             {
+                Checkpoint("the startup project");
                 var opened = main.OpenProjectFromCommandLine(commandLine.ProjectPath);
                 Pump();
                 if (!opened)
                 {
                     throw new InvalidOperationException(
                         $"Could not open project '{commandLine.ProjectPath}'.");
+                }
+                if (!main.HasBuildableProjectForSmoke())
+                {
+                    throw new InvalidOperationException("The startup project's editor or build controls were unavailable.");
                 }
             }
 
@@ -94,6 +102,16 @@ internal static class SmokeTest
                 SaveScreenshot(main, shot);
             }
 
+            // The editor, completion and theme checks use a known workspace regardless of the startup sample.
+            Checkpoint("the Macintosh designer fixture");
+            var mac = DesignerPlatforms.For("mac");
+            var fixture = GameWorkspace.CreateProject(mac, "counter", mac.TargetProfiles.Single(p => p.Id == "mac-plus-68k"),
+                Path.Combine(dataDirectory, "smoke-designer", "Counter.cmideproj"));
+            if (!main.OpensSampleInExpectedEditor(fixture, null))
+                throw new InvalidOperationException("The Macintosh Toolbox designer fixture did not open.");
+            Pump();
+
+            Checkpoint("the docking layout");
             var dockProblem = main.SelfTestDockLayout();
             Pump();
             if (dockProblem is not null)
@@ -101,6 +119,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Docking self-test: " + dockProblem);
             }
 
+            Checkpoint("the Window menu");
             var windowProblem = main.SelfTestWindowDropDown(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_WINDOW_SHOT"));
             Pump();
             if (windowProblem is not null)
@@ -108,6 +127,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Window drop-down self-test: " + windowProblem);
             }
 
+            Checkpoint("designer history, editing and profiles");
             var historyProblem = main.HasWidgetDesigner ? main.SelfTestHistory() : null;
             Pump();
             if (historyProblem is not null)
@@ -135,6 +155,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Memory report self-test: " + memoryProblem);
             }
 
+            Checkpoint("the Problems pane and application settings");
             var problemsProblem = main.HasWidgetDesigner ? main.SelfTestProblems() : null;
             Pump();
             if (problemsProblem is not null)
@@ -149,9 +170,10 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Application settings self-test: " + appInfoProblem);
             }
 
+            Checkpoint("platform editors, Help, themes and game tests");
             var editorsProblem = main.SelfTestEditors(dataDirectory) ??
                 main.SelfTestSound(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_SOUND_SHOT")) ??
-                (commandLine.ProjectPath is null ? main.SelfTestWidgetGallery() : null) ??
+                main.SelfTestWidgetGallery() ??
                 main.SelfTestHelp(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_HELP_SHOT")) ??
                 main.SelfTestTheme(Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_LIGHT_SHOT"),
                     Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_DARK_SHOT")) ??
@@ -170,6 +192,7 @@ internal static class SmokeTest
             }
 
             var gitFolder = Path.Combine(dataDirectory, "git-check");
+            Checkpoint("source control and code assistance");
             ClassicMacIde.Core.GitRepository.Init(gitFolder);
             File.WriteAllText(Path.Combine(gitFolder, "a.c"), "int a;\n");
             var sourceControl = Track(new SourceControlWindow(gitFolder), windows);
@@ -193,6 +216,7 @@ internal static class SmokeTest
                 throw new InvalidOperationException("Assistant/feedback self-test: " + assistantProblem);
             }
 
+            Checkpoint("the wizards and floppy dialogs");
             var wizard = Track(new NewProjectWindow(), windows);
             wizard.Show();
             if (wizard.SelectedTemplate is null || wizard.SelectedProfile is null)
@@ -249,8 +273,13 @@ internal static class SmokeTest
                 ("mac", "mac-plus-68k", "lvgl-form", null),
                 ("dos-x86", "dos-80386-vga", "spreadsheet", "ss_dos.c"),
                 ("amiga", "amiga-1200", "hello-window", "main.c"),
+                ("c64", "c128-native-80", "spreadsheet", "main.c"),
+                ("c64u", "c64u-elite2", "spreadsheet", "main.c"),
+                ("apple2", "apple-iie", "spreadsheet", "main.c"),
+                ("cpm-z80", "c128-cpm", "spreadsheet", "main.c"),
             })
             {
+                Checkpoint($"{platformId}/{template}");
                 var platform = DesignerPlatforms.For(platformId);
                 var profile = platform.TargetProfiles.Single(candidate => candidate.Id == profileId);
                 var file = GameWorkspace.CreateProject(platform, template, profile,
@@ -282,6 +311,7 @@ internal static class SmokeTest
                 if (!string.IsNullOrWhiteSpace(assetShots)) SaveScreenshot(main, Path.Combine(assetShots, editor + ".png"));
             }
 
+            Checkpoint("window shutdown");
             foreach (var window in windows.AsEnumerable().Reverse())
             {
                 window.Close();
