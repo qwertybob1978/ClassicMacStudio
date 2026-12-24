@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using ClassicMacIde.Core.Assets;
 using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Platforms.Toolchains;
 using ClassicMacIde.Core.Sound;
@@ -19,14 +20,17 @@ public sealed class DosTrackerProjectTests
             var profile = platform.TargetProfiles.Single(p => p.Id == "dos-80386-vga");
             GameWorkspace.CreateProject(platform, DosTrackerProject.TemplateId, profile, Path.Combine(directory.FullName, "Tune.cmideproj"));
 
-            Assert.Equal(["dosaudio.h", "dospcm.c", "dosplayer.c", "dossynth.c", "main.c", "song_data.c", "song_data.h"],
+            Assert.Equal(["dosaudio.h", "dosherc.c", "dospcm.c", "dosplayer.c", "dossynth.c", "main.c", "screen_font.h", "song_data.c", "song_data.h"],
                 Directory.GetFiles(Path.Combine(directory.FullName, "src")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
             var song = SoundProject.Load(Path.Combine(directory.FullName, "assets", "sound", "song.cmsound"));
             Assert.Equal("neon-horizon", song.Name);
             Assert.Equal(DosTrackerProject.ArrangedTracks, song.ChannelCount);
             var kind = EditorLayouts.KindOf(directory.FullName, "src", "dos-x86");
             Assert.Equal(ProjectKind.Sound, kind);
-            Assert.Equal([EditorIds.Sound], EditorLayouts.Resolve("dos-x86", kind, null, EditorPrefs.Empty).Ids);
+            Assert.Equal([EditorIds.Sound, EditorIds.Charset], EditorLayouts.Resolve("dos-x86", kind, null, EditorPrefs.Empty).Ids);
+            var font = CharsetDocument.Load(Path.Combine(directory.FullName, DosTrackerProject.FontAsset));
+            Assert.Empty(font.Validate());
+            Assert.Contains(font.GetGlyph('A'), row => row != 0);
             Assert.Empty(DosTrackerProject.Refresh(directory.FullName, "src", "dos-x86"));
             Assert.Contains("sbtype = sb16", File.ReadAllText(Path.Combine(directory.FullName, "build", DosTrackerProject.EmulatorSoundFile)));
 

@@ -173,6 +173,18 @@
                           Header="_Deploy to Disk Image..."
                           ToolTip="Copy the last build into an HFS disk image (for BlueSCSI, SCSI2SD or an emulator)."
                           Click="DeployImage_Click" />
+                <MenuItem x:Name="DosProcessorMenuItem" Header="Proce_ssor (compile for)">
+                    <MenuItem Header="Intel 8088 / 8086" Tag="Intel8088" Click="DosProcessor_Click" />
+                    <MenuItem Header="NEC V20 / V30" Tag="NecV20" Click="DosProcessor_Click" />
+                    <MenuItem Header="Intel 80286" Tag="Intel80286" Click="DosProcessor_Click" />
+                </MenuItem>
+                <MenuItem x:Name="DosCoprocessorMenuItem" Header="Math _coprocessor">
+                    <MenuItem Header="Automatic (use one if present, else emulate)" Tag="Auto" Click="DosCoprocessor_Click" />
+                    <MenuItem Header="None (no coprocessor instructions)" Tag="None" Click="DosCoprocessor_Click" />
+                    <MenuItem Header="Require 8087" Tag="Intel8087" Click="DosCoprocessor_Click" />
+                    <MenuItem Header="Require 80287" Tag="Intel80287" Click="DosCoprocessor_Click" />
+                    <MenuItem Header="Require 80387 / 486DX or later" Tag="Intel80387" Click="DosCoprocessor_Click" />
+                </MenuItem>
                 <MenuItem x:Name="ExtendedPcMenuItem"
                           Header="E_xtended PC support (PicoMEM, EMS)"
                           IsCheckable="True"
