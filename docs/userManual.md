@@ -61,6 +61,13 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+
+Atari 8-bit, ZX Spectrum and VIC-20 are at a first stage: choose the machine (for the VIC-20, its memory expansion),
+the **Text screen program** template and a name, edit `src/main.c` and use **Build & Run**. These projects show the code
+editor only: no designers, asset editors, Tests pane or sound.
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.
@@ -240,8 +247,65 @@ described under [Platforms](#platforms), then use **Build & Run**. Watch **Outpu
 diagnostics and launch information. Follow the platform guide for guest startup when an extra step
 is required. **Stop Emulator** ends an IDE-managed run.
 
+**MS-DOS in PCem.** To test on an emulated XT, 386 or Pentium with a particular graphics card:
+
+1. In **Tools > Options** set **PCem** (the folder with `PCem.exe`) and, if your disk images are elsewhere,
+   **DOS boot disk (PCem)**. You supply the ROMs and a bootable DOS floppy image.
+2. Pick the target profile (processor and graphics card).
+3. Choose **Run > PCem**, then **Build & Run**. The program starts from a boot floppy the IDE builds; your PCem install
+   and disk images are only read.
+4. Close PCem before the next run. Choose **Run > DOSBox-X** to switch back.
+
+See [Run in PCem](platforms/dos-pc.md#run-in-pcem) for the machines, ROMs and limits.
+
 The **Run** menu shows additional operations according to the project's capabilities.
 Use **Window > Editors > Tests** for the shared host game tests.
+
+### Extended PC support (PicoMEM and EMS)
+
+A DOS project can use expanded memory and the [PicoMEM](https://github.com/FreddyVRetro/ISA-PicoMEM) ISA card from your
+own C code. The package is optional and works with every DOS project kind (forms, games, text programs).
+
+1. Open the DOS project and choose **Run > Extended PC support (PicoMEM, EMS)**. A tick shows it is on. The library
+   appears in the project's `extended` folder.
+2. Include it in your code (`src/user_events.c`, `main.c` or your own source) and test for the hardware:
+
+   ```c
+   #include "xpc.h"
+
+   void OnGoClick(void)
+   {
+       unsigned short handle;
+       static char note[] = "kept in expanded memory";
+
+       if (xpc_ems_available() && xpc_ems_alloc(64, &handle) == XPC_OK) {   /* 64 pages = 1 MB */
+           xpc_ems_write(handle, 0, note, sizeof(note));
+           xpc_ems_free(handle);
+       }
+       if (xpc_init() == XPC_OK)          /* a PicoMEM is in the machine */
+           xpc_mouse_enable(1);           /* USB mouse, read through INT 33h */
+   }
+   ```
+
+3. **Build & Run** as usual. The package is compiled and linked automatically; your code can test `XPC_ENABLED`.
+
+| You want | Functions | Needs |
+|---|---|---|
+| Memory beyond 640 KB | `xpc_ems_get_info`, `xpc_ems_alloc`, `xpc_ems_write`, `xpc_ems_read`, `xpc_ems_map`, `xpc_ems_page`, `xpc_ems_free` | Any LIM EMS driver. On a PicoMEM: enable EMS in its setup and add `DEVICE=PMEMM.EXE /n` to `CONFIG.SYS` (up to 4 MB) |
+| Card information | `xpc_init`, `xpc_card`, `xpc_disk_status`, `xpc_usb_status`, `xpc_memory_type` | PicoMEM with its BIOS |
+| USB mouse, keyboard, game pad | `xpc_usb_enable`, `xpc_mouse_enable`, `xpc_keyboard_enable`, `xpc_joystick_enable`, `xpc_joystick_read` | PicoMEM; `xpc_joystick_read` works with any gameport |
+| Wi-Fi status | `xpc_wifi` | A Wi-Fi PicoMEM. For network traffic load `PM2000.COM` or `NE2000.COM` and use a packet driver TCP/IP library |
+| Battery clock | `xpc_rtc_get`, `xpc_rtc_set` | A board with a clock |
+| Swap floppy images | `xpc_floppy_list`, `xpc_floppy_select`, `xpc_floppy_mount` | PicoMEM with images in its `FLOPPY` folder |
+| Anything else | `xpc_command`, `xpc_status`, `xpc_shared_read`, `xpc_shared_write` | PicoMEM; know the command before you send it |
+
+The USB sticks and microSD card appear as drive letters through the card's `PMDFS.EXE` driver and are used with ordinary
+file functions. Every card call returns an error code (`xpc_error_text` names it) instead of failing when there is no card,
+so the same program runs on any PC. Free every EMS handle before your program ends. Use the functions from one task, and
+not while another task reads or writes files.
+
+Choosing the menu item again removes the library (the IDE asks first if you edited it). The card functions have been tested
+against a simulation only, and the EMS functions in DOSBox: see the [MS-DOS guide](platforms/dos-pc.md#extended-pc-support).
 
 ## 5. Editing assets
 
@@ -381,8 +445,9 @@ The template **MOD tracker player** (Amiga 500 and Amiga 1200) makes a music pro
 (640 x 200 on NTSC), with the waveform and level of every channel. Only the Code and Sound tabs appear.
 
 1. *File > New Project*, pick the Amiga 500 or 1200, software type *Desktop*, template **MOD tracker player (sound project)**.
-   A new project starts with *Neon Horizon*. *Help > Create SID music tutorial project > For an Amiga ...* makes the same
-   project with Neon Horizon, Grieg or Bach.
+   A new project starts with *Neon Horizon*. *Help > Create music tutorial project > For an Amiga ...* makes the same
+   project with Neon Horizon, Grieg or Bach. *Help > Amiga MOD tracker tutorial* walks through running and editing it
+   ([guide](../tutorial/guides/amiga-mod-tracker.md), [sample project](../tutorial/samples/amiga-mod-tracker/)).
 2. In the Sound tab edit notes, instruments (Paula samples: import WAV or raw data, loop, volume, finetune) and effects, and
    save. *Import* reads a `.mod` with its order, patterns, samples and effect commands unchanged (four channels at most).
 3. *Build and Run* (amiga-gcc in WSL, WinUAE). SPACE pauses, R restarts, + and - step through the order list, 1 to 4 mute a
@@ -685,6 +750,7 @@ for the settings used by each target.
   [Feedback and crash reports](#feedback-and-crash-reports).
 - **Help > Install tools** can install Basilisk II and Greaseweazle. Use the installer script's `xum1541` component
   for OpenCBM. [Installing tools](installing-tools.md)
+- **PCem**, **PCem ROMs** and **DOS boot disk (PCem)** serve [PCem runs](platforms/dos-pc.md#run-in-pcem).
 - Settings live in `%LOCALAPPDATA%\ClassicStudio\settings.json` per user.
 
 ![Tools > Options > Greaseweazle](images/apps/floppy-options.png)

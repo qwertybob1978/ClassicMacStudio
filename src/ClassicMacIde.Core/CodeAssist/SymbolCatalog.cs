@@ -13,7 +13,7 @@ public static class SymbolCatalog
 
     private static readonly string[] AllPlatforms = [];
     private static readonly string[] Commodore = ["c64", "c64u", "c128"];
-    private static readonly string[] Cc65 = ["c64", "c64u", "c128", "apple2"];
+    private static readonly string[] Cc65 = ["c64", "c64u", "c128", "apple2", "atari8", "vic20"];
 
     public static IReadOnlyList<Section> Sections { get; } =
     [

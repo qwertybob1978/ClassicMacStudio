@@ -19,6 +19,14 @@ Workbench disks and a licensed WinUAE setup. Then set **Amiga files (ROMs, Workb
 (normally `C:\Users\Public\Documents\Amiga Files`, holding `Shared\rom` and `Shared\adf`). ClassicStudio reads the
 files in place and never copies them.
 
+## Atari 8-bit, ZX Spectrum and VIC-20
+
+- Atari: Altirra contains replacement OS and BASIC firmware, so no Atari ROMs are needed. Use original ROMs only if you
+  own them.
+- ZX Spectrum: emulators such as Fuse include the Sinclair ROMs, which Amstrad allows to be redistributed with
+  emulators. ClassicStudio does not download them; you install Fuse yourself.
+- VIC-20: VICE includes the ROMs `xvic` uses.
+
 ## Apple II and Macintosh
 
 Dump the ROM from hardware you own. A real Apple II, IIe or Macintosh holds its ROM in chips or SIMMs that a ROM
@@ -37,7 +45,8 @@ entitled to use. Store the dump in your own folder.
 
 ## MS-DOS and PC hardware profiles
 
-DOSBox-X needs no ROM. PCem emulates real PC hardware and needs the ROM set of the machine you pick, in its `roms`
+DOSBox-X needs no ROM. PCem also needs a bootable DOS floppy image you own; see
+[Run in PCem](platforms/dos-pc.md#run-in-pcem). PCem emulates real PC hardware and needs the ROM set of the machine you pick, in its `roms`
 folder (the installer creates it and registers it as **PCem ROMs**). Obtain those ROMs from hardware you own or from a
 source you are licensed to use. Boot media (MS-DOS, drivers such as a mouse driver) must also be your own.
 

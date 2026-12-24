@@ -293,6 +293,9 @@ internal static class SmokeTest
                 ("c64u", "c64u-elite2", "spreadsheet", "main.c"),
                 ("apple2", "apple-iie", "spreadsheet", "main.c"),
                 ("cpm-z80", "c128-cpm", "spreadsheet", "main.c"),
+                ("atari8", "atari-800xl", "text-screen", "main.c"),
+                ("zx-spectrum", "zx-48k", "text-screen", "main.c"),
+                ("vic20", "vic20-unexpanded", "text-screen", "main.c"),
             })
             {
                 Checkpoint($"{platformId}/{template}");

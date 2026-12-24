@@ -27,6 +27,8 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 - cc65 — zlib license, https://cc65.github.io
 - Z88DK — Clarified Artistic License, https://github.com/z88dk/z88dk
 - VICE — GPLv2+, https://vice-emu.sourceforge.io
+- Altirra — GPLv2+, https://www.virtualdub.org/altirra.html (its built-in replacement OS is used; no Atari ROMs)
+- Fuse — GPLv2+, https://fuse-emulator.sourceforge.net (installed by the user; not downloaded by the installer)
 - AppleCommander — GPLv2, https://applecommander.sourceforge.net
 - AppleWin — GPLv2+, https://github.com/AppleWin/AppleWin (ProDOS 2.4.3 disk image shipped with it)
 - amiga-gcc (GCC, binutils, vbcc, vasm, vlink, libnix, NDK) — see https://github.com/erique/amiga-gcc for each component's license
@@ -46,6 +48,12 @@ The example MOD and MIDI files under `src/ClassicMacIde.Core/Sound/Examples/` ar
 GoatTracker (GPL), SID-Wizard (GPL), Furnace (GPL), DefleMask, MilkyTracker/ProTracker/FastTracker format documentation, reSID (GPL),
 PCem (GPLv2; sound card names and OPL 4-op/rate facts read from its sources), DOSBox dbopl (GPL) and the PSID file specification were
 consulted for documented formats and chip behaviour only. See the sound-chip reference notes (kept out of the repository).
+
+## PicoMEM (interface facts only, no code copied)
+
+The [ISA-PicoMEM](https://github.com/FreddyVRetro/ISA-PicoMEM) firmware and BIOS by Freddy Vetele (GPL-2.0-or-later) were read
+for the card's port protocol, command numbers, BIOS functions and shared memory layout. The DOS extended PC package
+(`platforms/dos/runtime/extended`) is original code. No PicoMEM firmware, driver or BIOS file is included in this repository.
 
 ## HCM · Where in the Museum is my Home Computer?
 

@@ -114,7 +114,10 @@ public static class ToolDirectoryCatalog
         Exe("dosbox-x", "DOSBox-X", "DOS", "Folder with dosbox-x.exe.", "DOSBOX_X", ["dosbox-x.exe"],
             root => NonEmpty(Local(root, "dosbox-x"), @"C:\Program Files\DOSBox-X")),
         Exe("pcem", "PCem", "DOS", "Folder with PCem.exe.", "PCEM", ["PCem.exe"],
-            root => NonEmpty(Local(root, "pcem"))),
+            PcemDefaultFolders),
+        Dir(Platforms.Dos.DosBootDisk.ToolId, "DOS boot disk (PCem)", "DOS", "Folder with a bootable DOS floppy image you own (BOOT.IMG, or any .img), used to start programs in PCem. Only read; never shipped.", Platforms.Dos.DosBootDisk.EnvironmentVariable,
+            dir => Platforms.Dos.DosBootDisk.FindIn(dir) is not null,
+            root => NonEmpty(Local(root, "dos-boot")).Concat(PcemDefaultFolders(root).Select(folder => System.IO.Path.Combine(folder, "images")))),
         Dir("dos-mouse", "DOS mouse driver", "DOS", "Folder with a mouse driver you supply: MOUSE.COM or MOUSE.EXE (Microsoft Mouse, CuteMouse/CTMouse). Optional; it is only mounted or copied into build folders, never shipped.", "CLASSICSTUDIO_DOS_MOUSE",
             dir => HasFile(dir, "MOUSE.COM", "MOUSE.EXE", "CTMOUSE.EXE", "MOUSE.SYS"),
             root => NonEmpty(Local(root, "dos-mouse", "driver"), Local(root, "dos-mouse"))),
@@ -124,7 +127,7 @@ public static class ToolDirectoryCatalog
         Dir("cc65", "cc65", "Commodore and Apple II", "Folder with bin\\cl65.exe.", "CC65_HOME",
             dir => HasFile(System.IO.Path.Combine(dir, "bin"), "cl65.exe", "cl65"),
             root => NonEmpty(Local(root, "cc65"))),
-        Dir("vice", "VICE", "Commodore and Apple II", "Folder with x64sc.exe and x128.exe.", "VICE_HOME",
+        Dir("vice", "VICE", "Commodore and Apple II", "Folder with x64sc.exe, x128.exe and xvic.exe.", "VICE_HOME",
             dir => HasFile(dir, "x64sc.exe") || HasFile(System.IO.Path.Combine(dir, "bin"), "x64sc.exe"),
             root => NonEmpty(Local(root, "vice"))),
         Dir("z88dk", "Z88DK", "Commodore and Apple II", "Folder with bin\\zcc.exe and lib\\config.", "Z88DK_HOME",
@@ -142,6 +145,10 @@ public static class ToolDirectoryCatalog
                 : dir,
             value => File.Exists(value) ? System.IO.Path.GetDirectoryName(value) ?? value : value,
             root => NonEmpty(Local(root, "cpm128"))),
+        Exe("altirra", "Altirra", "Atari and Spectrum", "Folder with Altirra64.exe or Altirra.exe.", "ALTIRRA", ["Altirra64.exe", "Altirra.exe"],
+            root => NonEmpty(Local(root, "altirra"))),
+        Exe("fuse", "Fuse", "Atari and Spectrum", "Folder with fuse.exe (the ZX Spectrum emulator, installed by you).", "FUSE", ["fuse.exe"],
+            root => NonEmpty(Local(root, "fuse"))),
         Exe("winuae", "WinUAE", "Amiga", "Folder with WinUAE64.exe or WinUAE.exe.", "WINUAE", ["WinUAE64.exe", "WinUAE.exe"],
             _ => [@"C:\Program Files (x86)\Cloanto\Amiga Forever\WinUAE", @"C:\Program Files\WinUAE"]),
         Dir("amiga-files", "Amiga files (ROMs, Workbench)", "Amiga", "The Amiga Forever files folder that holds Shared\\rom and Shared\\adf (your licensed copy; never copied).", "AMIGA_FOREVER_FILES",
@@ -154,6 +161,21 @@ public static class ToolDirectoryCatalog
             root => NonEmpty(Local(root, "opencbm", "amd64"), Local(root, "opencbm"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "opencbm"), FindOnPath("cbmctrl.exe") ?? "")),
     ];
+
+    /// <summary>Where PCem is looked for: <c>.local-tools</c>, Program Files, then a <c>PCem</c> folder in the root of a fixed drive.</summary>
+    public static IEnumerable<string> PcemDefaultFolders(string? repositoryRoot)
+    {
+        foreach (var folder in NonEmpty(Local(repositoryRoot, "pcem"),
+            Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles), "PCem")))
+        {
+            yield return folder;
+        }
+
+        foreach (var drive in DriveInfo.GetDrives().Where(drive => drive.DriveType == DriveType.Fixed))
+        {
+            yield return Path.Combine(drive.Name, "PCem");
+        }
+    }
 
     private static string? FindOnPath(string executable) =>
         Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)

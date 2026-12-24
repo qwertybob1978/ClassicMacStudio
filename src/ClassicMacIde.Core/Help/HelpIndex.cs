@@ -393,6 +393,7 @@ public static class HelpLibrary
         ("docs/installing-tools.md", "installing-tools", "Installing tools", "Manuals"),
         ("docs/floppy-hardware.md", "floppy-hardware", "Floppy hardware", "Manuals"),
         ("docs/sound-tutorial.md", "sound-tutorial", "Sound tutorial: eight SIDs", "Manuals"),
+        ("tutorial/guides/amiga-mod-tracker.md", "tutorial-amiga-mod-tracker", "Amiga MOD tracker tutorial", "Tutorials"),
         ("docs/platforms-and-examples.md", "platforms-and-examples", "Platforms, examples and tests", "Manuals"),
         ("docs/serial-and-transfer.md", "serial-and-transfer", "Serial and transfer components", "Manuals"),
         ("docs/development.md", "development", "Development and validation", "Manuals"),
@@ -406,6 +407,9 @@ public static class HelpLibrary
         ("docs/platforms/amiga.md", "platform-amiga", "Amiga", "Platforms"),
         ("docs/platforms/commodore-64.md", "platform-commodore-64", "Commodore 64 / 128 and CP/M", "Platforms"),
         ("docs/platforms/apple-ii.md", "platform-apple-ii", "Apple II", "Platforms"),
+        ("docs/platforms/atari-8bit.md", "platform-atari-8bit", "Atari 8-bit", "Platforms"),
+        ("docs/platforms/zx-spectrum.md", "platform-zx-spectrum", "ZX Spectrum", "Platforms"),
+        ("docs/platforms/vic-20.md", "platform-vic-20", "Commodore VIC-20", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];
 

@@ -3,7 +3,9 @@ param(
     [string] $ProjectDirectory,
     [string] $AgentPort,
     [string] $LinkPort,
-    [switch] $SmokeTest
+    [switch] $SmokeTest,
+    # Build only: the caller starts another emulator (PCem).
+    [switch] $NoLaunch
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,6 +54,10 @@ if ($LASTEXITCODE -ne 0) {
 }
 if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
     throw "The build did not produce '$executable'."
+}
+if ($NoLaunch -and -not $SmokeTest) {
+    Write-Output "Built '$executable'."
+    return
 }
 if (-not $dosbox -or -not (Test-Path -LiteralPath $dosbox -PathType Leaf)) {
     if ($SmokeTest) { throw "DOSBox-X was not found at '$dosbox'." }

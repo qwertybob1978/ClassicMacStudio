@@ -30,6 +30,10 @@ if not exist "%WATCOM%\binnt64\wcl.exe" (
     echo Open Watcom 16-bit compiler not found at "%WATCOM%\binnt64\wcl.exe".
     exit /b 2
 )
+rem Opt-in "Extended PC" package (PicoMEM and EMS): the sources in the project's extended folder are linked in.
+set "XPC_ARGS="
+set "XPC_OBJECTS="
+if exist "%PROJECT%\extended\xpc.h" set "XPC_ARGS=-dXPC_ENABLED -i="%PROJECT%\extended""
 if exist "%SOURCE_DIR%\dosplayer.c" goto :BuildTracker
 set "GFX_SOURCE="
 for %%F in ("%SOURCE_DIR%\retro_gfx_*.c") do set "GFX_SOURCE=%%~fF"
@@ -144,6 +148,8 @@ for /f "usebackq delims=" %%F in ("lvgl_widget_sources.txt") do (
 )
 call :CompileLvgl "%LVGL%\src\extra\lv_extra.c"
 if errorlevel 1 goto :BuildFailed
+call :ExtendedSources
+if errorlevel 1 goto :BuildFailed
 if defined USER_LIST (
     for /f "usebackq eol=# delims=" %%S in ("%USER_LIST%") do (
         if not exist "%PROJECT%\%%S" (
@@ -167,7 +173,7 @@ wcl -q -za99 -bt=dos -0 -ml -os -s -zc -k4096 %SMOKE_DEFINE% %USER_APP_DEFINE% %
     "%KERNEL%\list.c" "%KERNEL%\queue.c" "%KERNEL%\tasks.c" ^
     "%KERNEL%\portable\oWatcom\16BitDOS\PC\port.c" ^
     "%KERNEL%\portable\oWatcom\16BitDOS\common\portcomn.c" ^
-    @lvgl_objects.rsp @user_objects.rsp
+    %XPC_ARGS% %XPC_OBJECTS% @lvgl_objects.rsp @user_objects.rsp
 if errorlevel 1 (
     popd
     exit /b 1
@@ -195,7 +201,7 @@ exit /b 0
 
 :CompileUser
 for %%I in ("%~1") do set "USER_OBJECT=user_%%~nI.obj"
-wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% %USER_APP_DEFINE% %DISPLAY_DEFINE% ^
+wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% %USER_APP_DEFINE% %DISPLAY_DEFINE% %XPC_ARGS% ^
     -dLV_CONF_INCLUDE_SIMPLE -fi=%~dp0FreeRTOSConfig.h ^
     -i=%OUTPUT% -i=%~dp0lvgl -i=%~dp0 -i=%LVGL% -i=%LVGL%\src -i=%KERNEL%\include ^
     -i="%PROJECT%\include" -i="%PROJECT%\src" -i="%PROJECT%\generated" ^
@@ -237,7 +243,9 @@ call "%WATCOM%\owsetenv.bat" >nul
 if errorlevel 1 exit /b 2
 pushd "%OUTPUT%"
 if errorlevel 1 exit /b 2
-wcl -q -bt=dos -0 -ml -os -i="%SOURCE_DIR%" -i="%~dp0." -fe=FRTOSGUI.EXE "%SOURCE_DIR%\sheet.c" "%SOURCE_DIR%\ss_dos.c"
+call :ExtendedSources
+if errorlevel 1 goto :BuildFailed
+wcl -q -bt=dos -0 -ml -os %XPC_ARGS% %XPC_OBJECTS% -i="%SOURCE_DIR%" -i="%~dp0." -fe=FRTOSGUI.EXE "%SOURCE_DIR%\sheet.c" "%SOURCE_DIR%\ss_dos.c"
 if errorlevel 1 goto :BuildFailed
 popd
 echo Built "%OUTPUT%\FRTOSGUI.EXE" (spreadsheet, VGA 640x480).
@@ -271,7 +279,9 @@ if "%RETRO_FPS%"=="1" set "GFX_SPEED=%GFX_SPEED% -dRETRO_FPS=1"
 for %%F in ("%GFX_SOURCE%") do set "GFX_NAME=%%~nxF"
 call :PortableAssetSources -dRETRO_GRAPHICS=1 %GFX_DEFINE%
 if errorlevel 1 goto :BuildFailed
-wcl -q -za99 -bt=dos %GFX_CPU% -ml -ox -oh -oi -ol+ %GFX_SPEED% -dRETRO_GFX_CELL_DIFF=1 -dRETRO_GRAPHICS=1 %GFX_DEFINE% -i="%~dp0." -i="%SOURCE_DIR%" -fe=FRTOSGUI.EXE ^
+call :ExtendedSources
+if errorlevel 1 goto :BuildFailed
+wcl -q -za99 -bt=dos %XPC_ARGS% %XPC_OBJECTS% %GFX_CPU% -ml -ox -oh -oi -ol+ %GFX_SPEED% -dRETRO_GFX_CELL_DIFF=1 -dRETRO_GRAPHICS=1 %GFX_DEFINE% -i="%~dp0." -i="%SOURCE_DIR%" -fe=FRTOSGUI.EXE ^
     "%SOURCE_DIR%\main.c" "%GFX_SOURCE%" %GAME_ASSETS%
 if errorlevel 1 goto :BuildFailed
 popd
@@ -286,7 +296,9 @@ call "%WATCOM%\owsetenv.bat" >nul
 if errorlevel 1 exit /b 2
 pushd "%OUTPUT%"
 if errorlevel 1 exit /b 2
-wcl -q -za99 -bt=dos -0 -ml -os -i="%SOURCE_DIR%" -i="%~dp0." -fe=FRTOSGUI.EXE ^
+call :ExtendedSources
+if errorlevel 1 goto :BuildFailed
+wcl -q -za99 -bt=dos -0 -ml -os %XPC_ARGS% %XPC_OBJECTS% -i="%SOURCE_DIR%" -i="%~dp0." -fe=FRTOSGUI.EXE ^
     "%SOURCE_DIR%\wp_dos_text.c" "%SOURCE_DIR%\wp_core.c"
 if errorlevel 1 goto :BuildFailed
 popd
@@ -306,6 +318,8 @@ pushd "%OUTPUT%"
 if errorlevel 1 exit /b 2
 call :PortableAssetSources
 if errorlevel 1 goto :BuildFailed
+call :ExtendedSources
+if errorlevel 1 goto :BuildFailed
 if /I "%FREERTOSX86_DISPLAY%"=="cga640" (
     set "GAME_DISPLAY=cga640.c"
 ) else (
@@ -314,10 +328,10 @@ if /I "%FREERTOSX86_DISPLAY%"=="cga640" (
     set "GAME_DISPLAY=hgc.obj"
 )
 if /I "%GAME_DISPLAY%"=="cga640.c" (
-    wcl -q -za99 -bt=dos -0 -ml -os -i="%~dp0." -fe=FRTOSGUI.EXE ^
+    wcl -q -za99 -bt=dos -0 -ml -os %XPC_ARGS% %XPC_OBJECTS% -i="%~dp0." -fe=FRTOSGUI.EXE ^
         "%SOURCE_DIR%\main.c" "%SOURCE_DIR%\retro_game_dos.c" "%~dp0cga640.c" %GAME_ASSETS%
 ) else (
-    wcl -q -za99 -bt=dos -0 -ml -os -i="%~dp0." -fe=FRTOSGUI.EXE ^
+    wcl -q -za99 -bt=dos -0 -ml -os %XPC_ARGS% %XPC_OBJECTS% -i="%~dp0." -fe=FRTOSGUI.EXE ^
         "%SOURCE_DIR%\main.c" "%SOURCE_DIR%\retro_game_dos.c" hgc.obj %GAME_ASSETS%
 )
 if errorlevel 1 goto :BuildFailed
@@ -335,5 +349,17 @@ for %%F in ("%SOURCE_DIR%\retro_mesh.c" "%SOURCE_DIR%\retro_mesh_tables.c" "%SOU
         echo file %%~nF.obj>>game_assets.rsp
         set "GAME_ASSETS=@game_assets.rsp"
     )
+)
+exit /b 0
+
+:ExtendedSources
+rem Compiles the extended PC package when the project has it (run from the output folder).
+if not defined XPC_ARGS exit /b 0
+type nul >xpc_objects.rsp
+for %%F in ("%PROJECT%\extended\*.c") do (
+    wcc -q -za99 -bt=dos -0 -ml -os -s -zc %XPC_ARGS% -fo="%%~nF.obj" "%%~fF"
+    if errorlevel 1 exit /b 1
+    echo file %%~nF.obj>>xpc_objects.rsp
+    set "XPC_OBJECTS=@xpc_objects.rsp"
 )
 exit /b 0

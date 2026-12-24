@@ -263,6 +263,8 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ModTrackerTutorial_Click(object sender, RoutedEventArgs e) => OpenHelp("tutorial-amiga-mod-tracker");
+
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
     {
         try
