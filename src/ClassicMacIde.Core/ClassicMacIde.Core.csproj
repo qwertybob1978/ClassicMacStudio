@@ -25,6 +25,8 @@
     <EmbeddedResource Include="Platforms\Source\Apps\*.c;Platforms\Source\Apps\*.h;Platforms\Source\Apps\*.r" LogicalName="ClassicMacIde.Apps.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Sound\Players\*.s;Sound\Players\*.c;Sound\Players\*.h;Sound\Players\*.cmchars" LogicalName="ClassicMacIde.Players.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Sound\Examples\*.mod;Sound\Examples\*.mid" LogicalName="ClassicMacIde.MusicExamples.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Basic\Runtime\*.c;Basic\Runtime\*.h" LogicalName="ClassicMacIde.Basic.Runtime.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Basic\Library\*.bas" LogicalName="ClassicMacIde.Basic.Library.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

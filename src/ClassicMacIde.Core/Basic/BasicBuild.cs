@@ -1,0 +1,195 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using ClassicMacIde.Core.Platforms.Source;
+using ClassicMacIde.Core.Platforms.Toolchains;
+
+namespace ClassicMacIde.Core.Basic;
+
+/// <summary>A checked and staged BASIC program: what to run to build it, or why it cannot be built.</summary>
+/// <param name="Diagnostics">The problems of the BASIC sources.</param>
+/// <param name="Plan">The build steps; null when there is an error or the platform is not supported.</param>
+/// <param name="Problem">Why there is no plan, when the reason is not a diagnostic.</param>
+public sealed record BasicBuildResult(IReadOnlyList<BasicDiagnostic> Diagnostics, SourceBuildPlan? Plan, string? Problem)
+{
+    public bool Succeeded => Plan is not null;
+}
+
+/// <summary>
+/// Builds a RetroBASIC project: the sources are translated to C in <c>build/basic/stage/src</c> together with the
+/// runtime files they use, the stage is built like any C project, and the program is copied to <c>build/</c>.
+/// </summary>
+public static class BasicBuild
+{
+    private static readonly UTF8Encoding Utf8NoBom = new(false);
+    private const string RuntimePrefix = "ClassicMacIde.Basic.Runtime.";
+
+    public static string StageDirectory(string projectDirectory) =>
+        Path.Combine(Path.GetFullPath(projectDirectory), "build", "basic", "stage");
+
+    /// <summary>Every file of the runtime and of the console library.</summary>
+    public static IReadOnlyList<string> RuntimeFileNames { get; } = typeof(BasicBuild).Assembly.GetManifestResourceNames()
+        .Where(name => name.StartsWith(RuntimePrefix, StringComparison.Ordinal)).Select(name => name[RuntimePrefix.Length..])
+        .Order(StringComparer.Ordinal).ToArray();
+
+    public static string ReadRuntimeFile(string name)
+    {
+        using var stream = typeof(BasicBuild).Assembly.GetManifestResourceStream(RuntimePrefix + name)
+            ?? throw new FileNotFoundException($"The runtime has no file '{name}'.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    /// <summary>
+    /// The files of a program's stage: the generated <c>main.c</c> and the runtime files its modules need, for one
+    /// console backend.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Translate(BasicProgram program, string backend)
+    {
+        var emitted = CEmitter.Emit(program, path => path.StartsWith('<') ? path : path.Replace('\\', '/'));
+        var modules = new HashSet<string>(emitted.Modules, StringComparer.Ordinal);
+        if (modules.Contains("input") || modules.Contains("data")) modules.Add("str");
+
+        var units = new List<string> { "rb_core", "retro_console" };
+        if (modules.Contains("str")) units.Add("rb_str");
+        if (modules.Contains("print")) units.Add("rb_print");
+        if (modules.Contains("input")) units.Add("rb_input");
+        if (modules.Contains("data")) units.Add("rb_data");
+        if (modules.Contains("random")) units.Add("retro_random");
+        if (modules.Contains("math")) units.AddRange(["rb_math", "retro_math"]);
+        var time = modules.Contains("time") || modules.Contains("random");
+        if (time) units.Add("retro_console_time");
+        if (time || modules.Contains("input") || modules.Contains("keys") || backend == "stdio")
+        {
+            units.Add("retro_console_input");
+        }
+
+        units.Add("retro_console_" + backend);
+
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["main.c"] = emitted.Source };
+        foreach (var unit in units)
+        {
+            files[unit + ".c"] = ReadRuntimeFile(unit + ".c");
+            if (RuntimeFileNames.Contains(unit + ".h")) files[unit + ".h"] = ReadRuntimeFile(unit + ".h");
+        }
+
+        files["retro_console_hw.h"] = ReadRuntimeFile("retro_console_hw.h");
+        if (backend == "msx")
+        {
+            foreach (var (name, content) in PortableGameTemplate.MsxTextRuntime())
+            {
+                if (name is "retro_msx.h" or "retro_msx_keys.h" or "retro_msx_text.h" or "retro_hgr_font.h") files[name] = content;
+            }
+        }
+
+        return files;
+    }
+
+    /// <summary>Writes a stage's sources, replacing what an earlier build left.</summary>
+    public static void WriteStage(string stageDirectory, IReadOnlyDictionary<string, string> files)
+    {
+        if (Directory.Exists(stageDirectory)) Directory.Delete(stageDirectory, recursive: true);
+        var source = Directory.CreateDirectory(Path.Combine(stageDirectory, "src")).FullName;
+        Directory.CreateDirectory(Path.Combine(stageDirectory, "build"));
+        foreach (var (name, content) in files) File.WriteAllText(Path.Combine(source, name), content, Utf8NoBom);
+    }
+
+    /// <summary>Checks, translates and stages the project and plans its build.</summary>
+    public static BasicBuildResult Create(
+        string platformId,
+        string profileId,
+        string projectName,
+        string projectDirectory,
+        string repositoryRoot,
+        Func<string, string?>? environment = null,
+        IBasicFiles? sources = null)
+    {
+        if (BasicTargets.Unsupported(platformId, profileId) is { } reason)
+        {
+            return new BasicBuildResult([], null, reason);
+        }
+
+        projectDirectory = Path.GetFullPath(projectDirectory);
+        var target = BasicTargets.For(platformId, profileId);
+        var analysis = BasicFrontEnd.Analyze(projectDirectory, target, sources);
+        if (analysis.Program is null) return new BasicBuildResult(analysis.Diagnostics, null, null);
+
+        var stage = StageDirectory(projectDirectory);
+        WriteStage(stage, Translate(analysis.Program, target.Backend));
+        var plan = platformId == "dos-x86"
+            ? DosPlan(projectName, stage, environment ?? ToolDirectories.Environment)
+            : SourceBuildPlan.Create(platformId, profileId, projectName, stage, repositoryRoot, environment);
+        return new BasicBuildResult(analysis.Diagnostics, Publish(plan, stage, projectDirectory), null);
+    }
+
+    /// <summary>Open Watcom, large memory model: the whole program in one call.</summary>
+    private static SourceBuildPlan DosPlan(string projectName, string stage, Func<string, string?> environment)
+    {
+        var name = SourceBuildPlan.ProgramNameFor(projectName).ToUpperInvariant();
+        name = name.Length > 8 ? name[..8] : name;
+        var program = Path.Combine(stage, "build", name + ".EXE");
+        var configured = environment("WATCOM");
+        var home = string.IsNullOrWhiteSpace(configured) ? @"C:\WATCOM" : configured;
+        var compiler = new[] { "binnt64", "binnt" }.Select(folder => Path.Combine(home, folder, "wcl.exe")).FirstOrDefault(File.Exists);
+        var steps = new List<ToolCommand>();
+        var missing = new List<string>();
+        if (compiler is null)
+        {
+            missing.Add("Open Watcom (set WATCOM to its folder)");
+        }
+        else
+        {
+            var sources = Directory.GetFiles(Path.Combine(stage, "src"), "*.c").Order(StringComparer.OrdinalIgnoreCase);
+            steps.Add(new ToolCommand(
+                compiler,
+                ["-q", "-bt=dos", "-ml", "-ox", "-k8192", "-fe=" + program, .. sources],
+                Path.Combine(stage, "build"),
+                new Dictionary<string, string>
+                {
+                    ["WATCOM"] = home,
+                    ["INCLUDE"] = Path.Combine(home, "h"),
+                    ["PATH"] = Path.GetDirectoryName(compiler) + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"),
+                }));
+        }
+
+        return new SourceBuildPlan([], [], steps, program, "dos-x86", missing);
+    }
+
+    /// <summary>Makes the plan leave its results in the project's <c>build</c> folder.</summary>
+    private static SourceBuildPlan Publish(SourceBuildPlan plan, string stage, string projectDirectory)
+    {
+        var staged = Path.Combine(stage, "build");
+        var published = Path.Combine(projectDirectory, "build");
+        string? Moved(string? path) =>
+            path is not null && path.StartsWith(staged + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+                ? Path.Combine(published, Path.GetRelativePath(staged, path))
+                : path;
+
+        void Copy()
+        {
+            Directory.CreateDirectory(published);
+            foreach (var file in Directory.EnumerateFiles(staged))
+            {
+                File.Copy(file, Path.Combine(published, Path.GetFileName(file)), overwrite: true);
+            }
+        }
+
+        return plan with
+        {
+            PostSteps = [.. plan.PostSteps ?? [], Copy],
+            ProgramPath = Moved(plan.ProgramPath)!,
+            RunPath = Moved(plan.RunPath),
+            CartridgePath = Moved(plan.CartridgePath),
+        };
+    }
+
+    private static readonly Regex TooLarge = new(
+        @"overflows memory area|exceeds .*memory|DGROUP.*exceeds|segment too large|code segment .*too big|ran out of memory|Section .* overflows|will not fit",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>A plain explanation of a compiler or linker message a BASIC user can act on, or null.</summary>
+    public static string? Explain(string toolOutput) =>
+        TooLarge.IsMatch(toolOutput)
+            ? "The program is too large for this machine. Choose a profile with more memory, make arrays and strings " +
+              "smaller (OPTION STRINGSIZE, DIM s$ AS STRING * n) or remove code."
+            : null;
+}

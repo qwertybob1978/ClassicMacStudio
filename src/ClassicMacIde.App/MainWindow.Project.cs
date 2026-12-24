@@ -190,7 +190,10 @@ public partial class MainWindow
                 _nonVisualComponents,
                 _formProperties,
                 _applicationInfo,
-                _platform.Id);
+                _platform.Id)
+            {
+                Language = _projectLanguage,
+            };
             if (_platform.Id == "mac" && !CurrentProjectIsLvglForm &&
                 MacProjectSourceWriter.FindStandaloneBackend(Path.Combine(ProjectFolder!, ProjectSourceFolder)) is null)
             {
@@ -300,6 +303,7 @@ public partial class MainWindow
             FormTypeNameEditor.Text = project.FormTypeName;
             _formProperties = project.FormProperties;
             _applicationInfo = project.ApplicationInfo;
+            _projectLanguage = project.Language;
             TargetProfileSelector.SelectedItem = _platform.TargetProfiles.Single(
                 profile => profile.Id == project.TargetProfileId);
             if (_platform.Id == "mac" && TargetProfileSelector.SelectedItem is MacTargetProfile target &&

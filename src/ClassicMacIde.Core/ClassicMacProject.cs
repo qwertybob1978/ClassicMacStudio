@@ -45,6 +45,15 @@ public sealed record ClassicMacProject
             (components ?? Array.Empty<DesignerNonVisualComponent>()).ToArray());
     }
 
+    /// <summary>The language of projects written in C, which is the default and is not stored.</summary>
+    public const string CLanguage = "c";
+
+    /// <summary>The language of RetroBASIC projects.</summary>
+    public const string BasicLanguage = "retrobasic";
+
+    /// <summary>Gets the programming language: <see cref="CLanguage"/> or <see cref="BasicLanguage"/>.</summary>
+    public string Language { get; init; } = CLanguage;
+
     /// <summary>The platform used by projects that predate the platform id.</summary>
     public const string DefaultPlatformId = "mac";
 
@@ -293,7 +302,15 @@ public static class ClassicMacProjectSerializer
             components,
             formProperties,
             applicationInfo,
-            platformId);
+            platformId)
+        {
+            Language = document.Language switch
+            {
+                null or "" or ClassicMacProject.CLanguage => ClassicMacProject.CLanguage,
+                ClassicMacProject.BasicLanguage => ClassicMacProject.BasicLanguage,
+                _ => throw new InvalidDataException($"The project language '{document.Language}' is not supported."),
+            },
+        };
     }
 
     /// <summary>
@@ -482,6 +499,9 @@ public static class ClassicMacProjectSerializer
 
         public string? PlatformId { get; set; }
 
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? Language { get; set; }
+
         public string? TargetProfileId { get; set; }
 
         public string? FormTitle { get; set; }
@@ -503,6 +523,7 @@ public static class ClassicMacProjectSerializer
                 Ide = IdeStamp(),
                 Name = project.Name,
                 PlatformId = project.PlatformId,
+                Language = project.Language == ClassicMacProject.CLanguage ? null : project.Language,
                 TargetProfileId = project.TargetProfileId,
                 FormTitle = project.FormTitle,
                 FormTypeName = project.FormTypeName,

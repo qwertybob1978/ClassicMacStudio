@@ -526,7 +526,10 @@ public partial class MainWindow
             _nonVisualComponents,
             _formProperties,
             _applicationInfo,
-            _platform.Id);
+            _platform.Id)
+        {
+            Language = _projectLanguage,
+        };
         IReadOnlyList<string> written;
         try
         {
