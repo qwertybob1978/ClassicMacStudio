@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ClassicMacIde.Core;
+using ClassicMacIde.Core.Platforms.Emulators;
 using ICSharpCode.AvalonEdit.Highlighting;
 using Microsoft.Win32;
 using Path = System.IO.Path;
@@ -43,6 +44,50 @@ public partial class MainWindow
         UpdateBuildRunAvailability();
         StatusText.Text =
             "Basilisk II is selected; Build & Run supports the Color Classic and PowerBook 165c profiles.";
+    }
+
+    private bool UsePcem => _settings.DosEmulator == "pcem";
+
+    private void DosEmulatorMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _settings = _settings with { DosEmulator = ReferenceEquals(sender, PcemMenuItem) ? "pcem" : "dosbox-x" };
+        _settingsStore.Save(_settings);
+        ApplyPlatformRelevance();
+        StatusText.Text = UsePcem ? "Build & Run starts DOS programs in PCem." : "Build & Run starts DOS programs in DOSBox-X.";
+    }
+
+    /// <summary>Starts the freshly built DOS program in PCem.</summary>
+    private void RunInPcem(string projectDirectory, MacTargetProfile profile)
+    {
+        var runner = new PcemRunner();
+        var executable = runner.Locate(FindRepositoryRoot() ?? projectDirectory);
+        if (executable is null)
+        {
+            AppendBuildOutput("Built, but PCem was not found. Set Tools > Options > PCem.");
+            StatusText.Text = "DOS build finished; PCem was not found.";
+            return;
+        }
+
+        try
+        {
+            var launch = runner.CreateLaunch(executable, new EmulatorRunRequest(
+                projectDirectory, Path.Combine(projectDirectory, "build", CurrentProjectHasSource(Core.Sound.DosTrackerProject.PlayerFile)
+                    ? Core.Sound.DosTrackerProject.ProgramName : "FRTOSGUI.EXE"), profile, SoundCardId: SelectedSoundCardId));
+            var start = new ProcessStartInfo(launch.FileName) { WorkingDirectory = launch.WorkingDirectory, UseShellExecute = false };
+            foreach (var argument in launch.Arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using var process = Process.Start(start);
+            AppendBuildOutput("Started PCem with " + string.Join(' ', launch.Arguments));
+            StatusText.Text = "Running in PCem.";
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            AppendBuildOutput("PCem: " + error.Message);
+            StatusText.Text = "DOS build finished; PCem did not start (see Output).";
+        }
     }
 
     private async Task BuildFormAsync(bool runTests)
@@ -568,14 +613,13 @@ public partial class MainWindow
         {
             start.Environment["FREERTOS_KERNEL"] = tools.KernelDirectory;
         }
-        start.Environment["FREERTOSX86_DISPLAY"] =
-            buildProfile.Id switch
-            {
-                "dos-8088-cga-640" => "cga640",
-                "dos-8088-cga-320-palette0" or "dos-8088-cga-320-palette1" => "cga320",
-                "dos-80386-vga" => "vga",
-                _ => "hercules",
-            };
+        start.Environment["FREERTOSX86_DISPLAY"] = Core.Platforms.Dos.PcemInstall.DisplayBackendFor(buildProfile);
+        var pcem = UsePcem && !smokeTest;
+        if (pcem)
+        {
+            start.ArgumentList.Add("-NoLaunch");
+        }
+
         if (tools.DosboxPath is not null)
         {
             start.Environment["DOSBOX_X"] = tools.DosboxPath;
@@ -607,6 +651,10 @@ public partial class MainWindow
             StatusText.Text = process.ExitCode == 0
                 ? "DOS build finished."
                 : $"DOS build failed (exit code {process.ExitCode}).";
+            if (pcem && process.ExitCode == 0)
+            {
+                RunInPcem(Path.GetDirectoryName(_projectFilePath)!, buildProfile);
+            }
         }
         catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
@@ -629,7 +677,8 @@ public partial class MainWindow
     private bool CurrentProjectIsStandaloneGame(string textBackend)
     {
         if (CurrentProjectHasSource(textBackend) || CurrentProjectHasSource("ss_mac.c") || CurrentProjectHasSource("ss_dos.c") ||
-            CurrentProjectHasSource(MacProjectSourceWriter.WordProcessorBackend) || CurrentProjectHasSource("wp_dos_text.c"))
+            CurrentProjectHasSource(MacProjectSourceWriter.WordProcessorBackend) || CurrentProjectHasSource("wp_dos_text.c") ||
+            CurrentProjectHasSource(Core.Sound.DosTrackerProject.PlayerFile))
         {
             return true;
         }

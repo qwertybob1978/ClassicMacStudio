@@ -127,6 +127,10 @@ images/
 !/docs/images/sid-tracker-c64.png
 !/docs/images/sid-tracker-c128-80.png
 !/docs/images/mod-tracker-amiga.png
+!/docs/images/platforms/
+/docs/images/platforms/*
+!/docs/images/platforms/atari-800xl.png
+!/docs/images/platforms/vic20-unexpanded.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

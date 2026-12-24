@@ -125,9 +125,24 @@ public sealed class DosboxXRunner : IEmulatorRunner
     }
 }
 
-/// <summary>PCem: cycle-accurate PC emulation for 80386+ DOS targets (configuration is supplied by the user).</summary>
+/// <summary>
+/// PCem: cycle-accurate PC emulation for DOS targets. The profile picks the machine, graphics card and boot floppy; a
+/// hand-made <c>pcem.cfg</c> in the project replaces the generated machine. The user's PCem install is only read
+/// (see <see cref="Dos.PcemInstall"/>).
+/// </summary>
 public sealed class PcemRunner : IEmulatorRunner
 {
+    private readonly string? _home;
+    private readonly Func<string, string?>? _environment;
+
+    /// <param name="home">The folder PCem is run from (default <see cref="Dos.PcemInstall.DefaultHome"/>).</param>
+    /// <param name="environment">Where the ROM and boot disk folders are looked up (default: the tool directory settings).</param>
+    public PcemRunner(string? home = null, Func<string, string?>? environment = null)
+    {
+        _home = home;
+        _environment = environment;
+    }
+
     public string Id => "pcem";
 
     public string DisplayName => "PCem";
@@ -137,11 +152,8 @@ public sealed class PcemRunner : IEmulatorRunner
     public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {
         environment ??= ToolDirectories.Environment;
-        foreach (var candidate in new[]
-        {
-            environment("PCEM"),
-            Path.Combine(repositoryRoot, ".local-tools", "pcem", "PCem.exe"),
-        })
+        foreach (var candidate in new[] { environment("PCEM") }.Concat(
+            ToolDirectoryCatalog.PcemDefaultFolders(repositoryRoot).Select(folder => Path.Combine(folder, "PCem.exe"))))
         {
             if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate))
             {
@@ -155,28 +167,82 @@ public sealed class PcemRunner : IEmulatorRunner
     public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
 
     /// <summary>
-    /// Starts PCem with the machine configuration at <c>pcem.cfg</c> in the project directory when it
-    /// exists (create one in PCem's own configuration dialog); otherwise PCem opens its chooser.
+    /// Writes a boot floppy with the program and a machine configuration into <c>build/pcem/</c> and starts PCem with it.
+    /// Throws <see cref="InvalidOperationException"/> when the ROMs or a DOS boot disk are missing.
     /// </summary>
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
-        // A user-supplied mouse driver is prepared for the guest: build/pcem-mouse holds the driver, mouse.img (a floppy to
-        // attach) and AUTOEXEC.ADD (the line for the guest's AUTOEXEC.BAT). PCem keeps its own disks, so nothing is written to them.
-        (request.MouseDriver ?? Dos.DosMouseDriver.Resolve(request.ProjectDirectory))?.PrepareForPcem(request.ProjectDirectory);
-        var config = Path.Combine(request.ProjectDirectory, "pcem.cfg");
-        if (!File.Exists(config) && Dos.PcemVideoCards.Find(request.Profile.GraphicsBackendId) is { } card)
+        // A user-supplied mouse driver is also prepared as a separate floppy in build/pcem-mouse, for guests the user set up.
+        var mouse = request.MouseDriver ?? Dos.DosMouseDriver.Resolve(request.ProjectDirectory);
+        mouse?.PrepareForPcem(request.ProjectDirectory);
+        var handMade = Path.Combine(request.ProjectDirectory, "pcem.cfg");
+        if (!File.Exists(executable))
         {
-            // No hand-made configuration: start the machine that suits the profile's graphics card.
-            var generated = Path.Combine(request.ProjectDirectory, "build", "pcem.cfg");
-            Directory.CreateDirectory(Path.GetDirectoryName(generated)!);
-            File.WriteAllText(generated, Dos.PcemVideoCards.CreateConfig(card) + string.Concat(Sound.SoundCardConfig.PcemLines(request.SoundCardId).Select(line => line + "\n")));
-            config = generated;
+            // No install to inspect (nothing can be booted): only describe the card's machine.
+            var described = handMade;
+            if (!File.Exists(handMade) && Dos.PcemVideoCards.Find(request.Profile.GraphicsBackendId) is { } card)
+            {
+                described = Path.Combine(request.ProjectDirectory, "build", "pcem.cfg");
+                Directory.CreateDirectory(Path.GetDirectoryName(described)!);
+                File.WriteAllText(described, Dos.PcemVideoCards.CreateConfig(card) + string.Concat(Sound.SoundCardConfig.PcemLines(request.SoundCardId).Select(line => line + "\n")));
+            }
+
+            return new EmulatorLaunch(executable, File.Exists(described) ? ["--config", described] : [], Path.GetDirectoryName(executable)!);
         }
 
-        return new EmulatorLaunch(
-            executable,
-            File.Exists(config) ? ["--config", config] : [],
-            Path.GetDirectoryName(executable)!);
+        var environment = _environment ?? ToolDirectories.Environment;
+        var install = new Dos.PcemInstall(executable, environment("PCEM_ROMS"));
+        var folder = Path.Combine(request.ProjectDirectory, "build", "pcem");
+        var config = handMade;
+        if (!File.Exists(handMade))
+        {
+            var machine = install.SelectMachine(request.Profile);
+            var source = FindBootDisk(install, request.SystemDiskPath, environment);
+            if (!File.Exists(request.ProgramPath))
+            {
+                throw new InvalidOperationException($"Build the project first: {request.ProgramPath} does not exist.");
+            }
+
+            Directory.CreateDirectory(folder);
+            var disk = Path.Combine(folder, "boot.img");
+            var image = Dos.DosBootDisk.Create(source, machine.FloppyGeometry,
+                Path.GetFileName(request.ProgramPath).ToUpperInvariant(), File.ReadAllBytes(request.ProgramPath), mouse);
+            try
+            {
+                File.WriteAllBytes(disk, image);
+            }
+            catch (IOException error)
+            {
+                throw new InvalidOperationException($"Could not replace {disk}. Close the PCem window of the previous run first.", error);
+            }
+
+            config = Path.Combine(folder, $"classicstudio-{machine.Model}.cfg");
+            File.WriteAllText(config, Dos.PcemInstall.CreateConfig(machine, request.Profile.GraphicsBackendId, disk, request.SoundCardId));
+        }
+
+        // PCem keeps file names in 256 byte buffers.
+        if (config.Length > 250)
+        {
+            throw new InvalidOperationException("The project path is too long for PCem.");
+        }
+
+        var program = install.PrepareHome(_home ?? Dos.PcemInstall.DefaultHome);
+        return new EmulatorLaunch(program, ["--config", config], Path.GetDirectoryName(program)!);
+    }
+
+    private static Dos.DosBootSource FindBootDisk(Dos.PcemInstall install, string? chosen, Func<string, string?> environment)
+    {
+        var configured = chosen ?? environment(Dos.DosBootDisk.EnvironmentVariable);
+        var folders = !string.IsNullOrWhiteSpace(configured)
+            ? [configured]
+            : new[]
+            {
+                ToolDirectories.CreateResolver().Resolve(Dos.DosBootDisk.ToolId).Path,
+                Path.Combine(install.Home, "images"),
+            };
+        return folders.Where(path => !string.IsNullOrWhiteSpace(path)).Select(path => Dos.DosBootDisk.FindIn(path!)).FirstOrDefault(found => found is not null)
+            ?? throw new InvalidOperationException(
+                "PCem needs a bootable DOS floppy image you own (MS-DOS, PC DOS, FreeDOS or SvarDOS). Set Tools > Options > DOS boot disk.");
     }
 }
 

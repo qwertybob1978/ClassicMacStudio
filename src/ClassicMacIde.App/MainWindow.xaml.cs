@@ -201,7 +201,8 @@ public partial class MainWindow : Window
             var song = tag[0];
             var profile = tag.Length > 1 ? tag[1] : ClassicMacIde.Core.Platforms.PlatformFamily.UltimateU64;
             var machine = profile == ClassicMacIde.Core.Platforms.PlatformFamily.UltimateU64 ? "8sid" : profile.StartsWith("c128", StringComparison.Ordinal) ? "c128"
-                : profile.StartsWith("amiga", StringComparison.Ordinal) ? profile.Replace("-", "", StringComparison.Ordinal) : "c64";
+                : profile.StartsWith("amiga", StringComparison.Ordinal) ? profile.Replace("-", "", StringComparison.Ordinal)
+                : profile.StartsWith("dos", StringComparison.Ordinal) ? "dos" : "c64";
             var shortName = ClassicMacIde.Core.Sound.SoundTutorialProject.Songs.Single(s => s.Id == song).Short;
             var name = "sound-tutorial-" + machine + "-" + shortName;
             var directory = Path.Combine(root, name);
@@ -261,6 +262,8 @@ public partial class MainWindow : Window
             MessageBox.Show(this, $"Could not start the installer: {error.Message}", "ClassicStudio", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
+
+    private void ModTrackerTutorial_Click(object sender, RoutedEventArgs e) => OpenHelp("tutorial-amiga-mod-tracker");
 
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
     {
