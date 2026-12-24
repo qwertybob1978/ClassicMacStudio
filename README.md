@@ -26,6 +26,9 @@ Note: scroll all the way down to see part of my collection 😉
 | [Commodore Plus/4 and C16](docs/platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 
+DOS projects can also run on an emulated XT, 386 or Pentium with the graphics card of your choice: **Run > PCem** boots
+the build from a floppy made with your own DOS disk ([how](docs/platforms/dos-pc.md#run-in-pcem)).
+
 The platform guides list project templates, compilers, emulator options, media requirements and compatibility.
 Use **Tools > Options** to configure your local installs.
 After a build, save a floppy image from **Home > Disk image**, or choose **Write to floppy** to use Greaseweazle or
@@ -66,6 +69,7 @@ The IDE supports C, the language closest to machine language available on every 
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure,
   pseudo-3D racing (Sunset Circuit, using the Track editor) and more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
 - **Play table games**: Flip Fields (board), Twenty-One Table (cards) and Lucky Reels (casino), see [Flip Fields](docs/games/types/board/reversi/flip-fields.md), [Twenty-One Table](docs/games/types/cards/blackjack/twentyone-table.md) and [Lucky Reels](docs/games/types/casino/slot-machine/lucky-reels.md).
+- **Extended PC support for DOS**: one menu item adds a C API (`xpc.h`) to a DOS project for expanded memory (LIM EMS, 4 MB with a [PicoMEM](https://github.com/FreddyVRetro/ISA-PicoMEM) card) and the card's command interface, USB devices, Wi-Fi status, clock and floppy images. Programs keep running without the hardware. See [Extended PC support](docs/userManual.md#extended-pc-support-picomem-and-ems).
 - **Simulate a city** with Metro Planner: zone, build roads and power, set taxes and survive disasters, with rule tables in the Data editor.
 - **Model, generate and configure** with Mesh, Generator and Config. Vector Arena uses exported mesh geometry, Crypt
   Delve generates seeded floors, and Pong Duel uses configurable controls and options. Mesh supports Mac, DOS, Amiga,

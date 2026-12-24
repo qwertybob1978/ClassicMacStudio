@@ -393,6 +393,7 @@ public static class HelpLibrary
         ("docs/installing-tools.md", "installing-tools", "Installing tools", "Manuals"),
         ("docs/floppy-hardware.md", "floppy-hardware", "Floppy hardware", "Manuals"),
         ("docs/sound-tutorial.md", "sound-tutorial", "Sound tutorial: eight SIDs", "Manuals"),
+        ("tutorial/guides/amiga-mod-tracker.md", "tutorial-amiga-mod-tracker", "Amiga MOD tracker tutorial", "Tutorials"),
         ("docs/platforms-and-examples.md", "platforms-and-examples", "Platforms, examples and tests", "Manuals"),
         ("docs/serial-and-transfer.md", "serial-and-transfer", "Serial and transfer components", "Manuals"),
         ("docs/development.md", "development", "Development and validation", "Manuals"),

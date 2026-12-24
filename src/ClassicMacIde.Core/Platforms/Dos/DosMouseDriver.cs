@@ -133,7 +133,8 @@ internal static class Fat12Floppy
 {
     private const int SectorSize = 512;
 
-    public static byte[] Create(string label, IReadOnlyDictionary<string, byte[]> files, Fat12Geometry? format = null)
+    public static byte[] Create(string label, IReadOnlyDictionary<string, byte[]> files, Fat12Geometry? format = null,
+        byte[]? bootSector = null, IReadOnlySet<string>? systemFiles = null)
     {
         var geometry = format ?? Fat12Geometry.K1440;
         var clusterBytes = geometry.SectorsPerCluster * SectorSize;
@@ -158,6 +159,14 @@ internal static class Fat12Floppy
         image[62] = 0xcd; image[63] = 0x18;               // BIOS continues to the next boot device.
         image[64] = 0xeb; image[65] = 0xfe;               // If it returns, wait for reset.
         image[510] = 0x55; image[511] = 0xAA;
+        if (bootSector is not null)
+        {
+            // Keep the DOS boot code of a user's boot disk; only the disk geometry (BPB) is rewritten.
+            var bpb = image.AsSpan(11, 17).ToArray();
+            bootSector.AsSpan(0, SectorSize).CopyTo(image);
+            bpb.CopyTo(image, 11);
+            image.AsSpan(28, 8).Clear(); // hidden sectors and 32-bit total
+        }
 
         var fatOffset = SectorSize;
         var rootOffset = SectorSize + 2 * fatBytes;
@@ -200,7 +209,7 @@ internal static class Fat12Floppy
             }
 
             Encoding.ASCII.GetBytes(stem.PadRight(8) + extension.PadRight(3)).CopyTo(image, dir);
-            image[dir + 11] = 0x20;
+            image[dir + 11] = (byte)(systemFiles?.Contains(name) == true ? 0x27 : 0x20); // read-only, hidden, system
             BitConverter.GetBytes((ushort)0x5821).CopyTo(image, dir + 24); // a fixed date keeps the image reproducible
             BitConverter.GetBytes((ushort)cluster).CopyTo(image, dir + 26);
             BitConverter.GetBytes((uint)content.Length).CopyTo(image, dir + 28);

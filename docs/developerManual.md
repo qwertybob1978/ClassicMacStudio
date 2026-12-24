@@ -170,8 +170,20 @@ setting is skipped, so it never hides a working variable. New tools add a catalo
 their locator; tests pass `resolver.Environment` explicitly (`ToolDirectoryTests`). The Macintosh PowerShell scripts get
 `MINIVMAC_DIR`, `BASILISK_DIR` and `MAC_IMAGES_DIR` from `ToolDirectories.MacScriptEnvironment()`. The IDE passes
 `-WslDistribution` and `-Retro68Toolchain` from the tool-directory entries. The UI is `ToolOptionsWindow`
-(Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
-entry is validated and shown but PCem itself is not redirected.
+(Tools > Options). For PCem see below.
+
+**Running in PCem.** `PcemRunner` (in `EmulatorRunners.cs`) uses `PcemInstall` and `DosBootDisk` in `Platforms/Dos`.
+`PcemInstall.SelectMachine` picks a machine from the profile (CPU, card bus) whose ROM files exist, and checks the card's
+video BIOS (`CardRoms`, names as in PCem's `vid_*.c`). `DosBootDisk` reads a user's bootable FAT12 floppy (boot sector,
+kernel files, `COMMAND.COM`) and writes a new one with `Fat12Floppy`, rewriting only the BPB so the geometry suits the
+machine; system files come first in the root directory. PCem derives every writable path from the folder of its
+executable, and writes `flash.bin` into the first ROM path holding the board's folder. `PrepareHome` therefore copies the
+program and DLLs to a private home, writes `pcem.cfg` there with `roms_paths` = `<home>/roms` (empty board folders) then
+the user's ROM folder, and seeds `nvr/default` with the factory CMOS images minus their hard disk. Memory sizes in the
+machine table match those images, and XT machines get two floppy drives (the IBM XT BIOS reports error 601 otherwise).
+The run writes `build/pcem/boot.img` and `classicstudio-<machine>.cfg`. The IDE's DOS build calls `build-and-run.ps1
+-NoLaunch` when **Run > PCem** is selected (`ClassicMacIdeSettings.DosEmulator`). Tests: `PcemRunTests` (made-up ROMs and DOS
+files).
 
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
@@ -888,6 +900,32 @@ The Core tests compile these exporters under strict host C89, compare the manage
 compare seven generator recipes at 100 seeds each using FNV-1a fixtures, and test reachability across 1,000 seeds.
 The Config test covers input masks and options-file corruption. `--smoke-test` opens all three shipped assets, and
 `CLASSICSTUDIO_SMOKE_ASSET_SHOTS` saves their IDE screenshots to the chosen folder.
+
+## DOS extended PC package (PicoMEM and EMS)
+
+`platforms/dos/runtime/extended/` is an optional C library for DOS projects, original code under GPLv3. `xpc.h` is the
+public API; `xpc_card.c` (detection, command channel, device services), `xpc_ems.c` (LIM EMS through INT 67h) and
+`xpc_hw.c` (the only code touching ports, interrupts and far memory, behind `xpc_hw.h`) implement it. Core embeds the
+files (`ClassicMacIde.Extended.*`); `DosExtendedPackage` copies them into `<project>/extended/`, and `MainWindow.ExtendedPc.cs`
+is the **Run** menu toggle. The presence of `extended/xpc.h` is the whole opt-in state: there is no project-file field.
+`build.bat` then adds `-dXPC_ENABLED -i=<project>\extended`, compiles every `.c` in the folder and links the objects in all
+of its build paths. `ProjectPackage` includes the folder. The native preview links `platforms/dos/preview/xpc_hw_none.c`
+(no card, no driver) in place of `xpc_hw.c`.
+
+The card interface, as read from the PicoMEM firmware:
+
+| Item | Detail |
+|---|---|
+| Detection | INT 13h `AH=60h AL=00h DX=1234h` answers `DX=AA55h`, `AX`=port, `BX`=BIOS segment, `CX`=IRQ and device bits; without the BIOS the test port (base+3, counts up on each read) is probed at 2A0h |
+| Ports | base+0 command (write) and status (read: 0 ready, 1 busy, 2 error, 3 unknown), base+1/+2 data low and high |
+| BIOS functions | 1: EMS port and page frame; 3: board, firmware revision, offset of the command parameter block |
+| Shared memory | BIOS segment, offset 4000h; command answers in the parameter block, the clock buffer at offset 5F00h |
+
+To add a command: add its `XPC_CMD_` number and a wrapper in `xpc_card.c`, answer it in the simulation in
+`tests/dos-extended/xpc_sim_test.c` and add checks there. A new source file also goes into
+`DosExtendedPackage.FileNames` (a test compares the list with the folder). `DosExtendedPackageTests` compiles the simulation
+with Open Watcom and runs it on the host, compiles the DOS check program and builds projects through `build.bat`.
+`tests/dos-extended/xpc_dos_check.c` is the program to run in an emulator with EMS or on real hardware.
 
 ## Rule: 1-bit screens use native, dedicated graphics
 
