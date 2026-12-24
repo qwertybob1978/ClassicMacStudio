@@ -186,6 +186,10 @@ Greaseweazle options store a drive type for each select line and an optional den
 `ToolOptionsWindow` has independent interface tabs and stores drive and verification preferences in
 `settings.json` under `floppyHardware`. [Floppy hardware guide](floppy-hardware.md)
 
+`FloppySetupWindow` is the guided setup. `FloppySetup` (Core) turns tool output into pass or fail results with advice
+and builds the one-track scratch test; `gw info` is judged by its output because it exits 0 without a board. The window
+takes the tool runner and confirmation as parameters, so the smoke test walks it without hardware.
+
 `SerialPortChoices` shares Windows COM enumeration between Greaseweazle setup, Serial Terminal and the Serial
 Agent connection window. Editable selectors retain their text when the port list is refreshed.
 

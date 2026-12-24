@@ -190,6 +190,9 @@
                           Header="_Options..."
                           ToolTip="Configure tools, floppy hardware, code assistance and feedback."
                           Click="ToolOptions_Click" />
+                <MenuItem Header="Floppy Setup _Wizard..."
+                          ToolTip="Set up and test a Greaseweazle or XUM1541 step by step."
+                          Click="FloppySetup_Click" />
                 <MenuItem Header="_Floppy Hardware..."
                           Click="FloppyOptions_Click" />
             </MenuItem>

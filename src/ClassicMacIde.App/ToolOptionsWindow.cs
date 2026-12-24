@@ -145,6 +145,15 @@ public sealed class ToolOptionsWindow : Window
         Content = root;
     }
 
+    internal static readonly (string Label, FloppyDriveType Kind)[] DriveTypeChoices =
+    [
+        ("Auto", FloppyDriveType.Auto),
+        ("3.5-inch DD", FloppyDriveType.ThreeAndHalfDd),
+        ("3.5-inch HD", FloppyDriveType.ThreeAndHalfHd),
+        ("5.25-inch DD (40-track)", FloppyDriveType.FiveAndQuarterDd),
+        ("5.25-inch HD (80-track)", FloppyDriveType.FiveAndQuarterHd),
+    ];
+
     private static StackPanel Panel() => new() { Margin = new Thickness(12) };
 
     private static TabItem Tab(string title, StackPanel body) =>
@@ -165,14 +174,7 @@ public sealed class ToolOptionsWindow : Window
         panel.Children.Add(portRow);
 
         foreach (var (slot, kind) in settings.GreaseweazleDriveTypes) _fluxDriveTypes[slot] = kind;
-        foreach (var (label, kind) in new (string, FloppyDriveType)[]
-        {
-            ("Auto", FloppyDriveType.Auto),
-            ("3.5-inch DD", FloppyDriveType.ThreeAndHalfDd),
-            ("3.5-inch HD", FloppyDriveType.ThreeAndHalfHd),
-            ("5.25-inch DD (40-track)", FloppyDriveType.FiveAndQuarterDd),
-            ("5.25-inch HD (80-track)", FloppyDriveType.FiveAndQuarterHd),
-        })
+        foreach (var (label, kind) in DriveTypeChoices)
             _floppyDriveType.Items.Add(new ComboBoxItem { Content = label, Tag = kind });
         _floppyDrive.SelectedItem = settings.GreaseweazleDrive;
         void SelectDriveType()

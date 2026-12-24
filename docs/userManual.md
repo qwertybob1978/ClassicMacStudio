@@ -620,7 +620,9 @@ manually entered port. Greaseweazle has its own **Refresh ports** button in Opti
 1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target. For
    Macintosh or DOS, select a capacity that matches your drive. For Commodore, select D64, D71 or D81 and review
    the disk name and two-character ID.
-2. To write a physical disk, configure the interface and drive in **Tools > Floppy Hardware**. Use **Detect** to
+2. To write a physical disk, set it up once with **Tools > Floppy Setup Wizard**: choose the interface, find its
+   tool, detect the hardware, test the drive and choose **Finish**. The wizard also opens on your first write when no
+   floppy tool is found. Change individual settings later in **Tools > Floppy Hardware**. Use **Detect** to
    check the connection. For Greaseweazle, use **Refresh ports** to list COM ports and set the drive type for the
    selected slot. Insert a disk and use **Check speed** to test the selected drive.
 3. Open **Home > Write to floppy**. Check the image format, destination and verification setting. On a Commodore

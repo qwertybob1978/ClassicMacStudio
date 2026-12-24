@@ -123,6 +123,7 @@ images/
 !/docs/images/apps/floppy-commodore-format.png
 !/docs/images/apps/floppy-mac-format.png
 !/docs/images/apps/serial-port-selection.png
+!/docs/images/apps/floppy-setup.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

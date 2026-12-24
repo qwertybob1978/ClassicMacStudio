@@ -22,7 +22,7 @@ start a new game. Contributions and forks are welcome. [Support the project](htt
 The platform guides list project templates, compilers, emulator options, media requirements and compatibility.
 Use **Tools > Options** to configure your local installs.
 After a build, save a floppy image from **Home > Disk image**, or choose **Write to floppy** to use Greaseweazle or
-OpenCBM on supported Commodore drives. **Tools > Floppy Hardware** opens setup and drive diagnostics.
+OpenCBM on supported Commodore drives. **Tools > Floppy Setup Wizard** guides detection and a drive test; **Tools > Floppy Hardware** holds all settings.
 The XUM1541 route checks the detected IEC drive and can format a 1541 disk after confirmation.
 Greaseweazle setup lists Windows COM ports and checks the configured drive type against the disk format.
 Macintosh exports support 400 KB, 800 KB and 1.44 MB HFS floppies. DOS exports support 360 KB, 720 KB, 1.2 MB and

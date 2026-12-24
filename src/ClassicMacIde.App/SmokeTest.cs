@@ -359,6 +359,54 @@ internal static class SmokeTest
         encoder.Save(stream);
     }
 
+    /// <summary>Walks the setup wizard with a fake tool, so no hardware and no real program is involved.</summary>
+    private static void CheckFloppySetup(List<Window> windows, string directory)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(directory, "greaseweazle"));
+        File.WriteAllBytes(Path.Combine(folder.FullName, "gw.exe"), []);
+        var commands = new List<string>();
+        var confirmations = 0;
+        var wizard = Track(new FloppySetupWindow(ProjectDiskImage.Dos, new FloppyHardwareSettings(),
+            new Dictionary<string, string> { ["greaseweazle"] = folder.FullName }, null, run: (command, output, _, _) =>
+            {
+                commands.Add(string.Join(' ', command.Arguments));
+                foreach (var line in command.Arguments[0] switch
+                {
+                    "info" => new[] { "Host Tools: 1.23", "Device:", "  Model:    Greaseweazle V4", "  Firmware: 1.6" },
+                    "rpm" => ["Ar.Mean: 200.02ms = 299.97 RPM"],
+                    _ => ["All tracks verified"],
+                }) output(line);
+                return Task.FromResult(0);
+            }, confirm: _ => ++confirmations > 0), windows);
+        wizard.Show();
+        Pump();
+        var buttons = ((DockPanel)wizard.Content).Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
+        void Next()
+        {
+            buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump();
+        }
+
+        var shot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_SETUP_SHOT");
+        if (!string.IsNullOrWhiteSpace(shot)) SaveScreenshot(wizard, shot);
+        // The fake runner completes at once, so each check has finished when its task is returned.
+        Next();
+        Next();
+        wizard.DetectAsync().GetAwaiter().GetResult();
+        Next();
+        wizard.MeasureAsync().GetAwaiter().GetResult();
+        wizard.ScratchAsync().GetAwaiter().GetResult();
+        Pump();
+        Next();
+        var summary = string.Join(' ', ((StackPanel)((ContentControl)((ScrollViewer)((DockPanel)wizard.Content).Children
+            .OfType<ScrollViewer>().Single()).Content).Content).Children.OfType<TextBlock>().Select(text => text.Text));
+        if (commands.Count != 3 || confirmations != 1 || !commands[2].Contains("--tracks=c=0:h=0") ||
+            summary.Contains("failed") || summary.Contains("not run") || (string)buttons[1].Content != "Finish")
+        {
+            throw new InvalidOperationException("The floppy setup wizard did not complete its checks: " + summary);
+        }
+    }
+
     private static void CheckFloppyWindows(ToolOptionsWindow options, List<Window> windows, string directory)
     {
         var tabs = ((DockPanel)options.Content).Children.OfType<TabControl>().Single();
@@ -404,6 +452,8 @@ internal static class SmokeTest
         }
         var writerShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_WRITE_SHOT");
         if (!string.IsNullOrWhiteSpace(writerShot)) SaveScreenshot(writer, writerShot);
+
+        CheckFloppySetup(windows, directory);
 
         var formats = Track(new FloppyFormatWindow(ProjectDiskImage.ChoicesForPlatform("dos-x86")), windows);
         formats.Show();

@@ -40,6 +40,26 @@ a 1581 disk. Edit the volume name and two-character disk ID to identify the flop
 
 ![Commodore disk format and label settings](images/apps/floppy-commodore-format.png)
 
+## Setup wizard
+
+Choose **Tools > Floppy Setup Wizard** to set up an interface step by step. The wizard also opens the first time you
+choose **Write to floppy** while no floppy tool is found; cancel it to prepare an image without hardware.
+
+1. **Interface.** Commodore disks offer XUM1541 / ZoomFloppy or Greaseweazle. Other disks use Greaseweazle.
+2. **Tool.** The IDE shows the folder it found. Browse to another one, or run the tool installer and choose
+   **Check again**.
+3. **Hardware.** Select **Detect**. Greaseweazle reports its board and firmware. XUM1541 reports the drive at the IEC
+   device number and checks that it can write the disk format.
+4. **Drive test.** For Greaseweazle, set the drive select, drive type and speed, then **Measure speed**. **Write test
+   track** overwrites and verifies the first track of a scratch disk. For XUM1541, **Read disk directory** changes
+   nothing, and **Format test disk** (D64 only) erases a scratch disk. Both destructive tests need a successful
+   detection and ask before they run.
+5. **Save.** Review the results and choose **Finish**. You can finish with tests failed or not run.
+
+A failed check says what to try. The wizard never updates firmware.
+
+![Floppy setup wizard, choosing the interface](images/apps/floppy-setup.png)
+
 ## Greaseweazle
 
 1. Install the Windows tools through the IDE installer or the [Greaseweazle releases](https://github.com/keirf/greaseweazle/releases). Use

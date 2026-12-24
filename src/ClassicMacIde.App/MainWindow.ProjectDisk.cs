@@ -47,6 +47,22 @@ public partial class MainWindow
         }
     }
 
+    private void FloppySetup_Click(object sender, RoutedEventArgs e) =>
+        ShowFloppySetup(ProjectDiskImage.ForPlatform(_platform.Id) ?? ProjectDiskImage.Dos);
+
+    private void ShowFloppySetup(FloppyMedium medium)
+    {
+        var wizard = new FloppySetupWindow(medium, _settings.FloppyHardware, _settings.ToolPaths, FindRepositoryRoot(),
+            () => InstallTools_Click(this, new RoutedEventArgs())) { Owner = this };
+        if (wizard.ShowDialog() != true) return;
+
+        _settings = _settings with { FloppyHardware = wizard.Settings, ToolPaths = new Dictionary<string, string>(wizard.ToolPaths) };
+        ToolDirectories.Configure(_settings.ToolPaths);
+        PersistSettings();
+        UpdateBuildRunAvailability();
+        StatusText.Text = "Floppy setup saved.";
+    }
+
     private void UpdateDiskExportAvailability()
     {
         var supported = _projectFilePath is not null && ProjectDiskImage.ForPlatform(_platform.Id) is not null;
@@ -81,6 +97,13 @@ public partial class MainWindow
                     .Any(path => File.GetLastWriteTimeUtc(path) > builtAt);
             var image = await PrepareDiskImageAsync(_platform.Id, compiled, format);
             if (!string.Equals(_projectFilePath, projectPath, StringComparison.OrdinalIgnoreCase)) return;
+            var resolver = ToolDirectories.CreateResolver(FindRepositoryRoot());
+            if (FloppyHardware.LocateControl(FloppyWriter.Greaseweazle, resolver) is null &&
+                (!image.Medium.SupportsXum1541 || FloppyHardware.LocateControl(FloppyWriter.Xum1541, resolver) is null))
+            {
+                // Nothing is set up yet. Cancelling still opens the write dialog, which can prepare an image.
+                ShowFloppySetup(image.Medium);
+            }
             var window = new FloppyWriteWindow(image, Path.GetFileNameWithoutExtension(projectPath), stale,
                 _settings.FloppyHardware, ToolDirectories.CreateResolver(FindRepositoryRoot()), (owner, writer) =>
                 {
