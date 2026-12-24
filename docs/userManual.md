@@ -357,6 +357,23 @@ Hex or province maps for the strategy game.
 ### Rules
 
 A pack of puzzle levels, board set-ups or a card deal. Pick the kind (Sokoban, Sliding tiles, Board, Cards),
+### SID tracker player (sound project)
+
+The template **SID tracker player** (Commodore 64, Commodore 128 native in 40 or 80 columns, Commodore 64 Ultimate) makes a music
+project: a program that plays `assets/sound/song.cmsound` and shows it as a tracker while it plays. There is no game and no form,
+so only the Code and Sound tabs appear.
+
+1. *File > New Project*, pick the machine, software type *Desktop*, template **SID tracker player (sound project)**. A new
+   project starts with *Neon Horizon*.
+2. Open the Sound tab, edit or import a song, and save.
+3. *Build and Run*. SPACE pauses, R restarts, + and - step through the order list, cursor left and right page through the voices,
+   1 to 7 mute a voice and Q quits.
+
+A C64 and a C128 play three voices on one SID; the Ultimate plays up to 24 on eight SIDs. The player has priority over the
+screen, which may lag behind the sound. See the [sound tutorial](sound-tutorial.md).
+
+![The tracker on a Commodore 128 in 80 columns](images/sid-tracker-c128-80.png)
+
 ### The Music designer (Sound editor)
 
 ![The Music designer for a C64 project: pattern grid, Music ribbon tab, Instruments, Music Inspector and Mixer](images/music-designer-c64.png)
@@ -417,15 +434,15 @@ editor: for 8 SIDs split the range on A7 and A8; see the [platform specification
 and `-sid2address 0xd420` and so on. A `.sid` file is written for up to two SIDs only. Game sound: when the song reserves effect voices
 and has several tracks, **Game sound** export writes the multi-voice data and the SID count into the game; re-export and rebuild.
 
-**Worked example: an 8-SID song (Commodore 64 Ultimate).** The full walk-through, with a ready project under *Help > Create 8-SID music tutorial project* (choose Grieg, Bach or the original Neon Horizon; the submenu also opens the CSDb page of the third-party 8-SID demo *The Tuneful Eight*, which is not bundled), is the [sound tutorial](sound-tutorial.md). In short, to see all 24 voices at work without writing a song:
-1. *File > New Project*, platform **Commodore 64 Ultimate**, template **Depot Shift (graphics)**. The game ships a tune in
-   `assets/sound/depot.cmsound`; double-click it to open the Music designer.
+**Worked example: an 8-SID song (Commodore 64 Ultimate).** The full walk-through, with a ready project under *Help > Create SID music tutorial project* (choose Grieg, Bach or the original Neon Horizon, for the Ultimate, a C128 in 80 columns or a C64; the submenu also opens the CSDb page of the third-party 8-SID demo *The Tuneful Eight*, which is not bundled), is the [sound tutorial](sound-tutorial.md). In short, to see all 24 voices at work without writing a song:
+1. *File > New Project*, platform **Commodore 64 Ultimate**, template **SID tracker player (sound project)**. Double-click
+   `assets/sound/song.cmsound` to open the Music designer.
 2. In the *Voices* group set **SIDs** to **8** and tick **Reserve effect voices**. The tooltip of the Voices text now lists the eight
    addresses `$D400, $D420, $D480, $D4A0, $D500, $D520, $D580, $D5A0` and a budget of 18 music voices plus 6 effect voices.
 3. In the *Preview* group choose *Example > Prelude No. 1 in C (BWV 846)* by J. S. Bach. The import arranges the MIDI tracks over the
    voices of the SID budget (up to 18 channels; the mixer shows one strip per channel and the **SID** box of each strip says
    which chip plays it). Press **Play** for the preview of all voices.
-4. Export with **Game sound** and rebuild the game: the multi-voice data and the SID count go into the project. Run it on a
+4. Save and *Build and Run*: the tracker plays the song. Run it on a
    Commodore 64 Ultimate with the eight SIDs mapped (see [the platform specification](platform-specs/c64-ultimate.md)), or in VICE
    with `-sidextra 7`. The mixer layout can be inspected without hardware; the sound itself needs the device or VICE.
 

@@ -258,10 +258,21 @@
                 <MenuItem Header="IDE Help"
                           InputGestureText="F1"
                           Click="OpenHelp_Click" />
-                <MenuItem Header="Create 8-_SID music tutorial project">
+                <MenuItem Header="Create _SID music tutorial project">
                     <MenuItem Header="_Grieg: In the Hall of the Mountain King (public domain)" Tag="grieg-mountain-king" Click="SoundTutorial_Click" />
                     <MenuItem Header="_Bach: Prelude No. 1 in C (public domain)" Tag="bach-wtk1-prelude1" Click="SoundTutorial_Click" />
                     <MenuItem Header="_Neon Horizon (original, rhythmic, several themes)" Tag="neon-horizon" Click="SoundTutorial_Click" />
+                    <Separator />
+                    <MenuItem Header="For a Commodore _128, 80 columns (3 voices)">
+                        <MenuItem Header="_Grieg: In the Hall of the Mountain King (public domain)" Tag="grieg-mountain-king|c128-native-80" Click="SoundTutorial_Click" />
+                        <MenuItem Header="_Bach: Prelude No. 1 in C (public domain)" Tag="bach-wtk1-prelude1|c128-native-80" Click="SoundTutorial_Click" />
+                        <MenuItem Header="_Neon Horizon (original, rhythmic, several themes)" Tag="neon-horizon|c128-native-80" Click="SoundTutorial_Click" />
+                    </MenuItem>
+                    <MenuItem Header="For a Commodore _64 (3 voices)">
+                        <MenuItem Header="_Grieg: In the Hall of the Mountain King (public domain)" Tag="grieg-mountain-king|c64-pal" Click="SoundTutorial_Click" />
+                        <MenuItem Header="_Bach: Prelude No. 1 in C (public domain)" Tag="bach-wtk1-prelude1|c64-pal" Click="SoundTutorial_Click" />
+                        <MenuItem Header="_Neon Horizon (original, rhythmic, several themes)" Tag="neon-horizon|c64-pal" Click="SoundTutorial_Click" />
+                    </MenuItem>
                     <Separator />
                     <MenuItem Header="The _Tuneful Eight, an 8-SID demo to hear on a C64 Ultimate (opens CSDb, not bundled)..." Click="TunefulEight_Click" />
                 </MenuItem>

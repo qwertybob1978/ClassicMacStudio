@@ -1,4 +1,4 @@
-using ClassicMacIde.Core.Sound;
+﻿using ClassicMacIde.Core.Sound;
 using Xunit;
 
 namespace ClassicMacIde.Core.Tests;
@@ -17,7 +17,9 @@ public sealed class SoundTutorialProjectTests
             var file = SoundTutorialProject.Create(dir, tune);
             Assert.True(File.Exists(file));
             var tuneFiles = Directory.GetFiles(Path.Combine(dir, "assets", "sound"), "*.cmsound");
-            Assert.Equal("depot.cmsound", Path.GetFileName(Assert.Single(tuneFiles)));
+            Assert.Equal("song.cmsound", Path.GetFileName(Assert.Single(tuneFiles)));
+            Assert.True(File.Exists(Path.Combine(dir, "src", "sid_player.s")));
+            Assert.False(File.Exists(Path.Combine(dir, "src", "retro_game.h")));
             Assert.Equal(tune, SoundProject.Load(tuneFiles[0]).Name);
             var songs = tuneFiles.Concat(Directory.GetFiles(Path.Combine(dir, "docs", "songs"), "*.cmsound")).ToArray();
             Assert.Equal(3, songs.Length);
@@ -30,6 +32,27 @@ public sealed class SoundTutorialProjectTests
                 Assert.True(song.ChannelCount > 8);
             }
             Assert.True(File.Exists(Path.Combine(dir, "docs", "SOUND-TUTORIAL.md")));
+        }
+        finally { if (Directory.Exists(dir)) { Directory.Delete(dir, true); } }
+    }
+
+    [Theory]
+    [InlineData("c64-pal")]
+    [InlineData("c128-native-80")]
+    public void TutorialProjectForAC64OrC128HasThreeVoiceSongs(string profile)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "tutorial-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            SoundTutorialProject.Create(dir, "neon-horizon", profile);
+            var songs = Directory.GetFiles(dir, "*.cmsound", SearchOption.AllDirectories);
+            Assert.Equal(3, songs.Length);
+            foreach (var path in songs)
+            {
+                var song = SoundProject.Load(path);
+                Assert.Equal(1, song.SidCount);
+                Assert.Empty(song.Validate());
+            }
         }
         finally { if (Directory.Exists(dir)) { Directory.Delete(dir, true); } }
     }

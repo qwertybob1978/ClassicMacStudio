@@ -189,18 +189,23 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
-    /// <summary>Help &gt; Create 8-SID music tutorial project &gt; song: builds the tutorial workspace in Documents and opens it.</summary>
+    /// <summary>Help &gt; Create SID music tutorial project &gt; [machine] &gt; song: builds the sound project in Documents and opens it. The menu
+    /// tag is the song id, followed by <c>|profile</c> for a machine other than the Commodore 64 Ultimate.</summary>
     private void SoundTutorial_Click(object sender, RoutedEventArgs e)
     {
         if (!ConfirmDiscardChanges()) { return; }
         try
         {
             var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ClassicStudio Projects");
-            var song = (sender as MenuItem)?.Tag as string ?? "grieg-mountain-king";
+            var tag = ((sender as MenuItem)?.Tag as string ?? "grieg-mountain-king").Split('|');
+            var song = tag[0];
+            var profile = tag.Length > 1 ? tag[1] : ClassicMacIde.Core.Platforms.PlatformFamily.UltimateU64;
+            var machine = profile == ClassicMacIde.Core.Platforms.PlatformFamily.UltimateU64 ? "8sid" : profile.StartsWith("c128", StringComparison.Ordinal) ? "c128" : "c64";
             var shortName = ClassicMacIde.Core.Sound.SoundTutorialProject.Songs.Single(s => s.Id == song).Short;
-            var directory = Path.Combine(root, "sound-tutorial-8sid-" + shortName);
-            for (var n = 2; Directory.Exists(directory); n++) { directory = Path.Combine(root, "sound-tutorial-8sid-" + shortName + "-" + n); }
-            OpenProjectFile(ClassicMacIde.Core.Sound.SoundTutorialProject.Create(directory, song));
+            var name = "sound-tutorial-" + machine + "-" + shortName;
+            var directory = Path.Combine(root, name);
+            for (var n = 2; Directory.Exists(directory); n++) { directory = Path.Combine(root, name + "-" + n); }
+            OpenProjectFile(ClassicMacIde.Core.Sound.SoundTutorialProject.Create(directory, song, profile));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -209,7 +214,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Help &gt; Create 8-SID music tutorial project &gt; The Tuneful Eight: the demo is copyrighted scene work without a
+    /// Help &gt; Create SID music tutorial project &gt; The Tuneful Eight: the demo is copyrighted scene work without a
     /// redistribution licence, so it is not bundled; the page of its release (download, readme, Ultimate configuration) opens in the browser.
     /// </summary>
     private void TunefulEight_Click(object sender, RoutedEventArgs e)

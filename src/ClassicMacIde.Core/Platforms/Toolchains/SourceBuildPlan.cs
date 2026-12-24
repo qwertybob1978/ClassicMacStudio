@@ -79,6 +79,12 @@ public sealed record SourceBuildPlan(
                     sources = [.. Source.UltimateRuntime.SelectSources(sources, File.ReadAllText)];
                 }
 
+                // A sound project links its assembler player; cl65 takes .s files next to the C sources.
+                if (Sound.SidTrackerProject.IsSoundProject(sourceDirectory))
+                {
+                    sources = [.. sources, Path.Combine(sourceDirectory, Sound.SidTrackerProject.PlayerFile)];
+                }
+
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".prg");
                 var cartridgeBinary = Path.Combine(sourceDirectory, "cartridge.bin");
                 if (ultimate && File.Exists(cartridgeBinary))

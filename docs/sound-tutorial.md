@@ -1,8 +1,8 @@
 # Sound tutorial: arranging a song over eight SIDs
 
 This tutorial takes you from a MIDI file to a song that plays on all voices of a Commodore 64 Ultimate with eight SIDs, using
-the Music designer. It ends with a game that plays the song and keeps voices free for sound effects. The same steps work for
-the other platforms; only the voice budget differs (see the table in the [user manual](../docs/userManual.md#the-music-designer-sound-editor)).
+the Music designer. It ends with a program that plays the song on the machine and shows it as a tracker, with voices kept free
+for sound effects if you put the song in a game. The same steps work for the other platforms; only the voice budget differs (see the table in the [user manual](../docs/userManual.md#the-music-designer-sound-editor)).
 
 You need ClassicStudio with the cc65 and VICE paths set (see [installing tools](../docs/installing-tools.md)). To hear the result you
 need either a Commodore 64 Ultimate with its SIDs mapped, or VICE started with extra SIDs (step 7). The preview inside the
@@ -16,7 +16,7 @@ The same song arranged over eight SIDs (Neon Horizon, pattern 3): the *SIDs* box
 
 ## 1. Create the tutorial project
 
-Choose *Help > Create 8-SID music tutorial project* and pick a song from the submenu:
+Choose *Help > Create SID music tutorial project* and pick a song from the submenu:
 
 * **Grieg: In the Hall of the Mountain King** (Peer Gynt, Op. 46 No. 4, public domain, Mutopia Project),
 * **Bach: Prelude No. 1 in C** (BWV 846, public domain, Mutopia Project),
@@ -24,23 +24,46 @@ Choose *Help > Create 8-SID music tutorial project* and pick a song from the sub
   chord stabs, a pad, two themes with their own melodies, a counter melody, a rising bridge and an outro.
   `scripts/music/make-neon-horizon.py` writes the notes, so you can read and change the composition.
 
-The IDE creates `sound-tutorial-8sid-<song>` in *Documents\ClassicStudio Projects* (a number is added when the folder exists)
-and opens it. It is a Commodore 64 Ultimate game (Depot Shift, graphical) in the normal `GameWorkspace` layout. The three songs are arranged over 8 SIDs:
+The songs at the top of the menu make a **Commodore 64 Ultimate** project (8 SIDs, which this tutorial follows). The submenus
+*For a Commodore 128, 80 columns* and *For a Commodore 64* make the same project with the song arranged for the three voices of
+one SID.
 
-| File | Song |
+The IDE creates `sound-tutorial-<machine>-<song>` in *Documents\ClassicStudio Projects* (a number is added when the folder
+exists) and opens it. It is a **sound project**, not a game: only the Code and Sound tabs are shown.
+
+| File | What it is |
 |---|---|
-| `assets/sound/depot.cmsound` | the song you picked, which is the game's tune and opens in the Music designer |
-| `docs/songs/<song>-8sid.cmsound` | the other two; double-click one in the Project explorer to open it (they are kept outside `assets/` because the IDE loads every asset of `assets/` and the last one would replace the game's tune) |
+| `assets/sound/song.cmsound` | the song you picked, which the program plays and the Music designer opens |
+| `docs/songs/*.cmsound` | the other two songs; double-click one in the Project explorer to open it (they are kept outside `assets/` because the IDE loads every asset of `assets/` and the last one would replace the program's song) |
+| `src/main.c` | the on-screen tracker |
+| `src/sid_player.s` | the player, run from the interrupt |
+| `src/song.inc`, `src/song_info.h` | the song as the player reads it, regenerated from `song.cmsound` at every build; do not edit them |
 
-`depot.cmsound` is the game's own tune, so *Game sound* export (step 6) uses it. All songs are imported from the bundled
-examples; nothing is downloaded. `docs/SOUND-TUTORIAL.md` inside the project is a short reminder of this page.
+All songs are imported from the bundled examples; nothing is downloaded. `docs/SOUND-TUTORIAL.md` inside the project is a short
+reminder of this page. The same project is also in the new-project wizard as the template **SID tracker player (sound project)**.
 
-You can also build the same thing by hand, which is what the next steps explain: create a Commodore 64 Ultimate project,
-open its `.cmsound`, then follow steps 2 to 4.
+Press *Build and Run* to see and hear it:
+
+![The tracker on a Commodore 128 in 80 columns](images/sid-tracker-c128-80.png)
+
+![The tracker on a Commodore 64](images/sid-tracker-c64.png)
+
+| Key | Action |
+|---|---|
+| SPACE | pause and resume |
+| R | restart the song |
+| + and - | next and previous entry of the order list |
+| cursor left and right | show other voices (songs with more voices than fit on screen) |
+| 1 to 7 | mute or unmute a shown voice |
+| Q | quit |
+
+The music comes first: the player runs in the interrupt, releases each voice two frames before its next note (a "hard restart",
+which real SIDs need to start notes evenly) and uses its own tuning on NTSC machines. The screen is drawn in the time that is
+left, so it may lag behind the sound for a moment.
 
 ## 2. Open the song and read the voice budget
 
-Double-click `assets/sound/depot.cmsound` (or any other `.cmsound` of the project). In the *Voices* group of the ribbon:
+Double-click `assets/sound/song.cmsound` (or any other `.cmsound` of the project). In the *Voices* group of the ribbon:
 
 * **SIDs** is 8. Choose 1, 2 or 4 to hear how the same song is thinned out.
 * **Reserve effect voices** is ticked. A game needs voices for shots, jumps and menu clicks, so the budget keeps them free
@@ -92,14 +115,15 @@ Record the licence of anything you add; the bundled examples are listed in `MUSI
 * A SID plays three voices, so an 18-voice song uses six SIDs for the music and keeps the last two for effects. The status
   line reports when an edit exceeds the budget.
 
-## 6. Use the song in the game
+## 6. Hear your changes
 
-Choose *Game sound* export in the *File* group, then build (*Build > Build* or F7). The multi-voice song data and the SID count
-are written into the game; run the game in VICE or on the device. Re-export and rebuild whenever the song changes. Sound
-effects of the game use the reserved voices, so they play on top of the tune without cutting it.
+Save the song in the Sound tab and *Build and Run* again: the build writes `src/song.inc` from `assets/sound/song.cmsound`. The
+player plays these effects: arpeggio, slide up and down, position jump, master volume, pattern break, speed, pulse delta,
+retrigger and note cut.
 
-To export a stand-alone player, use the *SidPlayer* export, which builds a `.prg` that drives all SIDs. A `.sid` file can be
-written for up to two SIDs only (the PSID format).
+To use the song **in a game**, copy it to the game's `assets/sound`, choose *Game sound* export and build the game. Sound effects
+of the game use the reserved voices, so they play on top of the tune. For a stand-alone player without a screen, use the
+*SidPlayer* export; a `.sid` file can be written for up to two SIDs only (the PSID format).
 
 ## 7. Hear it on VICE or on the device
 
@@ -116,7 +140,7 @@ split the range on A7 and A8). The [platform specification](platform-specs/c64-u
 *The Tuneful Eight (Ultimate Edition)* is a C64 demo by The Tuneful Eight (Evoke 2019; code by Sokrates, music by LMan and others) that
 plays on eight SIDs. It is the reference for what a Commodore 64 Ultimate with eight UltiSIDs sounds like. It is copyrighted scene
 work with no licence to redistribute it, so ClassicStudio does **not** bundle it and cannot import it (it is a compiled program, not
-a MIDI or module file). *Help > Create 8-SID music tutorial project > The Tuneful Eight...* opens its page on
+a MIDI or module file). *Help > Create SID music tutorial project > The Tuneful Eight...* opens its page on
 [CSDb](https://csdb.dk/release/?id=182735); download `u64_124.zip` there (the firmware package that contains the demo and a
 configuration file for the Ultimate). According to the readme on that page, load the `.cfg` file on the device first (it maps the
 eight SIDs and sets the audio mixer), then load and run the `.prg`. Use it to compare your own song with the address map and
@@ -126,9 +150,9 @@ mixer settings that the device needs.
 
 | Symptom | Cause and fix |
 |---|---|
-| Only the first three voices play | The SID count in the song is 1, or the game was exported before you changed it. Set **SIDs** to 8, export and rebuild. |
+| Only the first three voices play | The SID count in the song is 1, or the machine is a C64 or C128 (one SID). On the Ultimate set **SIDs** to 8, save and rebuild. |
 | Distorted or clipping sound | The headroom bar is over 100 percent. Press **Balance** or lower the loudest faders. |
-| Effects cut the tune | **Reserve effect voices** is off. Tick it and re-export. |
+| Effects cut the tune (in a game) | **Reserve effect voices** is off. Tick it and re-export. |
 | Silence on the device | The SIDs are not mapped at the addresses above, or the volume of the UltiSID mixer is down. |
 | The song is thin on 1 SID | That is the budget: a single SID has 2 music voices. Use **Arrange** and 4 or 8 SIDs for a full arrangement. |
 

@@ -294,8 +294,19 @@ same player through `PlaySound`. `AudioOutputDevice` and `SoundOutputSelection.R
 engine, output, available)` returns the intended device name and the warnings behind the banner (generic synth, no chip model,
 chip not on the card, platform without sound, missing output). MIDI output is not implemented. Tests: `SoundPlaybackTests`.
 
+**Sound projects (`Sound/SidTrackerProject.cs`).** Template `sound-tracker` of the c64 and c64u platforms: `src/main.c`
+(`Sound/Players/tracker.c`) and `src/sid_player.s`. The presence of `sid_player.s` makes the project `ProjectKind.Sound`
+(Code and Sound editors only, `assets/sound` as the only asset folder) and makes `SourceBuildPlan` link it.
+`SourceRetroPlatform.WriteGeneratedSources` calls `SidTrackerProject.Refresh`, which writes `src/song.inc` and
+`src/song_info.h` from the song at every build. Data format: `song_patterns[pattern]` points to one column pointer per voice; a
+column is a list of 5-byte entries (row, note, instrument, effect, parameter) ended by row `$FF`; equal columns are stored once
+(an eight-SID song would not fit in memory as full rows). The player is a cc65 `.interruptor`: on the C64 CIA 1 timer A is set
+to the song rate, on the C128 it divides the raster interrupt; it does a hard restart two ticks before a note and copies the
+NTSC frequency table on NTSC machines. It uses zero page `$FB-$FE` (the cc65 segment is full). `tracker.c` draws outside the
+interrupt: it scrolls the pattern view (memory copy on the VIC-II, VDC block copy in 80 columns) and draws only the new row.
+
 **Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
-`ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.Create` (Help > Create 8-SID music tutorial project) builds a c64u Depot Shift workspace and writes three 8-SID `.cmsound` files (Grieg, Bach and the original Neon Horizon, which `scripts/music/make-neon-horizon.py` generates as MIDI); the chosen one becomes `depot.cmsound`. A test imports each
+`ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.Create` (Help > Create SID music tutorial project) creates a sound project (below) for the chosen machine and writes the three songs (Grieg, Bach and the original Neon Horizon, which `scripts/music/make-neon-horizon.py` generates as MIDI); the chosen one becomes `assets/sound/song.cmsound`. A test imports each
 one through `SoundImporter` and checks that every entry is documented in `MUSIC-EXAMPLES-LICENSES.md`. Add a file only after
 reading its licence on the source page, and add it to both places.
 

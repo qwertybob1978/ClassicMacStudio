@@ -156,30 +156,10 @@ public static class SoundTrackerExporters
         for (var i = 0; i < variants.Count; i++)
         {
             var (insIndex, sustain) = variants[i];
-            var shared = insIndex < project.Instruments.Count ? project.Instruments[insIndex] : new SoundInstrument();
-            var sid = shared.Sid ?? SoundInstrumentConversion.SidFromShared(shared);
-            var wave0 = sid.WaveTable.Count > 0 && sid.WaveTable[0].Waveform != 0 ? sid.WaveTable[0].Waveform : sid.Waveform;
-            var wave1 = sid.WaveTable.Count > 1 ? sid.WaveTable[1].Waveform : 0;
-            if (sid.WaveTable.Count > 2 || sid.WaveTable.Any(s => s.Semitones != 0)) { notes.Add($"Instrument {insIndex}: only the first two wave table steps (waveform only) are played by the SID player."); }
-            if (sid.PulseTable.Count > 1) { notes.Add($"Instrument {insIndex}: only the first pulse table step is played."); }
-            if (sid.FilterTable.Count > 0) { notes.Add($"Instrument {insIndex}: filter tables are not played (static filter only)."); }
-            var ctl = (wave0 << 4) | (sid.Sync ? 2 : 0) | (sid.Ring ? 4 : 0);
-            var ctl1 = wave1 == 0 ? 0 : (wave1 << 4) | (sid.Sync ? 2 : 0) | (sid.Ring ? 4 : 0);
-            var pwd = sid.PulseTable.Count > 0 ? sid.PulseTable[0].Delta : 0;
-            var bytes = new[] { (sid.Attack << 4) | sid.Decay, (sustain << 4) | sid.Release, ctl, ctl1, sid.PulseWidth & 0xFF, sid.PulseWidth >> 8, pwd & 0xFF, 0 };
-            inc.AppendLine("        .byte " + string.Join(", ", bytes.Select(v => "$" + v.ToString("X2", Inv))) + $" ; {shared.Name}{(sustain != sid.Sustain ? $" (level: sustain {sustain})" : string.Empty)}");
+            inc.AppendLine(InstrumentLine(project, insIndex, sustain, notes));
         }
 
-        var lows = new List<int>(); var highs = new List<int>();
-        for (var i = 0; i < 128; i++)
-        {
-            var midi = Math.Min(i + 12, 107);
-            var reg = SoundTables.SidFrequency(SoundSynth.MidiToHz(midi), clock);
-            lows.Add(reg & 0xFF); highs.Add(reg >> 8);
-        }
-
-        inc.AppendLine("freqlo:  .byte " + string.Join(", ", lows));
-        inc.AppendLine("freqhi:  .byte " + string.Join(", ", highs));
+        AppendFrequencyTables(inc, clock);
         inc.Append(patterns);
         if (droppedFx.Count > 0) { notes.Add("Effects without SID player support were dropped: " + string.Join(", ", droppedFx.Select(SoundFx.Name)) + "."); }
         if (multi) { notes.Add($"{sids} SIDs at " + string.Join(", ", SidLayout.Addresses(sids).Select(a => "$" + a.ToString("X4", Inv))) + ". On the Commodore 64 Ultimate set: " + SidLayout.SplitSetting(sids) + " (verify on hardware); VICE needs -sidextra " + (sids - 1) + " and -sid2address ... -sid8address."); }
@@ -195,6 +175,37 @@ public static class SoundTrackerExporters
         };
         if (notes.Count > 0) { files.Add(Text("export-notes.txt", string.Join("\n", notes.Distinct()) + "\n")); }
         return files;
+    }
+
+    /// <summary>One <c>insttab</c> entry of the SID players: AD, SR, control of both wave steps, pulse width and its delta.</summary>
+    internal static string InstrumentLine(SoundProject project, int insIndex, int sustain, List<string> notes)
+    {
+        var shared = insIndex < project.Instruments.Count ? project.Instruments[insIndex] : new SoundInstrument();
+        var sid = shared.Sid ?? SoundInstrumentConversion.SidFromShared(shared);
+        var wave0 = sid.WaveTable.Count > 0 && sid.WaveTable[0].Waveform != 0 ? sid.WaveTable[0].Waveform : sid.Waveform;
+        var wave1 = sid.WaveTable.Count > 1 ? sid.WaveTable[1].Waveform : 0;
+        if (sid.WaveTable.Count > 2 || sid.WaveTable.Any(s => s.Semitones != 0)) { notes.Add($"Instrument {insIndex}: only the first two wave table steps (waveform only) are played by the SID player."); }
+        if (sid.PulseTable.Count > 1) { notes.Add($"Instrument {insIndex}: only the first pulse table step is played."); }
+        if (sid.FilterTable.Count > 0) { notes.Add($"Instrument {insIndex}: filter tables are not played (static filter only)."); }
+        var ctl = (wave0 << 4) | (sid.Sync ? 2 : 0) | (sid.Ring ? 4 : 0);
+        var ctl1 = wave1 == 0 ? 0 : (wave1 << 4) | (sid.Sync ? 2 : 0) | (sid.Ring ? 4 : 0);
+        var pwd = sid.PulseTable.Count > 0 ? sid.PulseTable[0].Delta : 0;
+        var bytes = new[] { (sid.Attack << 4) | sid.Decay, (sustain << 4) | sid.Release, ctl, ctl1, sid.PulseWidth & 0xFF, sid.PulseWidth >> 8, pwd & 0xFF, 0 };
+        return "        .byte " + string.Join(", ", bytes.Select(v => "$" + v.ToString("X2", Inv))) + $" ; {shared.Name}{(sustain != sid.Sustain ? $" (level: sustain {sustain})" : string.Empty)}";
+    }
+
+    /// <summary>The SID frequency registers of the 128 player notes (note 0 is MIDI 12).</summary>
+    internal static void AppendFrequencyTables(StringBuilder inc, double clock, string suffix = "")
+    {
+        var lows = new List<int>(); var highs = new List<int>();
+        for (var i = 0; i < 128; i++)
+        {
+            var reg = SoundTables.SidFrequency(SoundSynth.MidiToHz(Math.Min(i + 12, 107)), clock);
+            lows.Add(reg & 0xFF); highs.Add(reg >> 8);
+        }
+
+        inc.AppendLine($"freqlo{suffix}:  .byte " + string.Join(", ", lows));
+        inc.AppendLine($"freqhi{suffix}:  .byte " + string.Join(", ", highs));
     }
 
     private static string SidLinkerConfig(bool sid) =>

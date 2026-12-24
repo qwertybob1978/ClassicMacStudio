@@ -11,6 +11,8 @@ public enum ProjectKind
     Application,
     Game,
     SourceApplication,
+    /// <summary>A music project (the SID tracker player): the Sound editor and code, nothing else.</summary>
+    Sound,
 }
 
 /// <summary>Stable editor IDs used by <see cref="EditorLayout"/> and the per-project preferences.</summary>
@@ -336,6 +338,7 @@ public static class EditorLayouts
         {
             ProjectKind.Application => [EditorIds.Designer, EditorIds.Flow],
             ProjectKind.Game => [.. (game ?? GameProfile.Puzzle).Editors, EditorIds.Tests],
+            ProjectKind.Sound => [EditorIds.Sound],
             _ => [],
         };
         return EditorLayout.From(wanted.Where(capable.Has));
@@ -354,6 +357,7 @@ public static class EditorLayouts
 
     /// <summary>The ProjectKind of a workspace folder.</summary>
     public static bool AppliesToKind(string editorId, ProjectKind kind) =>
+        (kind != ProjectKind.Sound || editorId is EditorIds.Sound or EditorIds.Hex) &&
         (kind == ProjectKind.Game || !EditorIds.IsNewGameAsset(editorId)) &&
         (kind != ProjectKind.SourceApplication || editorId is not (EditorIds.Designer or EditorIds.Flow));
 
@@ -366,6 +370,11 @@ public static class EditorLayouts
 
         var source = Path.Combine(projectDirectory, GameWorkspace.ResolveSourceFolder(projectDirectory, sourceFolder));
         bool Has(string file) => File.Exists(Path.Combine(source, file));
+        if (platformId is null or "c64" or "c64u" && Has(ClassicMacIde.Core.Sound.SidTrackerProject.PlayerFile))
+        {
+            return ProjectKind.Sound;
+        }
+
         var standalone = Has("ss_config.h") || Has(MacProjectSourceWriter.SpreadsheetBackend) || Has("ss_dos.c") ||
             Has(MacProjectSourceWriter.WordProcessorBackend) || Has("wp_dos_text.c");
         var plainSource = platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" &&

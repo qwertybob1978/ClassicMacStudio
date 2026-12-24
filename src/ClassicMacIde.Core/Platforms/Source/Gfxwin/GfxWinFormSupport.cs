@@ -235,7 +235,9 @@ public sealed class C64FormSupport : ISourceFormSupport
             : _petwin.WriteSources(project, profile, directory);
 
     public bool OffersTemplate(string templateId, string profileId) =>
-        templateId != PetwinFormSupport.FormTemplateId || SupportsPetwin(profileId);
+        templateId == Sound.SidTrackerProject.TemplateId
+            ? profileId == "c64-pal" || profileId.StartsWith("c64u-", StringComparison.Ordinal) || profileId.StartsWith("c128-native-", StringComparison.Ordinal)
+            : templateId != PetwinFormSupport.FormTemplateId || SupportsPetwin(profileId);
 
     private static bool SupportsPetwin(string profileId) =>
         profileId == "c64-pal" || profileId.StartsWith("c64u-", StringComparison.Ordinal) || profileId.StartsWith("c128-native-", StringComparison.Ordinal) ||

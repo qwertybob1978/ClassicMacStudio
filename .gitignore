@@ -124,6 +124,8 @@ images/
 !/docs/images/apps/floppy-mac-format.png
 !/docs/images/apps/serial-port-selection.png
 !/docs/images/apps/floppy-setup.png
+!/docs/images/sid-tracker-c64.png
+!/docs/images/sid-tracker-c128-80.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

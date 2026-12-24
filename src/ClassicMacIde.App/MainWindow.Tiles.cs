@@ -317,7 +317,7 @@ public partial class MainWindow
         if (_editorsShowAll)
         {
             var capabilities = EditorLayouts.Capabilities(_platform.Id, AssetHardwareId);
-            return CurrentProjectKind == ProjectKind.SourceApplication
+            return CurrentProjectKind is ProjectKind.SourceApplication or ProjectKind.Sound
                 ? capabilities with { Designer = false, Flow = false }
                 : capabilities;
         }

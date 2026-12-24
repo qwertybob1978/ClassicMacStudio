@@ -37,10 +37,11 @@ public sealed class C64DesktopDesignerTests
                             GameWorkspace.Scaffold(folder, designer.Id, designer.SourceFolderName, "Demo");
                             var kind = EditorLayouts.KindOf(folder, designer.SourceFolderName);
                             var sourceApplication = template.Id == "spreadsheet";
-                            Assert.Equal(sourceApplication ? ProjectKind.SourceApplication : ProjectKind.Application, kind);
+                            var sound = template.Id == ClassicMacIde.Core.Sound.SidTrackerProject.TemplateId;   // a music project: no forms
+                            Assert.Equal(sound ? ProjectKind.Sound : sourceApplication ? ProjectKind.SourceApplication : ProjectKind.Application, kind);
                             var layout = EditorLayouts.Resolve(designer.Id, kind, GameProfile.Detect(folder, designer.SourceFolderName), EditorPrefs.Empty);
                             var where = $"{hardware.Id}/{template.Id}";
-                            Assert.True(layout.Designer != sourceApplication, where + ": designer visibility does not match the project type");
+                            Assert.True(layout.Designer != (sourceApplication || sound), where + ": designer visibility does not match the project type");
                             Assert.True(designer.CreateWidgetRegistry().Definitions.Count > 0, where + ": no widgets");
                             checkedCount++;
                         }

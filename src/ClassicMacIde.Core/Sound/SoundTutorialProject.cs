@@ -1,16 +1,16 @@
-using ClassicMacIde.Core.Platforms;
+﻿using ClassicMacIde.Core.Platforms;
 
 namespace ClassicMacIde.Core.Sound;
 
 /// <summary>
-/// Builds the "8-SID music tutorial" project: a Commodore 64 Ultimate game workspace whose tune is Grieg's
-/// "In the Hall of the Mountain King" arranged over eight SIDs, next to Bach's C major prelude arranged the same way.
-/// The songs come from the public-domain bundled examples; the steps are in <c>docs/sound-tutorial.md</c>.
+/// Builds the music tutorial project: a sound project (<see cref="SidTrackerProject"/>) that plays one of the bundled
+/// songs and shows it as a tracker on the machine's screen - eight SIDs on the Commodore 64 Ultimate, three voices on a
+/// C64 or a C128 (40 or 80 columns). The steps are in <c>docs/sound-tutorial.md</c>.
 /// </summary>
 public static class SoundTutorialProject
 {
     public const string PlatformId = "c64u";
-    public const string TemplateId = "depot-shift+gfx";
+    public const string TemplateId = SidTrackerProject.TemplateId;
 
     /// <summary>The songs of the tutorial: example id, short file name and menu title. The first one is the default.</summary>
     public static IReadOnlyList<(string Id, string Short, string Title)> Songs { get; } =
@@ -20,39 +20,46 @@ public static class SoundTutorialProject
         ("neon-horizon", "neon-horizon", "Neon Horizon (original, rhythmic, several themes)"),
     ];
 
-    /// <summary>Creates the workspace in <paramref name="directory"/> with <paramref name="tuneId"/> as the game's tune and returns the <c>.cmideproj</c> path.</summary>
-    public static string Create(string directory, string tuneId = "grieg-mountain-king")
+    /// <summary>
+    /// Creates the project in <paramref name="directory"/> with <paramref name="tuneId"/> as the song the program plays, for the
+    /// target profile <paramref name="profileId"/> (default: the Commodore 64 Ultimate), and returns the <c>.cmideproj</c> path.
+    /// </summary>
+    public static string Create(string directory, string tuneId = "grieg-mountain-king", string profileId = PlatformFamily.UltimateU64)
     {
         if (Songs.All(s => s.Id != tuneId)) { throw new ArgumentException("Unknown tutorial song: " + tuneId, nameof(tuneId)); }
-        var projectFile = ExampleGames.Create(PlatformId, TemplateId, directory);
+        var platformId = profileId.StartsWith("c64u-", StringComparison.Ordinal) ? PlatformId : "c64";
+        var platform = DesignerPlatforms.For(platformId);
+        var profile = platform.TargetProfiles.FirstOrDefault(p => p.Id == profileId)
+            ?? throw new ArgumentException("Unknown tutorial machine: " + profileId, nameof(profileId));
         var soundFolder = Path.Combine(directory, "assets", "sound");
         var otherSongs = Path.Combine(directory, "docs", "songs");
         Directory.CreateDirectory(soundFolder);
         Directory.CreateDirectory(otherSongs);
-        var budget = VoiceBudgets.For("sid6581", 8);
-        var tracks = Math.Min(budget.TuneTracks, MusicArranger.MaxTracks);
 
-        // The chosen song becomes the game's tune (so Game sound export uses it). The IDE loads every asset of assets/ into its
-        // editors and the last one wins, so the other songs live in docs/songs and are opened from the Project explorer.
+        // The chosen song is the one the program plays. The IDE loads every asset of assets/ into its editors and the last one
+        // wins, so the other songs live in docs/songs and are opened from the Project explorer.
+        var suffix = SidTrackerProject.SidCountFor(platformId) == 8 ? "-8sid" : "-3voice";
         foreach (var (id, shortName, _) in Songs)
         {
-            Write(SoundExamples.All.Single(e => e.Id == id), id == tuneId ? Path.Combine(soundFolder, "depot.cmsound") : Path.Combine(otherSongs, shortName + "-8sid.cmsound"), tracks);
+            var path = id == tuneId ? Path.Combine(soundFolder, SidTrackerProject.SongFile) : Path.Combine(otherSongs, shortName + suffix + ".cmsound");
+            SidTrackerProject.Arrange(SoundExamples.All.Single(e => e.Id == id), platformId).Save(path);
         }
 
-        var docs = Path.Combine(directory, "docs");
-        Directory.CreateDirectory(docs);
-        File.WriteAllText(Path.Combine(docs, "SOUND-TUTORIAL.md"),
-            "# 8-SID music tutorial project\n\n" +
-            "`assets/sound/depot.cmsound` is the game's tune: " + Songs.Single(s => s.Id == tuneId).Title + ",\n" +
-            "arranged over 8 SIDs (18 music voices, 6 voices kept free for effects).\n" +
-            "The other `docs/songs/*-8sid.cmsound` files are the remaining tutorial songs arranged the same way\n" +
-            "(Grieg and Bach are public domain from the Mutopia Project, Neon Horizon is an original CC0 piece).\n\n" +
-            "Open a song in the Music designer, press Play, change the SID of a track in the mixer, then use Game sound export and rebuild.\n" +
+        var name = new DirectoryInfo(directory).Name;
+        var projectFile = GameWorkspace.CreateProject(platform, TemplateId, profile, Path.Combine(directory, name + ".cmideproj"));
+
+        var arrangement = suffix == "-8sid" ? "arranged over 8 SIDs (18 music voices, 6 voices kept free for effects)" : "arranged for the three voices of one SID";
+        File.WriteAllText(Path.Combine(directory, "docs", "SOUND-TUTORIAL.md"),
+            "# Music tutorial project\n\n" +
+            "`assets/sound/song.cmsound` is the song the program plays: " + Songs.Single(s => s.Id == tuneId).Title + ",\n" +
+            arrangement + ".\n" +
+            "The other songs in `docs/songs` are arranged the same way (Grieg and Bach are public domain from the\n" +
+            "Mutopia Project, Neon Horizon is an original CC0 piece).\n\n" +
+            "Build and Run shows the tracker. Keys: SPACE pause, R restart, + and - order, cursor left/right other voices,\n" +
+            "1-7 mute a voice, Q quit. Edit the song in the Sound tab, save, and build again.\n" +
             "The full walk-through is `docs/sound-tutorial.md` in the ClassicStudio repository and in the Help menu.\n");
         return projectFile;
     }
-
-    private static void Write(SoundExample example, string path, int tracks) => Arrange(example, tracks).Save(path);
 
     /// <summary>The song of <paramref name="example"/> imported onto the SID and arranged over 8 SIDs with the effect voices kept free.</summary>
     public static SoundProject Arrange(SoundExample example, int? tracks = null)

@@ -104,6 +104,13 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             return new MacTemplateOutput(sheet, Apps.SpreadsheetApp.SourceFiles(Id, profile));
         }
 
+        if (Sound.SidTrackerProject.Supports(Id) && templateId == Sound.SidTrackerProject.TemplateId)
+        {
+            // A sound project: the tracker and its player only. The song data is generated with the other sources.
+            var tracker = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
+            return new MacTemplateOutput(tracker, Sound.SidTrackerProject.SourceFiles());
+        }
+
         var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];
         if (_lvgl && templateId == AmigaLvglForm.TemplateId)
         {
@@ -166,6 +173,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         }
 
         var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
+        written.AddRange(Sound.SidTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
         written.AddRange(MarsProjectAssets.Refresh(projectDirectory, SourceFolderName));
         written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
         if (_form is not null && _form.AppliesTo(project, directory) &&
