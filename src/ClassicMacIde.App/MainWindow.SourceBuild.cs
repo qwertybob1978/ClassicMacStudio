@@ -8,12 +8,12 @@ using Path = System.IO.Path;
 
 namespace ClassicMacIde.App;
 
-/// <summary>Build and run for the source platforms (C64, Apple II, CP/M Z80, Amiga) through their toolchains and emulators.</summary>
+/// <summary>Build and run for the source platforms (C64, Apple II, CP/M Z80, Amiga, Atari 8-bit, ZX Spectrum, VIC-20) through their toolchains and emulators.</summary>
 public partial class MainWindow
 {
     private static readonly HashSet<string> SourcePlatformIds = new(StringComparer.Ordinal)
     {
-        "c64", "c64u", "apple2", "cpm-z80", "amiga",
+        "c64", "c64u", "apple2", "cpm-z80", "amiga", "atari8", "zx-spectrum", "vic20",
     };
 
     private bool IsSourcePlatform => SourcePlatformIds.Contains(_platform.Id);
