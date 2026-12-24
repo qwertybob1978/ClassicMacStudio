@@ -37,7 +37,7 @@ public static partial class SnippetCatalog
         new("gwmain", "Window toolkit start and event loop", "if (gw_init() != 0)\n{\n    return 1;\n}\ngw_win_show(&${1:win_main});\n$0\ngw_run();\ngw_done();", ["c64", "c64u", "c128"]),
         new("gwhandler", "Window toolkit event handler", "static void ${1:on_click}(void)\n{\n    $0\n}", ["c64", "c64u", "c128"]),
         new("pwmain", "Text-mode window toolkit start and event loop", "pw_init(${1:0}, ${2:0});\npw_win_show(&${3:win_main});\n$0\npw_run();\npw_done();", ["c64", "c64u", "c128"]),
-        new("conio", "Console output with cc65 conio", "#include <conio.h>\n\nclrscr();\ngotoxy(${1:0}, ${2:0});\ncputs(\"${3:text}\");$0", ["c64", "c64u", "c128", "apple2"]),
+        new("conio", "Console output with cc65 conio", "#include <conio.h>\n\nclrscr();\ngotoxy(${1:0}, ${2:0});\ncputs(\"${3:text}\");$0", ["c64", "c64u", "c128", "apple2", "atari8", "vic20"]),
         new("poke", "Write a hardware register", "POKE(${1:0xD020}, ${2:0});$0", ["c64", "c64u", "c128", "apple2"]),
         new("toolboxinit", "Macintosh Toolbox start-up", "InitGraf(&qd.thePort);\nInitFonts();\nInitWindows();\nInitMenus();\nTEInit();\nInitDialogs(NULL);\nInitCursor();\n$0", ["mac"]),
         new("eventloop", "Macintosh event loop", "EventRecord event;\nBoolean done = false;\nwhile (!done)\n{\n    if (WaitNextEvent(everyEvent, &event, 10, NULL))\n    {\n        switch (event.what)\n        {\n            case mouseDown:\n                $0\n                break;\n            case keyDown:\n                done = true;\n                break;\n        }\n    }\n}", ["mac"]),

@@ -183,12 +183,13 @@ public sealed class PcemRunner : IEmulatorRunner
 /// <summary>All known runners.</summary>
 public static class EmulatorRunners
 {
-    public static IReadOnlyList<IEmulatorRunner> All { get; } = [new DosboxXRunner(), new PcemRunner(), new ViceRunner("c64"), new ViceRunner(PlatformFamily.UltimateId), new ViceRunner("c128"), new AppleWinRunner(), new WinUaeRunner()];
+    public static IReadOnlyList<IEmulatorRunner> All { get; } = [new DosboxXRunner(), new PcemRunner(), new ViceRunner("c64"), new ViceRunner(PlatformFamily.UltimateId), new ViceRunner("c128"), new AppleWinRunner(), new WinUaeRunner(),
+        new ViceRunner(Source.ClassicComputers.Vic20Id), new AltirraRunner(), new FuseRunner()];
 
     public static IEmulatorRunner? For(MacTargetProfile profile) => All.FirstOrDefault(runner => runner.Supports(profile));
 }
 
-/// <summary>VICE: Commodore 64 (x64sc) and Commodore 128 (x128) emulation; programs start with autostart.</summary>
+/// <summary>VICE: Commodore 64 (x64sc), Commodore 128 (x128) and VIC-20 (xvic) emulation; programs start with autostart.</summary>
 public sealed class ViceRunner : IEmulatorRunner
 {
     private readonly string _platformId;
@@ -204,7 +205,12 @@ public sealed class ViceRunner : IEmulatorRunner
 
     public string PlatformId => _platformId;
 
-    private string ExecutableName => _platformId == "c128" ? "x128.exe" : "x64sc.exe";
+    private string ExecutableName => _platformId switch
+    {
+        "c128" => "x128.exe",
+        Source.ClassicComputers.Vic20Id => "xvic.exe",
+        _ => "x64sc.exe",
+    };
 
     public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {
@@ -232,6 +238,11 @@ public sealed class ViceRunner : IEmulatorRunner
 
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
+        if (_platformId == Source.ClassicComputers.Vic20Id)
+        {
+            return new(executable, ["-default", "-memory", Source.ClassicComputers.ViceMemory(request.Profile.Id), "-autostart", request.ProgramPath], request.ProjectDirectory);
+        }
+
         if (_platformId == "c128" && request.ProgramPath.EndsWith(".d71", StringComparison.OrdinalIgnoreCase))
         {
             // CP/M needs a true 1571 drive (fast serial): attach the disk, boot in 80 columns at normal speed.
