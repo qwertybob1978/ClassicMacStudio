@@ -26,6 +26,9 @@
     <EmbeddedResource Include="Sound\Players\*.s;Sound\Players\*.c;Sound\Players\*.h;Sound\Players\*.cmchars" LogicalName="ClassicMacIde.Players.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Sound\Examples\*.mod;Sound\Examples\*.mid" LogicalName="ClassicMacIde.MusicExamples.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Basic\Runtime\*.c;Basic\Runtime\*.h" LogicalName="ClassicMacIde.Basic.Runtime.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Basic\Templates\*.bas;Basic\Templates\*.c" LogicalName="ClassicMacIde.Basic.Templates.%(Filename)%(Extension)" />
+    <Compile Remove="Basic\Templates\**" />
+    <EmbeddedResource Include="..\..\docs\retrobasic-reference.md" LogicalName="ClassicMacIde.Basic.Reference.md" />
     <EmbeddedResource Include="Basic\Library\*.bas" LogicalName="ClassicMacIde.Basic.Library.%(Filename)%(Extension)" />
   </ItemGroup>
 

@@ -19,7 +19,7 @@ public partial class MainWindow
     private sealed record ProjectTreeTarget(string Kind, string Id);
 
     private static readonly string[] ProjectTreeSourceExtensions =
-        [".c", ".h", ".cc", ".cpp", ".hpp", ".r", ".rsrc", ".txt", ".md", ".asm", ".s", ".inc", ".bat", ".ps1"];
+        [".c", ".h", ".cc", ".cpp", ".hpp", ".r", ".rsrc", ".txt", ".md", ".asm", ".s", ".inc", ".bat", ".ps1", ".bas"];
 
     private void RefreshProjectTree()
     {

@@ -64,6 +64,8 @@ rb_i16 rb_abs(rb_i16 value);
 rb_i16 rb_sgn(rb_i16 value);
 rb_i16 rb_min(rb_i16 a, rb_i16 b);
 rb_i16 rb_max(rb_i16 a, rb_i16 b);
+/* BASIC's true is -1: the value of a comparison. */
+rb_i16 rb_truth(int value);
 /* LOCATE row, column (from 1); 0 keeps the current one. */
 void rb_locate(rb_i16 row, rb_i16 column);
 

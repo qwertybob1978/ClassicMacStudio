@@ -565,7 +565,8 @@ public partial class MainWindow
             return;
         }
 
-        if (IsSourcePlatform)
+        // A BASIC program builds the same way on every platform, DOS included.
+        if (IsSourcePlatform || IsBasicProject)
         {
             await BuildSourcePlatformAsync();
             return;
@@ -704,7 +705,7 @@ public partial class MainWindow
         if (_platform.Id != "mac")
         {
             BuildRunButton.IsEnabled = _projectFilePath is not null &&
-                (IsSourcePlatform || TargetProfileSelector.SelectedItem is MacTargetProfile { BuildSupported: true } ||
+                (IsSourcePlatform || IsBasicProject || TargetProfileSelector.SelectedItem is MacTargetProfile { BuildSupported: true } ||
                 CurrentProjectIsStandaloneGame("retro_game_dos.c"));
             BuildTestButton.IsEnabled = false; // DOS smoke test is not reliable yet (see platforms/dos/README.md)
             return;

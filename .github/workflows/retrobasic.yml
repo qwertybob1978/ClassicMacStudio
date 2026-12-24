@@ -1,0 +1,46 @@
+# RetroBASIC tests: the parser, the conformance programs on three hosts (gcc, sim65, z88dk-ticks) and a compile for
+# every target whose compiler is present. The compilers come from their own download sites; nothing is committed.
+# CMS_REQUIRE_BASIC_TOOLS=1 makes a missing host compiler a failure instead of a skip.
+name: RetroBASIC
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download cc65 and Z88DK
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $tools = Join-Path $env:RUNNER_TEMP 'tools'
+          New-Item -ItemType Directory -Force $tools | Out-Null
+          curl.exe -L --fail -o "$tools\cc65.zip" https://sourceforge.net/projects/cc65/files/cc65-snapshot-win64.zip/download
+          Expand-Archive "$tools\cc65.zip" "$tools\cc65"
+          gh release download --repo z88dk/z88dk --pattern 'z88dk-win32-*.zip' --output "$tools\z88dk.zip"
+          Expand-Archive "$tools\z88dk.zip" "$tools\z88dk-root"
+          $cc65 = (Get-ChildItem "$tools\cc65" -Recurse -Filter cl65.exe | Select-Object -First 1).Directory.Parent.FullName
+          $z88dk = (Get-ChildItem "$tools\z88dk-root" -Recurse -Filter zcc.exe | Select-Object -First 1).Directory.Parent.FullName
+          "CC65_HOME=$cc65" >> $env:GITHUB_ENV
+          "Z88DK_HOME=$z88dk" >> $env:GITHUB_ENV
+
+      - name: Test
+        shell: pwsh
+        env:
+          CMS_REQUIRE_BASIC_TOOLS: '1'
+        run: dotnet test tests/ClassicMacIde.Core.Tests --filter "FullyQualifiedName~Tests.Basic"

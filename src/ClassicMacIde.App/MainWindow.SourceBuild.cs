@@ -51,12 +51,19 @@ public partial class MainWindow
         }
 
         var projectDirectory = Path.GetDirectoryName(_projectFilePath)!;
-        var plan = SourceBuildPlan.Create(
-            _platform.Id,
-            profile.Id,
-            Path.GetFileNameWithoutExtension(_projectFilePath),
-            projectDirectory,
-            repositoryRoot);
+        var plan = IsBasicProject
+            ? CreateBasicPlan(profile.Id, repositoryRoot)
+            : SourceBuildPlan.Create(
+                _platform.Id,
+                profile.Id,
+                Path.GetFileNameWithoutExtension(_projectFilePath),
+                projectDirectory,
+                repositoryRoot);
+        if (plan is null)
+        {
+            return null;
+        }
+
         if (!plan.CanBuild)
         {
             AppendBuildOutput("Cannot build, missing: " + string.Join("; ", plan.Missing));
@@ -102,7 +109,9 @@ public partial class MainWindow
                 return plan;
             }
 
-            var runner = EmulatorRunners.All.FirstOrDefault(item => item.PlatformId == plan.RunnerPlatformId && item.Supports(profile));
+            // DOS has two emulators: the one chosen in the toolbar.
+            var runner = EmulatorRunners.All.FirstOrDefault(item => item.PlatformId == plan.RunnerPlatformId && item.Supports(profile) &&
+                (item.PlatformId != "dos-x86" || item.Id == (UsePcem ? "pcem" : "dosbox-x")));
             var executable = runner?.Locate(repositoryRoot);
             if (runner is null || executable is null)
             {

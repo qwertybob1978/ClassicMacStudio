@@ -98,14 +98,14 @@ void rcon_hw_clear(void)
 }
 
 /* CGA colour to Spectrum colour (bit 6 of the attribute is BRIGHT). */
-static const unsigned char colors[16] = {0, 1, 4, 5, 2, 3, 6, 7, 0, 65, 68, 69, 66, 67, 70, 71};
+static const unsigned char rcon_colors[16] = {0, 1, 4, 5, 2, 3, 6, 7, 0, 65, 68, 69, 66, 67, 70, 71};
 
 void rcon_hw_color(unsigned char foreground, unsigned char background)
 {
-    if (foreground < 16) attribute = (unsigned char)((attribute & 0x38) | (colors[foreground] & 0x47));
+    if (foreground < 16) attribute = (unsigned char)((attribute & 0x38) | (rcon_colors[foreground] & 0x47));
     if (background < 16) {
-        attribute = (unsigned char)((attribute & 0x47) | ((colors[background] & 7) << 3));
-        outp(254, colors[background] & 7);
+        attribute = (unsigned char)((attribute & 0x47) | ((rcon_colors[background] & 7) << 3));
+        outp(254, rcon_colors[background] & 7);
     }
 }
 

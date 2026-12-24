@@ -133,7 +133,9 @@ public sealed partial class CEmitter
 
     private string Binary(BinaryExpr binary)
     {
-        if (binary.Op is "=" or "<>" or "<" or ">" or "<=" or ">=") return $"(rb_i16)({Comparison(binary)} ? -1 : 0)";
+        // A comparison as a value is -1 or 0, made by a function: cc65 has miscompiled chained ?: and Z88DK has given
+        // 1 for -(a == b).
+        if (binary.Op is "=" or "<>" or "<" or ">" or "<=" or ">=") return $"rb_truth({Comparison(binary)})";
         var left = Keep(Value(binary.Left), HasEffect(binary.Right));
         var right = Value(binary.Right);
         var divisor = binary.Right.Constant;

@@ -343,12 +343,14 @@ public sealed partial class CEmitter
 
         var text = step is { } fixedStep ? Number(fixedStep) : stepName!;
         Label($"rb_top{id}");
-        Line(step switch
+        // if/else rather than ?: in all generated C: cc65 has been seen to miscompile chained conditional expressions.
+        if (step is > 0) Line($"if ({current} > {limit}) goto rb_done{id};");
+        else if (step is < 0) Line($"if ({current} < {limit}) goto rb_done{id};");
+        else
         {
-            > 0 => $"if ({current} > {limit}) goto rb_done{id};",
-            < 0 => $"if ({current} < {limit}) goto rb_done{id};",
-            _ => $"if ({text} < 0 ? {current} < {limit} : {current} > {limit}) goto rb_done{id};",
-        });
+            Line($"if ({text} < 0) {{ if ({current} < {limit}) goto rb_done{id}; }}");
+            Line($"else if ({current} > {limit}) goto rb_done{id};");
+        }
 
         _function.Stack.Add((ExitKind.For, id));
         Block(loop.Body);
@@ -368,7 +370,8 @@ public sealed partial class CEmitter
         }
         else
         {
-            Line($"if ({text} < 0 ? {current} < (rb_i16)((-32767 - 1) - {text}) : {current} > (rb_i16)(32767 - {text})) goto rb_done{id};");
+            Line($"if ({text} < 0) {{ if ({current} < (rb_i16)((-32767 - 1) - {text})) goto rb_done{id}; }}");
+            Line($"else if ({current} > (rb_i16)(32767 - {text})) goto rb_done{id};");
         }
 
         Line(isByte ? $"{reference} = (rb_u8)({reference} + {text});" : $"{reference} = RB_ADD({reference}, {text});");

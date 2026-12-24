@@ -83,19 +83,19 @@ void rcon_hw_clear(void)
 
 #if defined(__VIC20__)
 /* The VIC has eight text colours. */
-static const unsigned char colors[16] = {
+static const unsigned char rcon_colors[16] = {
     COLOR_BLACK, COLOR_BLUE, COLOR_GREEN, COLOR_CYAN, COLOR_RED, COLOR_PURPLE, COLOR_YELLOW, COLOR_WHITE,
     COLOR_BLACK, COLOR_BLUE, COLOR_GREEN, COLOR_CYAN, COLOR_RED, COLOR_PURPLE, COLOR_YELLOW, COLOR_WHITE
 };
 #define HAS_COLORS 1
 #elif defined(__C64__) || defined(__C128__)
-static const unsigned char colors[16] = {
+static const unsigned char rcon_colors[16] = {
     COLOR_BLACK, COLOR_BLUE, COLOR_GREEN, COLOR_CYAN, COLOR_RED, COLOR_PURPLE, COLOR_BROWN, COLOR_GRAY3,
     COLOR_GRAY1, COLOR_LIGHTBLUE, COLOR_LIGHTGREEN, COLOR_CYAN, COLOR_LIGHTRED, COLOR_PURPLE, COLOR_YELLOW, COLOR_WHITE
 };
 #define HAS_COLORS 1
 #elif defined(__PLUS4__) || defined(__C16__)
-static const unsigned char colors[16] = {
+static const unsigned char rcon_colors[16] = {
     COLOR_BLACK, COLOR_BLUE, COLOR_GREEN, COLOR_CYAN, COLOR_RED, COLOR_PURPLE, COLOR_BROWN, COLOR_GRAY2,
     COLOR_GRAY1, COLOR_LIGHTBLUE, COLOR_LIGHTGREEN, COLOR_CYAN, COLOR_LIGHTRED, COLOR_PURPLE, COLOR_YELLOW, COLOR_WHITE
 };
@@ -105,8 +105,8 @@ static const unsigned char colors[16] = {
 void rcon_hw_color(unsigned char foreground, unsigned char background)
 {
 #ifdef HAS_COLORS
-    if (foreground < 16) textcolor(colors[foreground]);
-    if (background < 16) bgcolor(colors[background]);
+    if (foreground < 16) textcolor(rcon_colors[foreground]);
+    if (background < 16) bgcolor(rcon_colors[background]);
 #else
     (void)foreground;
     (void)background;

@@ -57,6 +57,11 @@ public partial class MainWindow
             }
         }
 
+        if (BasicHelpTopic() is { } keyword)
+        {
+            return keyword;
+        }
+
         var editor = DockWorkspace.EditorIdOf(WorkspaceTabs.SelectedItem?.Header as string);
         return editor is not null && HelpIndex.EditorTopics.TryGetValue(editor, out var topic) ? topic : null;
     }

@@ -98,7 +98,9 @@ rb_i16 rb_abs(rb_i16 value)
 
 rb_i16 rb_sgn(rb_i16 value)
 {
-    return (rb_i16)(value > 0 ? 1 : value < 0 ? -1 : 0);
+    if (value > 0) return 1;
+    if (value < 0) return -1;
+    return 0;
 }
 
 rb_i16 rb_min(rb_i16 a, rb_i16 b)
@@ -109,6 +111,12 @@ rb_i16 rb_min(rb_i16 a, rb_i16 b)
 rb_i16 rb_max(rb_i16 a, rb_i16 b)
 {
     return a > b ? a : b;
+}
+
+rb_i16 rb_truth(int value)
+{
+    if (value) return -1;
+    return 0;
 }
 
 void rb_locate(rb_i16 row, rb_i16 column)

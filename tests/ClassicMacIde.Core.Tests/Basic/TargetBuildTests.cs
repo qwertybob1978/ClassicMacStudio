@@ -1,0 +1,142 @@
+using ClassicMacIde.Core.Basic;
+using ClassicMacIde.Core.Platforms;
+using ClassicMacIde.Core.Platforms.Toolchains;
+
+namespace ClassicMacIde.Core.Tests.Basic;
+
+/// <summary>
+/// Every platform of the catalog has a RetroBASIC target or says why not, and a program that uses every part of the
+/// runtime builds on each hardware profile whose compiler is installed.
+/// </summary>
+public sealed class TargetBuildTests
+{
+    /// <summary>Touches every runtime module and every console function.</summary>
+    internal const string Everything = """
+        DIM names$(3)
+        DATA 3, "text", 7
+        READ n, t$, m
+        RANDOMIZE TIMER
+        r = INT(RND * 10) + SQR(n)
+        CLS
+        LOCATE 2, 1
+        COLOR 7, 0
+        BEEP
+        PRINT "Hello"; r, t$
+        INPUT "Name"; names$(1)
+        LINE INPUT "Line: "; l$
+        k$ = INKEY$
+        SLEEP
+        PRINT UCASE$(names$(1)) + MID$(l$, 1, 2); VAL("5"); STR$(m); HEX$(255)
+        """;
+
+    private static readonly string[] Cc65Platforms = ["c64", "c64u", "apple2", "atari8", "vic20", "pet", "plus4", "oric", "bbc"];
+    private static readonly string[] Z88dkPlatforms = ["cpm-z80", "zx-spectrum", "msx", "cpc"];
+
+    private static IEnumerable<object[]> ProfilesOf(params string[] platforms) =>
+        from platform in RetroPlatformCatalog.CreateDefault().All
+        where platforms.Contains(platform.Id) && platform is IDesignerPlatform
+        from profile in ((IDesignerPlatform)platform).TargetProfiles
+        where BasicTargets.Unsupported(platform.Id, profile.Id) is null
+        select new object[] { platform.Id, profile.Id };
+
+    public static IEnumerable<object[]> Cc65Profiles() => ProfilesOf(Cc65Platforms);
+
+    public static IEnumerable<object[]> Z88dkProfiles() => ProfilesOf(Z88dkPlatforms);
+
+    public static IEnumerable<object[]> OtherProfiles() => ProfilesOf("dos-x86", "amiga");
+
+    [Fact]
+    public void EveryCompilerGroupIsCovered()
+    {
+        var covered = Cc65Platforms.Concat(Z88dkPlatforms).Concat(["dos-x86", "amiga"]).Order(StringComparer.Ordinal);
+        var supported = RetroPlatformCatalog.CreateDefault().All.Select(platform => platform.Id)
+            .Where(BasicTargets.Supports).Order(StringComparer.Ordinal);
+
+        Assert.Equal(supported, covered);
+    }
+
+    [Fact]
+    public void EveryPlatformHasATargetOrAReason()
+    {
+        foreach (var platform in RetroPlatformCatalog.CreateDefault().All)
+        {
+            var reason = BasicTargets.Unsupported(platform.Id);
+            Assert.True(BasicTargets.Supports(platform.Id) ? reason is null : !reason!.Contains("does not know"), platform.Id);
+        }
+    }
+
+    [Fact]
+    public void EveryRuntimeFileCarriesTheLicenceAndNoBasicFileReachesHardware()
+    {
+        foreach (var name in BasicBuild.RuntimeFileNames)
+        {
+            var text = BasicBuild.ReadRuntimeFile(name);
+            Assert.Contains("Licensed under the GNU General Public License v3", text);
+            Assert.Contains("linking exception", text);
+            if (!name.StartsWith("rb_", StringComparison.Ordinal)) continue;
+            // What BASIC needs and hardware provides belongs in a retro_ library that C programs can use too.
+            foreach (var direct in new[] { "<conio.h>", "__asm__", "#asm", "int86", "volatile unsigned", "*(unsigned char *)", "<dos.h>", "<cbm.h>", "<proto/" })
+            {
+                Assert.False(text.Contains(direct, StringComparison.Ordinal), $"{name} reaches the hardware itself: {direct}");
+            }
+        }
+    }
+
+    [BasicTheory(BasicHost.Sim65)]
+    [MemberData(nameof(Cc65Profiles))]
+    public void TheRuntimeBuildsWithCc65(string platformId, string profileId) => Build(platformId, profileId);
+
+    [BasicTheory(BasicHost.Z88dk)]
+    [MemberData(nameof(Z88dkProfiles))]
+    public void TheRuntimeBuildsWithZ88dk(string platformId, string profileId) => Build(platformId, profileId);
+
+    // Open Watcom and amiga-gcc: a missing compiler is reported in the failure, never counted as a pass.
+    [ToolTheory]
+    [MemberData(nameof(OtherProfiles))]
+    public void TheRuntimeBuildsForDosAndAmiga(string platformId, string profileId) => Build(platformId, profileId);
+
+    private static void Build(string platformId, string profileId)
+    {
+        Compile(platformId, profileId, Everything);
+        Compile(platformId, profileId, Template("adventure.bas"));
+    }
+
+    private static string Template(string name)
+    {
+        using var stream = typeof(BasicTemplates).Assembly.GetManifestResourceStream("ClassicMacIde.Basic.Templates." + name)!;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    private static void Compile(string platformId, string profileId, string program)
+    {
+        var directory = BasicTestTools.NewProject(program.Replace("\r", ""));
+        var result = BasicBuild.Create(platformId, profileId, "everything", directory, BasicTestTools.RepositoryRoot);
+        Assert.True(result.Plan is not null, result.Problem + string.Join("\n", result.Diagnostics));
+        var plan = result.Plan!;
+        foreach (var file in plan.Files) File.WriteAllText(file.Path, file.Content);
+        // Disk tools and system files depend on the machine's installation; here the compiler is what counts.
+        var compiles = plan.Steps
+            .Where(step => Path.GetFileNameWithoutExtension(step.FileName) is "cl65" or "zcc" or "wcl" or "wsl" or "ca65" or "ld65")
+            .ToArray();
+        Assert.True(compiles.Length > 0, "No compiler: " + string.Join("; ", plan.Missing));
+        foreach (var step in compiles)
+        {
+            var (code, output) = BasicBuildRunner.Run(step, TimeSpan.FromMinutes(5));
+            Assert.True(code == 0, $"{platformId} {profileId}:\n{output}");
+        }
+    }
+}
+
+/// <summary>Skipped unless Open Watcom and amiga-gcc are both installed (CMS_REQUIRE_CROSS_TOOLS=1: fails instead).</summary>
+public sealed class ToolTheoryAttribute : TheoryAttribute
+{
+    public ToolTheoryAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("CMS_REQUIRE_CROSS_TOOLS") == "1") return;
+        if (!Directory.Exists(Environment.GetEnvironmentVariable("WATCOM") ?? @"C:\WATCOM") || AmigaGccToolchain.Locate() is null)
+        {
+            Skip = "Open Watcom or amiga-gcc (WSL) is not installed.";
+        }
+    }
+}

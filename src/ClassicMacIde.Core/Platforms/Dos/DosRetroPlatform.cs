@@ -75,6 +75,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                     "A music project: a player for the PC's sound cards and an on-screen tracker on the 80 column text screen. " +
                     "The song is edited in the Sound tab.", RetroSoftwareType.Desktop),
                 .. Source.Apps.WordProcessorTemplate.For(PlatformId, hardware, softwareType),
+                .. Basic.BasicTemplates.For(PlatformId, hardware.Id, softwareType),
             ]
             : [];
     }
@@ -86,6 +87,11 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         if (profile.PlatformId != PlatformId)
         {
             throw new ArgumentException($"Profile '{profile.Id}' is not a DOS profile.", nameof(profile));
+        }
+
+        if (Basic.BasicTemplates.Handles(templateId))
+        {
+            return Basic.BasicTemplates.Create(PlatformId, templateId, projectName, profile);
         }
 
         if (Source.Apps.SpreadsheetApp.IsSpreadsheet(templateId))
@@ -158,6 +164,11 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
         var sourceFolder = GameWorkspace.ResolveSourceFolder(projectDirectory, SourceFolderName);
         var directory = Path.Combine(projectDirectory, sourceFolder);
+        if (project.Language == ClassicMacProject.BasicLanguage)
+        {
+            return [];
+        }
+
         if (GameWorkspace.IsGameProject(projectDirectory, sourceFolder))
             return [.. Source.WorkshopGameAssets.Refresh(projectDirectory, sourceFolder, PlatformId),
                 .. Source.MarsProjectAssets.Refresh(projectDirectory, sourceFolder),

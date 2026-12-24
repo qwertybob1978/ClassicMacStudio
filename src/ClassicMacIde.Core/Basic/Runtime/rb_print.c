@@ -35,7 +35,9 @@ void rb_print_zone(void)
 
 void rb_print_tab(rb_i16 column)
 {
-    unsigned char target = column < 1 ? 0 : column > rcon_columns() ? (unsigned char)(rcon_columns() - 1) : (unsigned char)(column - 1);
+    unsigned char target = 0;
+    if (column > rcon_columns()) target = (unsigned char)(rcon_columns() - 1);
+    else if (column > 1) target = (unsigned char)(column - 1);
     if (rcon_column() > target) rcon_put('\n');
     while (rcon_column() < target) rcon_put(' ');
 }
