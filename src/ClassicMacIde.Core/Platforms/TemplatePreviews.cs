@@ -15,6 +15,7 @@ public static class TemplatePreviews
         ["c64"] = "c64",
         ["c64u"] = "c64", // the Ultimate runs the same VIC-II picture
         ["apple2"] = "apple2",
+        ["atari-st"] = "atari-st",
     };
 
     // Desktop applications: template id -> platform id -> image under docs/images.
@@ -27,6 +28,12 @@ public static class TemplatePreviews
             ["c64u"] = "apps/word-processor-c64.png",
             ["amiga"] = "apps/word-processor-amiga-1200.png",
             ["dos-x86"] = "apps/word-processor-dos-hercules.png",
+            ["atari8"] = "apps/word-processor-atari8.png",
+            ["zx-spectrum"] = "apps/word-processor-zx-spectrum.png",
+            ["vic20"] = "apps/word-processor-vic20.png",
+            ["atari-st"] = "apps/word-processor-atari-st.png",
+            ["riscpc"] = "platforms/riscpc-word-processor.png",
+            ["archimedes"] = "platforms/riscpc-word-processor.png",
         },
         ["spreadsheet"] = new()
         {
@@ -36,9 +43,20 @@ public static class TemplatePreviews
             ["amiga"] = "apps/spreadsheet-amiga-1200.png",
             ["dos-x86"] = "apps/spreadsheet-dos-vga.png",
             ["apple2"] = "apps/spreadsheet-apple2e.png",
+            ["atari8"] = "apps/spreadsheet-atari8.png",
+            ["zx-spectrum"] = "apps/spreadsheet-zx-spectrum.png",
+            ["atari-st"] = "apps/spreadsheet-atari-st.png",
+            ["riscpc"] = "platforms/riscpc-spreadsheet.png",
+            ["archimedes"] = "platforms/riscpc-spreadsheet.png",
         },
+        ["hello-window"] = new() { ["archimedes"] = "platforms/archimedes-hello-window.png" },
         ["gfxwin-form"] = new() { ["c64"] = "gfxwin-c64-form.png", ["c64u"] = "gfxwin-c64-form.png" },
-        ["petwin-form"] = new() { ["c64"] = "gfxwin-c64-dialog.png", ["c64u"] = "gfxwin-c64-dialog.png" },
+        ["petwin-form"] = new()
+        {
+            ["c64"] = "gfxwin-c64-dialog.png", ["c64u"] = "gfxwin-c64-dialog.png",
+            ["atari8"] = "apps/petwin-form-atari8.png", ["zx-spectrum"] = "apps/petwin-form-zx-spectrum.png",
+            ["vic20"] = "apps/petwin-form-vic20.png",
+        },
         ["lvgl-form"] = new() { ["mac"] = "mac-lvgl-form.png" },
     };
 

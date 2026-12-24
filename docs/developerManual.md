@@ -44,9 +44,18 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (games, text programs, spreadsheet, word processor, form designer) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (games, text programs, spreadsheet, word processor, form designer) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs; word processor and form designer with 32 KB) |
+| [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
+| [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
+| [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
+| [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
+| [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
+| [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
+| [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
+| [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
+| [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 
 ## Architecture
 
@@ -186,6 +195,10 @@ files).
 assembled bytes are embedded and checked against the source when cc65 is present). `Plus3Disk` takes the CODE blocks of
 Z88DK's TAP file, writes a +3DOS file system with a `DISK` BASIC loader and wraps it in a `.dsk`. A `FloppyMedium` with
 `RawSize` set is written to a physical disk from `ToFlux`, its bare sector data.
+
+**DOS processor and coprocessor.** `DosCompilerOptions` writes `dos-compiler.cfg`; `build.bat` turns it into
+`CPU_ARGS` and `FPU_ARGS` for every `wcc` and `wcl` line. Open Watcom needs no patch: the V20 is an 80186 target, and
+its own opcodes are inline assembly in `platforms/dos/runtime/v20/nec_v20.h`.
 
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
@@ -335,14 +348,21 @@ copies a module of up to four channels unchanged for the `paula` chip (pattern-b
 the song).
 
 **DOS tracker projects (`Sound/DosTrackerProject.cs`).** Template `dos-tracker` of the dos-x86 platform. Sources, all in
-`Sound/Players/`: `dostracker.c` (copied as `src/main.c`, screen and card selection), `dosaudio.h`, `dosplayer.c` (sequencer,
+`Sound/Players/`: `dostracker.c` (copied as `src/main.c`, text screen and card selection), `dosherc.c` (the 720 x 348
+Hercules screen), `dosvga.c` (the 640 x 480 sixteen colour VGA screen; write mode 3 draws a glyph into all four planes with
+one write, write mode 1 scrolls the pattern through the latches), `dosaudio.h` (which declares the `GraphicScreen` table
+both screens fill, so `dostracker.c` treats them alike), `dosplayer.c` (sequencer,
 mirrors `SoundSequencer`; its presence makes the project `ProjectKind.Sound`), `dossynth.c` (cards that make their own sound,
 ticked from the timer interrupt at the song rate) and `dospcm.c` (mixer, DMA ring, LPT and speaker output, GUS).
 `WriteGeneratedSources` calls `DosTrackerProject.Refresh`, which writes `src/song_data.h`, `src/song_data.c` (patterns of 5-byte
 cells, instruments with OPL, SID and MIDI settings and a sample; large arrays are `__far`) and `build/tracker-sound.conf`
-(the DOSBox-X sound sections for the song's card). `platforms/dos/runtime/build.bat` builds `TRACKER.EXE` (16-bit, large model,
-8086 code) and `build-and-run.ps1` starts it on an SVGA machine. The tracker uses text mode on every adapter, Hercules
-included. To add a card, add a `Driver` entry, its id to `SoundCardCatalog` and, when the IDE uses another id, an alias in
+(the DOSBox-X sound sections for the song's card), plus `src/screen_font.h` from `assets/charsets/tracker.cmchars` (the
+bundled `tracker.cmchars` is written there when the project has none). The charset platform `dos-x86` exists for this: the
+Charset editor is shown by default in DOS sound projects only, not in DOS games. `platforms/dos/runtime/build.bat` builds `TRACKER.EXE` (16-bit, large model,
+8086 code) and `build-and-run.ps1` starts it, on a Hercules, CGA or SVGA machine
+to match the profile. The graphics screens draw in small pieces and call
+`screen_service` between them so that the card stays fed; wave panels are drawn one per song tick and skipped while
+`sound_late` is set. To add a card, add a `Driver` entry, its id to `SoundCardCatalog` and, when the IDE uses another id, an alias in
 `dostracker.c`; `DosTrackerProjectTests` checks that every DOS card of the IDE has a driver.
 
 **Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
@@ -1245,15 +1265,148 @@ Where assembler and platform tricks would speed up the games (backend primitives
 
 New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](../docs/editor-specs.md).
 
-## Atari 8-bit, ZX Spectrum and VIC-20 (first stage)
+## Ridgefall and the height-field renderer
+
+`Platforms/Source/RidgefallProject.cs` creates the project and exports the assets; the C sources are embedded from
+`Platforms/Source/Games/` (`retro_terrain.[ch]`, `ridge_engine.h`, `ridge_dos.c` as `main.c`). A project with
+`src/ridge_engine.h` uses `GameProfile.Terrain3D`, and `platforms/dos/runtime/build.bat` builds it with `-ml` and
+`-3` unless `dos-compiler.cfg` asks for a V20 or 286.
+
+**Terrain document** (`.cmterrain`, `Assets/TerrainDocument.cs`): version, size (64, 128 or 256), heights and
+materials (base64, one byte a cell; material 0 means "by height and slope"), water level, snow line, wade depth, light
+(angle, elevation, ambient, bump noise), material rules, palette name, objects and seed. A document with wrong sizes
+is rejected.
+
+**Baked surface** (`TerrainMath.Bake`): each cell is `material << 5 | shade`. The shade comes from the height
+differences to the neighbouring cells dotted with the light direction, plus a little noise, so the runtime does no
+lighting. `build/MAPn.DAT` is `"RIDG"`, size (0 = 256), water, wade, 0, heights, surface.
+
+**Renderer:** front to back with a y-buffer per column, step `1 + (z >> 5)`, reciprocal table for the projection,
+fog `shade - (z >> 4)`, sky gradient above; billboards are clipped against the column heights stored every eight
+cells. `Assets/TerrainRenderer.cs` repeats the arithmetic exactly (for the future Terrain editor preview);
+`RidgefallTests` compares the two and a golden hash. On the 16-bit compiler the projection multiply and the span fill
+are inline assembler.
+
+**Terrain editor:** `MainWindow.Terrain.cs` (tab `EditorIds.Terrain`, capability on `dos-x86`, shown for
+`GameProfile.Terrain3D`) and `TerrainControls.cs` (map canvas and the 3D view, which calls `TerrainRenderer`). Brushes,
+generators (fractal, thermal erosion, terraces, island, river), resampling and the reachability check are in
+`TerrainMath`. Undo keeps whole documents. The specification's ramp, plateau, region copy, mirror, minimap, contour
+lines, material ramp editor, tile export and billboards in the 3D view are not implemented.
+
+## Atari 8-bit, ZX Spectrum and VIC-20
 
 `Platforms/Source/ClassicComputers.cs` holds the three platforms (`atari8`, `zx-spectrum`, `vic20`): profiles, the
-text screen template, the build steps (`cl65 -t atarixl|atari|vic20`, `zcc +zx -create-app`) and the two VIC-20 linker
+text screen template, the game list, the build steps (`cl65 -t atarixl|atari|vic20`, `zcc +zx -create-app`) and the two VIC-20 linker
 configurations cc65 does not ship (+3 KB and +8 KB; +32 KB uses cc65's `vic20-32k.cfg`). The runners are in
 `Emulators/ClassicComputerRunners.cs` (`AltirraRunner`, `FuseRunner`) and `ViceRunner("vic20")` (`xvic -memory`).
-`EditorLayouts.Capabilities` returns no editors for them; adding a backend means removing that platform from the early
-return and declaring the editor in the capability table, with a case in `EditorLayoutTests` or `ClassicComputerTests`.
-VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectrum have no disk export.
+`EditorLayouts.Capabilities` returns the editors the games compile plus the Designer for the profiles of
+`ClassicComputers.SupportsForms` (every Atari and Spectrum profile, the VIC-20 with 32 KB); `Resolve` gives the asset
+editors to game projects only and the Designer to form projects only. Adding a backend means declaring its editor there,
+with a case in `EditorLayoutTests` or the tests named below.
+VIC-20 shares the Commodore floppy media (`ProjectDiskImage`); Atari and Spectrum disks are described below.
+
+**Applications.** The spreadsheet (`Apps/sheet.c`, `ss_text.c`, grid sizes per machine in `sheet.h`) and the small-screen
+word processor (`Apps/wp_small.c` over `wp_core`) draw through the terminal layer `ss_term.h`: `ss_term_cc65.c` on the
+Atari and VIC-20, `ss_term_zx.c` (ROM font, keyboard matrix) on the Spectrum. The Spectrum saves with `zx_tape.c` (ROM
+tape routines) and `ss_zx_file.c`, and its application builds use `-zorg=24576`. `SpreadsheetApp.AppliesTo` and
+`WordProcessorTemplate` decide which profiles are offered. `SmallComputerAppTests` creates and builds every one.
+
+**Forms.** `ClassicComputerForms` wraps `PetwinFormSupport` with the machine's width. `PetwinCodeGenerator.ColumnsOf` and
+`RowsOf` give 40 x 24, 32 x 24 and 22 x 23; `PetwinWidgetCatalog.CreateRegistry(columns, rows)` cuts default widget sizes
+to fit. The runtime `platforms/c64/petwin/petwin.c` has one screen backend per machine; code outside the Commodore
+machines names glyphs with the `G_*` macros. `PetwinPalette.For` holds the colour maps the designer preview shares with
+the runtime (keep them equal). `SmallComputerFormTests` checks the layout, the editors and the build of each profile.
+
+### Games
+
+`ClassicGameFit` lists what each machine offers. The portable games use these backends in `Platforms/Source/Games`:
+
+| Backend | Screen |
+|---|---|
+| `retro_gfx_spectrum.c` | 256 x 192, one ink and paper per 8 x 8 cell, software sprites; `RETRO_SPEC_128` adds AY sound |
+| `retro_gfx_atari.c` | ANTIC mode E, narrow playfield: 128 x 192 in 4 colours (a tile is 4 x 8 wide pixels), screen at `$A000`, two POKEY channels |
+| `retro_game_spectrum.c` | text games: 40 columns of 6-pixel cells |
+| `retro_game_atari.c`, `retro_game_vic20.c` | text games on the conio screen (VIC-20: 22 columns) |
+
+The Atari graphical build reserves the screen with `__RESERVED_MEMORY__` and uses the `atari` target on both profiles.
+The Spectrum build links at `$6000` with the stack at the top of memory. sccz80 scales a value added to a pointer
+returned by a function, so the Spectrum backends compute screen addresses as numbers.
+
+### Editors and assets
+
+`ClassicGameAssets` owns the assets. When a project is created the sprite and tile art is reduced to the machine
+(`Reduce`), the dataset palette becomes the machine's rendering of the 16 logical colours, and the art tables in
+`retro_art.h`, `flip_art.h`, `cards_art.h` and `reels_art.h` are written from the datasets. `Refresh` (called by
+`WriteGeneratedSources` and by the IDE's Save) checks the limits (`Problems`) and regenerates the art, data, rules, map,
+sound and track headers. `CompiledEditors` recognises these workspaces by their backend source and gives
+`GameProfile.Detect` exactly the editors whose documents reach the program; other programs of these platforms show none
+(`EditorLayouts.Resolve`). The other platforms' art tables are not generated from the datasets.
+
+## Text-stage machines (`RetroMachines`)
+
+`Platforms/Source/RetroMachines.cs` is a table of machines that share one implementation: profiles (compiler target and
+arguments, output extension, emulator arguments, templates that do not fit), one `SourceRetroPlatform` each, the
+portable text games on `retro_game_mcc65.c` unless the machine names its own backend (`TextBackendOverride`), and `Emulators/MachineRunners.cs`.
+`RetroMachineAssets` regenerates the game headers from the editor documents before a build, and
+`RetroMachines.Editors` / `EditorApplies` declare which editors each game kind shows (`EditorLayoutTests`).
+To add a machine, add a table entry and an emulator entry in `MachineRunner`, run `RetroMachineTests` with the real
+compiler to find what does not fit, then add its platform page and matrix row.
+
+The BBC Micro has no cc65 library: `BbcRuntime` holds the start-up code and linker configuration the build writes, the
+game backend is `retro_game_bbc.c` (VDU and OSBYTE calls), and `Toolchains/DfsDisk.cs` writes a 40-track single-sided
+DFS image (two 10-sector catalogue sectors, files stored from sector 2, `!BOOT` with boot option 3).
+
+The Amstrad CPC is built with Z88DK: `retro_game_cpc.c` and `ss_term_cpc.c` call the firmware jump blocks (stack
+arguments in `__naked` functions, because sccz80 ignores `__z88dk_fastcall` here). Z88DK's appmake writes the disk
+image; a post-build step reads `__BSS_END_tail` from the linker map and fails above `&A6FC`, because the linker does not.
+The spreadsheet calls CAS IN/OUT itself: the Z88DK AMSDOS library reports a missing file as open and never reports the
+end of a file.
+
+## Atari ST and STE
+
+`Platforms/Source/AtariSt.cs` holds the platform (`atari-st`): four profiles (ST and STE, colour and monochrome) and the
+templates. `Toolchains/AtariStToolchain.cs` builds with `m68k-atari-mintelf-gcc` (`-m68000 -std=gnu99`); the packaged
+compiler does not search its `sys-root`, so the build passes `-isystem`, `-B` and `-L`, and adds `-lgem` when a source
+includes `<gem.h>`. `Emulators/HatariRunner.cs` passes absolute paths only (Hatari stops at a console prompt otherwise)
+and starts a window at zoom 1. `Toolchains/AtariStDisk.cs` writes the FAT12 image and the MSA packing.
+
+Runtime files under `Platforms/Source/Games/`: `st_system.h` (screen, palette, IKBD joystick and mouse vectors, ROM
+font), `st_sound.h` (YM2149, STE DMA), `retro_gfx_atarist.c` (low resolution backend of `retro_gfx.h`: a software
+double buffer in the ST's word-interleaved planes), `retro_game_atarist.c` (text backend, both monitors),
+`mars_st.h` and `mars_st1.c` (Mars Conquest colour and native monochrome). `Apps/ss_term_st.c` is the spreadsheet's
+VT52 terminal; the word processor uses `WP_TERM_VT52` in `wp_cpm_main.c`.
+
+`PortableGameTemplate.Fits` offers no graphical game on a monochrome profile except Mars Conquest. A new game with a
+dedicated 1-bit edition must be added there. `EditorLayouts.Capabilities` drops the Palette editor for monochrome
+profiles (`EditorLayoutTests.AtariStEditorsFollowTheProjectAndTheMonitor`). `AtariStTests` builds every template for
+every profile when `ATARI_GCC_HOME` points to the compiler (about ten minutes).
+
+## Acorn Archimedes, Risc PC and A7000
+
+`Platforms/Source/AcornComputers.cs` registers `archimedes` (26-bit) and `riscpc` (32-bit). `PlatformFamily.Base("riscpc")`
+is `archimedes`, so editors, palette, sound chip (`vidc`) and game backends are shared.
+
+- Runtime (`Platforms/Source/RiscOs`, embedded): `riscos_crt0.s` (AIF-style header at &8000, the word at &30 is 26 or 32),
+  a freestanding C library (`riscos_libc.c`, `libc/*.h`), `riscos_screen.c` (256-colour canvas), the backends
+  `retro_gfx_riscos.c` and `retro_game_riscos.c`, the Wimp toolkit, the console window and `ss_term_riscos.c`.
+- Programs are compiled with `-Dmain=cms_main` (a function called `main` would pull in the compiler's own start-up).
+  Registers for a SWI are loaded after any function call, because a call may change them.
+- Build (`Toolchains/AcornToolchain.cs`): one WSL script compiles with `-mcpu=arm2|arm3 -mapcs-26` or
+  `-mcpu=arm610 -mapcs-32` and links with `drlink -bin -base 0x8000`. `AcornPackage` writes `!Name/` and `AdfsImage`
+  the 800 KB ADFS D disc (old map, new directories).
+- Runners (`Emulators/AcornRunners.cs`): ArcEm gets `FloppyImage0` and a CMOS copy that boots the floppy; RPCEmu gets
+  the application in HostFS, a boot task and a CMOS file that boots HostFS.
+- Tests: `AcornTests`. Set `CMS_RISCOS_BUILD` to a folder (and `RISCOS_GCC`) to build every template with the real
+  compiler.
+
+## MSX1 and MSX2
+
+`Platforms/Source/Msx.cs` holds the one platform `msx` with the profiles `msx1`, `msx1-disk`, `msx2` and `msx2-disk`
+and the build plan (`zcc +msx -subtype=rom|msxdos -compiler=sdcc`, `-DRETRO_MSX2=1` for the V9938). The runtime is our
+own: `retro_msx.h` (VDP, PSG and PPI ports), `retro_msx_keys.h` (keyboard matrix), `retro_gfx_msx.c` (screen 2 with
+hardware sprites on MSX1; screen 5 with the command engine on MSX2) and `retro_game_msx.c` (40-column text). No BIOS
+calls are needed. `Toolchains/MsxDisk.cs` writes the FAT12 image, `Emulators/OpenMsxRunner.cs` starts openMSX and
+`Assets/MsxSpriteExporters.cs` converts editor pictures to VDP data. Tests: `MsxPlatformTests`.
 
 ## Tool installer script
 

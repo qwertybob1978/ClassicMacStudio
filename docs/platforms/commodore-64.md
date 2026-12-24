@@ -59,7 +59,6 @@ recorded C64 run. Native C128 HCM is text-only. Orbit Pinball and Metro Planner 
 See the [captured game runs](../overview-parts/c64.md) and the [game manuals and screenshots](../games-overview.md).
 
 ![Spreadsheet on the Commodore 64](../images/apps/spreadsheet-c64.png)
-![Word processor on a Commodore 64](../images/apps/selftest/word-processor-c64.png)
 ![Word processor on a Commodore 64](../images/apps/word-processor-c64.png)
 
 ## Graphical form (gfxwin) on the C64 and C128

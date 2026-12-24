@@ -4,6 +4,12 @@
 
 static const char *notice;
 
+#if defined(__VIC20__)
+#define NOTICE_PUSH "PUSH THE BOXES HOME" /* 22 columns */
+#else
+#define NOTICE_PUSH "PUSH EACH CRATE ONTO A GOAL"
+#endif
+
 #if RETRO_GRAPHICS
 #include "game_sound.h"
 #include "depot_gfx.h"
@@ -70,9 +76,16 @@ static void draw(void)
     sprintf(text, "MOVES %lu  PUSHES %lu", moves, pushes);
     line_at(2, text);
     draw_board();
+#if defined(__VIC20__)
+    line_at(12, "WASD MOVE  U UNDO");
+    line_at(13, "R RESET    Q QUIT");
+    line_at(14, "@ YOU $ BOX . GOAL");
+    line_at(15, solved() ? (level_index + 1 == LEVELS_COUNT ? "ALL LEVELS CLEAR!" : "CLEAR! N FOR NEXT") : notice);
+#else
     line_at(12, "WASD MOVE U UNDO R RESET Q QUIT");
     line_at(13, "@ WORKER  $ CRATE  . GOAL  * DONE");
     line_at(15, solved() ? (level_index + 1 == LEVELS_COUNT ? "ALL LEVELS CLEAR!" : "LEVEL CLEAR! N FOR NEXT LEVEL") : notice);
+#endif
 }
 #endif
 
@@ -88,7 +101,7 @@ static int show_level(unsigned char index)
         }
     }
     clear_screen();
-    notice = "PUSH EACH CRATE ONTO A GOAL";
+    notice = NOTICE_PUSH;
     return 1;
 }
 
@@ -124,7 +137,7 @@ int main(void)
         default: continue;
         }
         if (moved) {
-            notice = "PUSH EACH CRATE ONTO A GOAL";
+            notice = NOTICE_PUSH;
             if (solved()) {
                 retro_sfx(SFX_JINGLE_LEVEL_CLEAR);
 #if !RETRO_GRAPHICS

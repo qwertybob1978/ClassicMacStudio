@@ -1,0 +1,346 @@
+using ClassicMacIde.Core.Platforms.Toolchains;
+
+namespace ClassicMacIde.Core.Platforms.Source;
+
+/// <summary>Which compiler builds a <see cref="RetroMachine"/>.</summary>
+public enum MachineToolchain
+{
+    Cc65,
+    Z88dk,
+}
+
+/// <summary>One hardware configuration of a <see cref="RetroMachine"/>.</summary>
+/// <param name="Target">The compiler target: <c>cl65 -t</c> or the <c>zcc +</c> name.</param>
+/// <param name="CompilerArguments">Extra compiler arguments (linker configuration, subtype, output options).</param>
+/// <param name="Extension">The file the build leaves in <c>build/</c>, with its dot.</param>
+/// <param name="EmulatorArguments">Arguments that select this hardware in the machine's emulator.</param>
+public sealed record MachineProfile(
+    string Id,
+    string Name,
+    string Cpu,
+    int RamKilobytes,
+    string Video,
+    int Width,
+    int Height,
+    int Columns,
+    int Rows,
+    string Target,
+    string Extension,
+    IReadOnlyList<string> CompilerArguments,
+    IReadOnlyList<string> EmulatorArguments,
+    string Notes)
+{
+    /// <summary>Portable text programs that do not fit this configuration (established by compiling them).</summary>
+    public IReadOnlyList<string> Excluded { get; init; } = [];
+}
+
+/// <summary>
+/// A machine of the expansion plan that is supported at the text stage: C programs in character mode, the portable
+/// text games and the spreadsheet where they fit, one build output and one emulator. No editors, no graphics backend
+/// and no music yet.
+/// </summary>
+public sealed record RetroMachine(
+    string PlatformId,
+    string DisplayName,
+    string Description,
+    string OsName,
+    MachineToolchain Toolchain,
+    MacArchitecture Architecture,
+    string EmulatorId,
+    IReadOnlyList<MachineProfile> Profiles)
+{
+    /// <summary>Bytes of static game data the asset editors allow on the machine (the roomiest configuration).</summary>
+    public int AssetBudget { get; init; } = 8 * 1024;
+
+    public string? TextBackendOverride { get; init; }
+
+    /// <summary>The spreadsheet's terminal layer, or null when the machine has none.</summary>
+    public string? SpreadsheetTerminal { get; init; }
+
+    public bool HasSpreadsheet => SpreadsheetTerminal is not null;
+
+    /// <summary>The character-cell backend of the portable games.</summary>
+    public string TextBackend => TextBackendOverride ?? "retro_game_mcc65.c";
+
+    public MachineProfile Profile(string profileId) =>
+        Profiles.FirstOrDefault(profile => profile.Id == profileId) ?? Profiles[0];
+}
+
+/// <summary>The table of the text-stage machines and what the rest of the IDE needs to know about them.</summary>
+public static class RetroMachines
+{
+    public const string PetId = "pet";
+    public const string Plus4Id = "plus4";
+    public const string OricId = "oric";
+    public const string BbcId = "bbc";
+    public const string CpcId = "cpc";
+
+    /// <summary>Highest address a CPC program may use: AMSDOS keeps its workspace above this.</summary>
+    public const int CpcMemoryTop = 0xA6FC;
+
+    private static readonly string[] CpcArguments =
+        ["-subtype=dsk", "-create-app", "-m", "-Cz--blockname", "-CzGAME", "-lm"];
+
+    public const string SpreadsheetNote = "The spreadsheet is offered where it fits.";
+
+    /// <summary>The portable games with a character-cell (40 x 16) edition.</summary>
+    public static IReadOnlyList<RetroProjectTemplate> TextGames { get; } =
+    [
+        new(PortableGameTemplate.PuzzleId, "Switchboard puzzle", "Turn off the whole board by toggling cells and their neighbours.", RetroSoftwareType.Game),
+        PortableGameTemplate.Depot, PortableGameTemplate.Harbor, PortableGameTemplate.Watershed, PortableGameTemplate.Touchline,
+        PortableGameTemplate.Hcm, PortableGameTemplate.CryptDelve, PortableGameTemplate.PongDuel,
+        .. WorkshopGameAssets.TextTemplates, .. PortableGameTemplate.TableGames,
+    ];
+
+    public static IReadOnlyList<RetroMachine> All { get; } =
+    [
+        new(PetId, "Commodore PET",
+            "Text programs and games for the Commodore PET, built with cc65 into a PRG file.",
+            "BASIC 4", MachineToolchain.Cc65, MacArchitecture.Mos6502, "vice-pet",
+            [
+                new("pet-4032", "PET 4032 (40 columns, 32 KB)", "MOS 6502 1 MHz", 32, "40 x 25 text", 320, 200, 40, 25,
+                    "pet", ".prg", [], ["-model", "4032"], "Builds with cc65 and runs in VICE (xpet).")
+                { Excluded = [Apps.SpreadsheetApp.TemplateId] },
+                new("pet-8032", "PET 8032 (80 columns, 32 KB)", "MOS 6502 1 MHz", 32, "80 x 25 text", 640, 200, 80, 25,
+                    "pet", ".prg", [], ["-model", "8032"], "Builds with cc65 and runs in VICE (xpet). Programs use the left 40 columns.")
+                { Excluded = [Apps.SpreadsheetApp.TemplateId] },
+            ])
+        { SpreadsheetTerminal = "ss_term_cc65.c" },
+        new(Plus4Id, "Commodore Plus/4 and C16",
+            "Text programs and games for the Commodore Plus/4, C16 and C116 (TED), built with cc65 into a PRG file.",
+            "BASIC 3.5", MachineToolchain.Cc65, MacArchitecture.Mos6502, "vice-plus4",
+            [
+                new("plus4-pal", "Plus/4 (64 KB, PAL)", "MOS 8501 1.77 MHz", 64, "40 x 25 text, 121 colours (TED)", 320, 200, 40, 25,
+                    "plus4", ".prg", [], ["-model", "plus4pal"], "Builds with cc65 and runs in VICE (xplus4)."),
+                new("c16-pal", "C16 (16 KB, PAL)", "MOS 7501 1.77 MHz", 16, "40 x 25 text, 121 colours (TED)", 320, 200, 40, 25,
+                    "c16", ".prg", [], ["-model", "c16pal"], "Builds with cc65 and runs in VICE (xplus4). Only about 12 KB for the program.")
+                { Excluded = [PortableGameTemplate.HcmId, PortableGameTemplate.WatershedId, PortableGameTemplate.CryptDelveId, Apps.SpreadsheetApp.TemplateId] },
+                new("c16-32k-pal", "C16 expanded to 32 KB (PAL)", "MOS 7501 1.77 MHz", 32, "40 x 25 text, 121 colours (TED)", 320, 200, 40, 25,
+                    "c16", ".prg", ["-C", "c16-32k.cfg"], ["-model", "c16pal", "-ramsize", "32"], "Builds with cc65 and runs in VICE (xplus4).")
+                { Excluded = [PortableGameTemplate.HcmId, Apps.SpreadsheetApp.TemplateId] },
+            ])
+        { SpreadsheetTerminal = "ss_term_cc65.c" },
+        new(OricId, "Oric Atmos and Telestrat",
+            "Text programs and games for the Oric Atmos and Telestrat, built with cc65 into a TAP tape file.",
+            "Oric BASIC 1.1", MachineToolchain.Cc65, MacArchitecture.Mos6502, "oricutron",
+            [
+                new("oric-atmos", "Oric Atmos (48 KB)", "MOS 6502A 1 MHz", 48, "40 x 28 text, 8 colours", 240, 224, 40, 27,
+                    "atmos", ".tap", [], ["-ma"], "Builds with cc65; runs in Oricutron when you have installed it.")
+                { Excluded = [Apps.SpreadsheetApp.TemplateId] },
+                new("oric-telestrat", "Oric Telestrat", "MOS 6502A 1 MHz", 64, "40 x 28 text, 8 colours", 240, 224, 40, 27,
+                    "telestrat", ".tap", [], ["-mt"], "Builds with cc65; runs in Oricutron when you have installed it."),
+            ])
+        { SpreadsheetTerminal = "ss_term_cc65.c" },
+        new(BbcId, "BBC Micro and Master 128",
+            "MODE 7 text programs and games for the BBC Micro B and Master 128, built with cc65 into a bootable DFS disk.",
+            "MOS 1.2 / 3.20", MachineToolchain.Cc65, MacArchitecture.Mos6502, "b-em",
+            [
+                new("bbc-b", "BBC Micro Model B (32 KB, disc)", "MOS 6512 2 MHz", 32, "MODE 7: 40 x 25 teletext", 320, 250, 40, 25,
+                    "none", ".bin", ["-D__BBC__"], ["-m3"], "Builds with cc65 and boots in B-em from an SSD disk. About 24 KB for the program.")
+                { Excluded = [PortableGameTemplate.HcmId] },
+                new("bbc-master128", "BBC Master 128", "65C12 2 MHz", 128, "MODE 7: 40 x 25 teletext", 320, 250, 40, 25,
+                    "none", ".bin", ["-D__BBC__"], ["-m10"], "The same program as the Model B build. Not seen running on a Master: B-em's autoboot did not start any disk there.")
+                { Excluded = [PortableGameTemplate.HcmId] },
+            ])
+        { TextBackendOverride = "retro_game_bbc.c" },
+        new(CpcId, "Amstrad CPC",
+            "Mode 1 text programs, games and a spreadsheet for the Amstrad CPC, built with Z88DK into an AMSDOS disk image.",
+            "AMSDOS / Locomotive BASIC", MachineToolchain.Z88dk, MacArchitecture.Z80, "caprice32",
+            [
+                new("cpc6128", "Amstrad CPC6128 (128 KB, disc)", "Z80A 4 MHz", 128, "Mode 1: 40 x 25, 4 colours", 320, 200, 40, 25,
+                    "cpc", ".bin", CpcArguments, ["--override=system.model=2"], "Builds with Z88DK and runs in Caprice32 from a disk image."),
+                new("cpc464", "Amstrad CPC464 (64 KB, DDI-1 disc)", "Z80A 4 MHz", 64, "Mode 1: 40 x 25, 4 colours", 320, 200, 40, 25,
+                    "cpc", ".bin", CpcArguments, ["--override=system.model=0"], "The same program as the CPC6128 build, loaded from disc."),
+            ])
+        { TextBackendOverride = "retro_game_cpc.c", SpreadsheetTerminal = "ss_term_cpc.c" },
+    ];
+
+    public static RetroMachine? Find(string? platformId) => All.FirstOrDefault(machine => machine.PlatformId == platformId);
+
+    public static bool Includes(string? platformId) => Find(platformId) is not null;
+
+    /// <summary>The editors a text-stage machine can use: each one has a document that a text game compiles.</summary>
+    public static IReadOnlyList<string> Editors { get; } =
+        [EditorIds.Data, EditorIds.Rules, EditorIds.Scene, EditorIds.Hex, EditorIds.Config, EditorIds.Generator, EditorIds.Tiles, EditorIds.Tests];
+
+    /// <summary>
+    /// Whether an editor's document reaches the text edition of a kind of game. The text games draw characters, so the
+    /// sprite, tile-art, palette, charset, level and sound documents of the graphical editions change nothing.
+    /// </summary>
+    public static bool EditorApplies(GameProfile game, string editorId) => editorId == EditorIds.Tests || (game.Id switch
+    {
+        "board-cards" => [EditorIds.Rules],
+        "adventure-scene" or "museum-mystery" => [EditorIds.Scene, EditorIds.Data],
+        "management" => [EditorIds.Data],
+        "sports-turn" => [EditorIds.Data, EditorIds.Config],
+        "strategy-hex" => [EditorIds.Hex, EditorIds.Data],
+        "RPG_PARTY" => [EditorIds.Tiles, EditorIds.Data, EditorIds.Scene, EditorIds.Config],
+        "TACTICS_GRID" => [EditorIds.Tiles, EditorIds.Data, EditorIds.Config],
+        "roguelike" => [EditorIds.Generator],
+        "puzzle-grid" => [EditorIds.Data],
+        _ => Array.Empty<string>(),
+    }).Contains(editorId);
+
+    /// <summary>False when a template is known not to fit the hardware; true for every other platform.</summary>
+    public static bool Offers(string platformId, string hardwareId, string templateId) =>
+        Find(platformId) is not { } machine || !machine.Profile(hardwareId).Excluded.Contains(templateId);
+
+    /// <summary>True when the text spreadsheet (ss_text.c on the conio terminal layer) is offered for the hardware.</summary>
+    public static bool Spreadsheet(string platformId, string hardwareId) =>
+        Find(platformId) is { HasSpreadsheet: true } && Offers(platformId, hardwareId, Apps.SpreadsheetApp.TemplateId);
+
+    public static SourceRetroPlatform Create(RetroMachine machine)
+    {
+        var hardware = machine.Profiles.Select(profile => new RetroHardwareSpec(
+            profile.Id, profile.Name, profile.Cpu, profile.RamKilobytes, profile.Video,
+            new GraphicsProfile(profile.Width, profile.Height, 4, PaletteModel.Fixed), CanBuildAndRun: true, Notes: profile.Notes)).ToArray();
+        var templates = new List<RetroProjectTemplate>
+        {
+            new(ClassicComputers.TextTemplateId, "Text screen program", "A character-mode program in C.", RetroSoftwareType.Desktop),
+        };
+        // Crypt Delve, Pong Duel and the workshop games are appended by DescribedRetroPlatform.GetTemplates.
+        templates.AddRange(TextGames.Where(game => !IsAppended(game.Id)));
+        var meta = new DescribedRetroPlatform(machine.PlatformId, machine.DisplayName, machine.Description,
+            [new RetroPlatformVersion(machine.PlatformId + "-os", machine.OsName, hardware)], templates, []);
+        var profiles = machine.Profiles.Select(profile => new MacTargetProfile(
+            profile.Id, profile.Name, machine.Architecture, profile.Width, profile.Height, DisplayColorMode.Color, 4,
+            TargetVerificationState.Candidate, graphicsBackendId: "text", isFullScreen: true)
+        { PlatformId = machine.PlatformId }).ToArray();
+        return new SourceRetroPlatform(meta, profiles, (_, name) => MainSource(machine, name));
+    }
+
+    private static bool IsAppended(string id) =>
+        id is PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId ||
+        WorkshopGameAssets.TextTemplates.Any(template => template.Id == id);
+
+    /// <summary>The starter program of a machine.</summary>
+    public static string MainSource(RetroMachine machine, string projectName)
+    {
+        var title = new string(projectName.ToUpperInvariant().Where(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-').ToArray());
+        var columns = machine.Profiles.Min(profile => profile.Columns);
+        title = title.Length > columns - 4 ? title[..Math.Max(0, columns - 4)] : title;
+        if (machine.PlatformId == BbcId)
+        {
+            return BbcRuntime.MainSource(title);
+        }
+
+        return machine.Toolchain == MachineToolchain.Cc65
+            ? $$"""
+              /* {{title}} - a text screen program for the {{machine.DisplayName}} (cc65). */
+              #include <conio.h>
+
+              int main(void)
+              {
+                  clrscr();
+                  cputsxy(1, 2, "HELLO FROM");
+                  cputsxy(1, 3, "{{title}}");
+                  cputsxy(1, 5, "PRESS A KEY");
+                  cgetc();
+                  return 0;
+              }
+              """
+            : $$"""
+              /* {{title}} - a text screen program for the {{machine.DisplayName}} (Z88DK). */
+              #include <stdio.h>
+              #include <stdlib.h>
+
+              int main(void)
+              {
+                  putchar(12); /* clear the screen */
+                  puts("HELLO FROM");
+                  puts("{{title}}");
+                  puts("");
+                  puts("PRESS A KEY");
+                  fgetc_cons();
+                  return 0;
+              }
+              """;
+    }
+
+    /// <summary>The build of a machine project: the steps and the program they make, or the missing compiler.</summary>
+    internal static string PlanBuild(
+        RetroMachine machine, string profileId, string name, IReadOnlyList<string> sources, string projectDirectory,
+        string repositoryRoot, Func<string, string?>? environment, List<BuildFile> files, List<ToolCommand> steps,
+        List<string> missing)
+    {
+        var profile = machine.Profile(profileId);
+        var buildDirectory = Path.Combine(projectDirectory, "build");
+        var baseName = Path.Combine(buildDirectory, name.ToLowerInvariant());
+        var program = baseName + profile.Extension;
+        if (machine.Toolchain == MachineToolchain.Cc65)
+        {
+            if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
+            {
+                IReadOnlyList<string> extra = profile.CompilerArguments;
+                if (machine.PlatformId == BbcId)
+                {
+                    var startup = Path.Combine(buildDirectory, "bbc_crt0.s");
+                    var config = Path.Combine(buildDirectory, "bbc.cfg");
+                    files.Add(new BuildFile(startup, BbcRuntime.StartupSource));
+                    files.Add(new BuildFile(config, BbcRuntime.LinkerConfig));
+                    sources = [startup, .. sources];
+                    extra = [.. extra, "-C", config];
+                }
+
+                var build = cc65.CreateBuild(profile.Target, sources, program, projectDirectory);
+                steps.Add(build with { Arguments = [.. build.Arguments.Take(2), .. extra, .. build.Arguments.Skip(2)] });
+            }
+            else
+            {
+                missing.Add("cc65 (extract it to .local-tools/cc65 or set CC65_HOME)");
+            }
+        }
+        else if (Z88dkToolchain.Locate(repositoryRoot, environment) is { } z88dk)
+        {
+            var build = z88dk.CreateBuild(profile.Target, sources, baseName + ".bin", projectDirectory);
+            steps.Add(build with { Arguments = [.. build.Arguments.Take(1), .. profile.CompilerArguments, .. build.Arguments.Skip(1)] });
+        }
+        else
+        {
+            missing.Add("Z88DK (extract it to .local-tools/z88dk or set Z88DK_HOME)");
+        }
+
+        return program;
+    }
+
+    /// <summary>Fails when the linker map shows static data above <see cref="CpcMemoryTop"/>.</summary>
+    public static void CheckCpcSize(string mapFile)
+    {
+        foreach (var line in File.ReadLines(mapFile))
+        {
+            if (!line.StartsWith("__BSS_END_tail ", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var end = Convert.ToInt32(line.Split('$')[1].Split(' ', ';')[0], 16);
+            if (end > CpcMemoryTop)
+            {
+                throw new InvalidDataException($"The program needs {end - CpcMemoryTop} bytes more than an Amstrad CPC with AMSDOS has free.");
+            }
+
+            return;
+        }
+    }
+
+    /// <summary>The file the emulator starts when it is not the program itself, and the step that makes it.</summary>
+    internal static string? DiskImage(RetroMachine machine, string program, List<Action> post)
+    {
+        if (machine.PlatformId == CpcId)
+        {
+            // Z88DK writes the disk image itself and does not notice a program that does not fit.
+            post.Add(() => CheckCpcSize(Path.ChangeExtension(program, ".map")));
+            return Path.ChangeExtension(program, ".dsk");
+        }
+
+        if (machine.PlatformId != BbcId)
+        {
+            return null;
+        }
+
+        var disk = Path.ChangeExtension(program, ".ssd");
+        post.Add(() => File.WriteAllBytes(disk,
+            DfsDisk.CreateBootDisk(Path.GetFileNameWithoutExtension(program), File.ReadAllBytes(program), BbcRuntime.LoadAddress)));
+        return disk;
+    }
+}

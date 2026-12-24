@@ -222,7 +222,7 @@ public sealed class GameEditorsTests
             Assert.Equal(chars.Count * 8, chars.ToBinary().Length);
         }
 
-        Assert.Throws<ArgumentException>(() => CharsetDocument.ForPlatform("dos-x86"));
+        Assert.Throws<ArgumentException>(() => CharsetDocument.ForPlatform("cpm-z80"));
         Assert.False(CharsetPlatforms.Supports("cpm-z80"));
     }
 
@@ -251,7 +251,8 @@ public sealed class GameEditorsTests
             Assert.Equal(capable.Rules, EditorLayouts.Defaults(platform, ProjectKind.Game, GameProfile.Puzzle).Rules);
             Assert.Equal(capable.Scene, EditorLayouts.Defaults(platform, ProjectKind.Game, GameProfile.Adventure).Scene);
             Assert.Equal(capable.Track, EditorLayouts.Defaults(platform, ProjectKind.Game, GameProfile.Racing).Track);
-            Assert.Equal(capable.Charset, EditorLayouts.Defaults(platform, ProjectKind.Game, GameProfile.TextGame).Charset);
+            // DOS has a character set for the tracker's Hercules screen only: no DOS game reads one.
+            Assert.Equal(capable.Charset && platform != "dos-x86", EditorLayouts.Defaults(platform, ProjectKind.Game, GameProfile.TextGame).Charset);
 
             foreach (var other in new[] { GameProfile.Sports, GameProfile.Management, GameProfile.Strategy, GameProfile.RealTime })
             {

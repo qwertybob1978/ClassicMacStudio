@@ -58,7 +58,7 @@ public static class EditorPanels
         DockIds.Code => PanelGroup.Source,
         EditorIds.Designer or EditorIds.Flow => PanelGroup.Design,
         EditorIds.Sprites or EditorIds.Tiles or EditorIds.Palette or EditorIds.Charset or EditorIds.Mesh => PanelGroup.Art,
-        EditorIds.Entities or EditorIds.Rules or EditorIds.Scene or EditorIds.Level or EditorIds.Track or EditorIds.Generator => PanelGroup.World,
+        EditorIds.Entities or EditorIds.Rules or EditorIds.Scene or EditorIds.Level or EditorIds.Track or EditorIds.Generator or EditorIds.Terrain => PanelGroup.World,
         EditorIds.Animation or EditorIds.Sound or EditorIds.Data or EditorIds.Hex or EditorIds.Config or EditorIds.Tech or EditorIds.Unit => PanelGroup.Behaviour,
         _ => throw new ArgumentException($"Unknown editor '{editorId}'.", nameof(editorId)),
     };
@@ -78,7 +78,7 @@ public static class EditorPanels
         PanelGroup.Source => [DockIds.Code],
         PanelGroup.Design => [EditorIds.Designer, EditorIds.Flow],
         PanelGroup.Art => [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Palette, EditorIds.Charset, EditorIds.Mesh],
-        PanelGroup.World => [EditorIds.Entities, EditorIds.Rules, EditorIds.Scene, EditorIds.Level, EditorIds.Track, EditorIds.Generator],
+        PanelGroup.World => [EditorIds.Entities, EditorIds.Rules, EditorIds.Scene, EditorIds.Level, EditorIds.Terrain, EditorIds.Track, EditorIds.Generator],
         _ => [EditorIds.Animation, EditorIds.Sound, EditorIds.Data, EditorIds.Hex, EditorIds.Config, EditorIds.Tech, EditorIds.Unit],
     };
 

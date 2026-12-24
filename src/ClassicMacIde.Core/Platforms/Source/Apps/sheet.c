@@ -29,7 +29,17 @@ typedef struct {
     unsigned char rc, rr;               /* next cell of the range */
 } ss_frame;
 
-#ifdef SS_RAWIO
+#if defined(__CPC__)
+/* The Z88DK AMSDOS library reports a missing file as open and never reports the end of a file, so the CPC terminal
+   layer (ss_term_cpc.c) calls the firmware itself. */
+extern int ss_cpc_open(const char *name, int write);
+extern int ss_cpc_read(char *data, int size);
+extern int ss_cpc_write(const char *data, int size);
+extern int ss_cpc_close(int write);
+#define read(file, data, size) ss_cpc_read((data), (int)(size))
+#define write(file, data, size) ss_cpc_write((data), (int)(size))
+#define close(file) ss_cpc_close(file)
+#elif defined(SS_RAWIO)
 #include <fcntl.h>
 #include <unistd.h>
 #endif
@@ -1265,7 +1275,9 @@ int ss_copy(int scol, int srow, int dcol, int drow)
 
 /* ------------------------------------------------------------------ file access */
 
-#ifdef SS_RAWIO
+#if defined(SS_EXTERNAL_IO)
+/* ss_fopen, ss_fvalid, ss_fclose, io_puts and io_getline come from the platform (ss_zx_file.c). */
+#elif defined(SS_RAWIO)
 /* cc65 uses the low-level file calls: the stdio layer costs more memory than a small machine can spare. */
 static char io_buf[64];
 static int io_len, io_pos;
@@ -1274,6 +1286,9 @@ ss_file ss_fopen(const char *name, int write)
 {
     io_len = 0;     /* the buffer is shared: bytes left over from reading a file must not be written into the next one */
     io_pos = 0;
+#ifdef __CPC__
+    return ss_cpc_open(name, write);    /* AMSDOS keeps the previous file as .BAK */
+#else
     if (write) {
         remove(name);
 #ifdef SS_FORCE_RAWIO
@@ -1284,6 +1299,7 @@ ss_file ss_fopen(const char *name, int write)
 #endif
     }
     return open(name, O_RDONLY);
+#endif
 }
 
 int ss_fvalid(ss_file file) { return file >= 0; }

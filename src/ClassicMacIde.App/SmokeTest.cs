@@ -289,6 +289,8 @@ internal static class SmokeTest
                 ("mac", "mac-plus-68k", "lvgl-form", null),
                 ("dos-x86", "dos-80386-vga", "spreadsheet", "ss_dos.c"),
                 ("amiga", "amiga-1200", "hello-window", "main.c"),
+                ("archimedes", "arc-a3000", "hello-window", "main.c"),
+                ("riscpc", "riscpc-610", "text-screen", "main.c"),
                 ("c64", "c128-native-80", "spreadsheet", "main.c"),
                 ("c64u", "c64u-elite2", "spreadsheet", "main.c"),
                 ("apple2", "apple-iie", "spreadsheet", "main.c"),
@@ -296,6 +298,12 @@ internal static class SmokeTest
                 ("atari8", "atari-800xl", "text-screen", "main.c"),
                 ("zx-spectrum", "zx-48k", "text-screen", "main.c"),
                 ("vic20", "vic20-unexpanded", "text-screen", "main.c"),
+                ("atari-st", "atari-st-color", "tos-program", "main.c"),
+                ("pet", "pet-4032", "text-screen", "main.c"),
+                ("plus4", "plus4-pal", "depot-shift", "main.c"),
+                ("oric", "oric-atmos", "text-screen", "main.c"),
+                ("bbc", "bbc-b", "text-screen", "main.c"),
+                ("cpc", "cpc6128", "spreadsheet", "main.c"),
             })
             {
                 Checkpoint($"{platformId}/{template}");
@@ -328,6 +336,20 @@ internal static class SmokeTest
                 Pump();
                 if (!main.IsWindowShown(pane)) throw new InvalidOperationException($"The pane {pane} is hidden.");
                 if (!string.IsNullOrWhiteSpace(assetShots)) SaveScreenshot(main, Path.Combine(assetShots, editor + ".png"));
+            }
+
+            Checkpoint("the Terrain editor");
+            {
+                var platform = DesignerPlatforms.For("dos-x86");
+                var folder = Path.Combine(dataDirectory, "ridgefall");
+                var project = GameWorkspace.CreateProject(platform, Core.Platforms.Source.RidgefallProject.TemplateId,
+                    platform.TargetProfiles.Single(profile => profile.Id == "dos-80386-vga"), Path.Combine(folder, "Ridge.cmideproj"));
+                if (!main.OpenProjectFromCommandLine(project)) throw new InvalidOperationException("Could not open Ridgefall.");
+                var asset = GameWorkspace.FindData(folder, "src", "ridgeline.cmterrain") ?? throw new InvalidOperationException("Missing ridgeline.cmterrain.");
+                if (!main.OpenGameAssetForSmoke(asset) || !main.ShowIdeWindow(EditorIds.Terrain))
+                    throw new InvalidOperationException("Could not open the landscape in the Terrain editor.");
+                Pump();
+                if (!string.IsNullOrWhiteSpace(assetShots)) SaveScreenshot(main, Path.Combine(assetShots, EditorIds.Terrain + ".png"));
             }
 
             Checkpoint("window shutdown");

@@ -47,7 +47,7 @@ The Amiga spreadsheet and word processor come in two sizes, chosen from the prof
   `gui_config.h`) written by the New Project wizard for the profile.
 
 ![Spreadsheet on an Amiga 1200, 640 x 512 interlaced](../images/apps/spreadsheet-amiga-1200-hires.png)
-![Word processor on an Amiga 1200, 640 x 512 interlaced](../images/apps/word-processor-amiga-1200-hires.png)
+![Word processor on an Amiga 1200, 640 x 512 interlaced, after a restart](../images/apps/word-processor-amiga-1200-hires.png)
 
 ## Build and run
 
@@ -90,8 +90,6 @@ its controls. Start with the keyboard, then check configured game controllers in
 See the [captured game runs](../overview-parts/amiga.md) and the [game manuals and screenshots](../games-overview.md).
 
 ![Spreadsheet on the Amiga 1200](../images/apps/spreadsheet-amiga-1200.png)
-![Spreadsheet on the Amiga 1200 after a restart](../images/apps/selftest/spreadsheet-amiga-1200-hires-restart.png)
-![Word processor on the Amiga 1200 after a restart](../images/apps/selftest/word-processor-amiga-1200-hires-restart.png)
 ![Word processor on an Amiga 1200](../images/apps/word-processor-amiga-1200.png)
 
 ## Debugging and compatibility gaps

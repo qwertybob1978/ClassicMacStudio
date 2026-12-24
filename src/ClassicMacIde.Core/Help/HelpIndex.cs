@@ -94,6 +94,7 @@ public sealed class HelpIndex
         [EditorIds.Level] = "user-manual/editing-a-level",
         [EditorIds.Tech] = "user-manual/editing-a-tech-tree",
         [EditorIds.Unit] = "user-manual/assembling-a-unit",
+        [EditorIds.Terrain] = "user-manual/editing-a-landscape",
         [DockIds.LevelTiles] = "user-manual/editing-a-level",
         [DockIds.LevelInspector] = "user-manual/editing-a-level",
         [EditorIds.Track] = "user-manual/track",
@@ -410,6 +411,14 @@ public static class HelpLibrary
         ("docs/platforms/atari-8bit.md", "platform-atari-8bit", "Atari 8-bit", "Platforms"),
         ("docs/platforms/zx-spectrum.md", "platform-zx-spectrum", "ZX Spectrum", "Platforms"),
         ("docs/platforms/vic-20.md", "platform-vic-20", "Commodore VIC-20", "Platforms"),
+        ("docs/platforms/atari-st.md", "platform-atari-st", "Atari ST and STE", "Platforms"),
+        ("docs/platforms/archimedes.md", "platform-acorn", "Acorn Archimedes and Risc PC", "Platforms"),
+        ("docs/platforms/msx.md", "platform-msx", "MSX1 / MSX2", "Platforms"),
+        ("docs/platforms/commodore-pet.md", "platform-commodore-pet", "Commodore PET", "Platforms"),
+        ("docs/platforms/commodore-plus4.md", "platform-commodore-plus4", "Commodore Plus/4 and C16", "Platforms"),
+        ("docs/platforms/oric.md", "platform-oric", "Oric Atmos and Telestrat", "Platforms"),
+        ("docs/platforms/bbc-micro.md", "platform-bbc-micro", "BBC Micro and Master 128", "Platforms"),
+        ("docs/platforms/amstrad-cpc.md", "platform-amstrad-cpc", "Amstrad CPC", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];
 

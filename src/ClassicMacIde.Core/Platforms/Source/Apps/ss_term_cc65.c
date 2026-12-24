@@ -1,8 +1,12 @@
-/* ss_term_cc65.c - terminal layer on cc65 conio: Commodore 64, Commodore 128 (40 or 80 columns) and Apple II. */
+/* ss_term_cc65.c - terminal layer on cc65 conio: Commodore 64, Commodore 128 (40 or 80 columns), Apple II, Atari
+   8-bit and VIC-20. */
 #include <conio.h>
 #include <string.h>
 #if defined(__APPLE2ENH__)
 #include <apple2enh.h>
+#endif
+#if defined(__C64__) || defined(__C128__) || defined(__VIC20__)
+#include <cbm.h>
 #endif
 #include "ss_term.h"
 
@@ -17,6 +21,17 @@ void term_init(void)
     bgcolor(COLOR_BLACK);
     bordercolor(COLOR_BLACK);
     textcolor(COLOR_WHITE);
+#elif defined(__VIC20__)
+    bgcolor(COLOR_BLUE);
+    bordercolor(COLOR_BLUE);
+    textcolor(COLOR_WHITE);
+#endif
+}
+
+void term_mixed_case(void)
+{
+#if defined(__VIC20__) || defined(__C64__) || defined(__C128__)
+    cbm_k_bsout(14);                              /* the lower / upper case character set */
 #endif
 }
 
@@ -82,13 +97,20 @@ int term_key(void)
 #ifdef CH_HOME
     if (key == CH_HOME) { return K_HOME; }
 #endif
+#ifdef CH_ENTER
+    if (key == CH_ENTER) { return K_ENTER; }    /* the Atari's RETURN is 0x9B, not 0x0D */
+#endif
 #ifdef CH_ESC
     if (key == CH_ESC) { return K_ESC; }
 #endif
 #if defined(__C64__) || defined(__C128__)
     if (key == 0x03) { return K_ESC; }          /* RUN/STOP cancels */
+#elif defined(__VIC20__)
+    if (key == 0x03) { return K_ESC; }          /* RUN/STOP cancels */
 #endif
-    if (key == 0x7F) { return K_BS; }
+#ifndef __ATARI__
+    if (key == 0x7F) { return K_BS; }           /* the Atari's 0x7F is the TAB key */
+#endif
     if (key == 0x05) { return K_UP; }            /* WordStar diamond: ^E ^X ^S ^D */
     if (key == 0x18) { return K_DOWN; }
     if (key == 0x04) { return K_RIGHT; }
@@ -103,6 +125,16 @@ const char *term_name(void)
     return "COMMODORE 64";
 #elif defined(__APPLE2ENH__)
     return "APPLE IIE";
+#elif defined(__PET__)
+    return "COMMODORE PET";
+#elif defined(__PLUS4__) || defined(__C16__)
+    return "COMMODORE TED";
+#elif defined(__TELESTRAT__)
+    return "ORIC TELESTRAT";
+#elif defined(__ATARI__)
+    return "ATARI";
+#elif defined(__VIC20__)
+    return "VIC-20";
 #else
     return "APPLE II";
 #endif

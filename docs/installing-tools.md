@@ -19,10 +19,15 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -Comp
 
 The script starts with a disclaimer: you use it at your own permission and risk, the author accepts no liability, and
 nothing happens until you type `I AGREE` in capitals. It installs cc65, VICE, Z88DK, AppleWin, AppleCommander,
-DOSBox-X, PCem, Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
-OS), and the FreeRTOS kernel. It does not install Fuse (ZX Spectrum); see the [ZX Spectrum guide](platforms/zx-spectrum.md). With `-All` or by name it
+DOSBox-X, PCem, openMSX (MSX, with the free C-BIOS), Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
+OS), Caprice32 (Amstrad CPC), Hatari and the Atari ST MiNT GCC (about 1 GB unpacked), ArcEm and RPCEmu (Acorn; no ROM or RISC OS disc,
+see the [Acorn guide](platforms/archimedes.md)), and the FreeRTOS kernel. It also installs Fuse (ZX Spectrum), whose official package
+includes the Spectrum ROMs under Amstrad's permission; the Caprice32 release likewise carries the Amstrad ROMs, as VICE does the
+Commodore ones. B-em (BBC Micro) is optional: its release carries the Acorn ROMs, whose redistribution is not confirmed, so you
+decide whether to install it (name `b-em`, or use `-All`). Oricutron (Oric) is not installed: no official download was reachable.
+With `-All` or by name it
 also installs OpenCBM for XUM1541, installs MinGW through winget and builds Retro68 and amiga-gcc inside WSL (about
-an hour each). The default set also includes Basilisk II and Greaseweazle. No ROMs or
+an hour each) and the Acorn compiler (`riscos-gcc`). The default set also includes Basilisk II and Greaseweazle. No ROMs or
 licensed media are downloaded; the script ends with the list of what you still need and
 [ROMs, system disks and licensed media](../docs/roms-and-media.md) explains how to get each legally: Amiga Forever for the Amiga,
 C64 Forever for the Commodore 64, a ROM dump from hardware you own for Apple II and Macintosh.
@@ -55,7 +60,7 @@ the runtime.
 Open **Tools > Options > Tool directories** and select the installed tool's folder. ClassicStudio checks the per-user
 setting, then the environment variable, then the known install or source checkout locations. Options takes a folder
 for Windows tools. Environment variables listed as executable paths should point to the executable itself. Restart
-ClassicStudio after changing Windows environment variables. WSL is required for the integrated Retro68 and amiga-gcc toolchains.
+ClassicStudio after changing Windows environment variables. WSL is required for the integrated Retro68, amiga-gcc and Acorn toolchains.
 
 The **Build & Run** workflows that need platform code, examples or scripts use a separate ClassicStudio source
 checkout. Keep the platform assets and tools under the checkout's ignored `.local-tools` and `images` folders as described in the platform guides. Start the installed IDE with the checkout root as its working directory.
@@ -78,6 +83,15 @@ Set-Location C:\src\ClassicStudio
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (games and text programs) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (games and text programs) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs) |
+| [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
+| [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
+| [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
+| [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
+| [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
+| [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
+| [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
+| [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
+| [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |

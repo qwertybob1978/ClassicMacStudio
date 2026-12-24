@@ -17,6 +17,8 @@ whole IDE.
 | [Text adventure](guides/classic-mac-for-dummies-3-text-based-game.md) | [TextAdventure.cmideproj](samples/text-adventure/TextAdventure.cmideproj) |
 | [RetroTerm](guides/classic-mac-for-dummies-4-retroterm.md) | [RetroTerm.cmideproj](../feasibility/samples/retroterm/RetroTerm.cmideproj) |
 
+For MSX, see [Your first MSX cartridge](guides/msx-first-cartridge.md).
+
 The [hello-mac sample](samples/hello-mac/) is the minimal Retro68 toolchain
 smoke test. Tutorial screenshots are stored in [evidence](evidence/); they
 show the IDE itself, and Macintosh guest captures are cropped to the

@@ -15,9 +15,14 @@ internal static class GameSoundLibrary
     {
         "c64" => "sid6581",
         "amiga" => "paula",
+        "atari-st" => "ay8910",
+        "archimedes" => "vidc",
         "dos-x86" => "pcspeaker",
         "mac" => "macsnd",
         "apple2" => "applespk",
+        "atari8" => "pokey",
+        "zx-spectrum" => "ay8910",
+        "msx" => "msxpsg",
         _ => string.Empty,
     };
 
@@ -59,11 +64,13 @@ internal static class GameSoundLibrary
         if (backend == "retro_gfx_c64.c" && C64FullGames.Contains(baseId)) return (C64StockTracks, 1);
         // The Amiga has memory and a 50 Hz loop to spare in every game except the ones that draw their world per frame with the CPU.
         if (backend == "retro_gfx_amiga.c" && baseId is not (PortableGameTemplate.RaceBaseId or PortableGameTemplate.VectorArenaId or PortableGameTemplate.MetroId)) return (AmigaTracks, 1);
+        // The ST has three YM2149 channels: two tune voices and one for effects.
+        if (backend == "retro_gfx_atarist.c" && baseId is not (PortableGameTemplate.RaceBaseId or PortableGameTemplate.VectorArenaId or PortableGameTemplate.MetroId)) return (AtariTracks, 1);
         return default;
     }
 
     /// <summary>Tune tracks of the full edition on one SID (two music voices and the stealable third) and on Paula (three music channels).</summary>
-    public const int C64StockTracks = 3, AmigaTracks = 3;
+    public const int C64StockTracks = 3, AmigaTracks = 3, AtariTracks = 2;
 
     /// <summary>
     /// C64 games whose program, tables and the three-track score still end at least 768 bytes below the VIC data at $8800

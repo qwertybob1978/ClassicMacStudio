@@ -61,16 +61,87 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, first stage) |
-| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
-| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
+| [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (games, text programs, spreadsheet, word processor, form designer) |
+| [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (games, text programs, spreadsheet, word processor, form designer) |
+| [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs; word processor and form designer with 32 KB) |
+| [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
+| [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
+| [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
+| [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
+| [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
+| [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
+| [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
+| [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
+| [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 
-Atari 8-bit, ZX Spectrum and VIC-20 are at a first stage: choose the machine (for the VIC-20, its memory expansion),
-the **Text screen program** template and a name, edit `src/main.c` and use **Build & Run**. These projects show the code
-editor only: no designers, asset editors, Tests pane or sound.
+For the Acorn machines see the [Acorn guide](platforms/archimedes.md): choose the platform, the machine and a template,
+then **Build & Run**; the build also writes the application folder and a bootable `.adf` disc for **Home > Disk image** and
+**Write to floppy**.
+
+![Spreadsheet on RISC OS 5](images/platforms/riscpc-spreadsheet.png)
+
+Atari 8-bit, ZX Spectrum and VIC-20: choose the machine (for the VIC-20, its memory expansion), then **Game** and a
+game, or **Desktop application** and a template (below), and use **Build & Run**. Only games that work on the chosen
+machine are listed. A game project shows the editors of the documents its program is built from (Sprites, Tiles, Data,
+Level, Rules, Map strategy, Sound, Track, Scene, Entities, Animation, Input & Config, Mesh, Generator and Tests, as far as
+the game has them). **Save** rewrites the matching headers in `src`; then **Build & Run**.
+
+The Sprites and Tiles editors of these machines show the art as the screen does, and saving refuses art the screen
+cannot show (the status bar names the tile):
+
+- **ZX Spectrum:** each 8 x 8 screen cell has one ink and one paper, so use at most two colours per cell. Art that the
+  game shows doubled (Depot Shift, Flip Fields, Lucky Reels, the large pieces of Touchline Cup, Breakwater Ledger and
+  Watershed Councils) has that limit per 4 x 4 quarter.
+- **Atari 8-bit:** pixels are two wide, so give both pixels of each pair (columns 0-1, 2-3, ...) the same colour. Doubled
+  art has no such limit.
+
+
+The desktop application templates:
+
+| Template | Atari 800XL/800 | Spectrum 48K/128K | VIC-20 + 32 KB | Smaller VIC-20 | Editors shown |
+|---|---|---|---|---|---|
+| Text screen program | yes | yes | yes | yes | code |
+| Spreadsheet | yes | yes | no | no | code |
+| Word processor | yes | yes | yes | no | code |
+| Text-mode form (petwin) | yes | yes | yes | no | Designer and code |
+
+To make a form, create a **Text-mode form (petwin)** project, drag widgets onto the grid in the **Designer** (40 x 24 on
+the Atari, 32 x 24 on the Spectrum, 22 x 23 on the VIC-20), set their text and properties, double-click a widget to write
+its handler in `src/user_events.c`, and use **Build & Run**. The platform guides list the keys, the sizes of each
+application and where its files are saved. The applications have no asset editors, Tests pane or sound.
+
+Atari ST and STE projects offer TOS, GEM and sound programs, the portable games with their editors and Tests pane, the
+word processor and the spreadsheet. Choose the machine and the monitor in the wizard: a monochrome monitor runs the text
+editions of the games and Mars Conquest's own 640 x 400 edition, and has no Palette tab. Follow the
+[Atari ST guide](platforms/atari-st.md) or the [Depot Shift tutorial](../tutorial/guides/atari-st-depot-shift.md).
+
+For MSX1 / MSX2 choose a cartridge profile (runs in openMSX with no ROMs of your own) or an MSX-DOS disk profile, then
+a template; see the [MSX guide](platforms/msx.md). **Sprites** and **Tiles** offer the MSX1 and MSX2 VDP formats and
+report a picture that breaks the colour limits (one colour per sprite or sprite line, two per tile row on MSX1).
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.
+
+### Other 8-bit machines (text stage)
+
+PET, Plus/4 and C16, Oric, BBC Micro and Amstrad CPC are built from one machine table. **File > New** offers a text screen program, the text
+editions of the portable games that fit the machine, and the spreadsheet where it fits. There is no form designer,
+graphics or music.
+
+A game shows only the editors whose documents it compiles. Edit, save, then **Build**: the headers in `src/` are
+regenerated from the documents.
+
+| Game kind | Editors |
+|---|---|
+| Harbor, reels, Depot Shift | Data |
+| HCM | Scene, Data |
+| Watershed Councils | Hex map, Data |
+| Flip Fields, Twenty-One | Rules |
+| Touchline Cup, Pong Duel | Data, Options |
+| Bellroot Caravan, Floodplain Signals | Tiles (maps), Data, Options, Scene (Bellroot) |
+| Crypt Delve | Generator |
+
+The **Tests** pane is available for every game.
 
 ### Application or game
 
@@ -260,6 +331,28 @@ See [Run in PCem](platforms/dos-pc.md#run-in-pcem) for the machines, ROMs and li
 
 The **Run** menu shows additional operations according to the project's capabilities.
 Use **Window > Editors > Tests** for the shared host game tests.
+
+### Processor and math coprocessor (DOS)
+
+For a DOS project, **Run > Processor (compile for)** and **Run > Math coprocessor** set what Open Watcom compiles for.
+The choice is kept in `dos-compiler.cfg` in the project folder and used by the next build, also from the command line.
+
+| Processor | Compiles | Runs on |
+|---|---|---|
+| Intel 8088 / 8086 (default) | `-0` | every PC |
+| NEC V20 / V30 | `-1`, and `#include "nec_v20.h"` works | V20, V30, 80186 and later (not an 8088) |
+| Intel 80286 | `-2` | 80286 and later |
+
+| Math coprocessor | Compiles | Without a coprocessor in the machine |
+|---|---|---|
+| Automatic (default) | `-fpi` | emulated |
+| None | `-fpc` | runs; a coprocessor is never used |
+| Require 8087, 80287 or 80387 | `-fpi87` (`-fp2`, `-fp3`) | does not work |
+
+`nec_v20.h` gives the NEC-only instructions (bit set, clear, test and invert; packed BCD add and subtract). An 8088
+crashes on them, so test `nec_v20_present()` first. Profiles for the 80386 keep their 386 code and take only the
+coprocessor choice. The FreeRTOS programs do not save coprocessor registers when they switch tasks: use floating point
+in one task only.
 
 ### Extended PC support (PicoMEM and EMS)
 
@@ -462,8 +555,24 @@ interrupt, so the screen may lag behind it but never delays it.
 ### DOS tracker player (MS-DOS sound project)
 
 The template **DOS tracker player** (every DOS machine of the wizard) makes a music project: a program, `TRACKER.EXE`, that
-plays `assets/sound/song.cmsound` on the PC's sound card and shows it on an 80 x 25 text screen (colour, or monochrome on MDA
-and Hercules) with the pattern, the order position and a level meter per track. Only the Code and Sound tabs appear.
+plays `assets/sound/song.cmsound` on the PC's sound card and shows the pattern, the order position and the tracks as they
+play. Only the Code, Sound and Charset tabs appear.
+
+On a **Hercules** card the tracker uses the full 720 x 348 graphics page: eight tracks of pattern and, for every track of the
+song, a level bar and the wave of the instrument it is playing (taller when louder, more cycles for a higher note; it is a
+picture of the instrument, not a recording of the output).
+
+On **VGA** it uses the 640 x 480 graphics mode in sixteen colours: eight tracks of pattern, with the note, instrument and
+effect in their own colours, and the same level and wave panel for every track. On other adapters it uses an 80 x 25 text
+screen (colour, or monochrome on MDA) with six tracks and a level meter per track. `/V:text` gives the text screen on a
+Hercules or VGA card; `/V:herc` or `/V:vga` forces that graphics screen when the card is not recognised.
+
+![The DOS tracker on a Hercules card](images/dos-tracker-hercules.png)
+
+![The DOS tracker on VGA](images/dos-tracker-vga.png)
+
+The letters and icons of both graphics screens are `assets/charsets/tracker.cmchars`: edit them in the Charset tab, save and
+build again.
 
 1. *File > New Project*, pick a DOS machine, software type *Desktop*, template **DOS tracker player (sound project)**. A new
    project starts with *Neon Horizon* over 12 tracks. *Help > Create SID music tutorial project > For an MS-DOS PC* makes the
@@ -472,10 +581,16 @@ and Hercules) with the pattern, the order position and a level meter per track. 
 3. *Build and Run* (Open Watcom; DOSBox-X to run it from the IDE). Without DOSBox-X the program is still built: copy
    `build/TRACKER.EXE` to the PC or emulator you use.
 
+**How fast a PC it needs.** No math coprocessor: the player uses no floating point. A card that makes its own sound
+(AdLib, OPL3) is cheap for the processor. A card that plays samples (Sound Blaster, GUS drivers that mix) makes the
+processor mix every track, which needs far more. Measured in DOSBox with the 12 track *Neon Horizon* and the VGA screen:
+OPL3 played at full speed at 3,500 cycles; a Sound Blaster 16 at 22 kHz stereo was slow and dropped out at 3,500 and
+8,000 cycles and played cleanly at 12,000. DOSBox cycles only approximate a real processor.
+
 Keys: SPACE pauses, R restarts, + and - step through the order list, 1 to 9, 0, [ and ] mute
 tracks 1 to 12, cursor left and right show more tracks, C chooses the sound card, Q or ESC quits.
 
-Command line: `TRACKER [/C:card] [/A:port] [/I:irq] [/D:dma] [/R:rate] [/T:seconds]`; `TRACKER /?` lists the card names.
+Command line: `TRACKER [/C:card] [/A:port] [/I:irq] [/D:dma] [/R:rate] [/T:seconds] [/V:herc|text]`; `TRACKER /?` lists the card names.
 `/T` plays that long, writes `TRACKER.LOG` and quits. Without `/C` the program takes the card set in the song, else looks for
 a Gravis UltraSound (only when `ULTRASND` is set), a Sound Blaster (`BLASTER`, else a probe), ES1371, Windows Sound System,
 Game Blaster, OPL3, AdLib, Tandy, and last the PC speaker (digital on a 386 or better, else one voice of tones).
@@ -499,8 +614,41 @@ A card with fewer voices than the song plays the first tracks; `-` next to a tra
 No card has been checked on real hardware yet. A PicoMEM presents most of these cards after the matching `PMINIT` option;
 give `/A:` when you choose a port the program does not expect (for example `/C:pssj /A:2C0` for `PMINIT /tdy`).
 
+Drawing gives way to the music: when the machine only just keeps up, the wave panels stop updating.
+
 Digital playback (Sound Blaster and the DACs) mixes on the CPU. A fast 386 or better is advisable; on a slow machine the song
 drags, so lower the rate with `/R:11025` or use a card that makes the sound itself.
+
+### Ridgefall (first person landscape shooter)
+
+1. **File > New > Game**, choose **MS-DOS** and the profile **386 VGA**, then the template **Ridgefall**.
+2. **Build and Run** compiles `RIDGE.EXE` and writes `build/MAP1.DAT` to `MAP4.DAT` from `assets/terrain/`.
+3. Change the game in `assets/`: the Terrain editor opens its maps; the Sprites, Palette, Data and Charset editors its
+   art, colours, rules and letters.
+
+Controls, missions and measured frame rates are in the [game manual](games/types/shooter/first-person/ridgefall.md).
+
+### Editing a landscape
+
+The **Terrain** tab edits `.cmterrain` maps. It is shown for Ridgefall projects (MS-DOS).
+
+![The Terrain editor with the Ridgeline map](images/terrain-editor.png)
+
+1. Open a map from the Project pane (`assets/terrain/`), or type a name, choose a size and press **New**.
+2. Shape it: pick **Raise**, **Lower**, **Flatten**, **Smooth** or **Roughen**, set radius and strength and drag on the
+   map. The right mouse button picks up the height and material under the pointer and moves the camera there.
+3. Water and rivers: move **Water level**, or choose **River** and drag from the source to the mouth.
+4. Materials follow height and slope. To override them choose **Paint** and a material; **Auto materials** undoes all
+   painting.
+5. **Fractal** makes a new landscape (a new seed each press), **Erode**, **Terraces** and **Island** reshape it.
+6. Set the light with **Light angle**, **Light height**, **Ambient** and **Ground noise**: the shading you see is what
+   the game draws. The **View** box switches between materials, shaded relief and height.
+7. Objects: choose **Place**, an object type and click (**Remove** takes objects away). A map needs one `start` and one
+   `extraction`. The text below the tools lists what a player could not reach.
+8. Look around: click the 3D view; `W`/`S` walk, `A`/`D` turn, `Q`/`E` step aside, `R`/`F` look up and down, `G`
+   switches between walking and flying (`Space`/`C` rise and sink). It shows the terrain without the objects.
+9. **Save** (or File > Save), then **Build and Run**. `Ctrl+Z` / `Ctrl+Y` undo and redo. `Ctrl` and the mouse wheel
+   zoom. **Export C** writes `terrain_<name>.h` for your own programs.
 
 ### The Music designer (Sound editor)
 
@@ -622,9 +770,9 @@ row, Ctrl+C/X/V copy, cut and paste, Ctrl+Up/Down transpose, Ctrl+I fades the vo
 
 ![The Music designer for an Amiga project (Paula samples)](images/music-designer-amiga.png)
 
-![The Music designer for a DOS project (PC speaker, OPL cards); the dark theme with the piano roll](images/music-designer-dos.png)
+![The Music designer for a DOS project (PC speaker, OPL cards)](images/music-designer-dos.png)
 
-![Dark theme, piano roll view](images/music-designer-dark-piano-roll.png)
+![The piano roll view of an Amiga project in the dark theme](images/music-designer-dark-piano-roll.png)
 
 #### Recording from a MIDI keyboard
 
@@ -764,7 +912,7 @@ manually entered port. Greaseweazle has its own **Refresh ports** button in Opti
 ### Save or write a compiled floppy
 
 1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target. Atari 8-bit gives a bootable 90 KB
-   `.atr`, the ZX Spectrum a +3 `.dsk` and the VIC-20 a `.d64` (see their [platform guides](platforms/)). For
+   `.atr`, the ZX Spectrum a +3 `.dsk`, an MSX disk build a 720 KB or 360 KB `.dsk`, the VIC-20 a `.d64` and the Atari ST a 720 KB `.st` or `.msa` (see their [platform guides](platforms/)). For
    Macintosh or DOS, select a capacity that matches your drive. For Commodore, select D64, D71 or D81 and review
    the disk name and two-character ID.
 2. To write a physical disk, set it up once with **Tools > Floppy Setup Wizard**: choose the interface, find its

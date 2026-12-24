@@ -256,7 +256,7 @@ public static class SoundInstrumentConversion
         "sid6581" or "sid8580" => "sid",
         "opl2" or "opl3" => "opl",
         "paula" => "paula",
-        "ay8910" => "ay",
+        "ay8910" or "msxpsg" => "ay",
         "pcspeaker" or "applespk" => "speaker",
         "macsnd" => "macsnd",
         _ => "shared",

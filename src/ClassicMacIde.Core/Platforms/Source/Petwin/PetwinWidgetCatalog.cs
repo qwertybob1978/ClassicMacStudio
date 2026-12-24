@@ -58,6 +58,25 @@ public static class PetwinWidgetCatalog
 
     public static DesignerWidgetRegistry CreateRegistry() => new(Descriptors.Select(item => item.Definition));
 
+    /// <summary>The registry for a narrower screen: the sizes a new widget gets are cut to its columns and rows.</summary>
+    public static DesignerWidgetRegistry CreateRegistry(int columns, int rows)
+    {
+        var width = PetwinGeometry.ToPixels(columns);
+        var height = PetwinGeometry.ToPixels(rows);
+        return new(Descriptors.Select(item => item.Definition).Select(definition =>
+            definition.DefaultWidth <= width && definition.DefaultHeight <= height
+                ? definition
+                : new DesignerWidgetDefinition(
+                    definition.Id, definition.DisplayName, definition.PreviewRendererId,
+                    Math.Min(definition.DefaultWidth, width), Math.Min(definition.DefaultHeight, height),
+                    definition.MinimumWidth, definition.MinimumHeight, definition.DefaultText, definition.IsInteractive,
+                    definition.Properties, definition.CodeGenerator, definition.Category, definition.SupportsTextAccess,
+                    definition.SupportsValueAccess, definition.Events)
+                {
+                    Kind = definition.Kind,
+                }));
+    }
+
     public static PetwinWidgetDescriptor GetRequired(string widgetTypeId) =>
         Descriptors.FirstOrDefault(item => item.Definition.Id == widgetTypeId) ??
         throw new KeyNotFoundException($"petwin widget type '{widgetTypeId}' is not registered.");
@@ -66,7 +85,7 @@ public static class PetwinWidgetCatalog
 
     /// <summary>The ribbon groups of a platform (empty for platforms that do not use petwin).</summary>
     public static IReadOnlyList<(string Title, IReadOnlyList<string> Ids)> RibbonGroups(string platformId) =>
-        PlatformFamily.Base(platformId) == "c64"
+        PlatformFamily.Base(platformId) == "c64" || ClassicComputers.Includes(platformId)
             ? new[] { GroupButtons, GroupInput, GroupSelection, GroupValues, GroupContainers, GroupMenus }
                 .Select(group => (group, (IReadOnlyList<string>)Descriptors
                     .Where(item => item.RibbonGroup == group).Select(item => item.Definition.Id).ToArray()))

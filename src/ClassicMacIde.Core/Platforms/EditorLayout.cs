@@ -39,13 +39,16 @@ public static class EditorIds
     public const string Tech = "tech";
     public const string Unit = "unit";
 
+    /// <summary>The Terrain editor: height-field landscapes.</summary>
+    public const string Terrain = "terrain";
+
     /// <summary>The Tests pane: generated control scripts that play a game to each of its endings. Games only.</summary>
     public const string Tests = "tests";
 
     public static IReadOnlyList<string> All { get; } =
-        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Level, Charset, Mesh, Generator, Config, Tech, Unit, Tests];
+        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Level, Charset, Mesh, Generator, Config, Tech, Unit, Terrain, Tests];
 
-    public static bool IsNewGameAsset(string id) => id is Mesh or Generator or Config or Level or Tech or Unit;
+    public static bool IsNewGameAsset(string id) => id is Mesh or Generator or Config or Level or Tech or Unit or Terrain;
 }
 
 /// <summary>The editors one project shows. Every flag is false when the platform cannot do it at all.</summary>
@@ -53,7 +56,7 @@ public sealed record EditorLayout(
     bool Designer, bool Flow, bool Sprites, bool Tiles, bool Palette,
     bool Data, bool Animation, bool Entities, bool Sound, bool Hex,
     bool Rules = false, bool Scene = false, bool Track = false, bool Charset = false, bool Tests = false,
-    bool Mesh = false, bool Generator = false, bool Config = false, bool Level = false, bool Tech = false, bool Unit = false)
+    bool Mesh = false, bool Generator = false, bool Config = false, bool Level = false, bool Tech = false, bool Unit = false, bool Terrain = false)
 {
     public bool Has(string editorId) => editorId switch
     {
@@ -77,6 +80,7 @@ public sealed record EditorLayout(
         EditorIds.Config => Config,
         EditorIds.Tech => Tech,
         EditorIds.Unit => Unit,
+        EditorIds.Terrain => Terrain,
         EditorIds.Tests => Tests,
         _ => false,
     };
@@ -93,7 +97,7 @@ public sealed record EditorLayout(
             set.Contains(EditorIds.Hex), set.Contains(EditorIds.Rules), set.Contains(EditorIds.Scene),
             set.Contains(EditorIds.Track), set.Contains(EditorIds.Charset), set.Contains(EditorIds.Tests),
             set.Contains(EditorIds.Mesh), set.Contains(EditorIds.Generator), set.Contains(EditorIds.Config), set.Contains(EditorIds.Level),
-            set.Contains(EditorIds.Tech), set.Contains(EditorIds.Unit));
+            set.Contains(EditorIds.Tech), set.Contains(EditorIds.Unit), set.Contains(EditorIds.Terrain));
     }
 }
 
@@ -167,7 +171,11 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         [EditorIds.Level, EditorIds.Tiles, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Animation,
          EditorIds.Unit, EditorIds.Tech, EditorIds.Entities, EditorIds.Sound, EditorIds.Config]);
 
-    public static IReadOnlyList<GameProfile> All { get; } = [Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth, Rts];
+    /// <summary>A height-field first person game (Ridgefall): its maps, art, colours and rules.</summary>
+    public static GameProfile Terrain3D { get; } = new("terrain-3d", "First person landscape",
+        [EditorIds.Terrain, EditorIds.Sprites, EditorIds.Palette, EditorIds.Data, EditorIds.Charset]);
+
+    public static IReadOnlyList<GameProfile> All { get; } = [Terrain3D, Puzzle, Sports, Management, Strategy, RealTime, Arcade, Platform, Scroller, TopDown, Pinball, Board, Adventure, MuseumMystery, Racing, TextGame, Vector, Roguelike, PartyRpg, GridTactics, Fighting, Stealth, Rts];
 
     /// <summary>Recognises the game from the workspace files; a plain portable game is a grid puzzle.</summary>
     public static GameProfile? Detect(string projectDirectory, string sourceFolder)
@@ -176,6 +184,12 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (!GameWorkspace.IsGameProject(projectDirectory, sourceFolder))
         {
             return null;
+        }
+
+        // Atari 8-bit, Spectrum and VIC-20 games: exactly the editors whose documents the program is built from.
+        if (Source.ClassicGameAssets.CompiledEditors(projectDirectory, sourceFolder) is { } compiled)
+        {
+            return new GameProfile("classic-8bit", "8-bit game", compiled);
         }
 
         var mesh = HasAsset(projectDirectory, sourceFolder, MeshDocument.FileExtension);
@@ -197,6 +211,7 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
         if (Has("touchline.cmdata")) return Sports;
         if (Has("harbor.cmdata") || Has("metro.cmdata")) return Management;
         bool Engine(string file) => File.Exists(Path.Combine(projectDirectory, sourceFolder, file));
+        if (Engine(Source.RidgefallProject.EngineFile)) return Terrain3D;
         if (Engine("mars_engine.h") || HasAsset(projectDirectory, sourceFolder, TechDocument.FileExtension)) return Rts;
         if (Engine("bellroot_engine.h")) return PartyRpg;
         if (Engine("floodplain_engine.h")) return GridTactics;
@@ -296,9 +311,24 @@ public static class EditorLayouts
     /// <summary>Everything the platform supports (the upper bound; nothing can be shown beyond it).</summary>
     public static EditorLayout Capabilities(string platformId, string? hardwareId = null)
     {
+        if (Source.RetroMachines.Includes(platformId))
+        {
+            // Text-stage machines: the editors whose documents the text games compile. No graphics, sound or form backend.
+            return EditorLayout.From(Source.RetroMachines.Editors);
+        }
+
         if (Source.ClassicComputers.Includes(platformId))
         {
-            return EditorLayout.From([]); // first stage: source code only, no editor has a backend for these machines yet
+            // The editors whose documents these machines' games compile (ClassicGameAssets), and the text-mode form designer
+            // where its library fits. The VIC-20 games are character games with data tables only.
+            string[] games = platformId == Source.ClassicComputers.Vic20Id
+                ? [EditorIds.Data, EditorIds.Tests]
+                : [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Data, EditorIds.Rules, EditorIds.Hex, EditorIds.Level,
+                    EditorIds.Sound, EditorIds.Animation, EditorIds.Entities, EditorIds.Scene, EditorIds.Track,
+                    EditorIds.Config, EditorIds.Mesh, EditorIds.Generator, EditorIds.Tests];
+            return EditorLayout.From(hardwareId is null || Source.ClassicComputers.SupportsForms(hardwareId)
+                ? [EditorIds.Designer, .. games]
+                : games);
         }
 
         var platform = PlatformEditors.For(platformId);
@@ -316,7 +346,8 @@ public static class EditorLayouts
             Flow: platform.Flow,
             Sprites: platform.Sprites,
             Tiles: platform.Tiles || platformId is "mac" or "dos-x86" or "cpm-z80",
-            Palette: platform.Palette,
+            // The ST's monochrome monitor shows black and white only: there is no colour to edit.
+            Palette: platform.Palette && !(platformId == Source.AtariSt.Id && Source.AtariSt.IsMono(hardwareId)),
             Data: DataEditorVisibility.IsVisible(platformId),
             Animation: AnimationEditorAvailability.IsAvailable(platformId),
             Entities: EntityEditorVisibility.IsVisible(platformId),
@@ -332,7 +363,8 @@ public static class EditorLayouts
             Config: EditorAssetExport.IsSupported(platformId),
             Level: EditorAssetExport.IsSupported(platformId),
             Tech: platformId is not "cpm-z80" && EditorAssetExport.IsSupported(platformId),
-            Unit: platform.Sprites && platformId is not "cpm-z80");
+            Unit: platform.Sprites && platformId is not "cpm-z80",
+            Terrain: platformId == "dos-x86");
     }
 
     /// <summary>What a project of this kind shows before the user customises it.</summary>
@@ -342,10 +374,17 @@ public static class EditorLayouts
         IEnumerable<string> wanted = kind switch
         {
             ProjectKind.Application => [EditorIds.Designer, EditorIds.Flow],
-            ProjectKind.Game => [.. (game ?? GameProfile.Puzzle).Editors, EditorIds.Tests],
-            ProjectKind.Sound => [EditorIds.Sound],
+            // No DOS game reads a character set, so the Charset editor is not offered to one by default.
+            ProjectKind.Game => [.. (game ?? GameProfile.Puzzle).Editors.Where(id => platformId != "dos-x86" || id != EditorIds.Charset || game == GameProfile.Terrain3D), EditorIds.Tests],
+            // The DOS tracker's Hercules screen draws with the project's own font.
+            ProjectKind.Sound => platformId == "dos-x86" ? [EditorIds.Sound, EditorIds.Charset] : [EditorIds.Sound],
             _ => [],
         };
+        if (Source.RetroMachines.Includes(platformId) && kind == ProjectKind.Game)
+        {
+            wanted = wanted.Where(id => Source.RetroMachines.EditorApplies(game ?? GameProfile.Puzzle, id));
+        }
+
         return EditorLayout.From(wanted.Where(capable.Has));
     }
 
@@ -353,9 +392,17 @@ public static class EditorLayouts
     public static EditorLayout Resolve(string platformId, ProjectKind kind, GameProfile? game, EditorPrefs prefs, string? hardwareId = null)
     {
         var capable = Capabilities(platformId, hardwareId);
+        if (Source.ClassicComputers.Includes(platformId))
+        {
+            // On the Atari 8-bit, Spectrum and VIC-20 the asset editors belong to the games and the form designer to the
+            // form programs; their other programs are plain C.
+            capable = EditorLayout.From(capable.Ids.Where(id => (id == EditorIds.Designer) != (kind == ProjectKind.Game) &&
+                (kind == ProjectKind.Game || kind == ProjectKind.Application)));
+        }
+
         var defaults = Defaults(platformId, kind, game, hardwareId);
         var ids = EditorIds.All.Where(id => capable.Has(id) &&
-            AppliesToKind(id, kind) &&
+            (AppliesToKind(id, kind) || (kind == ProjectKind.Sound && id == EditorIds.Charset && platformId == "dos-x86")) &&
             (defaults.Has(id) || prefs.Show.Contains(id)) && !prefs.Hide.Contains(id));
         return EditorLayout.From(ids);
     }
@@ -392,7 +439,7 @@ public static class EditorLayouts
 
         var standalone = Has("ss_config.h") || Has(MacProjectSourceWriter.SpreadsheetBackend) || Has("ss_dos.c") ||
             Has(MacProjectSourceWriter.WordProcessorBackend) || Has("wp_dos_text.c");
-        var plainSource = (platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" || Source.ClassicComputers.Includes(platformId)) &&
+        var plainSource = (platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" or "atari-st" or "msx" || Source.ClassicComputers.Includes(platformId) || Source.RetroMachines.Includes(platformId) || Source.AcornComputers.Includes(platformId)) &&
             Has("main.c") && !Has("form.c") && !Has("petwin_form.c") && !Has("gfxwin_form.c");
         return standalone || plainSource ? ProjectKind.SourceApplication : ProjectKind.Application;
     }

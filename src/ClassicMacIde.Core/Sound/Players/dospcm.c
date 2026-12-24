@@ -45,6 +45,8 @@ int cpu_class_value(void);
 
 int cpu_class(void) { return cpu_class_value(); }
 
+unsigned char sound_late;
+
 /* ---------------------------------------------------------------- timer */
 static void (__interrupt __far* old_timer)(void);
 static void (*timer_handler)(void);
@@ -333,7 +335,9 @@ static void ring_fill(unsigned int now)
 {
     unsigned int used = now >= ring_last ? now - ring_last : ring_size - ring_last + now;
     unsigned int target = ring_size - 64;
+    unsigned int most = ring_size / 4;       /* bounded: drawing calls this often and must not wait for a whole ring */
     ring_last = now;
+    sound_late = used > ring_size / 4;
     played_samples += used / frame_bytes;
     if (used > ring_queued) {
         if (mixed_samples) ++underruns;
@@ -342,9 +346,11 @@ static void ring_fill(unsigned int now)
     } else {
         ring_queued -= used;
     }
-    while (ring_queued + 128 <= target) {
-        unsigned int frames = mix_render((target - ring_queued) / frame_bytes);
+    while (ring_queued + 128 <= target && most >= 128) {
+        unsigned int room = target - ring_queued;
+        unsigned int frames = mix_render((room < most ? room : most) / frame_bytes);
         if (!frames) break;
+        most -= (unsigned)frames * frame_bytes;
         ring_store(mixbuf, frames, ring_write);
         ring_write = (unsigned)(((unsigned long)ring_write + (unsigned long)frames * frame_bytes) % ring_size);
         ring_queued += frames * frame_bytes;
@@ -741,6 +747,7 @@ static void timed_pump(void)
     unsigned int want = mix_rate / 8, width = timed_stereo ? 2 : 1;          /* an eighth of a second ahead */
     int blocks = 8;                               /* bounded: a slow machine must still get back to the keys */
     if (want * width > FIFO - 512) want = (FIFO - 512) / width;
+    sound_late = ((fifo_in - fifo_out) & (FIFO - 1)) / width < want / 2;
     while (blocks--) {
         unsigned int queued = (fifo_in - fifo_out) & (FIFO - 1), frames, i, at = fifo_in;
         const int* from = mixbuf;

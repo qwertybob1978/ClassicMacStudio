@@ -13,7 +13,8 @@ public static class SymbolCatalog
 
     private static readonly string[] AllPlatforms = [];
     private static readonly string[] Commodore = ["c64", "c64u", "c128"];
-    private static readonly string[] Cc65 = ["c64", "c64u", "c128", "apple2", "atari8", "vic20"];
+    private static readonly string[] PetwinPlatforms = ["c64", "c64u", "c128", "atari8", "zx-spectrum", "vic20"];
+    private static readonly string[] Cc65 = ["c64", "c64u", "c128", "apple2", "atari8", "vic20", "pet", "plus4", "oric"];
 
     public static IReadOnlyList<Section> Sections { get; } =
     [
@@ -168,7 +169,7 @@ public static class SymbolCatalog
             "unsigned char gw_confirm(const char *title, const char *message) | Ask a yes/no question; 1 means yes.",
         ],
         ["gw_idle", "gw_screen_w", "gw_screen_h"]),
-        new("petwin", "petwin.h", Commodore, true,
+        new("petwin", "petwin.h", PetwinPlatforms, true,
         [
             "void pw_init(unsigned char mode, unsigned char charset) | Start the text-mode window toolkit.",
             "void pw_done(void) | Leave the toolkit.",
@@ -308,6 +309,32 @@ public static class SymbolCatalog
             "void LoadRGB4(struct ViewPort *vp, CONST UWORD *colors, LONG count) | Load colour registers (4 bits per gun).",
         ],
         []),
+
+        // RISC OS with the runtime of the project (GCCSDK APCS-26 compiler).
+        new("riscos", "riscos.h", ["archimedes"], false,
+        [
+            "void riscos_vdu(int byte) | Send a byte to the screen driver (OS_WriteC).",
+            "void riscos_cli(const char *command) | Run a star command (OS_CLI).",
+            "unsigned long riscos_time(void) | Centiseconds since start-up.",
+            "int riscos_inkey(void) | A key code, or -1 when none is waiting.",
+            "void riscos_wait_vsync(void) | Wait for the next frame.",
+            "void riscos_plot(int code, int x, int y) | OS_Plot in OS units.",
+            "void riscos_mouse(int *x, int *y, int *buttons) | Read the pointer.",
+        ],
+        []),
+        new("riscos-wimp", "riscos_wimp.h", ["archimedes"], false,
+        [
+            "void wimp_start(const char *task_name) | Join the desktop as a task.",
+            "int wimp_create_window(const char *title, int width, int height) | Create a window (size in OS units).",
+            "void wimp_open_centred(int window, int width, int height) | Open the window in the middle of the screen.",
+            "int wimp_iconbar(const char *sprite) | Put an icon on the icon bar.",
+            "void wimp_menu(const char *title, const char *const *items, int count, int x, int y) | Show a menu.",
+            "int wimp_poll(WimpBlock *block) | Wait for the next event.",
+            "int wimp_redraw(WimpBlock *block, int *origin_x, int *origin_y) | Start redrawing a window.",
+            "int wimp_next_rectangle(WimpBlock *block) | The next part to redraw.",
+            "void wimp_stop(void) | Leave the desktop.",
+        ],
+        ["WIMP_REDRAW", "WIMP_OPEN", "WIMP_CLOSE", "WIMP_CLICK", "WIMP_KEY", "WIMP_MENU", "WIMP_MESSAGE"]),
 
         // Macintosh Toolbox through Retro68 (the full list comes from the toolchain's own headers when they are found).
         new("mac-toolbox", "Quickdraw.h", ["mac"], false,

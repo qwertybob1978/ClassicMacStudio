@@ -44,6 +44,9 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             : [RetroSoftwareType.Desktop];
     }
 
+    private static RetroProjectTemplate RidgefallTemplate => new(Source.RidgefallProject.TemplateId, "Ridgefall",
+        "A first person shooter in a bump mapped landscape of water, hills and mountains. Its maps are terrain assets.", RetroSoftwareType.Game);
+
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
     {
@@ -57,7 +60,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                 ? [new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle",
                     "A turn-based grid puzzle with native Hercules or CGA graphics.", RetroSoftwareType.Game),
                     Source.PortableGameTemplate.Harbor, Source.PortableGameTemplate.Watershed, Source.PortableGameTemplate.Touchline, Source.PortableGameTemplate.Depot,
-                    Source.PortableGameTemplate.Hcm, Source.PortableGameTemplate.CryptDelve, Source.PortableGameTemplate.PongDuel, .. Source.WorkshopGameAssets.TextTemplates, .. Source.PortableGameTemplate.TableGames, .. graphics]
+                    Source.PortableGameTemplate.Hcm, Source.PortableGameTemplate.CryptDelve, Source.PortableGameTemplate.PongDuel, .. Source.WorkshopGameAssets.TextTemplates, .. Source.PortableGameTemplate.TableGames, .. graphics, .. Source.RidgefallProject.Supports(PlatformId, hardware.Id) ? new[] { RidgefallTemplate } : []]
                 : graphics;
         }
         return softwareType == RetroSoftwareType.Desktop
@@ -98,6 +101,13 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null,
                 new MacFormProperties { ShowTitleBar = false }, null, PlatformId);
             return new MacTemplateOutput(sheet, Source.Apps.SpreadsheetApp.SourceFiles(PlatformId));
+        }
+
+        if (templateId == Source.RidgefallProject.TemplateId)
+        {
+            var shooter = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null,
+                new MacFormProperties { ShowTitleBar = false }, null, PlatformId);
+            return new MacTemplateOutput(shooter, Source.RidgefallProject.SourceFiles());
         }
 
         if (templateId == Sound.DosTrackerProject.TemplateId)
@@ -158,6 +168,11 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
         var sourceFolder = GameWorkspace.ResolveSourceFolder(projectDirectory, SourceFolderName);
         var directory = Path.Combine(projectDirectory, sourceFolder);
+        if (File.Exists(Path.Combine(directory, Source.RidgefallProject.EngineFile)))
+        {
+            return Source.RidgefallProject.Refresh(projectDirectory, sourceFolder);
+        }
+
         if (GameWorkspace.IsGameProject(projectDirectory, sourceFolder))
             return [.. Source.WorkshopGameAssets.Refresh(projectDirectory, sourceFolder, PlatformId),
                 .. Source.MarsProjectAssets.Refresh(projectDirectory, sourceFolder),

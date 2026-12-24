@@ -24,6 +24,9 @@ public enum ToolDirectoryKind
 
     /// <summary>A path or name that lives inside WSL; it is not checked from Windows.</summary>
     WslText,
+
+    /// <summary>A name an emulator takes (for example an openMSX machine); not a path, and not checked.</summary>
+    Text,
 }
 
 /// <summary>
@@ -87,8 +90,12 @@ public static class ToolDirectoryCatalog
         new(id, label, group, hint, variable, ToolDirectoryKind.Folder, valid, dir => dir, value => value, defaults);
 
     private static ToolDirectoryDefinition Wsl(string id, string label, string hint, string variable, string fallback) =>
-        new(id, label, "Macintosh and Amiga (WSL)", hint, variable, ToolDirectoryKind.WslText,
+        new(id, label, "Compilers inside WSL", hint, variable, ToolDirectoryKind.WslText,
             value => !string.IsNullOrWhiteSpace(value), value => value, value => value, _ => [fallback]);
+
+    private static ToolDirectoryDefinition Name(string id, string label, string group, string hint, string variable) =>
+        new(id, label, group, hint, variable, ToolDirectoryKind.Text,
+            value => !string.IsNullOrWhiteSpace(value), value => value, value => value, _ => []);
 
     private static IReadOnlyList<ToolDirectoryDefinition> Build() =>
     [
@@ -127,7 +134,7 @@ public static class ToolDirectoryCatalog
         Dir("cc65", "cc65", "Commodore and Apple II", "Folder with bin\\cl65.exe.", "CC65_HOME",
             dir => HasFile(System.IO.Path.Combine(dir, "bin"), "cl65.exe", "cl65"),
             root => NonEmpty(Local(root, "cc65"))),
-        Dir("vice", "VICE", "Commodore and Apple II", "Folder with x64sc.exe, x128.exe and xvic.exe.", "VICE_HOME",
+        Dir("vice", "VICE", "Commodore and Apple II", "Folder with x64sc.exe, x128.exe, xvic.exe, xpet.exe and xplus4.exe.", "VICE_HOME",
             dir => HasFile(dir, "x64sc.exe") || HasFile(System.IO.Path.Combine(dir, "bin"), "x64sc.exe"),
             root => NonEmpty(Local(root, "vice"))),
         Dir("z88dk", "Z88DK", "Commodore and Apple II", "Folder with bin\\zcc.exe and lib\\config.", "Z88DK_HOME",
@@ -147,14 +154,47 @@ public static class ToolDirectoryCatalog
             root => NonEmpty(Local(root, "cpm128"))),
         Exe("altirra", "Altirra", "Atari and Spectrum", "Folder with Altirra64.exe or Altirra.exe.", "ALTIRRA", ["Altirra64.exe", "Altirra.exe"],
             root => NonEmpty(Local(root, "altirra"))),
-        Exe("fuse", "Fuse", "Atari and Spectrum", "Folder with fuse.exe (the ZX Spectrum emulator, installed by you).", "FUSE", ["fuse.exe"],
+        Exe("fuse", "Fuse", "Atari and Spectrum", "Folder with fuse.exe (the ZX Spectrum emulator).", "FUSE", ["fuse.exe"],
             root => NonEmpty(Local(root, "fuse"))),
+        Dir("atari-gcc", "Atari ST GCC (MiNT)", "Atari and Spectrum", "Folder with bin\\m68k-atari-mintelf-gcc.exe (and m68k-atari-mintelf\\sys-root with MiNTLib and GEMlib).", "ATARI_GCC_HOME",
+            dir => HasFile(System.IO.Path.Combine(dir, "bin"), "m68k-atari-mintelf-gcc.exe"),
+            root => NonEmpty(Local(root, "atari-gcc"))),
+        Exe("hatari", "Hatari", "Atari and Spectrum", "Folder with hatari.exe (it includes EmuTOS as tos.img).", "HATARI", ["hatari.exe"],
+            root => NonEmpty(Local(root, "hatari"))),
+        new("atari-tos", "Atari ST TOS image", "Atari and Spectrum", "Optional: an EmuTOS image or your own TOS ROM dump (never shipped). Empty uses the EmuTOS that comes with Hatari.", "ATARI_TOS",
+            ToolDirectoryKind.Folder,
+            dir => Directory.Exists(dir) && Directory.EnumerateFiles(dir, "*.img").Any(),
+            dir => Directory.Exists(dir)
+                ? Directory.EnumerateFiles(dir, "*.img").OrderBy(p => p, StringComparer.OrdinalIgnoreCase).FirstOrDefault() ?? dir
+                : dir,
+            value => File.Exists(value) ? System.IO.Path.GetDirectoryName(value) ?? value : value,
+            root => NonEmpty(Local(root, "atari-tos"))),
+        Exe("openmsx", "openMSX", "MSX", "Folder with openmsx.exe (the MSX emulator; its C-BIOS machines need no ROMs).", "OPENMSX", ["openmsx.exe"],
+            root => NonEmpty(Local(root, "openmsx"))),
+        Dir("msxdos", "MSX-DOS system files", "MSX", "Optional folder with your own MSXDOS.SYS and COMMAND.COM, copied onto MSX disk images (never shipped).", "MSXDOS_FILES",
+            dir => File.Exists(System.IO.Path.Combine(dir, "MSXDOS.SYS")),
+            root => NonEmpty(Local(root, "msxdos"))),
+        Name("openmsx-machine", "openMSX machine", "MSX", "Optional machine name, for example one with a disk drive whose firmware you own; needed to run MSX-DOS disk programs. Empty uses C-BIOS.", "OPENMSX_MACHINE"),
+        Exe("b-em", "B-em", "Other 8-bit machines", "Folder with b-em.exe and its DLLs (the BBC Micro emulator).", "B_EM", ["b-em.exe"],
+            root => NonEmpty(Local(root, "b-em"))),
+        Exe("caprice32", "Caprice32", "Other 8-bit machines", "Folder with cap32.exe and its rom folder (the Amstrad CPC emulator).", "CAPRICE32", ["cap32.exe"],
+            root => NonEmpty(Local(root, "caprice32"))),
+        Exe("oricutron", "Oricutron", "Other 8-bit machines", "Folder with oricutron.exe (the Oric emulator, installed by you).", "ORICUTRON", ["oricutron.exe"],
+            root => NonEmpty(Local(root, "oricutron"))),
         Exe("winuae", "WinUAE", "Amiga", "Folder with WinUAE64.exe or WinUAE.exe.", "WINUAE", ["WinUAE64.exe", "WinUAE.exe"],
             _ => [@"C:\Program Files (x86)\Cloanto\Amiga Forever\WinUAE", @"C:\Program Files\WinUAE"]),
         Dir("amiga-files", "Amiga files (ROMs, Workbench)", "Amiga", "The Amiga Forever files folder that holds Shared\\rom and Shared\\adf (your licensed copy; never copied).", "AMIGA_FOREVER_FILES",
             dir => Directory.Exists(System.IO.Path.Combine(dir, "Shared")),
             _ => [@"C:\Users\Public\Documents\Amiga Files"]),
         Wsl("amiga-gcc", "amiga-gcc prefix (inside WSL)", "Linux install prefix of the Amiga cross compiler.", "AMIGA_GCC_PREFIX", "~/amiga/opt"),
+        Wsl("riscos-gcc", "GCCSDK APCS-26 compiler (inside WSL)", "Install prefix of the Acorn cross compiler (the folder with bin/gcc and bin/drlink).", "RISCOS_GCC", "~/riscos-apcs26"),
+        Exe("arcem", "ArcEm", "Acorn", "Folder with ArcEm.exe (and its extnrom folder).", "ARCEM", ["ArcEm.exe"],
+            root => NonEmpty(Local(root, "arcem"))),
+        Dir("arcem-rom", "Archimedes ROM image", "Acorn", "Folder with a RISC OS ROM image for the Archimedes: the free ArcLibre ROM or your own RISC OS 3 (never copied into projects).", "ARCHIMEDES_ROM",
+            dir => Directory.Exists(dir) && Directory.EnumerateFiles(dir, "*.rom").Any(),
+            root => NonEmpty(Local(root, "arclibre"))),
+        Exe("rpcemu", "RPCEmu", "Acorn", "Folder with RPCEmu-Interpreter.exe, its roms folder holding a RISC OS 5 ROM and hostfs holding the RISC OS 5 disc.", "RPCEMU", ["RPCEmu-Interpreter.exe", "RPCEmu-Recompiler.exe"],
+            root => NonEmpty(Local(root, "rpcemu"))),
         Exe("greaseweazle", "Greaseweazle tools", "Greaseweazle", "Folder containing gw.exe.", "CLASSICSTUDIO_GREASEWEAZLE", ["gw.exe"],
             root => NonEmpty(Local(root, "greaseweazle"), FindOnPath("gw.exe") ?? "")),
         Exe("opencbm", "OpenCBM tools", "XUM1541", "Folder with cbmctrl.exe, d64copy.exe or imgcopy.exe, and optional cbmformat.exe.", "CLASSICSTUDIO_OPENCBM", ["cbmctrl.exe"],
@@ -218,7 +258,7 @@ public sealed class ToolDirectoryResolver
         foreach (var candidate in definition.DefaultCandidates(_repositoryRoot))
         {
             if (!string.IsNullOrWhiteSpace(candidate) &&
-                (definition.Kind == ToolDirectoryKind.WslText || definition.IsValid(candidate)))
+                (definition.Kind != ToolDirectoryKind.Folder || definition.IsValid(candidate)))
             {
                 return new(definition, candidate, ToolDirectorySource.Default, IsValid(definition, candidate));
             }
@@ -250,7 +290,7 @@ public sealed class ToolDirectoryResolver
     }
 
     private static bool IsValid(ToolDirectoryDefinition definition, string path) =>
-        definition.Kind == ToolDirectoryKind.WslText ? !string.IsNullOrWhiteSpace(path) : definition.IsValid(path);
+        definition.Kind != ToolDirectoryKind.Folder ? !string.IsNullOrWhiteSpace(path) : definition.IsValid(path);
 }
 
 /// <summary>

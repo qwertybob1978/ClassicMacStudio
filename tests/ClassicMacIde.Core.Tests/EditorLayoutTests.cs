@@ -6,7 +6,7 @@ namespace ClassicMacIde.Core.Tests;
 
 public sealed class EditorLayoutTests
 {
-    private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80"];
+    private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "msx"];
 
     [Theory]
     [InlineData("mac", "ss_mac.c")]
@@ -31,6 +31,58 @@ public sealed class EditorLayoutTests
         finally
         {
             directory.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("atari-st-color", true)]
+    [InlineData("atari-ste-color", true)]
+    [InlineData("atari-st-mono", false)]
+    [InlineData("atari-ste-mono", false)]
+    public void AtariStEditorsFollowTheProjectAndTheMonitor(string profile, bool colour)
+    {
+        var capable = EditorLayouts.Capabilities("atari-st", profile);
+        Assert.Equal(colour, capable.Palette);
+        Assert.True(capable.Sprites && capable.Tiles && capable.Level && capable.Data && capable.Sound);
+        Assert.False(capable.Designer);
+        Assert.False(capable.Charset);   // the text editions draw with the machine's ROM font
+
+        var strategy = EditorLayouts.Defaults("atari-st", ProjectKind.Game, GameProfile.Rts, profile);
+        Assert.True(strategy.Sprites && strategy.Level && strategy.Unit && strategy.Tech && strategy.Tests);
+        Assert.Equal(colour, strategy.Palette);
+
+        var application = EditorLayouts.Resolve("atari-st", ProjectKind.SourceApplication, null,
+            new EditorPrefs([EditorIds.Designer, EditorIds.Flow], []), profile);
+        Assert.False(application.Designer || application.Flow || application.Sprites);
+    }
+
+    [Fact]
+    public void AMonochromeSpriteExportsOneBitPerPixelWithTheLeftmostInBitSeven()
+    {
+        var bitmap = new ClassicMacIde.Core.Assets.IndexedBitmap(16, 1, 2);
+        bitmap.Set(0, 0, 1);
+        bitmap.Set(15, 0, 1);
+
+        var text = ClassicMacIde.Core.Assets.RetroSpriteExporters.AtariStMonoC("dot", bitmap);
+
+        Assert.Contains("0x80", text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("0x01", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TextStageMachinesShowOnlyTheEditorsWhoseDocumentsTheTextGamesCompile()
+    {
+        foreach (var machine in ClassicMacIde.Core.Platforms.Source.RetroMachines.All)
+        {
+            var id = machine.PlatformId;
+            Assert.Equal([EditorIds.Data, EditorIds.Tests], EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Management).Ids.Where(item => item != EditorIds.Hex));
+            Assert.Equal([EditorIds.Rules, EditorIds.Tests], EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Board).Ids);
+            Assert.True(EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Strategy).Hex);
+            Assert.True(EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Roguelike).Generator);
+            Assert.False(EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Puzzle).Sprites);
+            Assert.Empty(EditorLayouts.Defaults(id, ProjectKind.SourceApplication, null).Ids);
+            var capable = EditorLayouts.Capabilities(id);
+            Assert.False(capable.Designer || capable.Sprites || capable.Sound || capable.Palette || capable.Charset || capable.Level);
         }
     }
 
@@ -413,5 +465,67 @@ public sealed class EditorLayoutTests
                 }
             }
         }
+    }
+
+    [Theory]
+    [InlineData("zx-48k", "depot-shift+gfx", "sprites,data,sound")]
+    [InlineData("atari-800xl", "cellar-chase+gfx", "sprites,level,sound")]
+    [InlineData("atari-800xl", "watershed-strategy+gfx", "sprites,hex,sound")]
+    [InlineData("zx-48k", "kiln-circuit+gfx", "sprites,data,animation,sound,cfg")]
+    [InlineData("zx-48k", "flip-fields", "rules")]
+    [InlineData("zx-128k", "depot-shift", "data")]
+    [InlineData("vic20-8k", "depot-shift", "data")]
+    [InlineData("vic20-unexpanded", "portable-puzzle", "")]
+    public void EightBitGamesShowTheEditorsOfWhatTheirProgramCompiles(string profileId, string templateId, string editors)
+    {
+        var profile = TargetProfileCatalog.Find(profileId)!;
+        var folder = Directory.CreateTempSubdirectory("cms-classic-layout-");
+        try
+        {
+            GameWorkspace.CreateProject(DesignerPlatforms.For(profile.PlatformId), templateId, profile,
+                Path.Combine(folder.FullName, "g.cmideproj"));
+            var kind = EditorLayouts.KindOf(folder.FullName, "src", profile.PlatformId);
+            var game = GameProfile.Detect(folder.FullName, "src");
+
+            var layout = EditorLayouts.Resolve(profile.PlatformId, kind, game, EditorPrefs.Empty, profileId);
+
+            Assert.Equal(ProjectKind.Game, kind);
+            var expected = editors.Split(',', StringSplitOptions.RemoveEmptyEntries).Append(EditorIds.Tests);
+            Assert.Equal(expected.Order(), layout.Ids.Order());
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("atari8")]
+    [InlineData("zx-spectrum")]
+    [InlineData("vic20")]
+    public void EightBitProgramsThatAreNotGamesShowNoEditors(string platformId)
+    {
+        var prefs = new EditorPrefs(EditorIds.All, []);
+
+        Assert.Empty(EditorLayouts.Resolve(platformId, ProjectKind.SourceApplication, null, prefs).Ids);
+        Assert.False(EditorLayouts.Capabilities(platformId).Palette);
+    }
+
+    [Theory]
+    [InlineData("atari8", "atari-800xl", true)]
+    [InlineData("atari8", "atari-800", true)]
+    [InlineData("zx-spectrum", "zx-48k", true)]
+    [InlineData("zx-spectrum", "zx-128k", true)]
+    [InlineData("vic20", "vic20-32k", true)]
+    [InlineData("vic20", "vic20-8k", false)]
+    [InlineData("vic20", "vic20-unexpanded", false)]
+    public void TheClassicComputersHaveTheFormDesignerOnlyWhereItsLibraryFits(string platformId, string profileId, bool designer)
+    {
+        string[] expected = designer ? [EditorIds.Designer] : [];
+
+        Assert.Equal(designer, EditorLayouts.Capabilities(platformId, profileId).Designer);
+        Assert.Equal(expected, EditorLayouts.Defaults(platformId, ProjectKind.Application, null, profileId).Ids);
+        Assert.Empty(EditorLayouts.Resolve(platformId, ProjectKind.SourceApplication, null,
+            new EditorPrefs(EditorIds.All, []), profileId).Ids);
     }
 }

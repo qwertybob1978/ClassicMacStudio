@@ -16,7 +16,12 @@ public static class PlatformFamily
     public const string UltimateStock = "c64u-stock";
 
     /// <summary>The platform whose editors, palette, sound chip and game backend a platform uses (<c>c64u</c> uses <c>c64</c>).</summary>
-    public static string Base(string platformId) => platformId == UltimateId ? "c64" : platformId;
+    public static string Base(string platformId) => platformId switch
+    {
+        UltimateId => "c64",
+        Source.AcornComputers.RiscPcId => Source.AcornComputers.ArchimedesId,
+        _ => platformId,
+    };
 
     /// <summary>True for the Commodore 64 Ultimate.</summary>
     public static bool IsUltimate(string? platformId) => platformId == UltimateId;
