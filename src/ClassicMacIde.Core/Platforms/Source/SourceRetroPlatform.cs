@@ -61,7 +61,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             .Where(template => !ClassicComputers.Includes(Id) || template.SoftwareType != RetroSoftwareType.Game ||
                 ClassicComputers.Offers(Id, template.Id, hardware.Id))
             .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType)).ToArray();
-        if (softwareType == RetroSoftwareType.Desktop && Apps.SpreadsheetApp.AppliesTo(Id))
+        if (softwareType == RetroSoftwareType.Desktop && Apps.SpreadsheetApp.AppliesTo(Id) && (Id != Msx.Id || Msx.IsDisk(hardware.Id)))
         {
             templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
         }
@@ -147,6 +147,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             "zx-spectrum" => "retro_game_spectrum.c",
             "vic20" => "retro_game_vic20.c",
             AcornComputers.ArchimedesId or AcornComputers.RiscPcId => "retro_game_riscos.c",
+            Msx.Id => "retro_game_msx.c",
             _ => null,
         };
         var sourceFiles = PortableGameTemplate.IsGame(templateId) && gameBackend is not null
@@ -155,6 +156,14 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             {
                 ["main.c"] = _mainSource(templateId, projectName),
             };
+        if (Id == Msx.Id && !PortableGameTemplate.IsGame(templateId))
+        {
+            foreach (var (fileName, content) in PortableGameTemplate.MsxTextRuntime())
+            {
+                sourceFiles[fileName] = content;
+            }
+        }
+
         if (Id == "apple2" && AppleGraphics.Is128K(profile.Id) && PortableGameTemplate.IsGraphics(templateId))
         {
             // The auxiliary-memory store of the 128 KB profile (retro_aux.h) ships with the game for the program to use.
@@ -234,7 +243,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         Array.AsReadOnly(
             new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
                     ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20(), AtariSt.CreatePlatform(),
-                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc() }
+                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create() }
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 
     public static SourceRetroPlatform CreateCommodore64() => new(

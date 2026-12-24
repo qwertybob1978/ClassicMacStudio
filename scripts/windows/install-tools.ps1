@@ -13,7 +13,7 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra
-    fuse hatari atari-gcc arcem rpcemu
+    fuse hatari atari-gcc arcem rpcemu openmsx
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -490,6 +490,20 @@ $core['rpcemu'] = @{
             name = 'rpcemu-0.9.5.zip'
             sha256 = 'BC57D19713B90BAF9D9F8BE51DEC2B9AB158EC74EEDC3FC0A84B6D3FD8510329'
             destination = Join-Path $ToolsRoot 'rpcemu'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['openmsx'] = @{
+    Setting = 'openmsx'; Label = 'openMSX (MSX1 and MSX2 emulator; its C-BIOS machines need no ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'openmsx') { param($d) Has-File $d @('openmsx.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/openMSX/openMSX/releases/download/RELEASE_22_0/openmsx-22.0-windows-vc-x64-bin.zip'
+            name = 'openmsx-22.0-windows-vc-x64-bin.zip'
+            sha256 = '7168FE87D868915E49CCA006A9E6132198CEDF393BE973B58D53FE0DF286F7C9'
+            destination = Join-Path $ToolsRoot 'openmsx'
         }
         Install-VerifiedZip @release
     }

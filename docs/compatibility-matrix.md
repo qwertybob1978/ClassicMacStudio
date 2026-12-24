@@ -18,6 +18,7 @@ for profile requirements, build and launch steps and limitations.
 | [Atari ST and STE](platforms/atari-st.md) | All templates built for four profiles; a selection seen in Hatari 2.6.1 with EmuTOS (both monitors, ST and STE), ST and MSA images booted | Original TOS, real hardware and replicas, physical keyboard and mouse, sound by ear, floppy writing |
 | [Acorn Archimedes](platforms/archimedes.md) | Text, Wimp and several games built with GCCSDK APCS-26 and seen on screen in ArcEm with the ArcLibre ROM (ARM2) | Acorn RISC OS 3, ARM3, 1 MB, mouse, sound, file save, real hardware and disks |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | Text, Wimp, spreadsheet, word processor and Depot Shift seen on screen in RPCEmu with RISC OS 5.30 (Risc PC 610) | StrongARM, A7000, keyboard input, sound, file save, real hardware |
+| [MSX1 / MSX2](platforms/msx.md) | Cartridge ROMs built with Z88DK and seen on screen in openMSX 22.0 with C-BIOS; MSX2 disk programs run by loading the .com with the debugger | Booting the disk under MSX-DOS, file saving, sound by ear, real hardware |
 
 ## Evidence required per profile
 

@@ -19,7 +19,7 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -Comp
 
 The script starts with a disclaimer: you use it at your own permission and risk, the author accepts no liability, and
 nothing happens until you type `I AGREE` in capitals. It installs cc65, VICE, Z88DK, AppleWin, AppleCommander,
-DOSBox-X, PCem, Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
+DOSBox-X, PCem, openMSX (MSX, with the free C-BIOS), Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
 OS), Hatari and the Atari ST MiNT GCC (about 1 GB unpacked), ArcEm and RPCEmu (Acorn; no ROM or RISC OS disc, see the [Acorn guide](platforms/archimedes.md)), and the FreeRTOS kernel. It also installs Fuse (ZX Spectrum), whose official package includes the Spectrum ROMs under Amstrad's permission. With `-All` or by name it
 also installs OpenCBM for XUM1541, installs MinGW through winget and builds Retro68 and amiga-gcc inside WSL (about
 an hour each) and the Acorn compiler (`riscos-gcc`). The default set also includes Basilisk II and Greaseweazle. No ROMs or
@@ -84,3 +84,4 @@ Set-Location C:\src\ClassicStudio
 | [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
+| [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |

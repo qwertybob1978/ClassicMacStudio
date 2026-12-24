@@ -35,6 +35,7 @@ public static class SoundPlaybackAdvisor
         "mac" => "Macintosh",
         "cpm-z80" => "CP/M",
         "archimedes" => "Acorn RISC OS",
+        "msx" => "MSX",
         _ => platformId,
     };
 

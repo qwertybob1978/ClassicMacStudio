@@ -35,6 +35,7 @@ public sealed class InstallToolsScriptTests
     [InlineData("altirra")]
     [InlineData("fuse")]
     [InlineData("hatari")]
+    [InlineData("openmsx")]
     public void InstallsEverySupportedEmulatorByDefault(string component) =>
         Assert.Matches(@"(?m)^\$core\['" + component + @"'\] = @\{", Script());
 
@@ -76,6 +77,7 @@ public sealed class InstallToolsScriptTests
     [InlineData("hatari", "hatari")]
     [InlineData("arcem", "arcem")]
     [InlineData("rpcemu", "rpcemu")]
+    [InlineData("openmsx", "openmsx")]
     [InlineData("greaseweazle", "greaseweazle")]
     [InlineData("xum1541", "opencbm")]
     public void AddsVerifiedDownloadsWithTheMatchingIdeToolIds(string component, string setting)

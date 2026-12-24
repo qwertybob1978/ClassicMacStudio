@@ -67,6 +67,7 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
+| [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 
 For the Acorn machines see the [Acorn guide](platforms/archimedes.md): choose the platform, the machine and a template,
 then **Build & Run**; the build also writes the application folder and a bootable `.adf` disc for **Home > Disk image** and
@@ -108,6 +109,10 @@ Atari ST and STE projects offer TOS, GEM and sound programs, the portable games 
 word processor and the spreadsheet. Choose the machine and the monitor in the wizard: a monochrome monitor runs the text
 editions of the games and Mars Conquest's own 640 x 400 edition, and has no Palette tab. Follow the
 [Atari ST guide](platforms/atari-st.md) or the [Depot Shift tutorial](../tutorial/guides/atari-st-depot-shift.md).
+
+For MSX1 / MSX2 choose a cartridge profile (runs in openMSX with no ROMs of your own) or an MSX-DOS disk profile, then
+a template; see the [MSX guide](platforms/msx.md). **Sprites** and **Tiles** offer the MSX1 and MSX2 VDP formats and
+report a picture that breaks the colour limits (one colour per sprite or sprite line, two per tile row on MSX1).
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.
@@ -850,7 +855,7 @@ manually entered port. Greaseweazle has its own **Refresh ports** button in Opti
 ### Save or write a compiled floppy
 
 1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target. Atari 8-bit gives a bootable 90 KB
-   `.atr`, the ZX Spectrum a +3 `.dsk`, the VIC-20 a `.d64` and the Atari ST a 720 KB `.st` or `.msa` (see their [platform guides](platforms/)). For
+   `.atr`, the ZX Spectrum a +3 `.dsk`, an MSX disk build a 720 KB or 360 KB `.dsk`, the VIC-20 a `.d64` and the Atari ST a 720 KB `.st` or `.msa` (see their [platform guides](platforms/)). For
    Macintosh or DOS, select a capacity that matches your drive. For Commodore, select D64, D71 or D81 and review
    the disk name and two-character ID.
 2. To write a physical disk, set it up once with **Tools > Floppy Setup Wizard**: choose the interface, find its

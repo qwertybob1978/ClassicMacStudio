@@ -22,6 +22,7 @@ internal static class GameSoundLibrary
         "apple2" => "applespk",
         "atari8" => "pokey",
         "zx-spectrum" => "ay8910",
+        "msx" => "msxpsg",
         _ => string.Empty,
     };
 

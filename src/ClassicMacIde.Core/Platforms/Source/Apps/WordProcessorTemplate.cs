@@ -25,7 +25,7 @@ public static class WordProcessorTemplate
     public static bool Handles(string templateId) => templateId is TemplateId or TextTemplateId;
 
     /// <summary>The platforms that have the example.</summary>
-    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "atari8", "zx-spectrum", "vic20", "atari-st", "archimedes", "riscpc"];
+    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "atari8", "zx-spectrum", "vic20", "atari-st", "msx", "archimedes", "riscpc"];
 
     /// <summary>The wizard entries for a platform (empty when the hardware cannot run the example).</summary>
     public static IReadOnlyList<RetroProjectTemplate> For(string platformId, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
@@ -61,6 +61,7 @@ public static class WordProcessorTemplate
         "vic20" => hardwareId == ClassicComputers.Vic20Ram32K,
         "c64" => hardwareId == "c64-pal" || hardwareId.EndsWith("-text", StringComparison.Ordinal) ||
                  C128Native.IsNative(hardwareId),
+        Msx.Id => Msx.IsDisk(hardwareId),
         _ => PlatformIds.Contains(platformId),
     };
 
@@ -80,6 +81,7 @@ public static class WordProcessorTemplate
         "vic20" => "A 22-column word processor for a VIC-20 with the 32 KB RAM cartridge: word wrap, mark, copy and paste, find and replace and word count.",
         "apple2" => "An 80-column word processor for the enhanced IIe: MouseText menu bar and toolbar, dropdown menus and " +
                     "Open-Apple shortcuts.",
+        Msx.Id => "A WordStar-style word processor on the 40-column MSX screen, saving to the MSX-DOS disk.",
         _ => "A WordStar-style word processor for the CP/M terminal: menu bar, toolbar line, ruler, block commands and " +
              "find and replace.",
     };
@@ -167,6 +169,14 @@ public static class WordProcessorTemplate
                     files[name] = content;
                 }
                 break;
+            case Msx.Id:
+                files["main.c"] = Read("wp_cpm_main.c");
+                files["wp_config.h"] = Config("#define WP_CAPACITY 8000");
+                foreach (var (name, content) in Msx.TerminalHeaders())
+                {
+                    files[name] = content;
+                }
+                break;
             case "atari8":
             case "vic20" when profile.Id == ClassicComputers.Vic20Ram32K:
                 SmallScreen(files, "ss_term_cc65.c");
@@ -212,6 +222,7 @@ public static class WordProcessorTemplate
         "atari8" => ClassicComputers.Atari800XL,
         "zx-spectrum" => ClassicComputers.Spectrum48,
         "vic20" => ClassicComputers.Vic20Ram32K,
+        Msx.Id => Msx.Msx2Disk,
         _ => "c128-cpm",
     };
 

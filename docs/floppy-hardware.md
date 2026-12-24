@@ -129,6 +129,13 @@ image** saves that file beside the image. Neither has been written to physical m
 
 TOS programs and games are placed in `AUTO` and start at boot. Writing to a physical disk has not been tried.
 
+## MSX disks
+
+MSX builds give a `.dsk` in FAT12: 720 KB double sided (`msx.2dd`) or 360 KB single sided (`msx.1dd`), written to a
+3.5-inch drive. It holds the program and `AUTOEXEC.BAT`, and MSX-DOS only when you provide it (see the
+[MSX guide](platforms/msx.md#disk-programs)). The 720 KB image has been read back with openMSX's disk manipulator and
+converted by Greaseweazle without hardware; nothing has been written to physical media.
+
 ## Verification status
 
 Image export, command construction and process handling are covered by the software tests.

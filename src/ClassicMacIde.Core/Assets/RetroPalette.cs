@@ -29,6 +29,24 @@ public sealed class RetroPalette
         }.Select(FromRgb).ToArray(),
         isFixed: true);
 
+    /// <summary>The 16 colours of the TMS9918A (MSX1); index 0 is transparent.</summary>
+    public static RetroPalette Tms9918 { get; } = new(
+        new[]
+        {
+            0x000000, 0x000000, 0x21C842, 0x5EDC78, 0x5455ED, 0x7D76FC, 0xD4524D, 0x42EBF5,
+            0xFC5554, 0xFF7978, 0xD4C154, 0xE6CE80, 0x21B03B, 0xC95BBA, 0xCCCCCC, 0xFFFFFF,
+        }.Select(FromRgb).ToArray(),
+        isFixed: true);
+
+    /// <summary>The palette the MSX2 runtime sets for screen 5 (3 bits per channel): the 16 logical game colours.</summary>
+    public static RetroPalette Msx2Game { get; } = new(
+        new[]
+        {
+            0x000000, 0xFFFFFF, 0xB64949, 0x92DBDB, 0x9249B6, 0x6DB649, 0x4924B6, 0xDBFF6D,
+            0xB66D24, 0x6D4900, 0xDB9292, 0x494949, 0x929292, 0xB6FF92, 0x926DDB, 0xB6B6B6,
+        }.Select(FromRgb).ToArray(),
+        isFixed: true);
+
     /// <summary>A starting palette for a CLUT machine: an evenly spaced gray ramp the user then edits.</summary>
     public static RetroPalette GrayRamp(int count) => new(
         Enumerable.Range(0, count)

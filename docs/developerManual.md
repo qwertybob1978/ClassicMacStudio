@@ -50,6 +50,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
+| [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 
 ## Architecture
 
@@ -1344,6 +1345,15 @@ is `archimedes`, so editors, palette, sound chip (`vidc`) and game backends are 
   the application in HostFS, a boot task and a CMOS file that boots HostFS.
 - Tests: `AcornTests`. Set `CMS_RISCOS_BUILD` to a folder (and `RISCOS_GCC`) to build every template with the real
   compiler.
+
+## MSX1 and MSX2
+
+`Platforms/Source/Msx.cs` holds the one platform `msx` with the profiles `msx1`, `msx1-disk`, `msx2` and `msx2-disk`
+and the build plan (`zcc +msx -subtype=rom|msxdos -compiler=sdcc`, `-DRETRO_MSX2=1` for the V9938). The runtime is our
+own: `retro_msx.h` (VDP, PSG and PPI ports), `retro_msx_keys.h` (keyboard matrix), `retro_gfx_msx.c` (screen 2 with
+hardware sprites on MSX1; screen 5 with the command engine on MSX2) and `retro_game_msx.c` (40-column text). No BIOS
+calls are needed. `Toolchains/MsxDisk.cs` writes the FAT12 image, `Emulators/OpenMsxRunner.cs` starts openMSX and
+`Assets/MsxSpriteExporters.cs` converts editor pictures to VDP data. Tests: `MsxPlatformTests`.
 
 ## Tool installer script
 

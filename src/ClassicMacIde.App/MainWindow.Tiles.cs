@@ -26,6 +26,8 @@ public partial class MainWindow
         new("apple2", "Apple II Hi-Res tiles 7x8", 7, 8, 2, 40, 24, RetroPalette.GrayRamp(2)),
         new("archimedes", "Acorn tiles 8x8 (16 colors)", 8, 8, 16, 40, 32, RetroPalette.Commodore64),
         new("amiga", "Amiga tiles 16x16 (4 colors)", 16, 16, 4, 20, 16, RetroPalette.GrayRamp(4)),
+        new("msx", "MSX1 screen 2 tiles 8x8 (2 colours per row)", 8, 8, 16, 32, 24, RetroPalette.Tms9918),
+        new("msx", "MSX2 screen 5 tiles 8x8", 8, 8, 16, 32, 24, RetroPalette.Msx2Game),
         new("portable", ClassicMacIde.Core.Platforms.Source.WorkshopGameAssets.TileFormat, 8, 8, 16, 12, 8, RetroPalette.Commodore64),
     ];
 
@@ -283,7 +285,8 @@ public partial class MainWindow
         {
             var name = TileName;
             var format = CurrentTileFormat.Name;
-            var characters = format == ClassicMacIde.Core.Platforms.Source.WorkshopGameAssets.TileFormat
+            var msx = CurrentTileFormat.PlatformId == "msx";
+            var characters = msx ? [] : format == ClassicMacIde.Core.Platforms.Source.WorkshopGameAssets.TileFormat
                 ? Enumerable.Range(0, _tileSet.Count).SelectMany(i => AssetExporters.ToChunky(_tileSet[i])).ToArray()
                 : format.StartsWith("C64", StringComparison.Ordinal) ? TileExporters.ToCommodore64Charset(_tileSet)
                 : format.StartsWith("Apple", StringComparison.Ordinal) ? TileExporters.ToAppleHiResShapes(_tileSet)
@@ -293,7 +296,9 @@ public partial class MainWindow
             text.AppendLine($"#define {name.ToUpperInvariant()}_TILES {_tileSet.Count}");
             text.AppendLine($"#define {name.ToUpperInvariant()}_COLUMNS {_tileMap.Columns}");
             text.AppendLine($"#define {name.ToUpperInvariant()}_ROWS {_tileMap.Rows}");
-            text.Append(AssetExporters.ToCArray(name + "_chars", characters, 8));
+            text.Append(msx
+                ? MsxSpriteExporters.TilesC(name, [.. Enumerable.Range(0, _tileSet.Count).Select(i => _tileSet[i])], format.StartsWith("MSX2", StringComparison.Ordinal))
+                : AssetExporters.ToCArray(name + "_chars", characters, 8));
             text.Append(AssetExporters.ToCArray(name + "_map", TileExporters.ToScreenBytes(_tileMap), _tileMap.Columns));
             text.Append(AssetExporters.ToCArray(name + "_map_columns", TileExporters.ToColumnMajorBytes(_tileMap), _tileMap.Rows));
             File.WriteAllText(path, text.ToString());
@@ -428,7 +433,7 @@ public partial class MainWindow
         _editorsShowAll = true;
         try
         {
-            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "atari-st", "archimedes", "dos-x86", "cpm-z80", "mac" })
+            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "atari-st", "archimedes", "dos-x86", "cpm-z80", "mac", "msx" })
             {
                 ApplyPlatform(DesignerPlatforms.For(id));
                 var set = EditorLayouts.Capabilities(id);

@@ -18,6 +18,7 @@ templates that fit the target. For a game manual or capture, use the [game galle
 | [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
+| [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 
 ## Desktop application example: Spreadsheet
 

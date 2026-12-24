@@ -471,6 +471,11 @@ public sealed class ToolOptionsWindow : Window
             (color, text) = (Colors.SteelBlue, "WSL, not checked: " + resolution.Path);
         }
 
+        if (row.Definition.Kind == ToolDirectoryKind.Text && resolution.Source != ToolDirectorySource.None)
+        {
+            (color, text) = (Colors.SteelBlue, "name, not checked: " + resolution.Path);
+        }
+
         row.Light.Fill = new SolidColorBrush(color);
         row.Status.Text = text;
         row.Status.ToolTip = text;

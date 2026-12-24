@@ -22,6 +22,7 @@ internal static class EditorGameAssets
         "retro_gfx_spectrum.c" or "retro_game_spectrum.c" => "zx-spectrum",
         "retro_game_vic20.c" => "vic20",
             "retro_gfx_riscos.c" or "retro_game_riscos.c" => AcornComputers.ArchimedesId,
+            "retro_gfx_msx.c" or "retro_game_msx.c" => "msx",
             _ => "mac",
         };
         // These games draw lines, filled rectangles and text. Keep room for their runtime data below the VIC bank.

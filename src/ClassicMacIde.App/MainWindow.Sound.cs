@@ -729,7 +729,7 @@ public partial class MainWindow
         _editorsShowAll = true;
         try
         {
-            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "dos-x86", "cpm-z80", "mac", "atari-st", "archimedes" })
+            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "dos-x86", "cpm-z80", "mac", "atari-st", "msx", "archimedes" })
             {
                 ApplyPlatform(DesignerPlatforms.For(id));
                 if ((_soundTab!.Visibility == Visibility.Visible) != SoundEditorAvailability.IsVisible(id))

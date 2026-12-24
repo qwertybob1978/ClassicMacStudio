@@ -25,6 +25,7 @@ public sealed class RetroPlatformCatalog
         catalog.Register(Source.AtariSt.CreatePlatform());
         catalog.Register(Source.AcornComputers.CreateArchimedes());
         catalog.Register(Source.AcornComputers.CreateRiscPc());
+        catalog.Register(Source.Msx.Create());
         return catalog;
     }
 

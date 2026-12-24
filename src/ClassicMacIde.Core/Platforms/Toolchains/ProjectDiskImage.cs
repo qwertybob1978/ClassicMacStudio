@@ -46,6 +46,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
     public static readonly FloppyMedium AtariSt = new("Atari ST 720 KB DS/DD", ".st", AtariStDisk.Size, "atarist.720", 80);
     /// <summary>The compressed image of the same disk, for emulators and tools that read MSA; its size varies.</summary>
     public static readonly FloppyMedium AtariStMsa = new("Atari ST MSA image (720 KB disk)", ".msa", AtariStDisk.Size, "atarist.720", 80);
+    public static readonly FloppyMedium Msx720 = new("MSX 720 KB (double sided)", ".dsk", 737_280, "msx.2dd", 80);
+    public static readonly FloppyMedium Msx360 = new("MSX 360 KB (single sided)", ".dsk", 368_640, "msx.1dd", 80, 1);
     public static readonly FloppyMedium Atari = new("Atari 90 KB single density (bootable)", ".atr", AtariDisk.ImageSize, "atari.90", 40, 1,
         Drive: FloppyDriveType.FiveAndQuarterDd, RawSize: AtariDisk.ImageSize - AtariDisk.HeaderSize);
     public static readonly FloppyMedium SpectrumPlus3 = new("ZX Spectrum +3 180 KB", ".dsk", Plus3Disk.ImageSize, "zx.3dos.ss40", 40, 1,
@@ -62,6 +64,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "apple2" => Apple,
         "cpm-z80" => Cpm,
         "atari-st" => AtariSt,
+        "msx" => Msx720,
         "atari8" => Atari,
         "zx-spectrum" => SpectrumPlus3,
         "archimedes" or "riscpc" => Acorn,
@@ -74,6 +77,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "mac" => [Macintosh, Macintosh400, Macintosh1440],
         "atari-st" => [AtariSt, AtariStMsa],
         "c64" or "c64u" => [Commodore, Commodore1571, Commodore1581],
+        "msx" => [Msx720, Msx360],
         _ => ForPlatform(platformId) is { } medium ? [medium] : [],
     };
 
@@ -91,7 +95,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "amiga" => Path.Combine(output, name),
             "c64" or "c64u" or "vic20" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
-            "cpm-z80" => Path.Combine(output, name + ".com"),
+            "cpm-z80" or "msx" => Path.Combine(output, name + ".com"),
             "atari-st" => Path.Combine(output, Source.AtariSt.ProgramName(Path.GetFileNameWithoutExtension(projectFile)).ToLowerInvariant() + ".prg"),
             "atari8" => Path.Combine(output, name + ".xex"),
             "zx-spectrum" => Path.Combine(output, name + ".tap"),
@@ -148,6 +152,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "zx-spectrum" => Plus3Disk.Create(data),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
             "atari-st" => AtariStDisk.Create(name.Length > 8 ? name[..8] : name, data, autoStart: !IsGemProgram(compiledPath)),
+            "msx" => MsxDisk.Create(name, data, medium != Msx360,
+                MsxDisk.ReadSystemFiles(ToolDirectories.Environment(MsxDisk.SystemFilesVariable))),
             _ => data,
         };
         if (medium == AtariStMsa)

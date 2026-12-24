@@ -44,6 +44,12 @@ Hatari's Windows build includes [EmuTOS](https://emutos.sourceforge.io/), a free
 needed. To test on original TOS, dump the ROM of a machine you own and set **Atari ST TOS image** to it. ClassicStudio
 never downloads or ships a TOS ROM.
 
+## MSX
+
+openMSX includes C-BIOS, a free replacement for the MSX BIOS, which runs the cartridge builds; no ROMs are needed. C-BIOS
+has no disk ROM or BASIC. Disk programs need an openMSX machine with firmware you own (`OPENMSX_MACHINE`) and your own
+`MSXDOS.SYS` and `COMMAND.COM` (`MSXDOS_FILES`). ClassicStudio downloads and ships none of these.
+
 ## Apple II and Macintosh
 
 Dump the ROM from hardware you own. A real Apple II, IIe or Macintosh holds its ROM in chips or SIMMs that a ROM

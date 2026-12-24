@@ -25,6 +25,7 @@ Note: scroll all the way down to see part of my collection 😉
 | [Atari ST and STE](docs/platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 | [Acorn Archimedes](docs/platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](docs/platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
+| [MSX1 / MSX2](docs/platforms/msx.md) | Z88DK, openMSX |
 
 ![Mars Conquest on an Atari ST with a monochrome monitor, in Hatari](docs/images/platforms/atari-st-mars-mono.png)
 
@@ -39,7 +40,7 @@ The XUM1541 route checks the detected IEC drive and can format a 1541 disk after
 Greaseweazle setup lists Windows COM ports and checks the configured drive type against the disk format.
 Macintosh exports support 400 KB, 800 KB and 1.44 MB HFS floppies. DOS exports support 360 KB, 720 KB, 1.2 MB and
 1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81. Atari 8-bit builds make a bootable ATR, ZX Spectrum builds a +3
-DSK and VIC-20 builds a D64. Atari ST builds save ST and MSA images. Acorn builds make a bootable 800 KB ADFS disc.
+DSK and VIC-20 builds a D64. Atari ST builds save ST and MSA images. Acorn builds make a bootable 800 KB ADFS disc. MSX disk builds make a 720 KB (or 360 KB) FAT12 DSK.
 
 
 ![Spreadsheet on RISC OS 5](docs/images/platforms/riscpc-spreadsheet.png)
