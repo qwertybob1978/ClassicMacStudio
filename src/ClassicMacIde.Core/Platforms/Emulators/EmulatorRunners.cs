@@ -206,7 +206,12 @@ public sealed class PcemRunner : IEmulatorRunner
             Directory.CreateDirectory(folder);
             var disk = Path.Combine(folder, "boot.img");
             var image = Dos.DosBootDisk.Create(source, machine.FloppyGeometry,
-                Path.GetFileName(request.ProgramPath).ToUpperInvariant(), File.ReadAllBytes(request.ProgramPath), mouse);
+                Path.GetFileName(request.ProgramPath).ToUpperInvariant(), File.ReadAllBytes(request.ProgramPath), mouse,
+                // The DOS tracker's songs, as far as the floppy holds them beside DOS.
+                Path.GetFileName(request.ProgramPath).Equals(Sound.DosTrackerProject.ProgramName, StringComparison.OrdinalIgnoreCase)
+                    ? [.. Sound.DosTrackerProject.SongFilesBeside(request.ProgramPath,
+                        machine.FloppyGeometry.Sectors * 512L - new FileInfo(request.ProgramPath).Length - source.SystemFiles.Sum(f => (long)f.Data.Length) - source.CommandInterpreter.Length - 64 * 1024)]
+                    : null);
             try
             {
                 File.WriteAllBytes(disk, image);

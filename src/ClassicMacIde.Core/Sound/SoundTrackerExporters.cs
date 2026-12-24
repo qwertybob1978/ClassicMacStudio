@@ -376,6 +376,32 @@ public static class SoundTrackerExporters
 
     // ------------------------------------------------------------------ ProTracker module with real patterns/effects
 
+    /// <summary>
+    /// Puts an F command on the first row of a module pattern unless one of its kind is there: on a free effect column, or
+    /// else in place of a note's volume command (the note then has its sample's volume).
+    /// </summary>
+    private static void SetOnFirstRow(byte[] cells, int pattern, int value, bool tempo)
+    {
+        var row = pattern * 64 * 16;
+        var target = -1;
+        for (var c = 0; c < 4; c++)
+        {
+            var at = row + c * 4;
+            var fx = cells[at + 2] & 15;
+            if (fx == 0xF && (cells[at + 3] >= 0x20) == tempo) { return; }
+            if (target < 0 && fx == 0 && cells[at + 3] == 0) { target = at; }
+        }
+
+        for (var c = 3; target < 0 && c >= 0; c--)
+        {
+            if ((cells[row + c * 4 + 2] & 15) == 0xC) { target = row + c * 4; }
+        }
+
+        if (target < 0) { return; }
+        cells[target + 2] = (byte)((cells[target + 2] & 0xF0) | 0xF);
+        cells[target + 3] = (byte)value;
+    }
+
     public static bool NeedsTrackerMod(SoundProject project) =>
         project.Instruments.Any(i => i.Paula is not null) || project.Patterns.Any(p => p.Channels.Any(ch => ch.Any(n => n.Effect >= 0))) || project.Order.Count > 1;
 
@@ -431,7 +457,6 @@ public static class SoundTrackerExporters
                         };
                     }
 
-                    if (r == 0 && c == 0 && fx == 0 && param == 0) { fx = 0xF; param = speed; }
                     if (r == pattern.Rows - 1 && pattern.Rows < 64 && c == channels - 1 && fx == 0 && param == 0) { fx = 0xD; param = 0; }
                     var offset = ((map[id] * 64 + r) * channels + c) * 4;
                     cells[offset] = (byte)((sample & 0xF0) | (period >> 8));
@@ -440,6 +465,13 @@ public static class SoundTrackerExporters
                     cells[offset + 3] = (byte)param;
                 }
             }
+        }
+
+        // The starting speed (and, for a song timed at 60 Hz, the tempo of 60 ticks a second) on the first row played.
+        if (map.Count > 0)
+        {
+            SetOnFirstRow(cells, map[project.Order[0]], speed, tempo: false);
+            if (project.FrameHz == 60) { SetOnFirstRow(cells, map[project.Order[0]], 150, tempo: true); }
         }
 
         using var stream = new MemoryStream();

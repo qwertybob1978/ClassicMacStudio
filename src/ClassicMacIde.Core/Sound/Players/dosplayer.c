@@ -26,7 +26,7 @@ static const signed char sine[64] = {
     -127, -126, -125, -122, -117, -112, -106, -98, -90, -81, -71, -60, -49, -37, -25, -12
 };
 
-const Instrument __far* instrument_at(int index) { return &song_instruments[index < SONG_INSTRUMENTS ? index : 0]; }
+const Instrument __far* instrument_at(int index) { return &song_instruments[index < song.instruments ? index : 0]; }
 
 unsigned long note_frequency(int pitch)
 {

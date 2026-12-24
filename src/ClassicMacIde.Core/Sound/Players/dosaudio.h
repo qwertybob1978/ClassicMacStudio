@@ -54,6 +54,12 @@ typedef struct Options {
     int irq, dma;             /* /I: /D:, -1 = environment or default */
 } Options;
 
+/* The song that is played (SongInfo in song_data.h) is the project's own or one loaded from a .CTS file (dossongs.c). */
+#define SONG_MAX_INSTRUMENTS 32
+int song_load(const char* path);                  /* 0 = not a song file or no memory; the built-in song then plays */
+void song_built_in(void);
+int song_title_of(const char* path, char* title);
+
 extern Options options;
 extern char driver_info[64];  /* what the started driver found, for the screen and the log */
 

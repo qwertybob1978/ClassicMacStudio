@@ -838,7 +838,7 @@ static void pwm_stop(void)
 #define GUS_VOICES 14            /* the fewest the chip runs: 44100 Hz output */
 
 static unsigned int gus_base;
-static unsigned long gus_start_at[SONG_INSTRUMENTS];
+static unsigned long gus_start_at[SONG_MAX_INSTRUMENTS];
 static unsigned char gus_playing[TRACKS];
 
 static void gus_delay(void) { int i; for (i = 0; i < 7; ++i) inp(gus_base + 0x107); }
@@ -909,7 +909,7 @@ static int gus_start(void)
         gus_base = 0;
     }
     if (i == 5) return 0;
-    for (i = 0; i < SONG_INSTRUMENTS; ++i) {
+    for (i = 0; i < song.instruments; ++i) {
         const Instrument __far* ins = &song_instruments[i];
         unsigned int length = ins->loop_length ? ins->loop_start + ins->loop_length : ins->length;
         gus_start_at[i] = at;

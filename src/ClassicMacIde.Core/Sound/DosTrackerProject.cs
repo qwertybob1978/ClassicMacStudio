@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace ClassicMacIde.Core.Sound;
@@ -47,6 +47,7 @@ public static class DosTrackerProject
         ["main.c"] = SoundTrackerExporters.Resource("dostracker.c"),
         ["dosaudio.h"] = SoundTrackerExporters.Resource("dosaudio.h"),
         [PlayerFile] = SoundTrackerExporters.Resource(PlayerFile),
+        ["dossongs.c"] = SoundTrackerExporters.Resource("dossongs.c"),
         ["dossynth.c"] = SoundTrackerExporters.Resource("dossynth.c"),
         ["dospcm.c"] = SoundTrackerExporters.Resource("dospcm.c"),
     };
@@ -54,6 +55,7 @@ public static class DosTrackerProject
     /// <summary>A bundled example arranged over <see cref="ArrangedTracks"/> tracks: lead, bass, arpeggio, echo, drums, pads.</summary>
     public static SoundProject Arrange(SoundExample example)
     {
+        if (example.Kind == SoundExampleKind.Song) { return SoundExamples.Import(example, "opl3").Project; }
         var project = SoundExamples.Import(example, "opl3").Project;
         project.SidCount = 1;
         project.ReserveEffectVoices = false;
@@ -87,6 +89,7 @@ public static class DosTrackerProject
         var loaded = SoundProject.Load(song);
         var (header, data) = Export(loaded);
         WriteEmulatorSound(projectDirectory, loaded.SoundCardId);
+        WriteSongFiles(projectDirectory);
         var written = new List<string>();
         foreach (var (name, content) in new[] { ("song_data.h", header), ("song_data.c", data) })
         {
@@ -99,6 +102,150 @@ public static class DosTrackerProject
 
         return written;
     }
+
+    /// <summary>The songs written next to the program as <c>.CTS</c> files, by file name (8.3): TRACKER offers them with the key S.</summary>
+    public static IReadOnlyList<(string FileName, string ExampleId)> SongFiles { get; } =
+        [("NEONHRZN.CTS", DefaultExample), .. Songs.SynthSongs.All.Select(s => (s.Short + ".CTS", s.Id))];
+
+    /// <summary>The song files next to a built program that fit in <paramref name="room"/> bytes, in the order of <see cref="SongFiles"/>.</summary>
+    public static IEnumerable<(string Name, byte[] Data)> SongFilesBeside(string programPath, long room)
+    {
+        var folder = Path.GetDirectoryName(Path.GetFullPath(programPath))!;
+        foreach (var (name, _) in SongFiles)
+        {
+            var path = Path.Combine(folder, name);
+            if (!File.Exists(path) || new FileInfo(path).Length + 1024 > room) { continue; }
+            var data = File.ReadAllBytes(path);
+            room -= data.Length + 1024;
+            yield return (name, data);
+        }
+    }
+
+    private static readonly Lazy<IReadOnlyList<(string Name, byte[] Data)>> Library = new(() =>
+        [.. SongFiles.Select(f => (f.FileName, SongFileOf(Arrange(SoundExamples.All.Single(e => e.Id == f.ExampleId)))))]);
+
+    private static void WriteSongFiles(string projectDirectory)
+    {
+        var folder = Path.Combine(projectDirectory, "build");
+        Directory.CreateDirectory(folder);
+        foreach (var (name, data) in Library.Value)
+        {
+            var path = Path.Combine(folder, name);
+            if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(data)) { continue; }
+            File.WriteAllBytes(path, data);
+        }
+    }
+
+    /// <summary>A song as a <c>.CTS</c> file (the layout is described in <c>dossongs.c</c>).</summary>
+    public static byte[] SongFileOf(SoundProject project)
+    {
+        var (tracks, hz, speed, used, instruments) = Layout(project);
+        using var stream = new MemoryStream();
+        using var to = new BinaryWriter(stream);
+        void Text(string text, int length)
+        {
+            var bytes = new byte[length];
+            Encoding.ASCII.GetBytes(Clean(text, length - 1)).CopyTo(bytes, 0);
+            to.Write(bytes);
+        }
+
+        to.Write("CTS1"u8);
+        foreach (var value in new[] { tracks, hz, speed, project.Speed > 0 ? 1 : 0, project.RowsPerBeat,
+            Math.Clamp(project.LoopIndex, 0, project.Order.Count - 1), project.Order.Count, used.Count, instruments.Count })
+        {
+            to.Write((byte)value);
+        }
+
+        Text(SoundExamples.DisplayTitle(project.Name), 40);
+        foreach (var name in TrackNames(project, tracks, used, instruments)) { Text(name, 9); }
+        foreach (var order in project.Order) { to.Write((byte)used.IndexOf(order)); }
+        foreach (var pattern in used) { to.Write((byte)project.Patterns[pattern].Rows); }
+        for (var i = 0; i < instruments.Count; i++)
+        {
+            var instrument = instruments[i];
+            var sample = SampleOf(project, i, instrument);
+            var values = ValuesOf(instrument, hz);
+            Text(instrument.Name, 9);
+            to.Write((byte)instrument.Waveform);
+            to.Write((ushort)values.Attack);
+            to.Write((ushort)values.Decay);
+            to.Write((ushort)values.Release);
+            to.Write((byte)values.Sustain);
+            foreach (var register in OplRegisters(instrument)) { to.Write((byte)register); }
+            to.Write((byte)values.Program);
+            to.Write((byte)values.Drum);
+            to.Write((byte)values.Sid.Waveform);
+            to.Write((byte)((values.Sid.Attack << 4) | values.Sid.Decay));
+            to.Write((byte)((values.Sid.Sustain << 4) | values.Sid.Release));
+            to.Write((ushort)values.Sid.PulseWidth);
+            to.Write((ushort)sample.Data.Length);
+            to.Write((ushort)sample.LoopStart);
+            to.Write((ushort)sample.LoopLength);
+            to.Write((uint)Math.Round(sample.SamplesPerCycle * 256));
+            to.Write(sample.Data);
+        }
+
+        foreach (var index in used)
+        {
+            var cells = Cells(project, project.Patterns[index], tracks, instruments.Count);
+            var empty = 0;
+            void Flush()
+            {
+                while (empty > 0)
+                {
+                    var run = Math.Min(empty, 128);
+                    to.Write((byte)(127 + run));
+                    empty -= run;
+                }
+            }
+
+            foreach (var cell in cells)
+            {
+                if (cell.Note == 0 && cell.Effect == 255) { empty++; continue; }
+                Flush();
+                to.Write(new[] { (byte)cell.Note, (byte)cell.Instrument, (byte)cell.Effect, (byte)cell.Param, (byte)cell.Volume });
+            }
+
+            Flush();
+        }
+
+        to.Flush();
+        return stream.ToArray();
+    }
+
+    private static (int Tracks, int Hz, int Speed, List<int> Used, List<SoundInstrument> Instruments) Layout(SoundProject project)
+    {
+        if (project.Order.Count == 0) { throw new ArgumentException("Song has an empty order list."); }
+        if (project.Order.Count > 254) { throw new ArgumentException("The tracker player supports up to 254 order entries."); }
+        var used = project.Order.Distinct().Order().ToList();
+        if (used.Count > 128 || used.Any(p => project.Patterns[p].Rows > 128)) { throw new ArgumentException("The tracker player supports up to 128 patterns of up to 128 rows."); }
+        var instruments = project.Instruments.Count > 0 ? project.Instruments : [new SoundInstrument()];
+        if (instruments.Count > 32) { throw new ArgumentException("The tracker player supports up to 32 instruments."); }
+        var speed = project.Speed > 0 ? project.Speed : SoundSequencer.TicksPerRow(project, project.Tempo);
+        return (Math.Min(project.ChannelCount, MaxTracks), project.FrameHz == 60 ? 60 : 50, speed, used, instruments);
+    }
+
+    private static IEnumerable<(int Note, int Instrument, int Effect, int Param, int Volume)> Cells(SoundProject project, SoundPattern pattern, int tracks, int instruments)
+    {
+        for (var row = 0; row < pattern.Rows; row++)
+        {
+            for (var track = 0; track < tracks; track++)
+            {
+                var n = pattern.Channels[track][row];
+                var effect = PlayerEffects.Contains(n.Effect) ? n.Effect : -1;
+                var note = n.Pitch == SoundNote.Empty ? 0 : n.Pitch == SoundNote.Off ? 1 : Math.Clamp(n.Pitch, 0, 107) + 2;
+                var volume = (int)Math.Round(n.Volume * SoundMixer.Gain(project, track));
+                yield return (note, Math.Clamp(n.Instrument, 0, instruments - 1), effect < 0 ? 255 : effect, effect < 0 ? 0 : n.Param, Math.Clamp(volume, 0, 15));
+            }
+        }
+    }
+
+    private static IEnumerable<string> TrackNames(SoundProject project, int tracks, List<int> used, List<SoundInstrument> instruments) =>
+        Enumerable.Range(0, tracks).Select(t =>
+        {
+            var usedInstrument = used.SelectMany(p => project.Patterns[p].Channels[t]).Where(n => n.Pitch >= 0).GroupBy(n => n.Instrument).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
+            return usedInstrument is { } u && u < instruments.Count ? Clean(instruments[u].Name, 8) : string.Empty;
+        });
 
     /// <summary>The file in <c>build/</c> that tells Build and Run which sound card the emulator needs.</summary>
     public const string EmulatorSoundFile = "tracker-sound.conf";
@@ -115,44 +262,24 @@ public static class DosTrackerProject
     /// <summary>The song as the player's data.</summary>
     public static (string Header, string Data) Export(SoundProject project)
     {
-        if (project.Order.Count == 0) { throw new ArgumentException("Song has an empty order list."); }
-        if (project.Order.Count > 254) { throw new ArgumentException("The tracker player supports up to 254 order entries."); }
-        var tracks = Math.Min(project.ChannelCount, MaxTracks);
-        var hz = project.FrameHz == 60 ? 60 : 50;
-        var speed = project.Speed > 0 ? project.Speed : SoundSequencer.TicksPerRow(project, project.Tempo);
-        var used = project.Order.Distinct().Order().ToList();
-        var instruments = project.Instruments.Count > 0 ? project.Instruments : [new SoundInstrument()];
-
+        var (tracks, hz, speed, used, instruments) = Layout(project);
         var data = new StringBuilder();
         data.AppendLine("/* song_data.c - generated by ClassicStudio from assets/sound at every build. Edit the song there, not this file. */");
         data.AppendLine("#include \"song_data.h\"");
         data.AppendLine();
         var frequencies = Enumerable.Range(0, 192).Select(i => (long)Math.Round(440 * Math.Pow(2, (96 + i / 16.0 - 69) / 12) * 256));
         Array(data, "const unsigned long song_frequencies[192]", frequencies.Select(f => f.ToString(Inv) + "UL"), 8);
-        Array(data, "const unsigned char song_order[]", project.Order.Select(o => used.IndexOf(o).ToString(Inv)), 16);
-        Array(data, "const unsigned char song_pattern_rows[]", used.Select(p => project.Patterns[p].Rows.ToString(Inv)), 16);
+        Array(data, "static const unsigned char built_in_order[]", project.Order.Select(o => used.IndexOf(o).ToString(Inv)), 16);
+        Array(data, "static const unsigned char built_in_rows[]", used.Select(p => project.Patterns[p].Rows.ToString(Inv)), 16);
 
         for (var index = 0; index < used.Count; index++)
         {
-            var pattern = project.Patterns[used[index]];
-            if (pattern.Rows > 128) { throw new ArgumentException($"Pattern {used[index]} has more than 128 rows."); }
-            var bytes = new List<string>(pattern.Rows * tracks * 5);
-            for (var row = 0; row < pattern.Rows; row++)
-            {
-                for (var track = 0; track < tracks; track++)
-                {
-                    var n = pattern.Channels[track][row];
-                    var effect = PlayerEffects.Contains(n.Effect) ? n.Effect : -1;
-                    var note = n.Pitch == SoundNote.Empty ? 0 : n.Pitch == SoundNote.Off ? 1 : Math.Clamp(n.Pitch, 0, 107) + 2;
-                    var volume = (int)Math.Round(n.Volume * SoundMixer.Gain(project, track));
-                    bytes.AddRange(new[] { note, Math.Clamp(n.Instrument, 0, instruments.Count - 1), effect < 0 ? 255 : effect, effect < 0 ? 0 : n.Param, Math.Clamp(volume, 0, 15) }.Select(b => b.ToString(Inv)));
-                }
-            }
-
+            var bytes = Cells(project, project.Patterns[used[index]], tracks, instruments.Count)
+                .SelectMany(c => new[] { c.Note, c.Instrument, c.Effect, c.Param, c.Volume }).Select(b => b.ToString(Inv));
             Array(data, $"static const unsigned char __far pattern{index}[]", bytes, 5 * tracks);
         }
 
-        Array(data, "const unsigned char __far* const song_patterns[]", used.Select((_, i) => "pattern" + i.ToString(Inv)), 8);
+        Array(data, "static const unsigned char __far* const built_in_patterns[]", used.Select((_, i) => "pattern" + i.ToString(Inv)), 8);
 
         var table = new StringBuilder();
         for (var i = 0; i < instruments.Count; i++)
@@ -162,38 +289,49 @@ public static class DosTrackerProject
             table.AppendLine("    " + InstrumentLine(instruments[i], hz, i, sample) + ",");
         }
 
-        data.AppendLine("const Instrument song_instruments[] = {");
+        data.AppendLine("static const Instrument built_in_instruments[] = {");
         data.Append(table);
         data.AppendLine("};");
         data.AppendLine();
-        var names = Enumerable.Range(0, tracks).Select(t =>
-        {
-            var usedInstrument = used.SelectMany(p => project.Patterns[p].Channels[t]).Where(n => n.Pitch >= 0).GroupBy(n => n.Instrument).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
-            return "\"" + (usedInstrument is { } u && u < instruments.Count ? Clean(instruments[u].Name, 8) : string.Empty) + "\"";
-        });
-        Array(data, "const char* const song_track_names[]", names, 8);
+        Array(data, "static const char* const built_in_track_names[]", TrackNames(project, tracks, used, instruments).Select(n => "\"" + n + "\""), 8);
 
-        var title = SoundTutorialProject.Songs.FirstOrDefault(s => s.Id == project.Name) is { Title: { } known } ? known.Split(" (")[0] : project.Name;
+        var title = SoundExamples.DisplayTitle(project.Name);
+        data.AppendLine("SongInfo song = {");
+        data.AppendLine($"    \"{Clean(title, 76)}\", \"{Clean(project.SoundCardId, 16)}\",");
+        data.AppendLine($"    {tracks}, {hz}, {speed}, {(project.Speed > 0 ? 1 : 0)}, {project.RowsPerBeat}, {project.Order.Count}, {Math.Clamp(project.LoopIndex, 0, project.Order.Count - 1)}, {instruments.Count}, {used.Count},");
+        data.AppendLine("    built_in_order, built_in_rows, built_in_patterns, built_in_instruments, built_in_track_names");
+        data.AppendLine("};");
+
         var header = new StringBuilder();
         header.AppendLine("/* song_data.h - generated by ClassicStudio from assets/sound at every build. */");
         header.AppendLine("#ifndef SONG_DATA_H");
         header.AppendLine("#define SONG_DATA_H");
         header.AppendLine("#include \"dosaudio.h\"");
-        header.AppendLine($"#define SONG_TITLE \"{Clean(title, 76)}\"");
-        header.AppendLine($"#define SONG_CARD \"{Clean(project.SoundCardId, 16)}\"");
-        header.AppendLine($"#define SONG_TRACKS {tracks}");
-        header.AppendLine($"#define SONG_HZ {hz}");
-        header.AppendLine($"#define SONG_SPEED {speed}");
-        header.AppendLine($"#define SONG_SPEED_FIXED {(project.Speed > 0 ? 1 : 0)}");
-        header.AppendLine($"#define SONG_ROWS_PER_BEAT {project.RowsPerBeat}");
-        header.AppendLine($"#define SONG_ORDERS {project.Order.Count}");
-        header.AppendLine($"#define SONG_LOOP {Math.Clamp(project.LoopIndex, 0, project.Order.Count - 1)}");
+        header.AppendLine($"/* The project's song: {Clean(title, 76)}, {tracks} tracks. The player reads it through these names; dossongs.c puts another song there. */");
+        header.AppendLine("typedef struct SongInfo {");
+        header.AppendLine("    char title[77], card[17];");
+        header.AppendLine("    int tracks, hz, speed, speed_fixed, rows_per_beat, orders, loop, instruments, patterns;");
+        header.AppendLine("    const unsigned char* order;");
+        header.AppendLine("    const unsigned char* pattern_rows;");
+        header.AppendLine("    const unsigned char* const* pattern_data;");
+        header.AppendLine("    const Instrument* instrument_data;");
+        header.AppendLine("    const char* const* track_names;");
+        header.AppendLine("} SongInfo;");
+        header.AppendLine("extern SongInfo song;");
+        foreach (var (macro, field) in new[]
+        {
+            ("SONG_TITLE", "title"), ("SONG_CARD", "card"), ("SONG_TRACKS", "tracks"), ("SONG_HZ", "hz"), ("SONG_SPEED", "speed"),
+            ("SONG_SPEED_FIXED", "speed_fixed"), ("SONG_ROWS_PER_BEAT", "rows_per_beat"), ("SONG_ORDERS", "orders"), ("SONG_LOOP", "loop"),
+            ("song_order", "order"), ("song_pattern_rows", "pattern_rows"), ("song_patterns", "pattern_data"),
+            ("song_instruments", "instrument_data"), ("song_track_names", "track_names"),
+        })
+        {
+            header.AppendLine($"#define {macro} (song.{field})");
+        }
+
+        // A constant: players written by earlier versions size an array with it.
         header.AppendLine($"#define SONG_INSTRUMENTS {instruments.Count}");
         header.AppendLine("extern const unsigned long song_frequencies[192];");
-        header.AppendLine("extern const unsigned char song_order[], song_pattern_rows[];");
-        header.AppendLine("extern const unsigned char __far* const song_patterns[];");
-        header.AppendLine("extern const Instrument song_instruments[];");
-        header.AppendLine("extern const char* const song_track_names[];");
         header.AppendLine("#endif");
         return (header.ToString(), data.ToString());
     }
@@ -270,7 +408,9 @@ public static class DosTrackerProject
     private static byte[] Drum(SoundInstrument instrument)
     {
         var hat = Is(instrument, "Hat");
-        var length = (int)(DrumRate * (hat ? 0.05 : 0.17));
+        var snare = Is(instrument, "Snare");
+        var riser = Is(instrument, "Riser");
+        var length = (int)(DrumRate * (hat ? 0.05 : riser ? 0.7 : 0.17));
         var data = new byte[length];
         var random = new Random(hat ? 2 : 1);       // the same drum every time
         var phase = 0.0;
@@ -279,6 +419,12 @@ public static class DosTrackerProject
             var t = (double)i / length;
             double value;
             if (hat) { value = (random.NextDouble() * 2 - 1) * Math.Pow(1 - t, 3) * 90; }
+            else if (riser) { value = (random.NextDouble() * 2 - 1) * t * t * 70; }
+            else if (snare)
+            {
+                phase += 185.0 / DrumRate;
+                value = Math.Sin(phase * 2 * Math.PI) * Math.Pow(1 - t, 5) * 55 + (random.NextDouble() * 2 - 1) * Math.Pow(1 - t, 2) * 95;
+            }
             else
             {
                 phase += (45 + 130 * Math.Pow(1 - t, 4)) / DrumRate;     // a falling sine with a short click of noise
@@ -291,15 +437,20 @@ public static class DosTrackerProject
         return data;
     }
 
-    private static string InstrumentLine(SoundInstrument instrument, int hz, int index, Sample sample)
+    private static (int Attack, int Decay, int Release, int Sustain, int Program, int Drum, SidInstrument Sid) ValuesOf(SoundInstrument instrument, int hz)
     {
         int Ticks(int ms) => Math.Max(1, (int)Math.Round(ms * hz / 1000.0));
         var sustain = (int)Math.Round(Math.Clamp(instrument.Sustain, 0, 15) * 64 / 15.0);
         var attack = 16384 / Ticks(instrument.AttackMs);
         var decay = Math.Max(1, (16384 - (sustain << 8)) / Ticks(instrument.DecayMs));
         var release = Math.Max(1, (sustain > 0 ? sustain << 8 : 16384) / Ticks(instrument.ReleaseMs));
-        var sid = instrument.Sid ?? SoundInstrumentConversion.SidFromShared(instrument);
         var (program, drum) = GeneralMidi(instrument);
+        return (attack, decay, release, sustain, program, drum, instrument.Sid ?? SoundInstrumentConversion.SidFromShared(instrument));
+    }
+
+    private static string InstrumentLine(SoundInstrument instrument, int hz, int index, Sample sample)
+    {
+        var (attack, decay, release, sustain, program, drum, sid) = ValuesOf(instrument, hz);
         var wave = (int)instrument.Waveform;
         return $"{{ \"{Clean(instrument.Name, 8)}\", {wave}, {attack}u, {decay}u, {release}u, {sustain}, {{ {string.Join(", ", OplRegisters(instrument))} }}, " +
                $"{program}, {drum}, {sid.Waveform}, {(sid.Attack << 4) | sid.Decay}, {(sid.Sustain << 4) | sid.Release}, {sid.PulseWidth}, " +
