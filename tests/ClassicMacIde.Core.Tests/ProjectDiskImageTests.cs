@@ -1,0 +1,128 @@
+using System.Buffers.Binary;
+using ClassicMacIde.Core.Platforms;
+using ClassicMacIde.Core.Platforms.Toolchains;
+
+namespace ClassicMacIde.Core.Tests;
+
+public sealed class ProjectDiskImageTests : IDisposable
+{
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("cms-floppy-");
+
+    [Fact]
+    public void EveryWizardPlatformHasAnImageFormat()
+    {
+        Assert.All(RetroPlatformCatalog.CreateDefault().All, platform =>
+            Assert.NotNull(ProjectDiskImage.ForPlatform(platform.Id)));
+    }
+
+    [Theory]
+    [InlineData("mac", "DesignerForm.dsk", 819_200)]
+    [InlineData("dos-x86", "FRTOSGUI.EXE", 1_474_560)]
+    [InlineData("amiga", "project", 901_120)]
+    [InlineData("c64", "project.prg", 174_848)]
+    [InlineData("c64u", "project.prg", 174_848)]
+    [InlineData("apple2", "project.po", 143_360)]
+    [InlineData("cpm-z80", "project.com", 819_200)]
+    public void BuildsAnImageFromTheNormalCompilerOutput(string platform, string artifact, int size)
+    {
+        var project = Path.Combine(_root.FullName, "Project.cmideproj");
+        var build = _root.CreateSubdirectory("build");
+        var output = Path.Combine(build.FullName, artifact);
+        var original = platform switch
+        {
+            "mac" or "apple2" => new byte[size],
+            // More than one chain of Amiga file block pointers.
+            "amiga" => Enumerable.Range(0, 500_000).Select(i => (byte)i).ToArray(),
+            _ => Enumerable.Range(0, 600).Select(i => (byte)i).ToArray(),
+        };
+        if (platform == "mac")
+        {
+            "BD"u8.CopyTo(original.AsSpan(1024));
+        }
+        if (platform == "apple2")
+        {
+            original[1028] = 0xf4;
+            "TEST"u8.CopyTo(original.AsSpan(1029));
+        }
+        File.WriteAllBytes(output, original);
+
+        Assert.Equal(output, ProjectDiskImage.FindBuild(project, platform));
+        var image = ProjectDiskImage.Create(platform, output);
+        Assert.Equal(size, image.Data.Length);
+        var destination = Path.Combine(_root.FullName, "Export" + image.Medium.Extension);
+        image.Save(destination);
+        Assert.Equal(image.Data, File.ReadAllBytes(destination));
+
+        switch (platform)
+        {
+            case "mac" or "apple2":
+                Assert.Equal(original, image.Data);
+                break;
+            case "dos-x86":
+                AssertFat12Contents(image.Data, original);
+                break;
+            case "amiga":
+                AssertAmigaContents(image.Data, original);
+                break;
+            case "c64" or "c64u":
+                AssertD64Contents(image.Data, original);
+                break;
+            case "cpm-z80":
+                Assert.Equal(original, image.Data.AsSpan(Cpm1581DataDisk.FirstByte +
+                    Cpm1581DataDisk.DirectoryBlocks * Cpm1581DataDisk.BlockSize, original.Length).ToArray());
+                break;
+        }
+    }
+
+    [Theory]
+    [InlineData("mac", 819_200)]
+    [InlineData("apple2", 143_360)]
+    public void RejectsAnUnformattedImageOfTheExpectedSize(string platform, int size)
+    {
+        var image = Path.Combine(_root.FullName, "blank");
+        File.WriteAllBytes(image, new byte[size]);
+        Assert.Throws<InvalidDataException>(() => ProjectDiskImage.Create(platform, image));
+    }
+
+    private static void AssertFat12Contents(byte[] image, byte[] program)
+    {
+        Assert.Equal("FRTOSGUIEXE"u8.ToArray(), image.AsSpan(19 * 512, 11).ToArray());
+        Assert.Equal(program.Length, BinaryPrimitives.ReadInt32LittleEndian(image.AsSpan(19 * 512 + 28)));
+        Assert.Equal(program, image.AsSpan(33 * 512, program.Length).ToArray());
+        Assert.Equal(image.AsSpan(512, 9 * 512).ToArray(), image.AsSpan(10 * 512, 9 * 512).ToArray());
+    }
+
+    private static void AssertAmigaContents(byte[] image, byte[] program)
+    {
+        int Long(int block, int word) => BinaryPrimitives.ReadInt32BigEndian(image.AsSpan(block * 512 + word * 4));
+        var header = Enumerable.Range(6, 72).Select(word => Long(880, word))
+            .First(block => block != 0 && image.AsSpan(block * 512 + 433, 7).SequenceEqual("Program"u8));
+        Assert.Equal(program.Length, Long(header, 81));
+        Assert.Equal(16, Long(Long(header, 126), 0));
+        using var buffer = new MemoryStream();
+        for (var block = Long(header, 4); block != 0; block = Long(block, 4))
+        {
+            buffer.Write(image, block * 512 + 24, Long(block, 3));
+        }
+        Assert.Equal(program, buffer.ToArray());
+    }
+
+    private static void AssertD64Contents(byte[] image, byte[] program)
+    {
+        var directory = (17 * 21 + 1) * 256;
+        Assert.Equal(0x82, image[directory + 2]);
+        var track = image[directory + 3];
+        var sector = image[directory + 4];
+        using var buffer = new MemoryStream();
+        while (track != 0)
+        {
+            var offset = ((track - 1) * 21 + sector) * 256;
+            track = image[offset];
+            sector = image[offset + 1];
+            buffer.Write(image, offset + 2, track == 0 ? sector - 1 : 254);
+        }
+        Assert.Equal(program, buffer.ToArray());
+    }
+
+    public void Dispose() => _root.Delete(recursive: true);
+}

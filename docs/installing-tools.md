@@ -26,6 +26,9 @@ licensed media are downloaded; the script ends with the list of what you still n
 C64 Forever for the Commodore 64, a ROM dump from hardware you own for Apple II and Macintosh.
 Each platform guide lists manual installation steps.
 
+Install Greaseweazle and OpenCBM separately if you plan to write physical disks. Configure their folders on the
+**Greaseweazle** and **XUM1541** tabs in **Tools > Options**. [Floppy hardware guide](floppy-hardware.md)
+
 ## Windows and tool directories
 
 If you installed the framework-dependent build, install the **x64 .NET 10 Desktop Runtime** from

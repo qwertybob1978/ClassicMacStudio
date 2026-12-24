@@ -167,6 +167,14 @@ their locator; tests pass `resolver.Environment` explicitly (`ToolDirectoryTests
 (Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
 entry is validated and shown but PCem itself is not redirected.
 
+**Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
+validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
+image writers and packages Commodore PRGs into D64. `FloppyHardware` builds argument lists for Greaseweazle and
+OpenCBM and streams their output with a cancellation token and deadline. `FloppyWriteWindow` confirms the destination
+before starting a process, compares IEC read-back bytes, and saves logs in the IDE data folder under `floppy-logs/`.
+`ToolOptionsWindow` has independent interface tabs and stores drive and verification preferences in
+`settings.json` under `floppyHardware`. [Floppy hardware guide](floppy-hardware.md)
+
 The Macintosh build translates the workspace's `src/` and `build/` paths for WSL and passes them directly to CMake.
 Unchanged generated sources retain their timestamps, so CMake reuses each project's object files on the next build.
 The same build directory holds the HFS disk, MacBinary and linked ELF for deploy and memory reporting.

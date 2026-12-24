@@ -1,0 +1,129 @@
+using System.Collections.Concurrent;
+using ClassicMacIde.Core.Platforms;
+using ClassicMacIde.Core.Platforms.Toolchains;
+
+namespace ClassicMacIde.Core.Tests;
+
+public sealed class FloppyHardwareTests : IDisposable
+{
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("cms floppy test ");
+
+    [Fact]
+    public void GreaseweazleSupportsEveryPlatformAndPreservesThePathAsOneArgument()
+    {
+        foreach (var platform in RetroPlatformCatalog.CreateDefault().All)
+        {
+            var medium = ProjectDiskImage.ForPlatform(platform.Id)!;
+            var image = Path.Combine(_root.FullName, "Lab & Development" + medium.Extension);
+            var command = Assert.Single(FloppyHardware.WriteCommands(FloppyWriter.Greaseweazle, medium, Tool("gw"),
+                image, "", new() { GreaseweazlePort = "COM3", GreaseweazleDrive = "B" }));
+            Assert.Equal(new[] { "write", $"--format={medium.FluxFormat}", "--drive=B", "--retries=3", "--device=COM3", image },
+                command.Arguments);
+        }
+    }
+
+    [Fact]
+    public void StepsShortMediaAndLetsTheUserDisableVerification()
+    {
+        var options = new FloppyHardwareSettings { GreaseweazleDoubleStep = true, GreaseweazleVerify = false };
+        var apple = Assert.Single(FloppyHardware.WriteCommands(FloppyWriter.Greaseweazle, ProjectDiskImage.Apple, Tool("gw"),
+            Tool("game.po"), "", options));
+        Assert.Contains("--tracks=c=0-34:step=2", apple.Arguments);
+        Assert.Contains("--no-verify", apple.Arguments);
+        var amiga = Assert.Single(FloppyHardware.WriteCommands(FloppyWriter.Greaseweazle, ProjectDiskImage.Amiga, Tool("gw"),
+            Tool("game.adf"), "", options));
+        Assert.DoesNotContain(amiga.Arguments, argument => argument.StartsWith("--tracks=", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("c64", ".d64", "d64copy.exe", "serial1")]
+    [InlineData("c64u", ".d64", "d64copy.exe", "serial1")]
+    [InlineData("cpm-z80", ".d81", "imgcopy.exe", "original")]
+    public void XumWritesAndReadsTheSameDevice(string platform, string extension, string tool, string transfer)
+    {
+        var medium = ProjectDiskImage.ForPlatform(platform)!;
+        var image = Tool("Game" + extension);
+        var copy = Tool("Check" + extension);
+        Assert.Equal(tool, FloppyHardware.XumCopyProgram(medium));
+        var commands = FloppyHardware.WriteCommands(FloppyWriter.Xum1541, medium, Tool(tool), image, copy,
+            new() { CommodoreDevice = 9, CommodoreTransfer = "serial1" });
+        Assert.Equal(2, commands.Count);
+        Assert.All(commands, command =>
+        {
+            Assert.Contains("--adapter=xum1541", command.Arguments);
+            Assert.Contains("--transfer=" + transfer, command.Arguments);
+        });
+        Assert.Equal(new[] { image, "9" }, commands[0].Arguments.TakeLast(2));
+        Assert.Equal(new[] { "--error-map=never", "9", copy }, commands[1].Arguments.TakeLast(3));
+    }
+
+    [Theory]
+    [InlineData("dos-x86")]
+    [InlineData("mac")]
+    [InlineData("amiga")]
+    [InlineData("apple2")]
+    public void XumRejectsOtherPlatforms(string platform) =>
+        Assert.Throws<ArgumentException>(() => FloppyHardware.WriteCommands(FloppyWriter.Xum1541,
+            ProjectDiskImage.ForPlatform(platform)!, Tool("d64copy.exe"), Tool("Game"), "", new()));
+
+    [Fact]
+    public void ResolvesTheConfiguredFloppyToolsAndChecksForTheImageCopyProgram()
+    {
+        File.WriteAllText(Tool("gw.exe"), "");
+        File.WriteAllText(Tool("cbmctrl.exe"), "");
+        File.WriteAllText(Tool("d64copy.exe"), "");
+        var resolver = new ToolDirectoryResolver(new Dictionary<string, string>
+        {
+            ["greaseweazle"] = _root.FullName, ["opencbm"] = _root.FullName,
+        }, _ => null);
+        Assert.Equal(Tool("gw.exe"), FloppyHardware.Locate(FloppyWriter.Greaseweazle, ProjectDiskImage.Dos, resolver));
+        Assert.Equal(Tool("d64copy.exe"), FloppyHardware.Locate(FloppyWriter.Xum1541, ProjectDiskImage.Commodore, resolver));
+        Assert.Null(FloppyHardware.Locate(FloppyWriter.Xum1541, ProjectDiskImage.Cpm, resolver));
+    }
+
+    [Fact]
+    public void FloppySettingsRoundTripAndNormalizeOutOfRangeValues()
+    {
+        var store = new ClassicMacIdeSettingsStore(Tool("settings.json"));
+        Assert.True(store.Load().FloppyHardware.GreaseweazleVerify);
+        store.Save(new ClassicMacIdeSettings
+        {
+            FloppyHardware = new()
+            {
+                GreaseweazlePort = " COM8 ", GreaseweazleRetries = 20, CommodoreDevice = 7,
+                CommodoreVerify = false, CommodoreTransfer = "unknown",
+            },
+        });
+        var hardware = store.Load().FloppyHardware;
+        Assert.Equal("COM8", hardware.GreaseweazlePort);
+        Assert.Equal(10, hardware.GreaseweazleRetries);
+        Assert.Equal(8, hardware.CommodoreDevice);
+        Assert.Equal("auto", hardware.CommodoreTransfer);
+        Assert.False(hardware.CommodoreVerify);
+    }
+
+    [Theory]
+    [InlineData("All tracks verified", true, true)]
+    [InlineData("No tracks verified (Reason: Verify disabled)", false, true)]
+    [InlineData("No tracks verified (Reason: Verify unavailable)", true, false)]
+    [InlineData("Command Failed: No Index", false, false)]
+    public void RequiresACompletionReportFromGreaseweazle(string line, bool verify, bool success) =>
+        Assert.Equal(success, FloppyHardware.IsGreaseweazleWriteComplete(line, verify));
+
+    [Fact]
+    public async Task RunnerStreamsBothOutputsAndReturnsTheExitCode()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var notes = new ConcurrentQueue<string>();
+        var command = new ToolCommand(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            ["/d", "/c", "echo progress & echo diagnostic >&2 & exit /b 7"], _root.FullName);
+        var code = await FloppyHardware.RunAsync(command, notes.Enqueue, TimeSpan.FromSeconds(10));
+        Assert.Equal(7, code);
+        Assert.Contains(notes, line => line.Trim() == "progress");
+        Assert.Contains(notes, line => line.Trim() == "diagnostic");
+    }
+
+    private string Tool(string name) => Path.Combine(_root.FullName, name);
+
+    public void Dispose() => _root.Delete(recursive: true);
+}

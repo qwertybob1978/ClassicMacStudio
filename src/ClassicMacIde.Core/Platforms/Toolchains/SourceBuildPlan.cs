@@ -27,6 +27,12 @@ public sealed record SourceBuildPlan(
 
     public bool CanBuild => Missing.Count == 0;
 
+    public static string ProgramNameFor(string projectName)
+    {
+        var name = new string(projectName.Where(char.IsAsciiLetterOrDigit).ToArray());
+        return name.Length == 0 ? "program" : name;
+    }
+
     /// <summary>
     /// Plans a build of <c>src/*.c</c> in <paramref name="projectDirectory"/> into <c>build/</c> for a source platform.
     /// Returns a plan whose <see cref="Missing"/> lists the absent tools when they are not installed.
@@ -49,11 +55,7 @@ public sealed record SourceBuildPlan(
                                            !Path.GetFileName(path).Equals("retro_gfx_host.c", StringComparison.OrdinalIgnoreCase));
         var settings = environment ?? ToolDirectories.Environment;
         var fps = graphics && settings("RETRO_FPS") == "1";
-        var name = new string(projectName.Where(char.IsAsciiLetterOrDigit).ToArray());
-        if (name.Length == 0)
-        {
-            name = "program";
-        }
+        var name = ProgramNameFor(projectName);
 
         var missing = new List<string>();
         var copies = new List<BuildCopy>();

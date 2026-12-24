@@ -148,7 +148,15 @@ public static class ToolDirectoryCatalog
             dir => Directory.Exists(System.IO.Path.Combine(dir, "Shared")),
             _ => [@"C:\Users\Public\Documents\Amiga Files"]),
         Wsl("amiga-gcc", "amiga-gcc prefix (inside WSL)", "Linux install prefix of the Amiga cross compiler.", "AMIGA_GCC_PREFIX", "~/amiga/opt"),
+        Exe("greaseweazle", "Greaseweazle tools", "Greaseweazle", "Folder containing gw.exe.", "CLASSICSTUDIO_GREASEWEAZLE", ["gw.exe"],
+            root => NonEmpty(Local(root, "greaseweazle"), FindOnPath("gw.exe") ?? "")),
+        Exe("opencbm", "OpenCBM tools", "XUM1541", "Folder with cbmctrl.exe, d64copy.exe and imgcopy.exe.", "CLASSICSTUDIO_OPENCBM", ["cbmctrl.exe"],
+            root => NonEmpty(Local(root, "opencbm"), FindOnPath("cbmctrl.exe") ?? "")),
     ];
+
+    private static string? FindOnPath(string executable) =>
+        Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Select(directory => directory.Trim('"')).FirstOrDefault(directory => HasFile(directory, executable));
 }
 
 /// <summary>

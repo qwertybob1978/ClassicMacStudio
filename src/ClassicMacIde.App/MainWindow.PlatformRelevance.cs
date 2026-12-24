@@ -16,6 +16,7 @@ public partial class MainWindow
     {
         var id = RelevancePlatformId;
         SaveTemplateMenuItem.IsEnabled = id is not null;
+        UpdateDiskExportAvailability();
         bool Visible(PlatformCommand command) => PlatformRelevance.IsVisible(id, command);
         static Visibility Show(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 

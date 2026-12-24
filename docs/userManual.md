@@ -600,10 +600,23 @@ for the settings used by each target.
 - Type a folder or press **...** to browse. An empty row uses the environment variable or an auto-detected location.
 - Green means the tool was found, red means the typed path is invalid, and grey means no tool was found.
   Blue indicates a Linux path that Windows cannot check.
-- The **Feedback** field at the top holds the address that Help > Send feedback and the crash dialog mail their reports to. It is empty until you set it; see [Feedback and crash reports](#feedback-and-crash-reports).
+- **Greaseweazle** and **XUM1541** each have a tab for the tool folder, drive and verification settings, and device
+  detection. **Code assistance** and **Feedback** have their own tabs. Set an address on **Feedback** if you use
+  [Feedback and crash reports](#feedback-and-crash-reports).
 - Settings live in `%LOCALAPPDATA%\ClassicStudio\settings.json` per user.
 
-![Tools > Options](images/tool-options.png)
+![Tools > Options > Greaseweazle](images/apps/floppy-options.png)
+
+### Save or write a compiled floppy
+
+1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target.
+2. To write a physical disk, configure the interface and drive in **Tools > Options**. Use **Detect** to check the connection.
+3. Open **Home > Write to floppy**. Check the image format, destination and verification setting. On a Commodore
+   target, choose XUM1541 / ZoomFloppy or Greaseweazle.
+4. Choose **Prepare only…** to save an image and display the commands without running them. To use the drive,
+   insert a suitable disk, choose **Write floppy**, and confirm the overwrite. Watch the output for verification or errors.
+
+See the [floppy hardware guide](floppy-hardware.md) for disk formats and drive requirements.
 
 ## 7. Game tests (Tests pane)
 

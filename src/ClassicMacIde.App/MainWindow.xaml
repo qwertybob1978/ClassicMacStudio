@@ -138,6 +138,14 @@
                 </MenuItem>
             </MenuItem>
             <MenuItem Header="_Run">
+                <MenuItem x:Name="SaveDiskImageMenuItem"
+                          Header="Save Compiled Project to Disk Image..."
+                          IsEnabled="False"
+                          Click="SaveDiskImage_Click" />
+                <MenuItem x:Name="WriteDiskMenuItem"
+                          Header="Save Compiled Project to Disk..."
+                          IsEnabled="False"
+                          Click="WriteDisk_Click" />
                 <MenuItem x:Name="MiniVmacMenuItem"
                           Header="Mini vMac (Mac SE)"
                           IsCheckable="True"
@@ -400,6 +408,30 @@
                                 <StackPanel HorizontalAlignment="Center">
                                     <local:MaterialIcon Kind="Stop" Size="25" Foreground="{DynamicResource Theme.Danger}" />
                                     <TextBlock Text="Stop Emulator" FontSize="11" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="SaveDiskImageButton"
+                                    Style="{StaticResource RibbonCommandButtonStyle}"
+                                    MinWidth="70"
+                                    IsEnabled="False"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    AutomationProperties.Name="Save compiled project to disk image"
+                                    Click="SaveDiskImage_Click">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <local:MaterialIcon Kind="ContentSave" Size="25" />
+                                    <TextBlock Text="Disk image" FontSize="11" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="WriteDiskButton"
+                                    Style="{StaticResource RibbonCommandButtonStyle}"
+                                    MinWidth="86"
+                                    IsEnabled="False"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    AutomationProperties.Name="Write compiled project to floppy"
+                                    Click="WriteDisk_Click">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <local:MaterialIcon Kind="Export" Size="25" />
+                                    <TextBlock Text="Write to floppy" FontSize="11" HorizontalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                             </StackPanel>

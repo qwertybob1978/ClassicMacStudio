@@ -1,8 +1,10 @@
 ﻿using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using ClassicMacIde.Core;
 using ClassicMacIde.Core.Platforms;
+using ClassicMacIde.Core.Platforms.Toolchains;
 
 namespace ClassicMacIde.App;
 
@@ -234,6 +236,7 @@ internal static class SmokeTest
             {
                 SaveScreenshot(options, optionsShot);
             }
+            CheckFloppyWindows(options, windows, dataDirectory);
 
             Track(new HelpWindow(), windows).Show();
             Track(new SerialTerminalWindow(null, null), windows).Show();
@@ -307,6 +310,46 @@ internal static class SmokeTest
         encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
         using var stream = File.Create(path);
         encoder.Save(stream);
+    }
+
+    private static void CheckFloppyWindows(ToolOptionsWindow options, List<Window> windows, string directory)
+    {
+        var tabs = ((DockPanel)options.Content).Children.OfType<TabControl>().Single();
+        string[] labels = ["Tool directories", "Greaseweazle", "XUM1541", "Code assistance", "Feedback"];
+        if (!tabs.Items.OfType<TabItem>().Select(tab => tab.Header as string).SequenceEqual(labels))
+        {
+            throw new InvalidOperationException("The tabbed Options dialog is missing a settings page.");
+        }
+        foreach (var tab in tabs.Items.OfType<TabItem>())
+        {
+            tabs.SelectedItem = tab;
+            Pump();
+            if (tab.Content is not ScrollViewer { ActualHeight: > 0 })
+            {
+                throw new InvalidOperationException($"The Options tab '{tab.Header}' did not render.");
+            }
+        }
+
+        tabs.SelectedIndex = 1;
+        Pump();
+        var optionsShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_OPTIONS_SHOT");
+        if (!string.IsNullOrWhiteSpace(optionsShot)) SaveScreenshot(options, optionsShot);
+
+        var program = Path.Combine(directory, "Sample.prg");
+        File.WriteAllBytes(program, [0x01, 0x08, 0x00, 0x00]);
+        var image = ProjectDiskImage.Create("c64", program);
+        var resolver = new ToolDirectoryResolver(new Dictionary<string, string>(), _ => null);
+        var writer = Track(new FloppyWriteWindow(image, "Sample", false, options.FloppySettings, resolver), windows);
+        writer.Show();
+        Pump();
+        var prepared = Path.Combine(directory, "Prepared.d64");
+        writer.PrepareImage(prepared);
+        if (writer.Result is null || !File.ReadAllBytes(prepared).AsSpan().SequenceEqual(image.Data))
+        {
+            throw new InvalidOperationException("The floppy dialog did not prepare the compiled image.");
+        }
+        var writerShot = Environment.GetEnvironmentVariable("CLASSICSTUDIO_SMOKE_FLOPPY_WRITE_SHOT");
+        if (!string.IsNullOrWhiteSpace(writerShot)) SaveScreenshot(writer, writerShot);
     }
 
     /// <summary>

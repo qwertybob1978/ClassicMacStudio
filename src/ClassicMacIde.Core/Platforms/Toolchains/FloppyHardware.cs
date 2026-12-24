@@ -1,0 +1,189 @@
+using System.Diagnostics;
+using System.Globalization;
+
+namespace ClassicMacIde.Core.Platforms.Toolchains;
+
+public enum FloppyWriter
+{
+    Greaseweazle,
+    Xum1541,
+}
+
+public sealed record FloppyHardwareSettings
+{
+    public string GreaseweazlePort { get; init; } = "";
+    public string GreaseweazleDrive { get; init; } = "A";
+    public int GreaseweazleRetries { get; init; } = 3;
+    public bool GreaseweazleDoubleStep { get; init; }
+    public bool GreaseweazleVerify { get; init; } = true;
+    public int CommodoreDevice { get; init; } = 8;
+    public string CommodoreTransfer { get; init; } = "auto";
+    public bool CommodoreVerify { get; init; } = true;
+
+    public static IReadOnlyList<string> Drives { get; } = ["A", "B", "0", "1", "2"];
+    public static IReadOnlyList<string> TransferModes { get; } = ["auto", "original", "serial1", "serial2"];
+
+    public FloppyHardwareSettings Normalized() => this with
+    {
+        GreaseweazlePort = GreaseweazlePort?.Trim() ?? "",
+        GreaseweazleDrive = Drives.Contains(GreaseweazleDrive) ? GreaseweazleDrive : "A",
+        GreaseweazleRetries = Math.Clamp(GreaseweazleRetries, 0, 10),
+        CommodoreDevice = Math.Clamp(CommodoreDevice, 8, 11),
+        CommodoreTransfer = TransferModes.Contains(CommodoreTransfer) ? CommodoreTransfer : "auto",
+    };
+}
+
+public static class FloppyHardware
+{
+    private const string XumAdapter = "--adapter=xum1541";
+    private static readonly IReadOnlyDictionary<string, string> GreaseweazleEnvironment =
+        new Dictionary<string, string> { ["PYTHONUNBUFFERED"] = "1" };
+
+    public static string? Locate(FloppyWriter writer, FloppyMedium medium, ToolDirectoryResolver resolver)
+    {
+        if (writer == FloppyWriter.Greaseweazle)
+        {
+            return LocateControl(writer, resolver);
+        }
+
+        if (!medium.SupportsXum1541)
+        {
+            return null;
+        }
+
+        var control = LocateControl(writer, resolver);
+        if (string.IsNullOrEmpty(control))
+        {
+            return null;
+        }
+        var command = Path.Combine(Path.GetDirectoryName(control)!, XumCopyProgram(medium));
+        return File.Exists(command) ? command : null;
+    }
+
+    public static string XumCopyProgram(FloppyMedium medium) => medium.Extension == ".d81" ? "imgcopy.exe" : "d64copy.exe";
+
+    public static string? LocateControl(FloppyWriter writer, ToolDirectoryResolver resolver)
+    {
+        var tool = resolver.Resolve(writer == FloppyWriter.Greaseweazle ? "greaseweazle" : "opencbm");
+        return tool is { IsValid: true, Path: { } path }
+            ? Path.GetFullPath(tool.Definition.ToEnvironmentValue(path))
+            : null;
+    }
+
+    public static ToolCommand Detect(FloppyWriter writer, string executable, FloppyHardwareSettings settings)
+    {
+        var options = settings.Normalized();
+        return writer == FloppyWriter.Greaseweazle
+            ? new ToolCommand(executable, ["info", .. GreaseweazlePort(options)], WorkingDirectory(executable))
+            : new ToolCommand(executable, [XumAdapter, "detect"], WorkingDirectory(executable));
+    }
+
+    public static IReadOnlyList<ToolCommand> WriteCommands(
+        FloppyWriter writer, FloppyMedium medium, string executable, string image, string readBack, FloppyHardwareSettings settings)
+    {
+        var options = settings.Normalized();
+        if (writer == FloppyWriter.Greaseweazle)
+        {
+            string[] stepping = options.GreaseweazleDoubleStep && medium.Cylinders < 80
+                ? [$"--tracks=c=0-{medium.Cylinders - 1}:step=2"] : [];
+            return
+            [
+                new ToolCommand(executable,
+                    ["write", $"--format={medium.FluxFormat}", $"--drive={options.GreaseweazleDrive}",
+                        "--retries=" + options.GreaseweazleRetries.ToString(CultureInfo.InvariantCulture),
+                        .. GreaseweazlePort(options), .. stepping,
+                        .. (options.GreaseweazleVerify ? Array.Empty<string>() : ["--no-verify"]),
+                        Path.GetFullPath(image)], WorkingDirectory(executable), GreaseweazleEnvironment),
+            ];
+        }
+
+        if (!medium.SupportsXum1541)
+        {
+            throw new ArgumentException("XUM1541 requires a Commodore disk format.", nameof(medium));
+        }
+
+        var device = options.CommodoreDevice.ToString(CultureInfo.InvariantCulture);
+        string[] transport = medium == ProjectDiskImage.Cpm
+            ? [XumAdapter, "--drive-type=1581", "--no-warp", "--transfer=original"]
+            : [XumAdapter, "--no-warp", "--transfer=" + options.CommodoreTransfer];
+        var folder = WorkingDirectory(executable);
+        var write = new ToolCommand(executable, [.. transport, Path.GetFullPath(image), device], folder);
+        return options.CommodoreVerify
+            ? [write, new ToolCommand(executable, [.. transport, "--error-map=never", device, Path.GetFullPath(readBack)], folder)]
+            : [write];
+    }
+
+    private static string WorkingDirectory(string executable) =>
+        Path.GetDirectoryName(Path.GetFullPath(executable))!;
+
+    private static string[] GreaseweazlePort(FloppyHardwareSettings settings) =>
+        settings.GreaseweazlePort.Length == 0 ? [] : ["--device=" + settings.GreaseweazlePort];
+
+    public static bool IsGreaseweazleWriteComplete(string line, bool verify) =>
+        verify
+            ? line.Trim().Equals("All tracks verified", StringComparison.OrdinalIgnoreCase)
+            : line.Contains("Reason: Verify disabled", StringComparison.OrdinalIgnoreCase);
+
+    public static async Task<int> RunAsync(
+        ToolCommand command, Action<string> onOutput, TimeSpan timeout, CancellationToken cancellationToken = default)
+    {
+        var info = new ProcessStartInfo(command.FileName)
+        {
+            WorkingDirectory = command.WorkingDirectory,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+        };
+        foreach (var argument in command.Arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
+        if (command.Environment is { } environment)
+        {
+            foreach (var (name, value) in environment)
+            {
+                info.Environment[name] = value;
+            }
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        using var process = Process.Start(info) ?? throw new InvalidOperationException("The floppy tool did not start.");
+        void Report(object? sender, DataReceivedEventArgs args)
+        {
+            if (args.Data is { } line)
+            {
+                onOutput(line);
+            }
+        }
+
+        process.OutputDataReceived += Report;
+        process.ErrorDataReceived += Report;
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(timeout);
+        try
+        {
+            await process.WaitForExitAsync(deadline.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+            }
+            catch (InvalidOperationException) when (process.HasExited) { }
+            catch (System.ComponentModel.Win32Exception) when (process.HasExited) { }
+
+            await process.WaitForExitAsync();
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new TimeoutException("The floppy tool timed out.");
+        }
+
+        return process.ExitCode;
+    }
+}

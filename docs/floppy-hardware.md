@@ -1,0 +1,62 @@
+# Floppy hardware
+
+Build the project and choose **Home > Disk image** to export it. Choose **Home > Write to floppy** to use a physical
+drive. Both commands also appear in the **Run** menu. Insert a writable disk of the appropriate type. A floppy
+write overwrites its contents.
+
+| Target | Image made by the IDE | Physical interface and disk |
+|---|---|---|
+| Macintosh | Raw 800 KB HFS `.dsk` containing the application | Greaseweazle, compatible 3.5-inch DD drive and disk |
+| MS-DOS | 1.44 MB FAT12 `.img` containing `FRTOSGUI.EXE` | Greaseweazle, 3.5-inch HD drive and disk |
+| Amiga | 880 KB OFS `.adf` with a startup sequence | Greaseweazle, 3.5-inch DD drive and disk |
+| Commodore 64 / 128 and C64 Ultimate | 35-track `.d64` containing the compiled PRG | XUM1541 / ZoomFloppy with a 1541-compatible drive, or Greaseweazle with a compatible 5.25-inch drive |
+| Apple II | 140 KB ProDOS-order `.po` from the build | Greaseweazle, compatible 5.25-inch drive and disk |
+| C128 CP/M | 800 KB `.d81` containing the compiled `.COM` | Greaseweazle with a compatible 3.5-inch DD drive, or XUM1541 / ZoomFloppy with a 1581 and OpenCBM `imgcopy` |
+
+Boot the target OS separately for Macintosh, DOS and C128 CP/M data disks. The Apple II build uses your own ProDOS
+template. The Amiga image starts the program from its own startup sequence on a compatible Kickstart machine.
+[Installing tools and supplying system media](installing-tools.md)
+
+## Greaseweazle
+
+1. Install the Windows tools from the [Greaseweazle releases](https://github.com/keirf/greaseweazle/releases). Use
+   version 1.17 or later for ProDOS-order Apple II images.
+2. Use a PC-style drive with the correct data cable, drive-select jumper and power supply. On a twisted PC cable,
+   match A or B to the drive's connector. For a straight Shugart cable, match the numbered selection to the jumper.
+   Check the pinout before connecting a 26-pin drive or any drive with a proprietary connector.
+3. In **Tools > Options > Greaseweazle**, choose the folder containing `gw.exe`. Leave the serial port blank for
+   automatic detection, or enter its COM port. Select **Detect** to run `gw info` and see the detected board and firmware.
+4. Select the drive, verification retry count and whether to double-step when using a compatible 80-track drive for
+   short-format media. Save the settings. Use media of the density indicated in the table.
+
+The IDE uses `gw write --format=… --drive=… --retries=…`. Verification is enabled by default. If detection or writing
+fails, check the USB cable, drive power, select jumper, ribbon orientation and disk write-protect tab.
+[Greaseweazle setup and documentation](https://github.com/keirf/greaseweazle/wiki)
+
+## XUM1541 and ZoomFloppy
+
+1. Install OpenCBM with its XUM1541 plugin and the USB driver recommended for your adapter. Connect the powered
+   Commodore drive to the adapter's IEC port. [OpenCBM installation guide](https://opencbm.trikaliotis.net/)
+2. In **Tools > Options > XUM1541**, choose the folder containing `cbmctrl.exe` and the copy program for your disk.
+   Select **Detect** to run `cbmctrl --adapter=xum1541 detect`.
+3. Select the drive's IEC device number (8–11). Use **auto** transfer for D64 unless your setup needs another mode.
+   D81 uses the original transfer mode on a 1581. Save the settings.
+4. Use a formatted, writable disk. For D64 the IDE sends the image to the selected device with `d64copy`; for D81 it
+   uses `imgcopy`. When verification is enabled, it reads the disk back to a temporary file and compares the bytes.
+   [d64copy reference](https://opencbm.trikaliotis.net/opencbm-21.html) · [imgcopy reference](https://www.gsp.com/cgi-bin/man.cgi?section=1&topic=imgcopy)
+
+## Prepare, write and verify
+
+- **Prepare only…** saves the image and displays the planned commands and image SHA-256 without starting the tools.
+- **Write floppy** shows the interface, drive, format and image size before starting. The dialog flags source changes
+  newer than the compiled file. If you cancel a write, rebuild if needed and write the entire image again.
+- **Copy diagnostics** copies the output. Completed, failed and cancelled writes save a log under
+  `%LOCALAPPDATA%\ClassicStudio\floppy-logs` by default.
+
+![ClassicStudio write dialog and interface selection](images/apps/floppy-write.png)
+
+## Verification status
+
+Image export, command construction and process handling are covered by the software tests. Greater confidence in
+compatibility requires writing the image, verifying it and loading the program on the corresponding real machine.
+Physical detection, writing, read-back and boot checks are pending for both interfaces.
