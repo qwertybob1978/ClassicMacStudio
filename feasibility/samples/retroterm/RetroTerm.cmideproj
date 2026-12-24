@@ -1,6 +1,8 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 4,
+  "ide": "ClassicStudio 1.0.0",
   "name": "RetroTerm",
+  "platformId": "mac",
   "targetProfileId": "mac-se-68k",
   "formTitle": "RetroTerm 0.2",
   "formTypeName": "RetroTermForm",
@@ -17,6 +19,7 @@
     "width": 462,
     "height": 262
   },
+  "applicationInfo": null,
   "controls": [
     {
       "id": "ConnectionStatus",

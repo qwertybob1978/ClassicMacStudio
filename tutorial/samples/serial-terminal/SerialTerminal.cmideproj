@@ -1,6 +1,8 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 4,
+  "ide": "ClassicStudio 1.0.0",
   "name": "SerialTerminal",
+  "platformId": "mac",
   "targetProfileId": "mac-color-classic-68k",
   "formTitle": "Serial Terminal Demo",
   "formTypeName": "TerminalForm",
@@ -17,6 +19,7 @@
     "width": null,
     "height": null
   },
+  "applicationInfo": null,
   "controls": [
     {
       "id": "Instructions",

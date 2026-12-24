@@ -1,6 +1,8 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 4,
+  "ide": "ClassicStudio 1.0.0",
   "name": "TextAdventure",
+  "platformId": "mac",
   "targetProfileId": "mac-se-68k",
   "formTitle": "Treasure Cave",
   "formTypeName": "AdventureForm",
@@ -17,6 +19,7 @@
     "width": 462,
     "height": 262
   },
+  "applicationInfo": null,
   "controls": [
     {
       "id": "SceneText",

@@ -21,11 +21,25 @@ public sealed class ClassicMacProjectMigrationTests : IDisposable
     private string SamplePath(string name) =>
         Path.Combine(AppContext.BaseDirectory, "Samples", name + ".cmideproj");
 
+    /// <summary>The samples as they were saved in schema 1, kept so that upgrading an old project stays tested.</summary>
+    private static string OldPath(string name) =>
+        Path.Combine(AppContext.BaseDirectory, "Fixtures", "v1", name + ".cmideproj");
+
     [Theory]
     [MemberData(nameof(SampleNames))]
-    public void ShippedSampleProjectsMigrateAndRoundTripAsCurrentSchema(string name)
+    public void ShippedSampleProjectsAreSavedInTheCurrentSchema(string name)
     {
-        var original = File.ReadAllText(SamplePath(name));
+        var shipped = File.ReadAllText(SamplePath(name)).ReplaceLineEndings("\n").TrimEnd();
+        Assert.Equal(ClassicMacProjectSerializer.CurrentSchemaVersion, ClassicMacProjectSerializer.DetectSchemaVersion(shipped));
+        var saved = ClassicMacProjectSerializer.Serialize(ClassicMacProjectSerializer.Deserialize(shipped, _registry));
+        Assert.Equal(shipped, saved.ReplaceLineEndings("\n").TrimEnd());
+    }
+
+    [Theory]
+    [MemberData(nameof(SampleNames))]
+    public void OlderProjectsMigrateAndRoundTripAsCurrentSchema(string name)
+    {
+        var original = File.ReadAllText(OldPath(name));
         Assert.Equal(1, ClassicMacProjectSerializer.DetectSchemaVersion(original));
         Assert.Equal(4, ClassicMacProjectSerializer.CurrentSchemaVersion);
 
@@ -47,7 +61,7 @@ public sealed class ClassicMacProjectMigrationTests : IDisposable
     [Fact]
     public void OlderFilesMigrateToTheMacPlatformAndNewFilesKeepTheirPlatform()
     {
-        var original = File.ReadAllText(SamplePath("Notepad"));
+        var original = File.ReadAllText(OldPath("Notepad"));
 
         var migrated = ClassicMacProjectSerializer.Deserialize(original, _registry);
         Assert.Equal("mac", migrated.PlatformId);
@@ -104,7 +118,7 @@ public sealed class ClassicMacProjectMigrationTests : IDisposable
     public void SavingOverAnOlderFileKeepsAOneTimeBackup()
     {
         var path = Path.Combine(_directory, "Old.cmideproj");
-        File.Copy(SamplePath("Notepad"), path);
+        File.Copy(OldPath("Notepad"), path);
         var original = File.ReadAllText(path);
         var project = ClassicMacProjectSerializer.Load(path, _registry);
 
