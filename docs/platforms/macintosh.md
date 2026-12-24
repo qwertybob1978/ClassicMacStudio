@@ -132,7 +132,6 @@ Sunset Circuit uses the tile-based road renderer. The game manuals identify text
 See the [captured game runs](../overview-parts/mac.md) and the [game manuals and screenshots](../games-overview.md).
 
 ![Spreadsheet on the Macintosh Plus](../images/apps/spreadsheet-mac-plus.png)
-![Spreadsheet on a Macintosh Plus](../images/apps/selftest/spreadsheet-mac-plus.png)
 ![LVGL form on a Mac Plus (Mini vMac)](../images/mac-lvgl-form.png)
 ![Word processor on a Mac Plus](../images/apps/word-processor-mac-plus.png)
 

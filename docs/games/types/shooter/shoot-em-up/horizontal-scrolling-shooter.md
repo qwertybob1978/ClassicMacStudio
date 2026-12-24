@@ -9,7 +9,6 @@ boss waiting at the end.
 - A drone scores 50, a gunner 100 (two hits), the boss 500. Touching rock, enemies or their shots costs a life (three to
   start); after a hit you are invulnerable for a moment.
 
-![canyon-strike on the host backend](../../../../../tutorial/games/shooter/shoot-em-up/horizontal-scrolling-shooter/host/canyon-strike_1.png)
 ![canyon-strike on the host backend](../../../../../tutorial/games/shooter/shoot-em-up/horizontal-scrolling-shooter/host/canyon-strike_2.png)
 
 | Amiga 1200 (WinUAE) | Commodore 64 (VICE) |

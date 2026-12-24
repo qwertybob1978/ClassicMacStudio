@@ -770,9 +770,9 @@ row, Ctrl+C/X/V copy, cut and paste, Ctrl+Up/Down transpose, Ctrl+I fades the vo
 
 ![The Music designer for an Amiga project (Paula samples)](images/music-designer-amiga.png)
 
-![The Music designer for a DOS project (PC speaker, OPL cards); the dark theme with the piano roll](images/music-designer-dos.png)
+![The Music designer for a DOS project (PC speaker, OPL cards)](images/music-designer-dos.png)
 
-![Dark theme, piano roll view](images/music-designer-dark-piano-roll.png)
+![The piano roll view of an Amiga project in the dark theme](images/music-designer-dark-piano-roll.png)
 
 #### Recording from a MIDI keyboard
 

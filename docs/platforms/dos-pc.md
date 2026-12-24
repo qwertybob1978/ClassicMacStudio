@@ -62,7 +62,6 @@ in DOSBox-X. Both text and Hercules word processors passed the live self-test. S
 [shared save and open procedure](../platforms-and-examples.md#save-and-open-are-tested).
 
 ![Spreadsheet on MS-DOS VGA](../images/apps/spreadsheet-dos-vga.png)
-![Spreadsheet on MS-DOS after a restart](../images/apps/selftest/spreadsheet-dos-restart.png)
 ![Word processor on MS-DOS (Hercules)](../images/apps/word-processor-dos-hercules.png)
 
 ## Run in PCem

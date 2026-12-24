@@ -18,7 +18,6 @@ then **Build & Run**.
   of the way you are heading. Both are slower than you and never reverse
   except at a dead end.
 
-![Cellar Chase after a few seconds](../../../../../tutorial/games/maze/maze/maze-chase/host/cellar-chase_1.png)
 ![Cellar Chase, ghosts fleeing](../../../../../tutorial/games/maze/maze/maze-chase/host/cellar-chase_2.png)
 
 ## How it is built
