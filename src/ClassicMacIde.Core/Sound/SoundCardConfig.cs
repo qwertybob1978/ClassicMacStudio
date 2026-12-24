@@ -18,7 +18,10 @@ public static class SoundCardConfig
             "gus" => ["sndcard = none", "gus = 1"],
             "cms" => ["sndcard = none", "gameblaster = 1"],
             "ssi2001" => ["sndcard = none", "ssi2001 = 1"],
-            "ps1" or "pssj" or "dss" or "mpu401" => [], // machine-bound or LPT/MIDI devices configured inside PCem
+            "ps1" or "pssj" or "mpu401" => [], // machine-bound or MIDI devices configured inside PCem
+            "dss" => ["sndcard = none", "lpt1_device = dss"],
+            "covox" => ["sndcard = none", "lpt1_device = lpt_dac"],
+            "covox-stereo" => ["sndcard = none", "lpt1_device = lpt_dac_stereo"],
             _ => [$"sndcard = {card.Id}"],
         };
     }
@@ -42,6 +45,10 @@ public static class SoundCardConfig
             case "gus": lines.AddRange(["[sblaster]", "sbtype = none", "", "[gus]", "gus = true", "gusbase = 240", "gusirq = 5", "gusdma = 3", ""]); break;
             case "cms": lines.AddRange(["[sblaster]", "sbtype = gb", "oplmode = cms", ""]); break;
             case "mpu401": lines.AddRange(["[midi]", "mpu401 = intelligent", "mididevice = default", ""]); break;
+            case "dss": lines.AddRange(["[sblaster]", "sbtype = none", "", "[speaker]", "disney = true", ""]); break;
+            case "pssj": lines.AddRange(["[sblaster]", "sbtype = none", "", "[speaker]", "tandy = on", ""]); break;
+            case "ps1": lines.AddRange(["[sblaster]", "sbtype = none", "", "[speaker]", "ps1audio = true", ""]); break;
+            case "ssi2001": lines.AddRange(["[sblaster]", "sbtype = none", "", "[innova]", "innova = true", "sidbase = 280", ""]); break;
         }
 
         if (card.Has(SoundCardCapability.Midi) && card.Id != "mpu401") { lines.AddRange(["[midi]", "mpu401 = intelligent", "mididevice = default", ""]); }
@@ -64,7 +71,7 @@ public static class SoundCardConfig
     /// <summary>Cards a platform can choose from (DOS: all PCem cards; C64: the VICE SID models; others: none).</summary>
     public static IReadOnlyList<SoundCard> CardsFor(string platformId) => Platforms.PlatformFamily.Base(platformId) switch
     {
-        "dos-x86" => SoundCardCatalog.ForEmulator("pcem").ToList(),
+        "dos-x86" => SoundCardCatalog.ForEmulator("pcem").Concat(SoundCardCatalog.ForEmulator("picomem")).ToList(),
         "c64" or "c128" => SoundCardCatalog.ForEmulator("vice").ToList(),
         "apple2" => SoundCardCatalog.ForEmulator("applewin").ToList(),
         "amiga" => SoundCardCatalog.ForEmulator("winuae").ToList(),

@@ -34,6 +34,7 @@ rem Opt-in "Extended PC" package (PicoMEM and EMS): the sources in the project's
 set "XPC_ARGS="
 set "XPC_OBJECTS="
 if exist "%PROJECT%\extended\xpc.h" set "XPC_ARGS=-dXPC_ENABLED -i="%PROJECT%\extended""
+if exist "%SOURCE_DIR%\dosplayer.c" goto :BuildTracker
 set "GFX_SOURCE="
 for %%F in ("%SOURCE_DIR%\retro_gfx_*.c") do set "GFX_SOURCE=%%~fF"
 if exist "%SOURCE_DIR%\ss_dos.c" goto :BuildSheet
@@ -209,6 +210,25 @@ wcc -q -za99 -bt=dos -0 -ml -os -s -zc %SMOKE_DEFINE% %USER_APP_DEFINE% %DISPLAY
     -fo=%USER_OBJECT% "%~1"
 if errorlevel 1 exit /b 1
 echo file %USER_OBJECT%>>user_objects.rsp
+exit /b 0
+
+:BuildTracker
+rem DOS tracker (sound project): the player and its sound card drivers, no kernel and no LVGL.
+if /I "%~2"=="SMOKE" (
+    echo Use Build and Run for the tracker. It has no LVGL smoke mailbox.
+    exit /b 2
+)
+if not exist "%OUTPUT%" mkdir "%OUTPUT%"
+if errorlevel 1 exit /b 2
+call "%WATCOM%\owsetenv.bat" >nul
+if errorlevel 1 exit /b 2
+pushd "%OUTPUT%"
+if errorlevel 1 exit /b 2
+rem -s: the interrupt handlers run on the interrupted stack. 8086 code; 386 instructions only behind a CPU check.
+wcl -q -bt=dos -0 -ml -ox -s -k8192 -i="%SOURCE_DIR%" -fe=TRACKER.EXE "%SOURCE_DIR%\main.c" "%SOURCE_DIR%\dosplayer.c" "%SOURCE_DIR%\dossynth.c" "%SOURCE_DIR%\dospcm.c" "%SOURCE_DIR%\song_data.c"
+if errorlevel 1 goto :BuildFailed
+popd
+echo Built "%OUTPUT%\TRACKER.EXE" for 8086-compatible DOS.
 exit /b 0
 
 :BuildSheet
