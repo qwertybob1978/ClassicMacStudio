@@ -12,6 +12,7 @@ block movement and hit you on contact. Items recover one hit point up to three. 
 
 1. Choose **New > Game > Crypt Delve**. Text editions are available on Mac, DOS, Amiga, C64/C128, Apple II and
    CP/M. Where a compatible display profile is available, choose the graphics edition for the full map in one view.
+   On the Commodore 64 the graphics edition uses the two-colour high resolution screen, so that the characters stay readable.
 2. Choose **Build & Run**. Move with WASD, and press Space when next to an enemy to strike. The map uses @
    for you, E for an enemy, * for a healing item, + for a door and > for stairs. Press Q or Esc to end the expedition.
 3. **Window > Tests** has win, death and quit scripts. The route to the stairs is computed from the checked-in
