@@ -47,6 +47,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Atari 8-bit](platforms/atari-8bit.md) | cc65, Altirra (text programs, spreadsheet, word processor, form designer) |
 | [ZX Spectrum](platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, spreadsheet, word processor, form designer) |
 | [Commodore VIC-20](platforms/vic-20.md) | cc65, VICE xvic (text programs; word processor and form designer with 32 KB) |
+| [Atari ST and STE](platforms/atari-st.md) | m68k-atari-mintelf GCC, Hatari with EmuTOS |
 
 ## Architecture
 
@@ -1276,6 +1277,25 @@ tape routines) and `ss_zx_file.c`, and its application builds use `-zorg=24576`.
 to fit. The runtime `platforms/c64/petwin/petwin.c` has one screen backend per machine; code outside the Commodore
 machines names glyphs with the `G_*` macros. `PetwinPalette.For` holds the colour maps the designer preview shares with
 the runtime (keep them equal). `SmallComputerFormTests` checks the layout, the editors and the build of each profile.
+
+## Atari ST and STE
+
+`Platforms/Source/AtariSt.cs` holds the platform (`atari-st`): four profiles (ST and STE, colour and monochrome) and the
+templates. `Toolchains/AtariStToolchain.cs` builds with `m68k-atari-mintelf-gcc` (`-m68000 -std=gnu99`); the packaged
+compiler does not search its `sys-root`, so the build passes `-isystem`, `-B` and `-L`, and adds `-lgem` when a source
+includes `<gem.h>`. `Emulators/HatariRunner.cs` passes absolute paths only (Hatari stops at a console prompt otherwise)
+and starts a window at zoom 1. `Toolchains/AtariStDisk.cs` writes the FAT12 image and the MSA packing.
+
+Runtime files under `Platforms/Source/Games/`: `st_system.h` (screen, palette, IKBD joystick and mouse vectors, ROM
+font), `st_sound.h` (YM2149, STE DMA), `retro_gfx_atarist.c` (low resolution backend of `retro_gfx.h`: a software
+double buffer in the ST's word-interleaved planes), `retro_game_atarist.c` (text backend, both monitors),
+`mars_st.h` and `mars_st1.c` (Mars Conquest colour and native monochrome). `Apps/ss_term_st.c` is the spreadsheet's
+VT52 terminal; the word processor uses `WP_TERM_VT52` in `wp_cpm_main.c`.
+
+`PortableGameTemplate.Fits` offers no graphical game on a monochrome profile except Mars Conquest. A new game with a
+dedicated 1-bit edition must be added there. `EditorLayouts.Capabilities` drops the Palette editor for monochrome
+profiles (`EditorLayoutTests.AtariStEditorsFollowTheProjectAndTheMonitor`). `AtariStTests` builds every template for
+every profile when `ATARI_GCC_HOME` points to the compiler (about ten minutes).
 
 ## Tool installer script
 

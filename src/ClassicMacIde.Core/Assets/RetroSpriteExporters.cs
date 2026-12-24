@@ -315,6 +315,18 @@ public static class RetroSpriteExporters
         return AssetExporters.ToCArray(name, AssetExporters.ToChunky(bitmap), bitmap.Width);
     }
 
+    /// <summary>1-bit rows for the ST's monochrome screen: most significant bit leftmost, 1 = black, one byte per 8 pixels.</summary>
+    public static string AtariStMonoC(string name, IndexedBitmap bitmap)
+    {
+        ArgumentNullException.ThrowIfNull(bitmap);
+        var stride = (bitmap.Width + 7) / 8;
+        var rows = new byte[stride * bitmap.Height];
+        for (var y = 0; y < bitmap.Height; y++)
+        for (var x = 0; x < bitmap.Width; x++)
+            if (bitmap.Get(x, y) != 0) rows[y * stride + x / 8] |= (byte)(0x80 >> (x % 8));
+        return AssetExporters.ToCArray(name, rows, stride);
+    }
+
     public static string AmigaSpriteC(string name, IndexedBitmap bitmap, int verticalStart, int horizontalStart, bool attached, string storage = "")
     {
         if (!attached)

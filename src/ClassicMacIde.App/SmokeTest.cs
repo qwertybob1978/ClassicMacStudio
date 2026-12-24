@@ -296,6 +296,7 @@ internal static class SmokeTest
                 ("atari8", "atari-800xl", "text-screen", "main.c"),
                 ("zx-spectrum", "zx-48k", "text-screen", "main.c"),
                 ("vic20", "vic20-unexpanded", "text-screen", "main.c"),
+                ("atari-st", "atari-st-color", "tos-program", "main.c"),
             })
             {
                 Checkpoint($"{platformId}/{template}");

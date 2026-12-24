@@ -16,6 +16,7 @@ internal static class EditorGameAssets
             "retro_gfx_c64.c" or "retro_game_cc65.c" => "c64",
             "retro_gfx_amiga.c" or "retro_game_amiga.c" => "amiga",
             "retro_gfx_dos.c" or "retro_game_dos.c" => "dos-x86",
+            "retro_gfx_atarist.c" or "retro_game_atarist.c" => "atari-st",
             "retro_game_cpm.c" => "cpm-z80",
             _ => "mac",
         };

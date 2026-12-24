@@ -33,6 +33,7 @@ public static class MarsProjectAssets
             files["mars_mono_font.h"] = EditorAssetExport.RuntimeFile("mars_mono_font.h");
             if (backend == "retro_gfx_dos.c") files[backend] = EditorAssetExport.RuntimeFile("mars_herc.c");
             else if (backend == "retro_gfx_mac.c") files[backend] = EditorAssetExport.RuntimeFile("mars_mac1.c");
+            else if (backend == "retro_gfx_atarist.c") files[backend] = EditorAssetExport.RuntimeFile("mars_st1.c");
             files.Remove("retro_gfx_dirty.h");
             files.Remove("retro_gfx_fps.h");
         }
@@ -50,9 +51,9 @@ public static class MarsProjectAssets
             files[backend] = EditorAssetExport.RuntimeFile("mars_hgr.c");
             files["retro_aux.h"] = EditorAssetExport.RuntimeFile("retro_aux.h");
         }
-        if (backend is "retro_gfx_mac.c" or "retro_gfx_amiga.c" && !edition.Native)
+        if (backend is "retro_gfx_mac.c" or "retro_gfx_amiga.c" or "retro_gfx_atarist.c" && !edition.Native)
             files[backend] = "#define RETRO_MARS_POINTER 1\n" + files[backend];
-        if (backend is "retro_gfx_mac.c" or "retro_gfx_amiga.c" or "retro_gfx_dos.c" && !edition.Native)
+        if (backend is "retro_gfx_mac.c" or "retro_gfx_amiga.c" or "retro_gfx_dos.c" or "retro_gfx_atarist.c" && !edition.Native)
             files[backend] = "#define RETRO_MARS_PALETTE 1\n" + files[backend];
 
         foreach (var (name, value) in Export(edition, files.GetValueOrDefault)) files[name] = value;
@@ -102,6 +103,8 @@ public static class MarsProjectAssets
             profile = target.Contains("MARS_NATIVE_MONO 1", StringComparison.Ordinal) ? "dos-8088-hercules" : "dos-8088-cga-640";
         else if (backend == "retro_gfx_dos.c" && target.Contains("MARS_SIZE 48", StringComparison.Ordinal))
             profile = "dos-8088-cga-320-palette1";
+        if (backend == "retro_gfx_atarist.c")
+            profile = target.Contains("MARS_NATIVE_MONO 1", StringComparison.Ordinal) ? "atari-st-mono" : "atari-st-color";
         var edition = MarsEdition.For(backend!, profile);
         return Export(edition, file => GameWorkspace.FindData(project, sourceFolder, file) is { } path ? File.ReadAllText(path) : null);
     }
@@ -178,7 +181,7 @@ public static class MarsProjectAssets
         {
             if (row[1].Length > 600 || row[1].Any(c => c is < ' ' or > '~'))
                 throw new InvalidDataException($"Story line '{row[0]}' needs up to 600 printable ASCII characters.");
-            tableText.Append(GameAssetJson.Strings("mars_story_" + row[0], Wrap(row[1], edition.Native ? (edition.Id == "mac" ? 56 : 76) : 29).Append("").ToArray()));
+            tableText.Append(GameAssetJson.Strings("mars_story_" + row[0], Wrap(row[1], edition.Native ? (edition.Id is "mac" or "stmono" ? 56 : 76) : 29).Append("").ToArray()));
         }
         Line($"#endif");
         Header("mars_data.h", tableText.ToString());
@@ -461,7 +464,7 @@ public static class MarsProjectAssets
     private static int[] LogicalPens(IReadOnlyList<ClassicMacRgbColor> palette, IReadOnlyList<ClassicMacRgbColor> original, MarsEdition edition)
     {
         if (edition.Mono) return [0, 1, .. Enumerable.Repeat(1, 14)];
-        if (edition.Id is "dos" or "mac" or "amiga") return Enumerable.Range(0, 16).ToArray();
+        if (edition.Id is "dos" or "mac" or "amiga" or "st") return Enumerable.Range(0, 16).ToArray();
         return palette.Select((color, i) => i == 0 ? 0 : Enumerable.Range(1, 15).MinBy(j =>
         {
             var c = original.Count == 16 ? original[j] : RetroPalette.Commodore64.Colors[j];

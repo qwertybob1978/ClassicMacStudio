@@ -43,6 +43,9 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         Drive: FloppyDriveType.FiveAndQuarterDd);
     public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
 
+    public static readonly FloppyMedium AtariSt = new("Atari ST 720 KB DS/DD", ".st", AtariStDisk.Size, "atarist.720", 80);
+    /// <summary>The compressed image of the same disk, for emulators and tools that read MSA; its size varies.</summary>
+    public static readonly FloppyMedium AtariStMsa = new("Atari ST MSA image (720 KB disk)", ".msa", AtariStDisk.Size, "atarist.720", 80);
     public static readonly FloppyMedium Atari = new("Atari 90 KB single density (bootable)", ".atr", AtariDisk.ImageSize, "atari.90", 40, 1,
         Drive: FloppyDriveType.FiveAndQuarterDd, RawSize: AtariDisk.ImageSize - AtariDisk.HeaderSize);
     public static readonly FloppyMedium SpectrumPlus3 = new("ZX Spectrum +3 180 KB", ".dsk", Plus3Disk.ImageSize, "zx.3dos.ss40", 40, 1,
@@ -56,6 +59,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "c64" or "c64u" or "vic20" => Commodore,
         "apple2" => Apple,
         "cpm-z80" => Cpm,
+        "atari-st" => AtariSt,
         "atari8" => Atari,
         "zx-spectrum" => SpectrumPlus3,
         _ => null,
@@ -65,6 +69,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
     {
         "dos-x86" => [Dos, Dos720, Dos1200, Dos360],
         "mac" => [Macintosh, Macintosh400, Macintosh1440],
+        "atari-st" => [AtariSt, AtariStMsa],
         "c64" or "c64u" => [Commodore, Commodore1571, Commodore1581],
         _ => ForPlatform(platformId) is { } medium ? [medium] : [],
     };
@@ -84,6 +89,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "c64" or "c64u" or "vic20" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
             "cpm-z80" => Path.Combine(output, name + ".com"),
+            "atari-st" => Path.Combine(output, Source.AtariSt.ProgramName(Path.GetFileNameWithoutExtension(projectFile)).ToLowerInvariant() + ".prg"),
             "atari8" => Path.Combine(output, name + ".xex"),
             "zx-spectrum" => Path.Combine(output, name + ".tap"),
             _ => null,
@@ -136,8 +142,14 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "atari8" => AtariDisk.Create(data),
             "zx-spectrum" => Plus3Disk.Create(data),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
+            "atari-st" => AtariStDisk.Create(name.Length > 8 ? name[..8] : name, data, autoStart: !IsGemProgram(compiledPath)),
             _ => data,
         };
+        if (medium == AtariStMsa)
+        {
+            return new ProjectDiskImage(medium, AtariStDisk.ToMsa(image), name);
+        }
+
         if (image.Length != medium.Size ||
             platformId == "mac" && !image.AsSpan(1024, 2).SequenceEqual("BD"u8) ||
             medium == Apple && (image[1028] >> 4 != 0xf || (image[1028] & 0xf) == 0))
@@ -176,6 +188,14 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         {
             folder.Delete(recursive: true);
         }
+    }
+
+    /// <summary>A GEM application (its project calls <c>appl_init</c>) must start from the desktop, not from the AUTO folder.</summary>
+    private static bool IsGemProgram(string compiledPath)
+    {
+        var sources = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(compiledPath)))!, "src");
+        return Directory.Exists(sources) && Directory.EnumerateFiles(sources, "*.c")
+            .Any(path => File.ReadAllText(path).Contains("appl_init", StringComparison.Ordinal));
     }
 
     public void Save(string path)

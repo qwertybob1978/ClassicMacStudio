@@ -319,7 +319,8 @@ public static class EditorLayouts
             Flow: platform.Flow,
             Sprites: platform.Sprites,
             Tiles: platform.Tiles || platformId is "mac" or "dos-x86" or "cpm-z80",
-            Palette: platform.Palette,
+            // The ST's monochrome monitor shows black and white only: there is no colour to edit.
+            Palette: platform.Palette && !(platformId == Source.AtariSt.Id && Source.AtariSt.IsMono(hardwareId)),
             Data: DataEditorVisibility.IsVisible(platformId),
             Animation: AnimationEditorAvailability.IsAvailable(platformId),
             Entities: EntityEditorVisibility.IsVisible(platformId),
@@ -397,7 +398,7 @@ public static class EditorLayouts
 
         var standalone = Has("ss_config.h") || Has(MacProjectSourceWriter.SpreadsheetBackend) || Has("ss_dos.c") ||
             Has(MacProjectSourceWriter.WordProcessorBackend) || Has("wp_dos_text.c");
-        var plainSource = (platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" || Source.ClassicComputers.Includes(platformId)) &&
+        var plainSource = (platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" or "atari-st" || Source.ClassicComputers.Includes(platformId)) &&
             Has("main.c") && !Has("form.c") && !Has("petwin_form.c") && !Has("gfxwin_form.c");
         return standalone || plainSource ? ProjectKind.SourceApplication : ProjectKind.Application;
     }
