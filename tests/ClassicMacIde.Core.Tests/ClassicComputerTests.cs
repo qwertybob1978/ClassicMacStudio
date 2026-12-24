@@ -38,7 +38,7 @@ public sealed class ClassicComputerTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Profiles))]
-    public void TheWizardOffersATextScreenProgramForEveryProfile(string platformId, string profileId)
+    public void TheWizardOffersATextScreenProgramFirstForEveryProfile(string platformId, string profileId)
     {
         var platform = RetroPlatformCatalog.CreateDefault().Get(platformId);
         var version = Assert.Single(platform.Versions);
@@ -47,7 +47,7 @@ public sealed class ClassicComputerTests : IDisposable
         wizard.SelectHardware(profileId);
         Assert.Equal([RetroSoftwareType.Desktop, RetroSoftwareType.Game], platform.GetSoftwareTypes(wizard.Hardware!).Order());
         wizard.SelectSoftwareType(RetroSoftwareType.Desktop);
-        Assert.Equal("text-screen", Assert.Single(wizard.TemplateOptions).Id);
+        Assert.Equal("text-screen", wizard.TemplateOptions[0].Id); // the applications follow: SmallComputerAppTests
         Assert.Equal(platformId, Profile(profileId).PlatformId);
         Assert.Contains(version.Hardware, hardware => hardware.Id == profileId);
     }
@@ -66,7 +66,7 @@ public sealed class ClassicComputerTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Profiles))]
-    public void TheTextScreenProgramShowsNoEditors(string platformId, string profileId)
+    public void ATextScreenProjectIsASourceProjectWithoutEditors(string platformId, string profileId)
     {
         CreateProject(platformId, profileId, _ => null);
 

@@ -304,13 +304,16 @@ public static class EditorLayouts
     {
         if (Source.ClassicComputers.Includes(platformId))
         {
-            // Only the editors whose documents these machines' games compile (ClassicGameAssets); programs that are not
-            // games show none. The VIC-20 editions are character games with data tables only.
-            return EditorLayout.From(platformId == Source.ClassicComputers.Vic20Id
+            // The editors whose documents these machines' games compile (ClassicGameAssets), and the text-mode form designer
+            // where its library fits. The VIC-20 games are character games with data tables only.
+            string[] games = platformId == Source.ClassicComputers.Vic20Id
                 ? [EditorIds.Data, EditorIds.Tests]
                 : [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Data, EditorIds.Rules, EditorIds.Hex, EditorIds.Level,
                     EditorIds.Sound, EditorIds.Animation, EditorIds.Entities, EditorIds.Scene, EditorIds.Track,
-                    EditorIds.Config, EditorIds.Mesh, EditorIds.Generator, EditorIds.Tests]);
+                    EditorIds.Config, EditorIds.Mesh, EditorIds.Generator, EditorIds.Tests];
+            return EditorLayout.From(hardwareId is null || Source.ClassicComputers.SupportsForms(hardwareId)
+                ? [EditorIds.Designer, .. games]
+                : games);
         }
 
         var platform = PlatformEditors.For(platformId);
@@ -354,8 +357,10 @@ public static class EditorLayouts
         IEnumerable<string> wanted = kind switch
         {
             ProjectKind.Application => [EditorIds.Designer, EditorIds.Flow],
-            ProjectKind.Game => [.. (game ?? GameProfile.Puzzle).Editors, EditorIds.Tests],
-            ProjectKind.Sound => [EditorIds.Sound],
+            // No DOS game reads a character set, so the Charset editor is not offered to one by default.
+            ProjectKind.Game => [.. (game ?? GameProfile.Puzzle).Editors.Where(id => platformId != "dos-x86" || id != EditorIds.Charset), EditorIds.Tests],
+            // The DOS tracker's Hercules screen draws with the project's own font.
+            ProjectKind.Sound => platformId == "dos-x86" ? [EditorIds.Sound, EditorIds.Charset] : [EditorIds.Sound],
             _ => [],
         };
         return EditorLayout.From(wanted.Where(capable.Has));
@@ -364,13 +369,18 @@ public static class EditorLayouts
     /// <summary>The defaults adjusted by the project's preferences, never beyond what the platform can do.</summary>
     public static EditorLayout Resolve(string platformId, ProjectKind kind, GameProfile? game, EditorPrefs prefs, string? hardwareId = null)
     {
-        // The editors of the Atari 8-bit, Spectrum and VIC-20 belong to their games; their other programs are plain C.
-        var capable = kind != ProjectKind.Game && Source.ClassicComputers.Includes(platformId)
-            ? EditorLayout.From([])
-            : Capabilities(platformId, hardwareId);
+        var capable = Capabilities(platformId, hardwareId);
+        if (Source.ClassicComputers.Includes(platformId))
+        {
+            // On the Atari 8-bit, Spectrum and VIC-20 the asset editors belong to the games and the form designer to the
+            // form programs; their other programs are plain C.
+            capable = EditorLayout.From(capable.Ids.Where(id => (id == EditorIds.Designer) != (kind == ProjectKind.Game) &&
+                (kind == ProjectKind.Game || kind == ProjectKind.Application)));
+        }
+
         var defaults = Defaults(platformId, kind, game, hardwareId);
         var ids = EditorIds.All.Where(id => capable.Has(id) &&
-            AppliesToKind(id, kind) &&
+            (AppliesToKind(id, kind) || (kind == ProjectKind.Sound && id == EditorIds.Charset && platformId == "dos-x86")) &&
             (defaults.Has(id) || prefs.Show.Contains(id)) && !prefs.Hide.Contains(id));
         return EditorLayout.From(ids);
     }

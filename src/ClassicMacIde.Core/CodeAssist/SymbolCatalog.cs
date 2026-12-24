@@ -13,6 +13,7 @@ public static class SymbolCatalog
 
     private static readonly string[] AllPlatforms = [];
     private static readonly string[] Commodore = ["c64", "c64u", "c128"];
+    private static readonly string[] PetwinPlatforms = ["c64", "c64u", "c128", "atari8", "zx-spectrum", "vic20"];
     private static readonly string[] Cc65 = ["c64", "c64u", "c128", "apple2", "atari8", "vic20"];
 
     public static IReadOnlyList<Section> Sections { get; } =
@@ -168,7 +169,7 @@ public static class SymbolCatalog
             "unsigned char gw_confirm(const char *title, const char *message) | Ask a yes/no question; 1 means yes.",
         ],
         ["gw_idle", "gw_screen_w", "gw_screen_h"]),
-        new("petwin", "petwin.h", Commodore, true,
+        new("petwin", "petwin.h", PetwinPlatforms, true,
         [
             "void pw_init(unsigned char mode, unsigned char charset) | Start the text-mode window toolkit.",
             "void pw_done(void) | Leave the toolkit.",

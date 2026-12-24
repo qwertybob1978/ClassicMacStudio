@@ -18,6 +18,7 @@ public partial class MainWindow
         SaveTemplateMenuItem.IsEnabled = id is not null;
         UpdateDiskExportAvailability();
         UpdateExtendedPcMenu(id);
+        UpdateDosCompilerMenu(id);
         bool Visible(PlatformCommand command) => PlatformRelevance.IsVisible(id, command);
         static Visibility Show(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 

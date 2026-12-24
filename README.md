@@ -19,9 +19,9 @@ Note: scroll all the way down to see part of my collection 😉
 | [Commodore 64 Ultimate](docs/platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
 | [Apple II](docs/platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](docs/platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
-| [Atari 8-bit](docs/platforms/atari-8bit.md) | cc65, Altirra (games and text programs) |
-| [ZX Spectrum](docs/platforms/zx-spectrum.md) | Z88DK, Fuse (games and text programs) |
-| [Commodore VIC-20](docs/platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs) |
+| [Atari 8-bit](docs/platforms/atari-8bit.md) | cc65, Altirra (games, text programs, spreadsheet, word processor, form designer) |
+| [ZX Spectrum](docs/platforms/zx-spectrum.md) | Z88DK, Fuse (games, text programs, spreadsheet, word processor, form designer) |
+| [Commodore VIC-20](docs/platforms/vic-20.md) | cc65, VICE xvic (two puzzle games and text programs; word processor and form designer with 32 KB) |
 
 DOS projects can also run on an emulated XT, 386 or Pentium with the graphics card of your choice: **Run > PCem** boots
 the build from a floppy made with your own DOS disk ([how](docs/platforms/dos-pc.md#run-in-pcem)).
@@ -67,6 +67,7 @@ The IDE supports C, the language closest to machine language available on every 
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure,
   pseudo-3D racing (Sunset Circuit, using the Track editor) and more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
 - **Play table games**: Flip Fields (board), Twenty-One Table (cards) and Lucky Reels (casino), see [Flip Fields](docs/games/types/board/reversi/flip-fields.md), [Twenty-One Table](docs/games/types/cards/blackjack/twentyone-table.md) and [Lucky Reels](docs/games/types/casino/slot-machine/lucky-reels.md).
+- **Processor and coprocessor choice for DOS**: compile for the 8088, NEC V20/V30 or 80286, with automatic, no or required 8087/80287/80387 floating point.
 - **Extended PC support for DOS**: one menu item adds a C API (`xpc.h`) to a DOS project for expanded memory (LIM EMS, 4 MB with a [PicoMEM](https://github.com/FreddyVRetro/ISA-PicoMEM) card) and the card's command interface, USB devices, Wi-Fi status, clock and floppy images. Programs keep running without the hardware. See [Extended PC support](docs/userManual.md#extended-pc-support-picomem-and-ems).
 - **Simulate a city** with Metro Planner: zone, build roads and power, set taxes and survive disasters, with rule tables in the Data editor.
 - **Model, generate and configure** with Mesh, Generator and Config. Vector Arena uses exported mesh geometry, Crypt
@@ -79,7 +80,9 @@ The IDE supports C, the language closest to machine language available on every 
 - **SID tracker player**: a sound-project template for the C64, the C128 (40 or 80 columns) and the C64 Ultimate that plays your song and shows it as a tracker on the machine's own screen.
 - **MOD tracker player**: the same for the Amiga 500 and 1200, a ProTracker player on a hires screen with a waveform per Paula channel; `.mod` files import with their patterns and effects.
 
-- **DOS tracker player**: the same for MS-DOS PCs, on an 80 x 25 text screen, with drivers for the PC speaker, Tandy and PS/1 sound, Game Blaster, AdLib and OPL3, Covox and Disney Sound Source, Sound Blaster, Windows Sound System, ES1371, Gravis UltraSound, General MIDI and more; the card is chosen or detected. Which drivers have been run is listed in the [user manual](docs/userManual.md#dos-tracker-player-ms-dos-sound-project).
+- **DOS tracker player**: the same for MS-DOS PCs, on its own 720 x 348 graphics screen with a Hercules card and an 80 x 25 text screen elsewhere, with drivers for the PC speaker, Tandy and PS/1 sound, Game Blaster, AdLib and OPL3, Covox and Disney Sound Source, Sound Blaster, Windows Sound System, ES1371, Gravis UltraSound, General MIDI and more; the card is chosen or detected. Which drivers have been run is listed in the [user manual](docs/userManual.md#dos-tracker-player-ms-dos-sound-project).
+
+  ![DOS tracker on a Hercules card](docs/images/dos-tracker-hercules.png)
 
   ![MOD tracker on an Amiga 500](docs/images/mod-tracker-amiga.png)
 

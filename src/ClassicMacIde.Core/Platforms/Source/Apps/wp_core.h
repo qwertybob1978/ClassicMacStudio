@@ -14,6 +14,10 @@
 #ifndef WP_CORE_H
 #define WP_CORE_H
 
+#if defined(__SPECTRUM__) && !defined(WP_NO_STDIO)
+#define WP_NO_STDIO                /* the Spectrum saves the serialized text to tape itself */
+#endif
+
 #define WP_NONE 0xFFFFu
 
 #define WP_BOLD 1
