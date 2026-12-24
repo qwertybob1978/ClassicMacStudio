@@ -157,6 +157,7 @@ internal static class PortableGameTemplate
     {
         "mac" => "retro_gfx_mac.c",
         "amiga" => "retro_gfx_amiga.c",
+        AcornComputers.ArchimedesId => "retro_gfx_riscos.c",
         "c64" when hardwareId != Petwin.C128Native.Vdc80 => "retro_gfx_c64.c",
         "apple2" => "retro_gfx_apple2.c",
         "dos-x86" => hardwareId switch
@@ -386,6 +387,14 @@ internal static class PortableGameTemplate
             sources[name] = content;
         }
 
+        if (backend.EndsWith("_riscos.c", StringComparison.Ordinal))
+        {
+            foreach (var (name, content) in AcornComputers.RuntimeFiles(screen: true))
+            {
+                sources[name] = content;
+            }
+        }
+
         return sources;
     }
 
@@ -393,6 +402,7 @@ internal static class PortableGameTemplate
     {
         "retro_gfx_mac.c" => "mac",
         "retro_gfx_amiga.c" => "amiga",
+        "retro_gfx_riscos.c" => AcornComputers.ArchimedesId,
         "retro_gfx_c64.c" => "c64",
         "retro_gfx_apple2.c" => "apple2",
         "retro_gfx_dos.c" => "dos-x86",

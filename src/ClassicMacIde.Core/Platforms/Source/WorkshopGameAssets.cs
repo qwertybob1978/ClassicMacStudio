@@ -39,6 +39,7 @@ public static class WorkshopGameAssets
         "retro_gfx_amiga.c" or "retro_game_amiga.c" => "amiga",
         "retro_gfx_dos.c" or "retro_game_dos.c" => "dos-x86",
         "retro_game_cpm.c" => "cpm-z80",
+        "retro_gfx_riscos.c" or "retro_game_riscos.c" => AcornComputers.ArchimedesId,
         _ => "mac",
     };
 

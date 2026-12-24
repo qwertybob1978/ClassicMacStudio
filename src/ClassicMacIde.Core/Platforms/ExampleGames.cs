@@ -48,7 +48,7 @@ public static class ExampleGames
         ?? platform.TargetProfiles[0];
 
     /// <summary>Platforms that can create the example (those with a game backend).</summary>
-    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80"];
+    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "archimedes", "riscpc"];
 
     /// <summary>Creates the example as a workspace in <paramref name="directory"/> and returns the project file path.</summary>
     public static string Create(string platformId, string templateId, string directory, string? profileId = null)

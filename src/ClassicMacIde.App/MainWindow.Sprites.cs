@@ -23,6 +23,8 @@ public partial class MainWindow
     [
         new("c64", "C64 sprite, hires 24x21", 24, 21, 2, RetroPalette.Commodore64),
         new("c64", "C64 sprite, multicolor 12x21", 12, 21, 4, RetroPalette.Commodore64),
+        new("archimedes", "Acorn tile 8x8 (16 colors)", 8, 8, 16, RetroPalette.Commodore64),
+        new("archimedes", "Acorn sprite 16x16 (16 colors)", 16, 16, 16, RetroPalette.Commodore64),
         new("amiga", "Amiga sprite 16x16 (4 colors)", 16, 16, 4, RetroPalette.GrayRamp(4)),
         new("amiga", "Amiga attached sprite 16x16 (15 colors)", 16, 16, 16, RetroPalette.GrayRamp(16)),
         new("amiga", "Amiga BOB 32x32 interleaved + mask (16 colors)", 32, 32, 16, RetroPalette.GrayRamp(16)),

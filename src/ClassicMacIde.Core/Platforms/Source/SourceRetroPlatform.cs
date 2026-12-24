@@ -139,6 +139,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             "c64" or "c64u" or "apple2" => "retro_game_cc65.c",
             "cpm-z80" => "retro_game_cpm.c",
             "amiga" => "retro_game_amiga.c",
+            AcornComputers.ArchimedesId or AcornComputers.RiscPcId => "retro_game_riscos.c",
             _ => null,
         };
         var sourceFiles = PortableGameTemplate.IsGame(templateId) && gameBackend is not null
@@ -153,6 +154,14 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             using var aux = typeof(SourceRetroPlatform).Assembly.GetManifestResourceStream("ClassicMacIde.Games.retro_aux.h")!;
             using var reader = new StreamReader(aux);
             sourceFiles["retro_aux.h"] = reader.ReadToEnd();
+        }
+
+        if (AcornComputers.Includes(Id) && !PortableGameTemplate.IsGame(templateId))
+        {
+            foreach (var (fileName, content) in AcornComputers.RuntimeFiles(wimp: templateId == AcornComputers.HelloWindowTemplateId))
+            {
+                sourceFiles[fileName] = content;
+            }
         }
 
         if (Id == PlatformFamily.UltimateId)
@@ -211,7 +220,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     public static IReadOnlyList<MacTargetProfile> AllProfiles { get; } =
         Array.AsReadOnly(
             new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
-                    ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20() }
+                    ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20(),
+                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc() }
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 
     public static SourceRetroPlatform CreateCommodore64() => new(

@@ -15,6 +15,7 @@ internal static class GameSoundLibrary
     {
         "c64" => "sid6581",
         "amiga" => "paula",
+        "archimedes" => "vidc",
         "dos-x86" => "pcspeaker",
         "mac" => "macsnd",
         "apple2" => "applespk",

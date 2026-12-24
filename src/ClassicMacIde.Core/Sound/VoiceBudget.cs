@@ -90,6 +90,7 @@ public static class VoiceBudgets
             "midi" => Repeat(VoiceRole.Music, 13).Concat(Repeat(VoiceRole.Effect, 3)).ToArray(),
             "ay8910" => [VoiceRole.Music, VoiceRole.Music, VoiceRole.Music, VoiceRole.Music, VoiceRole.Shared, VoiceRole.Effect],
             "macsnd" => [VoiceRole.Music, VoiceRole.Music, VoiceRole.Music, VoiceRole.Effect],
+            "vidc" => [VoiceRole.Music, VoiceRole.Effect],
             "pcspeaker" or "applespk" or "sbpcm" => [VoiceRole.Shared],
             _ => [VoiceRole.Music, VoiceRole.Music, VoiceRole.Shared],
         };

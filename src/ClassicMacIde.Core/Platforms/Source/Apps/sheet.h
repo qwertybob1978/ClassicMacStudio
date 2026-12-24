@@ -45,6 +45,9 @@
 #define SS_ROWS 16
 #define SS_POOL 512
 #define SS_STACK 24
+#elif defined(__riscos__)
+/* The ARM2 and ARM3 have no floating point unit and the runtime links no floating point library. */
+#define SS_FIXED
 #elif defined(__CPM__) || defined(__Z88DK) || defined(__Z80)
 #define SS_FIXED
 #define SS_COLS 16

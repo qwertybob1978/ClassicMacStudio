@@ -55,6 +55,7 @@ public static class SoundChips
         new("midi", "General MIDI / MPU-401 (Roland MT-32, SC-55, AWE32)", 16, SoundChannelKind.Midi, ["Program 0..127", "Bank", "Channel"], 0, 127, ["Volume", "Pan", "Program change"], 256, null, "Output is a MIDI stream; patches live in the synth."),
         new("ay8910", "General Instrument AY-3-8910 (Mockingboard, CP/M, MSX)", 3, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Tone/Noise mixer", "Volume 0..15", "Envelope shape", "Envelope period"], 24, 108, Common, 128, SoundExportFormat.Psg, "Three tone channels, one noise generator."),
         new("applespk", "Apple II speaker ($C030)", 1, SoundChannelKind.Tone, ["Pitch"], 36, 96, ["Arpeggio"], 256, SoundExportFormat.AppleSpeaker, "1-bit; CPU is busy while playing."),
+        new("vidc", "Acorn VIDC sound (RISC OS voices)", 2, SoundChannelKind.Tone, ["Pitch"], 36, 96, ["Arpeggio"], 256, null, "The games play tones on two of the RISC OS voices; the preview is the generic synth."),
         new("macsnd", "Macintosh Sound Manager (snd)", 1, SoundChannelKind.Tone | SoundChannelKind.Sample, ["Synth", "Sample"], 0, 127, ["Volume"], 256, SoundExportFormat.MacSndNotes, "Format 1 note commands or format 2 sampled resource."),
     ];
 
@@ -70,6 +71,7 @@ public static class SoundChips
             "apple2" => ["applespk", "ay8910"],
             "dos-x86" => ["pcspeaker", "opl2", "opl3", "sbpcm", "gus", "midi"],
             "mac" => ["macsnd"],
+            "archimedes" => ["vidc"],
             _ => [],
         };
         return ids.Select(i => ById(i)!).ToArray();

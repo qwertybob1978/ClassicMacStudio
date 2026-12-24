@@ -22,6 +22,8 @@ public sealed class RetroPlatformCatalog
         catalog.Register(Source.ClassicComputers.CreateAtari8());
         catalog.Register(Source.ClassicComputers.CreateSpectrum());
         catalog.Register(Source.ClassicComputers.CreateVic20());
+        catalog.Register(Source.AcornComputers.CreateArchimedes());
+        catalog.Register(Source.AcornComputers.CreateRiscPc());
         return catalog;
     }
 

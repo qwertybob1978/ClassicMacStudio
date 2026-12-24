@@ -289,6 +289,8 @@ internal static class SmokeTest
                 ("mac", "mac-plus-68k", "lvgl-form", null),
                 ("dos-x86", "dos-80386-vga", "spreadsheet", "ss_dos.c"),
                 ("amiga", "amiga-1200", "hello-window", "main.c"),
+                ("archimedes", "arc-a3000", "hello-window", "main.c"),
+                ("riscpc", "riscpc-610", "text-screen", "main.c"),
                 ("c64", "c128-native-80", "spreadsheet", "main.c"),
                 ("c64u", "c64u-elite2", "spreadsheet", "main.c"),
                 ("apple2", "apple-iie", "spreadsheet", "main.c"),

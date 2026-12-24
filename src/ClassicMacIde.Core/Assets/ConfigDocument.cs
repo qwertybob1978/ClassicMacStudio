@@ -239,7 +239,7 @@ public sealed class ConfigDocument
 
     public IReadOnlyList<string> PortabilityWarnings(string selectedTarget) =>
         Bindings.Select(b => b.Device).Where(d => d != "keyboard").Distinct(StringComparer.Ordinal)
-            .Select(d => (Device: d, Targets: new[] { "mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80" }
+            .Select(d => (Device: d, Targets: new[] { "mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80", "archimedes" }
                 .Where(p => p != selectedTarget && !SupportsDevice(p, d)).ToArray()))
             .Where(item => item.Targets.Length > 0)
             .Select(item => $"{item.Device} is unavailable on {string.Join(", ", item.Targets)}.").ToArray();
