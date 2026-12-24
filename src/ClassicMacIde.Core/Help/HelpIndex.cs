@@ -392,6 +392,7 @@ public static class HelpLibrary
         ("docs/toolchain-and-emulators.md", "toolchains", "Toolchains and emulators", "Manuals"),
         ("docs/getting-started.md", "getting-started", "Getting started", "Manuals"),
         ("docs/installing-tools.md", "installing-tools", "Installing tools", "Manuals"),
+        ("docs/retrobasic-reference.md", "retrobasic-reference", "RetroBASIC reference", "Manuals"),
         ("docs/floppy-hardware.md", "floppy-hardware", "Floppy hardware", "Manuals"),
         ("docs/sound-tutorial.md", "sound-tutorial", "Sound tutorial: eight SIDs", "Manuals"),
         ("tutorial/guides/amiga-mod-tracker.md", "tutorial-amiga-mod-tracker", "Amiga MOD tracker tutorial", "Tutorials"),

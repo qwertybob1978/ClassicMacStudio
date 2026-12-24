@@ -443,6 +443,12 @@ public static class EditorLayouts
             return ProjectKind.Sound;
         }
 
+        // A RetroBASIC program is plain source on every platform: no form, no designer.
+        if (Has("main.bas") && !Has("main.c"))
+        {
+            return ProjectKind.SourceApplication;
+        }
+
         var standalone = Has("ss_config.h") || Has(MacProjectSourceWriter.SpreadsheetBackend) || Has("ss_dos.c") ||
             Has(MacProjectSourceWriter.WordProcessorBackend) || Has("wp_dos_text.c");
         var plainSource = (platformId is "amiga" or "c64" or "c64u" or "apple2" or "cpm-z80" or "atari-st" or "msx" || Source.ClassicComputers.Includes(platformId) || Source.RetroMachines.Includes(platformId) || Source.AcornComputers.Includes(platformId)) &&

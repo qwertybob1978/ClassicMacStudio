@@ -28,7 +28,7 @@ public static class LicenseHeader
         "licensed under the GNU General Public License v3 (GPLv3). The full text is in the `LICENSE` file of the\n" +
         "main project; see <https://www.gnu.org/licenses/gpl-3.0.html>.\n";
 
-    private enum Style { None, Block, Semicolon, Hash }
+    private enum Style { None, Block, Semicolon, Hash, Basic }
 
     private static Style StyleOf(string fileName)
     {
@@ -38,6 +38,7 @@ public static class LicenseHeader
         {
             ".c" or ".h" or ".cpp" or ".hpp" or ".cc" or ".r" or ".rez" => Style.Block,
             ".s" or ".asm" or ".inc" => Style.Semicolon,
+            ".bas" => Style.Basic,
             ".cmake" or ".mk" => Style.Hash,
             _ => Style.None,
         };
@@ -51,6 +52,7 @@ public static class LicenseHeader
     {
         Style.Block => "/*" + newLine + " * " + ProductLine + newLine + " * " + LicenseLine + newLine + " */" + newLine,
         Style.Semicolon => "; " + ProductLine + newLine + "; " + LicenseLine + newLine,
+        Style.Basic => "' " + ProductLine + newLine + "' " + LicenseLine + newLine,
         Style.Hash => "# " + ProductLine + newLine + "# " + LicenseLine + newLine,
         _ => string.Empty,
     };

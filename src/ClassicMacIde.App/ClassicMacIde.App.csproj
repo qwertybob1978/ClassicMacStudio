@@ -31,6 +31,8 @@
     <!-- The help is built from the manuals' headings; the manuals stay the single source of the text. -->
     <EmbeddedResource Include="..\..\docs\platforms\*.md" LogicalName="Help/docs/platforms/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\README.md" LogicalName="Help/README.md" />
+    <EmbeddedResource Include="RetroBasic.xshd" LogicalName="RetroBasic.xshd" />
+    <EmbeddedResource Include="..\..\docs\retrobasic-reference.md" LogicalName="Help/docs/retrobasic-reference.md" />
     <EmbeddedResource Include="..\..\docs\userManual.md" LogicalName="Help/docs/userManual.md" />
     <EmbeddedResource Include="..\..\docs\developerManual.md" LogicalName="Help/docs/developerManual.md" />
     <EmbeddedResource Include="..\..\docs\classic-c-language.md" LogicalName="Help/docs/classic-c-language.md" />

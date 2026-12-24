@@ -1212,6 +1212,106 @@ the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by
   test inline with a full snapshot) saves the sheet to `SS_TEST_FILE`, clears it, loads it and compares a checksum of all
   cells. It runs when `ss_config.h` defines `SS_SELFTEST`. If the file already exists it is loaded instead of written
   (a restart check). The word processors do the same through `wp_selftest.h` (`WP_SELFTEST` in `wp_config.h`).
+## RetroBASIC
+
+RetroBASIC is a BASIC dialect that is translated to C and built with the compiler of the target machine. The user of a
+BASIC project never sees C. The language is described in the [RetroBASIC reference](retrobasic-reference.md); this
+section describes how it is built. It is in its first stage: text programs.
+
+### Pipeline
+
+| Stage | Where (`src/ClassicMacIde.Core/Basic`) | What it does |
+| --- | --- | --- |
+| Preprocess | `Syntax/Preprocessor.cs`, `Syntax/Lexer.cs` | `#INCLUDE` (project files and `<library>` files), `#IF`, `#DEFINE`; every token keeps its file, line and column |
+| Parse | `Syntax/Parser.cs`, `Syntax/Ast.cs` | recursive descent to a syntax tree, one diagnostic per bad statement |
+| Bind | `Semantics/Binder.cs`, `Builtins.cs`, `Symbols.cs` | names, types, constants, labels, target capabilities; dead `HAS()`/`PLATFORM()` branches are dropped |
+| Emit | `Emit/CEmitter*.cs` | one C89 file with `#line` directives that point back into the `.bas` files |
+| Stage and build | `BasicBuild.cs`, `BasicBuildRunner.cs` | `build/basic/stage` gets the C file and the runtime files the program uses; the platform's ordinary build plan (MS-DOS: one `wcl` call) compiles it; results are copied to `build/` |
+
+`BasicFrontEnd.Analyze` runs the first three stages; the IDE's live check calls it with the unsaved editor text as an
+overlay (`IBasicFiles`). `BasicBuild.Create` does everything and returns diagnostics or a `SourceBuildPlan`.
+
+A project is BASIC when its `.cmideproj` has `"language": "retrobasic"` (a C project has no `language` key). The entry
+file is `src/main.bas`.
+
+### Libraries for C programs (C first, then BASIC)
+
+What BASIC needs from the machine is a C library that any C program can use. The files are in
+`Basic/Runtime` and are embedded resources; the `c-console` project template copies them into a C project.
+
+| Library | Header | Functions |
+| --- | --- | --- |
+| Text console | `retro_console.h` | open and close, text output, cursor, colours, keys, line input, seconds, sleep, entropy, beep |
+| Random numbers | `retro_random.h` | `rrnd_seed`, `rrnd_next`, `rrnd_below`: the same sequence on every compiler |
+| Integer mathematics | `retro_math.h` | `retro_isqrt` |
+
+The console has one core (`retro_console.c`, `retro_console_input.c`, `retro_console_time.c`) and one backend per
+machine family: `retro_console_{dos,amiga,cbm,apple,atari,atmos,bbc,cpc,cpm,msx,spectrum,stdio}.c`. `stdio` is for the
+host tests. `rb_*` files are the BASIC-only part (strings, `PRINT` formatting, `INPUT`, `DATA`); they never touch
+hardware themselves (a test checks this). All runtime files carry the GPLv3 header with a runtime linking exception,
+whose wording awaits legal advice.
+
+With cc65, include `retro_console.h` before any character or string literal: it selects the ASCII character map.
+
+### Targets
+
+`Targets/BasicTargets.cs` lists, per platform, the console backend and the capabilities (`color`, `sound`, `timer`)
+that `HAS()` answers. Every platform of the catalog has either a target or a stated reason (tested):
+
+- Built: MS-DOS, Amiga, Commodore 64 / 64 Ultimate / 128, VIC-20 (8 KB or more), PET, Plus/4 and C16, Apple II,
+  Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro, Amstrad CPC.
+- Not yet: Macintosh, Atari ST, Archimedes, Risc PC (no console backend); unexpanded and 3 KB VIC-20.
+
+### Adding to the language
+
+1. If it needs something from the machine, write the C function first, in a `retro_*` library with a public header,
+   for every backend, with a host test (rule 7 of `AGENTS.md`).
+2. A statement: add the node in `Syntax/Ast.cs`, parse it in `Parser.cs`, check it in `Binder.cs`, emit it in
+   `CEmitter.Statements.cs`. A function: add it to `Semantics/Builtins.cs` and the emitter.
+3. Add a `### KEYWORD` entry with an example to `docs/retrobasic-reference.md`. The entry is the F1 topic
+   (`LanguageService/ReferenceTopics.cs`); `ReferenceTests` fails for a keyword without one, and compiles and runs the
+   examples.
+4. Add a conformance program or extend one.
+
+A new platform needs a `retro_console_<name>.c` backend and a line in `BasicTargets` (or in its list of reasons).
+
+### Tests
+
+- `tests/ClassicMacIde.Core.Tests/Basic/Conformance/*.bas` with `.out` (and optional `.in` key script): each program
+  runs on the host with gcc, in `sim65` (cc65) and in `z88dk-ticks` (Z88DK) and must print the same text.
+  `CMS_UPDATE_BASIC_EXPECTED=1` rewrites the `.out` files from the gcc run.
+- `TargetBuildTests` compiles a program using every statement, and the adventure template, with every distinct
+  compiler command of the hardware profiles (profiles that differ only in graphics card or screen mode share one). The
+  disk and system image steps are not run.
+- A missing compiler shows as a skipped test. `CMS_REQUIRE_BASIC_TOOLS=1` makes a missing host compiler a failure;
+  `CMS_REQUIRE_CROSS_TOOLS=1` does the same for Open Watcom and amiga-gcc.
+- `.github/workflows/retrobasic.yml` runs these tests with cc65 and Z88DK downloaded from their own sites.
+
+Compiler traps found by these tests, which the emitter and runtime now avoid: cc65 can miscompile a chained `?:` of
+character constants (the emitter writes `if`/`else`); Z88DK can give 1 instead of -1 for `-(a == b)` (comparisons as
+values go through `rb_truth`); Z88DK's headers define a symbol `colors`.
+
+### Command line
+
+```
+cms-test basic check <project.cmideproj> [--profile id]
+cms-test basic build <project.cmideproj> [--profile id]
+```
+
+### Differences from the design plan
+
+- There is no separate intermediate representation: the binder annotates the syntax tree and the emitter lowers it.
+- One C file per program; `#line` replaces a source map file.
+- Not in this stage: array parameters, `TYPE`, `SELECT CASE`, files, `ON ERROR`, `LONG`, `SINGLE`, `ENUM`, `DEF FN`,
+  `SHARED` inside a `SUB` (use `DIM SHARED`), graphics, input devices, windows.
+- No overflow checks: integers wrap. `TIMER` counts seconds since the program started. `CHR$(0)` cannot be put in a
+  string; the arrow keys are `CHR$(128)` to `CHR$(131)`. A `FOR` over a `BYTE` counts upward only.
+- The text templates are applications, so the adventure keeps its rooms in `DATA` statements rather than in editable
+  assets; exporting editor assets to BASIC belongs to the next stage.
+- MS-DOS BASIC programs are built with `wcl` directly, and the C console template is not offered for MS-DOS. The
+  build follows the project's processor and coprocessor choice (`dos-compiler.cfg`); a Hercules profile defaults to a
+  NEC V20 with an 8087, as for C projects.
+
 ## Adding a widget
 
 Use the selected platform's registry and generator. Add typed designer properties, defaults, minimum bounds,

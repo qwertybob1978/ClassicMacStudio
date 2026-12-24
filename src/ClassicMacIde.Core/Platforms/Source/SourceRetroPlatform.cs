@@ -61,7 +61,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             // The Atari, Spectrum and VIC-20 offer only the games that work on the selected machine.
             .Where(template => !ClassicComputers.Includes(Id) || template.SoftwareType != RetroSoftwareType.Game ||
                 ClassicComputers.Offers(Id, template.Id, hardware.Id))
-            .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType)).ToArray();
+            .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType))
+            .Concat(Basic.BasicTemplates.For(Id, hardware.Id, softwareType)).ToArray();
         if (softwareType == RetroSoftwareType.Desktop && ((Apps.SpreadsheetApp.AppliesTo(Id) && (Id != Msx.Id || Msx.IsDisk(hardware.Id))) || RetroMachines.Spreadsheet(Id, hardware.Id)))
         {
             templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
@@ -86,6 +87,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         if (profile.PlatformId != Id)
         {
             throw new ArgumentException($"Profile '{profile.Id}' does not belong to platform '{Id}'.", nameof(profile));
+        }
+
+        if (Basic.BasicTemplates.Handles(templateId))
+        {
+            return Basic.BasicTemplates.Create(Id, templateId, projectName, profile);
         }
 
         if (Apps.WordProcessorTemplate.Handles(templateId))
@@ -204,6 +210,12 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         ArgumentNullException.ThrowIfNull(project);
         var directory = Path.Combine(projectDirectory, SourceFolderName);
         Directory.CreateDirectory(directory);
+        if (project.Language == ClassicMacProject.BasicLanguage)
+        {
+            // The BASIC sources are the user's; the C they become is made in build/ when the project is built.
+            return [];
+        }
+
         if (_lvgl && project.Controls.Count > 0)
         {
             var lvglProfile = TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) ?? TargetProfiles[0];
