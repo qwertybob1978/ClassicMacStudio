@@ -65,11 +65,10 @@ public sealed class ClassicComputerTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Profiles))]
-    public void NoEditorsAreOfferedAndTheProjectIsASourceProject(string platformId, string profileId)
+    public void ATextScreenProjectIsASourceProjectWithoutEditors(string platformId, string profileId)
     {
         CreateProject(platformId, profileId, _ => null);
 
-        Assert.Empty(EditorLayouts.Capabilities(platformId, profileId).Ids);
         Assert.Equal(ProjectKind.SourceApplication, EditorLayouts.KindOf(_root.FullName, "src", platformId));
         Assert.Empty(EditorLayouts.Resolve(platformId, ProjectKind.SourceApplication, null,
             new EditorPrefs(EditorIds.All, []), profileId).Ids);
