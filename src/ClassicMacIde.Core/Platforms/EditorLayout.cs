@@ -316,7 +316,8 @@ public static class EditorLayouts
             Flow: platform.Flow,
             Sprites: platform.Sprites,
             Tiles: platform.Tiles || platformId is "mac" or "dos-x86" or "cpm-z80",
-            Palette: platform.Palette,
+            // The ST's monochrome monitor shows black and white only: there is no colour to edit.
+            Palette: platform.Palette && !(platformId == Source.AtariSt.Id && Source.AtariSt.IsMono(hardwareId)),
             Data: DataEditorVisibility.IsVisible(platformId),
             Animation: AnimationEditorAvailability.IsAvailable(platformId),
             Entities: EntityEditorVisibility.IsVisible(platformId),

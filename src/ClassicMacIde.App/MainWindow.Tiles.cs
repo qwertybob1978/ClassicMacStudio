@@ -427,7 +427,7 @@ public partial class MainWindow
         _editorsShowAll = true;
         try
         {
-            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "dos-x86", "cpm-z80", "mac" })
+            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "atari-st", "dos-x86", "cpm-z80", "mac" })
             {
                 ApplyPlatform(DesignerPlatforms.For(id));
                 var set = EditorLayouts.Capabilities(id);

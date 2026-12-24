@@ -34,6 +34,41 @@ public sealed class EditorLayoutTests
         }
     }
 
+    [Theory]
+    [InlineData("atari-st-color", true)]
+    [InlineData("atari-ste-color", true)]
+    [InlineData("atari-st-mono", false)]
+    [InlineData("atari-ste-mono", false)]
+    public void AtariStEditorsFollowTheProjectAndTheMonitor(string profile, bool colour)
+    {
+        var capable = EditorLayouts.Capabilities("atari-st", profile);
+        Assert.Equal(colour, capable.Palette);
+        Assert.True(capable.Sprites && capable.Tiles && capable.Level && capable.Data && capable.Sound);
+        Assert.False(capable.Designer);
+        Assert.False(capable.Charset);   // the text editions draw with the machine's ROM font
+
+        var strategy = EditorLayouts.Defaults("atari-st", ProjectKind.Game, GameProfile.Rts, profile);
+        Assert.True(strategy.Sprites && strategy.Level && strategy.Unit && strategy.Tech && strategy.Tests);
+        Assert.Equal(colour, strategy.Palette);
+
+        var application = EditorLayouts.Resolve("atari-st", ProjectKind.SourceApplication, null,
+            new EditorPrefs([EditorIds.Designer, EditorIds.Flow], []), profile);
+        Assert.False(application.Designer || application.Flow || application.Sprites);
+    }
+
+    [Fact]
+    public void AMonochromeSpriteExportsOneBitPerPixelWithTheLeftmostInBitSeven()
+    {
+        var bitmap = new ClassicMacIde.Core.Assets.IndexedBitmap(16, 1, 2);
+        bitmap.Set(0, 0, 1);
+        bitmap.Set(15, 0, 1);
+
+        var text = ClassicMacIde.Core.Assets.RetroSpriteExporters.AtariStMonoC("dot", bitmap);
+
+        Assert.Contains("0x80", text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("0x01", text, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void LevelEditorDefaultsToSpatialProfiles()
     {
