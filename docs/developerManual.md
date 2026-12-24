@@ -164,8 +164,20 @@ setting is skipped, so it never hides a working variable. New tools add a catalo
 their locator; tests pass `resolver.Environment` explicitly (`ToolDirectoryTests`). The Macintosh PowerShell scripts get
 `MINIVMAC_DIR`, `BASILISK_DIR` and `MAC_IMAGES_DIR` from `ToolDirectories.MacScriptEnvironment()`. The IDE passes
 `-WslDistribution` and `-Retro68Toolchain` from the tool-directory entries. The UI is `ToolOptionsWindow`
-(Tools > Options). PCem reads `roms` beside `PCem.exe`; the PCem ROM
-entry is validated and shown but PCem itself is not redirected.
+(Tools > Options). For PCem see below.
+
+**Running in PCem.** `PcemRunner` (in `EmulatorRunners.cs`) uses `PcemInstall` and `DosBootDisk` in `Platforms/Dos`.
+`PcemInstall.SelectMachine` picks a machine from the profile (CPU, card bus) whose ROM files exist, and checks the card's
+video BIOS (`CardRoms`, names as in PCem's `vid_*.c`). `DosBootDisk` reads a user's bootable FAT12 floppy (boot sector,
+kernel files, `COMMAND.COM`) and writes a new one with `Fat12Floppy`, rewriting only the BPB so the geometry suits the
+machine; system files come first in the root directory. PCem derives every writable path from the folder of its
+executable, and writes `flash.bin` into the first ROM path holding the board's folder. `PrepareHome` therefore copies the
+program and DLLs to a private home, writes `pcem.cfg` there with `roms_paths` = `<home>/roms` (empty board folders) then
+the user's ROM folder, and seeds `nvr/default` with the factory CMOS images minus their hard disk. Memory sizes in the
+machine table match those images, and XT machines get two floppy drives (the IBM XT BIOS reports error 601 otherwise).
+The run writes `build/pcem/boot.img` and `classicstudio-<machine>.cfg`. The IDE's DOS build calls `build-and-run.ps1
+-NoLaunch` when **Run > PCem** is selected (`ClassicMacIdeSettings.DosEmulator`). Tests: `PcemRunTests` (made-up ROMs and DOS
+files).
 
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M

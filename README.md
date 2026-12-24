@@ -20,6 +20,9 @@ Note: scroll all the way down to see part of my collection 😉
 | [Apple II](docs/platforms/apple-ii.md) | cc65, AppleCommander, AppleWin |
 | [CP/M on the C128](docs/platforms/commodore-64.md#commodore-128-z80-console) | Z88DK, VICE in C128 Z80 mode |
 
+DOS projects can also run on an emulated XT, 386 or Pentium with the graphics card of your choice: **Run > PCem** boots
+the build from a floppy made with your own DOS disk ([how](docs/platforms/dos-pc.md#run-in-pcem)).
+
 The platform guides list project templates, compilers, emulator options, media requirements and compatibility.
 Use **Tools > Options** to configure your local installs.
 After a build, save a floppy image from **Home > Disk image**, or choose **Write to floppy** to use Greaseweazle or

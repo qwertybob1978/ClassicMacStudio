@@ -51,6 +51,5 @@ Only the `dos-8088-hercules` profile builds today; the other DOS profiles are de
 ## Emulators
 
 `src/ClassicMacIde.Core/Platforms/Emulators` holds the runner abstraction (`IEmulatorRunner`):
-DOSBox-X for the 8088 profiles and PCem for the 80386 profiles. PCem (v17 Windows build) and its
-ROM set (https://github.com/BaRRaKudaRain/PCem-ROMs) live in the git-ignored `.local-tools/pcem`
-folder; set `PCEM` to use another install. ROMs are never committed.
+DOSBox-X, or PCem (v17) when **Run > PCem** is selected. PCem needs ROMs you are licensed to use and a DOS boot disk you
+own; see [Run in PCem](../../docs/platforms/dos-pc.md#run-in-pcem). ROMs and DOS files are never committed.

@@ -114,7 +114,10 @@ public static class ToolDirectoryCatalog
         Exe("dosbox-x", "DOSBox-X", "DOS", "Folder with dosbox-x.exe.", "DOSBOX_X", ["dosbox-x.exe"],
             root => NonEmpty(Local(root, "dosbox-x"), @"C:\Program Files\DOSBox-X")),
         Exe("pcem", "PCem", "DOS", "Folder with PCem.exe.", "PCEM", ["PCem.exe"],
-            root => NonEmpty(Local(root, "pcem"))),
+            PcemDefaultFolders),
+        Dir(Platforms.Dos.DosBootDisk.ToolId, "DOS boot disk (PCem)", "DOS", "Folder with a bootable DOS floppy image you own (BOOT.IMG, or any .img), used to start programs in PCem. Only read; never shipped.", Platforms.Dos.DosBootDisk.EnvironmentVariable,
+            dir => Platforms.Dos.DosBootDisk.FindIn(dir) is not null,
+            root => NonEmpty(Local(root, "dos-boot")).Concat(PcemDefaultFolders(root).Select(folder => System.IO.Path.Combine(folder, "images")))),
         Dir("dos-mouse", "DOS mouse driver", "DOS", "Folder with a mouse driver you supply: MOUSE.COM or MOUSE.EXE (Microsoft Mouse, CuteMouse/CTMouse). Optional; it is only mounted or copied into build folders, never shipped.", "CLASSICSTUDIO_DOS_MOUSE",
             dir => HasFile(dir, "MOUSE.COM", "MOUSE.EXE", "CTMOUSE.EXE", "MOUSE.SYS"),
             root => NonEmpty(Local(root, "dos-mouse", "driver"), Local(root, "dos-mouse"))),
@@ -154,6 +157,21 @@ public static class ToolDirectoryCatalog
             root => NonEmpty(Local(root, "opencbm", "amd64"), Local(root, "opencbm"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "opencbm"), FindOnPath("cbmctrl.exe") ?? "")),
     ];
+
+    /// <summary>Where PCem is looked for: <c>.local-tools</c>, Program Files, then a <c>PCem</c> folder in the root of a fixed drive.</summary>
+    public static IEnumerable<string> PcemDefaultFolders(string? repositoryRoot)
+    {
+        foreach (var folder in NonEmpty(Local(repositoryRoot, "pcem"),
+            Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles), "PCem")))
+        {
+            yield return folder;
+        }
+
+        foreach (var drive in DriveInfo.GetDrives().Where(drive => drive.DriveType == DriveType.Fixed))
+        {
+            yield return Path.Combine(drive.Name, "PCem");
+        }
+    }
 
     private static string? FindOnPath(string executable) =>
         Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
