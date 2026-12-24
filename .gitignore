@@ -131,6 +131,10 @@ images/
 /docs/images/platforms/*
 !/docs/images/platforms/atari-800xl.png
 !/docs/images/platforms/vic20-unexpanded.png
+!/docs/images/platforms/pet-depot-shift.png
+!/docs/images/platforms/plus4-breakwater-ledger.png
+!/docs/images/platforms/plus4-spreadsheet.png
+!/docs/images/platforms/c16-flip-fields.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md
