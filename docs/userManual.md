@@ -247,6 +247,17 @@ described under [Platforms](#platforms), then use **Build & Run**. Watch **Outpu
 diagnostics and launch information. Follow the platform guide for guest startup when an extra step
 is required. **Stop Emulator** ends an IDE-managed run.
 
+**MS-DOS in PCem.** To test on an emulated XT, 386 or Pentium with a particular graphics card:
+
+1. In **Tools > Options** set **PCem** (the folder with `PCem.exe`) and, if your disk images are elsewhere,
+   **DOS boot disk (PCem)**. You supply the ROMs and a bootable DOS floppy image.
+2. Pick the target profile (processor and graphics card).
+3. Choose **Run > PCem**, then **Build & Run**. The program starts from a boot floppy the IDE builds; your PCem install
+   and disk images are only read.
+4. Close PCem before the next run. Choose **Run > DOSBox-X** to switch back.
+
+See [Run in PCem](platforms/dos-pc.md#run-in-pcem) for the machines, ROMs and limits.
+
 The **Run** menu shows additional operations according to the project's capabilities.
 Use **Window > Editors > Tests** for the shared host game tests.
 
@@ -696,6 +707,7 @@ for the settings used by each target.
   [Feedback and crash reports](#feedback-and-crash-reports).
 - **Help > Install tools** can install Basilisk II and Greaseweazle. Use the installer script's `xum1541` component
   for OpenCBM. [Installing tools](installing-tools.md)
+- **PCem**, **PCem ROMs** and **DOS boot disk (PCem)** serve [PCem runs](platforms/dos-pc.md#run-in-pcem).
 - Settings live in `%LOCALAPPDATA%\ClassicStudio\settings.json` per user.
 
 ![Tools > Options > Greaseweazle](images/apps/floppy-options.png)

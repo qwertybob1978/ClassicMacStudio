@@ -156,6 +156,15 @@
                           IsCheckable="True"
                           Click="BasiliskIIMenuItem_Click" />
                 <Separator x:Name="MacRunSeparator" />
+                <MenuItem x:Name="DosboxMenuItem"
+                          Header="DOSBox-X (8088 and VGA, fast)"
+                          IsCheckable="True"
+                          Click="DosEmulatorMenuItem_Click" />
+                <MenuItem x:Name="PcemMenuItem"
+                          Header="PCem (hardware-accurate, needs your ROMs and a DOS boot disk)"
+                          IsCheckable="True"
+                          Click="DosEmulatorMenuItem_Click" />
+                <Separator x:Name="DosRunSeparator" />
                 <MenuItem x:Name="CheckCodeMenuItem"
                           Header="Check C_ode"
                           ToolTip="Look for common classic Mac mistakes in your C files."

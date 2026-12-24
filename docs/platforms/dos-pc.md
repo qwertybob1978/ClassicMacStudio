@@ -12,9 +12,8 @@ See [ROMs, system disks and licensed media](../roms-and-media.md#ms-dos-and-pc-h
   containing `owsetenv.bat`. The IDE also checks `C:\WATCOM`.
 - Install [DOSBox-X](https://github.com/joncampbell123/dosbox-x/releases) and set `DOSBOX_X` to `dosbox-x.exe`, or
   use `.local-tools/dosbox-x` or the standard Program Files location.
-- For PC hardware profiles, install [PCem](https://pcem-emulator.github.io/downloads.html). Set `PCEM` to `PCem.exe`
-  or use `.local-tools/pcem`. Supply the ROMs for your chosen hardware profile in PCem's `roms` folder beside the
-  executable and select that folder in Options or set `PCEM_ROMS`. Supply your own boot media if needed.
+- For PC hardware profiles, install [PCem](https://pcem-emulator.github.io/downloads.html) v17. See
+  [Run in PCem](#run-in-pcem) for the ROMs and the DOS boot disk it needs.
 - Projects that use the FreeRTOS/LVGL runtime also need the [FreeRTOS kernel](https://github.com/FreeRTOS/FreeRTOS-Kernel).
   Set `FREERTOS_KERNEL` to the source directory that contains `tasks.c`. For native preview, install MinGW GCC
   through [MSYS2](https://www.msys2.org/) and set `CMS_GCC` to its `gcc.exe`.
@@ -56,8 +55,7 @@ See the [captured game runs](../overview-parts/dos-vga.md) and the [game manuals
 1. Open a DOS project, select a profile and use **Tools > Options** to check Open Watcom and your emulator paths.
 2. Select **Build & Run**. The DOS build script compiles the chosen runtime or game backend and puts the output
    in the workspace's build area. Check **Output** for the selected mode and build command.
-3. Use DOSBox-X for the direct launch. For PCem supply a machine configuration and matching ROMs, and prepare
-   guest media and drivers for that machine. Confirm the adapter matches the profile before comparing graphics.
+3. Choose the emulator in the **Run** menu: **DOSBox-X** (the default) or **PCem**. The choice is remembered.
 
 Use the guest's keyboard even on a machine without a mouse. The VGA spreadsheet passed its restart self-test
 in DOSBox-X. Both text and Hercules word processors passed the live self-test. See the
@@ -66,6 +64,37 @@ in DOSBox-X. Both text and Hercules word processors passed the live self-test. S
 ![Spreadsheet on MS-DOS VGA](../images/apps/spreadsheet-dos-vga.png)
 ![Spreadsheet on MS-DOS after a restart](../images/apps/selftest/spreadsheet-dos-restart.png)
 ![Word processor on MS-DOS (Hercules)](../images/apps/word-processor-dos-hercules.png)
+
+## Run in PCem
+
+PCem emulates the machine, BIOS and graphics card, so it needs files that ClassicStudio does not ship:
+
+1. **PCem.** Set **Tools > Options > PCem** to the folder with `PCem.exe`, or set `PCEM` to the executable. Without a
+   setting the IDE looks in `.local-tools/pcem`, `Program Files\PCem` and a `PCem` folder in the root of each fixed drive.
+2. **ROMs you are licensed to use**, in PCem's `roms` folder (or set **PCem ROMs** / `PCEM_ROMS`).
+3. **A bootable DOS floppy image you own**: MS-DOS or PC DOS 3.3 to 6.x, FreeDOS or SvarDOS. Set **Tools > Options >
+   DOS boot disk (PCem)** to its folder, or `CLASSICSTUDIO_DOS_BOOT` to the folder or image. `BOOT.IMG` is taken
+   first, otherwise MS-DOS 6 is preferred over FreeDOS and PC DOS. Without a setting the IDE looks in
+   `.local-tools/dos-boot` and in the `images` folder of the PCem install (one level of subfolders).
+
+Then select **Run > PCem** and **Build & Run**. The IDE builds the program, writes a boot floppy with the DOS system
+files of your disk, the program and an `AUTOEXEC.BAT` that starts it (`build/pcem/boot.img`), writes a machine
+configuration next to it and starts PCem. An XT takes about a minute to test its memory and boot from floppy.
+
+| Profile | Machine (first one with ROMs) | RAM | Floppy |
+|---|---|---|---|
+| 8088 Hercules and CGA, 8-bit ISA cards (MDA, CGA, Hercules, EGA) | IBM XT, generic XT, DTK XT | 640 KB | 720 KB, two drives |
+| 80386 VGA, ISA VGA and SVGA cards | AMI 386DX, AMI 486, then a PCI board | 8 MB or more | 1.44 MB |
+| VLB and PCI cards | Shuttle HOT-557 (430VX), SiS 496 | 64 MB | 1.44 MB |
+
+The graphics card is the one of the profile; its video BIOS must be among your ROMs. A missing ROM or boot disk is
+named in **Output**. The sound card of the project's Sound tab is put in the machine. A `pcem.cfg` in the project folder
+replaces the generated machine; PCem then uses the disks listed in that file.
+
+**Your PCem install is not changed.** PCem writes its settings, CMOS contents and BIOS flash files next to itself and
+into its ROM folder, so the IDE runs a copy of the program from `%LOCALAPPDATA%\ClassicStudio\pcem-home` that reads the
+ROMs from your install. Your PCem configurations are not listed there. Close PCem before the next run: it keeps the
+boot floppy open.
 
 ## Portable LVGL and FreeRTOS workflow
 
@@ -127,10 +156,10 @@ use `mouse_emulation = integration` in DOSBox-X's own settings). If you supply a
 as drive D:, turns the built-in driver off, gives the guest a serial mouse on COM1 and starts the driver before your
 program.
 
-**PCem** runs a real machine, so the guest needs a driver. Supply one and Run prepares `build/pcem-mouse/` in your
-project: the driver file, `mouse.img` (a 1.44 MB floppy with the driver, to attach in PCem as a floppy disk) and
-`AUTOEXEC.ADD` (the line `B:\MOUSE.EXE` to add to the guest's `AUTOEXEC.BAT`; change the drive letter if you mount the
-floppy elsewhere). In PCem's machine settings choose a serial or PS/2 mouse. The IDE never changes your PCem disks.
+**PCem** runs a real machine, so the guest needs a driver. Supply one and the generated boot floppy holds it and loads it
+before your program, with a serial mouse in the machine. For a guest of your own (a `pcem.cfg` in the project), Run also
+prepares `build/pcem-mouse/`: the driver file, `mouse.img` (a 1.44 MB floppy with the driver) and `AUTOEXEC.ADD` (the
+line `B:\MOUSE.EXE` to add to the guest's `AUTOEXEC.BAT`; change the drive letter if you mount the floppy elsewhere).
 
 **Supplying a driver.** Put `MOUSE.COM` or `MOUSE.EXE` (or `MOUSE.SYS`, PCem only, loaded with a `DEVICE=` line in
 `CONFIG.SYS`) in a folder and set it in **Tools > Options > DOS mouse driver**, or set `CLASSICSTUDIO_DOS_MOUSE`. The
