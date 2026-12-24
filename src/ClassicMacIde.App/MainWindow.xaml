@@ -258,7 +258,8 @@
                 <MenuItem Header="IDE Help"
                           InputGestureText="F1"
                           Click="OpenHelp_Click" />
-                <MenuItem Header="Create _SID music tutorial project">
+                <MenuItem Header="Amiga MOD _tracker tutorial" Click="ModTrackerTutorial_Click" />
+                <MenuItem Header="Create _music tutorial project">
                     <MenuItem Header="_Grieg: In the Hall of the Mountain King (public domain)" Tag="grieg-mountain-king" Click="SoundTutorial_Click" />
                     <MenuItem Header="_Bach: Prelude No. 1 in C (public domain)" Tag="bach-wtk1-prelude1" Click="SoundTutorial_Click" />
                     <MenuItem Header="_Neon Horizon (original, rhythmic, several themes)" Tag="neon-horizon" Click="SoundTutorial_Click" />

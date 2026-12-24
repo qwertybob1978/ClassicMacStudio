@@ -388,8 +388,9 @@ The template **MOD tracker player** (Amiga 500 and Amiga 1200) makes a music pro
 (640 x 200 on NTSC), with the waveform and level of every channel. Only the Code and Sound tabs appear.
 
 1. *File > New Project*, pick the Amiga 500 or 1200, software type *Desktop*, template **MOD tracker player (sound project)**.
-   A new project starts with *Neon Horizon*. *Help > Create SID music tutorial project > For an Amiga ...* makes the same
-   project with Neon Horizon, Grieg or Bach.
+   A new project starts with *Neon Horizon*. *Help > Create music tutorial project > For an Amiga ...* makes the same
+   project with Neon Horizon, Grieg or Bach. *Help > Amiga MOD tracker tutorial* walks through running and editing it
+   ([guide](../tutorial/guides/amiga-mod-tracker.md), [sample project](../tutorial/samples/amiga-mod-tracker/)).
 2. In the Sound tab edit notes, instruments (Paula samples: import WAV or raw data, loop, volume, finetune) and effects, and
    save. *Import* reads a `.mod` with its order, patterns, samples and effect commands unchanged (four channels at most).
 3. *Build and Run* (amiga-gcc in WSL, WinUAE). SPACE pauses, R restarts, + and - step through the order list, 1 to 4 mute a
