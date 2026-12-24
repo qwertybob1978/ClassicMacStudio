@@ -24,11 +24,23 @@ public static class ClassicComputers
 
     public const string TextTemplateId = "text-screen";
 
+    /// <summary>
+    /// True for the profiles the text-mode form designer (petwin) is offered on: every Atari and Spectrum profile, and
+    /// the VIC-20 only with the 32 KB cartridge (the window library alone is about 15 KB).
+    /// </summary>
+    public static bool SupportsForms(string profileId) =>
+        profileId is Atari800XL or Atari800 or Spectrum48 or Spectrum128 or Vic20Ram32K;
+
     /// <summary>True for the platforms of this module.</summary>
     public static bool Includes(string? platformId) => platformId is Atari8Id or SpectrumId or Vic20Id;
 
     private static readonly RetroProjectTemplate TextScreen =
         new(TextTemplateId, "Text screen program", "A character-mode program in C.", RetroSoftwareType.Desktop);
+
+    private static readonly RetroProjectTemplate TextForm = new(
+        Petwin.PetwinFormSupport.FormTemplateId, "Text-mode form (petwin)",
+        "A windowed form built in the designer: windows, buttons, check boxes, lists, a menu bar and more, drawn in text cells.",
+        RetroSoftwareType.Desktop);
 
     public static SourceRetroPlatform CreateAtari8() => Create(
         Atari8Id, "Atari 8-bit",
@@ -74,12 +86,14 @@ public static class ClassicComputers
         string id, string name, string description, RetroPlatformVersion version, MacArchitecture architecture,
         Func<string, string, string> mainSource)
     {
-        var meta = new DescribedRetroPlatform(id, name, description, [version], [TextScreen], []);
+        var meta = new DescribedRetroPlatform(id, name, description, [version], [TextScreen, TextForm], []);
         var profiles = version.Hardware.Select(hardware => new MacTargetProfile(
             hardware.Id, hardware.DisplayName, architecture, hardware.Graphics.Width, hardware.Graphics.Height,
             DisplayColorMode.Color, hardware.Graphics.ColorDepthBits, TargetVerificationState.Candidate,
             graphicsBackendId: "text", isFullScreen: true) { PlatformId = id }).ToArray();
-        return new SourceRetroPlatform(meta, profiles, mainSource);
+        var columns = Petwin.PetwinCodeGenerator.ColumnsOf(profiles[0]);
+        var rows = Petwin.PetwinCodeGenerator.RowsOf(profiles[0]);
+        return new SourceRetroPlatform(meta, profiles, mainSource, new ClassicComputerForms(columns, rows));
     }
 
     /// <summary>A C string literal of the project name in capitals that fits one screen line.</summary>
@@ -89,10 +103,25 @@ public static class ClassicComputers
         return text.Length > columns ? text[..columns] : text;
     }
 
-    public static string Atari8Main(string templateId, string projectName) => Cc65Main(projectName, "Atari 8-bit", 36);
+    public static string Atari8Main(string templateId, string projectName) =>
+        templateId == Petwin.PetwinFormSupport.FormTemplateId ? FormMain(projectName) : Cc65Main(projectName, "Atari 8-bit", 36);
 
     /// <summary>No printf and no stdio: the unexpanded VIC-20 has about 3.3 KB.</summary>
-    public static string Vic20Main(string templateId, string projectName) => Cc65Main(projectName, "Commodore VIC-20", 20);
+    public static string Vic20Main(string templateId, string projectName) =>
+        templateId == Petwin.PetwinFormSupport.FormTemplateId ? FormMain(projectName) : Cc65Main(projectName, "Commodore VIC-20", 20);
+
+    private static string FormMain(string projectName) =>
+        $$"""
+        /* {{Title(projectName, 60)}} - a petwin text-mode form. The form is drawn by the designer (petwin_form.c);
+           put your code in user_events.c. */
+        #include "petwin_form.h"
+
+        int main(void)
+        {
+            petwin_form_run();
+            return 0;
+        }
+        """;
 
     private static string Cc65Main(string projectName, string machine, int columns) =>
         $$"""
@@ -111,7 +140,7 @@ public static class ClassicComputers
         """;
 
     public static string SpectrumMain(string templateId, string projectName) =>
-        $$"""
+        templateId == Petwin.PetwinFormSupport.FormTemplateId ? FormMain(projectName) : $$"""
         /* {{Title(projectName, 60)}} - a text screen program for the ZX Spectrum (Z88DK). */
         #include <stdio.h>
         #include <stdlib.h>
@@ -247,4 +276,41 @@ public static class ClassicComputers
         steps.Add(build with { Arguments = [.. build.Arguments.Take(2), .. config, .. build.Arguments.Skip(2)] });
         return program;
     }
+}
+
+/// <summary>The form designer of the Atari 8-bit, ZX Spectrum and VIC-20: petwin, on their narrower screens.</summary>
+public sealed class ClassicComputerForms(int columns, int rows) : Petwin.ISourceFormSupport
+{
+    private readonly Petwin.PetwinFormSupport _petwin = new();
+
+    public DesignerWidgetRegistry CreateRegistry() => Petwin.PetwinWidgetCatalog.CreateRegistry(columns, rows);
+
+    public IReadOnlyList<DesignerControl> CreateTemplateControls(string templateId, MacTargetProfile profile) =>
+        _petwin.CreateTemplateControls(templateId, profile);
+
+    /// <summary>The sample event handlers, with this machine's menu key and texts that fit its width.</summary>
+    public IReadOnlyDictionary<string, string> CreateTemplateFiles(string templateId)
+    {
+        var key = columns switch { 32 => "BREAK", 22 => "F1", _ => "ESC" };
+        var status = columns == 40 ? key + " menu, cursors, RETURN" : key + " menu";
+        return _petwin.CreateTemplateFiles(templateId).ToDictionary(
+            file => file.Key,
+            file =>
+            {
+                var source = file.Value.Replace("F1 menu, cursors, RETURN", status, StringComparison.Ordinal);
+                return columns == 22
+                    ? source.Replace(
+                        "petwin text-mode form\\nbuilt in the designer", "petwin form, made\\nin the designer",
+                        StringComparison.Ordinal)
+                    : source;
+            });
+    }
+
+    public bool AppliesTo(ClassicMacProject project, string directory) => _petwin.AppliesTo(project, directory);
+
+    public IReadOnlyList<string> WriteSources(ClassicMacProject project, MacTargetProfile profile, string directory) =>
+        _petwin.WriteSources(project, profile, directory);
+
+    public bool OffersTemplate(string templateId, string profileId) =>
+        templateId != Petwin.PetwinFormSupport.FormTemplateId || ClassicComputers.SupportsForms(profileId);
 }

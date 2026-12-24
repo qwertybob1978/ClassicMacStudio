@@ -28,6 +28,9 @@
 unsigned char pw_cols = PW_COLUMNS, pw_rows = PW_ROWS;
 unsigned char pw_theme[PW_R_COUNT];
 void (*pw_idle)(void);
+#ifdef __SPECTRUM__
+long heap;                      /* the allocator state the Z88DK classic library expects the program to define */
+#endif
 unsigned char pw_menu_index, pw_item_index;
 
 static unsigned char vdc, graphics;
@@ -43,6 +46,8 @@ static const unsigned char vdcmap[16] = { 0, 15, 8, 6, 10, 4, 2, 13, 12, 12, 9, 
 #ifdef __VIC20__
 static const unsigned char vicmap[16] = { 0, 1, 2, 3, 4, 5, 6, 7, 7, 2, 2, 0, 6, 5, 6, 1 };
 static volatile unsigned char *pw_sram, *pw_cram;
+#undef PW_SRAM
+#undef PW_CRAM
 #define PW_SRAM pw_sram
 #define PW_CRAM pw_cram
 #define VIC20_COLOURS (*(volatile unsigned char *)0x900F)
@@ -423,9 +428,9 @@ void pw_init(unsigned char mode, unsigned char charset)
     screen_memory = *(unsigned char **)88;                 /* SAVMSC */
     *(unsigned char *)752 = 1;                             /* no OS cursor */
 #else
-    static unsigned char heap[PW_HEAP];
+    static unsigned char pool[PW_HEAP];
     mallinit();
-    sbrk(heap, PW_HEAP);
+    sbrk(pool, PW_HEAP);
     term_init();
 #endif
     nstack = 0;

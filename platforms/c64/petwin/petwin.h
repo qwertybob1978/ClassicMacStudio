@@ -166,8 +166,8 @@ typedef struct pw_menu {
 /* Static widget initialiser used by generated forms:
    kind, x, y, w, h, flags, page, a, b, text, value, min, max, items, nitems, sel, buf, maxlen, menus, on */
 #define PW_W(kind, x, y, w, h, flags, page, a, b, text, value, min, max, items, nitems, sel, buf, maxlen, menus, on) \
-    { (kind), (x), (y), (w), (h), (flags), (page), (a), (b), (text), (value), (min), (max), (items), (nitems), (sel), 0, \
-      (buf), (maxlen), (menus), (on), 0 }
+    { kind, x, y, w, h, flags, page, a, b, text, value, min, max, items, nitems, sel, 0, \
+      buf, maxlen, menus, on, 0 }
 
 typedef struct pw_win {
     unsigned char x, y, w, h;           /* outer rectangle including the frame */

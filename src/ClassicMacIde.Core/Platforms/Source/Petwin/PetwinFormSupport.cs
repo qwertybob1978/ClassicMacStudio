@@ -28,10 +28,14 @@ public static class PetwinRuntime
 {
     public static IReadOnlyList<string> FileNames { get; } = ["petwin.h", "petwin.c"];
 
+    /// <summary>The Spectrum's runtime reads its keyboard and draws through the terminal layer of the applications.</summary>
+    public static IReadOnlyList<string> SpectrumFileNames { get; } = ["ss_term.h", "ss_term_zx.c"];
+
     public static string Read(string fileName)
     {
         var assembly = typeof(PetwinRuntime).Assembly;
-        using var stream = assembly.GetManifestResourceStream("petwin/" + fileName) ??
+        var resource = SpectrumFileNames.Contains(fileName) ? "ClassicMacIde.Apps." : "petwin/";
+        using var stream = assembly.GetManifestResourceStream(resource + fileName) ??
             throw new FileNotFoundException($"The petwin runtime file '{fileName}' is not embedded.");
         using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
         return reader.ReadToEnd();
@@ -54,35 +58,45 @@ public sealed class PetwinFormSupport : ISourceFormSupport
 
         var registry = CreateRegistry();
         var columns = PetwinCodeGenerator.ColumnsOf(profile);
-        var left = (columns - 30) / 2;
+        var rows = PetwinCodeGenerator.RowsOf(profile);
+        var width = Math.Min(30, columns);
+        var narrow = width < 30;
+        var left = (columns - width) / 2;
         const int Top = 3;
+        var menuKey = profile.PlatformId switch
+        {
+            ClassicComputers.Atari8Id => "ESC",
+            ClassicComputers.SpectrumId => "BREAK",
+            _ => "F1",
+        };
 
         DesignerControl At(string id, string type, int x, int y, int w, int h, string? text = null) =>
             registry.CreateControl(id, type, PetwinGeometry.ToPixels(x), PetwinGeometry.ToPixels(y), text)
                 .WithGeometry(PetwinGeometry.ToPixels(x), PetwinGeometry.ToPixels(y), PetwinGeometry.ToPixels(w), PetwinGeometry.ToPixels(h));
 
-        return
-        [
+        var list = new List<DesignerControl>
+        {
             At("Menu", PetwinWidgetCatalog.MenuBar, 0, 0, columns, 1)
                 .WithProperty("items", "File=New,Open,Quit\nHelp=About")
                 .WithEvent("OnSelect", "OnMenuSelect"),
-            At("Status", PetwinWidgetCatalog.Status, 0, 24, columns, 1, "F1 menu, cursors, RETURN"),
-            At("Main", PetwinWidgetCatalog.Window, left, Top, 30, 17, "Settings"),
-            At("NameLabel", PetwinWidgetCatalog.Label, left + 2, Top + 2, 6, 1, "Name:"),
-            At("NameInput", PetwinWidgetCatalog.Input, left + 9, Top + 2, 18, 1, "C64 USER").WithProperty("maxLength", "17"),
-            At("SoundCheck", PetwinWidgetCatalog.Checkbox, left + 2, Top + 4, 12, 1, "Sound").WithProperty("checked", "true"),
-            At("PalRadio", PetwinWidgetCatalog.Radio, left + 2, Top + 6, 10, 1, "PAL").WithProperty("checked", "true"),
-            At("NtscRadio", PetwinWidgetCatalog.Radio, left + 2, Top + 7, 10, 1, "NTSC"),
-            At("ColorList", PetwinWidgetCatalog.List, left + 16, Top + 4, 11, 4, string.Empty)
+            At("Status", PetwinWidgetCatalog.Status, 0, rows - 1, columns, 1, narrow ? menuKey + " menu" : menuKey + " menu, cursors, RETURN"),
+            At("Main", PetwinWidgetCatalog.Window, left, Top, width, 17, "Settings"),
+            At("NameLabel", PetwinWidgetCatalog.Label, left + 2, Top + 2, 5, 1, "Name:"),
+            At("NameInput", PetwinWidgetCatalog.Input, left + 8, Top + 2, width - 11, 1, "USER").WithProperty("maxLength", "17"),
+            At("SoundCheck", PetwinWidgetCatalog.Checkbox, left + 2, Top + 4, narrow ? 9 : 12, 1, "Sound").WithProperty("checked", "true"),
+            At("PalRadio", PetwinWidgetCatalog.Radio, left + 2, Top + 6, narrow ? 9 : 10, 1, "PAL").WithProperty("checked", "true"),
+            At("NtscRadio", PetwinWidgetCatalog.Radio, left + 2, Top + 7, narrow ? 9 : 10, 1, "NTSC"),
+            At("ColorList", PetwinWidgetCatalog.List, left + width - (narrow ? 10 : 14), Top + 4, narrow ? 8 : 11, 4, string.Empty)
                 .WithProperty("items", "Blue\nGreen\nRed\nYellow\nWhite\nBlack"),
             At("Volume", PetwinWidgetCatalog.Spin, left + 2, Top + 9, 8, 1)
                 .WithProperty("value", "8").WithProperty("maximum", "15"),
-            At("Load", PetwinWidgetCatalog.Progress, left + 2, Top + 11, 24, 1).WithProperty("value", "60"),
-            At("OkButton", PetwinWidgetCatalog.Button, left + 3, Top + 13, 9, 1, "OK")
+            At("Load", PetwinWidgetCatalog.Progress, left + 2, Top + 11, width - (narrow ? 4 : 6), 1).WithProperty("value", "60"),
+            At("OkButton", PetwinWidgetCatalog.Button, left + (narrow ? 2 : 3), Top + 13, narrow ? 8 : 9, 1, "OK")
                 .WithEvent("OnClick", "OnOkClick"),
-            At("QuitButton", PetwinWidgetCatalog.Button, left + 16, Top + 13, 9, 1, "Quit")
+            At("QuitButton", PetwinWidgetCatalog.Button, left + width - (narrow ? 10 : 14), Top + 13, narrow ? 8 : 9, 1, "Quit")
                 .WithEvent("OnClick", "OnQuitClick"),
-        ];
+        };
+        return list;
     }
 
     public IReadOnlyDictionary<string, string> CreateTemplateFiles(string templateId) =>
@@ -144,7 +158,9 @@ public sealed class PetwinFormSupport : ISourceFormSupport
         var generated = PetwinCodeGenerator.Generate(profile, project.Controls.ToArray(), CreateRegistry());
         Directory.CreateDirectory(directory);
         var written = new List<string>();
-        foreach (var name in PetwinRuntime.FileNames)
+        foreach (var name in profile.PlatformId == ClassicComputers.SpectrumId
+                     ? PetwinRuntime.FileNames.Concat(PetwinRuntime.SpectrumFileNames)
+                     : PetwinRuntime.FileNames)
         {
             if (MacProjectSourceWriter.WriteIfChanged(Path.Combine(directory, name), PetwinRuntime.Read(name)))
             {

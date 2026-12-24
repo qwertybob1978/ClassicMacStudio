@@ -19,18 +19,39 @@ public sealed record PetwinGeneratedForm(
 /// </summary>
 public static class PetwinCodeGenerator
 {
-    private const int Rows = 25;
-
-    /// <summary>Gets the text columns of a profile: 40 (VIC-II, VIC-IIe) or 80 (the C128 VDC).</summary>
+    /// <summary>
+    /// Gets the text columns of a profile: 40 (VIC-II, VIC-IIe, Atari), 80 (the C128 VDC), 32 (ZX Spectrum) or 22
+    /// (VIC-20).
+    /// </summary>
     public static int ColumnsOf(MacTargetProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        return profile.ScreenWidth >= 640 ? 80 : 40;
+        return profile.PlatformId switch
+        {
+            ClassicComputers.SpectrumId => 32,
+            ClassicComputers.Vic20Id => 22,
+            ClassicComputers.Atari8Id => 40,
+            _ => profile.ScreenWidth >= 640 ? 80 : 40,
+        };
+    }
+
+    /// <summary>Gets the text rows of a profile: 25 (Commodore 64 and 128), 24 (Atari, Spectrum) or 23 (VIC-20).</summary>
+    public static int RowsOf(MacTargetProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        return profile.PlatformId switch
+        {
+            ClassicComputers.SpectrumId or ClassicComputers.Atari8Id => 24,
+            ClassicComputers.Vic20Id => 23,
+            _ => 25,
+        };
     }
 
     /// <summary>Whether a profile is a text-mode display petwin can run on.</summary>
     public static bool SupportsProfile(MacTargetProfile profile) =>
-        PlatformFamily.Base(profile.PlatformId) == "c64" &&
+        ClassicComputers.Includes(profile.PlatformId)
+            ? ClassicComputers.SupportsForms(profile.Id)
+            : PlatformFamily.Base(profile.PlatformId) == "c64" &&
         (profile.Id == "c64-pal" || profile.PlatformId == PlatformFamily.UltimateId || profile.Id.EndsWith("-text", StringComparison.Ordinal) ||
          profile.Id.StartsWith("c128-native-", StringComparison.Ordinal)) &&
         !profile.Id.EndsWith("mctext", StringComparison.Ordinal) &&
@@ -45,6 +66,7 @@ public static class PetwinCodeGenerator
         ArgumentNullException.ThrowIfNull(controls);
         ArgumentNullException.ThrowIfNull(registry);
         var columns = ColumnsOf(profile);
+        var rows = RowsOf(profile);
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var control in controls)
         {
@@ -60,9 +82,9 @@ public static class PetwinCodeGenerator
             }
 
             var cell = Cell.Of(control);
-            if (cell.X < 0 || cell.Y < 0 || cell.W < 1 || cell.H < 1 || cell.X + cell.W > columns || cell.Y + cell.H > Rows)
+            if (cell.X < 0 || cell.Y < 0 || cell.W < 1 || cell.H < 1 || cell.X + cell.W > columns || cell.Y + cell.H > rows)
             {
-                throw new ArgumentException($"Control '{control.Id}' lies outside the {columns} x {Rows} character grid.", nameof(controls));
+                throw new ArgumentException($"Control '{control.Id}' lies outside the {columns} x {rows} character grid.", nameof(controls));
             }
         }
 
@@ -132,7 +154,7 @@ public static class PetwinCodeGenerator
             widgetsCode.AppendLine("};");
             if (window is null)
             {
-                widgetsCode.AppendLine($"pw_win pwf_{name} = {{ 0, 0, {columns}, {Rows}, PW_FRAME_NONE, PW_WF_BASE, PW_R_DESKTOP, 0, pwf_{name}_w, {Math.Max(ordered.Count, 1)}, 0, 0, 0, 0 }};");
+                widgetsCode.AppendLine($"pw_win pwf_{name} = {{ 0, 0, {columns}, {rows}, PW_FRAME_NONE, PW_WF_BASE, PW_R_DESKTOP, 0, pwf_{name}_w, {Math.Max(ordered.Count, 1)}, 0, 0, 0, 0 }};");
             }
             else
             {
