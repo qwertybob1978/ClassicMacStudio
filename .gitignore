@@ -172,6 +172,7 @@ images/
 !/docs/images/platforms/c16-flip-fields.png
 !/docs/images/platforms/bbc-breakwater-ledger.png
 !/docs/images/platforms/cpc-spreadsheet.png
+!/docs/images/platforms/gameboy-*
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

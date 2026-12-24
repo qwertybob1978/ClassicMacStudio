@@ -12,6 +12,7 @@
     <EmbeddedResource Include="..\..\platforms\c64\petwin\petwin.c" LogicalName="petwin/petwin.c" />
     <EmbeddedResource Include="..\..\platforms\c64\gfxwin\*.*" LogicalName="gfxwin/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\Games\*.c;Platforms\Source\Games\*.h;Platforms\Source\Games\*.cmsprites;Platforms\Source\Games\*.cmdata;Platforms\Source\Games\*.cments;Platforms\Source\Games\*.cmscene;Platforms\Source\Games\*.cmtrack;Platforms\Source\Games\*.cmrules;Platforms\Source\Games\*.cmlevel" LogicalName="ClassicMacIde.Games.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Platforms\Source\GameBoy\*.c;Platforms\Source\GameBoy\*.h;Platforms\Source\GameBoy\*.cmsprites" LogicalName="ClassicMacIde.GameBoy.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\platforms\dos\runtime\dos_mouse.h" LogicalName="ClassicMacIde.Games.dos_mouse.h" />
     <EmbeddedResource Include="..\..\platforms\dos\runtime\extended\*.c;..\..\platforms\dos\runtime\extended\*.h" LogicalName="ClassicMacIde.Extended.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\tutorial\games\educational\educational\logic-games\cpm\puzzle_level.h" LogicalName="ClassicMacIde.Games.puzzle_level.h" />

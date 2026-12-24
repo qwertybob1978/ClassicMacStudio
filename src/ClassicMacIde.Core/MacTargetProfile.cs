@@ -16,6 +16,8 @@ public enum MacArchitecture
     Arm26,
     /// <summary>32-bit ARM (ARM6 and later): the Acorn Risc PC and A7000.</summary>
     Arm32,
+    /// <summary>Sharp SM83 (Game Boy, Game Boy Color) built with GBDK-2020.</summary>
+    Sm83,
 }
 
 public enum DisplayColorMode

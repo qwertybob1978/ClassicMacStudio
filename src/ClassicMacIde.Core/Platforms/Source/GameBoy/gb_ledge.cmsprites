@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "platformId": "gameboy",
+  "palette": [
+    "#E0F8D0",
+    "#88C070",
+    "#346856",
+    "#081820",
+    "#FF00FF"
+  ],
+  "sprites": [
+    {
+      "name": "air",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "wall",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AgICAwICAgIBAQIDAgEBAQEBAgMCAQEBAwMDAwMDAwMDAgICAgICAwMCAQEBAgEBAwIBAQECAQEDAwMDAwMDAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "ledge",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AQEBAQEBAQEBAgECAQIBAgMDAwMDAwMDAgICAgICAgICAQICAQICAQMDAwMDAwMDAAIAAAAAAgAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "spike",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAAAAAAAAAAADAAAAAwAAAAMAAAADAAADAQMAAwEAAAMBAwADAQADAQEDAwEBAAMBAQMDAQEDAwMDAwMDAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "gem",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAAAAAAAAAAMDAwMAAAADAAABAQMAAwAAAQECAgMAAwEBAgIDAAAAAwICAwAAAAAAAwMAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "door_shut",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAMDAwMDAwADAgICAgICAwMCAwMDAwIDAwIDAgIDAgMDAgMCAgMCAwMCAwICAwIDAwIDAwMDAgMDAwMDAwMDAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "door_open",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAMDAwMDAwADAAAAAAAAAwMAAQEBAQEDAwABAQEBAQMDAAEBAwEBAwMAAQEBAQEDAwABAQEBAQMDAwMDAwMDAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_hero",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMEBAQEAwICAgMEBAQDAAADAAMEBAQDAAADBAQEAwICAgIDBAMAAgICAgADBAQDAgIDBAQEBAMDBAMDBA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_hero_step",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMEBAQEAwICAgMEBAQDAAADAAMEBAQDAAADBAQEAwICAgIDBAQAAgICAgAEBAQDAgIDBAQEAwMEBAQDAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_hero_jump",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMEBAAEAwICAgMEAwQDAAADAAMDBAQDAAADBAQAAwICAgIDBAMDAgICAgQEBAQDAgIDAwMEAwMEBAQEBA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_cinder_a",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQEBAMEBAQEBAQDAwQEBAQEAwEDBAQEBAQDAQEDAwQEAwEBAAEBAwMBAQAAAAEDAwEBAAMAAQMEAwMDAwMDBA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_cinder_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQEAwQEBAQEBAQDAwQEBAQEBAMBAwQEBAMDAQEDBAQDAQEAAQEDBAMBAAAAAQEDAwEAAwABAQMEAwMDAwMDBA=="
+      ],
+      "animations": []
+    }
+  ]
+}

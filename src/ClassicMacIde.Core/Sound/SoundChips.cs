@@ -32,6 +32,7 @@ public sealed record SoundChip(
         "msxpsg" => SoundTables.PsgPeriod(SoundSynth.MidiToHz(midi), SoundTables.MsxPsgClock),
         "applespk" => SoundTables.AppleHalfPeriodCycles(SoundSynth.MidiToHz(midi)),
         "macsnd" => midi,
+        "gbapu" => 2048 - (int)Math.Round(131072 / SoundSynth.MidiToHz(midi)),
         _ => -1,
     };
 
@@ -57,6 +58,7 @@ public static class SoundChips
         new("ay8910", "General Instrument AY-3-8910 (Mockingboard, CP/M, MSX)", 3, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Tone/Noise mixer", "Volume 0..15", "Envelope shape", "Envelope period"], 24, 108, Common, 128, SoundExportFormat.Psg, "Three tone channels, one noise generator."),
         new("pokey", "Atari POKEY", 4, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Distortion", "Volume 0..15"], 36, 96, ["Volume"], 128, null, "Four channels; 8-bit dividers."),
         new("msxpsg", "MSX PSG (AY-3-8910 / YM2149, 3 voices)", 3, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Tone/Noise mixer", "Volume 0..15", "Envelope shape", "Envelope period"], 24, 108, Common, 128, SoundExportFormat.Psg, "The built-in sound of every MSX: three tone channels, one noise generator."),
+        new("gbapu", "Game Boy sound unit (2 pulse, wave, noise)", 4, SoundChannelKind.Tone | SoundChannelKind.Noise | SoundChannelKind.Wave, ["Duty", "Volume 0..15", "Envelope", "Sweep"], 36, 96, ["Volume"], 128, null, "The games play the tune on pulse channel 1, effects on pulse channel 2 and noise; the preview is the generic synth."),
         new("applespk", "Apple II speaker ($C030)", 1, SoundChannelKind.Tone, ["Pitch"], 36, 96, ["Arpeggio"], 256, SoundExportFormat.AppleSpeaker, "1-bit; CPU is busy while playing."),
         new("vidc", "Acorn VIDC sound (RISC OS voices)", 2, SoundChannelKind.Tone, ["Pitch"], 36, 96, ["Arpeggio"], 256, null, "The games play tones on two of the RISC OS voices; the preview is the generic synth."),
         new("saa1099", "Philips SAA1099 x2 (Game Blaster / CMS)", 12, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Volume 0..15", "Tone/Noise", "Panning"], 24, 107, Common, 256, null, "Two chips of six square-wave voices, stereo."),
@@ -82,6 +84,7 @@ public static class SoundChips
             "mac" => ["macsnd"],
             "archimedes" => ["vidc"],
             "msx" => ["msxpsg"],
+            "gameboy" => ["gbapu"],
             _ => [],
         };
         return ids.Select(i => ById(i)!).ToArray();

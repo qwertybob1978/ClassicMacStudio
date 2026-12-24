@@ -51,3 +51,9 @@ A bright bouncy tune, a click for the bet, a tick for a held reel, a rising whir
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Game Boy
+
+A spins, up and B change the bet and left, down and right hold a reel. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Lucky Reels on the Game Boy](../../../../images/platforms/gameboy-lucky-reels-result.png)

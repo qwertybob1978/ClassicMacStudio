@@ -54,3 +54,9 @@ Text targets show cards as `10H` (`??` for the dealer's hole card).
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Game Boy
+
+Left and right change the bet, A hits, B stands and up doubles; the chips are kept in cartridge RAM. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Twenty-One Table on the Game Boy](../../../../images/platforms/gameboy-twentyone-table-play.png)

@@ -60,3 +60,9 @@ re-recorded.
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Game Boy
+
+Choose the level on the title; B shows the hints. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Flip Fields on the Game Boy](../../../../images/platforms/gameboy-flip-fields-play.png)

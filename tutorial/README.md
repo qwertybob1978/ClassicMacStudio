@@ -18,6 +18,7 @@ whole IDE.
 | [RetroTerm](guides/classic-mac-for-dummies-4-retroterm.md) | [RetroTerm.cmideproj](../feasibility/samples/retroterm/RetroTerm.cmideproj) |
 
 For MSX, see [Your first MSX cartridge](guides/msx-first-cartridge.md).
+For the Game Boy, see [Your first Game Boy cartridge](guides/gameboy-first-cartridge.md).
 
 The [hello-mac sample](samples/hello-mac/) is the minimal Retro68 toolchain
 smoke test. Tutorial screenshots are stored in [evidence](evidence/); they

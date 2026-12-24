@@ -23,6 +23,7 @@ internal static class GameSoundLibrary
         "atari8" => "pokey",
         "zx-spectrum" => "ay8910",
         "msx" => "msxpsg",
+        "gameboy" => "gbapu",
         _ => string.Empty,
     };
 

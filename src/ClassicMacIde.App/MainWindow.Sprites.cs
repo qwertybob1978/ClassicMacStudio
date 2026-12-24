@@ -43,6 +43,8 @@ public partial class MainWindow
         new("msx", "MSX2 sprite 16x16 (colour per line)", 16, 16, 16, RetroPalette.Msx2Game),
         new("msx", "MSX1 tile 8x8 (screen 2, 2 colours per row)", 8, 8, 16, RetroPalette.Tms9918),
         new("msx", "MSX2 tile 8x8 (screen 5)", 8, 8, 16, RetroPalette.Msx2Game),
+        new("gameboy", "Game Boy tile 8x8 (4 shades)", 8, 8, 4, RetroPalette.GameBoy),
+        new("gameboy", "Game Boy 16x16 (four tiles)", 16, 16, 4, RetroPalette.GameBoy),
         new("portable", "Portable game tile 8x8 (16 colors)", 8, 8, 16, RetroPalette.Commodore64),
     ];
 
@@ -386,7 +388,11 @@ public partial class MainWindow
             var bitmap = _pixelEditor!.Bitmap;
             var name = SpriteName;
             string text;
-            if (CurrentSpriteFormat.Name.Contains("sprite 16x16", StringComparison.Ordinal) &&
+            if (CurrentSpriteFormat.PlatformId == "gameboy")
+            {
+                text = GameBoyArtExporter.TilesC(name, [bitmap]);
+            }
+            else if (CurrentSpriteFormat.Name.Contains("sprite 16x16", StringComparison.Ordinal) &&
                 CurrentSpriteFormat.PlatformId == "msx")
             {
                 text = MsxSpriteExporters.SpriteC(name, bitmap, CurrentSpriteFormat.Name.StartsWith("MSX2", StringComparison.Ordinal));

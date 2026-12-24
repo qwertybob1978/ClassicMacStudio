@@ -57,6 +57,30 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void GameBoyOffersOnlyTheEditorsAHandheldGameIsBuiltFrom()
+    {
+        var capable = EditorLayouts.Capabilities("gameboy", "gb");
+        Assert.True(capable.Sprites && capable.Tiles && capable.Data && capable.Rules && capable.Level && capable.Sound);
+        Assert.False(capable.Designer || capable.Flow || capable.Charset || capable.Palette);
+
+        var application = EditorLayouts.Resolve("gameboy", ProjectKind.SourceApplication, null,
+            new EditorPrefs([EditorIds.Designer, EditorIds.Flow], []), "gb");
+        Assert.False(application.Designer || application.Flow || application.Sprites);
+
+        var directory = Directory.CreateTempSubdirectory("cms-gameboy-layout-");
+        try
+        {
+            GameWorkspace.CreateProject(DesignerPlatforms.For("gameboy"), "depot-shift+gfx",
+                TargetProfileCatalog.Find("gb")!, Path.Combine(directory.FullName, "depot.cmideproj"));
+            Assert.Equal(ProjectKind.Game, EditorLayouts.KindOf(directory.FullName, "src", "gameboy"));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void AMonochromeSpriteExportsOneBitPerPixelWithTheLeftmostInBitSeven()
     {
         var bitmap = new ClassicMacIde.Core.Assets.IndexedBitmap(16, 1, 2);

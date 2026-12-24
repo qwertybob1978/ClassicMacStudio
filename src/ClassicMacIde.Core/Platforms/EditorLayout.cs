@@ -190,6 +190,11 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
             return null;
         }
 
+        if (Source.GameBoy.CompiledEditors(projectDirectory, sourceFolder) is { } cartridge)
+        {
+            return new GameProfile("gameboy", "Game Boy game", cartridge);
+        }
+
         // Atari 8-bit, Spectrum and VIC-20 games: exactly the editors whose documents the program is built from.
         if (Source.ClassicGameAssets.CompiledEditors(projectDirectory, sourceFolder) is { } compiled)
         {
@@ -335,6 +340,12 @@ public static class EditorLayouts
             return EditorLayout.From(hardwareId is null || Source.ClassicComputers.SupportsForms(hardwareId)
                 ? [EditorIds.Designer, .. games]
                 : games);
+        }
+
+        if (platformId == Source.GameBoy.Id)
+        {
+            // The editors whose documents the cartridge games compile (Source.GameBoy).
+            return EditorLayout.From([EditorIds.Sprites, EditorIds.Tiles, EditorIds.Data, EditorIds.Rules, EditorIds.Level, EditorIds.Sound]);
         }
 
         var platform = PlatformEditors.For(platformId);
