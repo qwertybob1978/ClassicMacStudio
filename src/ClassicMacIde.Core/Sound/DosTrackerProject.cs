@@ -6,8 +6,8 @@ namespace ClassicMacIde.Core.Sound;
 
 /// <summary>
 /// The "DOS tracker player" project: a sound project (no game, no forms) whose program plays the song of
-/// <c>assets/sound/</c> on the PC sound card the user picks and shows it on an 80 column text screen.
-/// <c>src/main.c</c>, <c>src/dosplayer.c</c> (the sequencer) and <c>src/dossynth.c</c> / <c>src/dospcm.c</c> (the card
+/// <c>assets/sound/</c> on the PC sound card the user picks and shows it on its own Hercules or VGA graphics screen, or an 80 column text screen.
+/// <c>src/main.c</c>, <c>src/dosplayer.c</c> (the sequencer), <c>src/dosherc.c</c> / <c>src/dosvga.c</c> (the graphics screens) and <c>src/dossynth.c</c> / <c>src/dospcm.c</c> (the card
 /// drivers) are written once and are the user's to change; <c>src/song_data.h</c> and <c>src/song_data.c</c> are
 /// regenerated from the song at every build.
 /// </summary>
@@ -51,6 +51,7 @@ public static class DosTrackerProject
         ["dossynth.c"] = SoundTrackerExporters.Resource("dossynth.c"),
         ["dospcm.c"] = SoundTrackerExporters.Resource("dospcm.c"),
         ["dosherc.c"] = SoundTrackerExporters.Resource("dosherc.c"),
+        ["dosvga.c"] = SoundTrackerExporters.Resource("dosvga.c"),
     };
 
     /// <summary>A bundled example arranged over <see cref="ArrangedTracks"/> tracks: lead, bass, arpeggio, echo, drums, pads.</summary>
@@ -114,7 +115,7 @@ public static class DosTrackerProject
         File.WriteAllLines(Path.Combine(folder, EmulatorSoundFile), lines);
     }
 
-    /// <summary>The letters and icons of the Hercules screen, editable in the Charset editor.</summary>
+    /// <summary>The letters and icons of the graphics screens, editable in the Charset editor.</summary>
     public const string FontAsset = "assets/charsets/tracker" + CharsetDocument.FileExtension;
 
     private const string FontHeader = "screen_font.h";
