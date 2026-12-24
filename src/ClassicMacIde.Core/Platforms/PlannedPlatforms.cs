@@ -78,7 +78,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
         ],
         [
             new RetroProjectTemplate("hello-window", "Hello, Intuition", "An Intuition window with a gadget.", RetroSoftwareType.Desktop),
-            new RetroProjectTemplate(Sound.ModTrackerProject.TemplateId, "MOD tracker player (sound project)", "A music project: a ProTracker player for Paula and an on-screen tracker on a 640 x 256 hires screen. The song is edited in the Sound tab.", RetroSoftwareType.Desktop),
+            new RetroProjectTemplate(Sound.ModTrackerProject.TemplateId, "Music tutorial: MOD tracker (sound project)", "A music project: a ProTracker player for Paula and an on-screen tracker on a 640 x 256 hires screen. The song is edited in the Sound tab.", RetroSoftwareType.Desktop),
             new RetroProjectTemplate("game-loop", "Game loop", "Double-buffered screen, copper list and a frame loop.", RetroSoftwareType.Game),
             new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle", "A turn-based grid puzzle in an Intuition window.", RetroSoftwareType.Game),
             Source.PortableGameTemplate.Harbor,
@@ -116,7 +116,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
         new RetroProjectTemplate("text-screen", "Text screen program", "A character-mode program.", RetroSoftwareType.Desktop),
         new RetroProjectTemplate(Source.Petwin.PetwinFormSupport.FormTemplateId, "Text-mode form (petwin)", "A windowed form built in the designer from PETSCII-frame widgets: window, buttons, list, menu bar and more.", RetroSoftwareType.Desktop),
         new RetroProjectTemplate(Source.Gfxwin.GfxWinForm.TemplateId, "Graphical form (gfxwin)", "A GEOS-like pixel-graphics form built in the designer: title-barred windows, buttons, check boxes, text fields, lists, sliders, menu bar, icons and a pointer, in a proportional bitmap font (VIC-II hires; C128 VDC 640 x 200).", RetroSoftwareType.Desktop),
-        new RetroProjectTemplate(Sound.SidTrackerProject.TemplateId, "SID tracker player (sound project)", "A music project: a SID player and an on-screen tracker that shows the song as it plays (40 columns; C128 also 80 columns; eight SIDs on the Ultimate). The song is edited in the Sound tab.", RetroSoftwareType.Desktop),
+        new RetroProjectTemplate(Sound.SidTrackerProject.TemplateId, "Music tutorial: SID tracker (sound project)", "A music project: a SID player and an on-screen tracker that shows the song as it plays (40 columns; C128 also 80 columns; eight SIDs on the Ultimate). The song is edited in the Sound tab.", RetroSoftwareType.Desktop),
         new RetroProjectTemplate("sprite-game", "Sprite game", "A raster-synchronised game loop with sprites.", RetroSoftwareType.Game),
         new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle", "A turn-based grid puzzle with portable C rules and a cc65 text backend.", RetroSoftwareType.Game),
         Source.PortableGameTemplate.Harbor,

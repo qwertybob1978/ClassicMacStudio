@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using ClassicMacIde.Core;
 using ClassicMacIde.Core.Platforms;
+using ClassicMacIde.Core.Sound;
 
 namespace ClassicMacIde.App;
 
@@ -33,6 +34,8 @@ public sealed class NewProjectWindow : Window
     private readonly TextBlock _pathPreview = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
     private readonly TextBlock _nameProblem = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Firebrick };
     private readonly StackPanel _namePanel = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
+    private readonly ComboBox _song = new() { Margin = new Thickness(0, 2, 0, 0) };
+    private readonly StackPanel _songPanel = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0) };
     private readonly Image _preview = new() { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Border _previewFrame = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, BorderThickness = new Thickness(1), BorderBrush = Brushes.Gray, MaxHeight = 240 };
     private int _page;
@@ -85,10 +88,20 @@ public sealed class NewProjectWindow : Window
         var details = new Grid { Margin = new Thickness(12, 0, 0, 0) };
         details.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         details.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        details.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        foreach (var (id, _, title) in SoundTutorialProject.Songs.Concat(SoundTutorialProject.OriginalSongs))
+        {
+            _song.Items.Add(new ComboBoxItem { Content = title, Tag = id, IsSelected = id == SoundTutorialProject.DefaultSong });
+        }
+
+        _songPanel.Children.Add(new TextBlock { Text = "Song the program plays" });
+        _songPanel.Children.Add(_song);
         var descriptionScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _description };
         _previewFrame.Child = _preview;
-        Grid.SetRow(_previewFrame, 1);
+        Grid.SetRow(_songPanel, 1);
+        Grid.SetRow(_previewFrame, 2);
         details.Children.Add(descriptionScroll);
+        details.Children.Add(_songPanel);
         details.Children.Add(_previewFrame);
         Grid.SetColumn(details, 1);
         content.Children.Add(_options);
@@ -159,6 +172,10 @@ public sealed class NewProjectWindow : Window
     public string ProjectFilePath =>
         Path.Combine(Path.GetFullPath(_location.Text.Trim()), _name.Text.Trim(), _name.Text.Trim() + ".cmideproj");
 
+    /// <summary>The song chosen for a tracker (music tutorial) project; null for every other template.</summary>
+    public string? SelectedSongId =>
+        SoundTutorialProject.IsTrackerTemplate(_model.Template?.Id) ? (string)((ComboBoxItem)_song.SelectedItem).Tag : null;
+
     private string? NameProblem()
     {
         var name = _name.Text.Trim();
@@ -197,6 +214,7 @@ public sealed class NewProjectWindow : Window
         _description.Visibility = onName ? Visibility.Collapsed : Visibility.Visible;
         if (onName)
         {
+            _songPanel.Visibility = Visibility.Collapsed;
             _stepHeader.Text = $"Step {page + 1} of {NamePage + 1}: Name and location";
             _breadcrumb.Text = Breadcrumb(Steps.Length);
             _back.IsEnabled = true;
@@ -376,6 +394,7 @@ public sealed class NewProjectWindow : Window
             },
             _ => _model.Template?.Description ?? string.Empty,
         };
+        _songPanel.Visibility = Steps[_page] == WizardStep.Template && SelectedSongId is not null ? Visibility.Visible : Visibility.Collapsed;
         ShowPreview();
     }
 

@@ -545,9 +545,9 @@ The template **SID tracker player** (Commodore 64, Commodore 128 native in 40 or
 project: a program that plays `assets/sound/song.cmsound` and shows it as a tracker while it plays. There is no game and no form,
 so only the Code and Sound tabs appear.
 
-1. *File > New Project*, pick the machine, software type *Desktop*, template **SID tracker player (sound project)**. A new
-   project starts with *Neon Horizon*. To start with one of the [original synthesizer songs](#original-synthesizer-songs),
-   use *Help > Create music tutorial project*.
+1. *File > New Project*, pick the machine, software type *Desktop*, template **Music tutorial: SID tracker (sound project)**. A new
+   project starts with *Neon Horizon*; under **Song the program plays** on the same page you can pick Grieg, Bach or one of the
+   [original synthesizer songs](#original-synthesizer-songs) instead.
 2. Open the Sound tab, edit or import a song, and save.
 3. *Build and Run*. SPACE pauses, R restarts, + and - step through the order list, cursor left and right page through the voices,
    1 to 7 mute a voice and Q quits.
@@ -563,9 +563,9 @@ The template **MOD tracker player** (Amiga 500 and Amiga 1200) makes a music pro
 `assets/sound/song.cmsound` as a ProTracker module through the four Paula channels and shows it on a 640 x 256 hires screen
 (640 x 200 on NTSC), with the waveform and level of every channel. Only the Code and Sound tabs appear.
 
-1. *File > New Project*, pick the Amiga 500 or 1200, software type *Desktop*, template **MOD tracker player (sound project)**.
-   A new project starts with *Neon Horizon*. *Help > Create music tutorial project > For an Amiga ...* makes the same
-   project with Neon Horizon, Grieg, Bach or one of the [original synthesizer songs](#original-synthesizer-songs).
+1. *File > New Project*, pick the Amiga 500 or 1200, software type *Desktop*, template **Music tutorial: MOD tracker (sound project)**.
+   A new project starts with *Neon Horizon*; under **Song the program plays** you can pick Grieg, Bach or one of the
+   [original synthesizer songs](#original-synthesizer-songs) instead.
    *Help > Amiga MOD tracker tutorial* walks through running and editing it
    ([guide](../tutorial/guides/amiga-mod-tracker.md), [sample project](../tutorial/samples/amiga-mod-tracker/)).
 2. In the Sound tab edit notes, instruments (Paula samples: import WAV or raw data, loop, volume, finetune) and effects, and
@@ -606,9 +606,9 @@ Hercules or VGA card; `/V:herc` or `/V:vga` forces that graphics screen when the
 The letters and icons of both graphics screens are `assets/charsets/tracker.cmchars`: edit them in the Charset tab, save and
 build again.
 
-1. *File > New Project*, pick a DOS machine, software type *Desktop*, template **DOS tracker player (sound project)**. A new
-   project starts with *Neon Horizon* over 12 tracks. *Help > Create SID music tutorial project > For an MS-DOS PC* makes the
-   same project with Neon Horizon, Grieg, Bach or one of the [original synthesizer songs](#original-synthesizer-songs).
+1. *File > New Project*, pick a DOS machine, software type *Desktop*, template **Music tutorial: DOS tracker (sound project)**. A new
+   project starts with *Neon Horizon* over 12 tracks; under **Song the program plays** you can pick Grieg, Bach or one of the
+   [original synthesizer songs](#original-synthesizer-songs) instead.
 2. In the Sound tab edit or import a song and pick the sound card if you want to fix it; save.
 3. *Build and Run* (Open Watcom; DOSBox-X to run it from the IDE). Without DOSBox-X the program is still built: copy
    `build/TRACKER.EXE` to the PC or emulator you use.
@@ -761,8 +761,8 @@ editor: for 8 SIDs split the range on A7 and A8; see the [platform specification
 and `-sid2address 0xd420` and so on. A `.sid` file is written for up to two SIDs only. Game sound: when the song reserves effect voices
 and has several tracks, **Game sound** export writes the multi-voice data and the SID count into the game; re-export and rebuild.
 
-**Worked example: an 8-SID song (Commodore 64 Ultimate).** The full walk-through, with a ready project under *Help > Create SID music tutorial project* (choose Grieg, Bach or the original Neon Horizon, for the Ultimate, a C128 in 80 columns or a C64; the submenu also opens the CSDb page of the third-party 8-SID demo *The Tuneful Eight*, which is not bundled), is the [sound tutorial](sound-tutorial.md). In short, to see all 24 voices at work without writing a song:
-1. *File > New Project*, platform **Commodore 64 Ultimate**, template **SID tracker player (sound project)**. Double-click
+**Worked example: an 8-SID song (Commodore 64 Ultimate).** The full walk-through, with a ready project from *File > New Project* (template **Music tutorial: SID tracker**, for the Ultimate, a C128 in 80 columns or a C64; *Help > The Tuneful Eight* opens the CSDb page of a third-party 8-SID demo, which is not bundled), is the [sound tutorial](sound-tutorial.md). In short, to see all 24 voices at work without writing a song:
+1. *File > New Project*, platform **Commodore 64 Ultimate**, template **Music tutorial: SID tracker (sound project)**. Double-click
    `assets/sound/song.cmsound` to open the Music designer.
 2. In the *Voices* group set **SIDs** to **8** and tick **Reserve effect voices**. The tooltip of the Voices text now lists the eight
    addresses `$D400, $D420, $D480, $D4A0, $D500, $D520, $D580, $D5A0` and a budget of 18 music voices plus 6 effect voices.
@@ -819,7 +819,7 @@ into the song.
 | Last Satellite | C sharp minor, 83 BPM: a weightless drift to a slow, big ending | LASTSAT |
 
 **Where to choose them.**
-* A new project: *Help > Create music tutorial project*, then the machine, then *Original synthesizer songs*.
+* A new project: *File > New Project*, pick a tracker template, then the song under **Song the program plays**.
 * An existing sound project: open `assets/sound/song.cmsound`, pick the song under *Example*, save, *Build and Run*.
 * On the running machine: key **S** in the Amiga and DOS trackers. The C64, C128 and Ultimate programs hold one song,
   the one in `assets/sound/song.cmsound` when they were built.

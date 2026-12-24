@@ -107,7 +107,6 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        AddOriginalSongItems(MusicTutorialMenuItem);
         InitializeDock();
         Loaded += (_, _) => EnsureAssistantPanel();
         InstallCrashServices();
@@ -192,54 +191,7 @@ public partial class MainWindow : Window
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
     /// <summary>
-    /// Gives the music tutorial menu, and each machine's submenu in it, the original synthesizer songs, for the machine
-    /// of the menu (the profile in the tags of its other songs).
-    /// </summary>
-    private void AddOriginalSongItems(MenuItem menu)
-    {
-        foreach (var machine in menu.Items.OfType<MenuItem>().Where(m => m.HasItems).ToList()) { AddOriginalSongItems(machine); }
-        var last = menu.Items.OfType<MenuItem>().LastOrDefault(m => m.Tag is string);
-        if (last?.Tag is not string tag) { return; }
-        var bar = tag.IndexOf('|', StringComparison.Ordinal);
-        var songs = new MenuItem { Header = "_Original synthesizer songs" };
-        foreach (var (id, _, title) in ClassicMacIde.Core.Sound.SoundTutorialProject.OriginalSongs)
-        {
-            var item = new MenuItem { Header = title, Tag = bar < 0 ? id : id + tag[bar..] };
-            item.Click += SoundTutorial_Click;
-            songs.Items.Add(item);
-        }
-
-        menu.Items.Insert(menu.Items.IndexOf(last) + 1, songs);
-    }
-
-    /// <summary>Help &gt; Create SID music tutorial project &gt; [machine] &gt; song: builds the sound project in Documents and opens it. The menu
-    /// tag is the song id, followed by <c>|profile</c> for a machine other than the Commodore 64 Ultimate.</summary>
-    private void SoundTutorial_Click(object sender, RoutedEventArgs e)
-    {
-        if (!ConfirmDiscardChanges()) { return; }
-        try
-        {
-            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ClassicStudio Projects");
-            var tag = ((sender as MenuItem)?.Tag as string ?? "grieg-mountain-king").Split('|');
-            var song = tag[0];
-            var profile = tag.Length > 1 ? tag[1] : ClassicMacIde.Core.Platforms.PlatformFamily.UltimateU64;
-            var machine = profile == ClassicMacIde.Core.Platforms.PlatformFamily.UltimateU64 ? "8sid" : profile.StartsWith("c128", StringComparison.Ordinal) ? "c128"
-                : profile.StartsWith("amiga", StringComparison.Ordinal) ? profile.Replace("-", "", StringComparison.Ordinal)
-                : profile.StartsWith("dos", StringComparison.Ordinal) ? "dos" : "c64";
-            var shortName = ClassicMacIde.Core.Sound.SoundTutorialProject.ShortNameOf(song);
-            var name = "sound-tutorial-" + machine + "-" + shortName;
-            var directory = Path.Combine(root, name);
-            for (var n = 2; Directory.Exists(directory); n++) { directory = Path.Combine(root, name + "-" + n); }
-            OpenProjectFile(ClassicMacIde.Core.Sound.SoundTutorialProject.Create(directory, song, profile));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            MessageBox.Show(this, "The tutorial project could not be created: " + ex.Message, "ClassicStudio", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
-    /// <summary>
-    /// Help &gt; Create SID music tutorial project &gt; The Tuneful Eight: the demo is copyrighted scene work without a
+    /// Help &gt; The Tuneful Eight: the demo is copyrighted scene work without a
     /// redistribution licence, so it is not bundled; the page of its release (download, readme, Ultimate configuration) opens in the browser.
     /// </summary>
     private void TunefulEight_Click(object sender, RoutedEventArgs e)

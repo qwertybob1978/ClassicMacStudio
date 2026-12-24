@@ -64,7 +64,10 @@ public partial class MainWindow
 
         try
         {
-            var targetFile = GameWorkspace.CreateProject(newPlatform, templateId, profile, wizard.ProjectFilePath);
+            // A tracker project is the music tutorial project: the chosen song and the others beside it.
+            var targetFile = wizard.SelectedSongId is { } song
+                ? Core.Sound.SoundTutorialProject.CreateAt(wizard.ProjectFilePath, song, profile.Id)
+                : GameWorkspace.CreateProject(newPlatform, templateId, profile, wizard.ProjectFilePath);
             if (!OpenProjectFile(targetFile))
             {
                 return false;
@@ -76,7 +79,7 @@ public partial class MainWindow
             return true;
         }
         catch (Exception error) when (
-            error is IOException or UnauthorizedAccessException or ArgumentException)
+            error is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
         {
             StatusText.Text = $"Could not create project files: {error.Message}";
             return false;

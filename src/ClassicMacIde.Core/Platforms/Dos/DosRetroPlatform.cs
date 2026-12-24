@@ -74,7 +74,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                     "A title and a button whose OnClick handler you fill in. Shows the generated task and user_events.c.",
                     RetroSoftwareType.Desktop),
                 new RetroProjectTemplate(
-                    Sound.DosTrackerProject.TemplateId, "DOS tracker player (sound project)",
+                    Sound.DosTrackerProject.TemplateId, "Music tutorial: DOS tracker (sound project)",
                     "A music project: a player for the PC's sound cards and an on-screen tracker on the 80 column text screen. " +
                     "The song is edited in the Sound tab.", RetroSoftwareType.Desktop),
                 .. Source.Apps.WordProcessorTemplate.For(PlatformId, hardware, softwareType),
