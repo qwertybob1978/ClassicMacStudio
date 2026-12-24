@@ -57,6 +57,9 @@ public sealed record RetroMachine(
     /// <summary>The spreadsheet's terminal layer, or null when the machine has none.</summary>
     public string? SpreadsheetTerminal { get; init; }
 
+    /// <summary>Embedded runtime sources every project of the machine carries (C and headers).</summary>
+    public IReadOnlyList<string> RuntimeSources { get; init; } = [];
+
     public bool HasSpreadsheet => SpreadsheetTerminal is not null;
 
     /// <summary>The character-cell backend of the portable games.</summary>
@@ -74,12 +77,16 @@ public static class RetroMachines
     public const string OricId = "oric";
     public const string BbcId = "bbc";
     public const string CpcId = "cpc";
+    public const string Trs80Id = "trs80";
 
     /// <summary>Highest address a CPC program may use: AMSDOS keeps its workspace above this.</summary>
     public const int CpcMemoryTop = 0xA6FC;
 
     private static readonly string[] CpcArguments =
         ["-subtype=dsk", "-create-app", "-m", "-Cz--blockname", "-CzGAME", "-lm"];
+
+    private static readonly string[] Trs80Arguments =
+        ["-clib=classic", "-subtype=none", "-pragma-define:CRT_ORG_CODE=0x3000", "-pragma-define:REGISTER_SP=0xF400", "-D__TRS80M4__", "-m"];
 
     public const string SpreadsheetNote = "The spreadsheet is offered where it fits.";
 
@@ -153,7 +160,34 @@ public static class RetroMachines
                     "cpc", ".bin", CpcArguments, ["--override=system.model=0"], "The same program as the CPC6128 build, loaded from disc."),
             ])
         { TextBackendOverride = "retro_game_cpc.c", SpreadsheetTerminal = "ss_term_cpc.c" },
+        new(Trs80Id, "TRS-80 Model 4 and 4P",
+            "Text and block-graphics programs, games and a spreadsheet for the TRS-80 Model 4 and 4P, built with Z88DK into a self-booting disk and a /CMD file.",
+            "Model 4 native mode (no DOS)", MachineToolchain.Z88dk, MacArchitecture.Z80, "trs80gp",
+            [
+                new("trs80-model4", "TRS-80 Model 4 (64 KB, disk)", "Z80A 4 MHz", 64, "80 x 24 text, 160 x 72 block graphics, monochrome", 640, 240, 80, 24,
+                    "z80", ".bin", Trs80Arguments, ["-m4"], "Builds with Z88DK and boots from its own disk in trs80gp."),
+                new("trs80-model4p", "TRS-80 Model 4P (64 KB, disk)", "Z80A 4 MHz", 64, "80 x 24 text, 160 x 72 block graphics, monochrome", 640, 240, 80, 24,
+                    "z80", ".bin", Trs80Arguments, ["-m4p"], "The same disk as the Model 4; boots in trs80gp as a Model 4P."),
+            ])
+        {
+            TextBackendOverride = "retro_game_trs80.c",
+            SpreadsheetTerminal = "ss_term_trs80.c",
+            RuntimeSources = ["trs80m4.h", "trs80m4.c", "trs80m4_disk.c"],
+            AssetBudget = 12 * 1024,
+        },
     ];
+
+    /// <summary>The runtime sources of a machine by file name, to be copied into a new project.</summary>
+    public static IReadOnlyDictionary<string, string> Runtime(string platformId) =>
+        (Find(platformId)?.RuntimeSources ?? []).ToDictionary(name => name, Trs80Resource);
+
+    private static string Trs80Resource(string name)
+    {
+        using var stream = typeof(RetroMachines).Assembly.GetManifestResourceStream("ClassicMacIde.Trs80." + name)
+            ?? throw new InvalidOperationException($"Missing TRS-80 runtime resource '{name}'.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
 
     public static RetroMachine? Find(string? platformId) => All.FirstOrDefault(machine => machine.PlatformId == platformId);
 
@@ -224,6 +258,11 @@ public static class RetroMachines
             return BbcRuntime.MainSource(title);
         }
 
+        if (machine.PlatformId == Trs80Id)
+        {
+            return Trs80MainSource(title);
+        }
+
         return machine.Toolchain == MachineToolchain.Cc65
             ? $$"""
               /* {{title}} - a text screen program for the {{machine.DisplayName}} (cc65). */
@@ -257,6 +296,32 @@ public static class RetroMachines
               """;
     }
 
+    private static string Trs80MainSource(string title) => $$"""
+        /* {{title}} - a text and block-graphics program for the TRS-80 Model 4 and 4P (Z88DK). */
+        #include <stdio.h>
+        #include "trs80m4.h"
+
+        int main(void)
+        {
+            unsigned char x;
+            m4_init(80);                      /* 80 x 24; m4_init(40) gives wide characters */
+            puts("HELLO FROM");
+            puts("{{title}}");
+
+            /* block graphics: 160 x 72 pixels */
+            for (x = 0; x < 144; ++x) {
+                m4_plot((unsigned char)(x + 8), (unsigned char)(60 - (x % 48 < 24 ? x % 48 : 47 - x % 48)), 1);
+                m4_plot((unsigned char)(x + 8), 66, 1);
+            }
+
+            m4_text(0, 23, "PRESS A KEY", 0);
+            m4_wait_key();
+            m4_sound(60, 100);
+            m4_text(0, 23, "DONE. PRESS RESET TO RESTART.", 0);
+            return 0;                         /* the runtime halts here */
+        }
+        """;
+
     /// <summary>The build of a machine project: the steps and the program they make, or the missing compiler.</summary>
     internal static string PlanBuild(
         RetroMachine machine, string profileId, string name, IReadOnlyList<string> sources, string projectDirectory,
@@ -267,6 +332,12 @@ public static class RetroMachines
         var buildDirectory = Path.Combine(projectDirectory, "build");
         var baseName = Path.Combine(buildDirectory, name.ToLowerInvariant());
         var program = baseName + profile.Extension;
+        if (machine.PlatformId == Trs80Id)
+        {
+            PlanTrs80(profile, baseName, sources, projectDirectory, repositoryRoot, environment, files, steps, missing);
+            return program;
+        }
+
         if (machine.Toolchain == MachineToolchain.Cc65)
         {
             if (Cc65Toolchain.Locate(repositoryRoot, environment) is { } cc65)
@@ -303,6 +374,27 @@ public static class RetroMachines
         return program;
     }
 
+    /// <summary>The program with the bare Z80 startup of Z88DK, and the boot sector that loads it.</summary>
+    private static void PlanTrs80(
+        MachineProfile profile, string baseName, IReadOnlyList<string> sources, string projectDirectory,
+        string repositoryRoot, Func<string, string?>? environment, List<BuildFile> files, List<ToolCommand> steps,
+        List<string> missing)
+    {
+        if (Z88dkToolchain.Locate(repositoryRoot, environment) is not { } z88dk)
+        {
+            missing.Add("Z88DK (extract it to .local-tools/z88dk or set Z88DK_HOME)");
+            return;
+        }
+
+        var build = z88dk.CreateBuild(profile.Target, sources, baseName + ".bin", projectDirectory);
+        steps.Add(build with { Arguments = [.. build.Arguments.Take(1), .. profile.CompilerArguments, .. build.Arguments.Skip(1)] });
+
+        var boot = Path.Combine(projectDirectory, "build", "trs80m4_boot.asm");
+        files.Add(new BuildFile(boot, Trs80Resource("trs80m4_boot.asm").ReplaceLineEndings("\n")));
+        var assembler = Path.Combine(z88dk.Home, "bin", OperatingSystem.IsWindows() ? "z88dk-z80asm.exe" : "z88dk-z80asm");
+        steps.Add(new ToolCommand(assembler, ["-b", "-o" + Path.ChangeExtension(boot, ".boot"), boot], projectDirectory, build.Environment));
+    }
+
     /// <summary>Fails when the linker map shows static data above <see cref="CpcMemoryTop"/>.</summary>
     public static void CheckCpcSize(string mapFile)
     {
@@ -326,6 +418,21 @@ public static class RetroMachines
     /// <summary>The file the emulator starts when it is not the program itself, and the step that makes it.</summary>
     internal static string? DiskImage(RetroMachine machine, string program, List<Action> post)
     {
+        if (machine.PlatformId == Trs80Id)
+        {
+            var image = Path.ChangeExtension(program, ".jv3");
+            post.Add(() =>
+            {
+                Trs80Disk.CheckSize(Path.ChangeExtension(program, ".map"));
+                var code = File.ReadAllBytes(program);
+                var boot = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(program)!, "trs80m4_boot.boot"));
+                // Sheets the emulator saved on the previous build's disk stay on the new one.
+                File.WriteAllBytes(image, Trs80Disk.Create(boot, code, File.Exists(image) ? File.ReadAllBytes(image) : null));
+                File.WriteAllBytes(Path.ChangeExtension(program, ".cmd"), Trs80Disk.CommandFile(code));
+            });
+            return image;
+        }
+
         if (machine.PlatformId == CpcId)
         {
             // Z88DK writes the disk image itself and does not notice a program that does not fit.

@@ -45,6 +45,10 @@ public sealed class InstallToolsScriptTests
         Assert.Matches(@"(?m)^\$optional\['b-em'\] = @\{", Script());
 
     [Fact]
+    public void Trs80gpIsOptionalBecauseItCarriesTrs80Roms() =>
+        Assert.Matches(@"(?m)^\$optional\['trs80gp'\] = @\{", Script());
+
+    [Fact]
     public void TheDisclaimerComesFirstAndNeedsTheTypedAgreement()
     {
         var script = Script();
@@ -85,6 +89,7 @@ public sealed class InstallToolsScriptTests
     [InlineData("openmsx", "openmsx")]
     [InlineData("b-em", "b-em")]
     [InlineData("caprice32", "caprice32")]
+    [InlineData("trs80gp", "trs80gp")]
     [InlineData("greaseweazle", "greaseweazle")]
     [InlineData("xum1541", "opencbm")]
     public void AddsVerifiedDownloadsWithTheMatchingIdeToolIds(string component, string setting)

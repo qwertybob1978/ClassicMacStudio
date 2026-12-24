@@ -44,6 +44,10 @@ Applications travel too:
 <td align="center" width="50%"><img src="docs/images/platforms/riscpc-spreadsheet.png" width="440" alt="Spreadsheet, RISC OS"><br><sub>Spreadsheet, RISC OS</sub></td>
 <td align="center" width="50%"><img src="docs/images/gfxwin-c64-form.png" width="440" alt="Graphical form, Commodore 64"><br><sub>Graphical form, Commodore 64</sub></td>
 </tr>
+<tr>
+<td align="center" width="50%"><img src="docs/images/platforms/trs80-spreadsheet.png" width="440" alt="Spreadsheet, TRS-80 Model 4P"><br><sub>Spreadsheet, TRS-80 Model 4P</sub></td>
+<td align="center" width="50%"><img src="docs/images/platforms/trs80-breakwater-ledger.png" width="440" alt="Breakwater Ledger, TRS-80 Model 4"><br><sub>Breakwater Ledger, TRS-80 Model 4</sub></td>
+</tr>
 </table>
 
 ## The editor, day and night
@@ -78,6 +82,7 @@ the project's platform and kind.
 | [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](docs/platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](docs/platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [TRS-80 Model 4 and 4P](docs/platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
 
 Each guide lists project templates, compilers, emulator options, media requirements and how far the platform is tested.
 

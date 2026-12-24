@@ -56,6 +56,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
 
 ## Architecture
 
@@ -1487,6 +1488,22 @@ compiler to find what does not fit, then add its platform page and matrix row.
 The BBC Micro has no cc65 library: `BbcRuntime` holds the start-up code and linker configuration the build writes, the
 game backend is `retro_game_bbc.c` (VDU and OSBYTE calls), and `Toolchains/DfsDisk.cs` writes a 40-track single-sided
 DFS image (two 10-sector catalogue sectors, files stored from sector 2, `!BOOT` with boot option 3).
+
+The TRS-80 Model 4 / 4P (`trs80`) does not use Z88DK's `trs80` target, which is the Model I/III 64 x 16 layout. It
+builds with the bare `z80` target at $3000 with the stack below $F400, and `Platforms/Source/Trs80/` supplies the
+machine layer every project carries (`RetroMachine.RuntimeSources`): `trs80m4.h`/`trs80m4.c` (memory map 2 through port
+$84 = $86, keyboard matrix at $F400, video at $F800, 60 Hz latch, speaker), `trs80m4_disk.c` (WD1793 sector access)
+and `trs80m4_boot.asm`, which the build assembles. `Toolchains/Trs80Disk.cs` writes the JV3 disk (boot code in track 0
+sectors 0 and 1, sectors numbered from 0) and the /CMD file, checks `__BSS_END_tail` against $F000 and keeps the sheet
+area (tracks 19 to 35) of a previous image. The games use `retro_game_trs80.c` (40-column wide characters); the
+spreadsheet uses `ss_term_trs80.c` and `ss_trs80_file.c` through `SS_EXTERNAL_IO`. Two boot rules: the Model 4
+reads sector 1 and the 4P sector 0 (`Trs80Tests`), and the 4P takes a boot sector holding the bytes `CD xx 00` for a
+Model III package (checked in `RetroMachineTests` where Z88DK is installed).
+
+The runtime's only interrupt is the 60 Hz clock (IM 1, vector at $0038): it scans the keyboard into a 64-byte type-ahead
+ring, so keys are not lost while a program recalculates or redraws. The disk routines disable it during a transfer.
+Two sccz80 traps met here: a constant index on a constant address (`KEYS[0x80]`) compiles to 0, so read by address;
+and trs80gp's `-ik` masks are hexadecimal.
 
 The Amstrad CPC is built with Z88DK: `retro_game_cpc.c` and `ss_term_cpc.c` call the firmware jump blocks (stack
 arguments in `__naked` functions, because sccz80 ignores `__z88dk_fastcall` here). Z88DK's appmake writes the disk
