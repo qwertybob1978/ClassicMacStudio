@@ -206,6 +206,9 @@ public sealed class FloppyWriteWindow : Window
     internal void PrepareImage(string path)
     {
         _image.Save(path);
+        // A writer is given the bare sector data where the image file has a header or a container.
+        var written = _image.Medium.FluxExtension == _image.Medium.Extension ? path : Path.ChangeExtension(path, _image.Medium.FluxExtension);
+        if (written != path) SaveForWriter(written);
         var tool = FloppyHardware.Locate(Writer, _image.Medium, _resolver) ?? ToolName;
         _output.Clear();
         Report($"Image SHA-256 {Convert.ToHexString(SHA256.HashData(_image.Data))}");
@@ -215,11 +218,17 @@ public sealed class FloppyWriteWindow : Window
             foreach (var command in XumPreparation(control, FloppyHardware.LocateXumFormatter(_resolver) ?? "cbmformat.exe"))
                 Report(DisplayCommand(command));
         }
-        foreach (var command in Commands(tool, path, Path.ChangeExtension(path, ".verify" + _image.Medium.Extension)))
+        foreach (var command in Commands(tool, written, Path.ChangeExtension(path, ".verify" + _image.Medium.FluxExtension)))
         {
             Report(DisplayCommand(command));
         }
         _status.Text = Result = $"Prepared {Path.GetFileName(path)}. No hardware commands ran.";
+    }
+
+    private void SaveForWriter(string path)
+    {
+        if (_image.Medium.FluxExtension == _image.Medium.Extension) _image.Save(path);
+        else File.WriteAllBytes(path, _image.Medium.ToFlux(_image.Data));
     }
 
     private async Task WriteAsync()
@@ -289,9 +298,9 @@ public sealed class FloppyWriteWindow : Window
             }
 
             temporary = Directory.CreateTempSubdirectory("cms-floppy-");
-            var image = Path.Combine(temporary.FullName, "program" + _image.Medium.Extension);
-            var readBack = Path.Combine(temporary.FullName, "verify" + _image.Medium.Extension);
-            _image.Save(image);
+            var image = Path.Combine(temporary.FullName, "program" + _image.Medium.FluxExtension);
+            var readBack = Path.Combine(temporary.FullName, "verify" + _image.Medium.FluxExtension);
+            SaveForWriter(image);
             var commands = Commands(executable, image, readBack);
             var verify = _verify.IsChecked == true;
             for (var index = 0; index < commands.Count; index++)

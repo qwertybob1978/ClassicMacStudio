@@ -182,6 +182,11 @@ The run writes `build/pcem/boot.img` and `classicstudio-<machine>.cfg`. The IDE'
 -NoLaunch` when **Run > PCem** is selected (`ClassicMacIdeSettings.DosEmulator`). Tests: `PcemRunTests` (made-up ROMs and DOS
 files).
 
+**Atari and Spectrum disks.** `AtariDisk` builds a bootable ATR from an XEX with the loader in `atari_boot.s` (its
+assembled bytes are embedded and checked against the source when cc65 is present). `Plus3Disk` takes the CODE blocks of
+Z88DK's TAP file, writes a +3DOS file system with a `DISK` BASIC loader and wraps it in a `.dsk`. A `FloppyMedium` with
+`RawSize` set is written to a physical disk from `ToFlux`, its bare sector data.
+
 **Floppy export and writing.** `ProjectDiskImage` resolves the compiled artifact in the workspace's `build/` folder,
 validates its media shape, and produces the image for both Home commands. It reuses the FAT12, Amiga OFS and C128 CP/M
 image writers and packages Commodore PRGs into D64, D71 or D81 with the selected PETSCII disk label.

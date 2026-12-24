@@ -720,7 +720,8 @@ manually entered port. Greaseweazle has its own **Refresh ports** button in Opti
 
 ### Save or write a compiled floppy
 
-1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target. For
+1. Build the project. Open **Home > Disk image** with the floppy icon and save the image for your target. Atari 8-bit gives a bootable 90 KB
+   `.atr`, the ZX Spectrum a +3 `.dsk` and the VIC-20 a `.d64` (see their [platform guides](platforms/)). For
    Macintosh or DOS, select a capacity that matches your drive. For Commodore, select D64, D71 or D81 and review
    the disk name and two-character ID.
 2. To write a physical disk, set it up once with **Tools > Floppy Setup Wizard**: choose the interface, find its

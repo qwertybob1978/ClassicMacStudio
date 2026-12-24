@@ -5,9 +5,21 @@ using ClassicMacIde.Core.Platforms.Emulators;
 namespace ClassicMacIde.Core.Platforms.Toolchains;
 
 public sealed record FloppyMedium(string Name, string Extension, int Size, string FluxFormat, int Cylinders,
-    int Heads = 2, int IecBlocks = 0, FloppyDriveType Drive = FloppyDriveType.ThreeAndHalfDd)
+    int Heads = 2, int IecBlocks = 0, FloppyDriveType Drive = FloppyDriveType.ThreeAndHalfDd, int RawSize = 0)
 {
     public bool SupportsXum1541 => IecBlocks > 0;
+
+    /// <summary>
+    /// The extension and size of what a flux writer is given. An image file with a header or a track container
+    /// (<see cref="RawSize"/> set) is written from its bare sector data, as <c>.img</c>.
+    /// </summary>
+    public string FluxExtension => RawSize > 0 ? ".img" : Extension;
+
+    public int FluxSize => RawSize > 0 ? RawSize : Size;
+
+    public byte[] ToFlux(byte[] image) => RawSize == 0 ? image
+        : Extension == ".atr" ? image[AtariDisk.HeaderSize..]
+        : Plus3Disk.Sectors(image);
 }
 
 public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string ProgramName)
@@ -31,6 +43,11 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         Drive: FloppyDriveType.FiveAndQuarterDd);
     public static readonly FloppyMedium Cpm = new("C128 CP/M 1581 data disk", ".d81", 819_200, "commodore.1581", 80, IecBlocks: 3200);
 
+    public static readonly FloppyMedium Atari = new("Atari 90 KB single density (bootable)", ".atr", AtariDisk.ImageSize, "atari.90", 40, 1,
+        Drive: FloppyDriveType.FiveAndQuarterDd, RawSize: AtariDisk.ImageSize - AtariDisk.HeaderSize);
+    public static readonly FloppyMedium SpectrumPlus3 = new("ZX Spectrum +3 180 KB", ".dsk", Plus3Disk.ImageSize, "zx.3dos.ss40", 40, 1,
+        RawSize: Plus3Disk.RawSize);
+
     public static FloppyMedium? ForPlatform(string platformId) => platformId switch
     {
         "mac" => Macintosh,
@@ -39,6 +56,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "c64" or "c64u" or "vic20" => Commodore,
         "apple2" => Apple,
         "cpm-z80" => Cpm,
+        "atari8" => Atari,
+        "zx-spectrum" => SpectrumPlus3,
         _ => null,
     };
 
@@ -63,6 +82,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "c64" or "c64u" or "vic20" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
             "cpm-z80" => Path.Combine(output, name + ".com"),
+            "atari8" => Path.Combine(output, name + ".xex"),
+            "zx-spectrum" => Path.Combine(output, name + ".tap"),
             _ => null,
         };
         if (File.Exists(program))
@@ -106,6 +127,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 ["s/Startup-Sequence"] = Encoding.ASCII.GetBytes(AmigaBootMedia.StartupSequence("Program", "SYS")),
             }),
             "c64" or "c64u" or "vic20" => CommodoreFloppy.Create(medium, label!, name, data),
+            "atari8" => AtariDisk.Create(data),
+            "zx-spectrum" => Plus3Disk.Create(data),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
             _ => data,
         };

@@ -33,7 +33,8 @@ OpenCBM on supported Commodore drives. **Tools > Floppy Setup Wizard** guides de
 The XUM1541 route checks the detected IEC drive and can format a 1541 disk after confirmation.
 Greaseweazle setup lists Windows COM ports and checks the configured drive type against the disk format.
 Macintosh exports support 400 KB, 800 KB and 1.44 MB HFS floppies. DOS exports support 360 KB, 720 KB, 1.2 MB and
-1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81.
+1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81. Atari 8-bit builds make a bootable ATR, ZX Spectrum builds a +3
+DSK and VIC-20 builds a D64.
 [Floppy hardware guide](docs/floppy-hardware.md)
 
 ## Install
