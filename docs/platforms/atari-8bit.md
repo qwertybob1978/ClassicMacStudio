@@ -2,7 +2,7 @@
 
 ClassicStudio builds C programs for the Atari 400/800, XL and XE computers with cc65 into an `.xex` binary load file and
 runs them in [Altirra](https://www.virtualdub.org/altirra.html). This is a first stage: a text screen program. There are
-no asset editors, sound model (POKEY), game templates or disk/cartridge export yet.
+no asset editors, sound model (POKEY), game templates or cartridge export yet.
 
 ## Profiles
 
@@ -26,6 +26,15 @@ Run the [tool installer](../installing-tools.md) with `-Components cc65,altirra`
 The IDE starts Altirra with `/portable`, so the emulator keeps its settings in its own folder.
 
 ![The text screen program on an Atari 800XL](../images/platforms/atari-800xl.png)
+
+## Disk
+
+After a build, **Home > Disk image** saves a bootable single-density `.atr` (90 KB) and **Home > Write to floppy** writes it
+with a Greaseweazle and a 5.25-inch drive. The disk has ClassicStudio's own boot loader and the program; no Atari DOS is
+on it, so a DOS does not list its files. On an XL or XE, hold OPTION while booting to switch BASIC off. Programs that
+load over `$0700`-`$097F`, where the loader works, are refused.
+
+The disk has been booted in Altirra (800XL). Writing a physical disk and booting it on a real Atari have not been tried.
 
 ## Real hardware and replicas
 

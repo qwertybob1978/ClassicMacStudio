@@ -23,6 +23,9 @@ Note: scroll all the way down to see part of my collection 😉
 | [ZX Spectrum](docs/platforms/zx-spectrum.md) | Z88DK, Fuse (text programs, first stage) |
 | [Commodore VIC-20](docs/platforms/vic-20.md) | cc65, VICE xvic (text programs, first stage) |
 
+DOS projects can also run on an emulated XT, 386 or Pentium with the graphics card of your choice: **Run > PCem** boots
+the build from a floppy made with your own DOS disk ([how](docs/platforms/dos-pc.md#run-in-pcem)).
+
 The platform guides list project templates, compilers, emulator options, media requirements and compatibility.
 Use **Tools > Options** to configure your local installs.
 After a build, save a floppy image from **Home > Disk image**, or choose **Write to floppy** to use Greaseweazle or
@@ -30,7 +33,8 @@ OpenCBM on supported Commodore drives. **Tools > Floppy Setup Wizard** guides de
 The XUM1541 route checks the detected IEC drive and can format a 1541 disk after confirmation.
 Greaseweazle setup lists Windows COM ports and checks the configured drive type against the disk format.
 Macintosh exports support 400 KB, 800 KB and 1.44 MB HFS floppies. DOS exports support 360 KB, 720 KB, 1.2 MB and
-1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81.
+1.44 MB FAT12 floppies. Commodore exports support D64, D71 and D81. Atari 8-bit builds make a bootable ATR, ZX Spectrum builds a +3
+DSK and VIC-20 builds a D64.
 [Floppy hardware guide](docs/floppy-hardware.md)
 
 ## Install
@@ -63,6 +67,7 @@ The IDE supports C, the language closest to machine language available on every 
 - **Build games** from complete example workspaces: puzzle, sports, management, strategy, real-time action, adventure,
   pseudo-3D racing (Sunset Circuit, using the Track editor) and more, each with the sprite, tile, palette, data, sound, entity, rules, scene, track and charset editors that fit it.
 - **Play table games**: Flip Fields (board), Twenty-One Table (cards) and Lucky Reels (casino), see [Flip Fields](docs/games/types/board/reversi/flip-fields.md), [Twenty-One Table](docs/games/types/cards/blackjack/twentyone-table.md) and [Lucky Reels](docs/games/types/casino/slot-machine/lucky-reels.md).
+- **Extended PC support for DOS**: one menu item adds a C API (`xpc.h`) to a DOS project for expanded memory (LIM EMS, 4 MB with a [PicoMEM](https://github.com/FreddyVRetro/ISA-PicoMEM) card) and the card's command interface, USB devices, Wi-Fi status, clock and floppy images. Programs keep running without the hardware. See [Extended PC support](docs/userManual.md#extended-pc-support-picomem-and-ems).
 - **Simulate a city** with Metro Planner: zone, build roads and power, set taxes and survive disasters, with rule tables in the Data editor.
 - **Model, generate and configure** with Mesh, Generator and Config. Vector Arena uses exported mesh geometry, Crypt
   Delve generates seeded floors, and Pong Duel uses configurable controls and options. Mesh supports Mac, DOS, Amiga,
@@ -73,6 +78,8 @@ The IDE supports C, the language closest to machine language available on every 
 - **Use every voice**: a voice budget per platform (music, effect-reserved and shared voices), a balance model that never clips, an arranger, and 1, 2, 4 or 8 SIDs on the Commodore 64 Ultimate, in the Music designer and in the exports; see the [user manual](docs/userManual.md) and [developer manual](docs/developerManual.md). The [sound tutorial](docs/sound-tutorial.md) arranges a song over eight SIDs, with a ready project (Grieg, Bach or the original *Neon Horizon*) under *Help > Create SID music tutorial project*.
 - **SID tracker player**: a sound-project template for the C64, the C128 (40 or 80 columns) and the C64 Ultimate that plays your song and shows it as a tracker on the machine's own screen.
 - **MOD tracker player**: the same for the Amiga 500 and 1200, a ProTracker player on a hires screen with a waveform per Paula channel; `.mod` files import with their patterns and effects.
+
+- **DOS tracker player**: the same for MS-DOS PCs, on an 80 x 25 text screen, with drivers for the PC speaker, Tandy and PS/1 sound, Game Blaster, AdLib and OPL3, Covox and Disney Sound Source, Sound Blaster, Windows Sound System, ES1371, Gravis UltraSound, General MIDI and more; the card is chosen or detected. Which drivers have been run is listed in the [user manual](docs/userManual.md#dos-tracker-player-ms-dos-sound-project).
 
   ![MOD tracker on an Amiga 500](docs/images/mod-tracker-amiga.png)
 

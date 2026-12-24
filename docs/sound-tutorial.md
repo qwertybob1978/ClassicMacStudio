@@ -27,6 +27,9 @@ Choose *Help > Create SID music tutorial project* and pick a song from the subme
 The submenus *For an Amiga 500* and *For an Amiga 1200* make a four-channel **MOD tracker** project (see the
 [user manual](userManual.md)); the steps below follow the SID machines.
 
+The submenu *For an MS-DOS PC* makes a 12-track **DOS tracker** project (see
+[DOS tracker player](userManual.md#dos-tracker-player-ms-dos-sound-project)).
+
 The songs at the top of the menu make a **Commodore 64 Ultimate** project (8 SIDs, which this tutorial follows). The submenus
 *For a Commodore 128, 80 columns* and *For a Commodore 64* make the same project with the song arranged for the three voices of
 one SID.
