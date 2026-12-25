@@ -62,6 +62,20 @@ public partial class MainWindow
         connectionWindow.Show();
     }
 
+    private RetroLinkWindow? _retroLinkWindow;
+
+    private void RetroLinkWindowMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (_retroLinkWindow is null)
+        {
+            _retroLinkWindow = new RetroLinkWindow { Owner = this };
+            _retroLinkWindow.Closed += (_, _) => _retroLinkWindow = null;
+            _retroLinkWindow.Show();
+        }
+
+        _retroLinkWindow.Activate();
+    }
+
     private void SerialTerminalWindowMenuItem_Click(object sender, RoutedEventArgs e)
     {
         if (SerialTerminalWindowMenuItem.IsChecked)

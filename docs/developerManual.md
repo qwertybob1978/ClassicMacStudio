@@ -1362,6 +1362,22 @@ cms-test basic build <project.cmideproj> [--profile id]
   build follows the project's processor and coprocessor choice (`dos-compiler.cfg`); a Hercules profile defaults to a
   NEC V20 with an 8087, as for C projects.
 
+## RetroLink (serial transfer and debugging)
+
+* Protocol: MSAG framing with the [protocol 2 messages](serial-agent-protocol.md#protocol-2-retrolink); plan, machine
+  table and wiring drafts in [retrolink-plan.md](retrolink-plan.md).
+* Target side: `platforms/retrolink` ([README](../platforms/retrolink/README.md)). The core is C89 and knows no hardware;
+  an `rl_platform` supplies callbacks, and a NULL callback removes the capability. New machine: one folder with the UART
+  driver (interrupt driven on slow processors) and the callbacks, a target in `build.ps1` and an emulator test.
+* IDE side: `ClassicMacIde.Core/RetroLink`: `IRetroLinkTransport` (TCP, pipes, or any stream; the App wraps COM ports),
+  `RetroLinkSession` (one request at a time, log records at any time, protocol 1 and XMODEM for the Mac agent) and
+  `RetroLinkText`. The window is `ClassicMacIde.App/RetroLinkWindow`; it is shown for the platforms named by
+  `PlatformCommand.RetroLink`: add the platform there when it gets an agent.
+* Tests (`tests/.../RetroLink`): the session against a scripted loopback peer and against the C core built with GCC, and
+  the C64 and MS-DOS agents in VICE and DOSBox (paths from `CC65_HOME`, `VICE_HOME`, `WATCOM`, `DOSBOX`). A test whose
+  tool is missing passes without running. Tests never name a real serial port: every emulator port is pointed at
+  127.0.0.1 or disabled.
+
 ## Adding a widget
 
 Use the selected platform's registry and generator. Add typed designer properties, defaults, minimum bounds,

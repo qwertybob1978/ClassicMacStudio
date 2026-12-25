@@ -218,7 +218,7 @@ To build from source, see the [developer manual](docs/developerManual.md#build-t
 | How it works | [Developer manual](docs/developerManual.md), [development and validation](docs/development.md) |
 | What is tested | [Compatibility matrix](docs/compatibility-matrix.md), [game progress](docs/game-progress.md) |
 | Specifications | Games: [Mars Conquest](docs/game-specs/mars-conquest.md), [Ridgefall](docs/game-specs/bump-mapped-fps.md). Editors: [level](docs/editor-specs/level-editor.md), [tech](docs/editor-specs/tech-editor.md), [terrain](docs/editor-specs/terrain-editor.md), [unit](docs/editor-specs/unit-editor.md). [C64 Ultimate](docs/platform-specs/c64-ultimate.md) |
-| Hardware | [Serial and transfer](docs/serial-and-transfer.md), [serial agent](docs/serial-agent-deployment.md) |
+| Hardware | [Serial and transfer](docs/serial-and-transfer.md), [serial agent](docs/serial-agent-deployment.md), [RetroLink: transfer and debugging over serial](docs/retrolink-plan.md) (C64 and MS-DOS agents, emulator-tested only) |
 | Ideas | [Improvement manual](docs/improvement-manual.md), [WYSIWYG editing](docs/wysiwyg-editing.md) |
 
 The [documentation index](docs/README.md) lists everything.

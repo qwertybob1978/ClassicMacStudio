@@ -1112,6 +1112,25 @@ manually entered port. Greaseweazle has its own **Refresh ports** button in Opti
 
 See the [floppy hardware guide](floppy-hardware.md) for disk formats and drive requirements.
 
+### RetroLink: send, run and debug over serial
+
+**Window > RetroLink** (Commodore 64 and MS-DOS projects) talks to a RetroLink agent running on the target or in its
+emulator. It has only been tried with emulators; see the [RetroLink plan](retrolink-plan.md) for cables, and read its
+warning about RS-232 and TTL levels before wiring a real machine.
+
+![The RetroLink window](images/apps/retrolink-window.png)
+
+1. Build the agent with `platforms/retrolink/build.ps1` and start it on the target ([how](../platforms/retrolink/README.md)).
+2. Choose the link: **Wait for an emulator** (enter a port number, then point the emulator's serial port to
+   `127.0.0.1` and that port), **Connect to host:port**, or **Serial (COM) port** with the speed the agent uses
+   (C64: 2400; MS-DOS: 9600 unless you started it differently).
+3. Press **Connect**. The window shows the machine and what its agent offers; other controls stay off.
+4. **Send file...** copies a file to the target (C64: drive 8; MS-DOS: current directory, 8.3 name) and checks it.
+   **Run** starts it where the agent can (MS-DOS).
+5. Enter an address (`$C000`, or `B800:0000` on a PC) to **Read** or **Write** memory. On the C64, **Execute** calls
+   code that ends in `RTS`; **Set breakpoint** stops it once and shows the registers; **Resume** continues.
+6. Lines logged by the target appear in the large box; type at the bottom and press Enter to send console input.
+
 ## 7. Game tests (Tests pane)
 
 The Tests pane plays your game by script and tells you whether each ending can still be reached. Use it after you change

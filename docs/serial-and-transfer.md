@@ -31,3 +31,8 @@ The generated XMODEM implementation supports checksum, CRC, and 1K variants;
 the ZMODEM implementation supports CRC-16/CRC-32 negotiated transfers and
 bounded memory-buffer receive. See the [Macintosh guide](platforms/macintosh.md#ide-serial-terminal-and-demo-project)
 for APIs, limits and protocol notes.
+
+## RetroLink
+
+Transfer, run and debug over a serial line for machines with a UART (Commodore 64 and MS-DOS so far): see the
+[RetroLink plan](retrolink-plan.md).

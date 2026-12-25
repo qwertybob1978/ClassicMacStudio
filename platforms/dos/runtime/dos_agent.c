@@ -763,7 +763,8 @@ static void prvHandlePutBegin(
         return;
     }
 
-    if (payload[24] != 0U)
+    /* 1 is XMODEM-CRC as the protocol specifies; 0 was accepted by earlier builds. */
+    if (payload[24] > 1U)
     {
         (void)prvSendReady(sessionId, DOS_AGENT_TRANSFER_UNSUPPORTED);
         return;

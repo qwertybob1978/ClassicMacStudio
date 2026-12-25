@@ -254,3 +254,46 @@ AppleEvent logging API, but the Agent still has no retry/backpressure or
 durable queue. Neither this API nor the RUN/STOP path has been validated
 across System 7.0 or on real hardware. The Agent remains the sole owner of the
 serial port.
+
+## Protocol 2 (RetroLink)
+
+Protocol 2 is what the [RetroLink](retrolink-plan.md) agents and the IDE's RetroLink window speak. The frame format is
+unchanged (the header's version byte stays `1`); HELLO negotiates the protocol level, and protocol 2 adds messages.
+
+**Negotiation.** The IDE sends `HELLO` with minimum 1 and maximum 2. A protocol 1 agent answers as before. A protocol 2
+agent answers with version 2 and appends to the 20-byte `HELLO_ACK`: the largest payload it accepts (2 bytes), a name
+length (1 byte) and the machine's name.
+
+**Capabilities** (`HELLO_ACK` flags): `0x0001` PUT, `0x0002` RUN, `0x0004` STOP, `0x0008` log, `0x0010` memory read,
+`0x0020` memory write, `0x0040` registers, `0x0080` breakpoints, `0x0100` EXEC, `0x0200` console input, `0x0400` framed
+file transfer.
+
+| Type | Name | Payload |
+|---:|---|---|
+| `0x13` | `PUT_DATA` | offset (4), bytes |
+| `0x14` | `PUT_DATA_ACK` | next offset wanted (4), result (1) |
+| `0x50` | `MEM_READ` | address (4), length (2) |
+| `0x51` | `MEM_DATA` | address (4), result (1), bytes |
+| `0x52` | `MEM_WRITE` | address (4), bytes |
+| `0x53` | `MEM_ACK` | address (4), result (1) |
+| `0x54` | `REGS_READ` | none |
+| `0x55` | `REGS` | result (1), count (1), then per register: name length (1), name, value (4) |
+| `0x56` | `EXEC` | address (4) |
+| `0x57` | `EXEC_RESULT` | address (4), 0 returned / 1 breakpoint / 2 failed (1), stop address (4) |
+| `0x58` | `BREAK_SET` | address (4) |
+| `0x59` | `BREAK_ACK` | address (4), result (1) |
+| `0x5A` | `BREAK_CLEAR` | address (4) |
+| `0x5B` | `RESUME` | none; answered by `EXEC_RESULT` |
+| `0x5C` | `CONSOLE_INPUT` | bytes |
+| `0x5D` | `CONSOLE_ACK` | result (1) |
+
+Result codes: 0 ok, 1 invalid, 2 unsupported, 3 failed, 4 no space, 5 busy, 6 bad checksum, 7 not found.
+
+**Files.** With framed transfer, `PUT_BEGIN` carries transfer mode `2`; after `READY` the IDE sends `PUT_DATA` blocks and
+waits for each acknowledgement. The acknowledgement names the next offset, so a lost block or reply is simply sent again.
+After the last byte the agent verifies the CRC-32 and answers `PUT_COMPLETE` (and repeats it if the block is resent).
+`RUN` accepts only the build ID of the file installed in this session.
+
+**Rules.** One request at a time. Replies are matched by type and, for memory and breakpoints, address. Requests that are
+safe to repeat are repeated after a timeout; `EXEC`, `RESUME`, `RUN`, `STOP` and `PUT_BEGIN` are not. `DEBUG_RECORD` may
+arrive at any time, also while code runs. Breakpoints are one shot: hitting one removes it.

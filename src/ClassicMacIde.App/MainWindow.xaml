@@ -274,6 +274,9 @@
                           IsCheckable="True"
                           IsChecked="False"
                           Click="SerialAgentConnectionWindowMenuItem_Click" />
+                <MenuItem x:Name="RetroLinkWindowMenuItem"
+                          Header="Retro_Link"
+                          Click="RetroLinkWindowMenuItem_Click" />
                 <Separator />
                 <MenuItem x:Name="ThemeMenuItem" Header="_Theme" />
                 <MenuItem x:Name="LayoutMenuItem" Header="_Layout" SubmenuOpened="LayoutMenu_SubmenuOpened">
