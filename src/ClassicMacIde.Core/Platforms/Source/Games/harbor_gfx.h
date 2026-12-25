@@ -3,6 +3,9 @@
 #define RETRO_ART_HARBOR
 #include "retro_art.h"
 #include "retro_gfx_game.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 
 #define SHIP_TILES 16
 
@@ -24,6 +27,9 @@ static int retro_open(const char *title)
 #endif
     for (i = 1; i < HARBOR_ART_COUNT; ++i) art_define(i, art_harbor[i]);
     art_define2x(SHIP_TILES, art_harbor[HARBOR_SHIP]);
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     return 1;
 }
 

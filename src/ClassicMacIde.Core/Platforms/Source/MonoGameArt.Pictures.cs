@@ -11,6 +11,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.TwentyOneId] = ("twentyone", Cards()),
         [PortableGameTemplate.ReelsId] = ("reels", Reels()),
         [PortableGameTemplate.WatershedId] = ("watershed", Watershed()),
+        [PortableGameTemplate.HarborId] = ("harbor", Harbor()),
     };
 
     private static Picture Tile(string name, int id, string shapes) => new(name, id, 1, 1, false, shapes);
@@ -104,6 +105,22 @@ internal static partial class MonoGameArt
         BigActor("scout", 24, "e 14 7 4 4; p 10 11 18 11 20 20 8 20; l 10 20 7 26; l 18 20 21 26; l 25 3 25 25; p 25 3 30 6 25 9"),
         BigActor("guard", 28, "e 18 6 5 4; b 13 11 10 10; b 14 21 3 6; b 19 21 3 6; p 4 9 12 9 12 17 8 23 4 17; -b 7 12 2 6"),
         BigActor("rival", 32, "e 16 8 6 5; -b 13 7 2 2; -b 17 7 2 2; p 8 26 16 13 24 26; l 6 3 11 6; l 26 3 21 6"),
+    ];
+
+    private static Picture[] Harbor() =>
+    [
+        Tile("grain", 1, "e 8 3 2 2.5; e 5 7 2 2.5; e 11 7 2 2.5; l 8 5 8 13"),
+        Tile("tools", 2, "b 2 2 7 4; l 7 6 12 13; l 8 6 13 13"),
+        Tile("timber", 3, "r 1 2 14 5; r 1 7 14 5; b 3 4 1 1; b 3 9 1 1"),
+        Tile("coin", 4, "o 8 7 6 6; b 7 4 2 6"),
+        Tile("fuel", 5, "r 3 2 8 12; b 5 4 4 3; l 11 4 13 6; l 13 6 13 12"),
+        Tile("hull", 6, "p 1 7 15 7 12 13 4 13; l 8 1 8 7; p 8 1 13 5 8 5"),
+        Tile("anchor", 7, "o 8 2.5 2 2; l 8 4 8 12; l 5 6 11 6; l 2 8 4 11; l 4 11 8 13; l 8 13 12 11; l 12 11 14 8"),
+        Tile("day", 8, "r 2 2 12 11; b 2 2 12 3; b 5 8 2 2; b 9 8 2 2"),
+        Tile("scroll", 9, "r 3 1 10 13; l 5 4 10 4; l 5 7 10 7; l 5 10 9 10"),
+        Tile("wave", 10, "l 0 8 4 5; l 4 5 8 8; l 8 8 12 5; l 12 5 15 8"),
+        Tile("cursor", 11, "p 3 2 13 7 3 12"),
+        BigActor("ship", 16, "p 2 18 30 18 25 26 7 26; b 14 3 2 15; p 16 3 27 10 16 14; b 6 12 6 6; -b 8 21 2 2; -b 14 21 2 2; -b 20 21 2 2"),
     ];
 
 }
