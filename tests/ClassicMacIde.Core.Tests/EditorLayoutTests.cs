@@ -208,6 +208,25 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void AMegaDriveSgdkProgramShowsSpritesDataAndSound()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "layout-sgdk-" + Guid.NewGuid());
+        try
+        {
+            var platform = DesignerPlatforms.For("megadrive");
+            GameWorkspace.CreateProject(platform, "sgdk-program", platform.TargetProfiles[0], Path.Combine(folder, "Demo.cmideproj"));
+            var profile = GameProfile.Detect(folder, GameWorkspace.ResolveSourceFolder(folder, "src"));
+
+            Assert.NotNull(profile);
+            Assert.Equal([EditorIds.Sprites, EditorIds.Data, EditorIds.Sound], profile.Editors);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void LevelEditorDefaultsToSpatialProfiles()
     {
         GameProfile[] spatial = [GameProfile.Puzzle, GameProfile.Strategy, GameProfile.RealTime,

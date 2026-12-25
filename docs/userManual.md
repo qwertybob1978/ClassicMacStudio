@@ -133,6 +133,11 @@ then **Build & Run**: the ROM is `build/<name>.bin` and BlastEm opens it (arrows
 [Mega Drive guide](platforms/megadrive.md) and the
 [first cartridge tutorial](../tutorial/guides/megadrive-first-cartridge.md).
 
+To write against SGDK's library (`genesis.h`), choose the template **SGDK program**. It needs Java for SGDK's resource
+compiler (tool installer component `java`). Draw the figure in **Sprites**, set its colours in **Data**, edit tune and
+effect in **Sound**, list further pictures and sounds in `res/resources.res`, then **Build & Run**. See
+[SGDK programs](platforms/megadrive.md#sgdk-programs).
+
 For Nintendo NES choose NTSC or PAL, then the text program or one of the games. Set the colours in **Data**
 (`nes.cmdata`: the console colour behind each art colour and four palettes of three), draw in **Sprites** and **Tiles**
 (8 x 8 tiles of one palette each), then **Build & Run**. The controller takes the place of the keyboard, and

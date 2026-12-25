@@ -32,7 +32,7 @@ public static class MegaDrive
     ];
 
     /// <summary>True for the templates a Mega Drive project can be made from.</summary>
-    public static bool Offers(string templateId) => templateId == TextTemplateId ||
+    public static bool Offers(string templateId) => templateId == TextTemplateId || templateId == MegaDriveSgdk.TemplateId ||
         (PortableGameTemplate.IsGraphics(templateId) && Games.Contains(PortableGameTemplate.BaseId(templateId)));
 
     public static SourceRetroPlatform Create()
@@ -43,7 +43,10 @@ public static class MegaDrive
             Id, "Sega Mega Drive / Genesis",
             "Games for the Sega Mega Drive and Genesis, built with the m68k GCC of SGDK into a cartridge ROM and run in BlastEm.",
             [new RetroPlatformVersion("megadrive-cartridge", "Cartridge (no operating system)", [ntsc, pal])],
-            [new RetroProjectTemplate(TextTemplateId, "Text screen program", "A program in C that writes text on a plane of the video chip.", RetroSoftwareType.Desktop)],
+            [
+                new RetroProjectTemplate(TextTemplateId, "Text screen program", "A program in C that writes text on a plane of the video chip.", RetroSoftwareType.Desktop),
+                new RetroProjectTemplate(MegaDriveSgdk.TemplateId, "SGDK program", "A program in C against SGDK's library: a sprite from a rescomp resource, a tune and an effect. Needs Java for rescomp.", RetroSoftwareType.Game),
+            ],
             []);
         var profiles = new[] { ntsc, pal }.Select(hardware => new MacTargetProfile(
             hardware.Id, hardware.DisplayName, MacArchitecture.M68k, 320, IsPal(hardware.Id) ? 240 : 224, DisplayColorMode.Color, 4,
@@ -105,6 +108,12 @@ public static class MegaDrive
     {
         var buildDirectory = Path.Combine(projectDirectory, "build");
         var program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".bin");
+        if (MegaDriveSgdk.UsesSgdk(sources))
+        {
+            MegaDriveSgdk.PlanBuild(sources, program, IsPal(profileId), name, projectDirectory, repositoryRoot, environment, steps, missing, post);
+            return program;
+        }
+
         if (SgdkToolchain.Locate(repositoryRoot, environment) is not { } sgdk)
         {
             missing.Add("SGDK (extract it to .local-tools/sgdk or set SGDK_HOME)");
@@ -170,8 +179,12 @@ public static class MegaDrivePalette
         };
     }
 
-    /// <summary>The header of the colour RAM words; throws <see cref="InvalidDataException"/> for an unusable data set.</summary>
-    public static string Header(DataSet data)
+    /// <summary>How the console shows the colours of a data set.</summary>
+    public static IReadOnlyList<ClassicMacRgbColor> Colors(DataSet data) =>
+        [.. Levels(data).Select(c => new ClassicMacRgbColor(Level(c.Red), Level(c.Green), Level(c.Blue)))];
+
+    /// <summary>The red, green and blue level of each colour; throws <see cref="InvalidDataException"/> for an unusable data set.</summary>
+    private static (int Red, int Green, int Blue)[] Levels(DataSet data)
     {
         var colours = data.FindTable("colours");
         if (colours is null || colours.Rows.Count != 16)
@@ -187,7 +200,13 @@ public static class MegaDrivePalette
                 : throw new InvalidDataException($"{PaletteFile}: colours row {row + 1} needs {column} from 0 to 7.");
         }
 
-        var words = Enumerable.Range(0, 16).Select(i => $"0x{(Cell(i, "blue") << 9) | (Cell(i, "green") << 5) | (Cell(i, "red") << 1):X3}");
+        return [.. Enumerable.Range(0, 16).Select(i => (Cell(i, "red"), Cell(i, "green"), Cell(i, "blue")))];
+    }
+
+    /// <summary>The header of the colour RAM words; throws <see cref="InvalidDataException"/> for an unusable data set.</summary>
+    public static string Header(DataSet data)
+    {
+        var words = Levels(data).Select(c => $"0x{(c.Blue << 9) | (c.Green << 5) | (c.Red << 1):X3}");
         return LicenseHeader.Apply(HeaderFile, $$"""
             /* Made from {{PaletteFile}} by the build: edit the colours in the Data editor, not here. */
             #ifndef CMS_MD_PALETTE_H

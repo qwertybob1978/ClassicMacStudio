@@ -109,7 +109,7 @@ the project's platform and kind.
 | [Nintendo NES](docs/platforms/nes.md) | cc65, Mesen (games only, controller) |
 | [Sega Master System and Game Gear](docs/platforms/sega.md) | Z88DK, Mesen (games only, pad) |
 | [Atari Lynx](docs/platforms/lynx.md) | cc65, Handy in RetroArch (games only) |
-| [Sega Mega Drive](docs/platforms/megadrive.md) | SGDK m68k GCC, BlastEm (games only, controller) |
+| [Sega Mega Drive](docs/platforms/megadrive.md) | SGDK m68k GCC (own runtime or SGDK library), BlastEm (games and SGDK programs, controller) |
 | [Commodore PET](docs/platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](docs/platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |

@@ -154,7 +154,8 @@ public static class GameWorkspace
     private static bool HasGameLayer(string projectDirectory, string sourceFolder) =>
         File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_game.h")) ||
         File.Exists(Path.Combine(projectDirectory, sourceFolder, "retro_gfx.h")) ||
-        File.Exists(Path.Combine(projectDirectory, sourceFolder, Source.RidgefallProject.EngineFile));
+        File.Exists(Path.Combine(projectDirectory, sourceFolder, Source.RidgefallProject.EngineFile)) ||
+        Source.MegaDriveSgdk.IsProject(projectDirectory, sourceFolder);
 
     /// <summary>
     /// The path of an asset file under the assets folder: inside its kind's subfolder when the workspace has one,

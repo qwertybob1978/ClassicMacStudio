@@ -43,6 +43,7 @@ public sealed class InstallToolsScriptTests
     [InlineData("sameboy")]
     [InlineData("retroarch")]
     [InlineData("sgdk")]
+    [InlineData("java")]
     [InlineData("blastem")]
     public void InstallsEverySupportedEmulatorByDefault(string component) =>
         Assert.Matches(@"(?m)^\$core\['" + component + @"'\] = @\{", Script());

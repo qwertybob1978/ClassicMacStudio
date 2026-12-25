@@ -2,7 +2,8 @@
 
 ClassicStudio builds games in C for the Sega Mega Drive (Genesis) with the m68k GCC that comes with
 [SGDK](https://github.com/Stephane-D/SGDK) and its own start-up code and runtime, makes a `.bin` cartridge ROM and runs
-it in [BlastEm](https://www.retrodev.com/blastem/). No console firmware or ROM files are needed.
+it in [BlastEm](https://www.retrodev.com/blastem/). No console firmware or ROM files are needed. Your own programs can
+also use [SGDK's library](#sgdk-programs).
 
 ## Profiles and cartridge
 
@@ -18,8 +19,11 @@ screen, one screen pixel for each art pixel.
 ## Install the toolchain and emulator
 
 - SGDK 2.11: the [tool installer](../installing-tools.md) component `sgdk`, or set `SGDK_HOME` or
-  **Tool options > Sega Mega Drive > SGDK** to the folder that holds `bin\gcc.exe` and `lib\libgcc.a`. Only the compiler
-  and `libgcc.a` are used: Java is not needed, and SGDK's library (`genesis.h`, `libmd.a`) is **not** linked.
+  **Tool options > Sega Mega Drive > SGDK** to the folder that holds `bin\gcc.exe` and `lib\libgcc.a`. The games and the
+  text program use only the compiler and `libgcc.a`; SGDK programs also use `lib\libmd.a`, `inc` and `src\boot`.
+- Java (only for SGDK programs with resources, because SGDK's `rescomp` is a Java program): the tool installer component
+  `java` (Eclipse Temurin JRE 21), set `JAVA_HOME`, set **Tool options > Sega Mega Drive > Java runtime**, or have
+  `java.exe` on the `PATH`.
 - BlastEm 1.0.0: the tool installer component `blastem`, set `BLASTEM` to `blastem.exe`, or set it under
   **Tool options > Sega Mega Drive > BlastEm**.
 
@@ -34,7 +38,7 @@ In BlastEm's default key map the arrows are the direction pad, **A**, **S** and 
 
 ## Templates
 
-A text screen program and the graphical editions of these games:
+A text screen program, an [SGDK program](#sgdk-programs) and the graphical editions of these games:
 
 | Game | Controller |
 |---|---|
@@ -61,6 +65,35 @@ offered: Harbor, Watershed, Touchline, HCM, Metro Planner, Mars Conquest and Pon
 rebinding or files), and Vector Arena, Lantern Reach and Thistle Raid (their line and mesh drawing has no Mega Drive
 backend yet).
 
+## SGDK programs
+
+A project whose `src/*.c` files include `genesis.h` is built against SGDK's own library: the whole SGDK API (sprites,
+planes, DMA, XGM music, joypads), SGDK's start-up code and ROM header. It is decided by that include for each project;
+the games do not include it and still build without Java.
+
+The **SGDK program** template shows a sprite that walks with the pad and flips, a tune on the PSG (Start turns it off and
+on) and an effect (A):
+
+| File | What it is |
+|---|---|
+| `src/main.c` | The program. |
+| `assets/sprites/hero.cmsprites` | The figure, two frames of 16 x 16, edited in **Sprites**. |
+| `assets/data/md.cmdata` | Its colours, edited in **Data**. |
+| `assets/sound/tune.cmsound` | Tune and effect, edited in **Sound**. The first song track and the first effect are used. |
+| `res/resources.res` | The rescomp list. It is yours: the build only creates it when it is missing. |
+| `res/hero.png`, `src/tune.h` | Made by the build from the assets; do not edit them. |
+
+To add resources, put PNG, WAV, VGM or other files that rescomp takes in `res/` and name them in `res/resources.res`
+(the syntax is in SGDK's `bin\rescomp.txt`), then include `resources.h`. Every `res/*.res` file is compiled; each gives a
+header of the same name. A sprite in a `.cmsprites` document becomes `res/<name>.png` with its frames side by side, and
+its sides must be multiples of 8. To change the ROM header, copy SGDK's `src\boot\rom_head.c` to `src/boot/`; the build
+still writes the title, region, end address and checksum.
+
+The build compiles with SGDK's release flags without link-time optimisation. Only C sources directly in `src/` are
+compiled, and ClassicStudio's runtime (`retro_gfx.h` and its C library files) is not part of an SGDK program.
+
+![SGDK program in BlastEm](../images/platforms/megadrive-sgdk.png)
+
 ## Editors and assets
 
 The **Sprites**, **Tiles**, **Data**, **Level**, **Rules** and **Sound** editors appear for the documents a game
@@ -76,6 +109,9 @@ The programs are freestanding. ClassicStudio writes a small runtime to `build/`:
 `stdarg.h`, `stddef.h` and `stdint.h`. There is no floating point formatting and no file access.
 
 ## What has been tried
+
+The NTSC SGDK program was built with SGDK 2.11 and Temurin JRE 21 and run in BlastEm 1.0.0: the sprite was seen to walk
+and animate with scripted key input. Its sound was not heard, and the PAL build of it was not run.
 
 The NTSC build of every game was compiled with SGDK 2.11 (GCC 13.2), and the games were run in BlastEm 1.0.0 with
 scripted key input: each was seen to draw its screens, and most to react to the pad. The PAL text program was run too.

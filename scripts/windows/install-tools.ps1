@@ -13,7 +13,7 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32
-    fuse hatari atari-gcc arcem rpcemu openmsx mesen mame gbdk sameboy retroarch sgdk blastem
+    fuse hatari atari-gcc arcem rpcemu openmsx mesen mame gbdk sameboy retroarch sgdk blastem java
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -617,6 +617,21 @@ $core['sgdk'] = @{
             throw 'The checksum for sgdk211.7z did not match the verified release.'
         }
         Expand-Into $archive (Join-Path $ToolsRoot 'sgdk')
+    }
+}
+
+$core['java'] = @{
+    Setting = 'java'; Label = 'Eclipse Temurin JRE 21 (for the resource compiler of SGDK)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'java') { param($d) Has-File $d @('bin\java.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip'
+            name = 'temurin-jre-21.0.13.1_2.zip'
+            sha256 = 'E15EE1E54A5A3B38027A09CEDFA87BC3348D7DD3CE50866DD3D9671D7FFFC6C1'
+            destination = Join-Path $ToolsRoot 'java'
+            prefix = 'jdk-21.0.13.1+2-jre/'
+        }
+        Install-VerifiedZip @release
     }
 }
 

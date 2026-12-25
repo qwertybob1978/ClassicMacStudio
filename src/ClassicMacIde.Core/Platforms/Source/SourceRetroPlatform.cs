@@ -149,6 +149,12 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
                 : GameBoy.GameFiles(templateId, profile.Id));
         }
 
+        if (Id == MegaDrive.Id && templateId == MegaDriveSgdk.TemplateId)
+        {
+            var sgdk = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
+            return new MacTemplateOutput(sgdk, MegaDriveSgdk.Files());
+        }
+
         var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];
         if (_lvgl && templateId == AmigaLvglForm.TemplateId)
         {
@@ -289,6 +295,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             }
 
             return generated;
+        }
+
+        if (Id == MegaDrive.Id && MegaDriveSgdk.IsProject(projectDirectory, SourceFolderName))
+        {
+            return MegaDriveSgdk.Refresh(projectDirectory, SourceFolderName);
         }
 
         var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, RetroMachines.Includes(Id) ? "cpm-z80" : PlatformFamily.Base(Id)));
