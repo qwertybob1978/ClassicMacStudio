@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ClassicMacIde.Core.Platforms.Source;
 
 /// <summary>The native pictures of each game, in the order of its tile ids.</summary>
@@ -24,6 +26,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.CometBaseId] = ("comet", Comet()),
         [PortableGameTemplate.PinballBaseId] = ("pinball", Pinball()),
         [PortableGameTemplate.TouchlineId] = ("touchline", Touchline()),
+        [PortableGameTemplate.RaceBaseId] = ("race", Race()),
     };
 
     /// <summary>A map square of the grid games at 8 x 8 logical pixels and doubled (ids 64 and up), from the same shapes.</summary>
@@ -443,4 +446,46 @@ internal static partial class MonoGameArt
             BigActor("ring", 32, "o 16 23 15 4"),
         ];
     }
+
+    private static Picture[] Race()
+    {
+        // The road is drawn with fills; the tiles 0..7 are only used by the 8-bit editions.
+        const string car = "p 9 9 14 1 34 1 39 9; -p 13 8 16 3 32 3 35 8; b 4 9 40 11; b 2 15 7 12; b 39 15 7 12; b 9 20 30 4; -b 7 12 8 3; -b 33 12 8 3";
+        const string driver = car + "; e 24 6 3 2.5";
+        const string rival = car + "; -b 17 14 14 3";
+        const string striped = car + "; -b 11 11 3 12; -b 34 11 3 12; -h 17 12 14 6";
+        const string palm = "p 15 12 18 12 17 41 13 41; e 16 8 5 4; p 14 8 2 6 0 16 6 11; p 18 8 30 6 32 16 26 11; p 14 7 5 0 1 2 9 4; p 18 7 27 0 31 2 23 4";
+        const string sign = "b 1 2 30 16; -r 3 4 26 12; -l 8 10 21 10; -l 21 10 16 6; -l 21 10 16 14; b 14 18 4 10";
+        const string board = "b 0 0 48 18; -r 3 2 42 14; -b 8 6 8 6; -b 20 6 8 6; -b 32 6 8 6; b 7 18 3 10; b 38 18 3 10";
+        return
+        [
+            Wide("player", 8, 3, 2, driver),
+            Wide("rival_a_large", 14, 3, 2, rival),
+            new("rival_a_middle", 20, 2, 1, true, Fit(car, 32.0 / 48, 14.0 / 28)),
+            Actor("rival_a_small", 22, Fit(car, 16.0 / 48, 14.0 / 28)),
+            Wide("rival_b_large", 23, 3, 2, striped),
+            new("rival_b_middle", 29, 2, 1, true, Fit(striped, 32.0 / 48, 14.0 / 28)),
+            Actor("rival_b_small", 31, Fit(striped, 16.0 / 48, 14.0 / 28)),
+            Actor("palm_small", 32, Fit(palm, 0.5, 14.0 / 42)),
+            Wide("palm_middle", 33, 2, 2, Fit(palm, 1, 28.0 / 42)),
+            Wide("palm_large", 37, 2, 3, palm),
+            Actor("sign_small", 43, Fit(sign, 0.5, 0.5)),
+            new("sign_middle", 44, 2, 1, true, Fit(sign, 1, 0.5)),
+            Wide("sign_large", 46, 2, 2, sign),
+            Actor("board_small", 50, Fit(board, 16.0 / 48, 0.5)),
+            new("board_middle", 51, 2, 1, true, Fit(board, 32.0 / 48, 0.5)),
+            Wide("board_large", 53, 3, 2, board),
+            Wide("spark", 59, 2, 2, "l 2 2 12 10; l 30 2 20 10; l 2 26 12 18; l 30 26 20 18; l 16 0 16 9; l 16 19 16 27; l 0 14 10 14; l 22 14 31 14"),
+        ];
+    }
+
+    /// <summary>The shapes squeezed to a smaller size of the same thing: x and widths by one factor, y and heights by another.</summary>
+    private static string Fit(string shapes, double across, double down) => string.Join("; ",
+        shapes.Split(';', StringSplitOptions.TrimEntries).Select(shape =>
+        {
+            var at = shape.IndexOf(' ');
+            return shape[..at] + " " + string.Join(' ', shape[(at + 1)..].Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Select((v, i) => (double.Parse(v, CultureInfo.InvariantCulture) * (i % 2 == 0 ? across : down))
+                    .ToString("0.##", CultureInfo.InvariantCulture)));
+        }));
 }

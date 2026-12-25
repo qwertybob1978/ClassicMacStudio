@@ -443,9 +443,9 @@ The choice is kept in `dos-compiler.cfg` in the project folder and used by the n
 
 Depot Shift, Cellar Chase, Flip Fields, Twenty-One Table, Lucky Reels, Watershed Councils, Breakwater Ledger, Metro
 Planner, Bellroot Caravan, Floodplain Signals, Glass Archive, Kiln Circuit, Ember Ledges, Starfall Guard, Canyon
-Strike, Torchlight Crypt, Comet Courier, Orbit Pinball and Touchline Cup fill the Hercules screen (and a compact
-Macintosh screen) with 1-bit pictures of their own; edit them in the game's `_herc.cmsprites` and `_mac.cmsprites`
-datasets in the Sprites editor.
+Strike, Torchlight Crypt, Comet Courier, Orbit Pinball, Touchline Cup and Sunset Circuit fill the Hercules screen (and
+a compact Macintosh screen) with 1-bit pictures of their own; edit them in the game's `_herc.cmsprites` and
+`_mac.cmsprites` datasets in the Sprites editor.
 Vector Arena, Pong Duel and Crypt Delve also use these whole screens, drawn with lines, bars and text at native
 pixels.
 
