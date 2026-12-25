@@ -356,7 +356,7 @@ public partial class MainWindow
 
         var source = ProjectSourceFolder;
         return EditorLayouts.Resolve(
-            _platform.Id, CurrentProjectKind, GameProfile.Detect(folder, source), EditorPrefs.Load(folder), AssetHardwareId);
+            _platform.Id, CurrentProjectKind, GameProfile.Detect(folder, source), EditorPrefs.Load(folder), AssetHardwareId, EditorLayouts.ProjectEditors(folder));
     }
 
     /// <summary>Shows only the editors the project needs and its platform can do, with that platform's formats.</summary>

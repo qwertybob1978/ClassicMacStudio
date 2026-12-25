@@ -1,0 +1,63 @@
+footer: F5 back  F7 next  F1 F3 F2 slot
+---
+The spreadsheet
+You are working on the 80 column screen. These pages are on the 40 column screen.
+
+F5 and F7 turn the pages.
+
+The bar at the top of the sheet shows the commands, the next line the selected cell and what it holds.
+
+Move with the cursor keys. HOME goes to A1.
+---
+Typing into cells
+Start typing: a number, a text, or a formula that begins with =.
+
+RETURN stores it and goes down. A cursor key stores it and moves that way. ESC cancels.
+
+DEL clears the selected cell.
+
+Cells are named by column and row, such as B3.
+---
+Formulas
+  =B2*C2
+  =SUM(D2:D4)
+  =AVERAGE(D2:D4)
+  =MAX(D2:D4)
+  =IF(D5>50,D5,0)
+
+The operators are + - * / and the comparisons = <> < > <= >=. Brackets group.
+
+A formula follows its cells: change one and the sheet is recalculated.
+---
+The / commands
+Press / and then a letter:
+
+  B  blank the cell
+  C  clear the whole sheet
+  E  edit the cell
+  F  format: decimals 0-9, or G
+  G  go to a cell
+  R  replicate to a range
+  W  column width
+  V  bar chart of a range
+  S  save to disk
+  L  load from disk
+  Q  quit
+---
+Copies in the REU
+The REU keeps up to 99 whole sheets while the machine stays on.
+
+  F2  choose the next slot
+  F1  keep a copy in this slot
+  F3  bring the copy back
+
+The slot line at the bottom of this screen shows the slot and what happened.
+
+The REU forgets everything at power off: use /S to keep a sheet on disk.
+---
+Two screens
+This edition is for a Commodore 128D or 128DCR with two monitors, or one monitor with two inputs.
+
+Connect the 40 column output (composite or S-video) and the 80 column output (RGBI).
+
+Set the 40/80 key down before you switch on.

@@ -95,6 +95,8 @@ public sealed class HelpIndex
         [EditorIds.Tech] = "user-manual/editing-a-tech-tree",
         [EditorIds.Unit] = "user-manual/assembling-a-unit",
         [EditorIds.Terrain] = "user-manual/editing-a-landscape",
+        [EditorIds.Split] = "user-manual/split-screen-c64-and-c128",
+        [EditorIds.Manual] = "user-manual/dual-screen-c128d-and-c128dcr",
         [DockIds.LevelTiles] = "user-manual/editing-a-level",
         [DockIds.LevelInspector] = "user-manual/editing-a-level",
         [EditorIds.Track] = "user-manual/track",

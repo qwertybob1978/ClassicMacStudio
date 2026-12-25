@@ -32,6 +32,10 @@ public sealed record CrtImage(
 public static class CrtWriter
 {
     public const string Signature = "C64 CARTRIDGE   ";
+
+    /// <summary>The signature of a Commodore 128 cartridge file (VICE, format version 2).</summary>
+    public const string C128Signature = "C128 CARTRIDGE  ";
+    public const int C128BankSize = 0x4000;
     public const int HeaderLength = 0x40;
     public const int ChipHeaderLength = 0x10;
     public const int BankSize = 0x2000;
@@ -116,6 +120,33 @@ public static class CrtWriter
         return stream.ToArray();
     }
 
+    /// <summary>
+    /// A Commodore 128 Magic Desk 128 image (hardware type 4 of the C128 cartridge types): 16 KB external function ROM banks
+    /// at $8000, selected through $DE00.
+    /// </summary>
+    public static byte[] C128MagicDesk(string name, IReadOnlyList<byte[]> banks)
+    {
+        ArgumentNullException.ThrowIfNull(banks);
+        if (banks.Count is 0 or > MagicDeskMaxBanks)
+        {
+            throw new ArgumentException($"Magic Desk 128 has 1 to {MagicDeskMaxBanks} banks; got {banks.Count}.");
+        }
+
+        if (banks.Any(part => part.Length != C128BankSize))
+        {
+            throw new ArgumentException($"Every Magic Desk 128 bank must be exactly {C128BankSize} bytes.");
+        }
+
+        using var stream = new MemoryStream();
+        WriteHeader(stream, (CrtHardwareType)4, exrom: 0, game: 0, subType: 0, name, C128Signature, 0x0200);
+        for (var bank = 0; bank < banks.Count; bank++)
+        {
+            WriteChip(stream, 0, (ushort)bank, 0x8000, banks[bank]);
+        }
+
+        return stream.ToArray();
+    }
+
     /// <summary>A Magic Desk image from a binary: each 8 KB is one bank, the last padded with $FF.</summary>
     public static byte[] MagicDesk(string name, byte[] data)
     {
@@ -170,7 +201,7 @@ public static class CrtWriter
     public static CrtImage Read(byte[] file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        if (file.Length < HeaderLength || Encoding.ASCII.GetString(file, 0, 16) != Signature)
+        if (file.Length < HeaderLength || Encoding.ASCII.GetString(file, 0, 16) is not (Signature or C128Signature))
         {
             throw new InvalidDataException("Not a C64 cartridge file.");
         }
@@ -222,12 +253,13 @@ public static class CrtWriter
         return part;
     }
 
-    private static void WriteHeader(Stream stream, CrtHardwareType type, byte exrom, byte game, byte subType, string name)
+    private static void WriteHeader(Stream stream, CrtHardwareType type, byte exrom, byte game, byte subType, string name,
+        string signature = Signature, ushort version = CurrentVersion)
     {
         var header = new byte[HeaderLength];
-        Encoding.ASCII.GetBytes(Signature).CopyTo(header, 0);
+        Encoding.ASCII.GetBytes(signature).CopyTo(header, 0);
         BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(0x10), HeaderLength);
-        BinaryPrimitives.WriteUInt16BigEndian(header.AsSpan(0x14), CurrentVersion);
+        BinaryPrimitives.WriteUInt16BigEndian(header.AsSpan(0x14), version);
         BinaryPrimitives.WriteUInt16BigEndian(header.AsSpan(0x16), (ushort)type);
         header[0x18] = exrom;
         header[0x19] = game;

@@ -1,0 +1,26 @@
+footer: F5 back   F7 next
+---
+Flip Fields
+The board is on the 40 column screen. These pages are on the 80 column screen. Turn them with F5 and F7 at any time.
+
+Trap your rival's discs between two of yours and they flip to your colour. When the board is full, or nobody can move, the side with more discs wins. You play dark, marked X.
+---
+Controls
+  1 2 3   play the easy, medium or hard computer
+  P       two players
+  N       choose the start position
+  W A S D move the cursor
+  SPACE   place a disc
+  H       show or hide the hints
+  M       back to the menu
+  Q       quit
+---
+The rules
+A disc may only be placed where it encloses at least one line of the rival's discs, across, down or diagonally, between the new disc and one of yours. All enclosed discs flip.
+
+If you have no such square you pass. The game ends when neither side can move.
+---
+Advice
+Corners can never be flipped again: take them when you can, and avoid the squares next to an empty corner.
+
+Early in the game, fewer discs are often better than more: they leave your rival fewer moves.

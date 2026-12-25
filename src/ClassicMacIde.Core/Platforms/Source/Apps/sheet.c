@@ -389,6 +389,19 @@ int ss_parse_ref(const char *text, int *col, int *row)
     return ref_at(text, col, row, &end, &fc, &fr) == 1 && *end == 0;
 }
 
+/* ------------------------------------------------------------------ state blocks */
+
+int ss_state_block(int index, void **data, unsigned int *size)
+{
+    switch (index) {
+    case 0: *data = cells; *size = sizeof(cells); return 1;
+    case 1: *data = colw; *size = sizeof(colw); return 1;
+    case 2: *data = pool; *size = sizeof(pool); return 1;
+    case 3: *data = &pool_used; *size = sizeof(pool_used); return 1;
+    default: return 0;
+    }
+}
+
 /* ------------------------------------------------------------------ pool */
 
 static void pool_compact(void)

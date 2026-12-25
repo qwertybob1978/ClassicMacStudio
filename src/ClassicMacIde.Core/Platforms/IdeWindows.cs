@@ -32,6 +32,8 @@ public static class IdeWindows
         (EditorIds.Scene, "Scenes (adventure)"),
         (EditorIds.Level, "Level"),
         (EditorIds.Terrain, "Terrain (3D landscape)"),
+        (EditorIds.Split, "Split screen (C64 and C128)"),
+        (EditorIds.Manual, "Manual (second screen pages)"),
         (EditorIds.Tech, "Tech tree"),
         (EditorIds.Unit, "Units"),
         (EditorIds.Track, "Track (racing)"),

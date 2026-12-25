@@ -25,7 +25,13 @@
 #include "wp_selftest.h"
 #endif
 
+#ifdef DUAL_SCREEN
+#include "dualscreen.h"
+#include "dualscreen_config.h"
+#define MAXW 80
+#else
 #define MAXW 40
+#endif
 #define MAXROWS 23
 #define CLIP 128
 
@@ -405,6 +411,12 @@ int main(void)
 {
     term_init();
     term_mixed_case();
+#ifdef DUAL_SCREEN
+    if (ds_start(DS_MANUAL_SCREEN) == DS_NO_REU) {
+        term_done();
+        return 1;
+    }
+#endif
     W = (unsigned char)(term_width() > MAXW ? MAXW : term_width());
     ROWS = (unsigned char)(term_height() - 2);
     if (ROWS > MAXROWS) ROWS = MAXROWS;
@@ -413,6 +425,15 @@ int main(void)
     wp_deserialize(&doc, wp_welcome, (unsigned int)strlen(wp_welcome));
 #if defined(WP_SELFTEST) && !defined(__SPECTRUM__)
     message = wp_selftest(&doc, "WPTEST.WPS");
+#endif
+#ifdef DUAL_SCREEN
+    {
+        static ds_block blocks[3];
+        blocks[0].data = &doc;          blocks[0].size = sizeof doc;
+        blocks[1].data = text_store;    blocks[1].size = sizeof text_store;
+        blocks[2].data = style_store;   blocks[2].size = sizeof style_store;
+        ds_document(blocks, 3);
+    }
 #endif
     while (!quit) {
         draw();

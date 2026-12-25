@@ -45,8 +45,14 @@ public static class EditorIds
     /// <summary>The Tests pane: generated control scripts that play a game to each of its endings. Games only.</summary>
     public const string Tests = "tests";
 
+    /// <summary>The Split screen editor: a raster split screen of the C64 and C128 (<c>.cmsplit</c>).</summary>
+    public const string Split = "split";
+
+    /// <summary>The Manual editor: the pages a dual screen program shows on its second screen (<c>.cmmanual</c>).</summary>
+    public const string Manual = "manual";
+
     public static IReadOnlyList<string> All { get; } =
-        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Level, Charset, Mesh, Generator, Config, Tech, Unit, Terrain, Tests];
+        [Designer, Flow, Sprites, Tiles, Palette, Data, Animation, Entities, Sound, Hex, Rules, Scene, Track, Level, Charset, Mesh, Generator, Config, Tech, Unit, Terrain, Split, Manual, Tests];
 
     public static bool IsNewGameAsset(string id) => id is Mesh or Generator or Config or Level or Tech or Unit or Terrain;
 }
@@ -56,7 +62,7 @@ public sealed record EditorLayout(
     bool Designer, bool Flow, bool Sprites, bool Tiles, bool Palette,
     bool Data, bool Animation, bool Entities, bool Sound, bool Hex,
     bool Rules = false, bool Scene = false, bool Track = false, bool Charset = false, bool Tests = false,
-    bool Mesh = false, bool Generator = false, bool Config = false, bool Level = false, bool Tech = false, bool Unit = false, bool Terrain = false)
+    bool Mesh = false, bool Generator = false, bool Config = false, bool Level = false, bool Tech = false, bool Unit = false, bool Terrain = false, bool Split = false, bool Manual = false)
 {
     public bool Has(string editorId) => editorId switch
     {
@@ -81,6 +87,8 @@ public sealed record EditorLayout(
         EditorIds.Tech => Tech,
         EditorIds.Unit => Unit,
         EditorIds.Terrain => Terrain,
+        EditorIds.Split => Split,
+        EditorIds.Manual => Manual,
         EditorIds.Tests => Tests,
         _ => false,
     };
@@ -97,7 +105,7 @@ public sealed record EditorLayout(
             set.Contains(EditorIds.Hex), set.Contains(EditorIds.Rules), set.Contains(EditorIds.Scene),
             set.Contains(EditorIds.Track), set.Contains(EditorIds.Charset), set.Contains(EditorIds.Tests),
             set.Contains(EditorIds.Mesh), set.Contains(EditorIds.Generator), set.Contains(EditorIds.Config), set.Contains(EditorIds.Level),
-            set.Contains(EditorIds.Tech), set.Contains(EditorIds.Unit), set.Contains(EditorIds.Terrain));
+            set.Contains(EditorIds.Tech), set.Contains(EditorIds.Unit), set.Contains(EditorIds.Terrain), set.Contains(EditorIds.Split), set.Contains(EditorIds.Manual));
     }
 }
 
@@ -391,7 +399,10 @@ public static class EditorLayouts
             Level: EditorAssetExport.IsSupported(platformId),
             Tech: platformId is not "cpm-z80" && EditorAssetExport.IsSupported(platformId),
             Unit: platform.Sprites && platformId is not "cpm-z80",
-            Terrain: platformId == "dos-x86");
+            Terrain: platformId == "dos-x86",
+            // The VIC-II raster split: the C64, the C64 Ultimate and the C128 (not its 80 column VDC display).
+            Split: PlatformFamily.Base(platformId) == "c64" && hardwareId != Source.Petwin.C128Native.Vdc80,
+            Manual: PlatformFamily.Base(platformId) == "c64");
     }
 
     /// <summary>What a project of this kind shows before the user customises it.</summary>
@@ -425,7 +436,8 @@ public static class EditorLayouts
     }
 
     /// <summary>The defaults adjusted by the project's preferences, never beyond what the platform can do.</summary>
-    public static EditorLayout Resolve(string platformId, ProjectKind kind, GameProfile? game, EditorPrefs prefs, string? hardwareId = null)
+    public static EditorLayout Resolve(string platformId, ProjectKind kind, GameProfile? game, EditorPrefs prefs, string? hardwareId = null,
+        IReadOnlyList<string>? projectEditors = null)
     {
         var capable = Capabilities(platformId, hardwareId);
         if (Source.ClassicComputers.Includes(platformId))
@@ -445,8 +457,23 @@ public static class EditorLayouts
         var defaults = Defaults(platformId, kind, game, hardwareId);
         var ids = EditorIds.All.Where(id => capable.Has(id) &&
             (AppliesToKind(id, kind) || (kind == ProjectKind.Sound && id == EditorIds.Charset && platformId == "dos-x86")) &&
-            (defaults.Has(id) || prefs.Show.Contains(id)) && !prefs.Hide.Contains(id));
+            (defaults.Has(id) || (projectEditors?.Contains(id) ?? false) || prefs.Show.Contains(id)) && !prefs.Hide.Contains(id));
         return EditorLayout.From(ids);
+    }
+
+    /// <summary>
+    /// The editors a project's own assets call for, shown by default whatever the project kind: the Split screen editor for a
+    /// split screen asset and the Manual editor for manual pages. Pass them to <see cref="Resolve"/>.
+    /// </summary>
+    public static IReadOnlyList<string> ProjectEditors(string projectDirectory)
+    {
+        var editors = new List<string>();
+        var assets = Path.Combine(projectDirectory, GameWorkspace.AssetsFolder);
+        if (!Directory.Exists(assets)) return editors;
+        bool Has(string extension) => Directory.EnumerateFiles(assets, "*" + extension, SearchOption.AllDirectories).Any();
+        if (Has(SplitScreenDocument.FileExtension)) editors.Add(EditorIds.Split);
+        if (Has(ManualDocument.FileExtension)) editors.Add(EditorIds.Manual);
+        return editors;
     }
 
     /// <summary>The ProjectKind of a workspace folder.</summary>

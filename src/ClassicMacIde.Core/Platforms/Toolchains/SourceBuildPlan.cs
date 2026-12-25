@@ -85,7 +85,16 @@ public sealed record SourceBuildPlan(
                     sources = [.. sources, Path.Combine(sourceDirectory, Sound.SidTrackerProject.PlayerFile)];
                 }
 
+                // A split screen program links the raster interrupt of the splitscreen library.
+                if (File.Exists(Path.Combine(sourceDirectory, Source.SplitScreenProject.InterruptFile)))
+                {
+                    sources = [.. sources, Path.Combine(sourceDirectory, Source.SplitScreenProject.InterruptFile)];
+                }
+
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".prg");
+                // A dual screen program (C128D / DCR) is built into a cartridge that also carries its manual.
+                var dualConfig = Path.Combine(sourceDirectory, Source.DualScreenEditions.ConfigName);
+                var dual = !ultimate && Source.DualScreenEditions.IsDual(profileId) && File.Exists(dualConfig);
                 var cartridgeBinary = Path.Combine(sourceDirectory, "cartridge.bin");
                 if (ultimate && File.Exists(cartridgeBinary))
                 {
@@ -101,7 +110,33 @@ public sealed record SourceBuildPlan(
                     steps.Add(cc65.CreateBuild(
                         Source.Petwin.C128Native.IsNative(profileId) ? "c128" : "c64", sources, program, projectDirectory, graphics,
                         fps: fps, c64Spans: graphics && settings("RETRO_C64_SPANS") == "1",
-                        defines: ultimate ? Cc65Toolchain.UltimateDefines(profileId) : null));
+                        defines: ultimate ? Cc65Toolchain.UltimateDefines(profileId)
+                            : !dual ? null
+                            // A game's screen and bitmap start at $8800: the C stack moves below them.
+                            : graphics ? ["-DDUAL_SCREEN", "-Wl", "-D,__HIMEM__=0x8800,-D,__STACKSIZE__=0x0300"]
+                            : ["-DDUAL_SCREEN"]));
+                    if (dual)
+                    {
+                        if (GameWorkspace.FindData(projectDirectory, "src", Source.DualScreenEditions.ManualName) is not { } manualPath)
+                        {
+                            missing.Add("the manual (assets/manual/" + Source.DualScreenEditions.ManualName + ")");
+                        }
+                        else
+                        {
+                            var columns = Source.DualScreenEditions.ManualColumnsOfConfig(File.ReadAllText(dualConfig));
+                            var manual = Assets.ManualDocument.Parse(File.ReadAllText(manualPath)).Export(columns);
+                            var loader = Path.Combine(buildDirectory, "dual-cartridge.s");
+                            var image = Path.Combine(buildDirectory, "dual-cartridge.bin");
+                            cartridge = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".crt");
+                            var crtPath = cartridge;
+                            var crtName = name.ToUpperInvariant();
+                            files.Add(new BuildFile(loader, ReuCartridge.C128Loader(program, manual)));
+                            steps.Add(MarsBoot.Assemble(cc65, projectDirectory, loader, image, "0x8000"));
+                            post.Add(() => File.WriteAllBytes(crtPath, ReuCartridge.C128Crt(crtName, File.ReadAllBytes(image))));
+                            runPath = crtPath;
+                        }
+                    }
+
                     var edition = Path.Combine(sourceDirectory, "mars_edition.h");
                     if (ultimate && File.Exists(edition) && File.ReadAllText(edition).Contains("#define MARS_EDITION_ULTIMATE 1", StringComparison.Ordinal))
                     {

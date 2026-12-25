@@ -32,9 +32,16 @@
 #define SS_DEFAULT_WIDTH 8
 #elif defined(__C128__)
 #define SS_FIXED
+#ifdef DUAL_SCREEN
+/* The dual screen and REU code takes about 4 KB of bank 0, so this edition has a smaller grid. */
+#define SS_COLS 12
+#define SS_ROWS 18
+#define SS_POOL 1280
+#else
 #define SS_COLS 20
 #define SS_ROWS 26
 #define SS_POOL 2560 /* 3072 no longer fits bank 0 */
+#endif
 #define SS_STACK 48
 #elif defined(__APPLE2__)
 /* The program runs below HIMEM ($9600, BASIC.SYSTEM above it). The ProDOS open() of cc65 takes a 1 KB page-aligned
@@ -169,6 +176,9 @@ typedef FILE *ss_file;
 
 /* Grid. */
 void ss_init(void);                                  /* empty sheet, default widths */
+/* The memory that makes up a sheet, for keeping a copy elsewhere (an expansion memory): block 0, 1, ... each with its
+ * address and size; 0 when there is no such block. Copying every block back restores the sheet exactly. */
+int  ss_state_block(int index, void **data, unsigned int *size);
 int  ss_set(int col, int row, const char *input);    /* type into a cell: number, =formula or text; 0 ok, -1 bad cell, -2 out of memory */
 int  ss_kind(int col, int row);
 int  ss_error(int col, int row);                     /* SS_OK or an SS_E_ code (after ss_recalc) */

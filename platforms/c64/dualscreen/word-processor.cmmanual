@@ -1,0 +1,61 @@
+footer: F5 back  F7 next  F1 F3 F2 slot
+---
+The word processor
+You write on the 80 column screen. These pages are on the 40 column screen.
+
+F5 and F7 turn the pages.
+
+The top line shows the file name and the styles at the cursor, the bottom line the line and column.
+
+Type to write. Lines wrap between words. RETURN starts a paragraph.
+---
+Moving and editing
+Cursor keys move. HOME goes to the start of the line. DEL removes the character before the cursor.
+
+ESC opens the menu. Press the letter of a command, or ESC to go back.
+
+  T  top of the text
+  E  end of the text
+  W  count the words
+---
+Blocks and search
+In the menu:
+
+  M  mark on or off, then move
+  C  copy the marked text
+  X  cut it
+  V  paste
+  F  find
+  G  find again
+  R  replace all
+---
+Styles and lines
+In the menu:
+
+  B  bold
+  I  italic
+  U  underline
+  1  align left
+  2  centre
+  3  align right
+
+Styled text shows in reverse video; the title line names the styles.
+---
+Files and copies
+  S  save   A  save as
+  L  load   N  new      Q  quit
+
+The REU keeps up to 99 copies of the document while the machine stays on:
+
+  F2  choose the next slot
+  F1  keep a copy in this slot
+  F3  bring the copy back
+
+The REU forgets everything at power off: save to disk too.
+---
+Two screens
+This edition is for a Commodore 128D or 128DCR with two monitors, or one monitor with two inputs.
+
+Connect the 40 column output (composite or S-video) and the 80 column output (RGBI).
+
+Set the 40/80 key down before you switch on.
