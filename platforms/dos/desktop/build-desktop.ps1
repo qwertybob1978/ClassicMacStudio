@@ -1,0 +1,217 @@
+#requires -version 5.1
+<#
+  Builds the DOS desktop (FreeRTOS + LVGL) of a project into <project>\build\DWM.EXE with Open Watcom (16 bit).
+
+  The project lists its programs in apps.cfg (or src\apps.cfg), one per line:
+
+      id|Title|kind|folder|stack words|flags
+
+  kind  builtin  a program of the desktop (platforms\dos\desktop\apps\app_<id>.c)
+        gfx      a graphics game (main.c with retro_gfx_dos.c) in <folder>
+        text     a character game (main.c with retro_game.h) in <folder>
+  flags 1: started with the desktop.
+
+  Every program's global names get the prefix of its id, so games written as stand-alone programs link into one.
+#>
+param(
+    [Parameter(Mandatory = $true)][string] $ProjectDirectory,
+    [ValidateSet('hercules', 'cga640')][string] $Display = 'hercules',
+    [ValidateSet('', '8086', 'v20')][string] $Cpu = '',
+    [string] $OutputDirectory
+)
+$ErrorActionPreference = 'Stop'
+
+$desktop = $PSScriptRoot
+$runtime = Join-Path $desktop '..\runtime'
+$runtime = (Resolve-Path -LiteralPath $runtime).Path
+$repository = (Resolve-Path -LiteralPath (Join-Path $desktop '..\..\..')).Path
+$lvgl = Join-Path $runtime 'third_party\lvgl-v8.3'
+$kernel = $env:FREERTOS_KERNEL
+if (-not $kernel) { $kernel = Join-Path $repository '.local-tools\FreeRTOS-LTS\FreeRTOS\FreeRTOS-Kernel' }
+if (-not (Test-Path -LiteralPath (Join-Path $kernel 'tasks.c'))) { throw "FreeRTOS kernel not found at '$kernel' (set FREERTOS_KERNEL)." }
+$watcom = $env:WATCOM
+if (-not $watcom) { $watcom = 'C:\WATCOM' }
+$bin = Join-Path $watcom 'binnt64'
+if (-not (Test-Path -LiteralPath (Join-Path $bin 'wcc.exe'))) { throw "Open Watcom not found at '$watcom' (set WATCOM)." }
+$env:WATCOM = $watcom
+$env:PATH = "$bin;$(Join-Path $watcom 'binnt');$env:PATH"
+$env:INCLUDE = Join-Path $watcom 'h'
+
+$project = (Resolve-Path -LiteralPath $ProjectDirectory).Path
+$appsFile = Join-Path $project 'apps.cfg'
+$appsRoot = $project
+if (-not (Test-Path -LiteralPath $appsFile)) { $appsFile = Join-Path $project 'src\apps.cfg'; $appsRoot = Join-Path $project 'src' }
+if (-not (Test-Path -LiteralPath $appsFile)) { throw "The project has no apps.cfg ($project)." }
+if (-not $Cpu) {
+    $Cpu = 'v20'
+    $compilerFile = Join-Path $project 'dos-compiler.cfg'
+    if (Test-Path -LiteralPath $compilerFile) {
+        $line = Get-Content -LiteralPath $compilerFile | Where-Object { $_ -match '^cpu=' } | Select-Object -Last 1
+        if ($line -and $line.Substring(4).Trim() -eq '8086') { $Cpu = '8086' }
+    }
+}
+
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path $project 'build' }
+$out = $OutputDirectory
+$objects = Join-Path $out "obj-$Display-$Cpu"
+New-Item -ItemType Directory -Force -Path $objects | Out-Null
+
+$cpuArgs = if ($Cpu -eq 'v20') { @('-1', '-dRETRO_CPU_V20=1') } else { @('-0') }
+$displayArgs = if ($Display -eq 'cga640') { @('-dFREERTOSX86_CGA640=1') } else { @() }
+# -zu: task stacks are far blocks, so SS is not DGROUP. -zt: large data leaves DGROUP. -zc: constants with the code.
+$common = @('-q', '-za99', '-bt=dos', '-ml', '-zu', '-os', '-s', '-zc', '-zt512', '-fpc', '-wcd=111', '-wcd=136', '-wcd=135', '-wcd=202') + $cpuArgs + $displayArgs
+$kernelArgs = @("-fi=$desktop\FreeRTOSConfig.h", '-dLV_CONF_INCLUDE_SIMPLE',
+    "-i=$desktop", "-i=$runtime", "-i=$lvgl", "-i=$lvgl\src", "-i=$kernel\include",
+    "-i=$kernel\portable\oWatcom\16BitDOS\PC", "-i=$kernel\portable\oWatcom\16BitDOS\common")
+
+# Headers that everything depends on: an object older than one of them is rebuilt.
+$headerStamp = (Get-ChildItem -LiteralPath $desktop -Filter *.h | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
+$configStamp = (Get-Item -LiteralPath (Join-Path $desktop 'lv_conf.h')).LastWriteTimeUtc
+
+function Invoke-Compiler([string] $source, [string] $object, [string[]] $extra) {
+    $arguments = $common + $extra + @("-fo=$object", $source)
+    $ErrorActionPreference = 'Continue'
+    $log = & wcc.exe @arguments 2>&1
+    $ErrorActionPreference = 'Stop'
+    if ($LASTEXITCODE -ne 0) {
+        $log | Out-String | Write-Host
+        throw "Compilation of '$source' failed."
+    }
+    $log | Where-Object { "$_" -match 'Warning' -and "$_" -notmatch 'lvgl-v8.3' } | ForEach-Object { Write-Host "$_" }
+}
+
+function Get-Object([string] $source, [string] $name, [string[]] $extra, [datetime] $stamp) {
+    $object = Join-Path $objects "$name.obj"
+    $item = Get-Item -LiteralPath $object -ErrorAction SilentlyContinue
+    if (-not $item -or $item.LastWriteTimeUtc -lt (Get-Item -LiteralPath $source).LastWriteTimeUtc -or $item.LastWriteTimeUtc -lt $stamp) {
+        Invoke-Compiler $source $object $extra
+    }
+    return $object
+}
+
+$link = New-Object System.Collections.Generic.List[string]
+
+# LVGL and the kernel: rebuilt only when their configuration changes.
+$lvglSources = foreach ($folder in 'core', 'hal', 'draw', 'font', 'misc', 'widgets') {
+    Get-ChildItem -LiteralPath (Join-Path $lvgl "src\$folder") -Recurse -Filter *.c | Where-Object Name -ne 'lv_tlsf.c'
+}
+$lvglSources = @($lvglSources) + (Get-Item -LiteralPath (Join-Path $lvgl 'src\extra\lv_extra.c'))
+# Only the fonts that are enabled are needed; the others compile to large empty objects.
+$lvglSources = $lvglSources | Where-Object { $_.Name -notmatch '^lv_font_(montserrat|dejavu|simsun|unscii_16)' }
+$index = 0
+foreach ($source in $lvglSources) {
+    $link.Add((Get-Object $source.FullName "lv_$($source.BaseName)" $kernelArgs $configStamp))
+}
+foreach ($source in "$kernel\tasks.c", "$kernel\queue.c", "$kernel\list.c", "$kernel\portable\MemMang\heap_3.c",
+    "$kernel\portable\oWatcom\16BitDOS\PC\port.c", "$kernel\portable\oWatcom\16BitDOS\common\portcomn.c") {
+    $link.Add((Get-Object $source "rtos_$([IO.Path]::GetFileNameWithoutExtension($source))" $kernelArgs $headerStamp))
+}
+
+# The shell and the display.
+foreach ($source in Get-ChildItem -LiteralPath $desktop -Filter dwm_*.c) {
+    $link.Add((Get-Object $source.FullName $source.BaseName $kernelArgs $headerStamp))
+}
+$link.Add((Get-Object "$runtime\gui.c" 'gui' $kernelArgs $headerStamp))
+if ($Display -eq 'cga640') {
+    $link.Add((Get-Object "$runtime\cga640.c" 'cga640' $kernelArgs $headerStamp))
+} else {
+    $hgc = Join-Path $objects 'hgc.obj'
+    & wasm.exe -q -0 "-fo=$hgc" "$runtime\hgc.asm"
+    if ($LASTEXITCODE -ne 0) { throw 'hgc.asm did not assemble.' }
+    $link.Add($hgc)
+}
+
+# The programs.
+$table = New-Object System.Collections.Generic.List[string]
+$prototypes = New-Object System.Collections.Generic.List[string]
+$count = 0
+foreach ($line in Get-Content -LiteralPath $appsFile) {
+    if (-not $line.Trim() -or $line.TrimStart().StartsWith('#')) { continue }
+    $fields = $line.Split('|')
+    if ($fields.Count -lt 3) { throw "apps.cfg: bad line '$line'." }
+    $id = $fields[0].Trim(); $title = $fields[1].Trim(); $kind = $fields[2].Trim()
+    $folder = if ($fields.Count -gt 3) { $fields[3].Trim() } else { '' }
+    $stack = if ($fields.Count -gt 4 -and $fields[4].Trim()) { [int]$fields[4] } else { 1536 }
+    $flags = if ($fields.Count -gt 5 -and $fields[5].Trim()) { [int]$fields[5] } else { 0 }
+    if ($id -notmatch '^[a-z][a-z0-9_]{0,10}$') { throw "apps.cfg: '$id' is not a program id (a-z, 0-9, up to 11 characters)." }
+    $count++
+
+    if ($kind -eq 'builtin') {
+        $link.Add((Get-Object "$desktop\apps\app_$id.c" "app_$id" $kernelArgs $headerStamp))
+        $prototypes.Add("extern void app_$id(void);")
+        $entry = "app_$id"
+    } else {
+        $directory = if ([IO.Path]::IsPathRooted($folder)) { $folder } else { Join-Path $appsRoot $folder }
+        if (-not (Test-Path -LiteralPath (Join-Path $directory 'main.c'))) { throw "apps.cfg: '$directory' has no main.c." }
+        $sources = @((Join-Path $directory 'main.c'))
+        $extra = @("-dmain=app_${id}_main", '-dRETRO_DWM=1', "-i=$desktop", "-i=$runtime", "-i=$directory")
+        if ($kind -eq 'gfx') {
+            $gfx = if ($Display -eq 'cga640') { '-dGFX_CGA2' } else { '-dGFX_HERC' }
+            $extra += @($gfx, '-dRETRO_GRAPHICS=1', '-dRETRO_GFX_CELL_DIFF=1', '-dRETRO_DOS_PACKED=1')
+            $sources += Join-Path $directory 'retro_gfx_dos.c'
+        } elseif ($kind -eq 'text') {
+            $sources += Join-Path $desktop 'retro_game_dwm.c'
+        } else {
+            throw "apps.cfg: unknown kind '$kind'."
+        }
+        $sources += Get-ChildItem -LiteralPath $directory -Filter *.c |
+            Where-Object { $_.Name -match '^(retro_mesh|retro_mesh_tables|retro_gen|retro_input|retro_options|flight_mono|mesh_.*|gen_.*|cfg_.*)\.c$' } |
+            ForEach-Object FullName
+        $stamp = (Get-ChildItem -LiteralPath $directory | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
+        if ($headerStamp -gt $stamp) { $stamp = $headerStamp }
+        $done = Join-Path $objects "$id.done"
+        $appObjects = @($sources | ForEach-Object { Join-Path $objects "${id}_$([IO.Path]::GetFileNameWithoutExtension($_)).obj" })
+        $doneItem = Get-Item -LiteralPath $done -ErrorAction SilentlyContinue
+        if (-not $doneItem -or $doneItem.LastWriteTimeUtc -lt $stamp) {
+            $renames = Join-Path $objects "${id}_names.h"
+            Set-Content -LiteralPath $renames -Value '/* first pass */' -Encoding ASCII
+            for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] $extra }
+            # The program's global names, renamed with its id in a second pass.
+            $library = Join-Path $objects "${id}_names.lib"
+            $listing = Join-Path $objects "${id}_names.lst"
+            Remove-Item -LiteralPath $library -ErrorAction SilentlyContinue
+            & wlib.exe -q -n -b $library ($appObjects | ForEach-Object { "+$_" })
+            if ($LASTEXITCODE -ne 0) { throw "wlib failed for '$id'." }
+            & wlib.exe -q "-l=$listing" $library
+            # Only the linker names change (#pragma aux), so macros that wrap a library call (retro_sound.h) keep working.
+            $names = New-Object 'System.Collections.Generic.SortedDictionary[string,string]'
+            foreach ($symbol in Get-Content -LiteralPath $listing) {
+                if ($symbol -cmatch '^\s+_([A-Za-z]\w*)\s*$') { $names[$Matches[1]] = "_${id}__*" }
+                elseif ($symbol -cmatch '^\s+([A-Za-z]\w*?)_\s*$') { $names[$Matches[1]] = "${id}__*_" }
+            }
+            [void]$names.Remove("app_${id}_main")
+            Set-Content -LiteralPath $renames -Value ($names.Keys | ForEach-Object { "#pragma aux $_ `"$($names[$_])`";" }) -Encoding ASCII
+            for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] ($extra + "-fi=$renames") }
+            Set-Content -LiteralPath $done -Value 'ok' -Encoding ASCII
+        }
+        foreach ($object in $appObjects) { $link.Add($object) }
+        $prototypes.Add("extern int app_${id}_main(void);")
+        $prototypes.Add("static void entry_$id(void) { (void)app_${id}_main(); }")
+        $entry = "entry_$id"
+    }
+    $table.Add("    { `"$id`", `"$($title.Replace('"', "'"))`", $entry, $stack, $flags },")
+}
+if ($count -eq 0) { throw 'apps.cfg lists no program.' }
+
+$generated = Join-Path $objects 'dwm_apps.c'
+$text = @('/* Generated from apps.cfg. */', '#include "dwm.h"') + $prototypes +
+    @('', 'const DwmApp dwm_apps[] = {') + $table + @('    { 0, 0, 0, 0, 0 }', '};')
+if (-not (Test-Path -LiteralPath $generated) -or ((Get-Content -LiteralPath $generated) -join "`n") -ne ($text -join "`n")) {
+    Set-Content -LiteralPath $generated -Value $text -Encoding ASCII
+}
+$link.Add((Get-Object $generated 'dwm_apps_table' @("-i=$desktop") $headerStamp))
+
+$response = Join-Path $objects 'link.lnk'
+$executable = Join-Path $out 'DWM.EXE'
+$directives = @('system dos', "name '$executable'", 'option stack=4096', 'option quiet', "option map='$(Join-Path $out 'DWM.MAP')'") +
+    ($link | ForEach-Object { "file '$_'" })
+Set-Content -LiteralPath $response -Value $directives -Encoding ASCII
+$ErrorActionPreference = 'Continue'
+$log = & wlink.exe "@$response" 2>&1
+$ErrorActionPreference = 'Stop'
+if ($LASTEXITCODE -ne 0) {
+    $log | Out-String | Write-Host
+    throw 'Linking failed.'
+}
+$log | ForEach-Object { Write-Host "$_" }
+Write-Output ("Built '{0}' ({1} KB, cpu={2}, display={3}, {4} programs)." -f $executable, [int]((Get-Item -LiteralPath $executable).Length / 1024), $Cpu, $Display, $count)

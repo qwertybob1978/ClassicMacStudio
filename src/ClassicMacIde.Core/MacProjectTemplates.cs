@@ -371,6 +371,7 @@ public static class MacProjectTemplates
             var target = Path.Combine(source, file);
             if (!File.Exists(target))
             {
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 File.WriteAllText(target, content, new System.Text.UTF8Encoding(false));
             }
         }

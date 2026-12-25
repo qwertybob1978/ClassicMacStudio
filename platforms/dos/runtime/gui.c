@@ -522,8 +522,32 @@ void gui_checkbox(unsigned short x, unsigned short y,
     gui_text((unsigned short)(x + 15U), y + 2U, text);
 }
 
+static unsigned short usMouseInjected;
+static GuiMouseState xInjectedMouse;
+
+void gui_mouse_inject(const GuiMouseState * state)
+{
+    usMouseInjected = (unsigned short)(state != NULL);
+    if (state != NULL)
+    {
+        xInjectedMouse = *state;
+        sMouseX = (short)state->x;
+        sMouseY = (short)state->y;
+    }
+}
+
+unsigned short gui_visible_page(void)
+{
+    return usVisiblePage;
+}
+
 unsigned short gui_mouse_poll(GuiMouseState * state)
 {
+    if ((usMouseInjected != 0U) && (state != NULL))
+    {
+        *state = xInjectedMouse;
+        return GUI_OK;
+    }
     if ((usMouseAvailable == 0U) || (state == NULL))
     {
         return GUI_MOUSE_UNAVAILABLE;

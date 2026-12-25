@@ -1,0 +1,101 @@
+# DOS desktop: multitasking design
+
+The **DOS desktop** (platform id `dos-desktop`, sources in [`platforms/dos/desktop`](../platforms/dos/desktop)) is a
+windowing environment for MS-DOS: FreeRTOS provides the tasks, LVGL 8.3 draws the windows, and every program is one
+task with one window. This document holds the lasting architecture and the stages not yet built.
+
+## Status
+
+| Stage | Content | State |
+|---|---|---|
+| 1 | 8088/V20 desktop: menu bar, Start menu, windows, Task Manager, Control Panel | built, tested in DOSBox |
+| 2 | Expanded memory (LIM EMS) for program data | built, tested in DOSBox |
+| 3 | PC speaker, AdLib and Sound Blaster | built, tested in DOSBox (audio captured) |
+| 4 | 386 protected mode and VESA modes | **not built** (design below) |
+| 5 | S3 acceleration | **not built** (design below) |
+| 6 | Existing games and applications in windows | four games; the rest **not ported** |
+
+## Processor models and memory
+
+### 8088 / V20 (and any PC in real mode)
+
+- One DOS `.EXE`, large memory model, built with Open Watcom's 16-bit compiler and the FreeRTOS `16BitDOS` port.
+- DOS, the BIOS and the mouse driver are called directly. DOS is not re-entrant: programs do not call it from their
+  tasks, and the shell suspends the scheduler around its own file and memory calls.
+- Code, static data, the kernel heap (`heap_3`, the C far heap) and task stacks live in conventional memory. Stacks are
+  far blocks, so everything is compiled with `-zu` (SS is not DGROUP).
+- The tick is 72 Hz: the PIT stays at the BIOS rate times four, and channel 0 is switched to mode 2 so it can be read as
+  the run-time statistics counter.
+
+### EMS paging
+
+With a LIM EMS 3.2+ manager each program gets four 16 KB pages of its own. The kernel's task-switched-in hook
+(`traceTASK_SWITCHED_IN`, through thread-local storage pointer 0) maps them into the page frame, so `dwm_alloc()`
+returns addresses in the frame that are valid for that program's task. Rules:
+
+- Only the owning task (or the shell after `dwm_memory_map()`) may touch a pointer from `dwm_alloc()`.
+- Blocks that do not fit the 64 KB frame, and all blocks without EMS, come from the far heap.
+- Stacks, code and static data are never paged.
+
+### 386 protected mode (design, not built)
+
+- Compiler: Open Watcom 32-bit (`wcc386`, flat model). Extender: DOS/32A, which ships with Open Watcom under its own
+  permissive licence (CauseWay, also shipped, is the alternative). Neither is committed to this repository.
+- FreeRTOS has no port for this environment; one must be written. The difficulty is that a DPMI host runs hardware
+  interrupts on its own locked stack, so a tick handler cannot switch tasks by changing ESP as the real-mode port does.
+  Two options, to be decided by experiment: (a) the handler only counts and the kernel yields cooperatively at its API
+  calls, or (b) an extender that runs the program in ring 0 and leaves the stack alone.
+- BIOS and DOS calls go through the DPMI host (`int386` for the common services, the simulate-real-mode-interrupt
+  service for EMS, VBE and mouse calls that pass segment:offset pointers).
+- The portable parts (window manager, programs, `dwm.h`) use `__far` today; a flat build defines it away.
+
+### VESA and S3 (design, not built)
+
+- VBE 1.2 banked modes first (640 x 480 and 800 x 600, 256 colours), a VBE 2.0 linear framebuffer in protected mode.
+  LVGL moves to 8 bits per pixel there; the 1-bit program surfaces are expanded on blit.
+- S3 (86C732 / 764 / ViRGE): after chip detection, use the enhanced-mode engine for rectangle fill and screen-to-screen
+  copy (window moves, scrolling, menu backgrounds); software paths remain for every other card.
+
+## Window manager
+
+- The **shell task** (priority 2) owns the screen, keyboard, mouse, menu bar, Start menu and windows. Program tasks run
+  at priority 1.
+- LVGL is not thread-safe: every LVGL call is made under `dwm_lock()` (a recursive mutex).
+- The menu bar has **Start**, one button per running program, the clock, and a close box for a full-screen window.
+  Keys: F10 Start menu, F6 next window, F9 minimise, Alt+F4 close.
+- Windows are placed side by side when they fit, then cascaded. Dragging the title bar moves an outline and moves the
+  window on release, which keeps it usable at 8088 speeds.
+- A window as large as the work area has no title bar.
+- Closing posts `DWM_EV_CLOSE`; a program that does not return within 3 seconds is ended.
+
+The program interface is [`dwm.h`](../platforms/dos/desktop/dwm.h).
+
+## How a program becomes a task in a window
+
+`apps.cfg` lists the programs; `build-desktop.ps1` links them all into one `DWM.EXE`. The global names of each program
+get its id as a prefix (the objects are compiled, their public names listed with `wlib`, and compiled again with a
+generated `#pragma aux` header), so programs written as stand-alone ones do not clash. `main` becomes the task function.
+
+| Kind | What it needs | Source changes |
+|---|---|---|
+| `builtin` | written for `dwm.h` (LVGL widgets or a 1-bit surface) | the program is the window program |
+| `gfx` | a graphics game drawing through `retro_gfx.h` | none in the game: `retro_gfx_dos.c` built with `-DRETRO_DWM` uses `dwm_gfx_part.h` instead of the hardware code |
+| `text` | a game drawing through `retro_game.h` (40 x 16) | none: `retro_game_dwm.c` implements the header |
+| any program writing video memory, ports or interrupt vectors itself | a shim | **not supported**: it must be moved to one of the interfaces above |
+
+A graphics game keeps its own pace: each present or key poll yields to the scheduler. On Hercules a game with native
+1-bit art gets a 704 x 336 window with that art; a game without it is dithered into 512 x 288. On CGA 640x200 the window
+is 512 x 188 (the empty bottom line of every sixth text row is dropped).
+
+## Limits
+
+- Static variables are not reset when a program is closed and started again in the same session. A program that relies
+  on initialisers for its start state must set them at run time.
+- A program's heap use (about 107 KB for a graphics game without EMS, 63 KB with it) limits how many run at once.
+- Drawing is done by the shell at a higher priority than the programs; a busy screen slows games on slow processors.
+- Seven program tasks at most.
+
+## Testing
+
+`DWM.EXE /s FILE` runs a script: `wait N` (ticks), `key NAME`, `click X Y`, `drag X1 Y1 X2 Y2`, `dump FILE` (the screen
+as a PBM), `stats FILE` (tasks, stacks, memory, EMS, sound device) and `quit`.

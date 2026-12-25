@@ -39,6 +39,10 @@ void gui_button(unsigned short x, unsigned short y,
 void gui_checkbox(unsigned short x, unsigned short y,
                   const char * text, unsigned char checked);
 unsigned short gui_mouse_poll(GuiMouseState * state);
+/* Test scripts: report this mouse state instead of the driver's (NULL: the driver again). */
+void gui_mouse_inject(const GuiMouseState * state);
+/* The Hercules page on the screen (0 or 1). */
+unsigned short gui_visible_page(void);
 unsigned short gui_should_exit(void);
 /* Keys the application reads itself: the next key (an extended key is 0x100 plus its scan code), or 0 when none
    is waiting. Escape ends the program unless gui_set_escape_exits(0) was called. */
