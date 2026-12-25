@@ -112,6 +112,12 @@ public sealed record PrintItem(Expr? Value, char Separator);
 public sealed class PrintStmt(SourcePos pos, List<PrintItem> items) : Stmt(pos)
 {
     public List<PrintItem> Items { get; } = items;
+
+    /// <summary>The channel of PRINT # and WRITE #; null for the screen.</summary>
+    public Expr? Channel { get; init; }
+
+    /// <summary>WRITE #: comma separated, strings in quotes.</summary>
+    public bool Write { get; init; }
 }
 
 public sealed class InputStmt(SourcePos pos, string prompt, bool question, List<NameExpr> targets, bool line) : Stmt(pos)
@@ -123,6 +129,9 @@ public sealed class InputStmt(SourcePos pos, string prompt, bool question, List<
     public List<NameExpr> Targets { get; } = targets;
 
     public bool WholeLine { get; } = line;
+
+    /// <summary>The channel of INPUT # and LINE INPUT #; null for the keyboard.</summary>
+    public Expr? Channel { get; init; }
 }
 
 public sealed class CallStmt(SourcePos pos, string name, List<Expr> args) : Stmt(pos)
@@ -322,4 +331,119 @@ public sealed class ProcedureStmt(SourcePos pos, bool isFunction, string name, c
     public Expr? ReturnCapacity { get; } = returnCapacity;
 
     public List<Stmt> Body { get; } = body;
+}
+
+/// <summary>One test of a CASE line: a value, a range "a TO b" or a comparison "IS &lt; a".</summary>
+public sealed record CaseTest(Expr Value, Expr? Upper, string? Comparison);
+
+public sealed record CaseBranch(List<CaseTest> Tests, List<Stmt> Body);
+
+public sealed class SelectStmt(SourcePos pos, Expr selector, List<CaseBranch> cases, List<Stmt>? elseBody) : Stmt(pos)
+{
+    public Expr Selector { get; } = selector;
+
+    public List<CaseBranch> Cases { get; } = cases;
+
+    public List<Stmt>? Else { get; } = elseBody;
+}
+
+/// <summary>One control of a WINDOW block; a MENU holds the items that follow it.</summary>
+public sealed record ControlSyntax(SourcePos Pos, string Kind, string? Name, Expr? Text, Expr? X, Expr? Y, Expr? Width, Expr? Height, Expr? Group)
+{
+    /// <summary>The number the binder gives the control.</summary>
+    public int Id { get; set; }
+}
+
+public sealed class WindowStmt(SourcePos pos, string name, Expr? title, List<Expr> frame, List<ControlSyntax> controls) : Stmt(pos)
+{
+    public string Name { get; } = name;
+
+    public Expr? Title { get; } = title;
+
+    /// <summary>x, y, width, height; fewer when not given.</summary>
+    public List<Expr> Frame { get; } = frame;
+
+    public List<ControlSyntax> Controls { get; } = controls;
+
+    public int Id { get; set; }
+}
+
+/// <summary>SHOW, HIDE, WAIT EVENTS, DOEVENTS, QUIT and MSGBOX.</summary>
+public sealed class GuiStmt(SourcePos pos, string keyword, List<Expr> args) : Stmt(pos)
+{
+    public string Keyword { get; } = keyword;
+
+    public List<Expr> Args { get; } = args;
+}
+
+/// <summary>ON CLICK name CALL Sub, ON TIMER(n) GOSUB label and the other event bindings.</summary>
+public sealed class OnEventStmt(SourcePos pos, string eventName, NameExpr? control, Expr? interval, string? sub, LabelRef? label) : Stmt(pos)
+{
+    public string Event { get; } = eventName;
+
+    public NameExpr? Control { get; } = control;
+
+    public Expr? Interval { get; } = interval;
+
+    public string? Sub { get; } = sub;
+
+    public LabelRef? Label { get; } = label;
+
+    public ProcedureSymbol? Procedure { get; set; }
+
+    /// <summary>The number the runtime reports for this binding.</summary>
+    public int Handler { get; set; }
+}
+
+/// <summary>control.ADD text and control.CLEAR.</summary>
+public sealed class MethodStmt(SourcePos pos, NameExpr control, string method, Expr? argument) : Stmt(pos)
+{
+    public NameExpr Control { get; } = control;
+
+    public string Method { get; } = method;
+
+    public Expr? Argument { get; } = argument;
+}
+
+/// <summary>control.PROPERTY, readable and, for most, assignable.</summary>
+public sealed class PropertyExpr(SourcePos pos, NameExpr control, string property, Expr? index) : Expr(pos)
+{
+    public NameExpr Control { get; } = control;
+
+    public string Property { get; } = property;
+
+    /// <summary>The row of .ITEM(n).</summary>
+    public Expr? Index { get; } = index;
+}
+
+public sealed class PropertyAssignStmt(SourcePos pos, PropertyExpr target, Expr value) : Stmt(pos)
+{
+    public PropertyExpr Target { get; } = target;
+
+    public Expr Value { get; } = value;
+}
+
+public enum FileMode2
+{
+    Input,
+    Output,
+    Append,
+}
+
+/// <summary>OPEN name FOR mode AS #n.</summary>
+public sealed class OpenStmt(SourcePos pos, Expr name, FileMode2 mode, Expr channel) : Stmt(pos)
+{
+    public Expr Name { get; } = name;
+
+    public FileMode2 Mode { get; } = mode;
+
+    public Expr Channel { get; } = channel;
+}
+
+/// <summary>CLOSE [#n, ...] and KILL name.</summary>
+public sealed class FileStmt(SourcePos pos, string keyword, List<Expr> args) : Stmt(pos)
+{
+    public string Keyword { get; } = keyword;
+
+    public List<Expr> Args { get; } = args;
 }

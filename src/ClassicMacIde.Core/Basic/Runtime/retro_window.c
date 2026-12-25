@@ -16,7 +16,8 @@ int rwin_count_controls;
 int rwin_current = -1;
 int rwin_focus_id = -1;
 
-static struct { unsigned char control; char text[RWIN_TEXT_SIZE > 33 ? 49 : RWIN_TEXT_SIZE]; } rows[RWIN_MAX_ITEMS];
+#define ROW_SIZE (RWIN_TEXT_SIZE > 33 ? 49 : RWIN_TEXT_SIZE)
+static struct { unsigned char control; char text[ROW_SIZE]; } rows[RWIN_MAX_ITEMS];
 static int row_count;
 
 static struct { unsigned char type; int id, key; } queue[QUEUE];
@@ -231,7 +232,7 @@ void rwin_add_item(int id, const char *text)
 {
     if (!valid(id) || row_count >= RWIN_MAX_ITEMS) return;
     rows[row_count].control = (unsigned char)id;
-    copy(rows[row_count].text, text, (int)sizeof rows[row_count].text);
+    copy(rows[row_count].text, text, ROW_SIZE);
     ++row_count;
     changed(id);
 }
@@ -241,7 +242,7 @@ void rwin_clear_items(int id)
     int i, to;
     if (!valid(id)) return;
     for (i = 0, to = 0; i < row_count; ++i)
-        if (rows[i].control != id) rows[to++] = rows[i];
+        if (rows[i].control != id) memcpy(&rows[to++], &rows[i], sizeof rows[0]);
     row_count = to;
     rwin_controls[id].value = 0;
     changed(id);

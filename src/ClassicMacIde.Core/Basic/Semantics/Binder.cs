@@ -1,7 +1,7 @@
 namespace ClassicMacIde.Core.Basic;
 
 /// <summary>Resolves names, checks types, labels and capabilities, and folds constants.</summary>
-public sealed class Binder
+public sealed partial class Binder
 {
     private readonly DiagnosticBag _diagnostics;
     private readonly BasicProgram _program;
@@ -47,11 +47,14 @@ public sealed class Binder
             _boundConstants.Add(constants);
         }
 
+        DeclareWindows(statements);
+
         foreach (var procedure in _program.Procedures) DeclareParameters(procedure);
         CollectData(statements);
 
         BindScope(_program.Main);
         foreach (var procedure in _program.Procedures) BindScope(procedure.Scope);
+        CheckWaiting();
         FindRecursion();
     }
 
@@ -178,6 +181,10 @@ public sealed class Binder
                 case LoopStmt loop:
                     CollectData(loop.Body);
                     break;
+                case SelectStmt select:
+                    foreach (var branch in select.Cases) CollectData(branch.Body);
+                    if (select.Else is not null) CollectData(select.Else);
+                    break;
             }
         }
     }
@@ -249,6 +256,10 @@ public sealed class Binder
                 case LoopStmt loop:
                     Block(loop.Body, ref order, ref last);
                     break;
+                case SelectStmt select:
+                    foreach (var branch in select.Cases) Block(branch.Body, ref order, ref last);
+                    if (select.Else is not null) Block(select.Else, ref order, ref last);
+                    break;
             }
         }
 
@@ -312,7 +323,34 @@ public sealed class Binder
                 break;
             }
 
+            case SelectStmt select:
+                BindSelect(select);
+                break;
+            case GuiStmt gui:
+                BindGui(gui);
+                break;
+            case OnEventStmt on:
+                BindOnEvent(on);
+                break;
+            case MethodStmt method:
+                BindMethod(method);
+                break;
+            case PropertyAssignStmt property:
+            {
+                var value = Bind(property.Value);
+                BindProperty(property.Target, assigned: true);
+                if (property.Target.IsString != value.IsString) Error(property.Value.Pos, $"Type mismatch: {(property.Target.IsString ? "a string" : "a number")} is needed.");
+                break;
+            }
+
+            case OpenStmt open:
+                BindOpen(open);
+                break;
+            case FileStmt file:
+                BindFile(file);
+                break;
             case PrintStmt print:
+                if (print.Channel is not null) Channel(print.Channel);
                 foreach (var item in print.Items)
                 {
                     if (item.Value is null) continue;
@@ -320,6 +358,7 @@ public sealed class Binder
                     {
                         call.Builtin = call.Key;
                         Numeric(call.Args[0]);
+                        if (print.Channel is not null) Error(call.Pos, $"{call.Key} is only for the screen.");
                     }
                     else
                     {
@@ -329,6 +368,7 @@ public sealed class Binder
 
                 break;
             case InputStmt input:
+                if (input.Channel is not null) Channel(input.Channel);
                 foreach (var target in input.Targets)
                 {
                     var type = BindTarget(target, null);
@@ -860,6 +900,9 @@ public sealed class Binder
             case NameExpr name:
                 BindName(name);
                 break;
+            case PropertyExpr property:
+                BindProperty(property, assigned: false);
+                break;
         }
 
         _depth--;
@@ -1048,6 +1091,12 @@ public sealed class Binder
 
         switch (builtin.Name)
         {
+            case "SENDER" or "KEYCODE" or "CONFIRM":
+                UsesWindows(name.Pos);
+                break;
+            case "EOF" or "FILEEXISTS":
+                UsesFiles(name.Pos);
+                break;
             case "HAS" or "PLATFORM":
             {
                 var text = arguments[0].ConstantText;
@@ -1087,6 +1136,10 @@ public sealed class Binder
                 break;
             case "INKEY$":
                 name.MaxLength = 1;
+                break;
+            case "INPUTBOX$":
+                UsesWindows(name.Pos);
+                name.MaxLength = 80;
                 break;
             case "INPUT$":
                 name.MaxLength = Clamp(arguments[0].Constant, 255);

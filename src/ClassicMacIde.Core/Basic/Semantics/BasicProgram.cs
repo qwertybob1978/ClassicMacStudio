@@ -29,6 +29,16 @@ public sealed class BasicProgram
 
     public List<string> Data { get; } = [];
 
+    /// <summary>The WINDOW blocks, in order; their index is their number.</summary>
+    public List<WindowStmt> Windows { get; } = [];
+
+    /// <summary>The event bindings; binding n has handler number n + 1.</summary>
+    public List<OnEventStmt> Handlers { get; } = [];
+
+    public bool UsesWindows { get; set; }
+
+    public bool UsesFiles { get; set; }
+
     /// <summary>The source files, main program first; libraries are named <c>&lt;name.bas&gt;</c>.</summary>
     public List<string> Files { get; } = [];
 }

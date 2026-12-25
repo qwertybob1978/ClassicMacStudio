@@ -116,7 +116,7 @@ static int menu_width(int menu)
 
 static void draw_dropdown(void)
 {
-    int i = -1, y = 0, x = menu_column(open_menu), width = menu_width(open_menu);
+    int i = -1, y = 1, x = menu_column(open_menu), width = menu_width(open_menu);
     if (x + width > columns) x = columns - width;
     while ((i = next_item(open_menu, i)) >= 0) {
         rwin_control *c = &rwin_controls[i];
@@ -570,7 +570,7 @@ static void click(int x, int y)
         left = menu_column(open_menu);
         width = menu_width(open_menu);
         if (left + width > columns) left = columns - width;
-        for (i = next_item(open_menu, -1), row = 0; i >= 0; i = next_item(open_menu, i), ++row) {
+        for (i = next_item(open_menu, -1), row = 1; i >= 0; i = next_item(open_menu, i), ++row) {
             if (row == y && x >= left && x < left + width) {
                 choose(i);
                 return;
@@ -746,6 +746,7 @@ static int dialog(unsigned char kind, const char *title, const char *text, char 
 {
     rws_event event;
     int rows_count, choice = 1, length, result = -1, answer_x[2], answer_y, width, at;
+    answer_x[0] = answer_x[1] = 0;
     dialog_begin(title);
     rows_count = draw_box(title, text);
     length = buffer ? (int)strlen(buffer) : 0;

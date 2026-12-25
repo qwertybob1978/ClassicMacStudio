@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include "rb_core.h"
 
+void (*rb_exit_hook)(void);
+void (*rb_error_hook)(const char *message);
+
 void rb_start(void)
 {
     rcon_open();
@@ -14,6 +17,7 @@ void rb_start(void)
 
 void rb_end(void)
 {
+    if (rb_exit_hook) rb_exit_hook();
     rcon_close();
     exit(0);
 }
@@ -31,20 +35,51 @@ void rb_write_number(int value)
     while (length) rcon_put(digits[--length]);
 }
 
+/* "Stopped in line 10 (main.bas)": on the console, or given to the error hook. */
+static char report[80];
+static unsigned char report_length;
+
+static void add(const char *text)
+{
+    while (*text && report_length < sizeof report - 1) report[report_length++] = *text++;
+    report[report_length] = 0;
+}
+
 static void place(const char *what, int line, unsigned char file)
 {
+    static char digits[7];
+    char *end = digits + sizeof digits - 1;
+    unsigned int left = (unsigned int)line;
+    *end = 0;
+    do {
+        *--end = (char)('0' + left % 10u);
+        left /= 10u;
+    } while (left);
+    report_length = 0;
+    add(what);
+    add(" in line ");
+    add(end);
+    add(" (");
+    add(rb_file_names[file]);
+    add(")");
+}
+
+static void show(void)
+{
+    if (rb_error_hook) {
+        rb_error_hook(report);
+        return;
+    }
+    if (rb_exit_hook) rb_exit_hook();
     if (rcon_column()) rcon_put('\n');
-    rcon_write(what);
-    rcon_write(" in line ");
-    rb_write_number(line);
-    rcon_write(" (");
-    rcon_write(rb_file_names[file]);
-    rcon_write(")\n");
+    rcon_write(report);
+    rcon_put('\n');
 }
 
 void rb_stop(int line, unsigned char file)
 {
     place("Stopped", line, file);
+    show();
     rb_end();
 }
 
@@ -56,6 +91,7 @@ void rb_error(unsigned char code, int line, unsigned char file)
     name[at++] = (char)('0' + code % 10);
     name[at] = 0;
     place(name, line, file);
+    show();
     rcon_close();
     exit(1);
 }

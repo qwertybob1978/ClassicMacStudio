@@ -67,7 +67,14 @@ public static class BasicBuild
         units.Add("retro_console_" + backend);
 
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["main.c"] = emitted.Source };
-        foreach (var unit in units)
+        if (modules.Contains("file")) units.AddRange(["rb_file", "retro_file"]);
+        if (modules.Contains("window"))
+        {
+            units.AddRange(["rb_window", "retro_window", "retro_window_cells", WindowSurface(backend)]);
+            files["retro_window_priv.h"] = ReadRuntimeFile("retro_window_priv.h");
+            files["retro_window_surface.h"] = ReadRuntimeFile("retro_window_surface.h");
+        }
+        foreach (var unit in units.Distinct())
         {
             files[unit + ".c"] = ReadRuntimeFile(unit + ".c");
             if (RuntimeFileNames.Contains(unit + ".h")) files[unit + ".h"] = ReadRuntimeFile(unit + ".h");
@@ -77,6 +84,9 @@ public static class BasicBuild
         foreach (var (name, content) in BackendFiles(backend)) files[name] = content;
         return files;
     }
+
+    /// <summary>The surface that draws the windows of a program built with a console backend.</summary>
+    private static string WindowSurface(string backend) => backend == "stdio" ? "retro_window_host" : "retro_window_console";
 
     /// <summary>The files outside the runtime folder that a console backend needs (the MSX screen and key headers).</summary>
     internal static IEnumerable<KeyValuePair<string, string>> BackendFiles(string backend) => backend == "msx"

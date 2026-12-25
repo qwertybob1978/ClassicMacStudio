@@ -48,6 +48,8 @@ public sealed partial class CEmitter
 
         public int Bytes;
 
+        public int Matches;
+
         public List<(ExitKind Kind, int Id)> Stack { get; } = [];
 
         public bool UsesExit;
@@ -74,6 +76,7 @@ public sealed partial class CEmitter
 
         var functions = new StringBuilder();
         var prototypes = new StringBuilder();
+        if (_program.UsesWindows) Use("window");
         var main = EmitScope(_program.Main);
         foreach (var procedure in _program.Procedures)
         {
@@ -101,7 +104,7 @@ public sealed partial class CEmitter
         foreach (var (module, header) in new[]
                  {
                      ("str", "rb_str.h"), ("print", "rb_print.h"), ("input", "rb_input.h"), ("data", "rb_data.h"),
-                     ("random", "retro_random.h"), ("math", "rb_math.h"),
+                     ("random", "retro_random.h"), ("math", "rb_math.h"), ("window", "rb_window.h"), ("file", "rb_file.h"),
                  })
         {
             if (_modules.Contains(module)) result.Append("#include \"").Append(header).Append("\"\n");
@@ -235,6 +238,7 @@ public sealed partial class CEmitter
         {
             start.Insert(0, "rb_start();");
             if (_program.Data.Count > 0) start.Insert(1, $"rb_data_start(rb_data_items, {_program.Data.Count});");
+            if (_program.UsesWindows) start.InsertRange(1, WindowDeclarations());
         }
         else if (procedure is { IsFunction: true })
         {
@@ -300,7 +304,8 @@ public sealed partial class CEmitter
     /// <summary>True when evaluating the expression changes something or reads the keyboard, so order matters.</summary>
     private static bool HasEffect(Expr? expression) => expression switch
     {
-        NameExpr name => name.Function is not null || name.Builtin is "RND" or "INKEY$" or "INPUT$" ||
+        PropertyExpr property => HasEffect(property.Index),
+        NameExpr name => name.Function is not null || name.Builtin is "RND" or "INKEY$" or "INPUT$" or "CONFIRM" or "INPUTBOX$" ||
             (name.Args?.Any(HasEffect) ?? false),
         UnaryExpr unary => HasEffect(unary.Operand),
         BinaryExpr binary => HasEffect(binary.Left) || HasEffect(binary.Right),
