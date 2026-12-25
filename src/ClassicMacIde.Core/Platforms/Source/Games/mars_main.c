@@ -150,6 +150,7 @@ static void mars_overview_draw(void)
             if (mars_bit(mars_fog[0], cell)) {
                 color = mars_ground(cell) ? 12 : 11;
                 if (mars_tile(cell) == 7) color = 8;
+                if (mars_beacon_at(cell)) color = 1;
                 if (mars_occ[cell]) color = mars_actors[(mars_occ[cell] & 127) - 1].team ? 3 : 7;
             }
             retro_gfx_fill((short)(64 + x * 2), (short)(26 + y * 2), 2, 2, color);
@@ -164,7 +165,7 @@ static void mars_input(unsigned int keys, int key)
     int dx, dy;
     unsigned char group, pointer = mars_pointer_event();
     unsigned short cell = mars_cell(mars_cursor_x, mars_cursor_y);
-    if (key == 81 || key == 27) { mars_end = 4; return; }
+    if (key == 81 || key == 27) { mars_end = MARS_QUIT; return; }
 #ifdef MARS_SAVE_ENABLED
     if (key == 80 || key == 79) {
         if (key == 80) mars_note = mars_save_game() ? "GAME SAVED                     " : "SAVE FAILED - CHECK THE DISK  ";
@@ -292,14 +293,14 @@ int main(void)
 #ifdef RETRO_TEST_HOOKS
     test_probe = key == 56;
 #endif
-    if (key == 81 || key == 27) { mars_end = 4; active = 0; }
+    if (key == 81 || key == 27) { mars_end = MARS_QUIT; active = 0; }
     else if (key == RETRO_QUIT) active = 0;
-    else if (key == 50) mission = 1;
+    else if (key >= 49 && key < 49 + MARS_MISSIONS) mission = (unsigned char)(key - 49);
     while (active) {
 #ifndef RETRO_TEST_HOOKS
-        mars_briefing(mission ? mars_story_brief2 : mars_story_brief1);
+        mars_briefing(mars_story_briefs[mission]);
         key = mars_wait_key();
-        if (key == 81 || key == 27 || key == RETRO_QUIT) { mars_end = 4; break; }
+        if (key == 81 || key == 27 || key == RETRO_QUIT) { mars_end = MARS_QUIT; break; }
 #endif
         mars_start(mission);
         while (mars_end < 0) {
@@ -310,7 +311,7 @@ int main(void)
             key = retro_input_key();
             if (key == RETRO_QUIT) {
 #ifndef RETRO_TEST_HOOKS
-                mars_end = 4;
+                mars_end = MARS_QUIT;
 #endif
                 active = 0;
                 break;
@@ -337,18 +338,15 @@ int main(void)
 #ifdef RETRO_TEST_HOOKS
         active = 0;
 #else
-        if (mars_end == 0) {
-            retro_gfx_sprite(0, 0, 0, 255);
-            mars_briefing(mars_story_victory); key = mars_wait_key();
-            if (key == 81 || key == 27 || key == RETRO_QUIT) { mars_end = 4; break; }
-            mission = 1;
-        } else active = 0;
+        /* A victory leads on to the next mission's briefing; the last one, or a defeat, ends the campaign. */
+        if (mars_end < MARS_QUIT && !(mars_end & 1) && mission + 1 < MARS_MISSIONS) ++mission;
+        else active = 0;
 #endif
     }
-    if (mars_end >= 0 && mars_end != 4) {
+    if (mars_end >= 0 && mars_end != MARS_QUIT) {
         retro_gfx_sprite(0, 0, 0, 255);
-        mars_briefing(mars_end == 0 || mars_end == 2 ? mars_story_victory : mars_story_defeat);
-        mars_fx_at = mars_cues[mars_end == 0 || mars_end == 2 ? MARS_SFX_JINGLE_VICTORY : MARS_SFX_JINGLE_DEFEAT];
+        mars_briefing(mars_end & 1 ? mars_story_defeat : mars_story_victory);
+        mars_fx_at = mars_cues[mars_end & 1 ? MARS_SFX_JINGLE_DEFEAT : MARS_SFX_JINGLE_VICTORY];
         mars_fx_wait = 0;
 #ifndef RETRO_TEST_HOOKS
         mars_wait_key();

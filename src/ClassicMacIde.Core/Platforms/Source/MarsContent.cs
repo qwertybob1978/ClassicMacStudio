@@ -37,7 +37,7 @@ internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool
             "retro_gfx_amiga.c" => new("amiga", 64, 48, 12, false, false),
             "retro_gfx_atarist.c" when hardware?.Contains("mono") == true => new("stmono", 64, 48, 12, false, true, true),
             "retro_gfx_atarist.c" => new("st", 64, 48, 12, false, false),
-            "retro_gfx_c64.c" when hardware is PlatformFamily.UltimateU64 or PlatformFamily.UltimateElite2 => new("ultimate", 64, 48, 12, false, false),
+            "retro_gfx_c64.c" when hardware is PlatformFamily.UltimateU64 or PlatformFamily.UltimateElite2 => new("ultimate", 48, 48, 12, false, false),
             "retro_gfx_c64.c" when hardware?.StartsWith("c128-native-", StringComparison.Ordinal) == true => new("c128", 32, 20, 4, true, false),
             "retro_gfx_c64.c" => new("vic", 32, 20, 4, true, false),
             "retro_gfx_apple2.c" => new("iie", 32, 20, 4, true, false),
@@ -54,7 +54,11 @@ internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool
 
 internal static class MarsContent
 {
-    internal static readonly string[] MapNames = ["red_plain", "valley_of_winds", "test_map"];
+    internal static readonly string[] MapNames = ["red_plain", "valley_of_winds", "glass_dunes", "iron_gorge", "relay_ridge", "olympus_gate", "test_map"];
+    /// <summary>Campaign missions; the last map is the test hooks' small battlefield.</summary>
+    internal static readonly int Missions = MapNames.Length - 1;
+    /// <summary>Mission objectives of the <c>economy</c> table, in the order of the engine's MARS_GOAL_* values.</summary>
+    internal static readonly string[] Objectives = ["outpost", "annihilate", "survive", "harvest", "reach", "headquarters"];
     internal static readonly string[] TileNames = ["fog", "sand", "rust", "rock", "dune", "crater", "cliff", "ferrite",
         "rock_n", "rock_ne", "rock_e", "rock_se", "rock_s", "rock_sw", "rock_w", "rock_nw"];
     internal static readonly string[] EntryIds =
@@ -96,7 +100,7 @@ internal static class MarsContent
             doc.Nodes.Add(new()
             {
                 Id = id, Name = Names[i], Kind = kind, DataRef = kind + "s." + id, Producer = Producers[i],
-                Requires = new() { All = [.. Prerequisites[i]] }, AvailableIn = i is 6 or 14 or 15 ? [2] : [1, 2],
+                Requires = new() { All = [.. Prerequisites[i]] }, AvailableIn = [.. Enumerable.Range(i is 6 or 14 or 15 ? 2 : 1, i is 6 or 14 or 15 ? Missions - 1 : Missions)],
             });
         }
         doc.Arrange();
@@ -119,31 +123,52 @@ internal static class MarsContent
         content.Tables.Add(new()
         {
             Name = "economy",
-            Columns = [Number("start",0,20000), Number("goal",0,20000), Number("load",1,255), Number("harvest",1,250),
-                Number("unload",1,250), Number("repair",0,30), Number("upgrade",0,10000)],
-            Rows = [["850","3000","100","80","140","4","500"],["1150","0","100","80","140","4","500"],
-                ["800","100","100","4","4","4","50"]],
+            Columns = [Text("objective"), Number("start",0,20000), Number("goal",0,20000), Number("trial",0,20000), Number("load",1,255),
+                Number("harvest",1,250), Number("unload",1,250), Number("repair",0,30), Number("upgrade",0,10000)],
+            // One row per mission and a last one for the test map. The goal is ferrite or, for "survive", seconds;
+            // the trial column is the goal used on the test map.
+            Rows = [
+                ["outpost","850","3000","100","100","80","140","4","500"],
+                ["annihilate","1150","0","0","100","80","140","4","500"],
+                ["survive","1400","480",edition.Compact ? "320" : "140","100","80","140","4","500"],
+                ["harvest","900","5000","1500","100","70","120","4","500"],
+                ["reach","1300","0","0","100","80","140","4","500"],
+                ["headquarters","1600","0","0","100","80","140","4","500"],
+                ["outpost","800","100","100","100","4","4","4","50"],
+            ],
         });
+        var full = !edition.Compact;
         content.Tables.Add(new()
         {
             Name = "ai",
             Columns = [Number("first",1,900), Number("interval",1,900), Number("size",1,24),
-                Number("growth",0,6), Number("start",0,20000), Number("retreat",0,60), Number("difficulty",50,200),
+                Number("growth",0,6), Number("start",0,20000), Number("retreat",0,60), Number("harvesters",0,6), Number("difficulty",50,200),
                 Text("order"), Text("composition")],
             Rows =
             [
-                ["300","180","3","1","850","20","100","solar fornax castra","legionary"],
-                ["240","180","6","2","1800","25","100",edition.Compact ? "solar fornax castra turris" : "solar fornax castra fabrica specula",
-                    edition.Compact ? "legionary" : "legionary raider testudo"],
-                ["4","3","4","1","1100","0","100","solar fornax castra","legionary"],
+                ["300","180","3","1","850","20","1","100","solar fornax castra","legionary"],
+                ["240","180","5","1","1800","25","2","100",full ? "solar fornax castra fabrica specula" : "solar fornax castra turris",
+                    full ? "legionary raider testudo" : "legionary"],
+                ["100","80","3","1","2600","0","2","100",full ? "solar fornax castra fabrica" : "solar fornax castra",
+                    full ? "legionary raider legionary testudo" : "legionary"],
+                ["240","160","3","1","1200","25","3","100","solar fornax castra turris", full ? "legionary legionary sagittarius" : "legionary"],
+                ["360","200","3","1","1500","30","2","100",full ? "solar fornax castra turris fabrica" : "solar fornax castra turris",
+                    full ? "legionary sagittarius testudo" : "legionary"],
+                ["300","150","5","1","2500","30","2","100",full ? "solar fornax castra turris fabrica specula collegium" : "solar fornax castra turris",
+                    full ? "legionary testudo sagittarius ballista" : "legionary"],
+                ["4","30","3","0",full ? "500" : "60","0",full ? "0" : "1","100","solar fornax castra","legionary"],
             ],
         });
         var story = new DataTable { Name = "story", KeyColumn = "id", Columns = [Text("id"), Text("text")] };
         story.Rows =
         [
-            ["intro","Rome did not fall. It moved. Eleven centuries after the last legion left the old Empire, the Aurelian family still keeps its records, its eagles and its ambition. Elomus Aurelianus has a fleet of ore haulers and the right to prospect the Red Plain. He does not want ore. He wants a planet."],
-            ["brief1","CASTRUM PRIMUM. A command pod, three legionaries, a scroll. Mars is empty, and what is empty belongs to whoever builds on it. Claim the Red Plain. Collect 3,000 ferrite and destroy the Ceres outpost."],
-            ["brief2","THE VALLEY OF WINDS. The Syndicate answers from the valley. Fortify the ore routes and wipe out every Ceres structure."],
+            ["intro","Rome did not fall. It moved. Elomus Aurelianus has a fleet of ore haulers and the right to prospect Mars. He does not want ore. He wants a planet. Press 1 to 6 to choose a mission."],
+            ["brief1","1 CASTRUM PRIMUM. Mars is empty, and what is empty belongs to whoever builds on it. Collect 3,000 ferrite and destroy the Ceres outpost."],
+            ["brief2","2 THE VALLEY OF WINDS. The Syndicate answers from the winding valley. Wipe out every Ceres structure."],
+            ["brief3","3 THE LONG NIGHT. A dust storm cuts the fleet off for eight minutes. Keep the Castrum standing until it passes. Three gates lead in."],
+            ["brief4","4 IRON GORGE. The fleet leaves soon. Bring home 5,000 ferrite from across the gorge. Two bridges, and Ceres wants them both."],
+            ["brief5","5 THE RELAY. Walk any unit to the old relay mast, marked by an eagle, beyond the two ridges."],
+            ["brief6","6 OLYMPUS GATE. The Ceres headquarters sits behind its own walls. Break the gate or find the back way, and destroy their Castrum."],
             ["victory","The eagle stands on the Red Plain. Elomus names his province Roma Nova and orders the first road to be paved to the sky."],
             ["defeat","The dust takes the camp. The scroll is found years later, still sealed."],
         ];
@@ -157,53 +182,72 @@ internal static class MarsContent
 
     internal static LevelDocument Map(MarsEdition edition, int mission)
     {
-        var test = mission == 2;
+        var test = mission == Missions;
         var size = test ? 16 : edition.Size;
         var seed = edition.Id switch { "mac" => 5, "amiga" => 13, "vic" => 23, "c128" => 31, "iie" => 41, "ultimate" => 53, _ => 67 };
+        var layout = test ? null : MarsLayouts.All[mission];
         var map = new LevelDocument
         {
             Name = MapNames[mission], Order = mission, Width = size, Height = size, ArrayName = "mars_terrain",
-            TileSet = "mars.cmsprites", Music = mission == 1 ? "Valley of Winds" : "Red Plain", Encoding = LevelEncoding.Bytes,
+            TileSet = "mars.cmsprites", Music = (mission & 1) == 1 ? "Valley of Winds" : "Red Plain", Encoding = LevelEncoding.Bytes,
             Cells = new byte[size * size], Tiles = TileNames.Select((name, i) => new LevelTile(name, (byte)i, i, i is 5 or 6)).ToList(),
         };
-        var homeX = test ? 2 : 5;
-        var homeY = test ? 7 : size - 12;
-        var enemyX = test ? 11 : size - 10;
-        var enemyY = test ? 7 : 7 + seed % 4;
+        // Layouts are drawn on a 32 by 32 grid and stretched to the edition's map.
+        int At(int grid) => grid * size / 32;
+        var homeX = test ? 2 : At(layout!.Home.X);
+        var homeY = test ? 7 : At(layout!.Home.Y);
+        var enemyX = test ? 11 : At(layout!.Enemy.X);
+        var enemyY = test ? 7 : At(layout!.Enemy.Y);
+        var ground = layout?.Draw();
         for (var y = 0; y < size; y++)
         for (var x = 0; x < size; x++)
         {
-            var noise = (x * 19 ^ y * 31 ^ (x * y * 3 + seed)) & 31;
-            var tile = (byte)(noise < 6 ? 2 : noise < 9 ? 4 : 1);
-            if (!test && (x == 0 || y == 0 || x == size - 1 || y == size - 1)) tile = 6;
-            else if (!test && Escarpment(edition, mission, x, y))
-                tile = (byte)(noise < 15 ? 5 : 6);
-            if ((x >= homeX - 1 && x <= homeX + 6 && y >= homeY - 5 && y <= homeY + 4) ||
-                (x >= enemyX - 4 && x <= enemyX + 4 && y >= enemyY - 4 && y <= enemyY + 4))
+            // Dust and dune drifts come in small patches, different on every edition and mission.
+            // The maps are stored run length encoded, so the editions short of memory get sparser drifts.
+            var noise = (((x + seed) / 3) * 29 ^ ((y + mission) / 2) * 47 ^ (seed * 11 + mission * 53)) %
+                (edition.Compact || edition.Id == "ultimate" ? 31 : 13);
+            var tile = (byte)(noise is 0 or 7 ? 2 : noise == 4 ? 4 : 1);
+            if (!test)
             {
-                if (y == homeY - 5 || y == enemyY - 4) tile = 8;
-                else if (x == homeX - 1 || x == enemyX - 4) tile = 14;
-                else tile = 3;
+                var feature = x == 0 || y == 0 || x == size - 1 || y == size - 1 ? '#' : ground![y * 32 / size, x * 32 / size];
+                if (feature == '#') tile = 6;
+                else if (feature == 'o') tile = 5;
+                else if (feature == 'r') tile = 3;
+            }
+            else if (x >= homeX - 1 && x <= homeX + 6 && y >= homeY - 5 && y <= homeY + 4 ||
+                     x >= enemyX - 4 && x <= enemyX + 4 && y >= enemyY - 4 && y <= enemyY + 4)
+            {
+                tile = y == homeY - 5 || y == enemyY - 4 ? (byte)8 : x == homeX - 1 || x == enemyX - 4 ? (byte)14 : (byte)3;
             }
             map.Cells[y * size + x] = tile;
         }
+
+        // The building ground around both camps gets its lighter edges.
+        if (!test)
+            for (var y = 1; y < size - 1; y++)
+            for (var x = 1; x < size - 1; x++)
+                if (map.Cells[y * size + x] == 3)
+                {
+                    if (map.Cells[(y - 1) * size + x] is 1 or 2 or 4) map.Cells[y * size + x] = 8;
+                    else if (map.Cells[y * size + x - 1] is 1 or 2 or 4) map.Cells[y * size + x] = 14;
+                }
 
         Actor("castrum", homeX, homeY, 0, start: true);
         Actor("legionary", homeX + 2, homeY, 0);
         Actor("legionary", homeX + 2, homeY + 1, 0);
         Actor("legionary", homeX + 2, homeY + 2, 0);
         Actor("castrum", enemyX, enemyY, 1, start: true);
-        Actor("legionary", enemyX - 1, enemyY + 1, 1);
-        Actor("legionary", enemyX - 2, enemyY + 2, 1);
-        Ore(homeX + (test ? 3 : 6), homeY - 4, test ? 600 : 6200);
-        Ore(enemyX - 2, enemyY - 2, test ? 650 : 2600);
-        if (!test && mission == 1 && !edition.Compact)
+        // The compact test map has no tank for the player, so it has no standing enemy guard either.
+        if (!test || !edition.Compact)
         {
-            Ore(size / 2 + 5, size / 2 + 3, 5400);
-            Actor("fabrica", enemyX - 4, enemyY + 2, 1);
+            Actor("legionary", enemyX - 1, enemyY + 1, 1);
+            Actor("legionary", enemyX - 1, enemyY + 2, 1);
         }
+
         if (test)
         {
+            Ore(homeX + 3, homeY - 4, 2000);
+            Ore(enemyX - 2, enemyY - 2, 1500);
             Actor("solar", homeX, homeY - 2, 0);
             Actor("fornax", homeX + 2, homeY - 2, 0);
             Actor("fossor", homeX + 2, homeY - 3, 0);
@@ -216,7 +260,24 @@ internal static class MarsContent
                 Actor("legionary", homeX + 4, homeY + 1, 0);
                 Actor("legionary", homeX + 5, homeY + 1, 0);
             }
+            map.Objects.Add(new("beacon", 12, 14));
+            return map;
         }
+
+        foreach (var ore in layout!.Ore)
+            if (!edition.Compact || !ore.FullOnly) Ore(At(ore.X), At(ore.Y), ore.Amount);
+        foreach (var guard in layout.Guards)
+        {
+            var id = edition.Compact && !CompactIds.Contains(guard.Id) ? "legionary" : guard.Id;
+            Actor(id, At(guard.X), At(guard.Y), guard.Side);
+        }
+
+        if (layout.Beacon is { } beacon)
+        {
+            map.Cells[At(beacon.Y) * size + At(beacon.X)] = 3;
+            map.Objects.Add(new("beacon", At(beacon.X), At(beacon.Y)));
+        }
+
         return map;
 
         void Actor(string id, int x, int y, int side, bool start = false) =>
@@ -227,35 +288,6 @@ internal static class MarsContent
             map.Cells[y * size + x] = 7;
             map.Objects.Add(new("ferrite", x, y, Properties: new() { ["amount"] = Invariant(amount) }));
         }
-    }
-
-    private static bool Escarpment(MarsEdition edition, int mission, int x, int y)
-    {
-        var mid = edition.Size / 2;
-        var dx = x - mid;
-        var dy = y - mid;
-        var width = mission == 0 ? 1 : 2;
-        return edition.Id switch
-        {
-            // QuickDraw's high-resolution display gives the ring and its narrow gates a clear outline.
-            "mac" => Math.Abs(Math.Abs(dx) + Math.Abs(dy) - (mid - 7)) <= width &&
-                Math.Abs(dx) > 2 && Math.Abs(dy) > 2,
-            // Amiga valleys run diagonally. A tall spur separates each approach to the refinery.
-            "amiga" => Math.Abs(dx + dy / 2) <= width && Math.Abs(dy) is > 4 and < 23 ||
-                Math.Abs(dx - 12) <= 1 && dy is > 1 and < 24,
-            // Short islands of basalt make several routes visible on the narrow VIC-II frontier.
-            "vic" => (Math.Abs(dx - 3) <= width && dy is > 3 and < 12) ||
-                (Math.Abs(dx + 3) <= width && dy is > -12 and < -3),
-            "c128" => Math.Abs(dx - dy) <= width && Math.Abs(dx) is > 3 and < 11 ||
-                Math.Abs(dx + dy) <= 1 && dx is > 3 and < 8,
-            // Hi-Res art uses two horizontal strata with gaps at opposite ends.
-            "iie" => (Math.Abs(dy - 4) <= width && dx is > -3 and < 9) ||
-                (Math.Abs(dy + 4) <= width && dx is > -9 and < 3),
-            // Recon has to choose between three routes through the Ultimate edition's nested ridges.
-            "ultimate" => (Math.Abs(dx - 9) <= width || Math.Abs(dx + 9) <= width) &&
-                Math.Abs(dy) is > 4 and < 25 && (dy + dx + 64) % 13 > 3,
-            _ => Math.Abs(dx - dy / 5) <= width && Math.Abs(dy) is > 3 and < 22 && (y % 14 < 10),
-        };
     }
 
     internal static ConfigDocument Controls(MarsEdition edition)

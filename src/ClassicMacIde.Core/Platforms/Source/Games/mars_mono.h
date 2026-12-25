@@ -234,7 +234,7 @@ static unsigned char mars_kind(unsigned char tx, unsigned char ty)
     unsigned int cell = mars_cell(tx, ty);
     if (!mars_bit(mars_fog[0], cell)) return 0;
     if (mars_occ[cell]) return mars_actors[(mars_occ[cell] & 127) - 1].team ? 5 : 4;
-    if (mars_tile(cell) == 7) return 3;
+    if (mars_tile(cell) == 7 || mars_beacon_at(cell)) return 3;
     return mars_ground(cell) ? 1 : 2;
 }
 
@@ -351,7 +351,9 @@ static void mars_status(short x, short y, unsigned char width)
         }
     }
     mono_label(x, y, "Selected ", selected, 12, 0);
-    mono_label((short)(x + 13 * 8), y, "Ferrite ", mars_sides[0].mined, 15, 0);
+    if (mars_objective == MARS_GOAL_SURVIVE)
+        mono_label((short)(x + 13 * 8), y, "Hold s ", (unsigned short)(mars_goal_value - mars_ticks / 10), 15, 0);
+    else mono_label((short)(x + 13 * 8), y, "Ferrite ", mars_sides[0].mined, 15, 0);
     mono_label((short)(x + 29 * 8), y, "HQ ", mars_actors[mars_heads[0]].hp, 8, 0);
 }
 

@@ -84,6 +84,8 @@ static unsigned char mars_mini[MARS_SIZE * MARS_SIZE], mars_mini_rect[4];
 #elif defined(MARS_EDITION_VIC) && defined(__C64__) && !defined(RETRO_TEST_HOOKS)
 /* The slot lies above the VIC-II banks used by this edition and below cc65's stack. */
 #define mars_shown ((unsigned char *)0xC000u)
+#elif defined(MARS_EDITION_C128) && defined(__CC65__) && !defined(RETRO_TEST_HOOKS)
+#define mars_shown ((unsigned char *)0x1900u)
 #else
 static unsigned char mars_shown[MARS_VIEW_CELLS];
 #endif
@@ -123,6 +125,11 @@ static void mars_text_num(unsigned char col, unsigned char row, const char *labe
 }
 #endif /* !MARS_NATIVE_MONO */
 
+static unsigned char mars_beacon_at(unsigned int cell)
+{
+    return mars_objective == MARS_GOAL_REACH && cell == mars_cell(mars_map->beacon_x, mars_map->beacon_y);
+}
+
 static unsigned char mars_art_for(unsigned int cell)
 {
     unsigned char tile, actor, offset;
@@ -143,6 +150,7 @@ static unsigned char mars_art_for(unsigned int cell)
 #endif
         return (unsigned char)(mars_stamp[a->type][a->team] + offset);
     }
+    if (mars_beacon_at(cell)) return MARS_ART_HEADING_EAGLE;
     tile = mars_tile(cell);
     return tile == 7 ? (unsigned char)(MARS_ART_DUST + mars_dust) : tile;
 }
@@ -220,6 +228,7 @@ static void mars_radar(short x, short y, unsigned char span)
         if (mars_bit(mars_fog[0], cell)) {
             shade = mars_ground(cell) ? 11 : 12;
             if (mars_tile(cell) == 7) shade = 8;
+            if (mars_beacon_at(cell)) shade = 1;
             if (mars_occ[cell]) shade = mars_actors[(mars_occ[cell] & 127) - 1].team ? 3 : 7;
         }
         if (mars_distance(cell, mars_cell(mars_cursor_x, mars_cursor_y)) < 2) shade = 1;
@@ -289,7 +298,9 @@ static void mars_status(unsigned char row, unsigned char color)
         }
     }
     mars_text_num(0, row, "SEL", selected, color, 7);
-    mars_text_num(8, row, "FERRITE", mars_sides[0].mined, color, 13);
+    if (mars_objective == MARS_GOAL_SURVIVE)
+        mars_text_num(8, row, "HOLD SEC", (unsigned short)(mars_goal_value - mars_ticks / 10), color, 13);
+    else mars_text_num(8, row, "FERRITE", mars_sides[0].mined, color, 13);
     mars_text_num(22, row, "HQ", mars_actors[mars_heads[0]].hp, color, 8);
 }
 
@@ -298,7 +309,7 @@ static void mars_status(unsigned char row, unsigned char color)
 static const unsigned char *mars_mission_song(void)
 {
 #ifndef MARS_EDITION_IIE
-    return mars_mission ? mars_song_1 : mars_song_0;
+    return (mars_mission & 1) ? mars_song_1 : mars_song_0;
 #else
     return 0;
 #endif

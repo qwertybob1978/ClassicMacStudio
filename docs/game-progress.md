@@ -53,7 +53,7 @@ Music designer scores, gameplay cues and ending jingles. The Apple II graphical 
 | Life and artificial-life simulation | 11 | Open: Generator supplies cellular rules. Needs a simulation game. |
 | Sandbox and open world | 11 | Open: Generator supplies terrain. Needs streaming and chunk persistence. |
 | Hex wargames | 11 | hex-map editor with units and scenarios |
-| Real-time strategy | 10 | [Mars Conquest](games/types/strategy/rts/mars-conquest.md) includes two missions, target-specific maps and displays, and Level, Tech tree and Units editors. |
+| Real-time strategy | 10 | [Mars Conquest](games/types/strategy/rts/mars-conquest.md) includes six missions, target-specific maps and displays, and Level, Tech tree and Units editors. |
 | Survival and horror | 10 | resources and hazards on tile maps |
 | Board games | 10 | rules editor with level packs and AI |
 | Card games | 9 | deck art, rules, AI |

@@ -67,6 +67,7 @@ public static class MarsProjectAssets
         #define MARS_SLICE {edition.Slice}
         #define MARS_COMPACT {(edition.Compact ? 1 : 0)}
         #define MARS_MONO {(edition.Mono ? 1 : 0)}
+        #define MARS_MISSIONS {MarsContent.Missions}
         {NativeLines(edition)}
         #define MARS_EDITION_{edition.Id.ToUpperInvariant()} 1
         #if defined(__CC65__) && (defined(MARS_EDITION_VIC) || defined(MARS_EDITION_C128) || defined(MARS_EDITION_ULTIMATE))
@@ -152,6 +153,7 @@ public static class MarsProjectAssets
         var tableText = new StringBuilder("#ifndef CMS_MARS_DATA_H\n#define CMS_MARS_DATA_H\n#include \"tech_table.h\"\n");
         void Line(FormattableString text) => tableText.Append(text.ToString(CultureInfo.InvariantCulture)).Append('\n');
         foreach (var id in MarsContent.EntryIds) Line($"#define MARS_{id.ToUpperInvariant()} {ids.GetValueOrDefault(id, 255)}");
+        for (var i = 0; i < MarsContent.Objectives.Length; i++) Line($"#define MARS_GOAL_{MarsContent.Objectives[i].ToUpperInvariant()} {i}");
         Line($"typedef struct MarsStat {{ const char *name; unsigned short cost, time, hp; unsigned char damage, range, speed; signed char power; unsigned char w, h, members, structure; }} MarsStat;");
         Line($"static const MarsStat mars_stats[TECH_COUNT] = {{");
         foreach (var node in tech.Nodes)
@@ -164,17 +166,24 @@ public static class MarsProjectAssets
             Line($"    {{ {GameAssetJson.CString(row[1])}, {row[2]}, {Parse(row[3]) * 10}, {row[4]}, {row[5]}, {row[6]}, {row[7]}, {row[8]}, {bp.Width}, {bp.Height}, {bp.Members}, {(node.Kind == "structure" ? 1 : 0)} }},");
         }
         Line($"}};");
-        Line($"typedef struct MarsEconomy {{ unsigned short start, goal; unsigned char load, harvest, unload, repair; unsigned short upgrade; }} MarsEconomy;");
+        Line($"typedef struct MarsEconomy {{ unsigned char objective; unsigned short start, goal, trial; unsigned char load, harvest, unload, repair; unsigned short upgrade; }} MarsEconomy;");
         Line($"static const MarsEconomy mars_economy[] = {{");
-        foreach (var row in data.FindTable("economy")!.Rows) Line($"    {{ {Numbers(row.Select(Parse))} }},");
+        var objectives = new List<int>();
+        foreach (var row in data.FindTable("economy")!.Rows)
+        {
+            var objective = Array.IndexOf(MarsContent.Objectives, row[0]);
+            if (objective < 0) throw new InvalidDataException($"economy: the objective '{row[0]}' is not one of {string.Join(", ", MarsContent.Objectives)}.");
+            objectives.Add(objective);
+            Line($"    {{ {objective}, {Numbers(row.Skip(1).Select(Parse))} }},");
+        }
         Line($"}};");
-        Line($"typedef struct MarsAi {{ unsigned short first, interval, start; unsigned char size, growth, retreat, difficulty; unsigned char order[8], wave[8]; }} MarsAi;");
+        Line($"typedef struct MarsAi {{ unsigned short first, interval, start; unsigned char size, growth, retreat, harvesters, difficulty; unsigned char order[8], wave[8]; }} MarsAi;");
         Line($"static const MarsAi mars_ai[] = {{");
         foreach (var row in data.FindTable("ai")!.Rows)
         {
-            var order = Sequence(row[7], "AI build order");
-            var wave = Sequence(row[8], "AI army");
-            Line($"    {{ {Parse(row[0]) * 10}, {Parse(row[1]) * 10}, {row[4]}, {row[2]}, {row[3]}, {row[5]}, {row[6]}, {{ {order} }}, {{ {wave} }} }},");
+            var order = Sequence(row[8], "AI build order");
+            var wave = Sequence(row[9], "AI army");
+            Line($"    {{ {Parse(row[0]) * 10}, {Parse(row[1]) * 10}, {row[4]}, {row[2]}, {row[3]}, {row[5]}, {row[6]}, {row[7]}, {{ {order} }}, {{ {wave} }} }},");
         }
         Line($"}};");
         foreach (var row in data.FindTable("story")!.Rows)
@@ -183,6 +192,8 @@ public static class MarsProjectAssets
                 throw new InvalidDataException($"Story line '{row[0]}' needs up to 600 printable ASCII characters.");
             tableText.Append(GameAssetJson.Strings("mars_story_" + row[0], Wrap(row[1], edition.Native ? (edition.Id is "mac" or "stmono" ? 56 : 76) : 29).Append("").ToArray()));
         }
+        tableText.Append("static const char *const *const mars_story_briefs[] = { " +
+            string.Join(", ", Enumerable.Range(1, MarsContent.Missions).Select(i => "mars_story_brief" + i)) + " };\n");
         Line($"#endif");
         Header("mars_data.h", tableText.ToString());
 
@@ -190,8 +201,8 @@ public static class MarsProjectAssets
             typedef struct MarsSpawn { unsigned char type, team, x, y; } MarsSpawn;
             typedef struct MarsOreSetup { unsigned char x, y; unsigned short amount; } MarsOreSetup;
             typedef struct MarsMap {
-                unsigned char size, spawns, ores;
-                const unsigned char *terrain;
+                unsigned char size, spawns, ores, beacon_x, beacon_y;
+                const unsigned char *terrain; /* Run length encoded rows: (length - 1) * 16 + tile. */
                 const MarsSpawn *spawn;
                 const MarsOreSetup *ore;
             } MarsMap;
@@ -201,7 +212,7 @@ public static class MarsProjectAssets
         for (var i = 0; i < MarsContent.MapNames.Length; i++)
         {
             var level = LevelDocument.FromJson(Read(MarsContent.MapNames[i] + ".cmlevel"));
-            if (level.Name != MarsContent.MapNames[i] || level.Width != (i == 2 ? 16 : edition.Size) || level.Height != level.Width ||
+            if (level.Name != MarsContent.MapNames[i] || level.Width != (i == MarsContent.Missions ? 16 : edition.Size) || level.Height != level.Width ||
                 level.Tiles.Count != 16 || !level.Tiles.Select(t => t.Name).SequenceEqual(MarsContent.TileNames))
                 throw new InvalidDataException($"{MarsContent.MapNames[i]}: keep the edition's map dimensions and terrain IDs.");
             EditorAssetExport.RequireValid(level.Validate(edition.Platform));
@@ -209,12 +220,16 @@ public static class MarsProjectAssets
                 level.Tiles[level.Cells[cell]].Solid || level.Collision.Length != 0 && (level.Collision[cell] & 1) != 0
                     ? (byte)(level.Cells[cell] == 5 ? 5 : 6) : level.Cells[cell]).ToArray();
             var ore = level.Objects.Where(o => o.Kind == "ferrite").ToArray();
-            var spawns = level.Objects.Where(o => o.Kind != "ferrite").ToArray();
+            var beacons = level.Objects.Where(o => o.Kind == "beacon").ToArray();
+            var spawns = level.Objects.Where(o => o.Kind is not ("ferrite" or "beacon")).ToArray();
+            var reach = i < MarsContent.Missions && objectives[i] == Array.IndexOf(MarsContent.Objectives, "reach");
+            if (beacons.Length > 1 || reach && beacons.Length == 0)
+                throw new InvalidDataException($"{level.Name}: place one beacon for a 'reach' mission.");
             if (ore.Length is < 1 or > 16 || spawns.Length > edition.Cap - 4)
                 throw new InvalidDataException($"{level.Name}: use 1 to 16 ore objects and leave four free actor slots.");
             var occupied = new HashSet<int>();
             var starts = new int[] { -1, -1 };
-            mapText.Append(GameAssetJson.Bytes(level.Name + "_tiles", Pack(terrain)));
+            mapText.Append(GameAssetJson.Bytes(level.Name + "_tiles", RunLengths(terrain, level.Width)));
             mapText.Append($"static const MarsSpawn {level.Name}_spawns[] = {{\n");
             foreach (var o in spawns)
             {
@@ -243,13 +258,24 @@ public static class MarsProjectAssets
                 mapText.Append(CultureInfo.InvariantCulture, $"    {{ {o.X}, {o.Y}, {Property(o, "amount", 100, 16000)} }},\n");
             }
             mapText.Append("};\n");
-            if (starts.Any(start => start < 0 || !ReachesOre(start, level.Width, terrain, occupied, deposits)))
-                throw new InvalidDataException($"{level.Name}: each Castrum needs a route to ferrite.");
+            if (starts.Any(start => start < 0))
+                throw new InvalidDataException($"{level.Name}: place one Castrum for each side.");
+            foreach (var start in starts)
+                if (!Reachable(start, level.Width, terrain, occupied).Overlaps(deposits))
+                    throw new InvalidDataException($"{level.Name}: each Castrum needs a route to ferrite.");
+            // Both camps and the beacon must be connected, or no army could ever finish the mission.
+            var fromHome = Reachable(starts[0], level.Width, terrain, occupied);
+            var enemy = starts[1];
+            if (!new[] { enemy - 1, enemy + 2, enemy - level.Width, enemy + 2 * level.Width }.Any(fromHome.Contains) ||
+                beacons.Any(b => !fromHome.Contains(b.Y * level.Width + b.X)))
+                throw new InvalidDataException($"{level.Name}: the camps and the beacon need a route between them.");
 
-            if (i == 2) maps.AppendLine("#ifdef RETRO_TEST_HOOKS");
-            maps.Append(CultureInfo.InvariantCulture, $"    {{ {level.Width}, {spawns.Length}, {ore.Length}, {level.Name}_tiles, {level.Name}_spawns, {level.Name}_ore }},\n");
-            if (i == 2) maps.AppendLine("#endif");
-            staticBytes += terrain.Length / 2 + spawns.Length * 4 + ore.Length * 4;
+            var beacon = beacons.FirstOrDefault();
+            if (i == MarsContent.Missions) maps.AppendLine("#ifdef RETRO_TEST_HOOKS");
+            maps.Append(CultureInfo.InvariantCulture,
+                $"    {{ {level.Width}, {spawns.Length}, {ore.Length}, {beacon?.X ?? 255}, {beacon?.Y ?? 255}, {level.Name}_tiles, {level.Name}_spawns, {level.Name}_ore }},\n");
+            if (i == MarsContent.Missions) maps.AppendLine("#endif");
+            staticBytes += RunLengths(terrain, level.Width).Length + spawns.Length * 4 + ore.Length * 4;
         }
         var exportedMaps = mapText.ToString();
         var testOffset = exportedMaps.IndexOf("static const unsigned char test_map_tiles", StringComparison.Ordinal);
@@ -369,25 +395,42 @@ public static class MarsProjectAssets
         throw new InvalidDataException($"{o.Kind} at {o.X},{o.Y}: set '{key}' between {low} and {high}.");
     }
 
-    private static bool ReachesOre(int start, int size, byte[] tiles, HashSet<int> occupied, HashSet<int> deposits)
+    /// <summary>One byte per run of equal tiles, (length - 1) in the high half; a run never crosses a row.</summary>
+    internal static byte[] RunLengths(byte[] tiles, int width)
+    {
+        var runs = new List<byte>();
+        for (var row = 0; row < tiles.Length; row += width)
+        for (var x = 0; x < width;)
+        {
+            var length = 1;
+            while (length < 16 && x + length < width && tiles[row + x + length] == tiles[row + x]) length++;
+            runs.Add((byte)((length - 1) << 4 | tiles[row + x]));
+            x += length;
+        }
+
+        return [.. runs];
+    }
+
+    /// <summary>The cells a unit can walk to from a Castrum, leaving its initially occupied footprint.</summary>
+    private static HashSet<int> Reachable(int start, int size, byte[] tiles, HashSet<int> occupied)
     {
         var seen = new HashSet<int> { start };
         var queue = new Queue<int>();
-        // Allow leaving the initially occupied Castrum footprint.
         foreach (var cell in new[] { start, start + 1, start + size, start + size + 1 })
             if (cell < tiles.Length) queue.Enqueue(cell);
         while (queue.TryDequeue(out var cell))
         {
-            if (deposits.Contains(cell)) return true;
             if (cell % size > 0) Visit(cell - 1);
             if (cell % size + 1 < size) Visit(cell + 1);
             if (cell >= size) Visit(cell - size);
             if (cell + size < tiles.Length) Visit(cell + size);
         }
-        return false;
+
+        return seen;
 
         void Visit(int cell)
         {
+            // Mobile units move out of each other's way, so only rock and buildings block.
             if (!occupied.Contains(cell) && tiles[cell] is not (5 or 6) && seen.Add(cell)) queue.Enqueue(cell);
         }
     }

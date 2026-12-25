@@ -125,7 +125,7 @@ public static class GameTestGenerator
             case PortableGameTemplate.MarsId:
                 if (ending.Id != "quit")
                 {
-                    yield return GameTestAssertion.State("mission", "==", ending.Id.EndsWith('1') ? "1" : "2");
+                    yield return GameTestAssertion.State("mission", "==", ending.Id[^1..]);
                     yield return GameTestAssertion.State("ticks", ">", "0");
                 }
                 break;

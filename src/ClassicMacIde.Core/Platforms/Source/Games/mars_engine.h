@@ -6,25 +6,31 @@
 #include <string.h>
 #include "mars_edition.h"
 #include "mars_data.h"
-#if defined(MARS_EDITION_IIE) && defined(RETRO_A2_LCX)
-#pragma rodata-name(push, "LCX")
-#endif
 #include "mars_maps.h"
-#if defined(MARS_EDITION_IIE) && defined(RETRO_A2_LCX)
-#pragma rodata-name(pop)
-#endif
 #include "mars_flow.h"
 
 #define MARS_NONE 255
 #define MARS_GROUP_BYTES ((MARS_CAP + 7) / 8)
+#define MARS_STEP 80
+#define MARS_QUIT (2 * MARS_MISSIONS)
+#if MARS_COMPACT || defined(MARS_EDITION_ULTIMATE)
+#define MARS_PATH_BYTES 4
+#else
+#define MARS_PATH_BYTES 12
+#endif
+#define MARS_PATH_STEPS (MARS_PATH_BYTES * 4)
+#define MARS_ROUTE 1 /* A straight line was blocked: follow searched routes until the destination changes. */
+#define MARS_SEEK 2  /* Waiting for the path search. */
 
 enum { MARS_IDLE, MARS_MOVE, MARS_ATTACK, MARS_WORK };
 enum { MARS_EVENT_NONE, MARS_EVENT_HARVEST, MARS_EVENT_COMPLETE, MARS_EVENT_READY, MARS_EVENT_PLACED,
        MARS_EVENT_SHOT, MARS_EVENT_EXPLOSION, MARS_EVENT_ALARM };
 
+/* A unit stands on exactly one cell and hops to the next when its movement phase is full, so two units can never be
+ * caught half way into each other's cells. dest is where it walks now, goal where its attack order leads. */
 typedef struct MarsActor {
-    unsigned short x, y, hp, dest;
-    unsigned char type, team, order, target, step, phase, reload, load, wait;
+    unsigned short hp, dest, goal;
+    unsigned char x, y, type, team, order, target, phase, reload, load, wait, blocked, flags, length, at;
 } MarsActor;
 typedef struct MarsProduction {
     unsigned short left;
@@ -38,26 +44,54 @@ typedef struct MarsSide {
     MarsProduction queue;
 } MarsSide;
 
+#if defined(MARS_EDITION_IIE) && defined(__CC65__)
+/* The space below the Hi-Res page holds the tables that every new battle clears itself. */
+#pragma bss-name(push, "LOWBSS")
+#endif
 static MarsActor mars_actors[MARS_CAP];
+static unsigned char mars_paths[MARS_CAP][MARS_PATH_BYTES];
 static MarsSide mars_sides[2];
 static unsigned short mars_ore[16];
+#if defined(MARS_EDITION_C128) && defined(__CC65__) && !defined(RETRO_TEST_HOOKS)
+#define mars_fog ((unsigned char (*)[(MARS_CELLS + 7) / 8])0x1B00u)
+#define MARS_FOG_BYTES (2 * ((MARS_CELLS + 7) / 8))
+#else
 static unsigned char mars_fog[2][(MARS_CELLS + 7) / 8];
+#define MARS_FOG_BYTES sizeof(mars_fog)
+#endif
 static unsigned char mars_selection[MARS_GROUP_BYTES], mars_groups[4][MARS_GROUP_BYTES];
+#if defined(MARS_EDITION_IIE) && defined(__CC65__)
+#pragma bss-name(pop)
+#endif
 static const MarsMap *mars_map;
 static const MarsEconomy *mars_econ;
 static const MarsAi *mars_enemy;
-static unsigned short mars_ticks, mars_due, mars_enemy_goal;
-static unsigned char mars_mission, mars_decision, mars_wave, mars_plan, mars_call, mars_heads[2], mars_event;
+static unsigned short mars_ticks, mars_due, mars_enemy_goal, mars_threat, mars_goal_value;
+static unsigned char mars_mission, mars_objective, mars_decision, mars_wave, mars_call, mars_heads[2], mars_event;
+static unsigned char mars_seeker, mars_searching;
 static signed char mars_end;
 static unsigned short mars_rng;
 
-static unsigned char mars_x(const MarsActor *a) { return (unsigned char)(a->x >> 3); }
-static unsigned char mars_y(const MarsActor *a) { return (unsigned char)(a->y >> 3); }
-static unsigned int mars_actor_cell(const MarsActor *a) { return mars_cell(mars_x(a), mars_y(a)); }
+static unsigned char mars_x(const MarsActor *a) { return a->x; }
+static unsigned char mars_y(const MarsActor *a) { return a->y; }
+static unsigned int mars_actor_cell(const MarsActor *a) { return mars_cell(a->x, a->y); }
 
 static unsigned char mars_distance(unsigned int a, unsigned int b)
 {
     return (unsigned char)(abs((int)mars_cell_x(a) - mars_cell_x(b)) + abs((int)mars_cell_y(a) - mars_cell_y(b)));
+}
+
+/* Steps from a cell to the nearest cell of a unit or building. */
+static unsigned char mars_gap(unsigned int cell, unsigned char index)
+{
+    const MarsActor *o = &mars_actors[index];
+    const MarsStat *st = &mars_stats[o->type];
+    unsigned char x = mars_cell_x(cell), y = mars_cell_y(cell), dx = 0, dy = 0;
+    if (x < o->x) dx = (unsigned char)(o->x - x);
+    else if (x >= o->x + st->w) dx = (unsigned char)(x - o->x - st->w + 1);
+    if (y < o->y) dy = (unsigned char)(o->y - y);
+    else if (y >= o->y + st->h) dy = (unsigned char)(y - o->y - st->h + 1);
+    return (unsigned char)(dx + dy);
 }
 
 static void mars_reveal(const MarsActor *a)
@@ -90,14 +124,20 @@ static void mars_occupy(unsigned char index, unsigned char marker)
     MarsActor *actor = &mars_actors[index];
     const MarsStat *st = &mars_stats[actor->type];
     unsigned char dx, dy, x = mars_x(actor), y = mars_y(actor);
-    if (!st->structure) {
-        if (marker) mars_occ[mars_cell(x, y)] = marker;
-        else if ((mars_occ[mars_cell(x, y)] & 127) == index + 1) mars_occ[mars_cell(x, y)] = 0;
-        return;
-    }
     for (dy = 0; dy < st->h; ++dy)
         for (dx = 0; dx < st->w; ++dx)
             mars_occ[mars_cell(x + dx, y + dy)] = marker;
+}
+
+/* Sets where a unit walks. A small change (a target that moved a step) keeps the route it already has. */
+static void mars_go(MarsActor *a, unsigned int cell)
+{
+    if (a->dest == cell) return;
+    if (a->dest == MARS_NO_CELL || cell == MARS_NO_CELL || mars_distance(a->dest, cell) > 2) {
+        a->flags = 0;
+        a->length = 0;
+    }
+    a->dest = cell;
 }
 
 static unsigned char mars_spawn(unsigned char type, unsigned char side, unsigned char x, unsigned char y)
@@ -110,8 +150,8 @@ static unsigned char mars_spawn(unsigned char type, unsigned char side, unsigned
     if (i == MARS_CAP) return MARS_NONE;
     actor = &mars_actors[i];
     memset(actor, 0, sizeof(*actor));
-    actor->type = type; actor->team = side; actor->x = (unsigned short)(x << 3); actor->y = (unsigned short)(y << 3);
-    actor->hp = st->hp; actor->target = MARS_NONE; actor->step = MARS_NONE; actor->dest = MARS_NO_CELL;
+    actor->type = type; actor->team = side; actor->x = x; actor->y = y;
+    actor->hp = st->hp; actor->target = MARS_NONE; actor->dest = actor->goal = MARS_NO_CELL;
     actor->order = type == MARS_FOSSOR || type == MARS_DRILL_RIG ? MARS_WORK : MARS_IDLE;
     ++mars_sides[side].owned[type];
     mars_sides[side].power += st->power;
@@ -201,20 +241,20 @@ static void mars_build_tick(unsigned char team)
 {
     MarsSide *side = &mars_sides[team];
     MarsProduction *q = &side->queue;
-    unsigned char id, is_structure;
-    if (q->type == MARS_NONE) return;
+    unsigned char id, type, is_structure;
+    type = q->type;
+    if (type == MARS_NONE) return;
     if (q->left && (side->power >= 0 || !(mars_ticks & 1))) --q->left;
     if (q->left) return;
-    is_structure = mars_stats[q->type].structure;
-    id = is_structure ? mars_spawn(q->type, team, q->x, q->y) : mars_near_spawn(team, q->type, tech_producer[q->type]);
+    is_structure = mars_stats[type].structure;
+    id = is_structure ? mars_spawn(type, team, q->x, q->y) : mars_near_spawn(team, type, tech_producer[type]);
     if (id == MARS_NONE && is_structure) {
-        side->credits += mars_stats[q->type].cost;
+        side->credits += mars_stats[type].cost;
         q->type = MARS_NONE;
     } else if (id != MARS_NONE) {
-        if (mars_flow_goal != MARS_NO_CELL && is_structure) mars_flow_start(mars_flow_goal);
         q->type = MARS_NONE;
         /* A finished Fornax sends out its first Fossor for free, so the harvest can start at once. */
-        if (is_structure && q->type == MARS_FORNAX) mars_near_spawn(team, MARS_FOSSOR, MARS_FORNAX);
+        if (type == MARS_FORNAX) mars_near_spawn(team, MARS_FOSSOR, MARS_FORNAX);
         if (!team) mars_event = is_structure ? MARS_EVENT_COMPLETE : MARS_EVENT_READY;
     }
 }
@@ -222,10 +262,11 @@ static void mars_build_tick(unsigned char team)
 static unsigned char mars_closest(const MarsActor *a, unsigned char type, unsigned char team)
 {
     unsigned char i, best = MARS_NONE, distance = 255, d;
+    unsigned int here = mars_actor_cell(a);
     for (i = 0; i < MARS_CAP; ++i) {
         const MarsActor *other = &mars_actors[i];
         if (!other->hp || other->team != team || (type != MARS_NONE && other->type != type)) continue;
-        d = mars_distance(mars_actor_cell(a), mars_actor_cell(other));
+        d = mars_gap(here, i);
         if (d < distance) { best = i; distance = d; }
     }
     return best;
@@ -247,12 +288,16 @@ static void mars_harvest(MarsActor *a)
 {
     unsigned char i, deposit;
     unsigned short amount;
+    unsigned int cell;
     if (a->load) {
         i = mars_closest(a, MARS_FORNAX, a->team);
         if (i == MARS_NONE) return;
-        a->dest = mars_actor_cell(&mars_actors[i]);
-        if (mars_distance(a->dest, mars_actor_cell(a)) > 2) { a->wait = 0; return; }
-        a->dest = MARS_NO_CELL;
+        if (mars_gap(mars_actor_cell(a), i) > 2) {
+            mars_go(a, mars_actor_cell(&mars_actors[i]));
+            a->wait = 0;
+            return;
+        }
+        a->dest = MARS_NO_CELL; a->flags = a->length = 0;
         if (++a->wait < mars_econ->unload) return;
         amount = mars_sides[a->team].credits + a->load;
         mars_sides[a->team].credits = amount > 30000U ? 30000U : amount;
@@ -265,11 +310,15 @@ static void mars_harvest(MarsActor *a)
 
     deposit = a->target;
     if (deposit >= mars_map->ores || !mars_ore[deposit]) deposit = mars_find_ore(a);
-    if (deposit == MARS_NONE) return;
+    if (deposit == MARS_NONE) { a->dest = MARS_NO_CELL; return; }
     a->target = deposit;
-    a->dest = mars_cell(mars_map->ore[deposit].x, mars_map->ore[deposit].y);
-    if (mars_distance(a->dest, mars_actor_cell(a)) > 1) { a->wait = 0; return; }
-    a->dest = MARS_NO_CELL;
+    cell = mars_cell(mars_map->ore[deposit].x, mars_map->ore[deposit].y);
+    if (mars_distance(cell, mars_actor_cell(a)) > 2) {
+        mars_go(a, cell);
+        a->wait = 0;
+        return;
+    }
+    a->dest = MARS_NO_CELL; a->flags = a->length = 0;
     if (++a->wait < mars_econ->harvest) return;
     amount = mars_ore[deposit] < mars_econ->load ? mars_ore[deposit] : mars_econ->load;
     mars_ore[deposit] -= amount;
@@ -283,8 +332,9 @@ static void mars_fire(MarsActor *a)
     unsigned short damage;
     if (a->target == MARS_NONE || a->reload || !stat->damage || !mars_actors[a->target].hp) return;
     target = &mars_actors[a->target];
-    if (mars_distance(mars_actor_cell(a), mars_actor_cell(target)) > stat->range) return;
+    if (mars_gap(mars_actor_cell(a), a->target) > stat->range) return;
     if (target->team == a->team) return;
+    if (target->team) mars_threat = mars_actor_cell(a);
     damage = stat->damage;
     if (mars_sides[a->team].upgrade) damage += damage / 4;
     if (target->hp <= damage) mars_destroy(a->target);
@@ -296,54 +346,141 @@ static void mars_fire(MarsActor *a)
     a->reload = mars_sides[a->team].power < 0 ? 20 : 10;
 }
 
-static unsigned int mars_step_towards(const MarsActor *a, unsigned int goal, unsigned char flow)
+/* The neighbour one step closer in a straight line, ignoring other units; none when rock or a building is in the way. */
+static unsigned int mars_straight(unsigned int here, unsigned int goal)
 {
-    unsigned int here = mars_actor_cell(a), next, cell;
-    unsigned char d, best = 255, cost;
-    if (here == goal) return MARS_NO_CELL;
-    if (flow && goal == mars_flow_goal) {
-        next = mars_flow_next(here);
-        if (next != MARS_NO_CELL && !mars_occ[next]) return next;
-    }
+    unsigned int next, cell;
+    unsigned char d, best = mars_distance(here, goal), cost;
     next = MARS_NO_CELL;
     for (d = 0; d < 4; ++d) {
-        cell = mars_neighbor(here, (unsigned char)((d + (mars_rng & 3)) & 3));
-        if (cell == MARS_NO_CELL || !mars_ground(cell) || mars_occ[cell]) continue;
+        cell = mars_neighbor(here, d);
+        if (cell == MARS_NO_CELL) continue;
         cost = mars_distance(cell, goal);
-        if (cost < best) { best = cost; next = cell; }
+        if (cost > best || (cost == best && next != MARS_NO_CELL)) continue;
+        if (cost == mars_distance(here, goal) || !mars_open(cell)) continue;
+        /* Of two equally short steps take a free one. */
+        if (cost == best && next != MARS_NO_CELL && mars_occ[cell]) continue;
+        best = cost; next = cell;
     }
-    return best < mars_distance(here, goal) || a->order != MARS_IDLE ? next : MARS_NO_CELL;
+    return next;
+}
+
+static unsigned int mars_next_step(unsigned char i)
+{
+    const MarsActor *a = &mars_actors[i];
+    if (a->dest == MARS_NO_CELL) return MARS_NO_CELL;
+    if (a->at < a->length)
+        return mars_neighbor(mars_actor_cell(a), (unsigned char)((mars_paths[i][a->at >> 2] >> ((a->at & 3) << 1)) & 3));
+    return (a->flags & MARS_ROUTE) ? MARS_NO_CELL : mars_straight(mars_actor_cell(a), a->dest);
+}
+
+static void mars_arrive(MarsActor *a)
+{
+    a->dest = MARS_NO_CELL;
+    a->flags = a->length = a->blocked = 0;
+    if (a->order == MARS_MOVE) a->order = MARS_IDLE;
+}
+
+static void mars_place_unit(unsigned char i, unsigned int cell)
+{
+    MarsActor *a = &mars_actors[i];
+    a->x = mars_cell_x(cell); a->y = mars_cell_y(cell);
+    mars_occ[cell] = (unsigned char)(i + 1);
+    mars_reveal(a);
 }
 
 static void mars_move(unsigned char i)
 {
-    MarsActor *a = &mars_actors[i];
+    MarsActor *a = &mars_actors[i], *other;
     const MarsStat *st = &mars_stats[a->type];
-    unsigned int here = mars_actor_cell(a), next;
-    unsigned short target_x, target_y;
-    unsigned char amount;
+    unsigned int here, next;
+    unsigned char j, gap;
     if (!st->speed || a->dest == MARS_NO_CELL) return;
     if (a->order == MARS_ATTACK && a->target != MARS_NONE && mars_actors[a->target].hp &&
-        mars_distance(here, mars_actor_cell(&mars_actors[a->target])) <= st->range) return;
-    if ((a->x & 7) == 0 && (a->y & 7) == 0) {
-        next = mars_step_towards(a, a->dest, 1);
-        if (next == MARS_NO_CELL || mars_occ[next]) return;
-        a->step = (unsigned char)(next < here ? (here - next == 1 ? 3 : 0) : (next - here == 1 ? 1 : 2));
-    } else if (a->step == MARS_NONE) return;
-    a->phase += st->speed;
-    amount = a->phase / 10; a->phase %= 10;
-    if (!amount) return;
-    target_x = a->x; target_y = a->y;
-    if (a->step == 0) { if ((a->y & 7) && amount > (a->y & 7)) amount = (unsigned char)(a->y & 7); target_y -= amount; }
-    if (a->step == 1) { if ((a->x & 7) && amount > 8 - (a->x & 7)) amount = (unsigned char)(8 - (a->x & 7)); target_x += amount; }
-    if (a->step == 2) { if ((a->y & 7) && amount > 8 - (a->y & 7)) amount = (unsigned char)(8 - (a->y & 7)); target_y += amount; }
-    if (a->step == 3) { if ((a->x & 7) && amount > (a->x & 7)) amount = (unsigned char)(a->x & 7); target_x -= amount; }
-    next = mars_cell((unsigned char)(target_x >> 3), (unsigned char)(target_y >> 3));
-    if (next != here && mars_occ[next]) return;
-    mars_occupy(i, 0);
-    a->x = target_x; a->y = target_y;
-    mars_occupy(i, i + 1);
-    if (next != here) mars_reveal(a);
+        mars_gap(mars_actor_cell(a), a->target) <= st->range) return;
+    here = mars_actor_cell(a);
+    gap = (mars_occ[a->dest] & 128) ? mars_gap(here, (unsigned char)((mars_occ[a->dest] & 127) - 1)) :
+        mars_distance(here, a->dest);
+    /* Arrived: on the spot, or beside it when something else stands there. */
+    if (a->order != MARS_WORK && (!gap || (gap == 1 && mars_occ[a->dest]))) { mars_arrive(a); return; }
+    if (a->phase < MARS_STEP) {
+        a->phase += st->speed;
+        if (a->phase < MARS_STEP) return;
+    }
+    if (a->flags & MARS_SEEK) return;
+    next = mars_next_step(i);
+    if (next == MARS_NO_CELL || !mars_open(next)) {
+        a->flags |= MARS_ROUTE | MARS_SEEK;
+        a->length = 0;
+        return;
+    }
+    if (mars_occ[next]) {
+        j = (unsigned char)(mars_occ[next] - 1);
+        other = &mars_actors[j];
+        if (other->team == a->team && other->dest == MARS_NO_CELL && other->order != MARS_WORK &&
+            a->order != MARS_WORK && gap <= 4) { mars_arrive(a); return; }
+        if (a->blocked < 255) ++a->blocked;
+        /* Swap places with a friend that is idle or wants to come this way. One that walks the same way is followed,
+         * and only something that stays put for a long time is squeezed past. */
+        /* A harvester that is loading or unloading is left alone, or it would start again. */
+        if (other->order == MARS_WORK && other->dest == MARS_NO_CELL && other->wait && a->blocked < 200) return;
+        if (other->team == a->team && other->dest == MARS_NO_CELL) other->length = 0;
+        else if (other->team == a->team && mars_next_step(j) == here) { if (other->at < other->length) ++other->at; }
+        else if (a->blocked >= 40) other->length = 0;
+        else return;
+        mars_place_unit(j, here);
+        other->blocked = other->phase = 0;
+    } else mars_occ[here] = 0;
+    mars_place_unit(i, next);
+    if (a->at < a->length) ++a->at;
+    a->phase -= MARS_STEP;
+    a->blocked = 0;
+}
+
+/* A unit that no route leads for gives its order up instead of asking for ever. */
+static void mars_give_up(MarsActor *a)
+{
+    if (a->order == MARS_WORK) { a->target = MARS_NONE; a->dest = MARS_NO_CELL; a->flags = a->length = 0; }
+    else { a->goal = MARS_NO_CELL; a->order = MARS_IDLE; mars_arrive(a); }
+}
+
+/* One search at a time; waiting units take turns to choose its destination. */
+static void mars_search_tick(void)
+{
+    unsigned char i, n, step, direction, running;
+    unsigned int cell;
+    MarsActor *a;
+    if (!mars_searching) {
+        for (n = 0; n < MARS_CAP; ++n) {
+            if (++mars_seeker >= MARS_CAP) mars_seeker = 0;
+            a = &mars_actors[mars_seeker];
+            if (a->hp && (a->flags & MARS_SEEK) && a->dest != MARS_NO_CELL) break;
+        }
+        if (n == MARS_CAP) return;
+        mars_flow_start(mars_actors[mars_seeker].dest);
+        mars_searching = 1;
+    }
+    running = mars_flow_spread();
+    n = 0;
+    for (i = 0; i < MARS_CAP; ++i) {
+        a = &mars_actors[i];
+        if (!a->hp || !(a->flags & MARS_SEEK) || a->dest != mars_flow_goal) continue;
+        cell = mars_actor_cell(a);
+        if (!mars_bit(mars_flow_seen, cell)) {
+            if (running) ++n;
+            else mars_give_up(a);
+            continue;
+        }
+        for (step = 0; step < MARS_PATH_STEPS && !mars_is_goal(cell); ++step) {
+            direction = mars_flow_direction(cell);
+            mars_paths[i][step >> 2] = (unsigned char)((mars_paths[i][step >> 2] & ~(3U << ((step & 3) << 1))) |
+                (direction << ((step & 3) << 1)));
+            cell = mars_neighbor(cell, direction);
+        }
+        a->length = step; a->at = 0;
+        a->flags &= (unsigned char)~MARS_SEEK;
+    }
+    if (!n) mars_searching = 0;
 }
 
 static void mars_select(unsigned char x0, unsigned char y0, unsigned char x1, unsigned char y1, unsigned char fleet)
@@ -360,50 +497,119 @@ static void mars_select(unsigned char x0, unsigned char y0, unsigned char x1, un
     }
 }
 
+/* The cell itself, or the nearest ground around it when it was rock. */
+static unsigned int mars_landing(unsigned int cell)
+{
+    signed char r, dx, dy;
+    int x, y;
+    if (mars_ground(cell)) return cell;
+    for (r = 1; r < 8; ++r)
+        for (dy = (signed char)-r; dy <= r; ++dy)
+            for (dx = (signed char)-r; dx <= r; ++dx) {
+                x = mars_cell_x(cell) + dx; y = mars_cell_y(cell) + dy;
+                if (x >= 0 && y >= 0 && x < mars_size && y < mars_size &&
+                    mars_ground(mars_cell((unsigned char)x, (unsigned char)y)))
+                    return mars_cell((unsigned char)x, (unsigned char)y);
+            }
+    return cell;
+}
+
 static void mars_order(unsigned char action, unsigned int cell)
 {
     unsigned char i, target = mars_occ[cell] & 127;
     if (target) --target; else target = MARS_NONE;
-    if (action == MARS_ATTACK || action == MARS_MOVE) mars_flow_start(cell);
+    if (target != MARS_NONE && !mars_actors[target].team) target = MARS_NONE;
+    if (target != MARS_NONE && action == MARS_ATTACK) cell = mars_actor_cell(&mars_actors[target]);
+    else cell = mars_landing(cell);
     for (i = 0; i < MARS_CAP; ++i) {
         MarsActor *a = &mars_actors[i];
         if (!a->hp || a->team || !mars_bit(mars_selection, i)) continue;
         if (action == MARS_WORK && a->type != MARS_FOSSOR && a->type != MARS_DRILL_RIG) continue;
         a->order = action;
-        a->dest = action == MARS_MOVE || action == MARS_ATTACK ? cell : MARS_NO_CELL;
-        a->target = action == MARS_ATTACK && target != MARS_NONE && mars_actors[target].team ? target : MARS_NONE;
+        a->dest = a->goal = MARS_NO_CELL;
+        a->flags = a->length = a->blocked = 0;
+        a->target = action == MARS_ATTACK ? target : MARS_NONE;
+        if (action == MARS_MOVE || action == MARS_ATTACK) a->dest = a->goal = cell;
+    }
+}
+
+/* Picks targets for one armed unit; an attack order also chases what comes near and then carries on. */
+static void mars_decide(unsigned char i)
+{
+    MarsActor *a = &mars_actors[i];
+    const MarsStat *st = &mars_stats[a->type];
+    unsigned char target, gap;
+    unsigned int here;
+    if (!a->hp || a->order == MARS_WORK || !st->damage) return;
+    here = mars_actor_cell(a);
+    if (a->target != MARS_NONE && mars_actors[a->target].hp && mars_actors[a->target].team != a->team &&
+        mars_gap(here, a->target) <= st->range) return;
+    target = mars_closest(a, MARS_NONE, (unsigned char)(1 - a->team));
+    gap = target == MARS_NONE ? 255 : mars_gap(here, target);
+    if (gap <= st->range) a->target = target;
+    else if (a->order == MARS_ATTACK && st->speed) {
+        /* A player's order on a particular enemy follows it; otherwise chase whatever comes into sight. */
+        if (a->target != MARS_NONE && mars_actors[a->target].hp && mars_actors[a->target].team != a->team &&
+            !a->team && mars_distance(a->goal, mars_actor_cell(&mars_actors[a->target])) <= 8) {
+            a->goal = mars_actor_cell(&mars_actors[a->target]);
+            mars_go(a, a->goal);
+        } else if (gap <= st->range + 3 && (a->team || mars_bit(mars_fog[0], mars_actor_cell(&mars_actors[target])))) {
+            a->target = target;
+            mars_go(a, mars_actor_cell(&mars_actors[target]));
+        } else {
+            a->target = MARS_NONE;
+            if (a->goal != MARS_NO_CELL && mars_distance(here, a->goal) > 2) mars_go(a, a->goal);
+        }
     }
 }
 
 #include "mars_ai.h"
 
+static unsigned char mars_enemy_buildings(void)
+{
+    unsigned char i;
+    for (i = 0; i < TECH_COUNT; ++i) if (mars_stats[i].structure && mars_sides[1].owned[i]) return 1;
+    return 0;
+}
+
+/* Has a player unit reached the beacon? */
+static unsigned char mars_on_beacon(void)
+{
+    unsigned char i;
+    if (mars_map->beacon_x == MARS_NONE) return 0;
+    for (i = 0; i < MARS_CAP; ++i)
+        if (mars_actors[i].hp && !mars_actors[i].team && mars_stats[mars_actors[i].type].speed &&
+            mars_distance(mars_actor_cell(&mars_actors[i]), mars_cell(mars_map->beacon_x, mars_map->beacon_y)) <= 2)
+            return 1;
+    return 0;
+}
+
+static unsigned char mars_won(void)
+{
+    switch (mars_objective) {
+    case MARS_GOAL_OUTPOST: return mars_sides[0].mined >= mars_goal_value && !mars_sides[1].owned[MARS_CASTRUM];
+    case MARS_GOAL_SURVIVE: return mars_ticks >= mars_goal_value * 10U;
+    case MARS_GOAL_HARVEST: return mars_sides[0].mined >= mars_goal_value;
+    case MARS_GOAL_REACH: return mars_on_beacon();
+    case MARS_GOAL_HEADQUARTERS: return !mars_sides[1].owned[MARS_CASTRUM];
+    default: return !mars_enemy_buildings();
+    }
+}
+
 static void mars_tick(void)
 {
-    unsigned char i, n, target;
+    unsigned char i, n;
     MarsActor *a;
     ++mars_ticks;
     mars_event = MARS_EVENT_NONE;
     mars_rng = (unsigned short)(mars_rng * 25173UL + 13849UL);
-    mars_flow_tick();
+    mars_search_tick();
     mars_build_tick(0); mars_build_tick(1);
     mars_ai_tick();
 
     for (n = 0; n < MARS_SLICE; ++n) {
-        if (mars_decision == MARS_CAP) mars_decision = 0;
-        a = &mars_actors[mars_decision++];
-        if (!a->hp || a->order == MARS_WORK || !mars_stats[a->type].damage) continue;
-        if (a->target == MARS_NONE || !mars_actors[a->target].hp || mars_actors[a->target].team == a->team ||
-            mars_distance(mars_actor_cell(a), mars_actor_cell(&mars_actors[a->target])) > mars_stats[a->type].range) {
-            target = mars_closest(a, MARS_NONE, (unsigned char)(1 - a->team));
-            if (target != MARS_NONE && mars_distance(mars_actor_cell(a), mars_actor_cell(&mars_actors[target])) <= mars_stats[a->type].range)
-                a->target = target;
-            else if (!a->team && a->order == MARS_ATTACK && target != MARS_NONE &&
-                     mars_bit(mars_fog[0], mars_actor_cell(&mars_actors[target])) &&
-                     mars_distance(mars_actor_cell(a), a->dest) <= 2) {
-                a->target = target;
-                a->dest = mars_actor_cell(&mars_actors[target]);
-            }
-        }
+        if (mars_decision >= MARS_CAP) mars_decision = 0;
+        mars_decide(mars_decision++);
     }
     for (i = 0; i < MARS_CAP; ++i) {
         a = &mars_actors[i];
@@ -427,11 +633,17 @@ static void mars_tick(void)
     }
 #endif
     if (!mars_actors[mars_heads[0]].hp) mars_end = (signed char)(1 + 2 * mars_mission);
-    else if (!mars_mission && mars_sides[0].mined >= mars_econ->goal && !mars_sides[1].owned[MARS_CASTRUM]) mars_end = 0;
-    else if (mars_mission) {
-        for (i = 0; i < TECH_COUNT; ++i) if (mars_stats[i].structure && mars_sides[1].owned[i]) return;
-        mars_end = 2;
-    }
+    else if (mars_won()) mars_end = (signed char)(2 * mars_mission);
+}
+
+/* Forgets searches and routes, for a new battle and after loading one. */
+static void mars_forget_routes(void)
+{
+    unsigned char i;
+    for (i = 0; i < MARS_CAP; ++i) mars_actors[i].flags = mars_actors[i].length = mars_actors[i].blocked = 0;
+    memset(mars_flow_seen, 0, MARS_SEEN_BYTES);
+    mars_head = mars_count = 0; mars_flow_goal = 0; mars_overflow = 0;
+    mars_searching = 0; mars_seeker = 0;
 }
 
 /* Use shifts where the map width is a power of two. The 48-tile desktop editions retain packed rows. */
@@ -439,32 +651,32 @@ static void mars_reset(unsigned char mission, unsigned char test)
 {
     const MarsSpawn *spawn;
     unsigned char i;
-    unsigned int cells;
     mars_mission = mission;
     mars_map = &mars_maps[mission];
     mars_econ = &mars_economy[mission];
     mars_enemy = &mars_ai[mission];
+    mars_objective = mars_econ->objective;
+    mars_goal_value = mars_econ->goal;
 #ifdef RETRO_TEST_HOOKS
-    if (test) { mars_map = &mars_maps[2]; mars_econ = &mars_economy[2]; mars_enemy = &mars_ai[2]; }
+    if (test == 1) {
+        mars_map = &mars_maps[MARS_MISSIONS];
+        mars_goal_value = mars_econ->trial;
+        mars_econ = &mars_economy[MARS_MISSIONS];
+        mars_enemy = &mars_ai[MARS_MISSIONS];
+    }
 #else
     (void)test;
 #endif
     mars_size = mars_map->size;
     mars_shift = mars_size == 16 ? 4 : mars_size == 32 ? 5 : mars_size == 64 ? 6 : 0;
-    mars_terrain_data = mars_map->terrain;
-#if defined(MARS_EDITION_ULTIMATE) && defined(__CC65__) && !defined(RETRO_TEST_HOOKS)
-    mars_reu_map(0);
-#endif
-#if defined(MARS_EDITION_IIE) && defined(__CC65__)
-    mars_aux_page = 0;
-#endif
+    mars_load_terrain(mars_map->terrain);
     memset(mars_actors, 0, sizeof(mars_actors));
     memset(mars_sides, 0, sizeof(mars_sides));
-    memset(mars_occ, 0, sizeof(mars_occ));
-    memset(mars_fog, 0, sizeof(mars_fog));
+    memset(mars_occ, 0, MARS_CELLS);
+    memset(mars_fog, 0, MARS_FOG_BYTES);
     memset(mars_groups, 0, sizeof(mars_groups));
     memset(mars_selection, 0, sizeof(mars_selection));
-    memset(mars_flow_seen, 0, sizeof(mars_flow_seen));
+    mars_forget_routes();
     for (i = 0; i < mars_map->ores; ++i) mars_ore[i] = mars_map->ore[i].amount;
     mars_sides[0].credits = mars_econ->start; mars_sides[1].credits = mars_enemy->start;
     mars_sides[0].queue.type = mars_sides[1].queue.type = MARS_NONE;
@@ -473,18 +685,18 @@ static void mars_reset(unsigned char mission, unsigned char test)
         spawn = &mars_map->spawn[i];
         mars_spawn(spawn->type, spawn->team, spawn->x, spawn->y);
     }
-    cells = (unsigned int)mars_size * mars_size;
-    mars_enemy_goal = cells / 2 + mars_size / 2;
-    mars_ticks = mars_head = mars_count = 0;
-    mars_flow_goal = MARS_NO_CELL; mars_overflow = 0;
+    mars_enemy_goal = mars_actor_cell(&mars_actors[mars_heads[0]]);
+    mars_threat = MARS_NO_CELL;
+    mars_ticks = 0;
     mars_due = mars_enemy->first; mars_rng = 12345;
-    mars_wave = mars_plan = mars_call = mars_decision = 0;
+    mars_wave = mars_call = mars_decision = 0;
     mars_event = MARS_EVENT_NONE; mars_end = -1;
 }
 
 #ifdef RETRO_TEST_HOOKS
 #include <stdio.h>
-static const char *test_endings[] = { "win1", "lose1", "win2", "lose2", "quit" };
+static const char *test_endings[] = { "win1", "lose1", "win2", "lose2", "win3", "lose3", "win4", "lose4",
+    "win5", "lose5", "win6", "lose6", "quit" };
 static unsigned char test_probe;
 static int test_ending(void) { return mars_end; }
 static int test_path_distances(void)
@@ -506,7 +718,7 @@ static int test_path_distances(void)
         }
     }
     mars_flow_start(goal);
-    for (i = 0; i < 32; ++i) mars_flow_tick();
+    while (mars_flow_spread()) {}
     for (i = 0; i < 256; ++i) {
         if (i == goal) continue;
         adjacent = mars_flow_next(i);

@@ -22,13 +22,17 @@ static void mars_native_open(void)
 }
 static void mars_native_stage(void)
 {
-#if defined(__CC65__) && !defined(RETRO_TEST_HOOKS)
-    if (mars_reu_online) {
-        unsigned long offset = 0x3000UL + 2048UL * mars_mission;
-        unsigned int bytes = (unsigned int)mars_size * mars_size / 2;
-        reu_stash(mars_terrain_data, offset, bytes);
-        mars_reu_map(offset);
+#ifdef MARS_ROW_CACHE
+    unsigned long offset;
+    unsigned char y;
+    if (!mars_reu_online) return;
+    offset = 0x3000UL + 2048UL * mars_mission;
+    for (y = 0; y < mars_size; ++y) {
+        mars_unpack_row(mars_row_data[y], mars_row_cache[0]);
+        reu_stash(mars_row_cache[0], offset + (unsigned long)y * MARS_ROW_BYTES, MARS_ROW_BYTES);
     }
+    memset(mars_row_tags, 255, sizeof(mars_row_tags));
+    mars_reu_offset = offset;
 #endif
 }
 static void mars_native_close(void)
