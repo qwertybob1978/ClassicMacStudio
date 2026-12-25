@@ -115,6 +115,17 @@ public sealed class RetroLinkSessionTests
         Assert.StartsWith("04000  A9 01 60 ", RetroLinkText.HexDump(0x4000, bytes), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("c64", true)]
+    [InlineData("c64u", true)]
+    [InlineData("dos-x86", true)]
+    [InlineData("mac", false)]
+    [InlineData("amiga", false)]
+    [InlineData(null, false)]
+    public void TheWindowIsOfferedOnlyWhereThereIsAnAgent(string? platform, bool shown) =>
+        Assert.Equal(shown, ClassicMacIde.Core.Platforms.PlatformRelevance.IsVisible(
+            platform, ClassicMacIde.Core.Platforms.PlatformCommand.RetroLink));
+
     private static byte[] HelloAck(byte version, uint capabilities)
     {
         var payload = new byte[20];

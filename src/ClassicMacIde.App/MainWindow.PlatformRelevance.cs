@@ -35,6 +35,7 @@ public partial class MainWindow
         DosboxMenuItem.IsChecked = !UsePcem;
         DeployImageMenuItem.Visibility = Show(Visible(PlatformCommand.DeployDiskImage));
         SerialAgentConnectionWindowMenuItem.Visibility = Show(Visible(PlatformCommand.SerialAgentConnection));
+        RetroLinkWindowMenuItem.Visibility = Show(Visible(PlatformCommand.RetroLink));
         BuildTestButton.Visibility = Show(Visible(PlatformCommand.BuildAndTest));
         TargetProfileGroup.Visibility = Show(Visible(PlatformCommand.TargetProfile));
         var hardware = Show(Visible(PlatformCommand.RunOnHardware));

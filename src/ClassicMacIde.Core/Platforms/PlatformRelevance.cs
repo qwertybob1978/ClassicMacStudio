@@ -21,6 +21,9 @@ public enum PlatformCommand
     /// <summary>The serial link to the Mac guest agent.</summary>
     SerialAgentConnection,
 
+    /// <summary>The RetroLink window: platforms that have a RetroLink agent (Commodore 64, MS-DOS).</summary>
+    RetroLink,
+
     /// <summary>The native (real renderer) preview of a form.</summary>
     NativePreview,
 
@@ -82,6 +85,8 @@ public static class PlatformRelevance
             PlatformCommand.MacEmulatorChoice or PlatformCommand.DeployDiskImage or PlatformCommand.CheckCode
                 or PlatformCommand.BuildAndTest or PlatformCommand.SerialAgentConnection =>
                 mac ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
+            PlatformCommand.RetroLink =>
+                platformId is "c64" or PlatformFamily.UltimateId or DosId ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
             PlatformCommand.DosEmulatorChoice => platformId == DosId ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
             PlatformCommand.NativePreview => platformId == DosId ? PlatformCommandState.Shown : PlatformCommandState.Hidden,
             PlatformCommand.RunOnHardware => platformId == PlatformFamily.UltimateId ? PlatformCommandState.Shown : PlatformCommandState.Hidden,

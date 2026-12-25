@@ -26,7 +26,11 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
 
 ## Serial link
 
-- [~] Plan and start RetroLink: debug and control of machines with a UART.
+- [x] Plan and start RetroLink: debug and control of machines with a UART ([plan](retrolink-plan.md)): protocol, IDE
+  window, C agent core, and C64 and MS-DOS agents tested in emulators only.
+- [ ] RetroLink agents for Amiga and Atari ST; move the Mac Serial Agent onto the shared core.
+- [ ] RetroLink debugger in the editor (symbols, breakpoints, step, watch); build and deploy agents from the IDE.
+- [ ] KiCad serial schematics per platform, reviewed (the plan holds text drafts).
 - [!] Testing on real serial hardware (needs the owner's equipment).
 
 ## Games
