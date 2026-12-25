@@ -443,8 +443,9 @@ The choice is kept in `dos-compiler.cfg` in the project folder and used by the n
 
 Depot Shift, Cellar Chase, Flip Fields, Twenty-One Table, Lucky Reels, Watershed Councils, Breakwater Ledger, Metro
 Planner, Bellroot Caravan, Floodplain Signals, Glass Archive, Kiln Circuit, Ember Ledges, Starfall Guard, Canyon
-Strike, Torchlight Crypt and Comet Courier fill the Hercules screen (and a compact Macintosh screen) with 1-bit
-pictures of their own; edit them in the game's `_herc.cmsprites` and `_mac.cmsprites` datasets in the Sprites editor.
+Strike, Torchlight Crypt, Comet Courier and Orbit Pinball fill the Hercules screen (and a compact Macintosh screen)
+with 1-bit pictures of their own; edit them in the game's `_herc.cmsprites` and `_mac.cmsprites` datasets in the
+Sprites editor.
 
 **Hercules builds are standard for a NEC V20 with an 8087.** A Hercules program does not run on a PC or XT with a plain
 8088. For such a machine choose **Intel 8088 / 8086** (and **Automatic** if it has no 8087) before you build. Ridgefall

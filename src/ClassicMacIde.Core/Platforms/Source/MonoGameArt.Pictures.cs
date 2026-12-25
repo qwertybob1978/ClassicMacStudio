@@ -22,6 +22,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.CanyonBaseId] = ("canyon", Canyon()),
         [PortableGameTemplate.CryptBaseId] = ("crypt", Crypt()),
         [PortableGameTemplate.CometBaseId] = ("comet", Comet()),
+        [PortableGameTemplate.PinballBaseId] = ("pinball", Pinball()),
     };
 
     /// <summary>A map square of the grid games at 8 x 8 logical pixels and doubled (ids 64 and up), from the same shapes.</summary>
@@ -390,6 +391,36 @@ internal static partial class MonoGameArt
             Actor("bolt", 26, "e 8 7 3 3"),
             .. poses.Select((pose, i) => Wide("hero_left" + i, 27 + 2 * i, 1, 2, "~" + pose)),
             Actor("crawler_left", 35, "~" + crawl),
+        ];
+    }
+
+    private static Picture[] Pinball()
+    {
+        // The three positions of a flipper in its block of 4 x 3 cells: down, level and up; the right one is mirrored.
+        string[] flipper = ["p 6 16 13 17 53 37 50 40 5 23", "p 6 18 56 20 56 23 6 25", "p 5 19 50 3 54 6 13 26"];
+        return
+        [
+            Tile("felt", 0, ""),
+            Tile("star", 1, "b 7 6 1 1"),
+            Tile("solid", 2, "h 0 0 16 14"),
+            Tile("wall", 3, "b 0 0 16 14; -h 4 3 8 8"),
+            Tile("rail", 4, "b 6 0 4 14"),
+            Tile("sling", 5, "p 1 13 15 13 15 1; -p 7 11 13 11 13 5"),
+            Tile("sling_lit", 6, "p 1 13 15 13 15 1"),
+            Tile("target_up", 7, "r 3 2 10 10; b 6 4 4 6"),
+            Tile("target_down", 8, "b 3 10 10 2"),
+            Tile("lane_off", 9, "o 8 7 4 4"),
+            Tile("lane_on", 10, "e 8 7 5 5"),
+            Tile("orbit_off", 11, "l 4 10 8 4; l 8 4 12 10"),
+            Tile("orbit_on", 12, "p 2 11 8 1 14 11; -p 6 10 8 6 10 10"),
+            Tile("bonus_off", 13, "r 4 4 8 6"),
+            Tile("bonus_on", 14, "b 3 3 10 8"),
+            Big("bumper", 15, "o 16 14 14 13; o 16 14 9 8; b 14 12 4 4"),
+            Big("bumper_lit", 19, "e 16 14 15 13; -o 16 14 10 9; -b 14 12 4 4"),
+            Actor("ball", 23, "e 8 7 5.5 5.5; -b 5 4 2 2"),
+            Actor("plunger", 24, "b 5 0 6 4; b 7 4 2 10"),
+            .. Enumerable.Range(0, 6).Select(i => Wide((i < 3 ? "flipper_left" : "flipper_right") + i % 3, 25 + 12 * i, 4, 3,
+                (i < 3 ? "" : "~") + flipper[i % 3])),
         ];
     }
 
