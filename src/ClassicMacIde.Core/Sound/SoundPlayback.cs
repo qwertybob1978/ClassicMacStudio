@@ -36,6 +36,7 @@ public static class SoundPlaybackAdvisor
         "cpm-z80" => "CP/M",
         "archimedes" => "Acorn RISC OS",
         "msx" => "MSX",
+        "lynx" => "Atari Lynx",
         _ => platformId,
     };
 

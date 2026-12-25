@@ -36,11 +36,13 @@ public static partial class ClassicGameAssets
     private static readonly ClassicMacRgbColor[] AtariColors =
         [new(0, 0, 0), new(200, 120, 60), new(46, 158, 122), new(236, 236, 236)];
 
-    public static bool Handles(string? platformId) => platformId is ClassicComputers.Atari8Id or ClassicComputers.SpectrumId;
+    public static bool Handles(string? platformId) => platformId is ClassicComputers.Atari8Id or ClassicComputers.SpectrumId or Lynx.Id;
 
     /// <summary>How the machine shows each of the 16 logical colours.</summary>
     public static IReadOnlyList<ClassicMacRgbColor> Palette(string platformId) => [.. Enumerable.Range(0, 16).Select(colour =>
     {
+        // The Lynx shows every logical colour as it is (16 of 4096).
+        if (platformId == Lynx.Id) return LynxArt.DefaultColors[colour];
         if (platformId == ClassicComputers.SpectrumId)
         {
             var value = Spectrum[colour];
@@ -68,6 +70,7 @@ public static partial class ClassicGameAssets
     /// <summary>Redraws a picture the way the machine's backend would show it.</summary>
     public static void Reduce(string platformId, IndexedBitmap bitmap, int scale = 1)
     {
+        if (platformId == Lynx.Id) return;
         if (platformId == ClassicComputers.SpectrumId)
         {
             foreach (var cell in Cells(bitmap, 8 / scale, 8 / scale))
@@ -106,6 +109,7 @@ public static partial class ClassicGameAssets
     /// <summary>What of the picture the machine cannot show; empty when it can.</summary>
     public static IReadOnlyList<string> Problems(string platformId, string name, IndexedBitmap bitmap, int scale = 1)
     {
+        if (platformId == Lynx.Id) return [];
         if (platformId == ClassicComputers.SpectrumId)
         {
             var size = 8 / scale;
@@ -217,7 +221,7 @@ public static partial class ClassicGameAssets
     {
         var source = Path.Combine(projectDirectory, sourceFolder);
         bool Has(string file) => File.Exists(Path.Combine(source, file));
-        var graphics = Has("retro_gfx_atari.c") || Has("retro_gfx_spectrum.c");
+        var graphics = Has("retro_gfx_atari.c") || Has("retro_gfx_spectrum.c") || Has("retro_gfx_lynx.c");
         if (!graphics && !Has("retro_game_atari.c") && !Has("retro_game_spectrum.c") && !Has("retro_game_vic20.c")) return null;
         bool Asset(string file) => GameWorkspace.FindData(projectDirectory, sourceFolder, file) is not null;
         bool Any(string extension) => new[] { GameWorkspace.AssetsFolder, sourceFolder }.Any(folder =>
@@ -245,6 +249,7 @@ public static partial class ClassicGameAssets
         Add(EditorIds.Config, Has("cfg_controls.c") || Has("cfg_options.c"));
         Add(EditorIds.Mesh, Has("retro_mesh_tables.c"));
         Add(EditorIds.Generator, Has("gen_crypt.c"));
+        Add(EditorIds.Palette, Has(LynxArt.HeaderFile) && Asset(LynxArt.PaletteFile));
         return editors;
     }
 
@@ -254,7 +259,7 @@ public static partial class ClassicGameAssets
     /// </summary>
     public static IReadOnlyList<string> Refresh(string projectDirectory, string sourceFolder, string platformId)
     {
-        if (!ClassicComputers.Includes(platformId)) return [];
+        if (!ClassicComputers.Includes(platformId) && platformId != Lynx.Id) return [];
         var source = Path.Combine(projectDirectory, sourceFolder);
         var written = new List<string>();
         string? Asset(string name) => GameWorkspace.FindData(projectDirectory, sourceFolder, name) is { } path ? File.ReadAllText(path) : null;
@@ -280,6 +285,9 @@ public static partial class ClassicGameAssets
 
         if (Handles(platformId) && Has("retro_gfx.h") && Has("expedition_data.h"))
             EditorAssetExport.RequireValid(WorkshopProblems(platformId, projectDirectory, sourceFolder));
+
+        if (platformId == Lynx.Id && Asset(LynxArt.PaletteFile) is { } colours)
+            Write(LynxArt.HeaderFile, LynxArt.Header(PaletteDocument.FromJson(colours)));
 
         foreach (var stem in new[] { "flip", "twentyone" })
             if (Has(stem + "_rules.h") && Asset(stem + ".cmrules") is { } rules)

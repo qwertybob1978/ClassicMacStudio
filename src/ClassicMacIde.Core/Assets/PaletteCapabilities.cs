@@ -42,6 +42,7 @@ public sealed record PaletteCapabilities(
         new("apple2", "Apple II", PaletteKind.Fixed, 8, 16, 16, false, "Fixed colours (Hi-Res 6 + black/white, Lo-Res/Double Hi-Res 16)."),
         new("vidc", "Acorn VIDC", PaletteKind.Fixed, 8, 16, 16, false, "The games draw with 16 logical colours, shown as the nearest colours of the VIDC default 256-colour palette."),
         new("msx", "MSX1 / MSX2", PaletteKind.Fixed, 3, 16, 16, false, "The runtime uses the fixed TMS9918A colours (MSX1) or its own 16-colour screen 5 palette (MSX2)."),
+        new("lynx", "Atari Lynx (Mikey)", PaletteKind.CustomClut, 4, 16, 4096, true, "16 of 4096 colours (4 bits per channel); the games' 16 logical colours, kept in palette.cmspal."),
         new("mda", "MDA", PaletteKind.None, 1, 2, 2, false, "Monochrome text, no colour."),
         new("hercules", "Hercules", PaletteKind.None, 1, 2, 2, false, "Monochrome graphics, no colour."),
         new("cga", "CGA", PaletteKind.SelectableOnly, 1, 4, 16, false, "Palette select only: two fixed palettes with intensity, background picks one of 16."),
@@ -71,6 +72,7 @@ public sealed record PaletteCapabilities(
             "archimedes" => "vidc",
             "dos-x86" => "vga",
             "msx" => "msx",
+            "lynx" => "lynx",
             "mac" => "mac",
             _ => null,
         };

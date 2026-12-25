@@ -318,6 +318,10 @@ public sealed record SourceBuildPlan(
                     steps, missing, post, ref runPath, ref runner);
                 break;
 
+            case Source.Lynx.Id:
+                program = Source.Lynx.PlanBuild(name, sources, projectDirectory, repositoryRoot, environment, steps, missing, post);
+                break;
+
             default:
                 if (Source.RetroMachines.Find(platformId) is { } machine)
                 {

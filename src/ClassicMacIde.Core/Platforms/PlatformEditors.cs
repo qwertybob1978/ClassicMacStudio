@@ -23,6 +23,7 @@ public static class PlatformEditors
         "mac" => new(Sprites: true, Tiles: false, Flow: true),
         "atari8" or "zx-spectrum" => new(Sprites: true, Tiles: true, Flow: false),
         "msx" => new(Sprites: true, Tiles: true, Flow: true),
+        "lynx" => new(Sprites: true, Tiles: true, Flow: false),
         _ => new(Sprites: false, Tiles: false, Flow: true),
     };
 }

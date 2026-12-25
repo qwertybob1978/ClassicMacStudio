@@ -283,7 +283,23 @@ static int retro_sound_key(int key)
  * inside still reaches the real function). A game only includes game_sound.h before its graphics header. */
 #define retro_gfx_poll_key() retro_sound_key(retro_gfx_poll_key())
 #if RETRO_GFX_VOICES
+#if defined(__LYNX__)
+/* A Lynx game can take two or three video frames for one present(): the sequencer is stepped once for every frame
+ * that has passed, so the tune keeps its tempo. */
+#include <time.h>
+static clock_t snd_clock;
+static void retro_sound_frames(void)
+{
+    clock_t now = clock();
+    unsigned char count = (unsigned char)(now - snd_clock);
+    snd_clock = now;
+    if (count > 4) count = 4; /* after a pause do not rush through the tune */
+    while (count--) retro_sound_tick();
+}
+#define retro_gfx_present() (retro_gfx_present(), retro_sound_frames())
+#else
 #define retro_gfx_present() (retro_gfx_present(), retro_sound_tick())
+#endif
 #endif
 
 #endif

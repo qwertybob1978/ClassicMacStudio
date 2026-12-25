@@ -171,6 +171,8 @@ public static class ToolDirectoryCatalog
             root => NonEmpty(Local(root, "atari-tos"))),
         Exe("openmsx", "openMSX", "MSX", "Folder with openmsx.exe (the MSX emulator; its C-BIOS machines need no ROMs).", "OPENMSX", ["openmsx.exe"],
             root => NonEmpty(Local(root, "openmsx"))),
+        Exe("retroarch", "RetroArch with the Handy core", "Atari Lynx", "Folder with retroarch.exe and cores\\handy_libretro.dll (the Lynx emulator; no boot ROM needed).", "RETROARCH", ["retroarch.exe"],
+            root => NonEmpty(Local(root, "retroarch"))),
         Dir("msxdos", "MSX-DOS system files", "MSX", "Optional folder with your own MSXDOS.SYS and COMMAND.COM, copied onto MSX disk images (never shipped).", "MSXDOS_FILES",
             dir => File.Exists(System.IO.Path.Combine(dir, "MSXDOS.SYS")),
             root => NonEmpty(Local(root, "msxdos"))),
