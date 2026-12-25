@@ -4,6 +4,9 @@
 #define RETRO_GFX_LINE_CACHE
 #include "retro_art.h"
 #include "retro_gfx_game.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 
 #define TD_TOP 2
 
@@ -12,6 +15,9 @@ static int retro_open(const char *title)
     unsigned char i;
     if (retro_gfx_open(title)) return 0;
     for (i = 0; i < CRYPT_ART_COUNT; ++i) art_define(i, art_crypt[i]);
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     return 1;
 }
 

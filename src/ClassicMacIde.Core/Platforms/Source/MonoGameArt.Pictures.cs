@@ -20,6 +20,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.LedgeBaseId] = ("ledge", Ledge()),
         [PortableGameTemplate.ArcadeBaseId] = ("arcade", Arcade()),
         [PortableGameTemplate.CanyonBaseId] = ("canyon", Canyon()),
+        [PortableGameTemplate.CryptBaseId] = ("crypt", Crypt()),
     };
 
     /// <summary>A map square of the grid games at 8 x 8 logical pixels and doubled (ids 64 and up), from the same shapes.</summary>
@@ -320,4 +321,38 @@ internal static partial class MonoGameArt
         ];
     }
 
+    private static Picture[] Crypt()
+    {
+        const string front = "e 8 3 3 3; -b 6 3 1 1; -b 9 3 1 1; b 5 6 6 5; l 3 7 4 9; l 11 7 12 9; l 5 11 4 13; l 9 11 9 12";
+        const string back = "e 8 3 3 3; b 5 6 6 5; -b 7 7 2 3; l 3 7 4 9; l 11 7 12 9; l 5 11 4 13; l 9 11 9 12";
+        const string side = "e 8 3 3 3; -b 5 2 2 2; b 6 6 4 5; l 6 7 3 9; ";
+        const string walk = side + "l 6 11 4 13; l 9 11 11 13", stand = side + "l 7 11 7 13; l 9 11 9 13";
+        const string slash = "b 3 6 11 2; b 11 4 2 6; p 3 6 0 7 3 8";
+        return
+        [
+            Tile("floor", 0, "b 7 7 1 1"),
+            Tile("wall", 1, "b 0 0 16 13; -l 0 6 15 6; -l 8 0 8 5; -l 4 7 4 12; -l 12 7 12 12"),
+            Tile("torch", 2, "b 7 7 2 7; p 8 0 11 4 8 7 5 4"),
+            Tile("gate", 3, "r 1 0 14 14; l 4 1 4 13; l 8 1 8 13; l 11 1 11 13; l 1 6 14 6"),
+            Tile("key", 4, "o 4 7 3.5 3.5; l 7 7 14 7; l 11 7 11 10; l 14 7 14 11"),
+            Tile("heart", 5, "e 5 5 3.5 3.5; e 11 5 3.5 3.5; p 1.7 6 14.3 6 8 13"),
+            Tile("treasure", 6, "r 2 6 12 8; b 2 6 12 3; b 7 9 2 3; p 3 6 5 3 11 3 13 6"),
+            Actor("down0", 7, front),
+            Actor("down1", 8, "~" + front),
+            Actor("up0", 9, back),
+            Actor("up1", 10, "~" + back),
+            Actor("left0", 11, walk),
+            Actor("left1", 12, stand),
+            Actor("right0", 13, "~" + walk),
+            Actor("right1", 14, "~" + stand),
+            Actor("sword_up", 15, "b 7 2 2 9; b 5 10 6 2; p 7 2 8 0 9 2"),
+            Actor("sword_down", 16, "b 7 3 2 9; b 5 2 6 2; p 7 12 8 14 9 12"),
+            Actor("sword_left", 17, slash),
+            Actor("sword_right", 18, "~" + slash),
+            Actor("slime0", 19, "e 8 10 6 4; b 2 10 12 3; -b 5 9 2 2; -b 9 9 2 2"),
+            Actor("slime1", 20, "e 8 9 5 5; b 3 10 10 3; -b 5 8 2 2; -b 9 8 2 2"),
+            Actor("bat0", 21, "e 8 7 3 3.5; p 5 6 0 2 1 10 5 8; p 11 6 16 2 15 10 11 8; -b 7 6 1 1; -b 9 6 1 1"),
+            Actor("bat1", 22, "e 8 7 3 3.5; p 5 7 0 12 2 5; p 11 7 16 12 14 5; -b 7 6 1 1; -b 9 6 1 1"),
+        ];
+    }
 }
