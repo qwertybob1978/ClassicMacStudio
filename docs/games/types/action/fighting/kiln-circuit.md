@@ -6,7 +6,7 @@ Ochre and Basalt compete on a brick furnace floor. Win two heats to take the cir
 
 ## Play
 
-On the opening screen **M** switches between one player against the CPU and two local players. **H** changes CPU difficulty and **E** starts. **Q** quits from either screen.
+On the opening screen **M** switches between one player against the CPU and two local players. **H** steps through the five CPU boxers (Easy, Normal, Hard, Champion and Kiln Master; the last two also block the blows they see coming) and **E** starts. **Q** quits from either screen.
 
 | Action | Ochre | Basalt |
 |---|---|---|

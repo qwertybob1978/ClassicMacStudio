@@ -111,13 +111,13 @@ internal static class PortableGameTemplate
         BellrootId, "Bellroot Caravan", "Lead three travellers from a bell village to a buried cistern.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate Floodplain { get; } = new(
-        FloodplainId, "Floodplain Signals", "Command a squad across three turn-based floodplain battles.", RetroSoftwareType.Game);
+        FloodplainId, "Floodplain Signals", "Command a squad across five turn-based floodplain battles.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate Kiln { get; } = new(
-        KilnId, "Kiln Circuit", "Box, kick and guard in a best-of-three match against a CPU or a friend.", RetroSoftwareType.Game);
+        KilnId, "Kiln Circuit", "Box, kick and guard in a best-of-three match against one of five CPU boxers or a friend.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate Glass { get; } = new(
-        GlassId, "Glass Archive", "Slip through three guarded galleries and unlock the lifts.", RetroSoftwareType.Game);
+        GlassId, "Glass Archive", "Slip through five guarded galleries and unlock the lifts.", RetroSoftwareType.Game);
     internal static RetroProjectTemplate Metro { get; } = new(
         MetroId + GraphicsSuffix, "Metro Planner (graphics)", "Zone, build and run a small city: roads, power, taxes, services and disasters on a tile map.", RetroSoftwareType.Game);
     internal static RetroProjectTemplate Pinball { get; } = new(

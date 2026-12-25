@@ -7,10 +7,12 @@
 
 #define GAME_TITLE "Bellroot Caravan"
 #define PARTY_SIZE 3
+/* The roads are the maps in walking order; the last is the cistern. Small machines leave out the fen between. */
+#define MAP_COUNT ((int)(sizeof(expedition_maps) / sizeof(expedition_maps[0])))
 static int hp[PARTY_SIZE], xp, level, tonics, coins;
 static int map_id, x, y, last_x, last_y, quest, kills;
 static int foe, foe_hp, active, skill;
-static unsigned char cleared[3][96];
+static unsigned char cleared[4][96];
 static unsigned short seed = 41;
 static const char *notice;
 
@@ -125,14 +127,15 @@ static void interact(int id)
             notice = "Tonic packed. I uses one.";
             retro_sfx(SFX_PICKUP);
         } else notice = "Shop: purse low or pack full.";
-    } else if (id == 5 && map_id < 2) {
-        if (quest < map_id + 1) {
+    } else if (id == 5 && map_id < MAP_COUNT - 1) {
+        if (quest < (map_id ? 2 : 1)) {
             notice = "Finish the keeper's errand.";
             return;
         }
         ++map_id;
         x = y = 1;
-        notice = map_id == 2 ? "Cistern: find the Root Warden." : "Moor: clear two briar knots.";
+        notice = map_id == MAP_COUNT - 1 ? "Cistern: find the Root Warden." :
+            map_id == 1 ? "Moor: clear two briar knots." : "Fen: the old road winds on.";
         retro_sfx(SFX_UI);
     }
 }

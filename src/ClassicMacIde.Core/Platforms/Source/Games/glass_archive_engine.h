@@ -39,9 +39,42 @@ static int sees(const Guard *guard, const PatrolSpec *spec, int px, int py)
         sight_line(guard->x, guard->y, px, py);
 }
 
+#define CELL_LIMIT 96
+static unsigned char steps[CELL_LIMIT], frontier[CELL_LIMIT];
+
+/* The first direction of a shortest way round the walls from (gx, gy) to (tx, ty), or -1 when there is none. Walking
+ * straight at the target left guards pressed against a wall. */
+static int way(int gx, int gy, int tx, int ty)
+{
+    int w, h, head, tail, at, d, nx, ny, i;
+    w = expedition_maps[level].width;
+    h = expedition_maps[level].height;
+    if (w * h > CELL_LIMIT || terrain(level, tx, ty) == 1 || (gx == tx && gy == ty)) return -1;
+    for (i = 0; i < w * h; ++i) steps[i] = 255;
+    steps[ty * w + tx] = 0;
+    frontier[0] = (unsigned char)(ty * w + tx);
+    tail = 1;
+    for (head = 0; head < tail; ++head) {
+        at = frontier[head];
+        for (d = 0; d < 4; ++d) {
+            nx = at % w + grid_dx[d];
+            ny = at / w + grid_dy[d];
+            if (terrain(level, nx, ny) == 1 || steps[ny * w + nx] != 255) continue;
+            steps[ny * w + nx] = (unsigned char)(steps[at] + 1);
+            frontier[tail++] = (unsigned char)(ny * w + nx);
+        }
+    }
+    for (d = 0; d < 4; ++d) {
+        nx = gx + grid_dx[d];
+        ny = gy + grid_dy[d];
+        if (terrain(level, nx, ny) != 1 && steps[ny * w + nx] < steps[gy * w + gx]) return d;
+    }
+    return -1;
+}
+
 static void follow(Guard *guard, const PatrolSpec *spec, int noise)
 {
-    int tx, ty, step, a, b;
+    int tx, ty, d;
     tx = spec->points[guard->point * 2];
     ty = spec->points[guard->point * 2 + 1];
     if (guard->x == tx && guard->y == ty) {
@@ -59,15 +92,11 @@ static void follow(Guard *guard, const PatrolSpec *spec, int noise)
         tx = x;
         ty = y;
     }
-    a = guard->x == tx ? -1 : guard->x < tx ? 3 : 2;
-    b = guard->y == ty ? -1 : guard->y < ty ? 1 : 0;
-    for (step = 0; step < 2; ++step) {
-        int d = step == 0 ? a : b;
-        if (d < 0 || terrain(level, guard->x + grid_dx[d], guard->y + grid_dy[d]) == 1) continue;
+    d = way(guard->x, guard->y, tx, ty);
+    if (d >= 0) {
         guard->x += grid_dx[d];
         guard->y += grid_dy[d];
         guard->facing = d;
-        break;
     }
 }
 

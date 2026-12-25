@@ -13,15 +13,15 @@ internal static class EditorGameScripts
         {
             PortableGameTemplate.BellrootId => ending switch
             {
-                "win" => BellrootBoss + "kkeeeeeeeeeeee",
-                "lose" => BellrootBoss + new string('f', 60),
+                "win" => sources.ContainsKey("fen.tiles.json") ? BellrootFenBoss + "kkeee" : BellrootBoss + "kkeeeeeeeeeeee",
+                "lose" => (sources.ContainsKey("fen.tiles.json") ? BellrootFenBoss : BellrootBoss) + new string('f', 60),
                 _ => "q",
             },
-            PortableGameTemplate.FloodplainId => ending switch { "win" => "eddddeedddenaaaedenaedeedddde", "lose" => new string('n', 30), _ => "q" },
+            PortableGameTemplate.FloodplainId => ending switch { "win" => Has(sources, "High Lantern") ? FloodplainWin : "eddddeedddenaaaedenaedeedddde", "lose" => new string('n', 30), _ => "q" },
             PortableGameTemplate.KilnId => ending switch { "win" => KilnWin, "lose" => "e" + new string('.', 720), _ => "q" },
             PortableGameTemplate.GlassId => ending switch
             {
-                "win" => new string('d', 22) + "sssssdddwwwwwdd",
+                "win" => Has(sources, "Night Loft") ? GlassWin : new string('d', 22) + "sssssdddwwwwwdd",
                 "lose" => "ssddd" + new string('e', 20),
                 _ => "q",
             },
@@ -59,6 +59,14 @@ internal static class EditorGameScripts
         new string('d', 24) + new string('e', 120) + new string('.', 36), 4));
 
     private const string BellrootBoss = "ddesewdddddddedddkkeeeeeddkkeeeeeddkkeeeeeddesdddddddd";
+
+    // The longer scripts of machines with room for every level; they are found by searching the engines' own state.
+    private const string BellrootFenBoss = "ddedddddddedddkddkeddkeddessddssdkddddsddwesdddddddd";
+    private const string FloodplainWin = "eddddeesedddwenaaasedseawwesssewweweeddddendedssesseaawwedwedsssenaawwwwessedesedseawwedsssenwwweddedeaaassseddseaawwededdwwenassssedde";
+    private const string GlassWin = "ddddddddddddddddddddsddsssddwdddwwwssssddddddwwssddwwwwddddssddsssaaaaewddsddddddd";
+
+    private static bool Has(IReadOnlyDictionary<string, string> sources, string name) =>
+        sources.TryGetValue("game.cmdata", out var data) && data.Contains(name, StringComparison.Ordinal);
 
     private static string? Delve(GeneratorDocument document, string ending)
     {

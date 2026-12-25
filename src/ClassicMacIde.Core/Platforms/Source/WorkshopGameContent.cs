@@ -38,11 +38,14 @@ internal static class WorkshopGameContent
                         ["Courier|10|4|1|3", "Warden|13|2|1|5", "Slinger|8|2|4|4", "Ferrier|10|3|2|4"]),
                     Table("terrain_rules", [Num("cover", 0, 9)], ["0", "0", "2", "1", "0"]),
                     Table("scenarios", [Label("name"), Num("flag", 0, 1), Num("limit", 1)],
-                        ["Reed Station|1|8", "Sunken Causeway|0|12", "Beacon Weir|1|10"]),
-                    Table("deployments", [Num("scenario", 0, 2), Num("kind", 0, 3), Num("side", 0, 1), Num("x", 0, 15), Num("y", 0, 11)],
+                        ["Reed Station|1|8", "Sunken Causeway|0|12", "Beacon Weir|1|10",
+                         .. compact ? [] : new[] { "Silt Barrows|0|14", "High Lantern|1|12" }]),
+                    Table("deployments", [Num("scenario", 0, compact ? 2 : 4), Num("kind", 0, 3), Num("side", 0, 1), Num("x", 0, 15), Num("y", 0, 11)],
                         ["0|0|0|1|1", "0|1|0|1|4", "0|2|1|6|5", .. compact ? [] : new[] { "0|3|1|5|6" },
                          "1|2|0|1|1", "1|1|0|1|4", "1|0|1|4|1",
-                         "2|0|0|1|1", "2|3|0|1|4", "2|1|1|6|5", .. compact ? [] : new[] { "2|2|1|5|6" }]),
+                         "2|0|0|1|1", "2|3|0|1|4", "2|1|1|6|5", .. compact ? [] : new[] { "2|2|1|5|6",
+                             "3|1|0|1|1", "3|2|0|1|3", "3|3|0|2|1", "3|0|1|6|6", "3|2|1|5|4",
+                             "4|0|0|1|1", "4|1|0|2|1", "4|2|0|1|2", "4|1|1|6|2", "4|2|1|4|6" }]),
                 ],
                 PortableGameTemplate.KilnId =>
                 [
@@ -50,14 +53,15 @@ internal static class WorkshopGameContent
                     Table("moves", [Label("id"), Num("state", 1, 4), Num("power"), Num("guard")],
                         ["punch|1|3|0", "kick|2|4|0", "block|3|0|12", "special|4|7|0"], "id"),
                     Table("opponents", [Label("name"), Num("cadence", 1), Num("guard", 0, 100)],
-                        ["Easy CPU|11|8", "Normal CPU|6|22", "Hard CPU|3|38"]),
+                        ["Easy CPU|11|8", "Normal CPU|6|22", "Hard CPU|3|38", "Champion|3|52", "Kiln Master|2|64"]),
                 ],
                 _ =>
                 [
                     Table("floors", [Label("name"), Num("start_x", 0, 11), Num("start_y", 0, 7), Num("guards", 1, 15),
                                      Num("hearing", 0, 12), Num("alarm", 1)],
                         ["Intake|1|1|1|3|5", compact ? "Stacks|1|1|2|4|6" : "Stacks|1|1|3|4|6",
-                         compact ? "Vault Gallery|1|1|4|4|7" : "Vault Gallery|1|1|12|4|7"]),
+                         compact ? "Vault Gallery|1|1|4|4|7" : "Vault Gallery|1|1|12|4|7",
+                         .. compact ? [] : new[] { "Map Room|1|1|6|5|8", "Night Loft|1|1|13|6|9" }]),
                 ],
             },
         };
@@ -65,26 +69,44 @@ internal static class WorkshopGameContent
 
     internal static IReadOnlyDictionary<string, string[]> Maps(string game, bool compact) => game switch
     {
-        PortableGameTemplate.BellrootId => new Dictionary<string, string[]>
-        {
-            ["village"] = ["############", "#..3......5#", "#..4..2....#", "#....22....#", "#..........#", "#..##..##..#", "#..........#", "############"],
-            ["moor"] = ["############", compact ? "#...6.6...5#" : "#...6.6.6.5#", "#..2..#....#", "#..2.......#", "#.....2....#", "#..##...#..#", "#..........#", "############"],
-            ["cistern"] = ["############", "#..2..#....#", "#..2.....7.#", "#..###.....#", "#......2...#", "#...#..2...#", "#..........#", "############"],
-        },
+        PortableGameTemplate.BellrootId => BellrootMaps(compact),
         PortableGameTemplate.FloodplainId => new Dictionary<string, string[]>
         {
             ["station"] = ["########", "#....4.#", "#..22..#", "#.#....#", "#.#..3.#", "#...3..#", "#......#", "########"],
             ["causeway"] = ["########", "#......#", "#.#....#", "#.23...#", "#.#.22.#", "#......#", "#.....2#", "########"],
             ["weir"] = ["########", "#..2.4.#", "#.#..#.#", "#...3..#", "#.2..3.#", "#...2..#", "#......#", "########"],
-        },
+        }.Concat(compact ? [] : new Dictionary<string, string[]>
+        {
+            ["barrows"] = ["########", "#..#...#", "#.22#2.#", "#......#", "##2..#.#", "#..3#2.#", "#......#", "########"],
+            ["lantern"] = ["########", "#...2..#", "#.##.#.#", "#..3...#", "#2.#.#.#", "#...3#4#", "#.2....#", "########"],
+        }).ToDictionary(),
         PortableGameTemplate.GlassId => new Dictionary<string, string[]>
         {
             ["intake"] = ["############", "#....2....3#", "#.#######..#", "#.4.5......#", "#...###....#", "#..........#", "#..4.......#", "############"],
             ["stacks"] = ["############", "#.2.......3#", "#.########.#", "#.....4....#", "#.5...##...#", "#..........#", "#...4......#", "############"],
             ["gallery"] = ["############", "#..2..#...3#", "#.....#....#", "#.###.#....#", "#...4.#..4.#", "#......5...#", "#..........#", "############"],
-        },
+        }.Concat(compact ? [] : new Dictionary<string, string[]>
+        {
+            ["maproom"] = ["############", "#...#.....3#", "#.#.#.###..#", "#.#...#2#..#", "#.###.#.#..#", "#.4........#", "#....5..4..#", "############"],
+            ["loft"] = ["############", "#.....4....#", "#.##.###.#.#", "#..5.....#.#", "#.####.#...#", "#.4..#.###.#", "#.2........3", "############"],
+        }).ToDictionary(),
         _ => new Dictionary<string, string[]>(),
     };
+
+    /// <summary>The roads of Bellroot Caravan in walking order; the last one is the cistern. Machines with room have a
+    /// fen between the moor and the cistern.</summary>
+    private static Dictionary<string, string[]> BellrootMaps(bool compact)
+    {
+        var maps = new Dictionary<string, string[]>
+        {
+            ["village"] = ["############", "#..3......5#", "#..4..2....#", "#....22....#", "#..........#", "#..##..##..#", "#..........#", "############"],
+            ["moor"] = ["############", compact ? "#...6.6...5#" : "#...6.6.6.5#", "#..2..#....#", "#..2.......#", "#.....2....#", "#..##...#..#", "#..........#", "############"],
+        };
+        if (!compact)
+            maps["fen"] = ["############", "#..6..#....#", "#.##..#.6..#", "#....4#....#", "#.#..##..#.#", "#.#.6....#5#", "#...#..6...#", "############"];
+        maps["cistern"] = ["############", "#..2..#....#", "#..2.....7.#", "#..###.....#", "#......2...#", "#...#..2...#", "#..........#", "############"];
+        return maps;
+    }
 
     internal static SceneDocument Story() => new()
     {

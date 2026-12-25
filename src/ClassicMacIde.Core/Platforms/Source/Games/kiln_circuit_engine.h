@@ -56,6 +56,9 @@ static unsigned int cpu(void)
     if (tick % opponents[difficulty].cadence) return 0;
     roll = random16(&seed);
     dist = fighters[1].x - fighters[0].x;
+    /* The champion and the master also answer a blow they can see coming. */
+    if (difficulty >= 3 && dist <= 9 && fighters[0].state != RIG_STATE_IDLE && fighters[0].state != RIG_STATE_BLOCK &&
+        !fighters[0].hit && roll % 100U < opponents[difficulty].guard) return ACTION(block);
     if (dist > 8) return ACTION(left);
     if (roll % 100U < opponents[difficulty].guard) return ACTION(block);
     choice = (int)(roll % 3U);

@@ -9,6 +9,31 @@ public sealed class LevelContentTests
     private static DataSet Data(string game, string file) =>
         DataSet.FromJson(PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", game + PortableGameTemplate.GraphicsSuffix)[file]);
 
+    [Theory]
+    [InlineData(PortableGameTemplate.GlassId, 5)]
+    [InlineData(PortableGameTemplate.FloodplainId, 5)]
+    [InlineData(PortableGameTemplate.BellrootId, 4)]
+    public void EveryExpeditionMapIsDistinctAndEveryPlaceOnItCanBeReached(string game, int count)
+    {
+        var maps = WorkshopGameContent.Maps(game, compact: false);
+        Assert.Equal(count, maps.Count);
+        Assert.Equal(count, maps.Values.Select(rows => string.Concat(rows)).Distinct().Count());
+        foreach (var (name, rows) in maps)
+        {
+            Assert.All(rows, row => Assert.Equal(rows[0].Length, row.Length));
+            var open = new HashSet<(int X, int Y)>();
+            for (var y = 0; y < rows.Length; y++)
+            for (var x = 0; x < rows[y].Length; x++)
+                if (rows[y][x] != '#') open.Add((x, y));
+            var queue = new Queue<(int X, int Y)>([open.First()]);
+            var seen = new HashSet<(int, int)> { queue.Peek() };
+            while (queue.TryDequeue(out var at))
+                foreach (var next in new[] { (at.X + 1, at.Y), (at.X - 1, at.Y), (at.X, at.Y + 1), (at.X, at.Y - 1) })
+                    if (open.Contains(next) && seen.Add(next)) queue.Enqueue(next);
+            Assert.True(seen.Count == open.Count, $"{name}: {open.Count - seen.Count} places are walled in");
+        }
+    }
+
     [Fact]
     public void EveryEmberLedgesScreenHasAllItsGemsAndItsDoorWithinReach()
     {

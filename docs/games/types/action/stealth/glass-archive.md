@@ -1,6 +1,6 @@
 # Glass Archive
 
-Recover one keycard per gallery and reach the lifts in Intake, Stacks and Vault Gallery. The archive is a turn-based tile puzzle. Guards move after you act.
+Recover one keycard per gallery and reach the lifts in Intake, Stacks, Vault Gallery, Map Room and Night Loft. The archive is a turn-based tile puzzle. Guards move after you act, taking the shortest way round walls when they follow a sight or a noise.
 
 ![Glass Archive on the host graphics backend](../../../../images/games/glass-archive.png)
 
@@ -8,17 +8,17 @@ Recover one keycard per gallery and reach the lifts in Intake, Stacks and Vault 
 
 Use **WASD** or the arrow keys to move, **E** to wait and **Q** to quit. Walk onto the keycard to pick it up and onto the lift to use it. A guard catches you by reaching your tile.
 
-Blue floor marks show current vision. Walls block sight and purple alcoves hide you from vision. Walking across an orange grate makes noise and nearby guards turn toward it. Sight or noise raises the alarm. When you break sight the alarm counts down. Clear all three galleries to win.
+Blue floor marks show current vision. Walls block sight and purple alcoves hide you from vision. Walking across an orange grate makes noise and nearby guards turn toward it. Sight or noise raises the alarm. When you break sight the alarm counts down. Clear all five galleries to win; each later floor has keener hearing and longer alarms.
 
 ## Edit, run and test
 
 1. Select **File > New**, choose a graphical hardware profile, then choose **Game > Glass Archive (graphics)**.
-2. In Tiles, open **intake**, **stacks**, and **gallery**. Edit and save the layouts. IDs are floor 0, wall 1, keycard 2, lift 3, alcove 4 and grate 5.
+2. In Tiles, open **intake**, **stacks**, **gallery**, **maproom** and **loft**. Edit and save the layouts. IDs are floor 0, wall 1, keycard 2, lift 3, alcove 4 and grate 5.
 3. Open **guards.cments** in Entities. Edit the waypoint polylines, vision distance and half-angle. Waypoints are in pixels and snap to the 8-pixel grid at build time. Save the file. Open **game.cmdata** in Data, adjust starts, active route masks, hearing distance or alarm duration, then save.
 4. Open **cast.cmsprites** to edit the runner and guard art. Use **Save dataset** to apply your changes. Open **glass_archive.cmsound** to edit the quiet gallery loop, UI, hit, card pickup, alarm, victory and defeat cues. Save as **glass_archive**. Save binding and sound changes in **controls.cmcfg**.
 5. Use **Build & Run** to regenerate the tables and launch. Open **Window > Editors > Tests** and run the saved **win**, **lose** and **quit** scripts.
 
-The C64 and enhanced Apple IIe editions use one guard per floor.
+The 8-bit machines (C64, Apple II, CP/M, MSX, Atari, Spectrum, NES, Sega, Lynx) keep the first three galleries, with fewer guards.
 
 ## Sound
 
