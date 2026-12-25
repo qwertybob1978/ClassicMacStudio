@@ -22,6 +22,10 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
 ## RetroBASIC and LVGL
 
 - [~] Extend RetroBASIC to full usability, with desktop windows and LVGL statements ([plan](retrobasic-plan.md)).
+  Done: windows, controls, menus and events (GEM, Wimp, Workbench, text; LVGL widgets on the Amiga), `SELECT CASE`,
+  text files, Atari ST / Archimedes / Risc PC targets, completion, outline and renumbering.
+  Open: `FORM LOAD` of designer forms, graphics and sound for games, `TYPE`, `ON ERROR`, `LONG`, floating point,
+  array parameters, `IMPORT`, Macintosh target, LVGL from BASIC beyond the Amiga, run check of the RISC OS windows.
 - [~] LVGL on every platform that can carry it, desktop applications first.
 
 ## Serial link

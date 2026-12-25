@@ -160,6 +160,8 @@ public sealed class AtariStTests : IDisposable
         foreach (var template in Templates(profileId))
         {
             if (only is not null && !only.Any(o => o.StartsWith('*') ? template.Id.EndsWith(o[1..], StringComparison.Ordinal) : o == template.Id)) continue;
+            // BASIC projects are translated first; TargetBuildTests builds them.
+            if (Core.Basic.BasicTemplates.Handles(template.Id) && template.Id != Core.Basic.BasicTemplates.CConsoleId) continue;
             var folder = _root.CreateSubdirectory(profileId + "-" + template.Id.Replace('+', '-'));
             try
             {
