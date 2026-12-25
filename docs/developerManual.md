@@ -56,6 +56,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [Exidy Sorcerer](platforms/exidy-sorcerer.md) | Z88DK, MAME (64 x 30 character programs, games and spreadsheet on cassette; your own ROMs) |
 
 ## Architecture
 
@@ -1393,6 +1394,16 @@ arguments in `__naked` functions, because sccz80 ignores `__z88dk_fastcall` here
 image; a post-build step reads `__BSS_END_tail` from the linker map and fails above `&A6FC`, because the linker does not.
 The spreadsheet calls CAS IN/OUT itself: the Z88DK AMSDOS library reports a missing file as open and never reports the
 end of a file.
+
+The Exidy Sorcerer (`sorcerer`) is built with Z88DK's `+srr` target (program at 0100h, `appmake` writes the `.srr`
+cassette file and its `.wav`). `retro_game_sorcerer.c` builds the 40 x 16 grid off screen and copies it to the middle of
+the 64 x 30 screen at F080h; `sorcerer_screen.h` is the small runtime it shares with the starter program and the
+spreadsheet terminal. `ss_sorcerer_file.c` saves sheets with the monitor's `SA`/`LO` commands through Z88DK's
+`monitor()`, which only knows Monitor 1.0. A post-build step checks `__BSS_END_tail` against the profile's RAM less
+512 bytes and writes `<name>-quick.bin` in MAME's quickload format, which is what **Build & Run** starts.
+`RetroMachine.ExtraEditors` adds the Charset editor; `sorcerer_glyphs.cmchars` (codes 192-255) becomes
+`sorcerer_glyphs.h` in `RetroMachineAssets`. The `mame-sorcerer` runner starts MAME in its own folder so that its
+`roms` folder is found.
 
 ## Atari ST and STE
 

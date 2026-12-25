@@ -54,6 +54,13 @@ openMSX includes C-BIOS, a free replacement for the MSX BIOS, which runs the car
 has no disk ROM or BASIC. Disk programs need an openMSX machine with firmware you own (`OPENMSX_MACHINE`) and your own
 `MSXDOS.SYS` and `COMMAND.COM` (`MSXDOS_FILES`). ClassicStudio downloads and ships none of these.
 
+## Exidy Sorcerer
+
+MAME needs the Sorcerer's ROMs, which ClassicStudio and its installer neither ship nor download: dump them from a
+Sorcerer you own, or use copies you are otherwise entitled to use. MAME's `sorcerer` set is `exmo1-1.1e` and
+`exmo1-2.2e` (Power-on Monitor 1.0), `exchr-1.20d` (character generator) and `bruce.15b` (a video PROM). Put them in
+the `roms` folder of MAME as `sorcerer.zip` or a `sorcerer` folder.
+
 ## Apple II and Macintosh
 
 Dump the ROM from hardware you own. A real Apple II, IIe or Macintosh holds its ROM in chips or SIMMs that a ROM

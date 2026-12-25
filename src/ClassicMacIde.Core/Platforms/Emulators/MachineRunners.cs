@@ -10,7 +10,7 @@ public sealed class MachineRunner : IEmulatorRunner
 {
     private sealed record Emulator(
         string DisplayName, string Variable, string Folder, string[] Executables,
-        Func<MachineProfile, string, string[]> Arguments, bool VariableIsFolder = false);
+        Func<MachineProfile, string, string[]> Arguments, bool VariableIsFolder = false, bool RunsInOwnFolder = false);
 
     private static string[] Vice(MachineProfile profile, string program) => ["-default", .. profile.EmulatorArguments, "-autostart", program];
 
@@ -27,6 +27,11 @@ public sealed class MachineRunner : IEmulatorRunner
             (profile, program) => [.. profile.EmulatorArguments, "-a", "run\"game", program]),
         ["oricutron"] = new("Oricutron", "ORICUTRON", "oricutron", ["oricutron.exe"],
             (profile, program) => [.. profile.EmulatorArguments, "-t", program]),
+        // MAME looks for its ROMs (the user's own) in the roms folder of the folder it runs in.
+        ["mame-sorcerer"] = new("MAME", "MAME", "mame", ["mame.exe"],
+            (profile, program) => ["sorcerer", .. profile.EmulatorArguments, "-window", "-nomaximize", "-resolution", "640x480",
+                "-skip_gameinfo", "-quik", program],
+            RunsInOwnFolder: true),
     };
 
     private readonly Emulator _emulator;
@@ -72,6 +77,8 @@ public sealed class MachineRunner : IEmulatorRunner
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
         var profile = RetroMachines.Find(PlatformId)!.Profile(request.Profile.Id);
-        return new(executable, _emulator.Arguments(profile, request.ProgramPath), request.ProjectDirectory);
+        var folder = _emulator.RunsInOwnFolder ? Path.GetDirectoryName(executable) : null;
+        return new(executable, _emulator.Arguments(profile, request.ProgramPath),
+            string.IsNullOrEmpty(folder) ? request.ProjectDirectory : folder);
     }
 }

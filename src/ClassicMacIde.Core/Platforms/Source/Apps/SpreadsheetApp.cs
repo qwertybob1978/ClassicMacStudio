@@ -72,7 +72,13 @@ public static class SpreadsheetApp
             result["ss_config.h"] = TextConfig();
         }
 
-        if (platformId != "zx-spectrum") // the self-test reopens a file, which a tape cannot do by itself
+        if (platformId == RetroMachines.SorcererId)
+        {
+            result["ss_sorcerer_file.c"] = Read("ss_sorcerer_file.c");
+            result["sorcerer_screen.h"] = PortableGameTemplate.Resources("sorcerer_screen.h")["sorcerer_screen.h"];
+        }
+
+        if (platformId is not ("zx-spectrum" or RetroMachines.SorcererId)) // the self-test reopens a file, which a tape cannot do by itself
         {
             result["ss_selftest.h"] = Read("ss_selftest.h");
         }

@@ -418,6 +418,7 @@ public static class HelpLibrary
         ("docs/platforms/commodore-plus4.md", "platform-commodore-plus4", "Commodore Plus/4 and C16", "Platforms"),
         ("docs/platforms/oric.md", "platform-oric", "Oric Atmos and Telestrat", "Platforms"),
         ("docs/platforms/bbc-micro.md", "platform-bbc-micro", "BBC Micro and Master 128", "Platforms"),
+        ("docs/platforms/exidy-sorcerer.md", "platform-exidy-sorcerer", "Exidy Sorcerer", "Platforms"),
         ("docs/platforms/amstrad-cpc.md", "platform-amstrad-cpc", "Amstrad CPC", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];

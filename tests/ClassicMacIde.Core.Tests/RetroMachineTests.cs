@@ -70,7 +70,7 @@ public sealed class RetroMachineTests : IDisposable
         wizard.SelectHardware(profileId);
 
         Assert.Contains("text-screen", Templates(platformId, profileId));
-        Assert.Equivalent(RetroMachines.Editors, EditorLayouts.Capabilities(platformId, profileId).Ids);
+        Assert.Equivalent(RetroMachines.EditorsOf(platformId), EditorLayouts.Capabilities(platformId, profileId).Ids);
         Assert.Equal(platformId, TargetProfileCatalog.Find(profileId)!.PlatformId);
     }
 

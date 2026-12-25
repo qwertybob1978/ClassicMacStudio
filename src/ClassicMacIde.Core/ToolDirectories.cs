@@ -177,6 +177,8 @@ public static class ToolDirectoryCatalog
         Name("openmsx-machine", "openMSX machine", "MSX", "Optional machine name, for example one with a disk drive whose firmware you own; needed to run MSX-DOS disk programs. Empty uses C-BIOS.", "OPENMSX_MACHINE"),
         Exe("b-em", "B-em", "Other 8-bit machines", "Folder with b-em.exe and its DLLs (the BBC Micro emulator).", "B_EM", ["b-em.exe"],
             root => NonEmpty(Local(root, "b-em"))),
+        Exe("mame", "MAME", "Other 8-bit machines", "Folder with mame.exe (the Exidy Sorcerer emulator). Put your own Sorcerer ROMs in its roms folder.", "MAME", ["mame.exe"],
+            root => NonEmpty(Local(root, "mame"))),
         Exe("caprice32", "Caprice32", "Other 8-bit machines", "Folder with cap32.exe and its rom folder (the Amstrad CPC emulator).", "CAPRICE32", ["cap32.exe"],
             root => NonEmpty(Local(root, "caprice32"))),
         Exe("oricutron", "Oricutron", "Other 8-bit machines", "Folder with oricutron.exe (the Oric emulator, installed by you).", "ORICUTRON", ["oricutron.exe"],

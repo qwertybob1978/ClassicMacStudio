@@ -165,6 +165,16 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             }
         }
 
+        if (Id == RetroMachines.SorcererId && !PortableGameTemplate.IsGame(templateId))
+        {
+            foreach (var (fileName, content) in PortableGameTemplate.Resources("sorcerer_screen.h"))
+            {
+                sourceFiles[fileName] = content;
+            }
+
+            RetroMachines.AddSorcererGlyphs(sourceFiles);
+        }
+
         if (Id == "apple2" && AppleGraphics.Is128K(profile.Id) && PortableGameTemplate.IsGraphics(templateId))
         {
             // The auxiliary-memory store of the 128 KB profile (retro_aux.h) ships with the game for the program to use.

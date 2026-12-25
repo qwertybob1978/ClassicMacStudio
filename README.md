@@ -31,6 +31,9 @@ Every picture below was built by the IDE from a project of its own kind and capt
 <td align="center" width="25%"><img src="docs/images/platforms/pet-depot-shift.png" width="230" alt="Depot Shift on Commodore PET"><br><sub>Commodore PET</sub></td>
 <td align="center" width="25%"><img src="docs/images/platforms/msx1-cellar-chase.png" width="230" alt="Cellar Chase on MSX1"><br><sub>MSX1 (Cellar Chase)</sub></td>
 </tr>
+<tr>
+<td align="center" width="25%"><img src="docs/images/platforms/sorcerer-depot-shift.png" width="230" alt="Depot Shift on Exidy Sorcerer"><br><sub>Exidy Sorcerer</sub></td>
+</tr>
 </table>
 
 Applications travel too:
@@ -78,6 +81,7 @@ the project's platform and kind.
 | [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](docs/platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](docs/platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [Exidy Sorcerer](docs/platforms/exidy-sorcerer.md) | Z88DK, MAME (64 x 30 character programs, games and spreadsheet on cassette; your own ROMs) |
 
 Each guide lists project templates, compilers, emulator options, media requirements and how far the platform is tested.
 

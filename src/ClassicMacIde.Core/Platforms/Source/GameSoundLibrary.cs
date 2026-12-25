@@ -48,6 +48,7 @@ internal static class GameSoundLibrary
     /// Ledges and the three table games and Comet Courier on the Apple II, HCM on the Commodore 64. Their backend is built without the tone code (RETRO_NO_SOUND).
     /// </summary>
     public static string? SilentBecause(string baseId, string backend) =>
+        backend == "retro_game_sorcerer.c" ? "the Exidy Sorcerer has no sound hardware." :
         (backend == "retro_gfx_apple2.c" && baseId is PortableGameTemplate.WatershedId or PortableGameTemplate.HarborId or PortableGameTemplate.LedgeBaseId or
             PortableGameTemplate.FlipId or PortableGameTemplate.TwentyOneId or PortableGameTemplate.ReelsId or
             PortableGameTemplate.CometBaseId) ||

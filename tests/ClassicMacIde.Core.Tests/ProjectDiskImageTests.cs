@@ -12,7 +12,7 @@ public sealed class ProjectDiskImageTests : IDisposable
     public void EveryWizardPlatformHasAnImageFormat()
     {
         // Oric has tape only; the CPC build writes its own .dsk and has no physical writer.
-        Assert.All(RetroPlatformCatalog.CreateDefault().All.Where(platform => platform.Id is not ("oric" or "cpc")), platform =>
+        Assert.All(RetroPlatformCatalog.CreateDefault().All.Where(platform => platform.Id is not ("oric" or "cpc" or "sorcerer")), platform =>
             Assert.NotNull(ProjectDiskImage.ForPlatform(platform.Id)));
     }
 

@@ -83,7 +83,16 @@ static void draw(void)
     line_at(15, solved() ? (level_index + 1 == LEVELS_COUNT ? "ALL LEVELS CLEAR!" : "CLEAR! N FOR NEXT") : notice);
 #else
     line_at(12, "WASD MOVE U UNDO R RESET Q QUIT");
+#if defined(__SORCERER__)
+    /* The board uses programmable characters, so the legend shows those shapes. */
+    line_at(13, "  WORKER    CRATE    GOAL    DONE");
+    retro_tile(1, 13, artwork[0], '@');
+    retro_tile(11, 13, artwork[3], '$');
+    retro_tile(20, 13, artwork[2], '.');
+    retro_tile(28, 13, artwork[4], '*');
+#else
     line_at(13, "@ WORKER  $ CRATE  . GOAL  * DONE");
+#endif
     line_at(15, solved() ? (level_index + 1 == LEVELS_COUNT ? "ALL LEVELS CLEAR!" : "LEVEL CLEAR! N FOR NEXT LEVEL") : notice);
 #endif
 }

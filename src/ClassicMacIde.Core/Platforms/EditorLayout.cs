@@ -320,7 +320,7 @@ public static class EditorLayouts
         if (Source.RetroMachines.Includes(platformId))
         {
             // Text-stage machines: the editors whose documents the text games compile. No graphics, sound or form backend.
-            return EditorLayout.From(Source.RetroMachines.Editors);
+            return EditorLayout.From(Source.RetroMachines.EditorsOf(platformId));
         }
 
         if (Source.ClassicComputers.Includes(platformId))
@@ -386,9 +386,18 @@ public static class EditorLayouts
             ProjectKind.Sound => platformId == "dos-x86" ? [EditorIds.Sound, EditorIds.Charset] : [EditorIds.Sound],
             _ => [],
         };
-        if (Source.RetroMachines.Includes(platformId) && kind == ProjectKind.Game)
+        if (Source.RetroMachines.Find(platformId) is { } machine)
         {
-            wanted = wanted.Where(id => Source.RetroMachines.EditorApplies(game ?? GameProfile.Puzzle, id));
+            if (kind == ProjectKind.Game)
+            {
+                wanted = wanted.Where(id => Source.RetroMachines.EditorApplies(game ?? GameProfile.Puzzle, id));
+            }
+
+            // A machine's own editors (the Sorcerer's character set) serve all its games and its starter program.
+            if (kind is ProjectKind.Game or ProjectKind.SourceApplication)
+            {
+                wanted = wanted.Concat(machine.ExtraEditors);
+            }
         }
 
         return EditorLayout.From(wanted.Where(capable.Has));

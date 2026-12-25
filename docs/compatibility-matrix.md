@@ -24,6 +24,7 @@ for profile requirements, build and launch steps and limitations.
 | [Oric Atmos and Telestrat](platforms/oric.md) | TAP builds of every offered template | Nothing has been run; hardware |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | SSD builds of every offered template; Breakwater Ledger and Depot Shift seen in B-em (Model B) | Master 128, keyboard play, file save, hardware, physical disks |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | DSK builds of every offered template; games on CPC464 and 6128 and the spreadsheet with save/load self-test seen in Caprice32 | Keyboard play, hardware |
+| [Exidy Sorcerer](platforms/exidy-sorcerer.md) | Every offered template built for 48 and 32 KB; all 48 KB builds seen in MAME 0.289; cassette WAV load with `LOG`; spreadsheet cassette save and load | Playing to the endings, real hardware, disk systems, serial Agent |
 
 ## Evidence required per profile
 

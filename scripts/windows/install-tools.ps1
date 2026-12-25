@@ -13,7 +13,7 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32
-    fuse hatari atari-gcc arcem rpcemu openmsx
+    fuse hatari atari-gcc arcem rpcemu openmsx mame
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -522,6 +522,22 @@ $core['caprice32'] = @{
             prefix = 'release/cap32-win64/'
         }
         Install-VerifiedZip @release
+    }
+}
+
+$core['mame'] = @{
+    Setting = 'mame'; Label = 'MAME (Exidy Sorcerer emulator; no ROMs, put your own in its roms folder)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'mame') { param($d) Has-File $d @('mame.exe') } 1 }
+    Install = {
+        # The official Windows release is a self-extracting archive; it runs only after its checksum matched.
+        $archive = Save-Download 'https://github.com/mamedev/mame/releases/download/mame0289/mame0289b_x64.exe' 'mame0289b_x64.exe'
+        if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne 'A1AA7912168C9D1B05E611906BC21B8B9BE3935822AEAD36D12A1DA363150B7D') {
+            throw 'The checksum for mame0289b_x64.exe did not match the verified release.'
+        }
+        $target = Join-Path $ToolsRoot 'mame'
+        New-Item -ItemType Directory -Force -Path $target | Out-Null
+        $unpack = Start-Process -FilePath $archive -ArgumentList '-y', "-o`"$target`"" -Wait -PassThru -WindowStyle Hidden
+        if ($unpack.ExitCode -ne 0) { throw "MAME could not be unpacked (exit code $($unpack.ExitCode))." }
     }
 }
 

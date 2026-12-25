@@ -75,14 +75,17 @@ public sealed class EditorLayoutTests
         foreach (var machine in ClassicMacIde.Core.Platforms.Source.RetroMachines.All)
         {
             var id = machine.PlatformId;
-            Assert.Equal([EditorIds.Data, EditorIds.Tests], EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Management).Ids.Where(item => item != EditorIds.Hex));
-            Assert.Equal([EditorIds.Rules, EditorIds.Tests], EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Board).Ids);
+            // A machine's own editors (the Sorcerer's character set) come on top of the shared ones.
+            IEnumerable<string> Shared(GameProfile game) => EditorLayouts.Defaults(id, ProjectKind.Game, game).Ids.Except(machine.ExtraEditors);
+            Assert.Equal([EditorIds.Data, EditorIds.Tests], Shared(GameProfile.Management).Where(item => item != EditorIds.Hex));
+            Assert.Equal([EditorIds.Rules, EditorIds.Tests], Shared(GameProfile.Board));
             Assert.True(EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Strategy).Hex);
             Assert.True(EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Roguelike).Generator);
             Assert.False(EditorLayouts.Defaults(id, ProjectKind.Game, GameProfile.Puzzle).Sprites);
-            Assert.Empty(EditorLayouts.Defaults(id, ProjectKind.SourceApplication, null).Ids);
+            Assert.Equal(machine.ExtraEditors, EditorLayouts.Defaults(id, ProjectKind.SourceApplication, null).Ids);
             var capable = EditorLayouts.Capabilities(id);
-            Assert.False(capable.Designer || capable.Sprites || capable.Sound || capable.Palette || capable.Charset || capable.Level);
+            Assert.False(capable.Designer || capable.Sprites || capable.Sound || capable.Palette || capable.Level);
+            Assert.Equal(machine.ExtraEditors.Contains(EditorIds.Charset), capable.Charset);
         }
     }
 

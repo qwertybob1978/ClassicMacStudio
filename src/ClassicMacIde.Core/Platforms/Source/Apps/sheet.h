@@ -52,6 +52,13 @@
 #define SS_ROWS 20
 #define SS_POOL 512
 #define SS_STACK 24
+#elif defined(__SORCERER__)
+/* Exidy Sorcerer with 48 KB: the program and its data share the memory below the monitor's work area; sheets go to tape. */
+#define SS_FIXED
+#define SS_COLS 8
+#define SS_ROWS 20
+#define SS_POOL 512
+#define SS_STACK 24
 #elif defined(__riscos__)
 /* The ARM2 and ARM3 have no floating point unit and the runtime links no floating point library. */
 #define SS_FIXED
@@ -120,8 +127,8 @@ typedef double ss_num;
 
 /* File handle: a stdio FILE pointer, or a plain file number where stdio costs too much memory (cc65).
    SS_FORCE_RAWIO selects the plain file calls on the host too, so the unit tests can run the cc65 file code. */
-#if defined(__SPECTRUM__)
-#define SS_EXTERNAL_IO             /* tape files: ss_zx_file.c */
+#if defined(__SPECTRUM__) || defined(__SORCERER__)
+#define SS_EXTERNAL_IO             /* tape files: ss_zx_file.c, ss_sorcerer_file.c */
 typedef int ss_file;
 #elif defined(__CC65__) || defined(__CPC__) || defined(SS_FORCE_RAWIO)
 #define SS_RAWIO
