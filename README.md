@@ -174,6 +174,9 @@ It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translat
 ### Editors and tools
 
 - **Start** from a wizard with recent projects and build-ready samples; save your own projects as templates.
+- **Play more of the examples**: Depot Shift has twelve warehouses, Ember Ledges six screens, Starfall Guard ten waves, Canyon Strike
+  three canyons, Torchlight Crypt two floors and Cellar Chase three mazes, all editable in the IDE. The NES, Master System, Game
+  Gear and Lynx offer their games in the New Project wizard.
 - **Draw** forms and bind events to C handlers; edit levels, tiles, sprites, palettes, terrain, meshes, data and rules.
 - **Code** with completion, parameter help and project symbols ([code assistance](docs/userManual.md#code-assistance)).
 - **Ask the assistant** (Claude, OpenAI, or a local model); every edit it makes needs your approval ([assistant](docs/userManual.md#the-assistant)).

@@ -851,6 +851,12 @@ depend on the tuning data, so a changed table can make one fail, which is the po
 `RulesSolutions` (Sokoban and sliding tiles, with moves rather than counts); `FromScenes` walks the (scene, inventory) graph
 and emits the clicks to each scene without an exit.
 
+**Level data.** The screens, waves, canyons, crypt floors and mazes of the real-time games are data, not code: tables of the
+game's `.cmdata` (`ledge.screens`, `arcade.waves`, `canyon.terrain`/`spawns`, `crypt.rooms`, `depot.levels`) or `.cmlevel`
+files (`maze`, `maze2`, `maze3`). `LevelContentTests` checks without a C compiler that they can be completed. When levels are
+added, the `win` play-through of `GameScriptCatalog` must be extended: replay the old keys on the engine and search on from
+there.
+
 **Runner.** `GameTestRunner.Run/RunAll` evaluates a script through an `IGameTestDriver` (`CanRun`, `Play(script, stepCount)` returning
 a `GameTestSnapshot` of state, ending and screen text). `HostGameTestDriver` writes the project's C sources (or the bundled
 template when the project is a text variant or predates the hooks), adds `retro_gfx_host.c`, builds with gcc and a generated
