@@ -130,6 +130,9 @@
                 <Separator />
                 <MenuItem Header="Select _All" InputGestureText="Ctrl+A" Click="SelectAll_Click" />
                 <Separator />
+                <MenuItem Header="BASIC: _Go to Procedure or Label..." Click="BasicOutline_Click" />
+                <MenuItem Header="BASIC: Re_number Lines" Click="BasicRenumber_Click" />
+                <Separator />
                 <MenuItem Header="_Order">
                     <MenuItem Header="Bring to _Front" Tag="BringToFront" Click="ZOrder_Click" />
                     <MenuItem Header="Bring _Forward" Tag="Forward" Click="ZOrder_Click" />

@@ -1278,6 +1278,9 @@ section describes how it is built. It does text programs, text files and windows
 | Emit | `Emit/CEmitter*.cs` | one C89 file with `#line` directives that point back into the `.bas` files |
 | Stage and build | `BasicBuild.cs`, `BasicBuildRunner.cs` | `build/basic/stage` gets the C file and the runtime files the program uses; the platform's ordinary build plan (MS-DOS: one `wcl` call) compiles it; results are copied to `build/` |
 
+`LanguageService/BasicEditing.cs` has completion, outline and RENUM for the editor; they work on the text, so they also
+work while the program has errors (`EditingTests`).
+
 `BasicFrontEnd.Analyze` runs the first three stages; the IDE's live check calls it with the unsaved editor text as an
 overlay (`IBasicFiles`). `BasicBuild.Create` does everything and returns diagnostics or a `SourceBuildPlan`.
 

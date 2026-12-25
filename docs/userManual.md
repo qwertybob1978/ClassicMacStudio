@@ -239,6 +239,9 @@ for each.
    is no BASIC for Macintosh yet.
 2. Edit `src/main.bas` in **Code**. Other files are added with `#INCLUDE "file.bas"`. Errors are underlined while you
    type and listed in the output; **F1** on a keyword opens its reference entry.
+   The editor completes keywords, functions, your names and, after a control name and a dot, its properties
+   (**Ctrl+Space**). **Edit > BASIC: Go to Procedure or Label** lists the `SUB`s, `FUNCTION`s, windows and labels;
+   **Edit > BASIC: Renumber Lines** renumbers numbered lines and the jumps to them.
 3. **Build & Run**. The IDE checks the program, builds it with the machine's compiler and starts the emulator, as for a
    C project of that machine. The built program is in `build/`. When a program is too large for the machine, the output
    says what to reduce.
