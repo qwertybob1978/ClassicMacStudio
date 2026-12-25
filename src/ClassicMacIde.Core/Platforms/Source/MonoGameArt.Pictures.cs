@@ -19,6 +19,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.KilnId] = ("kiln", Kiln()),
         [PortableGameTemplate.LedgeBaseId] = ("ledge", Ledge()),
         [PortableGameTemplate.ArcadeBaseId] = ("arcade", Arcade()),
+        [PortableGameTemplate.CanyonBaseId] = ("canyon", Canyon()),
     };
 
     /// <summary>A map square of the grid games at 8 x 8 logical pixels and doubled (ids 64 and up), from the same shapes.</summary>
@@ -296,6 +297,26 @@ internal static partial class MonoGameArt
             Actor("bomb1", 14, "~l 8 1 6 4; l 6 4 10 7; l 10 7 6 10; l 6 10 8 13"),
             Wide("ufo", 15, 2, 1, "e 16 8 14 4; e 16 5 6 4; -b 6 7 3 2; -b 14 7 3 2; -b 23 7 3 2"),
             Actor("burst", 17, "l 2 2 6 5; l 13 2 9 5; l 2 12 6 9; l 13 12 9 9; l 8 1 8 4; l 8 10 8 13; l 1 7 4 7; l 11 7 14 7; b 7 6 2 2"),
+        ];
+    }
+
+    private static Picture[] Canyon()
+    {
+        const string drone = "e 8 8 6 4; -b 4 7 2 2; -b 10 7 2 2; l 8 3 8 4; ";
+        return
+        [
+            Tile("sky", 0, ""),
+            Tile("star", 1, "b 7 6 1 1"),
+            Tile("rock", 2, "h 0 0 16 14; b 2 2 5 4; b 9 7 5 4"),
+            Tile("ceiling_edge", 3, "p 0 0 16 0 16 5 12 11 9 5 5 13 2 6 0 8"),
+            Tile("floor_edge", 4, "p 0 14 0 8 3 2 7 9 10 1 13 7 16 4 16 14"),
+            Wide("ship", 5, 2, 1, "p 1 2 9 5 30 8 9 11 1 12 5 7; -b 16 7 5 2"),
+            Actor("shot", 7, "b 2 6 12 2"),
+            Actor("drone0", 8, drone + "l 2 2 13 2"),
+            Actor("drone1", 9, drone + "l 5 2 10 2"),
+            Actor("gunner", 10, "b 2 9 12 5; e 8 9 4 4; l 7 6 2 1"),
+            Actor("enemy_shot", 11, "e 8 7 3.5 3.5; -b 7 6 2 2"),
+            Wide("boss", 12, 2, 2, "e 18 14 12 12; -e 13 10 3.5 3.5; e 13 10 1.5 1.5; -b 8 17 14 3; l 22 3 30 1; l 22 25 30 27; b 1 12 8 4"),
         ];
     }
 
