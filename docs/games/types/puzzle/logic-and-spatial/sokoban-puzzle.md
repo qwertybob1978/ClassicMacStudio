@@ -76,6 +76,13 @@ The pad moves, B undoes, Select resets the level and Start goes to the next one.
 
 ![Depot Shift on the NES](../../../../images/platforms/nes-depot-shift.png)
 
+## Game Boy and Game Boy Color
+
+B undoes, Start restarts the level and the cleared level is kept in cartridge RAM. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Depot Shift on the Game Boy](../../../../images/platforms/gameboy-depot-shift-play.png)
+![Depot Shift on the Game Boy Color](../../../../images/platforms/gameboy-color-depot-shift-play.png)
+
 ## Sega Master System and Game Gear
 
 Pad moves, button 2 undoes, button 1 with Start resets the level, Start goes to the next one. On a Master System, Start is the Pause button. Speed in Mesen: about 37 game steps a second on the Master System, 40 on the Game Gear. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).

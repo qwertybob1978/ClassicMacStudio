@@ -67,6 +67,13 @@ Start begins a game against the medium computer player (the other levels and two
 
 ![Flip Fields on the NES](../../../../images/platforms/nes-flip-fields.png)
 
+## Game Boy and Game Boy Color
+
+Choose the level on the title; B shows the hints. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Flip Fields on the Game Boy](../../../../images/platforms/gameboy-flip-fields-play.png)
+![Flip Fields on the Game Boy Color](../../../../images/platforms/gameboy-color-flip-fields-play.png)
+
 ## Sega Master System and Game Gear
 
 Start begins a game against the computer (the other levels and two players need number keys and are not offered), the pad moves, button 1 places a disc, button 2 switches hints and button 1 with Start returns to the menu. On a Master System, Start is the Pause button. Speed in Mesen: about 30 game steps a second on the Master System, 33 on the Game Gear. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).

@@ -70,6 +70,13 @@ The pad walks, A jumps, Start pauses and Select restarts. Speed on the NES: 30 g
 
 ![Ember Ledges on the NES](../../../../images/platforms/nes-ember-ledges.png)
 
+## Game Boy and Game Boy Color
+
+The view follows the climber; A or up jumps. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Ember Ledges on the Game Boy](../../../../images/platforms/gameboy-ember-ledges-play.png)
+![Ember Ledges on the Game Boy Color](../../../../images/platforms/gameboy-color-ember-ledges-play.png)
+
 ## Sega Master System
 
 Pad walks, button 1 jumps, Pause pauses. Speed in Mesen: about 19 game steps a second. The stage is wider than the Game Gear screen, so there is no Game Gear edition. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).

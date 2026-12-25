@@ -31,6 +31,7 @@ public partial class MainWindow
         new("nes", "NES pattern tiles 8x8 (3 colours and background)", 8, 8, 16, 32, 30, RetroPalette.NesGame),
         new("sms", "Master System tiles 8x8 (16 colours)", 8, 8, 16, 32, 24, RetroPalette.MasterSystemGame),
         new("gamegear", "Game Gear tiles 8x8 (16 colours)", 8, 8, 16, 20, 18, RetroPalette.GameGearGame),
+        new("gameboy", "Game Boy tiles 8x8 (4 shades)", 8, 8, 4, 20, 18, RetroPalette.GameBoy),
         new("portable", ClassicMacIde.Core.Platforms.Source.WorkshopGameAssets.TileFormat, 8, 8, 16, 12, 8, RetroPalette.Commodore64),
     ];
 
@@ -291,7 +292,8 @@ public partial class MainWindow
             var msx = CurrentTileFormat.PlatformId == "msx";
             var nes = CurrentTileFormat.PlatformId == "nes";
             var sega = Core.Platforms.Source.Sega.Includes(CurrentTileFormat.PlatformId);
-            var characters = msx || nes || sega ? [] : format == ClassicMacIde.Core.Platforms.Source.WorkshopGameAssets.TileFormat
+            var gameBoy = CurrentTileFormat.PlatformId == "gameboy";
+            var characters = msx || nes || sega || gameBoy ? [] : format == ClassicMacIde.Core.Platforms.Source.WorkshopGameAssets.TileFormat
                 ? Enumerable.Range(0, _tileSet.Count).SelectMany(i => AssetExporters.ToChunky(_tileSet[i])).ToArray()
                 : format.StartsWith("C64", StringComparison.Ordinal) ? TileExporters.ToCommodore64Charset(_tileSet)
                 : format.StartsWith("Apple", StringComparison.Ordinal) ? TileExporters.ToAppleHiResShapes(_tileSet)
@@ -305,6 +307,8 @@ public partial class MainWindow
                 ? SegaTileExporters.TilesC(name, [.. Enumerable.Range(0, _tileSet.Count).Select(i => _tileSet[i])])
                 : nes
                 ? NesSpriteExporters.TilesC(name, [.. Enumerable.Range(0, _tileSet.Count).Select(i => _tileSet[i])])
+                : gameBoy
+                ? GameBoyArtExporter.TilesC(name, [.. Enumerable.Range(0, _tileSet.Count).Select(i => _tileSet[i])])
                 : msx
                 ? MsxSpriteExporters.TilesC(name, [.. Enumerable.Range(0, _tileSet.Count).Select(i => _tileSet[i])], format.StartsWith("MSX2", StringComparison.Ordinal))
                 : AssetExporters.ToCArray(name + "_chars", characters, 8));

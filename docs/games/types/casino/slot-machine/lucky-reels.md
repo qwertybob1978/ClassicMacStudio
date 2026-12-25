@@ -58,6 +58,13 @@ Up or B changes the bet, A spins, Left, Down and Right hold the three reels and 
 
 ![Lucky Reels on the NES](../../../../images/platforms/nes-lucky-reels.png)
 
+## Game Boy and Game Boy Color
+
+A spins, up and B change the bet and left, down and right hold a reel. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Lucky Reels on the Game Boy](../../../../images/platforms/gameboy-lucky-reels-result.png)
+![Lucky Reels on the Game Boy Color](../../../../images/platforms/gameboy-color-lucky-reels-result.png)
+
 ## Sega Master System and Game Gear
 
 Up or button 2 raises the bet, button 1 spins, Left, Down and Right hold reels, Start shows the pay table. On a Master System, Start is the Pause button. Speed in Mesen: about 35 game steps a second on the Master System, 38 on the Game Gear. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).

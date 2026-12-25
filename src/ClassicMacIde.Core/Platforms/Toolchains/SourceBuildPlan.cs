@@ -327,11 +327,15 @@ public sealed record SourceBuildPlan(
                 program = Source.Sega.PlanBuild(platformId, name, sources, projectDirectory, repositoryRoot, environment, steps, missing, post);
                 break;
 
+            case Source.GameBoy.Id:
+                program = Source.GameBoy.PlanBuild(profileId, name, sources, projectDirectory, repositoryRoot, environment, missing, steps, post);
+                break;
+
             default:
                 if (Source.RetroMachines.Find(platformId) is { } machine)
                 {
                     program = Source.RetroMachines.PlanBuild(machine, profileId, name, sources, projectDirectory, repositoryRoot, environment, files, steps, missing);
-                    runPath = Source.RetroMachines.DiskImage(machine, program, post);
+                    runPath = Source.RetroMachines.DiskImage(machine, profileId, program, post);
                     break;
                 }
 

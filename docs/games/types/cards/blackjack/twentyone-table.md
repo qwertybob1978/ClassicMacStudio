@@ -61,6 +61,13 @@ Left and right set the bet, A deals, B hits, Down stands and Right doubles. Spee
 
 ![Twentyone Table on the NES](../../../../images/platforms/nes-twentyone-table.png)
 
+## Game Boy and Game Boy Color
+
+Left and right change the bet, A hits, B stands and up doubles; the chips are kept in cartridge RAM. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Twenty-One Table on the Game Boy](../../../../images/platforms/gameboy-twentyone-table-play.png)
+![Twenty-One Table on the Game Boy Color](../../../../images/platforms/gameboy-color-twentyone-table-play.png)
+
 ## Sega Master System and Game Gear
 
 Left and Right set the bet, button 1 deals, button 2 hits, Down stands, Right doubles. On a Master System, Start is the Pause button. Speed in Mesen: about 43 game steps a second on the Master System, 43 on the Game Gear. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).

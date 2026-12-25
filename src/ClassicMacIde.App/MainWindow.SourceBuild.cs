@@ -13,7 +13,7 @@ public partial class MainWindow
 {
     private static readonly HashSet<string> SourcePlatformIds = new(StringComparer.Ordinal)
     {
-        "c64", "c64u", "apple2", "cpm-z80", "amiga", "atari8", "zx-spectrum", "vic20", "atari-st", "msx", "nes", "sms", "gamegear", "archimedes", "riscpc",
+        "c64", "c64u", "apple2", "cpm-z80", "amiga", "atari8", "zx-spectrum", "vic20", "atari-st", "msx", "nes", "sms", "gamegear", "archimedes", "riscpc", "gameboy",
     };
 
     private bool IsSourcePlatform => SourcePlatformIds.Contains(_platform.Id) || Core.Platforms.Source.RetroMachines.Includes(_platform.Id);

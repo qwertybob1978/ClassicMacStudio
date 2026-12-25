@@ -11,8 +11,8 @@ public sealed class ProjectDiskImageTests : IDisposable
     [Fact]
     public void EveryWizardPlatformHasAnImageFormat()
     {
-        // Oric has tape only, the CPC build writes its own .dsk and has no physical writer, and the NES takes cartridges.
-        Assert.All(RetroPlatformCatalog.CreateDefault().All.Where(platform => platform.Id is not ("oric" or "cpc" or "nes" or "sms" or "gamegear")), platform =>
+        // Oric has tape only; the CPC build writes its own .dsk and has no physical writer; the NES, Game Boy and Sega consoles take cartridges.
+        Assert.All(RetroPlatformCatalog.CreateDefault().All.Where(platform => platform.Id is not ("oric" or "cpc" or "nes" or "gameboy" or "sms" or "gamegear")), platform =>
             Assert.NotNull(ProjectDiskImage.ForPlatform(platform.Id)));
     }
 
@@ -29,6 +29,7 @@ public sealed class ProjectDiskImageTests : IDisposable
     [InlineData("trs80", "project.jv3", 193_024)]
     [InlineData("apple2", "project.po", 143_360)]
     [InlineData("cpm-z80", "project.com", 819_200)]
+    [InlineData("osborne1", "project.com", 103_455)]
     public void BuildsAnImageFromTheNormalCompilerOutput(string platform, string artifact, int size)
     {
         var project = Path.Combine(_root.FullName, "Project.cmideproj");

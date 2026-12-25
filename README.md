@@ -38,6 +38,10 @@ Every picture below was built by the IDE from a project of its own kind and capt
 <td align="center" width="25%"><img src="docs/images/platforms/nes-kiln-circuit.png" width="230" alt="Kiln Circuit on the Nintendo NES"><br><sub>NES (Kiln Circuit)</sub></td>
 </tr>
 <tr>
+<td align="center" width="25%"><img src="docs/images/platforms/gameboy-depot-shift-play.png" width="230" alt="Depot Shift on Game Boy"><br><sub>Game Boy</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/gameboy-color-ember-ledges-play.png" width="230" alt="Ember Ledges on Game Boy Color"><br><sub>Game Boy Color (Ember Ledges)</sub></td>
+</tr>
+<tr>
 <td align="center" width="25%"><img src="docs/images/platforms/sms-cellar-chase.png" width="230" alt="Cellar Chase on the Sega Master System"><br><sub>Master System (Cellar Chase)</sub></td>
 <td align="center" width="25%"><img src="docs/images/platforms/sms-starfall-guard.png" width="230" alt="Starfall Guard on the Sega Master System"><br><sub>Master System (Starfall Guard)</sub></td>
 <td align="center" width="25%"><img src="docs/images/platforms/gamegear-depot-shift.png" width="230" alt="Depot Shift on the Sega Game Gear"><br><sub>Game Gear (Depot Shift)</sub></td>
@@ -97,6 +101,8 @@ the project's platform and kind.
 | [BBC Micro and Master 128](docs/platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](docs/platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 | [TRS-80 Model 4 and 4P](docs/platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
+| [Osborne 1](docs/platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
+| [Game Boy and Game Boy Color](docs/platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
 
 Each guide lists project templates, compilers, emulator options, media requirements and how far the platform is tested.
 
@@ -105,7 +111,7 @@ Each guide lists project templates, compilers, emulator options, media requireme
 The IDE supports C, the language closest to machine language available on every platform, also in the 'old' days.
 
 It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translated to C and compiled for the machine
-(first release: text programs, on every platform above except Macintosh, Atari ST and the Acorn 32-bit machines;
+(first release: text programs, on every platform above except Macintosh, Atari ST, the Acorn 32-bit machines, the TRS-80 and the NES;
 [how to use it](docs/userManual.md#retrobasic-projects)).
 
 ### Games

@@ -59,6 +59,8 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 | [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
+| [Osborne 1](platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
+| [Game Boy and Game Boy Color](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
 
 ## Architecture
 
@@ -1513,6 +1515,16 @@ image; a post-build step reads `__BSS_END_tail` from the linker map and fails ab
 The spreadsheet calls CAS IN/OUT itself: the Z88DK AMSDOS library reports a missing file as open and never reports the
 end of a file.
 
+The Osborne 1 (`osborne1`) is a CP/M machine in the same table: `retro_game_osborne.c`, `ss_term_osborne.c` and the
+`WP_TERM_OSBORNE` branch of `wp_cpm_main.c` use the BIOS console codes (`^Z` clear, `ESC =` row column, `ESC l`/`ESC m`
+underline, `ESC T` erase to end of line) through BDOS direct console I/O. A post-build step checks `__BSS_END_tail`
+against `0xD000` and `Toolchains/OsborneDisk.cs` writes the disk. That class holds the format: 40 tracks, one side,
+three reserved tracks, 64 directory entries; single density 10 x 256 bytes with 2 KB blocks and sector skew 0 2 4 6 8 1
+3 5 7 9, double density 5 x 1024 bytes with 1 KB blocks. It writes ImageDisk (`.imd`) files with a fixed header (so each
+density has one size), gives bare sectors to Greaseweazle (`occ1.sd`, `occ1.dd`), and copies system tracks from the
+owner's disk (`OSBORNE_SYSTEM_DISK`), in which case the program is `AUTOST.COM`. The runner is `mame-osborne1` in
+`MachineRunners.cs`. See [the platform page](platforms/osborne-1.md) for what has not been run.
+
 ## Atari ST and STE
 
 `Platforms/Source/AtariSt.cs` holds the platform (`atari-st`): four profiles (ST and STE, colour and monochrome) and the
@@ -1596,6 +1608,16 @@ own: `retro_msx.h` (VDP, PSG and PPI ports), `retro_msx_keys.h` (keyboard matrix
 hardware sprites on MSX1; screen 5 with the command engine on MSX2) and `retro_game_msx.c` (40-column text). No BIOS
 calls are needed. `Toolchains/MsxDisk.cs` writes the FAT12 image, `Emulators/OpenMsxRunner.cs` starts openMSX and
 `Assets/MsxSpriteExporters.cs` converts editor pictures to VDP data. Tests: `MsxPlatformTests`.
+
+## Game Boy
+
+`Platforms/Source/GameBoy.cs` holds the platform `gameboy` (profiles `gb` and `gbc`; the Color build adds `-Wm-yC -DGB_COLOR` and reads the `gbc_` pictures), its templates and the build plan.
+`Source/GameBoy/` has the runtime (`retro_gb.c`: tiles, sprites, window status line, pad, sound registers, save RAM),
+one `gb_<game>_main.c` per game on the portable `*_engine.h` rules, and the pictures. `Assets/GameBoyArtExporter.cs`
+turns `.cmsprites` into 2bpp tile data in a switched bank (`gb_art.h`, `gb_art.c`), `Toolchains/GbdkToolchain.cs` calls
+`lcc` (it clears `INCLUDE`, which other compilers set and SDCC would read), `Toolchains/GameBoyCartridge.cs` reads the
+header and writes the EPROM files, and `Emulators/SameBoyRunner.cs` starts SameBoy. Tests: `GameBoyPlatformTests`
+(the build theory is skipped when GBDK is not installed).
 
 ## Tool installer script
 

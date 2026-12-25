@@ -2168,7 +2168,7 @@ PLATFORM("name")
 
 **Machines:** All.
 
-**Notes:** Names: dos, amiga, c64, c64u, c128, apple2, cpm, atari8, spectrum, vic20, msx, pet, plus4, oric, bbc, cpc.
+**Notes:** Names: dos, amiga, c64, c64u, c128, apple2, cpm, atari8, spectrum, vic20, msx, pet, plus4, oric, bbc, cpc, osborne, osborne1 (an Osborne 1 also answers to cpm).
 
 **Example**
 

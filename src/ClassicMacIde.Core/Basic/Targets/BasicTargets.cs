@@ -65,6 +65,7 @@ public static class BasicTargets
         ["oric"] = new("atmos", ["oric"], [Timer]),
         ["bbc"] = new("bbc", ["bbc"], [Sound]),
         ["cpc"] = new("cpc", ["cpc"], [Sound, Timer]),
+        ["osborne1"] = new("osborne", ["osborne1", "osborne", "cpm"], [Sound]),
     };
 
     private static readonly Dictionary<string, string> UnsupportedPlatforms = new(StringComparer.Ordinal)
@@ -77,6 +78,7 @@ public static class BasicTargets
         ["nes"] = "RetroBASIC has no NES console yet, and the NES has no keyboard.",
         ["sms"] = "RetroBASIC has no Master System console yet, and the Master System has no keyboard.",
         ["gamegear"] = "RetroBASIC has no Game Gear console yet, and the Game Gear has no keyboard.",
+        ["gameboy"] = "RetroBASIC has no Game Boy console yet, and the Game Boy has no keyboard.",
     };
 
     public static IReadOnlySet<string> KnownPlatformNames { get; } = new HashSet<string>(
@@ -123,7 +125,7 @@ public static class BasicTargets
         ["dos-x86"] = "MS-DOS", ["amiga"] = "Amiga", ["c64"] = "Commodore 64", ["c64u"] = "Commodore 64 Ultimate",
         ["apple2"] = "Apple II", ["cpm-z80"] = "CP/M", ["atari8"] = "Atari 8-bit", ["zx-spectrum"] = "ZX Spectrum",
         ["vic20"] = "VIC-20", ["msx"] = "MSX", ["pet"] = "Commodore PET", ["plus4"] = "Plus/4 and C16",
-        ["oric"] = "Oric", ["bbc"] = "BBC Micro", ["cpc"] = "Amstrad CPC",
+        ["oric"] = "Oric", ["bbc"] = "BBC Micro", ["cpc"] = "Amstrad CPC", ["osborne1"] = "Osborne 1",
     };
 
     public static string PlatformsWith(string capability) =>

@@ -58,6 +58,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             .Where(template => RetroMachines.Offers(Id, hardware.Id, template.Id))
             .Where(template => Id != Nes.Id || Nes.Offers(template.Id))
             .Where(template => !Sega.Includes(Id) || Sega.Offers(Id, template.Id))
+            // The Game Boy has its own editions of a few games; the shared catalog's other games are not offered.
+            .Where(template => Id != GameBoy.Id || GameBoy.Offers(template.Id))
             // The MOD tracker draws its own 640-wide hires screen: offered for the two machines, not for single display modes.
             .Where(template => template.Id != Sound.ModTrackerProject.TemplateId || hardware.Id is "amiga-500" or "amiga-1200")
             // The Atari, Spectrum and VIC-20 offer only the games that work on the selected machine.
@@ -135,6 +137,14 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         {
             var player = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
             return new MacTemplateOutput(player, Sound.ModTrackerProject.SourceFiles());
+        }
+
+        if (Id == GameBoy.Id)
+        {
+            var cartridge = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
+            return new MacTemplateOutput(cartridge, templateId == GameBoy.TextTemplateId
+                ? new Dictionary<string, string> { ["main.c"] = GameBoy.Main(templateId, projectName) }
+                : GameBoy.GameFiles(templateId, profile.Id));
         }
 
         var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];
@@ -246,6 +256,19 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             return MacProjectSourceWriter.WriteIfChanged(Path.Combine(directory, "form.c"), lvglForm) ? ["form.c"] : [];
         }
 
+        if (Id == GameBoy.Id)
+        {
+            var generated = new List<string>(GameBoy.Refresh(projectDirectory, SourceFolderName));
+            var source = Path.Combine(directory, "main.c");
+            if (!File.Exists(source))
+            {
+                File.WriteAllText(source, LicenseHeader.Apply(source, _mainSource("hello", project.Name)), Utf8NoBom);
+                generated.Add("main.c");
+            }
+
+            return generated;
+        }
+
         var written = new List<string>(WorkshopGameAssets.Refresh(projectDirectory, SourceFolderName, RetroMachines.Includes(Id) ? "cpm-z80" : PlatformFamily.Base(Id)));
         written.AddRange(Sound.SidTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
         written.AddRange(Sound.ModTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
@@ -285,7 +308,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         Array.AsReadOnly(
             new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
                     ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20(), AtariSt.CreatePlatform(),
-                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create(), Nes.Create(), Sega.CreateMasterSystem(), Sega.CreateGameGear() }
+                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create(), Nes.Create(), GameBoy.Create(), Sega.CreateMasterSystem(), Sega.CreateGameGear() }
                 .Concat(RetroMachines.All.Select(RetroMachines.Create))
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 

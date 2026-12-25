@@ -108,6 +108,7 @@ public partial class MainWindow
             "dos-x86" => PaletteCapabilities.All.Where(c => c.ModeId is "ega" or "vga"),
             "mac" => PaletteCapabilities.All.Where(c => c.ModeId == "mac"),
             "sms" or "gamegear" => PaletteCapabilities.All.Where(c => c.ModeId == AssetPlatformId),
+            "gameboy" => PaletteCapabilities.All.Where(c => c.ModeId == "gbc" && ClassicMacIde.Core.Platforms.Source.GameBoy.IsColor(AssetHardwareId)),
             _ => [],
         };
         _paletteModeBox!.ItemsSource = modes.ToArray();
@@ -279,6 +280,7 @@ public partial class MainWindow
             "vga" or "ega" => PaletteCapabilities.ToVgaDacBytes(_paletteColors),
             "mac" => PaletteCapabilities.ToMacClut(_paletteColors),
             "sms" or "gamegear" => PaletteCapabilities.ToSegaCramBytes(_paletteColors, mode.ModeId),
+            "gbc" => PaletteCapabilities.ToGbcColorBytes(_paletteColors),
             _ => PaletteCapabilities.ToAmigaColorBytes(_paletteColors),
         };
         File.WriteAllBytes(path, bytes);
@@ -307,6 +309,7 @@ public partial class MainWindow
                 "vga" or "ega" => PaletteCapabilities.FromVgaDacBytes(bytes),
                 "mac" => PaletteCapabilities.FromMacClut(bytes),
                 "sms" or "gamegear" => PaletteCapabilities.FromSegaCramBytes(bytes, mode.ModeId),
+                "gbc" => PaletteCapabilities.FromGbcColorBytes(bytes),
                 _ => PaletteCapabilities.FromAmigaColorBytes(bytes),
             };
             SetImportedPalette(colors.Take(mode.EntryCount));

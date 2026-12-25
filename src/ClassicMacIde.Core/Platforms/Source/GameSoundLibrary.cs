@@ -25,6 +25,7 @@ internal static class GameSoundLibrary
         "msx" => "msxpsg",
         "nes" => "nesapu",
         "sms" or "gamegear" => "sn76489",
+        "gameboy" => "gbapu",
         _ => string.Empty,
     };
 

@@ -76,6 +76,8 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 | [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
+| [Osborne 1](platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
+| [Game Boy and Game Boy Color](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
 
 For the Acorn machines see the [Acorn guide](platforms/archimedes.md): choose the platform, the machine and a template,
 then **Build & Run**; the build also writes the application folder and a bootable `.adf` disc for **Home > Disk image** and
@@ -128,6 +130,11 @@ For Nintendo NES choose NTSC or PAL, then the text program or one of the games. 
 `build/eprom/` holds the chip image for an EPROM programmer. See the [NES guide](platforms/nes.md) and the
 [first cartridge tutorial](../tutorial/guides/nes-first-cartridge.md).
 
+For the Game Boy choose the hardware **Game Boy** or **Game Boy Color** and a template (a text screen program or one of six games); see the
+[Game Boy guide](platforms/gameboy.md). Edit the pictures in **Sprites** or **Tiles** and the game's levels, rules and
+sounds in their editors, then **Build & Run**. A Color game also has the **Palette** editor for the colours of its
+sprite document. A build also writes EPROM files to `build/eprom`.
+
 For Sega Master System choose NTSC or PAL, and for Sega Game Gear its one profile, then the text program or one of the
 games. Set the 16 colours in the **Palette** editor, draw in **Sprites** and **Tiles**, then **Build & Run**. The pad
 takes the place of the keyboard, and `build/eprom/` holds the chip image for an EPROM programmer. See the
@@ -138,7 +145,7 @@ display, memory constraints and run options. See [Installing tools](installing-t
 
 ### Other 8-bit machines (text stage)
 
-PET, Plus/4 and C16, Oric, BBC Micro, Amstrad CPC and TRS-80 Model 4 / 4P are built from one machine table. **File > New** offers a text screen program, the text
+PET, Plus/4 and C16, Oric, BBC Micro, Amstrad CPC, TRS-80 Model 4 / 4P and Osborne 1 are built from one machine table. **File > New** offers a text screen program, the text
 editions of the portable games that fit the machine, and the spreadsheet where it fits. There is no form designer,
 graphics or music.
 
@@ -196,7 +203,7 @@ describes every statement and function, with an example for each.
 
 1. **File > New**: pick the platform and hardware, the software type **Desktop application**, then **RetroBASIC
    program** or **RetroBASIC text adventure**, a name and a location. The templates are offered for MS-DOS, Amiga, the
-   Commodore machines, Apple II, Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro and Amstrad CPC. A VIC-20 needs
+   Commodore machines, Apple II, Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro, Amstrad CPC and Osborne 1. A VIC-20 needs
    at least 8 KB of extra memory. There is no BASIC for Macintosh, Atari ST or the Acorn 32-bit machines yet.
 2. Edit `src/main.bas` in **Code**. Other files are added with `#INCLUDE "file.bas"`. Errors are underlined while you
    type and listed in the output; **F1** on a keyword opens its reference entry.

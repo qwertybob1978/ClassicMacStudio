@@ -68,6 +68,13 @@ The pad steers, Start pauses and Select starts a new game. Speed on the NES: 30 
 
 ![Cellar Chase on the NES](../../../../images/platforms/nes-cellar-chase.png)
 
+## Game Boy and Game Boy Color
+
+The view scrolls sideways across the maze and the score line is the window layer. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Cellar Chase on the Game Boy](../../../../images/platforms/gameboy-cellar-chase-play.png)
+![Cellar Chase on the Game Boy Color](../../../../images/platforms/gameboy-color-cellar-chase-play.png)
+
 ## Sega Master System
 
 Pad steers, Pause pauses, button 1 with Pause starts again. Speed in Mesen: about 20 game steps a second. The stage is wider than the Game Gear screen, so there is no Game Gear edition. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
