@@ -3,7 +3,8 @@
 **Torchlight Crypt** is an original top-down action adventure (the `ACTION_TOPDOWN` archetype). Two floors of four
 connected rooms hold slimes, bats, hearts, a key and a locked vault each. Walk, swing your sword, take the key to the gate
 and fetch the treasure; under the first treasure lie stairs to the second floor (a colonnade, a split hall, a winding
-passage and the inner vault), where ghosts drift through the pillars straight at you. The second treasure wins.
+passage and the inner vault), where ghosts drift through the pillars straight at you. The second treasure wins. The Apple IIe
+128 KB edition has the first floor only: the second does not fit its memory.
 
 - **W A S D** walk (until **X**), **Space** swings the sword in the direction you face, **P** pauses, **R** restarts, **Q** quits.
 - Monsters cost a heart on contact (three to start, up to five with hearts), then you are safe for a second. Slimes
