@@ -4,6 +4,7 @@
  * RetroBASIC runtime linking exception: you may link this file with your program and distribute the result under
  * terms of your choice. (The wording of the exception awaits legal advice.)
  */
+#include <stdio.h>
 #include <string.h>
 #include "rb_window.h"
 
@@ -11,8 +12,10 @@ rb_i16 rb_sender;
 rb_i16 rb_keycode;
 
 /* A run time error of a window program is shown as a message, not only on the console under the window. */
-static void show_error(const char *message)
+static void show_error(const char *what, int line, const char *file)
 {
+    static char message[80];
+    sprintf(message, "%.20s in line %d (%.40s)", what, line, file);
     rwin_message("Program error", message);
     rwin_close();
 }

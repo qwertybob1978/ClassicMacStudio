@@ -70,7 +70,8 @@ public static class BasicBuild
         if (modules.Contains("file")) units.AddRange(["rb_file", "retro_file"]);
         if (modules.Contains("window"))
         {
-            units.AddRange(["rb_window", "retro_window"]);
+            // Windows read keys and the clock.
+            units.AddRange(["rb_window", "retro_window", "retro_console_input", "retro_console_time"]);
             files["retro_window_priv.h"] = ReadRuntimeFile("retro_window_priv.h");
             if (program.Options.Windows == WindowStyle.Graphical)
             {

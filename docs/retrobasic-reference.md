@@ -2417,7 +2417,8 @@ KILL "temp.txt"
 A program describes its windows with WINDOW blocks, says what to do on events with ON, shows a window with SHOW and
 then waits with WAIT EVENTS. Where the machine has a desktop (the Amiga Workbench, GEM on the Atari ST, the RISC OS
 Wimp) the window is a window of that desktop; elsewhere it is drawn with characters and used with the keyboard: Tab
-moves between controls, Enter or Space uses one, Esc closes. OPTION WINDOWS TEXT draws with characters on every
+moves between controls, Enter or Space uses one, Esc closes. The window library takes memory: the BBC Micro and the
+VIC-20 are too small for it. OPTION WINDOWS TEXT draws with characters on every
 machine; OPTION WINDOWS GRAPHICAL draws widgets on a screen of its own (Amiga only, so far). C programs have the
 same windows through retro_window.h.
 
@@ -2449,7 +2450,7 @@ END WINDOW
 
 **Machines:** All.
 
-**Notes:** Up to 4 windows; up to 32 controls on an 8-bit machine and 96 elsewhere. Control names are program-wide. Radio buttons of one group exclude each other. A window should fit the screen: 38 x 20 fits the smaller desktops.
+**Notes:** Up to 4 windows; up to 24 controls on an 8-bit machine and 96 elsewhere. Control names are program-wide. Radio buttons of one group exclude each other. A window should fit the screen: 38 x 20 fits the smaller desktops.
 
 **Example**
 

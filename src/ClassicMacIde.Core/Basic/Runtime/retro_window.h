@@ -26,13 +26,13 @@
 
 #if defined(__CC65__) || defined(__Z88DK) || defined(__SCCZ80) || defined(__SDCC) || defined(RWIN_SMALL)
 #ifndef RWIN_MAX_CONTROLS
-#define RWIN_MAX_CONTROLS 32
+#define RWIN_MAX_CONTROLS 24
 #endif
 #ifndef RWIN_TEXT_SIZE
-#define RWIN_TEXT_SIZE 33
+#define RWIN_TEXT_SIZE 29
 #endif
 #ifndef RWIN_MAX_ITEMS
-#define RWIN_MAX_ITEMS 24
+#define RWIN_MAX_ITEMS 16
 #endif
 #else
 #ifndef RWIN_MAX_CONTROLS

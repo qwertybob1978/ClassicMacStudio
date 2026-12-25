@@ -34,7 +34,7 @@ public sealed partial class Binder
         }
 
         if (_program.Windows.Count > MaxWindows) Error(_program.Windows[MaxWindows].Pos, $"A program has at most {MaxWindows} windows.");
-        var most = _program.Target.SmallMemory ? 32 : 96;
+        var most = _program.Target.SmallMemory ? 24 : 96;
         if (next > most)
         {
             var window = _program.Windows[^1];

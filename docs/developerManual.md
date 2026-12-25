@@ -1378,7 +1378,8 @@ A new platform needs a `retro_console_<name>.c` backend and a line in `BasicTarg
   `CMS_UPDATE_BASIC_EXPECTED=1` rewrites the `.out` files from the gcc run.
 - `TargetBuildTests` compiles a program using every statement, and the adventure template, with every distinct
   compiler command of the hardware profiles (profiles that differ only in graphics card or screen mode share one). The
-  disk and system image steps are not run.
+  disk and system image steps are not run. The window application template and the file program are compiled once per
+  platform; Atari ST and RISC OS need `ATARI_GCC_HOME` and `RISCOS_GCC`.
 - A missing compiler shows as a skipped test. `CMS_REQUIRE_BASIC_TOOLS=1` makes a missing host compiler a failure;
   `CMS_REQUIRE_CROSS_TOOLS=1` does the same for Open Watcom and amiga-gcc.
 - `.github/workflows/retrobasic.yml` runs these tests with cc65 and Z88DK downloaded from their own sites.

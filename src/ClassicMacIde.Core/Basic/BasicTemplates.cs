@@ -29,6 +29,8 @@ public static class BasicTemplates
                 "A window with a menu, buttons, a list and a slider in BASIC: the desktop's window where the machine has one.",
                 RetroSoftwareType.Desktop),
         };
+        // The window library does not fit in the memory of these two.
+        if (platformId is "bbc" or "vic20") templates.RemoveAll(template => template.Id == WindowId);
         // The DOS build script of C projects builds the FreeRTOS GUI, so the console program is for the other platforms.
         if (platformId != "dos-x86")
         {
