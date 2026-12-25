@@ -135,9 +135,10 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             return output;
         }
 
+        // The wizard only offers the templates with a dual screen edition; any other builds as on the plain C128.
         if (!DualScreenEditions.Offers(templateId))
         {
-            throw new NotSupportedException($"'{templateId}' has no dual screen edition.");
+            return output;
         }
 
         var files = output.SourceFiles.ToDictionary(file => file.Key, file => file.Value);

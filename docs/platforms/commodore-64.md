@@ -25,6 +25,9 @@ F2 marks a block and Commodore+B/I/U apply styles. In 40 columns the Edit and To
 Replace and Count. Documents use sequential files. The default capacity is 6,000 characters on the C64
 and 2,800 on native C128 because the cc65 native program uses one roughly 35 KB bank.
 
+**C128D and C128DCR dual screen** and **Split screen** projects are described in the
+[user manual](../userManual.md#dual-screen-c128d-and-c128dcr) ([split screen](../userManual.md#split-screen-c64-and-c128)).
+
 **Spreadsheet** uses cursor keys, `=` for formulas and `/` for the command menu. For example, `/S` saves,
 `/L` loads, `/W` sets column width and `/V` opens the chart. The C64 shows 40 columns. Choose the
 native VDC profile for 80 display columns. The sheet has 10 × 30 cells on C64/Ultimate and

@@ -102,6 +102,18 @@ From the [platform master plan](classicstudio-platform-master-plan.md). None is 
 - [ ] [Documentation review](documentation-review.md): seven verification gaps.
 - [ ] Tidy the old [feature port plan](feature-port-plan.md) and [toolchain inventory](toolchain-inventory.md).
 
+## Commodore dual screen, split screen and large tiles (2026-12-25)
+
+- [x] C128D / C128DCR dual screen editions (spreadsheet, word processor, Flip Fields, Twenty-one Table, Depot Shift) with
+  cartridge and 16 MB REU, run in VICE.
+- [x] Split screen C library, template and editor for the C64 and C128, run in VICE.
+- [x] Mars Conquest large tile edition for the C64 Ultimate, run in VICE (x64sc with REU).
+- [!] Run all of these on real hardware (two monitors, REU, U64 turbo; VICE has no U64 turbo).
+- [ ] RetroBASIC statements for the split screen (needs a C64 graphics layer first).
+- [ ] Use the DCR's 64 KB VDC memory (bitmap manual pages); only the profile and VICE option differ today.
+- [ ] More games for the dual screen editions; variety in the large Mars rock tiles.
+
 ## Progress log
 
 - 2026-12-25: list created. Six agent branches merged into main (not pushed).
+- 2026-12-25: C128D/DCR dual screen editions, split screen library and editor, Mars large tile edition added.

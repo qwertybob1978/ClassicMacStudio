@@ -60,8 +60,8 @@ public partial class MainWindow
         };
         _manualText = new TextBox
         {
-            AcceptsReturn = true, FontFamily = mono, Width = 420, Margin = new Thickness(4),
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            AcceptsReturn = true, FontFamily = mono, Width = 420, Margin = new Thickness(4), TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
         _manualText.TextChanged += (_, _) =>
         {

@@ -156,6 +156,7 @@ It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translat
 - **Amiga Workbench editions**: every Amiga game, the word processor and the spreadsheet can be made as windows on the Workbench screen (A500 and A1200), with menus and requesters, on a small documented C window library ([guide](docs/platforms/amiga.md#workbench-window-editions)).
 - **Native 1-bit screens**: the portable games (all but HCM) use the whole Hercules (720 x 348) and compact Macintosh (512 x 342) screen with 1-bit pictures of their own, editable in the Sprites editor.
 - **HCM**: a museum mystery with photographs converted for each machine ([manual](docs/games/types/adventure/investigation/hcm.md)).
+- **Commodore dual screen and split screen**: on the C128D and C128DCR, the spreadsheet, word processor and three games run on one screen with their manual on the other (cartridge plus 16 MB REU); C64 and C128 programs can split the screen into picture and text, designed in a WYSIWYG editor; Mars Conquest has a large tile C64 Ultimate edition ([how](docs/userManual.md#dual-screen-c128d-and-c128dcr)).
 - **A sample for each genre**: puzzle, sports, management, strategy, action, adventure, racing, pinball, board, card and casino games, party RPG, tactics, fighting and stealth, each with editable assets and ending tests ([platforms and examples](docs/platforms-and-examples.md), [game overview](docs/games-overview.md)).
 
 <table>
@@ -166,6 +167,13 @@ It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translat
 <tr>
 <td align="center" width="50%"><img src="docs/images/lantern-reach-hercules.png" width="440" alt="Lantern Reach, Hercules"><br><sub>Lantern Reach, Hercules</sub></td>
 <td align="center" width="50%"><img src="docs/images/overview/thistle-raid-dos-vga.png" width="440" alt="Thistle Raid, MS-DOS VGA"><br><sub>Thistle Raid, MS-DOS VGA</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/images/commodore/dual-spreadsheet.png" width="440" alt="Commodore 128DCR dual screen spreadsheet"><br><sub>C128DCR: spreadsheet and its manual</sub></td>
+<td align="center" width="50%"><img src="docs/images/commodore/mars-large-tiles.png" width="440" alt="Mars Conquest large tiles, C64 Ultimate"><br><sub>Mars Conquest, large tiles (C64 Ultimate)</sub></td>
 </tr>
 </table>
 

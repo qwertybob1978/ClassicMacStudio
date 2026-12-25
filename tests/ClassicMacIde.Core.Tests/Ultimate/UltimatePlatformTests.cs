@@ -115,7 +115,9 @@ public sealed class UltimatePlatformTests : IDisposable
         var ultimate = wizard.Get("c64u");
         var c64Games = c64Platform.GetTemplates(c64Platform.Versions[0], c64Platform.Versions[0].Hardware[0], RetroSoftwareType.Game).Select(t => t.Id).OrderBy(id => id);
         var u64 = ultimate.Versions[0].Hardware[0];
-        Assert.Equal(c64Games, ultimate.GetTemplates(ultimate.Versions[0], u64, RetroSoftwareType.Game).Select(t => t.Id).OrderBy(id => id));
+        // The large tile Mars Conquest is the Ultimate's own edition.
+        Assert.Equal(c64Games, ultimate.GetTemplates(ultimate.Versions[0], u64, RetroSoftwareType.Game).Select(t => t.Id)
+            .Where(id => id != MarsProjectAssets.LargeTemplateId).OrderBy(id => id));
         var c64Apps = c64Platform.GetTemplates(c64Platform.Versions[0], c64Platform.Versions[0].Hardware[0], RetroSoftwareType.Desktop).Select(t => t.Id).OrderBy(id => id);
         Assert.Equal(c64Apps, ultimate.GetTemplates(ultimate.Versions[0], u64, RetroSoftwareType.Desktop).Select(t => t.Id).OrderBy(id => id));
         Assert.Contains("word-processor", c64Apps);
