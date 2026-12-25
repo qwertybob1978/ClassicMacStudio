@@ -139,6 +139,7 @@ It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translat
 - **Mars Conquest**: a two-mission real-time strategy campaign for Macintosh, DOS, Amiga, C64 (also Ultimate) and Apple IIe, with native 1-bit Hercules and Macintosh editions ([manual](docs/games/types/strategy/rts/mars-conquest.md)).
 - **Ridgefall**: a first person shooter in a bump-mapped landscape for MS-DOS VGA, 386 or better ([manual](docs/games/types/shooter/first-person/ridgefall.md)).
 - **Lantern Reach** (wireframe space trading and combat) and **Thistle Raid** (diagonal bomber) for DOS VGA and Hercules, Amiga and Macintosh ([Lantern Reach](docs/games/types/simulation/space/lantern-reach.md), [Thistle Raid](docs/games/types/shooter/shoot-em-up/thistle-raid.md)).
+- **Native 1-bit screens**: the portable games (all but HCM) use the whole Hercules (720 x 348) and compact Macintosh (512 x 342) screen with 1-bit pictures of their own, editable in the Sprites editor.
 - **HCM**: a museum mystery with photographs converted for each machine ([manual](docs/games/types/adventure/investigation/hcm.md)).
 - **A sample for each genre**: puzzle, sports, management, strategy, action, adventure, racing, pinball, board, card and casino games, party RPG, tactics, fighting and stealth, each with editable assets and ending tests ([platforms and examples](docs/platforms-and-examples.md), [game overview](docs/games-overview.md)).
 

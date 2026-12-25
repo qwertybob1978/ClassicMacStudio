@@ -1731,8 +1731,10 @@ The About box shows the git commit the IDE was built from (`git describe --alway
 
 The help window shows a topic with WebView2 when the runtime is installed: `HelpIndex` keeps each topic's raw Markdown (`HelpTopic.Markdown`, sliced at level 2 and 3 headings outside code fences), `HelpHtmlView` converts it with Markdig (advanced extensions, raw HTML allowed), and a bundled `mermaid.min.js` (extracted to `%LOCALAPPDATA%\ClassicStudio\help-cache`, mapped to a virtual host) draws ```` ```mermaid ```` blocks per diagram, with an error box for a diagram that fails. Images load from the checkout's `docs` folder through a second virtual host; link clicks are posted back and resolved by `HelpIndex.ResolveLink`. Without WebView2 the plain FlowDocument viewer is used. The smoke test (`--smoke-test`) opens a topic with diagrams and fails when none are drawn or one reports an error.
 
-**Current state.** Mars Conquest, Thistle Raid, Lantern Reach and Depot Shift follow this rule. The other portable games
-still draw their 8 x 8 colour art through `retro_gfx.h` on Hercules and 1-bit Macintoshes; art for them is open work.
+**Current state.** Mars Conquest, Thistle Raid, Lantern Reach and every portable game on `retro_gfx.h` except HCM follow
+this rule. HCM still draws its pictures from the colour art on Hercules and 1-bit Macintoshes; native art for it is open
+work. None of the native screens has been checked in an emulator yet; they are tested with the host backend and compiled
+with Open Watcom and Retro68.
 
 ### Native 1-bit art for a portable game
 
@@ -1745,5 +1747,6 @@ own shape. A colour Macintosh ignores the call. The pictures of each game are li
 writes them to `<game>_mac.cmsprites` and `<game>_herc.cmsprites` (0 black, 1 lit, 2 transparent) and exports
 `mono_art.h`; the DOS and Macintosh builds export it again from the edited datasets. To add a game: give `MonoGameArt`
 its pictures in tile id order, include `mono_art.h` under `RETRO_GFX_MONO_ART` in the game header, call
-`mono_art_register()` after the colour art is defined, and add it to `MonoScreenTests`, which fails on a cell that has
+`mono_art_register()` after the colour art is defined, a leading `~` in the shapes mirrors a picture, `retro_gfx_mono_active()` lets a game pick other fill colours for
+the 1-bit screen (Sunset Circuit does), and add it to `MonoScreenTests`, which fails on a cell that has
 no picture.
