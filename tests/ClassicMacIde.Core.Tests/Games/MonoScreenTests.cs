@@ -23,6 +23,7 @@ public sealed class MonoScreenTests
             ("starfall-guard", "1.......   .........."),
             ("canyon-strike", "1....... ............."),
             ("torchlight-crypt", "1....... ...."),
+            ("comet-courier", "1....... ..........."),
         })
         {
             foreach (var (mode, width, height) in new[] { (1, 512, 342), (2, 720, 348) })

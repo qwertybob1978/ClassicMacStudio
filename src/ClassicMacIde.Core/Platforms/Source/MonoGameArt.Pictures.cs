@@ -21,6 +21,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.ArcadeBaseId] = ("arcade", Arcade()),
         [PortableGameTemplate.CanyonBaseId] = ("canyon", Canyon()),
         [PortableGameTemplate.CryptBaseId] = ("crypt", Crypt()),
+        [PortableGameTemplate.CometBaseId] = ("comet", Comet()),
     };
 
     /// <summary>A map square of the grid games at 8 x 8 logical pixels and doubled (ids 64 and up), from the same shapes.</summary>
@@ -355,4 +356,41 @@ internal static partial class MonoGameArt
             Actor("bat1", 22, "e 8 7 3 3.5; p 5 7 0 12 2 5; p 11 7 16 12 14 5; -b 7 6 1 1; -b 9 6 1 1"),
         ];
     }
+
+    private static Picture[] Comet()
+    {
+        const string body = "e 8 5 4 4; -b 9 4 2 2; b 5 10 6 9; l 10 12 14 15; ";
+        string[] poses =
+        [
+            body + "l 6 19 3 26; l 9 19 13 26", body + "l 7 19 7 26; l 9 19 9 26",
+            body + "l 6 19 6 23; l 6 23 3 25; l 9 19 11 26", body + "l 6 19 3 23; l 9 19 13 21; l 5 12 2 7",
+        ];
+        const string crawl = "e 8 9 7 4; -b 10 7 2 2; l 3 12 2 13; l 7 12 7 13; l 12 12 13 13";
+        return
+        [
+            Tile("sky", 0, ""),
+            Tile("grass", 1, "b 0 0 16 3; h 0 3 16 4; b 3 9 2 2; b 11 11 2 2"),
+            Tile("dirt", 2, "b 3 3 2 2; b 11 6 2 2; b 6 10 2 2"),
+            Tile("platform", 3, "b 0 0 16 5; -b 3 2 2 1; -b 11 2 2 1"),
+            Tile("spike", 4, "p 0 14 4 3 8 14; p 8 14 12 3 16 14"),
+            Tile("gem", 5, "p 8 2 13 7 8 13 3 7; -l 5 7 8 4"),
+            Tile("key_card", 6, "r 2 3 12 8; b 4 5 3 3; l 8 6 12 6; l 8 8 11 8"),
+            Tile("ammo", 7, "b 4 7 3 6; b 9 7 3 6; p 4 7 5.5 2 7 7; p 9 7 10.5 2 12 7"),
+            Tile("heart", 8, "e 5 5 3.5 3.5; e 11 5 3.5 3.5; p 1.7 6 14.3 6 8 13"),
+            Tile("spring", 9, "b 2 12 12 2; l 4 11 12 9; l 12 9 4 7; l 4 7 12 6; b 2 3 12 2"),
+            Tile("flag0", 10, "l 4 1 4 13; r 5 2 8 5"),
+            Tile("flag1", 11, "l 4 1 4 13; p 5 1 14 4 5 8"),
+            Tile("lock", 12, "r 1 0 14 14; o 8 5 3 3; b 4 6 8 6; -b 7 8 2 3"),
+            Tile("exit", 13, "r 2 0 12 14; l 5 7 11 7; l 11 7 8 4; l 11 7 8 10"),
+            .. poses.Select((pose, i) => Wide("hero_right" + i, 14 + 2 * i, 1, 2, pose)),
+            Actor("crawler", 22, crawl),
+            Actor("drone", 23, "e 8 8 5 4; -b 6 7 4 2; l 1 3 14 3; l 8 3 8 4"),
+            Actor("turret", 24, "b 4 9 8 5; e 8 9 4 3; b 0 6 6 2; l 5 7 7 8"),
+            Actor("shot", 25, "b 3 6 10 2"),
+            Actor("bolt", 26, "e 8 7 3 3"),
+            .. poses.Select((pose, i) => Wide("hero_left" + i, 27 + 2 * i, 1, 2, "~" + pose)),
+            Actor("crawler_left", 35, "~" + crawl),
+        ];
+    }
+
 }
