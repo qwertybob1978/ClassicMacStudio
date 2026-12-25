@@ -10,11 +10,14 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.FlipId] = ("flip", Flip()),
         [PortableGameTemplate.TwentyOneId] = ("twentyone", Cards()),
         [PortableGameTemplate.ReelsId] = ("reels", Reels()),
+        [PortableGameTemplate.WatershedId] = ("watershed", Watershed()),
     };
 
     private static Picture Tile(string name, int id, string shapes) => new(name, id, 1, 1, false, shapes);
 
     private static Picture Big(string name, int id, string shapes) => new(name, id, 2, 2, false, shapes);
+
+    private static Picture BigActor(string name, int id, string shapes) => new(name, id, 2, 2, true, shapes);
 
     private static Picture Actor(string name, int id, string shapes) => new(name, id, 1, 1, true, shapes);
 
@@ -87,4 +90,20 @@ internal static partial class MonoGameArt
         Big("seven", 20, "b 6 3 20 5; p 26 3 26 8 18 26 11 26 20 8"),
         Big("star", 24, "p 16 1 19.5 10 30 10 21.5 16 25 26 16 20 7 26 10.5 16 2 10 12.5 10"),
     ];
+
+    private static Picture[] Watershed() =>
+    [
+        Tile("land", 0, "b 3 4 1 1; b 11 10 1 1"),
+        Tile("wood", 1, "p 8 1 13 10 3 10; b 7 10 2 3"),
+        Tile("ridge", 2, "l 1 12 6 3; l 6 3 9 8; l 9 8 11 5; l 11 5 14 12"),
+        Tile("water", 3, "l 1 4 4 2; l 4 2 7 4; l 8 10 11 8; l 11 8 14 10"),
+        Tile("meadow", 4, "l 4 10 4 6; l 4 10 2 8; l 4 10 6 8; l 12 6 12 2; l 12 6 10 4; l 12 6 14 4"),
+        Tile("fog", 5, "h 0 0 16 14"),
+        Big("town", 16, "r 0 0 32 28; p 4 12 10 5 16 12; b 6 12 8 12; -b 9 17 2 7; p 16 14 23 7 30 14; b 18 14 10 10; -b 22 18 2 6"),
+        Big("rival_town", 20, "b 0 0 32 28; -p 4 12 10 5 16 12; -b 6 12 8 12; b 9 17 2 7; -p 16 14 23 7 30 14; -b 18 14 10 10; b 22 18 2 6"),
+        BigActor("scout", 24, "e 14 7 4 4; p 10 11 18 11 20 20 8 20; l 10 20 7 26; l 18 20 21 26; l 25 3 25 25; p 25 3 30 6 25 9"),
+        BigActor("guard", 28, "e 18 6 5 4; b 13 11 10 10; b 14 21 3 6; b 19 21 3 6; p 4 9 12 9 12 17 8 23 4 17; -b 7 12 2 6"),
+        BigActor("rival", 32, "e 16 8 6 5; -b 13 7 2 2; -b 17 7 2 2; p 8 26 16 13 24 26; l 6 3 11 6; l 26 3 21 6"),
+    ];
+
 }

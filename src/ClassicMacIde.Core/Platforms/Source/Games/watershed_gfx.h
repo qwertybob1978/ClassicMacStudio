@@ -3,6 +3,9 @@
 #define RETRO_ART_WATERSHED
 #include "retro_art.h"
 #include "retro_gfx_game.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 
 #define MAP_COL ((32 - 2 * WIDTH) / 2)
 #define MAP_ROW 3
@@ -14,6 +17,9 @@ static int retro_open(const char *title)
     if (retro_gfx_open(title)) return 0;
     for (i = 0; i < WATER_TOWN; ++i) art_define(i, art_watershed[i]);
     for (i = WATER_TOWN; i < WATER_ART_COUNT; ++i) art_define2x((unsigned char)(BIG_TILES + 4 * (i - WATER_TOWN)), art_watershed[i]);
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     return 1;
 }
 

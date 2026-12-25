@@ -12,6 +12,7 @@ public sealed class MonoScreenTests
         foreach (var (game, keys) in new[]
         {
             ("depot-shift", ".."), ("cellar-chase", "........"), ("flip-fields", "1..."), ("twentyone-table", " .. ........................................."), ("lucky-reels", " . ........................"),
+            ("watershed-strategy", "1......."),
         })
         {
             foreach (var (mode, width, height) in new[] { (1, 512, 342), (2, 720, 348) })
