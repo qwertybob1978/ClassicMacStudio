@@ -86,6 +86,7 @@ public static class TemplatePreviews
     /// <summary>The image of a template relative to <c>docs/images</c>, or null when none was captured.</summary>
     public static string? RelativePath(string platformId, string templateId)
     {
+        templateId = Source.DesktopEditions.BaseTemplate(templateId);
         if (Desktop.TryGetValue(templateId, out var byPlatform))
         {
             return byPlatform.GetValueOrDefault(platformId);

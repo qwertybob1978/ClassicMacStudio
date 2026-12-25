@@ -20,6 +20,7 @@
     <EmbeddedResource Include="..\..\tutorial\games\strategy\other\4x-strategy-precursor\cpm\watershed.cmhex" LogicalName="ClassicMacIde.Games.watershed.cmhex" />
     <EmbeddedResource Include="..\..\tutorial\games\sports\team\association-football\dos\touchline.cmdata" LogicalName="ClassicMacIde.Games.touchline.cmdata" />
     <EmbeddedResource Include="..\..\tutorial\games\puzzle\logic-and-spatial\sokoban-puzzle\cpm\depot.cmdata" LogicalName="ClassicMacIde.Games.depot.cmdata" />
+    <EmbeddedResource Include="Platforms\Source\Desk\*.c;Platforms\Source\Desk\*.h" LogicalName="ClassicMacIde.Desk.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\RiscOs\retro_g*.c" LogicalName="ClassicMacIde.Games.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\RiscOs\riscos*.*;Platforms\Source\RiscOs\ss_term_riscos.c;Platforms\Source\RiscOs\libc\*.h" LogicalName="ClassicMacIde.RiscOs.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\Nes\*.s;Platforms\Source\Nes\*.cfg" LogicalName="ClassicMacIde.Nes.%(Filename)%(Extension)" />

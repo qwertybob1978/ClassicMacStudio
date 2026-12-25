@@ -179,6 +179,7 @@ It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translat
 - **Ask the assistant** (Claude, OpenAI, or a local model); every edit it makes needs your approval ([assistant](docs/userManual.md#the-assistant)).
 - **Build, test and run** in an emulator, with scripted game tests and an MCP server for AI assistants.
 - **Write disks**: floppy images, or real floppies through Greaseweazle and OpenCBM ([floppy hardware](docs/floppy-hardware.md)).
+- **Desktop editions**: on Atari ST/STE (GEM) and Archimedes/Risc PC (RISC OS Wimp), every game, the word processor and the spreadsheet also run in a window of the native desktop, with menus ([ST](docs/platforms/atari-st.md#gem-desktop-editions), [RISC OS](docs/platforms/archimedes.md#wimp-desktop-editions)). Macintosh games have their window and menu bar.
 - **PC extras**: PCem hardware emulation, NEC V20 and coprocessor options (Hercules builds are standard for a V20 with an 8087), and [EMS and PicoMEM support](docs/userManual.md#extended-pc-support-picomem-and-ems).
 
 ## Downloads

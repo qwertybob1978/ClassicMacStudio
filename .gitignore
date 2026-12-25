@@ -116,6 +116,8 @@ images/
 !/docs/images/games/floodplain-signals.png
 !/docs/images/games/kiln-circuit.png
 !/docs/images/games/glass-archive.png
+!/docs/images/games/mars-conquest-atari-st-gem-window.png
+!/docs/images/games/depot-shift-riscos-wimp.png
 !/docs/images/overview/
 /docs/images/overview/*
 !/docs/images/overview/mars-conquest-*.png
@@ -138,6 +140,12 @@ images/
 !/docs/images/apps/spreadsheet-atari-st.png
 !/docs/images/apps/word-processor-atari-st.png
 !/docs/images/apps/word-processor-atari-st-mono.png
+!/docs/images/apps/word-processor-atari-st-gem.png
+!/docs/images/apps/word-processor-atari-st-gem-save.png
+!/docs/images/apps/spreadsheet-atari-st-gem.png
+!/docs/images/apps/word-processor-riscos-wimp.png
+!/docs/images/apps/spreadsheet-riscos-wimp.png
+!/docs/images/apps/word-processor-archimedes-wimp.png
 !/docs/images/apps/petwin-form-atari8.png
 !/docs/images/apps/petwin-form-vic20.png
 !/docs/images/apps/petwin-form-zx-spectrum.png

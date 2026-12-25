@@ -554,6 +554,42 @@ static void gfx_wait_tick(void)
     gfx_last_tick = now;
 }
 
+/* A normal Macintosh application has a menu bar: the Apple menu (About and the desk accessories) and File > Quit. */
+static MenuHandle gfx_apple_menu;
+
+static void gfx_menus(const unsigned char *title)
+{
+    MenuHandle file;
+    unsigned char about[280];
+    unsigned short n, i;
+    static const char prefix[] = "About ";
+    for (i = 0; i < 6; ++i) about[i + 1] = (unsigned char)prefix[i];
+    for (n = 0; n < title[0] && n < 60; ++n) about[7 + n] = title[n + 1];
+    about[0] = (unsigned char)(6 + n);
+    gfx_apple_menu = NewMenu(128, "\p\024");
+    AppendMenu(gfx_apple_menu, about);
+    AppendMenu(gfx_apple_menu, "\p(-");
+    AppendResMenu(gfx_apple_menu, 'DRVR');
+    InsertMenu(gfx_apple_menu, 0);
+    file = NewMenu(129, "\pFile");
+    AppendMenu(file, "\pQuit/Q");
+    InsertMenu(file, 0);
+    DrawMenuBar();
+}
+
+/* A chosen menu item; 1 for Quit. */
+static int gfx_menu_choice(long choice)
+{
+    short menu = (short)(choice >> 16), item = (short)(choice & 0xFFFF);
+    unsigned char name[256];
+    if (menu == 128 && item > 2) {
+        GetMenuItemText(gfx_apple_menu, item, name);
+        OpenDeskAcc(name);
+    }
+    HiliteMenu(0);
+    return menu == 129 && item == 1;
+}
+
 int retro_gfx_open(const char *title)
 {
     Rect bounds;
@@ -652,6 +688,7 @@ int retro_gfx_open(const char *title)
         ? NewCWindow(0, &bounds, window_title, true, noGrowDocProc, (WindowPtr)-1, true, 0)
         : NewWindow(0, &bounds, window_title, true, noGrowDocProc, (WindowPtr)-1, true, 0);
     if (!gfx_window) return -1;
+    gfx_menus(window_title);
     SetPort(gfx_window);
 #ifdef RETRO_FPS
     fps_reset(TickCount());
@@ -756,7 +793,10 @@ static int poll_key(int physical)
     case keyDown:
     case autoKey:
         key = (int)(event.message & charCodeMask);
-        if (event.modifiers & cmdKey) return (key == 'q' || key == 'Q' || key == 'w' || key == 'W') ? RETRO_QUIT : 0;
+        if (event.modifiers & cmdKey) {
+            if (gfx_menu_choice(MenuKey((short)key))) return RETRO_QUIT;
+            return (key == 'w' || key == 'W') ? RETRO_QUIT : 0;
+        }
         if (physical) {
             static const unsigned char function_keys[] = {122, 120, 99, 118, 96, 97, 98, 100, 101, 109};
             raw = (int)((event.message >> 8) & 255);
@@ -785,6 +825,8 @@ static int poll_key(int physical)
         return RETRO_REDRAW;
     case mouseDown:
         part = FindWindow(event.where, &clicked);
+        if (part == inMenuBar) return gfx_menu_choice(MenuSelect(event.where)) ? RETRO_QUIT : 0;
+        if (part == inSysWindow) SystemClick(&event, clicked);
         if (part == inGoAway && clicked == gfx_window && TrackGoAway(gfx_window, event.where)) return RETRO_QUIT;
         if (part == inDrag && clicked == gfx_window) DragWindow(gfx_window, event.where, &qd.screenBits.bounds);
         else if (part == inContent && clicked == gfx_window)
