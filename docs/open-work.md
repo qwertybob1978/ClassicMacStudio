@@ -22,7 +22,9 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
 ## RetroBASIC and LVGL
 
 - [~] Extend RetroBASIC to full usability, with desktop windows and LVGL statements ([plan](retrobasic-plan.md)).
-- [~] LVGL on every platform that can carry it, desktop applications first.
+- [x] LVGL on every platform that can carry it: Macintosh, Amiga, Atari ST, Archimedes A440, Risc PC and DOS.
+- [ ] LVGL follow-ups: send input to the programs in the emulators; run the STE, A7000 and colour Mac full-screen
+  profiles; hide or port the Amiga 500 full-screen form (fails on Kickstart 1.3); New Project preview images.
 
 ## Serial link
 

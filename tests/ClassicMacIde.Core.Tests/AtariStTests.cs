@@ -144,6 +144,13 @@ public sealed class AtariStTests : IDisposable
         Assert.True(capable.Designer);   // the LVGL form projects; games and C programs do not show it
     }
 
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory!.FullName, "ClassicMacIde.slnx"))) directory = directory.Parent;
+        return directory.FullName;
+    }
+
     /// <summary>Builds every template of a profile with the installed MiNT GCC (ATARI_GCC_HOME); skips without it.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
@@ -166,9 +173,11 @@ public sealed class AtariStTests : IDisposable
                 var file = GameWorkspace.CreateProject(DesignerPlatforms.For(AtariSt.Id), template.Id, Profile(profileId),
                     Path.Combine(folder.FullName, "Game.cmideproj"));
                 var directory = Path.GetDirectoryName(file)!;
-                var plan = SourceBuildPlan.Create(AtariSt.Id, profileId, "Game", directory, _root.FullName);
+                // The checkout, not the temporary folder: the LVGL templates compile the LVGL sources from it.
+                var plan = SourceBuildPlan.Create(AtariSt.Id, profileId, "Game", directory, RepositoryRoot());
                 Assert.True(plan.CanBuild, string.Join("; ", plan.Missing));
                 Directory.CreateDirectory(Path.Combine(directory, "build"));
+                foreach (var response in plan.Files) File.WriteAllText(response.Path, response.Content);
                 foreach (var step in plan.Steps)
                 {
                     var start = new ProcessStartInfo(step.FileName)

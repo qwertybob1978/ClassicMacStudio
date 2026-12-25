@@ -280,7 +280,11 @@ public sealed record SourceBuildPlan(
                     if (Source.AtariSt.IsMono(profileId)) defines.Add("-DRETRO_ST_MONO=1");
                     if (Source.AtariSt.IsSte(profileId)) defines.Add("-DRETRO_STE=1");
                     var gem = sources.Any(path => File.ReadAllText(path).Contains("<gem.h>", StringComparison.Ordinal));
-                    if (AmigaGccToolchain.UsesLvgl(sources))
+                    if (AmigaGccToolchain.UsesLvgl(sources) && !HasLvglSources(repositoryRoot))
+                    {
+                        missing.Add(MissingLvglSources);
+                    }
+                    else if (AmigaGccToolchain.UsesLvgl(sources))
                     {
                         var mono = Source.AtariSt.IsMono(profileId);
                         var (width, height) = Source.LvglForms.WindowSize(platformId, profileId);
@@ -317,7 +321,11 @@ public sealed record SourceBuildPlan(
                 {
                     var startup = Path.Combine(buildDirectory, "crt0.s");
                     files.Add(new BuildFile(startup, Source.AcornComputers.StartupAssembler(platformId).ReplaceLineEndings("\n")));
-                    if (AmigaGccToolchain.UsesLvgl(sources))
+                    if (AmigaGccToolchain.UsesLvgl(sources) && !HasLvglSources(repositoryRoot))
+                    {
+                        missing.Add(MissingLvglSources);
+                    }
+                    else if (AmigaGccToolchain.UsesLvgl(sources))
                     {
                         var (width, height) = Source.LvglForms.WindowSize(platformId, profileId);
                         steps.Add(riscosGcc.CreateLvglBuild(platformId, profileId,
@@ -386,6 +394,12 @@ public sealed record SourceBuildPlan(
 
         return new SourceBuildPlan(copies, files, steps, program, runner, missing, post, runPath, systemDisk, cartridge);
     }
+
+    private const string MissingLvglSources =
+        "the LVGL sources of a ClassicStudio checkout (platforms/dos/runtime/third_party/lvgl-v8.3)";
+
+    private static bool HasLvglSources(string repositoryRoot) =>
+        Directory.Exists(Path.Combine(Source.LvglForms.LvglDirectory(repositoryRoot), "src"));
 
     /// <summary>
     /// Finds the CP/M 3 system disk (a .d71 image the owner supplies) via CPM128_SYSTEM_DISK or <c>.local-tools/cpm128</c>.
