@@ -61,6 +61,9 @@ public sealed class RetroPalette
         new[] { 0xE0F8D0, 0x88C070, 0x346856, 0x081820 }.Select(FromRgb).ToArray(),
         isFixed: true);
 
+    /// <summary>The 16 logical colours of the Lynx games by default (see LynxArt).</summary>
+    public static RetroPalette LynxGame { get; } = new(Platforms.Source.LynxArt.DefaultColors.ToArray(), isFixed: false);
+
     /// <summary>A starting palette for a CLUT machine: an evenly spaced gray ramp the user then edits.</summary>
     public static RetroPalette GrayRamp(int count) => new(
         Enumerable.Range(0, count)

@@ -30,6 +30,7 @@ public sealed class RetroPlatformCatalog
         catalog.Register(Source.GameBoy.Create());
         catalog.Register(Source.Sega.CreateMasterSystem());
         catalog.Register(Source.Sega.CreateGameGear());
+        catalog.Register(Source.Lynx.Create());
 
         foreach (var machine in Source.RetroMachines.All)
         {

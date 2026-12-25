@@ -80,3 +80,7 @@ The pad flies, A fires, Start pauses and Select restarts. Speed on the NES: abou
 Pad flies, button 1 fires, Pause pauses. Speed in Mesen: about 14 game steps a second. The stage is wider than the Game Gear screen, so there is no Game Gear edition. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
 
 ![Canyon Strike on the Master System](../../../../images/platforms/sms-canyon-strike.png)
+
+## Atari Lynx
+
+The pad flies, A fires and Option 2 starts again. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

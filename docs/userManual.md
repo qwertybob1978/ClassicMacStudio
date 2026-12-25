@@ -70,6 +70,7 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 | [Nintendo NES](platforms/nes.md) | cc65, Mesen |
 | [Sega Master System and Game Gear](platforms/sega.md) | Z88DK, Mesen |
+| [Atari Lynx](platforms/lynx.md) | cc65, Handy (RetroArch) |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
@@ -140,6 +141,11 @@ For Sega Master System choose NTSC or PAL, and for Sega Game Gear its one profil
 games. Set the 16 colours in the **Palette** editor, draw in **Sprites** and **Tiles**, then **Build & Run**. The pad
 takes the place of the keyboard, and `build/eprom/` holds the chip image for an EPROM programmer. See the
 [Sega guide](platforms/sega.md) and the [first Sega cartridge tutorial](../tutorial/guides/sega-first-cartridge.md).
+
+For Atari Lynx choose the text program or one of the ten games. Set the colours in **Palette** (`palette.cmspal`, the
+16 logical colours of the art), draw in **Sprites** and **Tiles**, then **Build & Run**. The pad and the A, B, Option 1,
+Option 2 and Pause buttons take the place of the keyboard, and `build/eprom/` holds the cartridge image without its
+header. See the [Lynx guide](platforms/lynx.md) and the [first cartridge tutorial](../tutorial/guides/lynx-first-cartridge.md).
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.

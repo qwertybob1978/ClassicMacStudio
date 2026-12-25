@@ -90,3 +90,7 @@ Pad moves, button 2 undoes, button 1 with Start resets the level, Start goes to 
 ![Depot Shift on the Master System](../../../../images/platforms/sms-depot-shift.png)
 
 ![Depot Shift on the Game Gear](../../../../images/platforms/gamegear-depot-shift.png)
+
+## Atari Lynx
+
+The pad moves, B undoes, Option 2 resets the level and Option 1 goes to the next one. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

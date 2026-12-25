@@ -41,8 +41,9 @@ internal static class NesProject
         }
 
         files["retro_gfx_nes.c"] = defines + files["retro_gfx_nes.c"];
-        foreach (var (file, from, to) in Texts(game).Concat(Drawing(game)))
+        foreach (var (file, text, to) in Texts(game).Concat(Drawing(game)))
         {
+            var from = text.ReplaceLineEndings("\n");
             var source = files.GetValueOrDefault(file)?.ReplaceLineEndings("\n");
             if (source is null || !source.Contains(from, StringComparison.Ordinal))
             {

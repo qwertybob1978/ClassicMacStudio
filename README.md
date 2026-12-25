@@ -48,6 +48,12 @@ Every picture below was built by the IDE from a project of its own kind and capt
 <td align="center" width="25%"><img src="docs/images/platforms/gamegear-depot-shift.png" width="230" alt="Depot Shift on the Sega Game Gear"><br><sub>Game Gear (Depot Shift)</sub></td>
 <td align="center" width="25%"><img src="docs/images/platforms/gamegear-comet-courier.png" width="230" alt="Comet Courier on the Sega Game Gear"><br><sub>Game Gear (Comet Courier)</sub></td>
 </tr>
+<tr>
+<td align="center" width="25%"><img src="docs/images/platforms/lynx-cellar-chase.png" width="230" alt="Cellar Chase on the Atari Lynx"><br><sub>Atari Lynx (Cellar Chase)</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/lynx-starfall-guard.png" width="230" alt="Starfall Guard on the Atari Lynx"><br><sub>Atari Lynx (Starfall Guard)</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/lynx-comet-courier.png" width="230" alt="Comet Courier on the Atari Lynx"><br><sub>Atari Lynx (Comet Courier)</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/lynx-twentyone-table.png" width="230" alt="Twenty-One Table on the Atari Lynx"><br><sub>Atari Lynx (Twenty-One Table)</sub></td>
+</tr>
 </table>
 
 Applications travel too:
@@ -96,6 +102,7 @@ the project's platform and kind.
 | [MSX1 / MSX2](docs/platforms/msx.md) | Z88DK, openMSX |
 | [Nintendo NES](docs/platforms/nes.md) | cc65, Mesen (games only, controller) |
 | [Sega Master System and Game Gear](docs/platforms/sega.md) | Z88DK, Mesen (games only, pad) |
+| [Atari Lynx](docs/platforms/lynx.md) | cc65, Handy in RetroArch (games only) |
 | [Commodore PET](docs/platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](docs/platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |

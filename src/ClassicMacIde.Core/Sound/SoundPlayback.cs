@@ -40,6 +40,7 @@ public static class SoundPlaybackAdvisor
         "sms" => "Sega Master System",
         "gamegear" => "Sega Game Gear",
         "gameboy" => "Game Boy",
+        "lynx" => "Atari Lynx",
         _ => platformId,
     };
 

@@ -89,3 +89,9 @@ Pad runs, button 1 jumps, button 2 fires. On a Master System, Start is the Pause
 ![Comet Courier on the Master System](../../../../images/platforms/sms-comet-courier.png)
 
 ![Comet Courier on the Game Gear](../../../../images/platforms/gamegear-comet-courier.png)
+
+## Atari Lynx
+
+The pad runs, A jumps and B fires. The screen is a window that follows the courier. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
+
+![Comet Courier on the Atari Lynx](../../../../images/platforms/lynx-comet-courier.png)

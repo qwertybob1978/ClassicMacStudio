@@ -72,3 +72,7 @@ Up or button 2 raises the bet, button 1 spins, Left, Down and Right hold reels, 
 ![Lucky Reels on the Master System](../../../../images/platforms/sms-lucky-reels.png)
 
 ![Lucky Reels on the Game Gear](../../../../images/platforms/gamegear-lucky-reels.png)
+
+## Atari Lynx
+
+Up or B set the bet, A spins, Left, Down and Right hold a reel and Pause shows the pay table. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

@@ -29,7 +29,7 @@ public static class WorkshopGameAssets
 
     internal static bool IsTextGame(string id) => id is PortableGameTemplate.BellrootId or PortableGameTemplate.FloodplainId;
 
-    private static bool Compact(string platform) => platform is "c64" or "apple2" or "cpm-z80" or "msx" or "atari8" or "zx-spectrum" or "nes" or "sms" or "gamegear";
+    private static bool Compact(string platform) => platform is "c64" or "apple2" or "cpm-z80" or "msx" or "atari8" or "zx-spectrum" or "nes" or "sms" or "gamegear" or "lynx";
 
     internal static string PlatformFor(string backend, string? hardware) => backend switch
     {
@@ -48,6 +48,7 @@ public static class WorkshopGameAssets
         "retro_gfx_nes.c" => Nes.Id,
         // One Sega backend serves both consoles; the profile says which.
         "retro_gfx_sega.c" => hardware == Sega.GameGearProfile ? Sega.GameGearId : Sega.SmsId,
+        "retro_gfx_lynx.c" => Lynx.Id,
         _ => "mac",
     };
 

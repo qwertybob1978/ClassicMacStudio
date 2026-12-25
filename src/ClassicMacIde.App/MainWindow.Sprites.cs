@@ -45,6 +45,8 @@ public partial class MainWindow
         new("sms", "Master System metasprite 16x16 (four 8x8 sprites)", 16, 16, 16, RetroPalette.MasterSystemGame),
         new("gamegear", "Game Gear sprite 8x8 (15 colours and clear)", 8, 8, 16, RetroPalette.GameGearGame),
         new("gamegear", "Game Gear metasprite 16x16 (four 8x8 sprites)", 16, 16, 16, RetroPalette.GameGearGame),
+        new("lynx", "Lynx Suzy sprite 8x8 (15 colours and clear)", 8, 8, 16, RetroPalette.LynxGame),
+        new("lynx", "Lynx Suzy sprite 16x16 (15 colours and clear)", 16, 16, 16, RetroPalette.LynxGame),
         new("msx", "MSX1 sprite 16x16 (1 colour, TMS9918)", 16, 16, 16, RetroPalette.Tms9918),
         new("msx", "MSX2 sprite 16x16 (colour per line)", 16, 16, 16, RetroPalette.Msx2Game),
         new("msx", "MSX1 tile 8x8 (screen 2, 2 colours per row)", 8, 8, 16, RetroPalette.Tms9918),
@@ -405,6 +407,10 @@ public partial class MainWindow
             else if (CurrentSpriteFormat.PlatformId == "gameboy")
             {
                 text = GameBoyArtExporter.TilesC(name, [bitmap]);
+            }
+            else if (CurrentSpriteFormat.PlatformId == "lynx")
+            {
+                text = LynxSpriteExporters.SpritesC(name, [bitmap]);
             }
             else if (CurrentSpriteFormat.Name.Contains("sprite 16x16", StringComparison.Ordinal) &&
                 CurrentSpriteFormat.PlatformId == "msx")

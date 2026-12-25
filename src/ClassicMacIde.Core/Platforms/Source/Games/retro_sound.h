@@ -308,6 +308,20 @@ static void retro_sound_frames(void)
     while (count--) retro_sound_tick();
 }
 #define retro_gfx_present() (retro_gfx_present(), retro_sound_frames())
+#elif defined(__LYNX__)
+/* A Lynx game can take two or three video frames for one present(): the sequencer is stepped once for every frame
+ * that has passed, so the tune keeps its tempo. */
+#include <time.h>
+static clock_t snd_clock;
+static void retro_sound_frames(void)
+{
+    clock_t now = clock();
+    unsigned char count = (unsigned char)(now - snd_clock);
+    snd_clock = now;
+    if (count > 4) count = 4; /* after a pause do not rush through the tune */
+    while (count--) retro_sound_tick();
+}
+#define retro_gfx_present() (retro_gfx_present(), retro_sound_frames())
 #else
 #define retro_gfx_present() (retro_gfx_present(), retro_sound_tick())
 #endif

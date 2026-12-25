@@ -18,6 +18,8 @@
 #include "retro_nes.h"
 #elif defined(__SMS__)
 #include "retro_sega.h"
+#elif defined(__LYNX__)
+#include <lynx.h>
 #endif
 
 #define BIT(button) (1U << ((button) - 1))
@@ -168,6 +170,17 @@ static void devices(unsigned int bits[5])
         if (pad & SEGA_RIGHT) bits[i] |= BIT(8);
         if (pad & SEGA_1) bits[i] |= BIT(1);
         if (pad & SEGA_2) bits[i] |= BIT(2);
+    }
+#elif defined(__LYNX__)
+    /* The direction pad and buttons A and B are joystick 1 and 2. */
+    unsigned char i, pad = SUZY.joystick;
+    for (i = 1; i <= 2; ++i) if (requested[i]) {
+        if (pad & JOYPAD_UP) bits[i] |= BIT(5);
+        if (pad & JOYPAD_DOWN) bits[i] |= BIT(6);
+        if (pad & JOYPAD_LEFT) bits[i] |= BIT(7);
+        if (pad & JOYPAD_RIGHT) bits[i] |= BIT(8);
+        if (pad & BUTTON_OUTER) bits[i] |= BIT(1);
+        if (pad & BUTTON_INNER) bits[i] |= BIT(2);
     }
 #elif defined(__MSX__)
     unsigned char i, j;

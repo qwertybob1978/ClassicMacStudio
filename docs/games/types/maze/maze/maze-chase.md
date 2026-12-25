@@ -80,3 +80,9 @@ The view scrolls sideways across the maze and the score line is the window layer
 Pad steers, Pause pauses, button 1 with Pause starts again. Speed in Mesen: about 20 game steps a second. The stage is wider than the Game Gear screen, so there is no Game Gear edition. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
 
 ![Cellar Chase on the Master System](../../../../images/platforms/sms-cellar-chase.png)
+
+## Atari Lynx
+
+The pad steers, Option 1 or Pause pauses and Option 2 starts a new game. The whole maze is on the screen. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
+
+![Cellar Chase on the Atari Lynx](../../../../images/platforms/lynx-cellar-chase.png)

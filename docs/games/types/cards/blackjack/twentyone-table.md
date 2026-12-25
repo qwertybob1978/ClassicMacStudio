@@ -75,3 +75,9 @@ Left and Right set the bet, button 1 deals, button 2 hits, Down stands, Right do
 ![Twenty-One Table on the Master System](../../../../images/platforms/sms-twentyone-table.png)
 
 ![Twenty-One Table on the Game Gear](../../../../images/platforms/gamegear-twentyone-table.png)
+
+## Atari Lynx
+
+Left and right set the bet, A deals, B hits, Down stands, Right doubles and Option 2 starts a new game. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
+
+![Twenty-One Table on the Atari Lynx](../../../../images/platforms/lynx-twentyone-table.png)

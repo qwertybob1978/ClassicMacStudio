@@ -26,6 +26,7 @@ public static class PlatformEditors
         "nes" => new(Sprites: true, Tiles: true, Flow: false),
         "sms" or "gamegear" => new(Sprites: true, Tiles: true, Flow: false),
         "gameboy" => new(Sprites: true, Tiles: true, Flow: false),
+        "lynx" => new(Sprites: true, Tiles: true, Flow: false),
         _ => new(Sprites: false, Tiles: false, Flow: true),
     };
 }

@@ -81,3 +81,7 @@ Start begins a game against the computer (the other levels and two players need 
 ![Flip Fields on the Master System](../../../../images/platforms/sms-flip-fields.png)
 
 ![Flip Fields on the Game Gear](../../../../images/platforms/gamegear-flip-fields.png)
+
+## Atari Lynx
+
+Option 1 plays the medium computer and Pause starts a two-player game; the pad moves, A places, B switches hints and Option 2 returns to the menu. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

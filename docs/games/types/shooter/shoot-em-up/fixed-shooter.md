@@ -77,3 +77,9 @@ The pad moves (letting go stops), A fires, Start pauses and Select restarts. Spe
 Pad moves, button 1 fires, Pause pauses. Speed in Mesen: about 16 game steps a second. The stage is wider than the Game Gear screen, so there is no Game Gear edition. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
 
 ![Starfall Guard on the Master System](../../../../images/platforms/sms-starfall-guard.png)
+
+## Atari Lynx
+
+The pad moves, A fires, Option 1 or Pause pauses and Option 2 starts again. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
+
+![Starfall Guard on the Atari Lynx](../../../../images/platforms/lynx-starfall-guard.png)

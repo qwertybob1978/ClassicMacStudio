@@ -45,6 +45,7 @@ public sealed record PaletteCapabilities(
         new("nes", "Nintendo NES (2C02)", PaletteKind.Fixed, 2, 16, 64, false, "A fixed set of 64 colours; four palettes of three colours plus black are chosen per game in nes.cmdata (Data editor), and every 8 x 8 tile takes one of them."),
         new("sms", "Sega Master System", PaletteKind.SelectableSubset, 2, 16, 64, false, "16 colours of 64 (2 bits per channel) for the background and the sprites; colour 0 is clear in a sprite."),
         new("gamegear", "Sega Game Gear", PaletteKind.CustomClut, 4, 16, 4096, false, "16 colours of 4096 (4 bits per channel) for the background and the sprites; colour 0 is clear in a sprite."),
+        new("lynx", "Atari Lynx (Mikey)", PaletteKind.CustomClut, 4, 16, 4096, true, "16 of 4096 colours (4 bits per channel); the games' 16 logical colours, kept in palette.cmspal."),
         new("mda", "MDA", PaletteKind.None, 1, 2, 2, false, "Monochrome text, no colour."),
         new("hercules", "Hercules", PaletteKind.None, 1, 2, 2, false, "Monochrome graphics, no colour."),
         new("cga", "CGA", PaletteKind.SelectableOnly, 1, 4, 16, false, "Palette select only: two fixed palettes with intensity, background picks one of 16."),
@@ -78,6 +79,7 @@ public sealed record PaletteCapabilities(
             "nes" => "nes",
             "sms" => "sms",
             "gamegear" => "gamegear",
+            "lynx" => "lynx",
             "mac" => "mac",
             _ => null,
         };

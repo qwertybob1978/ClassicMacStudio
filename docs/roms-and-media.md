@@ -111,3 +111,10 @@ your own cartridge images. Do not add commercial cartridge images to a project o
 
 Mesen runs the cartridge images without a BIOS, so ClassicStudio needs and downloads no ROM files. The programs you
 build are your own cartridge images. Do not add commercial cartridge images to a project or to the repository.
+
+## Atari Lynx
+
+The Handy core starts the cartridges ClassicStudio builds without the console's boot ROM, so no ROM file is needed and
+none is downloaded. The log then says that `lynxboot.img` is missing; that is expected. The boot ROM is copyrighted: if
+you own a dump of your own console's, you may put it into RetroArch's `system` folder yourself. Do not add it, or
+commercial cartridge images, to a project or to the repository.

@@ -53,6 +53,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 | [Nintendo NES](platforms/nes.md) | cc65, Mesen |
 | [Sega Master System and Game Gear](platforms/sega.md) | Z88DK, Mesen |
+| [Atari Lynx](platforms/lynx.md) | cc65, Handy (RetroArch) |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
@@ -1571,6 +1572,26 @@ is `archimedes`, so editors, palette, sound chip (`vidc`) and game backends are 
   the application in HostFS, a boot task and a CMOS file that boots HostFS.
 - Tests: `AcornTests`. Set `CMS_RISCOS_BUILD` to a folder (and `RISCOS_GCC`) to build every template with the real
   compiler.
+
+## Atari Lynx
+
+`Platforms/Source/Lynx.cs` holds the platform `lynx` with its one profile, the list of offered games and the build plan
+(`cl65 -t lynx`, `-Ors`; `-Oi` makes cc65 2.19 emit an out-of-range branch). cc65 supplies the start-up code, the
+encrypted boot loader and the 64-byte `.lnx` header.
+
+| File | Content |
+|---|---|
+| `Games/retro_gfx_lynx.c` | The `retro_gfx.h` backend: Suzy sprites, a retained tile map, text, rectangles and sprites, the buttons as key events, two Mikey channels for sound. |
+| `Source/LynxProject.cs` | `lynx_view.h` (how each game maps onto 160 x 102), key defines, on-screen legends and two cheaper map loops. A replacement whose source line is gone throws. |
+| `Source/LynxArt.cs` | The default palette and the generated `lynx_palette.h`. |
+| `Source/LynxCartridge.cs` | `.lnx` header check and the headerless `.lyx` ROM. |
+| `Assets/LynxSpriteExporters.cs` | Literal four-bit Suzy data for the Sprites and Tiles editors. |
+| `Emulators/RetroArchRunner.cs` | Starts RetroArch with the Handy core. |
+
+The console has no tile map hardware, and drawing a whole field of tiles takes about ten video frames. The backend
+therefore keeps, for each of the two screen buffers, a bit per cell that is out of date and the places of the sprites,
+and draws everything only after a camera move, a changed rectangle or a new screen. A game that redraws unchanged cells
+costs almost nothing; one that clears the screen every step does not profit. Tests: `LynxPlatformTests`.
 
 ## Nintendo NES
 
