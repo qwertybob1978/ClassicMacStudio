@@ -208,8 +208,10 @@ internal static class PortableGameTemplate
     /// </summary>
     internal static bool Fits(string templateId, string platformId, string? hardwareId = null)
     {
-        // The ST's monochrome monitor gets no dithered copies of the colour art: only Mars Conquest has dedicated 1-bit art.
-        if (platformId == AtariSt.Id && AtariSt.IsMono(hardwareId) && IsGraphics(templateId) && BaseId(templateId) != MarsId)
+        // The ST's monochrome monitor gets no dithered copies of the colour art: only the games with native 1-bit art
+        // (and those drawn with lines and text) and Mars Conquest run full screen there.
+        if (platformId == AtariSt.Id && AtariSt.IsMono(hardwareId) && IsGraphics(templateId) && BaseId(templateId) != MarsId &&
+            !MonoGameArt.Handles(BaseId(templateId)) && BaseId(templateId) is not (VectorArenaId or CryptDelveId or PongDuelId))
             return false;
 
         if (ClassicComputers.Includes(platformId)) return ClassicComputers.Offers(platformId, templateId, hardwareId);
@@ -322,7 +324,8 @@ internal static class PortableGameTemplate
             common = [.. common, "retro_gfx_dirty.h"];
         if (graphics && backend != "retro_gfx_host.c")
             common = [.. common, "retro_gfx_fps.h"];
-        if (backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_host.c")
+        if (backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_host.c" ||
+            backend == "retro_gfx_atarist.c" && AtariSt.IsMono(hardwareId))
             common = [.. common, "retro_mono_canvas.h"];
         if (backend == "retro_gfx_apple2.c")
             common = [.. common, "retro_hgr_font.h", "retro_lcx.h"];
@@ -408,7 +411,8 @@ internal static class PortableGameTemplate
             if (backend == "retro_gfx_c64.c") sources[backend] = "#define RETRO_C64_MAX_TILES 64\n#define SAVE_POOL 8\n" + sources[backend];
             if (backend == "retro_gfx_apple2.c") sources[backend] = "#define RETRO_A2_MAX_TILES 64\n" + sources[backend];
             // The fill-based road of the DOS and host builds is too slow for the Amiga and the 68000 Macintosh: they draw it from tiles.
-            if (backend is "retro_gfx_amiga.c" or "retro_gfx_mac.c" or "retro_gfx_atarist.c" or MegaDrive.Backend) sources["main.c"] = "#define RACE_REDUCED 1\n" + sources["main.c"];
+            if (backend is "retro_gfx_amiga.c" or "retro_gfx_mac.c" or "retro_gfx_atarist.c" or MegaDrive.Backend &&
+                !(backend == "retro_gfx_atarist.c" && AtariSt.IsMono(hardwareId))) sources["main.c"] = "#define RACE_REDUCED 1\n" + sources["main.c"];
         }
         if (baseId == FlipId)
         {
@@ -463,7 +467,7 @@ internal static class PortableGameTemplate
         if (baseId == MarsId) MarsProjectAssets.Add(sources, backend, hardwareId);
         if (backend == "retro_game_sorcerer.c") RetroMachines.AddSorcererGlyphs(sources);
         EditorGameAssets.Add(sources, baseId, backend, hardwareId);
-        MonoGameArt.Add(sources, baseId, backend);
+        MonoGameArt.Add(sources, baseId, backend, hardwareId);
         WorkshopGameAssets.Add(sources, baseId, backend, hardwareId);
         FlightGameAssets.Add(sources, baseId, backend, hardwareId);
         // The full music edition switches the platform backend to its multi-voice tone code (see retro_gfx.h).

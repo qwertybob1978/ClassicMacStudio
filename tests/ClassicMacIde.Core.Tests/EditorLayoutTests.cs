@@ -709,6 +709,24 @@ public sealed class EditorLayoutTests
             new EditorPrefs(EditorIds.All, []), profileId).Ids);
     }
 
+    [Theory]
+    [InlineData("atari-st", "atari-st-mono", "depot_mac.cmsprites")]
+    public void NativeHighResolutionGamesShowTheSpriteEditorForTheirArt(string platformId, string profileId, string dataset)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "layout-native-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ExampleGames.Create(platformId, "depot-shift+gfx", directory, profileId);
+            Assert.True(File.Exists(Path.Combine(directory, "assets", "sprites", dataset)));
+            var profile = GameProfile.Detect(directory, "src");
+            Assert.True(EditorLayouts.Resolve(platformId, ProjectKind.Game, profile, EditorPrefs.Empty, profileId).Sprites);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
     [Fact]
     public void AHighResolutionAmigaGameShowsTheSpriteEditorForItsNativeArt()
     {

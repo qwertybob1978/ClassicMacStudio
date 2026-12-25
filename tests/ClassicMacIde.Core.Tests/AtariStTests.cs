@@ -39,10 +39,25 @@ public sealed class AtariStTests : IDisposable
         Assert.Contains("word-processor", ids);
         Assert.Contains("depot-shift", ids);
         Assert.Contains("mars-conquest+gfx", ids);
-        // Only Mars Conquest has dedicated 1-bit art: no other graphical game is offered for the monochrome monitor.
-        Assert.Equal(!AtariSt.IsMono(profileId), ids.Contains("depot-shift+gfx"));
-        Assert.Equal(AtariSt.IsMono(profileId), ids.Count(id => id.EndsWith("+gfx", StringComparison.Ordinal)) == 1);
+        Assert.Contains("depot-shift+gfx", ids);
+        // Without dedicated 1-bit art a graphical game is not offered for the monochrome monitor.
+        Assert.Equal(!AtariSt.IsMono(profileId), ids.Contains("thistle-meadows+gfx") || ids.Contains("lantern-garden+gfx") || ids.Contains("hcm+gfx"));
         Assert.Equal(AtariSt.IsMono(profileId) ? 640 : 320, Profile(profileId).ScreenWidth);
+    }
+
+    [Theory]
+    [InlineData(AtariSt.StMono)]
+    [InlineData(AtariSt.SteMono)]
+    public void MonochromeGamesShipNativeFullScreenArt(string profileId)
+    {
+        var project = GameWorkspace.CreateProject(DesignerPlatforms.For(AtariSt.Id), "depot-shift+gfx", Profile(profileId),
+            Path.Combine(_root.FullName, "Depot.cmideproj"));
+        var directory = Path.GetDirectoryName(project)!;
+
+        Assert.True(File.Exists(Path.Combine(directory, "src", "mono_art.h")));
+        Assert.True(File.Exists(Path.Combine(directory, "src", "retro_mono_canvas.h")));
+        Assert.True(File.Exists(Path.Combine(directory, "assets", "sprites", "depot_mac.cmsprites")));
+        Assert.Contains("RETRO_ST_MONO", File.ReadAllText(Path.Combine(directory, "src", "retro_gfx_atarist.c")));
     }
 
     [Fact]

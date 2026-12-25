@@ -123,6 +123,12 @@ word processor and the spreadsheet. Choose the machine and the monitor in the wi
 editions of the games and Mars Conquest's own 640 x 400 edition, and has no Palette tab. Follow the
 [Atari ST guide](platforms/atari-st.md) or the [Depot Shift tutorial](../tutorial/guides/atari-st-depot-shift.md).
 
+**High-resolution games.** To get games with art drawn for a larger screen, choose one of these machines in the wizard:
+**Amiga 1200, Workbench 3.1 high resolution** (640 x 512 window)
+or an **Atari ST/STE with a monochrome monitor** (640 x 400, 1-bit). Edit the art in the Sprites editor
+(`<game>_hires.cmsprites`, or `<game>_mac.cmsprites` on the ST) and build again. See the
+[matrix](high-resolution-matrix.md) for what each machine offers.
+
 **Desktop editions.** On the Atari ST/STE, the Archimedes and the Risc PC, each game and the two applications are
 listed a second time with **(GEM window)** / **(GEM desktop)** or **(Wimp window)** / **(Wimp desktop)**. Choose that
 entry to get a program that runs in a window of the machine's own desktop, with menus. Editors, assets and Build & Run

@@ -12,13 +12,13 @@ higher usable mode), **other** (left to another task).
 |---|---|---|---|
 | Amiga (Workbench 3.1) | 320 x 256 full screen; Workbench window with doubled pixels | 640 x 512 interlaced window | done, see below |
 | Amiga 500 (Workbench 1.3) | 640 x 256 window with doubled pixels | 640 x 256 native art | open |
-| Atari ST/STE, mono monitor | low resolution colour; mono window editions with dithered art | 640 x 400, 1-bit art | open |
+| Atari ST/STE, mono monitor | text editions, Mars Conquest; mono window editions with dithered art | 640 x 400, native 1-bit art full screen | done, see below |
 | Atari ST/STE, colour | 320 x 200, 16 colours | 640 x 200 has 4 colours only | none |
 | Macintosh Plus, SE, Classic | 512 x 342 1-bit native art | (already native) | done earlier |
 | Macintosh colour | 256 x 192 scaled by 1 or 2 | 640 x 480 with 16 x 16 cells | open |
 | DOS Hercules | 720 x 348 1-bit native art | (already native) | done earlier |
 | DOS VGA | mode 13h, 320 x 200 | 640 x 480, 16 colours | open |
-| Acorn Archimedes, Risc PC | 320 x 256 class mode | 640 x 480 | open |
+| Acorn Archimedes, Risc PC | 320 x 256 class mode | 640 x 480 | open, see below |
 | Commodore 128, 80 column | VDC text and spreadsheet editions | VDC 640 x 200 games | other (C128 work) |
 | Commodore 64, C64 Ultimate | VIC-II 320 x 200 (bitmap) | none | other (C64 work) |
 | MSX2 | screen 5, 256 x 192 | screen 7, 512 x 212 | open |
@@ -27,6 +27,20 @@ higher usable mode), **other** (left to another task).
 | Mega Drive | 320 x 224 mode | none | none |
 | NES, Master System, Game Gear, Game Boy, Lynx | fixed | none | none |
 | ZX Spectrum, VIC-20, PET, Plus/4, BBC, CPC, Oric, TRS-80, Sorcerer, Osborne, CP/M | one usable mode for these programs | not examined | open |
+
+## Atari ST monochrome, 640 x 400
+
+The games that have 1-bit art (the Macintosh set, 16 x 14 pixel cells), plus Vector Arena, Crypt Delve and Pong Duel
+(lines and text) and Mars Conquest (its own art): done. HCM, Lantern Reach and Thistle Raid: open, no 1-bit art. The
+word processor, spreadsheet and text games already used 640 x 400. Each graphical edition was run in Hatari (ST, EmuTOS)
+for one screenshot; none was played, and the STE profile was not run.
+
+## Risc PC, 640 x 480
+
+Tried and not shipped. A mode 28 backend with the native 16 x 16 art built for all games, and Depot Shift and Breakwater
+Ledger drew correctly in RPCEmu, but Metro Planner, Sunset Circuit and Starfall Guard showed a black screen (both the
+recompiler and the interpreter). Small changes to the code made Metro Planner work, so the cause is a fault that depends
+on how the program is laid out in memory; it was not found. The work is on the local branch `wip/riscpc-hires-a2631`.
 
 ## Amiga, Workbench 3.1 high resolution
 

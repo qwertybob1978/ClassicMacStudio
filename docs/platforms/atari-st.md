@@ -51,9 +51,13 @@ For a game, follow [Depot Shift on the Atari ST](../../tutorial/guides/atari-st-
 
 - **Colour monitor:** the graphical editions use low resolution. The portable 256 x 192 picture is centred on the
   screen; drawing is double-buffered in software, sprites included. The text editions draw with the system font.
-- **Monochrome monitor:** the text editions, in 16 x 16 pixel cells, and **Mars Conquest**, which has its own 1-bit art
-  and draws the full 640 x 400 screen. Other graphical games are not offered: they have colour art only, and
-  ClassicStudio does not dither it for a 1-bit screen.
+- **Monochrome monitor:** the text editions, in 16 x 16 pixel cells, and the graphical editions, which use the whole
+  640 x 400 screen with native 1-bit art. **Mars Conquest** has its own art. The other games use the 1-bit pictures of
+  the Macintosh editions (16 x 14 pixel cells, a 512 x 336 playfield centred on the screen), stored as
+  `assets/sprites/<game>_mac.cmsprites`; edit them in the Sprites editor and build again. Games without such art (HCM,
+  Lantern Reach, Thistle Raid) have no monochrome graphical edition. Colour art is never dithered for this screen.
+
+![Depot Shift on the monochrome monitor](../images/games/depot-atari-st-mono-hires.png)
 
 ![Mars Conquest on the monochrome monitor](../images/platforms/atari-st-mars-mono.png)
 
@@ -85,7 +89,7 @@ close box and mover, and share the screen with desk accessories. Build and run i
 - **Colour:** low resolution is used as it is. The desktop's menu and title bars take 22 of the 200 lines, so the
   picture is 178 lines high: the last line of some text rows is left out.
 - **Monochrome:** the graphical games are offered here too, drawn 512 pixels wide with an ordered dither of the colour
-  art (the full-screen editions still offer only text games and Mars Conquest). Mars Conquest's 640 x 400 edition fills
+  art (the full-screen editions use native 1-bit art instead). Mars Conquest's 640 x 400 edition fills
   the whole screen and has no window edition.
 - **Word processor:** File (New, Open and Save with the file selector), Edit (cut, copy, paste, select all, find,
   replace) and Style (bold, italic, underline, alignment, word count); click and drag to select, scroll with the slider,
@@ -129,7 +133,8 @@ physical disk has not been tried.
 Every template was built with the toolchain for all four profiles. In Hatari 2.6.1 with EmuTOS the following were seen
 on screen: TOS program, GEM window, sound demo (STE), Depot Shift (colour and monochrome text), Sunset Circuit (STE),
 HCM (colour), Mars Conquest (colour and monochrome), the spreadsheet and the word processor, and booting from `.st` and
-`.msa` images. Keys, the joystick and the mouse were exercised by a test program that feeds TOS's keyboard buffer and
+`.msa` images. The monochrome graphical editions with native art were also run in Hatari, one screenshot each, without
+playing them. Keys, the joystick and the mouse were exercised by a test program that feeds TOS's keyboard buffer and
 vectors, not by a physical keyboard. Sound was not listened to. The other games have been built but not run.
 
 ## Not included yet

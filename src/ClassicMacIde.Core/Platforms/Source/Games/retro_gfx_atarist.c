@@ -7,7 +7,9 @@
  * - Text uses the ROM 8 x 8 font, opaque on black.
  * - Keys: cursor keys and w a s d, space, e, Return; the joystick in port 1; Esc leaves.
  * - Sound: the YM2149 (channel = voice). On an STE, noise effects also play a sample through DMA sound.
- * The monochrome monitor is not supported by this backend: retro_gfx_open() fails there. */
+ * The monochrome profiles (-DRETRO_ST_MONO=1) use the whole 640 x 400 high resolution screen instead: the native 1-bit
+ * canvas of retro_mono_canvas.h with the game's own 16 x 14 art (mono_art.h), 512 x 336 in the middle. The colour
+ * profiles fail to open on a monochrome monitor, and the monochrome ones on a colour monitor. */
 #include <mint/osbind.h>
 #include <string.h>
 #include "retro_gfx.h"
@@ -25,6 +27,104 @@
 #ifndef RETRO_QUIT
 #define RETRO_QUIT 257
 #endif
+
+#ifdef RETRO_ST_MONO
+
+/* ---- the high-resolution monochrome screen ---------------------------------------------------------------------- */
+
+#define NAT_W 640
+#define NAT_H 400
+#define NAT_CW 16
+#define NAT_FAR
+#define NAT_GLYPH(code, row, x) (st_font8[(code) + (row) * st_font8_width] & (0x80u >> (x)))
+#include "retro_mono_canvas.h"
+
+static unsigned char mono_background[NAT_SIZE], mono_frame[NAT_SIZE];
+static unsigned char *screen_base;
+static unsigned char opened;
+static short old_colour0;
+
+int retro_gfx_open(const char *title)
+{
+    (void)title;
+    if (opened) return 0;
+    if (!st_monochrome()) return 1;
+    st_find_font();
+    screen_base = st_screen_start(2);
+    old_colour0 = (short)Setcolor(0, -1);
+    Setcolor(0, 0);                        /* bit 0 clear: 0 is black and 1 is lit */
+    memset(screen_base, 0, NAT_SIZE);
+    st_input_start(0, 0, 0);
+    st_is_ste();
+    nat_start(mono_background, mono_frame);
+    opened = 1;
+    retro_gfx_present();
+    return 0;
+}
+
+void retro_gfx_close(void)
+{
+    if (!opened) return;
+    st_sound_off();
+    st_dma_stop();
+    st_input_stop();
+    memset(screen_base, 0, NAT_SIZE);
+    Setcolor(0, old_colour0);
+    st_screen_stop();
+    nat_screen = 0;
+    opened = 0;
+}
+
+void retro_gfx_get_info(RetroGfxInfo *info)
+{
+    info->native_width = 512;
+    info->native_height = 336;
+    info->colors = 2;
+    info->scale = 2;
+    info->hardware_sprites = 0;
+    info->dithered = 0;
+    info->pixel_aspect_x100 = 100;
+}
+
+/* The colour tiles are not used: every cell shows the native picture registered for its id. */
+void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64]) { (void)id; (void)pixels; }
+int retro_gfx_mono_active(void) { return 1; }
+void retro_gfx_mono_begin(void) {}
+
+void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const unsigned char *mask,
+                            unsigned char row_bytes, unsigned char cells_wide, unsigned char cells_high)
+{
+    nat_register(id, bits, mask, row_bytes, cells_wide, cells_high);
+}
+
+void retro_gfx_clear(unsigned char color) { if (opened) nat_clear(color); }
+void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id) { if (opened) nat_tile(col, row, id); }
+void retro_gfx_fill(short x, short y, short w, short h, unsigned char color) { if (opened && w > 0 && h > 0) nat_fill(x, y, w, h, color); }
+void retro_gfx_frame(short x, short y, short w, short h, unsigned char color) { if (opened && w > 0 && h > 0) nat_frame(x, y, w, h, color); }
+void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color) { if (opened) nat_line(x1, y1, x2, y2, color); }
+void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, const char *text) { if (opened) nat_text(col, row, color, text); }
+
+void retro_gfx_sprite_ex(unsigned char slot, short x, short y, unsigned char id, unsigned char w_tiles, unsigned char h_tiles)
+{
+    if (opened) nat_sprite(slot, x, y, id, w_tiles, h_tiles);
+}
+
+void retro_gfx_sprite(unsigned char slot, short x, short y, unsigned char id) { retro_gfx_sprite_ex(slot, x, y, id, 1, 1); }
+
+void retro_gfx_present(void)
+{
+    if (!opened) return;
+#ifdef RETRO_FPS
+    fps_draw(st_ticks(), 200);
+#endif
+    nat_compose();
+    Vsync();
+    if (nat_show_bottom > nat_show_top)
+        memcpy(screen_base + (long)nat_show_top * NAT_STRIDE_BYTES, mono_frame + (long)nat_show_top * NAT_STRIDE_BYTES,
+               (size_t)(nat_show_bottom - nat_show_top) * NAT_STRIDE_BYTES);
+}
+
+#else
 
 #define SCENE_WORDS 64                     /* words per scene line: 16 groups of 4 planes */
 #define SCREEN_WORDS 80
@@ -383,6 +483,8 @@ void retro_gfx_present(void)
             dirty_rect(save_g0[s] * 16, save_y0[s], (save_g0[s] + save_groups[s]) * 16 - 1, save_y0[s] + save_rows[s] - 1);
         }
 }
+
+#endif /* RETRO_ST_MONO */
 
 /* ---- sound ---- */
 

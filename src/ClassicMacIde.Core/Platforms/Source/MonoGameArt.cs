@@ -20,13 +20,15 @@ internal static partial class MonoGameArt
     /// <summary>A picture: the tile id it is registered at, its size in cells and its shapes (design units 16 x 14 per cell).</summary>
     private sealed record Picture(string Name, int Id, int Wide, int High, bool Sprite, string Shapes, int Zoom = 1);
 
-    private static bool IsNativeBackend(string backend) => backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_host.c";
+    private static bool IsNativeBackend(string backend, string? hardwareId) =>
+        backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_host.c" ||
+        backend == "retro_gfx_atarist.c" && AtariSt.IsMono(hardwareId);
 
     internal static bool Handles(string baseId) => Games.ContainsKey(baseId);
 
-    internal static void Add(Dictionary<string, string> sources, string baseId, string backend)
+    internal static void Add(Dictionary<string, string> sources, string baseId, string backend, string? hardwareId = null)
     {
-        if (!IsNativeBackend(backend) || !Games.TryGetValue(baseId, out var game)) return;
+        if (!IsNativeBackend(backend, hardwareId) || !Games.TryGetValue(baseId, out var game)) return;
         var mac = Create(game.Pictures, MacCell);
         var hercules = Create(game.Pictures, HerculesCell);
         sources[game.Stem + "_mac" + SpriteDataset.FileExtension] = mac.ToJson();

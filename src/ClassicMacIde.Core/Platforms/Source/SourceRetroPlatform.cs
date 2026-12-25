@@ -359,6 +359,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             written.AddRange(RetroMachineAssets.Refresh(projectDirectory, SourceFolderName, machine));
         }
 
+        written.AddRange(MonoGameArt.Refresh(projectDirectory, SourceFolderName));
         written.AddRange(MonoGameArt.RefreshHires(projectDirectory, SourceFolderName));
         written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
         written.AddRange(ClassicGameAssets.Refresh(projectDirectory, SourceFolderName, Id));

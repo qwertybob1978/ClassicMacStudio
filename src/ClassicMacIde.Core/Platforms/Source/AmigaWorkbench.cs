@@ -70,7 +70,7 @@ public static class AmigaWorkbench
         sources["retro_amiga_audio.h"] = "/* The audio.device sound of retro_gfx_amiga.c. */\n" + fullScreen[audio..audioEnd];
         foreach (var (name, content) in Library(profileId)) sources[name] = content;
         if (!IsHires(profileId)) return;
-        sources[Backend] = HiresDefine + sources[Backend];
+        sources["retro_gfx.h"] = HiresDefine + sources["retro_gfx.h"];
         if (templateId is not null && PortableGameTemplate.IsGraphics(templateId))
             MonoGameArt.AddHires(sources, templateId[..^PortableGameTemplate.GraphicsSuffix.Length]);
     }

@@ -84,16 +84,28 @@ void retro_gfx_mono_begin(void);
 int retro_gfx_mono_active(void);
 #endif
 
-/* High-resolution Amiga editions (hires interlaced, 16 x 16 screen pixels per cell): a game that brings colour art drawn
+/* The Atari ST's monochrome monitor (640 x 400): the full-screen backend with its own 16 x 14 1-bit art. */
+#if defined(__atarist__) && defined(RETRO_ST_MONO) && defined(__has_include)
+#if __has_include("retro_gfx_atarist.c")
+#define RETRO_GFX_MONO_ART 1
+#define RETRO_MONO_CW 16
+#define RETRO_MONO_CH 14
+void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const unsigned char *mask,
+                            unsigned char row_bytes, unsigned char cells_wide, unsigned char cells_high);
+void retro_gfx_mono_begin(void);
+int retro_gfx_mono_active(void);
+#endif
+#endif
+
+/* High-resolution editions (RETRO_HIRES, set on top of this header by the project: the Amiga interlaced Workbench window),
+ * 16 x 16 screen pixels per cell: a game that brings colour art drawn
  * for them (hires_art.h, one byte per pixel, 0..15 or RETRO_TRANSPARENT) registers it for a block of tile ids in the same
  * way; retro_gfx_define_tile() then leaves those ids alone. Lines and text are drawn at the screen's own pixels. */
-#if defined(__AMIGA__) && defined(__has_include)
-#if __has_include("hires_art.h")
+#ifdef RETRO_HIRES
 #define RETRO_GFX_MONO_ART 1
 #define retro_gfx_mono_begin() ((void)0)
 #define retro_gfx_mono_active() 0
 void retro_gfx_native_picture(unsigned char id, const unsigned char *pixels, unsigned char cells_wide, unsigned char cells_high);
-#endif
 #endif
 
 /* Sprites: slot 0..RETRO_GFX_MAX_SPRITES-1, pixel position (may be partly off screen), tile id of the top-left

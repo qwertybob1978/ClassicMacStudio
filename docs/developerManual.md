@@ -1856,10 +1856,13 @@ no picture.
 `MonoGameArt.AmigaHires.cs` draws the same shape lists at 16 x 16 pixels per cell, with a colour string per picture
 (`HiresColours`: an optional `=X` background, then one hex digit per shape). A project gets `<game>_hires.cmsprites`
 (colours 0..15 and 16 = transparent) and `hires_art.h`; `mono_art.h` includes it, so the games use their existing
-`mono_art_register()` hook. `retro_gfx.h` switches the hook on when the project has `hires_art.h` (`__has_include`);
+`mono_art_register()` hook. `retro_gfx.h` switches the hook on under `RETRO_HIRES`, which the project conversion writes
+on top of that header;
 `retro_gfx_native_picture()` registers one byte-per-pixel art for a block of tile ids, after which
 `retro_gfx_define_tile()` leaves those ids alone. The Amiga window backend implements it under `RETRO_HIRES` (16 x 16
-cells, a Scale2x-smoothed font, native lines); `retro_wb.c` under `RWB_HIRES_SCREEN` opens a 640 x 512 interlaced public
+cells, a Scale2x-smoothed font, native lines). The Atari ST monochrome full-screen backend
+(`retro_gfx_atarist.c` under `RETRO_ST_MONO`) reuses the Macintosh 1-bit art through `retro_mono_canvas.h`
+(640 x 400). `retro_wb.c` under `RWB_HIRES_SCREEN` opens a 640 x 512 interlaced public
 screen when the Workbench is lower. Another backend can reuse the art by implementing that one function. Tests:
 `AmigaWorkbenchTests` and `EditorLayoutTests`.
 
