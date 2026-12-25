@@ -1,0 +1,137 @@
+using ClassicMacIde.Core.Platforms;
+using ClassicMacIde.Core.Platforms.Source;
+using ClassicMacIde.Core.Platforms.Source.Petwin;
+
+namespace ClassicMacIde.Core.Basic;
+
+/// <summary>What RetroBASIC knows about one hardware profile of a platform.</summary>
+/// <param name="PlatformId">The platform of the project.</param>
+/// <param name="ProfileId">The hardware profile.</param>
+/// <param name="Name">The name diagnostics use.</param>
+/// <param name="Backend">The console backend: <c>retro_console_&lt;backend&gt;.c</c>.</param>
+/// <param name="Capabilities">The capabilities RetroBASIC can use on this hardware.</param>
+/// <param name="PlatformNames">The names <c>PLATFORM("x")</c> answers yes to.</param>
+public sealed record BasicTargetProfile(
+    string PlatformId,
+    string ProfileId,
+    string Name,
+    string Backend,
+    IReadOnlySet<string> Capabilities,
+    IReadOnlySet<string> PlatformNames)
+{
+    /// <summary>Whether the machine has a capability; null for a name RetroBASIC does not know.</summary>
+    public bool? Has(string capability) =>
+        BasicTargets.CapabilityNames.Contains(capability) ? Capabilities.Contains(capability) : null;
+
+    /// <summary>Whether this is the named platform; null for a name RetroBASIC does not know.</summary>
+    public bool? IsPlatform(string name) =>
+        BasicTargets.KnownPlatformNames.Contains(name) ? PlatformNames.Contains(name) : null;
+}
+
+/// <summary>
+/// The platforms RetroBASIC builds for. Every platform of the catalog has either a target or an explicit reason why
+/// not (a test checks this).
+/// </summary>
+public static class BasicTargets
+{
+    private const string Color = "color", Sound = "sound", Timer = "timer";
+
+    /// <summary>
+    /// The capability names of <c>HAS("x")</c>. Those no platform has yet (graphics, joystick, ...) are known names that
+    /// answer no, so that a program written for a later release still compiles with its fallback.
+    /// </summary>
+    public static IReadOnlySet<string> CapabilityNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        Color, Sound, Timer, "graphics", "joystick", "paddle", "mouse", "windows", "files", "float", "ports", "memory",
+        "serial", "printer",
+    };
+
+    private sealed record Platform(string Backend, string[] Names, string[] Capabilities);
+
+    private static readonly Dictionary<string, Platform> Supported = new(StringComparer.Ordinal)
+    {
+        ["dos-x86"] = new("dos", ["dos-x86", "dos"], [Color, Sound, Timer]),
+        ["amiga"] = new("amiga", ["amiga"], [Sound, Timer]),
+        ["c64"] = new("cbm", ["c64"], [Color, Sound, Timer]),
+        ["c64u"] = new("cbm", ["c64u", "c64"], [Color, Sound, Timer]),
+        ["apple2"] = new("apple", ["apple2", "apple"], [Sound]),
+        ["cpm-z80"] = new("cpm", ["cpm-z80", "cpm"], [Sound]),
+        ["atari8"] = new("atari", ["atari8", "atari"], [Sound, Timer]),
+        ["zx-spectrum"] = new("spectrum", ["zx-spectrum", "spectrum"], [Color, Sound, Timer]),
+        ["vic20"] = new("cbm", ["vic20", "vic"], [Color, Timer]),
+        ["msx"] = new("msx", ["msx"], [Sound, Timer]),
+        ["pet"] = new("cbm", ["pet"], [Timer]),
+        ["plus4"] = new("cbm", ["plus4"], [Color, Timer]),
+        ["oric"] = new("atmos", ["oric"], [Timer]),
+        ["bbc"] = new("bbc", ["bbc"], [Sound]),
+        ["cpc"] = new("cpc", ["cpc"], [Sound, Timer]),
+    };
+
+    private static readonly Dictionary<string, string> UnsupportedPlatforms = new(StringComparer.Ordinal)
+    {
+        ["mac"] = "RetroBASIC has no Macintosh console yet.",
+        ["atari-st"] = "RetroBASIC has no Atari ST console yet.",
+        ["archimedes"] = "RetroBASIC has no RISC OS console yet.",
+        ["riscpc"] = "RetroBASIC has no RISC OS console yet.",
+        ["trs80"] = "RetroBASIC has no TRS-80 console yet.",
+        ["nes"] = "RetroBASIC has no NES console yet, and the NES has no keyboard.",
+        ["sms"] = "RetroBASIC has no Master System console yet, and the Master System has no keyboard.",
+        ["gamegear"] = "RetroBASIC has no Game Gear console yet, and the Game Gear has no keyboard.",
+    };
+
+    public static IReadOnlySet<string> KnownPlatformNames { get; } = new HashSet<string>(
+        Supported.Values.SelectMany(platform => platform.Names)
+            .Concat(UnsupportedPlatforms.Keys).Concat(["c128"]),
+        StringComparer.OrdinalIgnoreCase);
+
+    public static bool Supports(string platformId) => Supported.ContainsKey(platformId);
+
+    /// <summary>Why a platform or hardware profile cannot build BASIC; null when it can.</summary>
+    public static string? Unsupported(string platformId, string? profileId = null)
+    {
+        if (!Supported.ContainsKey(platformId))
+        {
+            return UnsupportedPlatforms.GetValueOrDefault(platformId, $"RetroBASIC does not know the platform '{platformId}'.");
+        }
+
+        return profileId is ClassicComputers.Vic20Unexpanded or ClassicComputers.Vic20Ram3K
+            ? "RetroBASIC needs a VIC-20 with at least 8 KB of extra memory: choose an 8 KB or 32 KB profile."
+            : null;
+    }
+
+    /// <summary>The target of a supported platform and profile; see <see cref="Unsupported"/>.</summary>
+    public static BasicTargetProfile For(string platformId, string profileId)
+    {
+        if (Unsupported(platformId, profileId) is { } reason) throw new ArgumentException(reason, nameof(platformId));
+        var platform = Supported[platformId];
+        var names = platform.Names;
+        var name = Names.GetValueOrDefault(platformId, platformId);
+        if (platformId == "c64" && C128Native.IsNative(profileId))
+        {
+            names = ["c128"];
+            name = "Commodore 128";
+        }
+
+        return new BasicTargetProfile(
+            platformId, profileId, name, platform.Backend,
+            new HashSet<string>(platform.Capabilities, StringComparer.OrdinalIgnoreCase),
+            new HashSet<string>(names, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
+    {
+        ["dos-x86"] = "MS-DOS", ["amiga"] = "Amiga", ["c64"] = "Commodore 64", ["c64u"] = "Commodore 64 Ultimate",
+        ["apple2"] = "Apple II", ["cpm-z80"] = "CP/M", ["atari8"] = "Atari 8-bit", ["zx-spectrum"] = "ZX Spectrum",
+        ["vic20"] = "VIC-20", ["msx"] = "MSX", ["pet"] = "Commodore PET", ["plus4"] = "Plus/4 and C16",
+        ["oric"] = "Oric", ["bbc"] = "BBC Micro", ["cpc"] = "Amstrad CPC",
+    };
+
+    public static string PlatformsWith(string capability) =>
+        string.Join(", ", Supported.Where(pair => pair.Value.Capabilities.Contains(capability)).Select(pair => Names[pair.Key]));
+
+    public static string UnknownCapability(string name) =>
+        $"'{name}' is not a capability. Known: {string.Join(", ", CapabilityNames.Order(StringComparer.Ordinal))}.";
+
+    public static string UnknownPlatform(string name) =>
+        $"'{name}' is not a platform. Known: {string.Join(", ", KnownPlatformNames.Order(StringComparer.Ordinal))}.";
+}

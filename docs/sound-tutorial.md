@@ -16,7 +16,8 @@ The same song arranged over eight SIDs (Neon Horizon, pattern 3): the *SIDs* box
 
 ## 1. Create the tutorial project
 
-Choose *Help > Create SID music tutorial project* and pick a song from the submenu:
+Choose *File > New Project*, the machine, software type *Desktop* and the template **Music tutorial: SID tracker (sound
+project)**. Then pick the song under **Song the program plays**:
 
 * **Grieg: In the Hall of the Mountain King** (Peer Gynt, Op. 46 No. 4, public domain, Mutopia Project),
 * **Bach: Prelude No. 1 in C** (BWV 846, public domain, Mutopia Project),
@@ -24,32 +25,26 @@ Choose *Help > Create SID music tutorial project* and pick a song from the subme
   chord stabs, a pad, two themes with their own melodies, a counter melody, a rising bridge and an outro.
   `scripts/music/make-neon-horizon.py` writes the notes, so you can read and change the composition.
 
-*Original synthesizer songs*, in the menu and in each machine's submenu, starts the project with one of nine longer songs
-([list](userManual.md#original-synthesizer-songs)).
+The same list offers nine longer original synthesizer songs ([list](userManual.md#original-synthesizer-songs)).
 
-The submenus *For an Amiga 500* and *For an Amiga 1200* make a four-channel **MOD tracker** project (see the
-[user manual](userManual.md)); the steps below follow the SID machines.
+An **Amiga 500 or 1200** has the template **Music tutorial: MOD tracker**, a four-channel project (see the
+[user manual](userManual.md)), and a **DOS PC** has **Music tutorial: DOS tracker**, a 12-track project (see
+[DOS tracker player](userManual.md#dos-tracker-player-ms-dos-sound-project)). The steps below follow the SID machines: the
+**Commodore 64 Ultimate** (8 SIDs), or a C128 in 80 columns or a C64 with the song arranged for the three voices of one SID.
 
-The submenu *For an MS-DOS PC* makes a 12-track **DOS tracker** project (see
-[DOS tracker player](userManual.md#dos-tracker-player-ms-dos-sound-project)).
-
-The songs at the top of the menu make a **Commodore 64 Ultimate** project (8 SIDs, which this tutorial follows). The submenus
-*For a Commodore 128, 80 columns* and *For a Commodore 64* make the same project with the song arranged for the three voices of
-one SID.
-
-The IDE creates `sound-tutorial-<machine>-<song>` in *Documents\ClassicStudio Projects* (a number is added when the folder
-exists) and opens it. It is a **sound project**, not a game: only the Code and Sound tabs are shown.
+The project is created with the name and in the folder you give the wizard, and opens. It is a **sound project**, not a
+game: only the Code and Sound tabs are shown.
 
 | File | What it is |
 |---|---|
 | `assets/sound/song.cmsound` | the song you picked, which the program plays and the Music designer opens |
-| `docs/songs/*.cmsound` | the other two songs; double-click one in the Project explorer to open it (they are kept outside `assets/` because the IDE loads every asset of `assets/` and the last one would replace the program's song) |
+| `docs/songs/*.cmsound` | the other songs; double-click one in the Project explorer to open it (they are kept outside `assets/` because the IDE loads every asset of `assets/` and the last one would replace the program's song) |
 | `src/main.c` | the on-screen tracker |
 | `src/sid_player.s` | the player, run from the interrupt |
 | `src/song.inc`, `src/song_info.h` | the song as the player reads it, regenerated from `song.cmsound` at every build; do not edit them |
 
 All songs are imported from the bundled examples; nothing is downloaded. `docs/SOUND-TUTORIAL.md` inside the project is a short
-reminder of this page. The same project is also in the new-project wizard as the template **SID tracker player (sound project)**.
+reminder of this page.
 
 Press *Build and Run* to see and hear it:
 
@@ -149,7 +144,7 @@ split the range on A7 and A8). The [platform specification](platform-specs/c64-u
 *The Tuneful Eight (Ultimate Edition)* is a C64 demo by The Tuneful Eight (Evoke 2019; code by Sokrates, music by LMan and others) that
 plays on eight SIDs. It is the reference for what a Commodore 64 Ultimate with eight UltiSIDs sounds like. It is copyrighted scene
 work with no licence to redistribute it, so ClassicStudio does **not** bundle it and cannot import it (it is a compiled program, not
-a MIDI or module file). *Help > Create SID music tutorial project > The Tuneful Eight...* opens its page on
+a MIDI or module file). *Help > The Tuneful Eight...* opens its page on
 [CSDb](https://csdb.dk/release/?id=182735); download `u64_124.zip` there (the firmware package that contains the demo and a
 configuration file for the Ultimate). According to the readme on that page, load the `.cfg` file on the device first (it maps the
 eight SIDs and sets the audio mixer), then load and run the `.prg`. Use it to compare your own song with the address map and

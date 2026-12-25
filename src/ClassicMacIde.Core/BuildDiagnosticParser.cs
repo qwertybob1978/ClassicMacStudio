@@ -23,10 +23,15 @@ public sealed record BuildDiagnostic(
 /// </summary>
 public static partial class BuildDiagnosticParser
 {
-    // file:line[:col]: error|warning|note: message   (GCC and Rez)
+    // file:line[:col]: error|warning|note: message   (GCC, Rez, Z88DK's sccz80; cc65 writes "Error:" and zsdcc "error 20:")
     [GeneratedRegex(
-        @"^(?<file>(?:[A-Za-z]:)?[^:\r\n]+?):(?<line>\d+):(?:(?<col>\d+):)?\s*(?<sev>fatal error|error|warning|note):\s*(?<msg>.+?)\s*$")]
+        @"^(?<file>(?:[A-Za-z]:)?[^:\r\n]+?):(?<line>\d+):(?:(?<col>\d+):)?\s*(?<sev>fatal error|error|warning|note|Fatal|Error|Warning|Note)(?: \d+)?:\s*(?<msg>.+?)\s*$")]
     private static partial Regex CompilerLine();
+
+    // file(line): Error! E1011: message   (Open Watcom)
+    [GeneratedRegex(
+        @"^(?<file>(?:[A-Za-z]:)?[^:(\r\n]+?)\((?<line>\d+)\):\s*(?<sev>Error|Warning|Note)!\s*(?<msg>.+?)\s*$")]
+    private static partial Regex WatcomLine();
 
     // file.c:(.text+0x1a): undefined reference to `sym'   or   file.c:123: undefined reference to `sym'
     [GeneratedRegex(
@@ -91,6 +96,15 @@ public static partial class BuildDiagnosticParser
                     compiler.Groups["col"].Success ? int.Parse(compiler.Groups["col"].Value) : 0,
                     Severity(compiler.Groups["sev"].Value),
                     compiler.Groups["msg"].Value));
+                continue;
+            }
+
+            var watcom = WatcomLine().Match(line);
+            if (watcom.Success)
+            {
+                Add(results, new BuildDiagnostic(
+                    watcom.Groups["file"].Value, int.Parse(watcom.Groups["line"].Value), 0,
+                    Severity(watcom.Groups["sev"].Value), watcom.Groups["msg"].Value));
                 continue;
             }
 

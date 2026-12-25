@@ -69,11 +69,13 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 | [Nintendo NES](platforms/nes.md) | cc65, Mesen |
+| [Sega Master System and Game Gear](platforms/sega.md) | Z88DK, Mesen |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
 
 For the Acorn machines see the [Acorn guide](platforms/archimedes.md): choose the platform, the machine and a template,
 then **Build & Run**; the build also writes the application folder and a bootable `.adf` disc for **Home > Disk image** and
@@ -126,12 +128,17 @@ For Nintendo NES choose NTSC or PAL, then the text program or one of the games. 
 `build/eprom/` holds the chip image for an EPROM programmer. See the [NES guide](platforms/nes.md) and the
 [first cartridge tutorial](../tutorial/guides/nes-first-cartridge.md).
 
+For Sega Master System choose NTSC or PAL, and for Sega Game Gear its one profile, then the text program or one of the
+games. Set the 16 colours in the **Palette** editor, draw in **Sprites** and **Tiles**, then **Build & Run**. The pad
+takes the place of the keyboard, and `build/eprom/` holds the chip image for an EPROM programmer. See the
+[Sega guide](platforms/sega.md) and the [first Sega cartridge tutorial](../tutorial/guides/sega-first-cartridge.md).
+
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.
 
 ### Other 8-bit machines (text stage)
 
-PET, Plus/4 and C16, Oric, BBC Micro and Amstrad CPC are built from one machine table. **File > New** offers a text screen program, the text
+PET, Plus/4 and C16, Oric, BBC Micro, Amstrad CPC and TRS-80 Model 4 / 4P are built from one machine table. **File > New** offers a text screen program, the text
 editions of the portable games that fit the machine, and the spreadsheet where it fits. There is no form designer,
 graphics or music.
 
@@ -149,6 +156,15 @@ regenerated from the documents.
 | Crypt Delve | Generator |
 
 The **Tests** pane is available for every game.
+
+On the TRS-80 Model 4 and 4P:
+
+1. **File > New**, choose **TRS-80 Model 4 and 4P**, the Model 4 or 4P profile, then a text program, a game or the
+   spreadsheet.
+2. **Build** writes a bootable disk `build/<name>.jv3` and `build/<name>.cmd`.
+3. **Build & Run** boots the disk in trs80gp (see [installing tools](installing-tools.md), component `trs80gp`).
+4. To put the disk on a floppy, use **Write floppy** with Greaseweazle. See the [TRS-80 guide](platforms/trs-80.md),
+   which also lists the keys and what has not been tried on hardware.
 
 ### Application or game
 
@@ -171,6 +187,26 @@ Game manuals are available in the **Game manuals** group in Help.
 
 The package carries the project, editable source, assets and documentation. Build output, ROMs and disk images stay out
 of the template.
+
+### RetroBASIC projects
+
+RetroBASIC is a BASIC that ClassicStudio compiles for the machine you choose. You write BASIC only; there is no
+interpreter on the target. This first release is for text programs. The [RetroBASIC reference](retrobasic-reference.md)
+describes every statement and function, with an example for each.
+
+1. **File > New**: pick the platform and hardware, the software type **Desktop application**, then **RetroBASIC
+   program** or **RetroBASIC text adventure**, a name and a location. The templates are offered for MS-DOS, Amiga, the
+   Commodore machines, Apple II, Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro and Amstrad CPC. A VIC-20 needs
+   at least 8 KB of extra memory. There is no BASIC for Macintosh, Atari ST or the Acorn 32-bit machines yet.
+2. Edit `src/main.bas` in **Code**. Other files are added with `#INCLUDE "file.bas"`. Errors are underlined while you
+   type and listed in the output; **F1** on a keyword opens its reference entry.
+3. **Build & Run**. The IDE checks the program, builds it with the machine's compiler and starts the emulator, as for a
+   C project of that machine. The built program is in `build/`. When a program is too large for the machine, the output
+   says what to reduce.
+4. To build without the IDE: `cms-test basic check MyProgram.cmideproj` or `cms-test basic build MyProgram.cmideproj`.
+
+To write the same kind of program in C, choose **C program on retro_console** (not offered for MS-DOS): it comes with the
+console and random number libraries that RetroBASIC uses.
 
 ## 2. The workspace
 
@@ -532,9 +568,9 @@ The template **SID tracker player** (Commodore 64, Commodore 128 native in 40 or
 project: a program that plays `assets/sound/song.cmsound` and shows it as a tracker while it plays. There is no game and no form,
 so only the Code and Sound tabs appear.
 
-1. *File > New Project*, pick the machine, software type *Desktop*, template **SID tracker player (sound project)**. A new
-   project starts with *Neon Horizon*. To start with one of the [original synthesizer songs](#original-synthesizer-songs),
-   use *Help > Create music tutorial project*.
+1. *File > New Project*, pick the machine, software type *Desktop*, template **Music tutorial: SID tracker (sound project)**. A new
+   project starts with *Neon Horizon*; under **Song the program plays** on the same page you can pick Grieg, Bach or one of the
+   [original synthesizer songs](#original-synthesizer-songs) instead.
 2. Open the Sound tab, edit or import a song, and save.
 3. *Build and Run*. SPACE pauses, R restarts, + and - step through the order list, cursor left and right page through the voices,
    1 to 7 mute a voice and Q quits.
@@ -550,9 +586,9 @@ The template **MOD tracker player** (Amiga 500 and Amiga 1200) makes a music pro
 `assets/sound/song.cmsound` as a ProTracker module through the four Paula channels and shows it on a 640 x 256 hires screen
 (640 x 200 on NTSC), with the waveform and level of every channel. Only the Code and Sound tabs appear.
 
-1. *File > New Project*, pick the Amiga 500 or 1200, software type *Desktop*, template **MOD tracker player (sound project)**.
-   A new project starts with *Neon Horizon*. *Help > Create music tutorial project > For an Amiga ...* makes the same
-   project with Neon Horizon, Grieg, Bach or one of the [original synthesizer songs](#original-synthesizer-songs).
+1. *File > New Project*, pick the Amiga 500 or 1200, software type *Desktop*, template **Music tutorial: MOD tracker (sound project)**.
+   A new project starts with *Neon Horizon*; under **Song the program plays** you can pick Grieg, Bach or one of the
+   [original synthesizer songs](#original-synthesizer-songs) instead.
    *Help > Amiga MOD tracker tutorial* walks through running and editing it
    ([guide](../tutorial/guides/amiga-mod-tracker.md), [sample project](../tutorial/samples/amiga-mod-tracker/)).
 2. In the Sound tab edit notes, instruments (Paula samples: import WAV or raw data, loop, volume, finetune) and effects, and
@@ -593,9 +629,9 @@ Hercules or VGA card; `/V:herc` or `/V:vga` forces that graphics screen when the
 The letters and icons of both graphics screens are `assets/charsets/tracker.cmchars`: edit them in the Charset tab, save and
 build again.
 
-1. *File > New Project*, pick a DOS machine, software type *Desktop*, template **DOS tracker player (sound project)**. A new
-   project starts with *Neon Horizon* over 12 tracks. *Help > Create SID music tutorial project > For an MS-DOS PC* makes the
-   same project with Neon Horizon, Grieg, Bach or one of the [original synthesizer songs](#original-synthesizer-songs).
+1. *File > New Project*, pick a DOS machine, software type *Desktop*, template **Music tutorial: DOS tracker (sound project)**. A new
+   project starts with *Neon Horizon* over 12 tracks; under **Song the program plays** you can pick Grieg, Bach or one of the
+   [original synthesizer songs](#original-synthesizer-songs) instead.
 2. In the Sound tab edit or import a song and pick the sound card if you want to fix it; save.
 3. *Build and Run* (Open Watcom; DOSBox-X to run it from the IDE). Without DOSBox-X the program is still built: copy
    `build/TRACKER.EXE` to the PC or emulator you use.
@@ -748,8 +784,8 @@ editor: for 8 SIDs split the range on A7 and A8; see the [platform specification
 and `-sid2address 0xd420` and so on. A `.sid` file is written for up to two SIDs only. Game sound: when the song reserves effect voices
 and has several tracks, **Game sound** export writes the multi-voice data and the SID count into the game; re-export and rebuild.
 
-**Worked example: an 8-SID song (Commodore 64 Ultimate).** The full walk-through, with a ready project under *Help > Create SID music tutorial project* (choose Grieg, Bach or the original Neon Horizon, for the Ultimate, a C128 in 80 columns or a C64; the submenu also opens the CSDb page of the third-party 8-SID demo *The Tuneful Eight*, which is not bundled), is the [sound tutorial](sound-tutorial.md). In short, to see all 24 voices at work without writing a song:
-1. *File > New Project*, platform **Commodore 64 Ultimate**, template **SID tracker player (sound project)**. Double-click
+**Worked example: an 8-SID song (Commodore 64 Ultimate).** The full walk-through, with a ready project from *File > New Project* (template **Music tutorial: SID tracker**, for the Ultimate, a C128 in 80 columns or a C64; *Help > The Tuneful Eight* opens the CSDb page of a third-party 8-SID demo, which is not bundled), is the [sound tutorial](sound-tutorial.md). In short, to see all 24 voices at work without writing a song:
+1. *File > New Project*, platform **Commodore 64 Ultimate**, template **Music tutorial: SID tracker (sound project)**. Double-click
    `assets/sound/song.cmsound` to open the Music designer.
 2. In the *Voices* group set **SIDs** to **8** and tick **Reserve effect voices**. The tooltip of the Voices text now lists the eight
    addresses `$D400, $D420, $D480, $D4A0, $D500, $D520, $D580, $D5A0` and a budget of 18 music voices plus 6 effect voices.
@@ -806,7 +842,7 @@ into the song.
 | Last Satellite | C sharp minor, 83 BPM: a weightless drift to a slow, big ending | LASTSAT |
 
 **Where to choose them.**
-* A new project: *Help > Create music tutorial project*, then the machine, then *Original synthesizer songs*.
+* A new project: *File > New Project*, pick a tracker template, then the song under **Song the program plays**.
 * An existing sound project: open `assets/sound/song.cmsound`, pick the song under *Example*, save, *Build and Run*.
 * On the running machine: key **S** in the Amiga and DOS trackers. The C64, C128 and Ultimate programs hold one song,
   the one in `assets/sound/song.cmsound` when they were built.

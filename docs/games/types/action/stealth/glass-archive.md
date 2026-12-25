@@ -37,3 +37,11 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad moves and A waits. Speed on the NES: turn based; not timed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Glass Archive on the NES](../../../../images/platforms/nes-glass-archive.png)
+
+## Sega Master System and Game Gear
+
+Pad moves, button 1 waits. On a Master System, Start is the Pause button. The game is turn based. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
+
+![Glass Archive on the Master System](../../../../images/platforms/sms-glass-archive.png)
+
+![Glass Archive on the Game Gear](../../../../images/platforms/gamegear-glass-archive.png)

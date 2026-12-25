@@ -392,6 +392,7 @@ public static class HelpLibrary
         ("docs/toolchain-and-emulators.md", "toolchains", "Toolchains and emulators", "Manuals"),
         ("docs/getting-started.md", "getting-started", "Getting started", "Manuals"),
         ("docs/installing-tools.md", "installing-tools", "Installing tools", "Manuals"),
+        ("docs/retrobasic-reference.md", "retrobasic-reference", "RetroBASIC reference", "Manuals"),
         ("docs/floppy-hardware.md", "floppy-hardware", "Floppy hardware", "Manuals"),
         ("docs/sound-tutorial.md", "sound-tutorial", "Sound tutorial: eight SIDs", "Manuals"),
         ("tutorial/guides/amiga-mod-tracker.md", "tutorial-amiga-mod-tracker", "Amiga MOD tracker tutorial", "Tutorials"),
@@ -421,6 +422,7 @@ public static class HelpLibrary
         ("docs/platforms/oric.md", "platform-oric", "Oric Atmos and Telestrat", "Platforms"),
         ("docs/platforms/bbc-micro.md", "platform-bbc-micro", "BBC Micro and Master 128", "Platforms"),
         ("docs/platforms/amstrad-cpc.md", "platform-amstrad-cpc", "Amstrad CPC", "Platforms"),
+        ("docs/platforms/trs-80.md", "platform-trs80", "TRS-80 Model 4 and 4P", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];
 

@@ -66,3 +66,11 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 Start begins a game against the medium computer player (the other levels and two players need number keys and are not offered), the pad moves, A places a disc, B switches hints and Select returns to the menu. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Flip Fields on the NES](../../../../images/platforms/nes-flip-fields.png)
+
+## Sega Master System and Game Gear
+
+Start begins a game against the computer (the other levels and two players need number keys and are not offered), the pad moves, button 1 places a disc, button 2 switches hints and button 1 with Start returns to the menu. On a Master System, Start is the Pause button. Speed in Mesen: about 30 game steps a second on the Master System, 33 on the Game Gear. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
+
+![Flip Fields on the Master System](../../../../images/platforms/sms-flip-fields.png)
+
+![Flip Fields on the Game Gear](../../../../images/platforms/gamegear-flip-fields.png)

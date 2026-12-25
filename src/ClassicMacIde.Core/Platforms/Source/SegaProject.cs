@@ -39,7 +39,12 @@ internal static partial class SegaProject
 
         files[Backend] = defines + files[Backend];
         var gameGear = platformId == Sega.GameGearId;
-        foreach (var (file, from, to) in gameGear ? GameGearLayout(game) : Texts(game))
+        // The Master System takes the NES edition's cheaper map drawing (one row a frame): its CPU needs it too. The
+        // Game Gear offers none of those games.
+        var changes = gameGear
+            ? GameGearLayout(game)
+            : [.. Texts(game), .. NesProject.Drawing(game).Select(c => (c.File, c.From, c.To.Replace("nes_", "sega_", StringComparison.Ordinal)))];
+        foreach (var (file, from, to) in changes)
         {
             var source = files.GetValueOrDefault(file)?.ReplaceLineEndings("\n");
             var find = from.ReplaceLineEndings("\n");

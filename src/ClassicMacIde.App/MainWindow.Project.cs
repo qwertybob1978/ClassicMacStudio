@@ -64,7 +64,10 @@ public partial class MainWindow
 
         try
         {
-            var targetFile = GameWorkspace.CreateProject(newPlatform, templateId, profile, wizard.ProjectFilePath);
+            // A tracker project is the music tutorial project: the chosen song and the others beside it.
+            var targetFile = wizard.SelectedSongId is { } song
+                ? Core.Sound.SoundTutorialProject.CreateAt(wizard.ProjectFilePath, song, profile.Id)
+                : GameWorkspace.CreateProject(newPlatform, templateId, profile, wizard.ProjectFilePath);
             if (!OpenProjectFile(targetFile))
             {
                 return false;
@@ -76,7 +79,7 @@ public partial class MainWindow
             return true;
         }
         catch (Exception error) when (
-            error is IOException or UnauthorizedAccessException or ArgumentException)
+            error is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
         {
             StatusText.Text = $"Could not create project files: {error.Message}";
             return false;
@@ -190,7 +193,10 @@ public partial class MainWindow
                 _nonVisualComponents,
                 _formProperties,
                 _applicationInfo,
-                _platform.Id);
+                _platform.Id)
+            {
+                Language = _projectLanguage,
+            };
             if (_platform.Id == "mac" && !CurrentProjectIsLvglForm &&
                 MacProjectSourceWriter.FindStandaloneBackend(Path.Combine(ProjectFolder!, ProjectSourceFolder)) is null)
             {
@@ -300,6 +306,7 @@ public partial class MainWindow
             FormTypeNameEditor.Text = project.FormTypeName;
             _formProperties = project.FormProperties;
             _applicationInfo = project.ApplicationInfo;
+            _projectLanguage = project.Language;
             TargetProfileSelector.SelectedItem = _platform.TargetProfiles.Single(
                 profile => profile.Id == project.TargetProfileId);
             if (_platform.Id == "mac" && TargetProfileSelector.SelectedItem is MacTargetProfile target &&

@@ -23,9 +23,15 @@
     <EmbeddedResource Include="Platforms\Source\RiscOs\riscos*.*;Platforms\Source\RiscOs\ss_term_riscos.c;Platforms\Source\RiscOs\libc\*.h" LogicalName="ClassicMacIde.RiscOs.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\Nes\*.s;Platforms\Source\Nes\*.cfg" LogicalName="ClassicMacIde.Nes.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\Ultimate\*.c;Platforms\Source\Ultimate\*.h" LogicalName="ClassicMacIde.Ultimate.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Platforms\Source\Trs80\*.*" LogicalName="ClassicMacIde.Trs80.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Platforms\Source\Apps\*.c;Platforms\Source\Apps\*.h;Platforms\Source\Apps\*.r" LogicalName="ClassicMacIde.Apps.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Sound\Players\*.s;Sound\Players\*.c;Sound\Players\*.h;Sound\Players\*.cmchars" LogicalName="ClassicMacIde.Players.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Sound\Examples\*.mod;Sound\Examples\*.mid" LogicalName="ClassicMacIde.MusicExamples.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Basic\Runtime\*.c;Basic\Runtime\*.h" LogicalName="ClassicMacIde.Basic.Runtime.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Basic\Templates\*.bas;Basic\Templates\*.c" LogicalName="ClassicMacIde.Basic.Templates.%(Filename)%(Extension)" />
+    <Compile Remove="Basic\Templates\**" />
+    <EmbeddedResource Include="..\..\docs\retrobasic-reference.md" LogicalName="ClassicMacIde.Basic.Reference.md" />
+    <EmbeddedResource Include="Basic\Library\*.bas" LogicalName="ClassicMacIde.Basic.Library.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

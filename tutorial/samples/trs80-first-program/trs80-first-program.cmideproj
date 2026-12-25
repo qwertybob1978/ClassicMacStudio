@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 4,
+  "ide": "ClassicStudio 1.0.0",
+  "name": "FirstProgram",
+  "platformId": "trs80",
+  "targetProfileId": "trs80-model4",
+  "formTitle": "FirstProgram",
+  "formTypeName": "MainForm",
+  "formProperties": {
+    "showTitleBar": false,
+    "resizable": false,
+    "hasCloseBox": false,
+    "hasZoomBox": false,
+    "visible": true,
+    "centerOnScreen": true,
+    "movable": false,
+    "left": 24,
+    "top": 32,
+    "width": 640,
+    "height": 240
+  },
+  "applicationInfo": null,
+  "controls": [],
+  "components": []
+}

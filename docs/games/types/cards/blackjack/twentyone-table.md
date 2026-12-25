@@ -60,3 +60,11 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 Left and right set the bet, A deals, B hits, Down stands and Right doubles. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Twentyone Table on the NES](../../../../images/platforms/nes-twentyone-table.png)
+
+## Sega Master System and Game Gear
+
+Left and Right set the bet, button 1 deals, button 2 hits, Down stands, Right doubles. On a Master System, Start is the Pause button. Speed in Mesen: about 43 game steps a second on the Master System, 43 on the Game Gear. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
+
+![Twenty-One Table on the Master System](../../../../images/platforms/sms-twentyone-table.png)
+
+![Twenty-One Table on the Game Gear](../../../../images/platforms/gamegear-twentyone-table.png)

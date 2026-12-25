@@ -57,3 +57,11 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 Up or B changes the bet, A spins, Left, Down and Right hold the three reels and Start shows the pay table. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Lucky Reels on the NES](../../../../images/platforms/nes-lucky-reels.png)
+
+## Sega Master System and Game Gear
+
+Up or button 2 raises the bet, button 1 spins, Left, Down and Right hold reels, Start shows the pay table. On a Master System, Start is the Pause button. Speed in Mesen: about 35 game steps a second on the Master System, 38 on the Game Gear. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
+
+![Lucky Reels on the Master System](../../../../images/platforms/sms-lucky-reels.png)
+
+![Lucky Reels on the Game Gear](../../../../images/platforms/gamegear-lucky-reels.png)

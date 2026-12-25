@@ -33,6 +33,7 @@ public static class SpreadsheetApp
         "zx-spectrum" => "A working spreadsheet for the Spectrum's 32-column screen with VisiCalc-style commands, a text bar chart and sheets saved to tape. Fixed-point numbers, 10 x 30 cells.",
         "atari-st" => "A working spreadsheet for TOS: the 80-column screen of the monochrome or medium-resolution monitor, VisiCalc-style slash commands and a text bar chart.",
         "cpm-z80" => "A working spreadsheet for a CP/M terminal (ANSI/VT100 or the C128 CP/M ADM-31 terminal) with VisiCalc-style slash commands.",
+        "trs80" => "A working spreadsheet on the 80 x 24 screen of the Model 4 with VisiCalc-style slash commands, a text bar chart and sheets saved on the boot disk.",
         "archimedes" => "A working spreadsheet as a RISC OS desktop task: an 80-column window, VisiCalc-style commands, 26 x 100 cells with two decimals.",
         _ => "A working spreadsheet with formulas.",
     };
@@ -54,6 +55,7 @@ public static class SpreadsheetApp
             "atari-st" => TextFiles("ss_term_st.c"),
             "archimedes" => TextFiles("ss_term_riscos.c"),
             "msx" => TextFiles("ss_term_msx.c"),
+            RetroMachines.Trs80Id => [.. TextFiles("ss_term_trs80.c"), ("ss_trs80_file.c", "ss_trs80_file.c")],
             _ when RetroMachines.Find(platformId) is { SpreadsheetTerminal: { } terminal } => TextFiles(terminal),
             _ => throw new ArgumentException($"There is no spreadsheet for '{platformId}'.", nameof(platformId)),
         };

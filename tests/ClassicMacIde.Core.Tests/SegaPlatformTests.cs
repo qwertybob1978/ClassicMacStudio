@@ -112,10 +112,16 @@ public sealed class SegaPlatformTests : IDisposable
         Assert.Equal("sn76489", Assert.Single(Core.Sound.SoundChips.For(platform)).Id);
     }
 
-    /// <summary>Builds with the installed Z88DK and checks the cartridge image; skips when it is not installed.</summary>
+    /// <summary>
+    /// Builds with the installed Z88DK and checks the cartridge image; skips when it is not installed. Only a few
+    /// templates: the optimising compiler takes about half a minute a game.
+    /// </summary>
     [Theory]
-    [MemberData(nameof(Templates))]
-    public void EveryTemplateBuildsWithTheRealToolchain(string platform, string template)
+    [InlineData(Sega.SmsId, Sega.TextTemplateId)]
+    [InlineData(Sega.GameGearId, Sega.TextTemplateId)]
+    [InlineData(Sega.SmsId, "cellar-chase+gfx")]
+    [InlineData(Sega.GameGearId, "depot-shift+gfx")]
+    public void RepresentativeTemplatesBuildWithTheRealToolchain(string platform, string template)
     {
         var directory = CreateProject(platform, template);
         var plan = SourceBuildPlan.Create(platform, ProfileId(platform), "Hello", directory, directory,

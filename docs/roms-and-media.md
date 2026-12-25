@@ -41,6 +41,8 @@ ArcEm and RPCEmu contain no ROMs, and ClassicStudio downloads none.
 - Oric: you install Oricutron (with the ROMs its distribution carries) yourself.
 - BBC Micro: the B-em release carries the Acorn ROMs, so the tool installer downloads it only when you ask (`-Components b-em` or `-All`).
 - Amstrad CPC: the Caprice32 release the tool installer downloads carries the Amstrad CPC ROMs.
+- TRS-80 Model 4 / 4P: trs80gp has the ROMs and DOS disks built in, so the tool installer downloads it only when you ask
+  (`-Components trs80gp` or `-All`). The disks ClassicStudio builds contain no ROM or DOS code.
 
 ## Atari ST and STE
 
@@ -85,3 +87,8 @@ Use a CP/M 3 `.d71` system disk you own and select its folder under **CP/M 3 sys
 
 The console has no firmware, so Mesen needs no ROM files and ClassicStudio downloads none. The programs you build are
 your own cartridge images. Do not add commercial cartridge images to a project or to the repository.
+
+## Sega Master System and Game Gear
+
+Mesen runs the cartridge images without a BIOS, so ClassicStudio needs and downloads no ROM files. The programs you
+build are your own cartridge images. Do not add commercial cartridge images to a project or to the repository.

@@ -75,3 +75,11 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. A 22-column
 The pad moves, B undoes, Select resets the level and Start goes to the next one. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Depot Shift on the NES](../../../../images/platforms/nes-depot-shift.png)
+
+## Sega Master System and Game Gear
+
+Pad moves, button 2 undoes, button 1 with Start resets the level, Start goes to the next one. On a Master System, Start is the Pause button. Speed in Mesen: about 37 game steps a second on the Master System, 40 on the Game Gear. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
+
+![Depot Shift on the Master System](../../../../images/platforms/sms-depot-shift.png)
+
+![Depot Shift on the Game Gear](../../../../images/platforms/gamegear-depot-shift.png)

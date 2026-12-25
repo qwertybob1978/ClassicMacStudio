@@ -82,7 +82,7 @@ internal static class NesProject
     /// frame (a dot or gem that was taken is under a sprite until then); Canyon Strike steps its star pattern instead of
     /// dividing for every cell.
     /// </summary>
-    private static (string File, string From, string To)[] Drawing(string game) => game switch
+    internal static (string File, string From, string To)[] Drawing(string game) => game switch
     {
         "cellar-chase" =>
         [

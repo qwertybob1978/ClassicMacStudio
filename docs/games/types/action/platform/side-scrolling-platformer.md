@@ -81,3 +81,11 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad runs, A jumps and B fires. Speed on the NES: about 30 game steps a second. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Comet Courier on the NES](../../../../images/platforms/nes-comet-courier.png)
+
+## Sega Master System and Game Gear
+
+Pad runs, button 1 jumps, button 2 fires. On a Master System, Start is the Pause button. Speed in Mesen: about 18 game steps a second on the Master System, 18 on the Game Gear. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
+
+![Comet Courier on the Master System](../../../../images/platforms/sms-comet-courier.png)
+
+![Comet Courier on the Game Gear](../../../../images/platforms/gamegear-comet-courier.png)

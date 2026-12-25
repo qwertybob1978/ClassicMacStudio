@@ -1,0 +1,34 @@
+namespace ClassicMacIde.Core.Basic;
+
+public sealed class BasicOptions
+{
+    public int Base { get; set; }
+
+    public bool Explicit { get; set; }
+
+    public int StringSize { get; set; } = 80;
+
+    public int GosubDepth { get; set; } = 16;
+
+    /// <summary>Array bounds checks (OPTION CHECKS OFF removes them).</summary>
+    public bool Checks { get; set; } = true;
+
+    public HashSet<string> Accepted { get; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>A bound program: what the front end hands to the C emitter and the language service.</summary>
+public sealed class BasicProgram
+{
+    public required BasicTargetProfile Target { get; init; }
+
+    public required ScopeSymbol Main { get; init; }
+
+    public List<ProcedureSymbol> Procedures { get; } = [];
+
+    public BasicOptions Options { get; } = new();
+
+    public List<string> Data { get; } = [];
+
+    /// <summary>The source files, main program first; libraries are named <c>&lt;name.bas&gt;</c>.</summary>
+    public List<string> Files { get; } = [];
+}

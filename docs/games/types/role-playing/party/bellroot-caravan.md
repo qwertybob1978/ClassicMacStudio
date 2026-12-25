@@ -38,3 +38,11 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad walks, A uses or hits, B uses a skill, Start takes a tonic, Select+A goes back or flees and Select+B picks the next hero. Speed on the NES: turn based; not timed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Bellroot Caravan on the NES](../../../../images/platforms/nes-bellroot-caravan.png)
+
+## Sega Master System and Game Gear
+
+Pad walks, button 1 acts, button 2 uses a skill, Start a tonic, button 1 with Start goes back or flees, button 2 with Start picks the next hero. On a Master System, Start is the Pause button. The game is turn based. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
+
+![Bellroot Caravan on the Master System](../../../../images/platforms/sms-bellroot-caravan.png)
+
+![Bellroot Caravan on the Game Gear](../../../../images/platforms/gamegear-bellroot-caravan.png)

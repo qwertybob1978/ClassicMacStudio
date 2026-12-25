@@ -37,3 +37,11 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad moves the cursor, A selects, moves and attacks, and B ends the turn. Speed on the NES: turn based; not timed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Floodplain Signals on the NES](../../../../images/platforms/nes-floodplain-signals.png)
+
+## Sega Master System and Game Gear
+
+Pad moves, button 1 selects, moves and attacks, button 2 ends the turn. On a Master System, Start is the Pause button. The game is turn based. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
+
+![Floodplain Signals on the Master System](../../../../images/platforms/sms-floodplain-signals.png)
+
+![Floodplain Signals on the Game Gear](../../../../images/platforms/gamegear-floodplain-signals.png)

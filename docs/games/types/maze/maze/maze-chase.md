@@ -67,3 +67,9 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad steers, Start pauses and Select starts a new game. Speed on the NES: 30 game steps a second, half the rate of the other editions. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Cellar Chase on the NES](../../../../images/platforms/nes-cellar-chase.png)
+
+## Sega Master System
+
+Pad steers, Pause pauses, button 1 with Pause starts again. Speed in Mesen: about 20 game steps a second. The stage is wider than the Game Gear screen, so there is no Game Gear edition. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
+
+![Cellar Chase on the Master System](../../../../images/platforms/sms-cellar-chase.png)

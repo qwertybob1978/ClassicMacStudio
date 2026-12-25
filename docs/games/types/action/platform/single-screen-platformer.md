@@ -69,3 +69,9 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad walks, A jumps, Start pauses and Select restarts. Speed on the NES: 30 game steps a second, half the rate of the other editions. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Ember Ledges on the NES](../../../../images/platforms/nes-ember-ledges.png)
+
+## Sega Master System
+
+Pad walks, button 1 jumps, Pause pauses. Speed in Mesen: about 19 game steps a second. The stage is wider than the Game Gear screen, so there is no Game Gear edition. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
+
+![Ember Ledges on the Master System](../../../../images/platforms/sms-ember-ledges.png)

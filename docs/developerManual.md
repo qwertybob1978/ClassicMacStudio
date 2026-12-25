@@ -52,11 +52,13 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 | [Nintendo NES](platforms/nes.md) | cc65, Mesen |
+| [Sega Master System and Game Gear](platforms/sega.md) | Z88DK, Mesen |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
 
 ## Architecture
 
@@ -386,7 +388,7 @@ code, a change to a song shows only in documents arranged afterwards. `SynthSong
 and the player data limits.
 
 **Bundled examples (`Sound/SoundExamples.cs`).** `Sound/Examples/*.mod|*.mid` are embedded as
-`ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.Create` (Help > Create SID music tutorial project) creates a sound project (below) for the chosen machine and writes the three songs (Grieg, Bach and the original Neon Horizon, which `scripts/music/make-neon-horizon.py` generates as MIDI); the chosen one becomes `assets/sound/song.cmsound`. A test imports each
+`ClassicMacIde.MusicExamples.<file>` and listed in `SoundExamples.All` (title, author, licence, source). `SoundTutorialProject.CreateAt` (the New Project wizard, for a tracker template and the song chosen there) creates a sound project (below) for the chosen machine and writes the three songs (Grieg, Bach and the original Neon Horizon, which `scripts/music/make-neon-horizon.py` generates as MIDI); the chosen one becomes `assets/sound/song.cmsound`. A test imports each
 one through `SoundImporter` and checks that every entry is documented in `MUSIC-EXAMPLES-LICENSES.md`. Add a file only after
 reading its licence on the source page, and add it to both places.
 
@@ -1213,6 +1215,106 @@ the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by
   test inline with a full snapshot) saves the sheet to `SS_TEST_FILE`, clears it, loads it and compares a checksum of all
   cells. It runs when `ss_config.h` defines `SS_SELFTEST`. If the file already exists it is loaded instead of written
   (a restart check). The word processors do the same through `wp_selftest.h` (`WP_SELFTEST` in `wp_config.h`).
+## RetroBASIC
+
+RetroBASIC is a BASIC dialect that is translated to C and built with the compiler of the target machine. The user of a
+BASIC project never sees C. The language is described in the [RetroBASIC reference](retrobasic-reference.md); this
+section describes how it is built. It is in its first stage: text programs.
+
+### Pipeline
+
+| Stage | Where (`src/ClassicMacIde.Core/Basic`) | What it does |
+| --- | --- | --- |
+| Preprocess | `Syntax/Preprocessor.cs`, `Syntax/Lexer.cs` | `#INCLUDE` (project files and `<library>` files), `#IF`, `#DEFINE`; every token keeps its file, line and column |
+| Parse | `Syntax/Parser.cs`, `Syntax/Ast.cs` | recursive descent to a syntax tree, one diagnostic per bad statement |
+| Bind | `Semantics/Binder.cs`, `Builtins.cs`, `Symbols.cs` | names, types, constants, labels, target capabilities; dead `HAS()`/`PLATFORM()` branches are dropped |
+| Emit | `Emit/CEmitter*.cs` | one C89 file with `#line` directives that point back into the `.bas` files |
+| Stage and build | `BasicBuild.cs`, `BasicBuildRunner.cs` | `build/basic/stage` gets the C file and the runtime files the program uses; the platform's ordinary build plan (MS-DOS: one `wcl` call) compiles it; results are copied to `build/` |
+
+`BasicFrontEnd.Analyze` runs the first three stages; the IDE's live check calls it with the unsaved editor text as an
+overlay (`IBasicFiles`). `BasicBuild.Create` does everything and returns diagnostics or a `SourceBuildPlan`.
+
+A project is BASIC when its `.cmideproj` has `"language": "retrobasic"` (a C project has no `language` key). The entry
+file is `src/main.bas`.
+
+### Libraries for C programs (C first, then BASIC)
+
+What BASIC needs from the machine is a C library that any C program can use. The files are in
+`Basic/Runtime` and are embedded resources; the `c-console` project template copies them into a C project.
+
+| Library | Header | Functions |
+| --- | --- | --- |
+| Text console | `retro_console.h` | open and close, text output, cursor, colours, keys, line input, seconds, sleep, entropy, beep |
+| Random numbers | `retro_random.h` | `rrnd_seed`, `rrnd_next`, `rrnd_below`: the same sequence on every compiler |
+| Integer mathematics | `retro_math.h` | `retro_isqrt` |
+
+The console has one core (`retro_console.c`, `retro_console_input.c`, `retro_console_time.c`) and one backend per
+machine family: `retro_console_{dos,amiga,cbm,apple,atari,atmos,bbc,cpc,cpm,msx,spectrum,stdio}.c`. `stdio` is for the
+host tests. `rb_*` files are the BASIC-only part (strings, `PRINT` formatting, `INPUT`, `DATA`); they never touch
+hardware themselves (a test checks this). All runtime files carry the GPLv3 header with a runtime linking exception,
+whose wording awaits legal advice.
+
+With cc65, include `retro_console.h` before any character or string literal: it selects the ASCII character map.
+
+### Targets
+
+`Targets/BasicTargets.cs` lists, per platform, the console backend and the capabilities (`color`, `sound`, `timer`)
+that `HAS()` answers. Every platform of the catalog has either a target or a stated reason (tested):
+
+- Built: MS-DOS, Amiga, Commodore 64 / 64 Ultimate / 128, VIC-20 (8 KB or more), PET, Plus/4 and C16, Apple II,
+  Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro, Amstrad CPC.
+- Not yet: Macintosh, Atari ST, Archimedes, Risc PC (no console backend); unexpanded and 3 KB VIC-20.
+
+### Adding to the language
+
+1. If it needs something from the machine, write the C function first, in a `retro_*` library with a public header,
+   for every backend, with a host test (rule 7 of `AGENTS.md`).
+2. A statement: add the node in `Syntax/Ast.cs`, parse it in `Parser.cs`, check it in `Binder.cs`, emit it in
+   `CEmitter.Statements.cs`. A function: add it to `Semantics/Builtins.cs` and the emitter.
+3. Add a `### KEYWORD` entry with an example to `docs/retrobasic-reference.md`. The entry is the F1 topic
+   (`LanguageService/ReferenceTopics.cs`); `ReferenceTests` fails for a keyword without one, and compiles and runs the
+   examples.
+4. Add a conformance program or extend one.
+
+A new platform needs a `retro_console_<name>.c` backend and a line in `BasicTargets` (or in its list of reasons).
+
+### Tests
+
+- `tests/ClassicMacIde.Core.Tests/Basic/Conformance/*.bas` with `.out` (and optional `.in` key script): each program
+  runs on the host with gcc, in `sim65` (cc65) and in `z88dk-ticks` (Z88DK) and must print the same text.
+  `CMS_UPDATE_BASIC_EXPECTED=1` rewrites the `.out` files from the gcc run.
+- `TargetBuildTests` compiles a program using every statement, and the adventure template, with every distinct
+  compiler command of the hardware profiles (profiles that differ only in graphics card or screen mode share one). The
+  disk and system image steps are not run.
+- A missing compiler shows as a skipped test. `CMS_REQUIRE_BASIC_TOOLS=1` makes a missing host compiler a failure;
+  `CMS_REQUIRE_CROSS_TOOLS=1` does the same for Open Watcom and amiga-gcc.
+- `.github/workflows/retrobasic.yml` runs these tests with cc65 and Z88DK downloaded from their own sites.
+
+Compiler traps found by these tests, which the emitter and runtime now avoid: cc65 can miscompile a chained `?:` of
+character constants (the emitter writes `if`/`else`); Z88DK can give 1 instead of -1 for `-(a == b)` (comparisons as
+values go through `rb_truth`); Z88DK's headers define a symbol `colors`.
+
+### Command line
+
+```
+cms-test basic check <project.cmideproj> [--profile id]
+cms-test basic build <project.cmideproj> [--profile id]
+```
+
+### Differences from the design plan
+
+- There is no separate intermediate representation: the binder annotates the syntax tree and the emitter lowers it.
+- One C file per program; `#line` replaces a source map file.
+- Not in this stage: array parameters, `TYPE`, `SELECT CASE`, files, `ON ERROR`, `LONG`, `SINGLE`, `ENUM`, `DEF FN`,
+  `SHARED` inside a `SUB` (use `DIM SHARED`), graphics, input devices, windows.
+- No overflow checks: integers wrap. `TIMER` counts seconds since the program started. `CHR$(0)` cannot be put in a
+  string; the arrow keys are `CHR$(128)` to `CHR$(131)`. A `FOR` over a `BYTE` counts upward only.
+- The text templates are applications, so the adventure keeps its rooms in `DATA` statements rather than in editable
+  assets; exporting editor assets to BASIC belongs to the next stage.
+- MS-DOS BASIC programs are built with `wcl` directly, and the C console template is not offered for MS-DOS. The
+  build follows the project's processor and coprocessor choice (`dos-compiler.cfg`); a Hercules profile defaults to a
+  NEC V20 with an 8087, as for C projects.
+
 ## Adding a widget
 
 Use the selected platform's registry and generator. Add typed designer properties, defaults, minimum bounds,
@@ -1389,6 +1491,22 @@ The BBC Micro has no cc65 library: `BbcRuntime` holds the start-up code and link
 game backend is `retro_game_bbc.c` (VDU and OSBYTE calls), and `Toolchains/DfsDisk.cs` writes a 40-track single-sided
 DFS image (two 10-sector catalogue sectors, files stored from sector 2, `!BOOT` with boot option 3).
 
+The TRS-80 Model 4 / 4P (`trs80`) does not use Z88DK's `trs80` target, which is the Model I/III 64 x 16 layout. It
+builds with the bare `z80` target at $3000 with the stack below $F400, and `Platforms/Source/Trs80/` supplies the
+machine layer every project carries (`RetroMachine.RuntimeSources`): `trs80m4.h`/`trs80m4.c` (memory map 2 through port
+$84 = $86, keyboard matrix at $F400, video at $F800, 60 Hz latch, speaker), `trs80m4_disk.c` (WD1793 sector access)
+and `trs80m4_boot.asm`, which the build assembles. `Toolchains/Trs80Disk.cs` writes the JV3 disk (boot code in track 0
+sectors 0 and 1, sectors numbered from 0) and the /CMD file, checks `__BSS_END_tail` against $F000 and keeps the sheet
+area (tracks 19 to 35) of a previous image. The games use `retro_game_trs80.c` (40-column wide characters); the
+spreadsheet uses `ss_term_trs80.c` and `ss_trs80_file.c` through `SS_EXTERNAL_IO`. Two boot rules: the Model 4
+reads sector 1 and the 4P sector 0 (`Trs80Tests`), and the 4P takes a boot sector holding the bytes `CD xx 00` for a
+Model III package (checked in `RetroMachineTests` where Z88DK is installed).
+
+The runtime's only interrupt is the 60 Hz clock (IM 1, vector at $0038): it scans the keyboard into a 64-byte type-ahead
+ring, so keys are not lost while a program recalculates or redraws. The disk routines disable it during a transfer.
+Two sccz80 traps met here: a constant index on a constant address (`KEYS[0x80]`) compiles to 0, so read by address;
+and trs80gp's `-ik` masks are hexadecimal.
+
 The Amstrad CPC is built with Z88DK: `retro_game_cpc.c` and `ss_term_cpc.c` call the firmware jump blocks (stack
 arguments in `__naked` functions, because sccz80 ignores `__z88dk_fastcall` here). Z88DK's appmake writes the disk
 image; a post-build step reads `__BSS_END_tail` from the linker map and fails above `&A6FC`, because the linker does not.
@@ -1450,6 +1568,25 @@ and the build plan (`cl65 -t nes -C build/nes.cfg`, `-Oirs`, `-DNES_PAL=1` for P
 Frame budget: the NMI writes at most 40 changed cells; a larger change repaints with rendering off. The CPU, not the
 video, limits the action games, which call `retro_gfx_present()` once per game step. To add a bank-switched board,
 change `nes.cfg`, the MMC1 setup in `nes_crt0.s` and `NesCartridge` together. Tests: `NesPlatformTests`.
+
+## Sega Master System and Game Gear
+
+`Platforms/Source/Sega.cs` holds the platforms `sms` (profiles `sms-ntsc`, `sms-pal`) and `gamegear`, the offered games
+and the build plan (`zcc +sms [-subtype=gamegear] --smslib -compiler=sdcc -SO3 -create-app`).
+
+| File | Content |
+|---|---|
+| `Games/retro_gfx_sega.c`, `retro_sega.h` | The `retro_gfx.h` backend on SMSlib: tiles, a name table copy flushed at vertical blank, a glyph cache for coloured text, hardware sprites, pad as key events, SN76489 sound. |
+| `Source/SegaArt.cs` | The default palettes and the generated `sega_palette.h`. |
+| `Source/SegaProject.cs`, `SegaGameGear.cs` | What a Sega project changes in the shared sources: key defines, on-screen legends and the 20 x 18 layouts. A replacement whose source line is gone throws. |
+| `Source/SegaCartridge.cs` | Header check, region byte and EPROM export. |
+| `Assets/SegaTileExporters.cs` | Four-plane export of the Sprites and Tiles editors. |
+| `Emulators/MesenRunner.cs` | Starts Mesen (one runner per Sega platform). |
+
+The build checks that code, constants and initial values fit in 32 KB and that the variables end 768 bytes below the top
+of the 8 KB of RAM. appmake writes the cartridge as `<name>.sms` or `<name>.gg`; the `<name>.bin` beside it is only the
+raw code. `--smslib` is required: it links SMSlib's interrupt handler. To add bank data, use
+`#pragma constseg BANK_nn` and `SMS_mapROMBank(nn)`. Tests: `SegaPlatformTests`.
 
 ## MSX1 and MSX2
 

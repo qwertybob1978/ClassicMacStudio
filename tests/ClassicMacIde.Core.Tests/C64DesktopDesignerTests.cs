@@ -36,7 +36,9 @@ public sealed class C64DesktopDesignerTests
                             designer.WriteGeneratedSources(output.Project, folder);
                             GameWorkspace.Scaffold(folder, designer.Id, designer.SourceFolderName, "Demo");
                             var kind = EditorLayouts.KindOf(folder, designer.SourceFolderName);
-                            var sourceApplication = template.Id == "spreadsheet";
+                            // The C console template is told apart by the platform id, which this check does not pass to KindOf.
+                            var sourceApplication = template.Id == "spreadsheet" || (ClassicMacIde.Core.Basic.BasicTemplates.Handles(template.Id) &&
+                                template.Id != ClassicMacIde.Core.Basic.BasicTemplates.CConsoleId);
                             var sound = template.Id == ClassicMacIde.Core.Sound.SidTrackerProject.TemplateId;   // a music project: no forms
                             Assert.Equal(sound ? ProjectKind.Sound : sourceApplication ? ProjectKind.SourceApplication : ProjectKind.Application, kind);
                             var layout = EditorLayouts.Resolve(designer.Id, kind, GameProfile.Detect(folder, designer.SourceFolderName), EditorPrefs.Empty);
