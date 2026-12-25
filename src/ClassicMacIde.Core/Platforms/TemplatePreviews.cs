@@ -92,6 +92,11 @@ public static class TemplatePreviews
         }
 
         var slug = templateId.EndsWith("+gfx", StringComparison.Ordinal) ? templateId[..^4] : templateId;
+        if (platformId == "gameboy")
+        {
+            // Game Boy captures are the handheld's own screens in docs/images/platforms.
+            return Games.Contains(slug) ? $"platforms/gameboy-{slug}-{(slug == "lucky-reels" ? "title" : "play")}.png" : null;
+        }
         if (slug == "mars-conquest" && platformId == PlatformFamily.UltimateId)
             return "overview/mars-conquest-ultimate-title.png";
         if (Withheld.Contains(slug) || !Games.Contains(slug) || !GameSuffix.TryGetValue(platformId, out var suffix))

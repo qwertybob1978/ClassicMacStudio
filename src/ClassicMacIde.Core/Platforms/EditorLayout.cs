@@ -190,6 +190,11 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
             return null;
         }
 
+        if (Source.GameBoy.CompiledEditors(projectDirectory, sourceFolder) is { } cartridge)
+        {
+            return new GameProfile("gameboy", "Game Boy game", cartridge);
+        }
+
         // Atari 8-bit, Spectrum and VIC-20 games: exactly the editors whose documents the program is built from.
         if (Source.ClassicGameAssets.CompiledEditors(projectDirectory, sourceFolder) is { } compiled)
         {
@@ -335,6 +340,14 @@ public static class EditorLayouts
             return EditorLayout.From(hardwareId is null || Source.ClassicComputers.SupportsForms(hardwareId)
                 ? [EditorIds.Designer, .. games]
                 : games);
+        }
+
+        if (platformId == Source.GameBoy.Id)
+        {
+            // The editors whose documents the cartridge games compile (Source.GameBoy).
+            // The Color's sprite documents carry the palettes the cartridge loads; the original's four shades are fixed.
+            string[] shared = [EditorIds.Sprites, EditorIds.Tiles, EditorIds.Data, EditorIds.Rules, EditorIds.Level, EditorIds.Sound];
+            return EditorLayout.From(Source.GameBoy.IsColor(hardwareId) ? [.. shared, EditorIds.Palette] : shared);
         }
 
         var platform = PlatformEditors.For(platformId);

@@ -3,7 +3,7 @@ namespace ClassicMacIde.Core.Assets;
 public static class EditorAssetExport
 {
     public static bool IsSupported(string platformId) =>
-        Platforms.PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "c128" or "apple2" or "cpm-z80" or "atari8" or "zx-spectrum" or "atari-st" or "msx" or "archimedes" or "nes" || Platforms.Source.RetroMachines.Includes(platformId);
+        Platforms.PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "c128" or "apple2" or "cpm-z80" or "atari8" or "zx-spectrum" or "atari-st" or "msx" or "archimedes" or "nes" or "gameboy" || Platforms.Source.RetroMachines.Includes(platformId);
 
     public static int StaticBudget(string platformId) => Platforms.PlatformFamily.Base(platformId) switch
     {
@@ -14,6 +14,7 @@ public static class EditorAssetExport
         "apple2" => 6 * 1024,
         "msx" => 8 * 1024,
         "nes" => 16 * 1024,
+        "gameboy" => 8 * 1024,
         "cpm-z80" => 12 * 1024,
         "atari8" or "zx-spectrum" => 12 * 1024,
         var other => Platforms.Source.RetroMachines.Find(other)?.AssetBudget ?? 0,

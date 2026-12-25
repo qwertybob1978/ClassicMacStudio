@@ -177,6 +177,7 @@ images/
 !/docs/images/platforms/nes-screenshots.json
 !/docs/images/platforms/trs80-spreadsheet.png
 !/docs/images/platforms/trs80-breakwater-ledger.png
+!/docs/images/platforms/gameboy-*
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

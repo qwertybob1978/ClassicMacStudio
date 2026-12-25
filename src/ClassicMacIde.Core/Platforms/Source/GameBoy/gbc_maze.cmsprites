@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "platformId": "gameboy",
+  "palette": [
+    "#F8F8F8",
+    "#B8B8C0",
+    "#606878",
+    "#101018",
+    "#68A8F0",
+    "#2038A0",
+    "#000030",
+    "#FFF8C0",
+    "#F8D030",
+    "#B07800",
+    "#281800",
+    "#F8E0E0",
+    "#F88080",
+    "#C02020",
+    "#200000",
+    "#F8E8F8",
+    "#C880E0",
+    "#702890",
+    "#180028",
+    "#E0F0F8",
+    "#2850B0",
+    "#081040",
+    "#FF00FF"
+  ],
+  "sprites": [
+    {
+      "name": "floor",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "wall",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "BgYGBgYGBgYGBQUFBQUFBgYFBAQEBAUGBgUEBQUEBQYGBQQFBQQFBgYFBAQEBAUGBgUFBQUFBQYGBgYGBgYGBg=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "dot",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHCgoHBwcHBwcKCgcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "pellet",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "CwsLCwsLCwsLCw4ODg4LCwsODg0NDg4LCw4NDQ0NDgsLDg0NDQ0OCwsODg0NDg4LCwsODg4OCwsLCwsLCwsLCw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_keeper_open",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "FhYKCgoKFhYWCggICAgKFgoICAoICgoWCggICAgKFhYKCAgICAoWFgoICAgICAoWFgoICAgIChYWFgoKCgoWFg=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_keeper_shut",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "FhYKCgoKFhYWCggICAgKFgoICAoICAgKCggICAgICAoKCAgKCgoKCgoICAgICAgKFgoICAgIChYWFgoKCgoWFg=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_ghost_a_a",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "FhYODg4OFhYWDg4ODg4OFg4LCw4OCwsODgsOCwsOCw4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4OFg4OFg4OFg=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_ghost_a_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "FhYODg4OFhYWDg4ODg4OFg4LCw4OCwsODgsOCwsOCw4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4WDg4WDg4WDg=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_ghost_b_a",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "FhYSEhISFhYWEhAQEBASFhIPDxAQDw8SEg8SDw8SDxISEBAQEBAQEhIQEBAQEBASEhAQEBAQEBISFhISFhISFg=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_ghost_b_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "FhYSEhISFhYWEhAQEBASFhIPDxAQDw8SEg8SDw8SDxISEBAQEBAQEhIQEBAQEBASEhAQEBAQEBIWEhIWEhIWEg=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_fright_a",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "FhYVFRUVFhYWFRMTExMVFhUTFRMTFRMVFRMTExMTExUVExUTFRMTFRUVExUTFRMVFRMTExMTExUVFhUVFhUVFg=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_fright_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 23,
+      "frames": [
+        "FhYVFRUVFhYWFRMTExMVFhUTFRMTFRMVFRMTExMTExUVExMVExUTFRUTFRMVExUVFRMTExMTExUWFRUWFRUWFQ=="
+      ],
+      "animations": []
+    }
+  ]
+}

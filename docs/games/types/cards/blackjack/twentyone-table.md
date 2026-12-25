@@ -60,3 +60,10 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 Left and right set the bet, A deals, B hits, Down stands and Right doubles. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Twentyone Table on the NES](../../../../images/platforms/nes-twentyone-table.png)
+
+## Game Boy and Game Boy Color
+
+Left and right change the bet, A hits, B stands and up doubles; the chips are kept in cartridge RAM. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Twenty-One Table on the Game Boy](../../../../images/platforms/gameboy-twentyone-table-play.png)
+![Twenty-One Table on the Game Boy Color](../../../../images/platforms/gameboy-color-twentyone-table-play.png)

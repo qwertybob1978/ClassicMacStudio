@@ -67,3 +67,10 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad steers, Start pauses and Select starts a new game. Speed on the NES: 30 game steps a second, half the rate of the other editions. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Cellar Chase on the NES](../../../../images/platforms/nes-cellar-chase.png)
+
+## Game Boy and Game Boy Color
+
+The view scrolls sideways across the maze and the score line is the window layer. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Cellar Chase on the Game Boy](../../../../images/platforms/gameboy-cellar-chase-play.png)
+![Cellar Chase on the Game Boy Color](../../../../images/platforms/gameboy-color-cellar-chase-play.png)
