@@ -58,7 +58,7 @@ public static class FlightGameAssets
         else
         {
             files["thistle.cmdata"] = FlightContent.ThistleData().ToJson();
-            for (var mission = 0; mission < 2; mission++)
+            for (var mission = 0; mission < FlightContent.ThistleMissions; mission++)
                 files[$"mission{mission + 1}.cmlevel"] = FlightContent.ThistleMap(mission).ToJson();
             files[ArtFile(native)] = FlightArt.Create(native, platform).ToJson();
         }
@@ -77,7 +77,7 @@ public static class FlightGameAssets
                 files[name] = EditorAssetExport.RuntimeFile(name);
         }
 
-        var levels = game == LanternId ? new[] { "chart" } : ["mission1", "mission2"];
+        var levels = game == LanternId ? ["chart"] : Enumerable.Range(1, FlightContent.ThistleMissions).Select(n => "mission" + n).ToArray();
         foreach (var name in levels)
             files[name + "_level.h"] = LevelExporters.ToC(LevelDocument.FromJson(files[name + ".cmlevel"]), platform).Header;
         foreach (var (name, code) in Export(game, platform, hardware, native, files.GetValueOrDefault)) files[name] = code;
@@ -142,9 +142,9 @@ public static class FlightGameAssets
             var ports = data.FindTable("ports")!;
             var chart = LevelDocument.FromJson(Read("chart.cmlevel"));
             var marks = chart.Cells.Select(cell => (char)chart.Tiles[cell].Value).Where(char.IsAsciiDigit).Order().ToArray();
-            if (chart.Name != "chart" || ports.Rows.Count is < 2 or > 6 ||
+            if (chart.Name != "chart" || ports.Rows.Count is < 2 or > 9 ||
                 !marks.SequenceEqual(Enumerable.Range(1, ports.Rows.Count).Select(i => (char)('0' + i))))
-                throw new InvalidDataException("Put each port (2 to 6 of them) on the chart exactly once.");
+                throw new InvalidDataException("Put each port (2 to 9 of them) on the chart exactly once.");
             Header("lantern_data.h", DataTableExporters.ToC(data));
             foreach (var mesh in FlightContent.LanternMeshes().Select(m => m.Name))
             {

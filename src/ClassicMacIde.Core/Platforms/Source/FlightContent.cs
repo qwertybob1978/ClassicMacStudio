@@ -28,7 +28,7 @@ internal static class FlightContent
     {
         Tables =
         [
-            Rules(("start_credits", 200), ("goal_credits", 900), ("hull", 100), ("cargo", 20), ("laser", 34),
+            Rules(("start_credits", 200), ("goal_credits", 1600), ("hull", 100), ("cargo", 20), ("laser", 34),
                 ("laser_range", 3500), ("thrust", 10), ("leg_start", 3500), ("leg_step", 450), ("dock_range", 450), ("rock", 12),
                 ("repair_price", 20)),
             Table("goods", "id", [Text("id", 8), Text("name", 8), Number("price", 1, 500)],
@@ -37,7 +37,8 @@ internal static class FlightContent
                 [Text("id", 8), Text("name", 14), Number("danger", 0, 3), Number("salt", 1, 400), Number("glass", 1, 400),
                  Number("seed", 1, 400), Number("ore", 1, 400)],
                 "ember|Ember Quay|0|60|140|100|120", "gannet|Gannet Light|1|150|100|70|110", "tallow|Tallow Hold|1|100|60|140|100",
-                "myrrh|Myrrh Deep|2|120|150|90|60", "spur|Cobalt Spur|2|90|80|160|130", "last|Lastlamp|3|175|170|120|80"),
+                "myrrh|Myrrh Deep|2|120|150|90|60", "spur|Cobalt Spur|2|90|80|160|130", "last|Lastlamp|3|175|170|120|80",
+                "rime|Rime Anchor|3|55|185|150|140", "ashen|Ashen Gate|3|190|60|185|175"),
             Table("foes", "id",
                 [Text("id", 8), Number("hull", 1, 500), Number("speed", 1, 100), Number("damage", 1, 100), Number("aim", 0, 100),
                  Number("delay", 4, 250), Number("bounty", 0, 500)],
@@ -58,7 +59,7 @@ internal static class FlightContent
             Name = "chart", ArrayName = "chart_rows", Width = width, Height = height, Cells = new byte[width * height],
             Tiles = [new("space", (byte)'.', 0)],
         };
-        var places = new (int X, int Y)[] { (2, 7), (5, 3), (7, 8), (10, 2), (11, 7), (14, 4) };
+        var places = new (int X, int Y)[] { (2, 7), (5, 3), (7, 8), (10, 2), (11, 7), (14, 4), (1, 1), (15, 9) };
         for (var i = 0; i < places.Length; i++)
         {
             level.Tiles.Add(new LevelTile("port " + (i + 1), (byte)('1' + i), 0));
@@ -130,7 +131,7 @@ internal static class FlightContent
         };
         data.Tables.Add(Rules(("lives", 3), ("armor", 3), ("fuel", 600), ("bombs", 12), ("ammo", 150), ("top_speed", 6),
             ("lift_speed", 4), ("landing_speed", 3), ("ceiling", 48), ("bomb_fall", 4), ("strafe_height", 20),
-            ("flak_delay", 48), ("quota_one", 5), ("quota_two", 7)));
+            ("flak_delay", 48), ("quota_one", 5), ("quota_two", 7), ("quota_three", 7), ("quota_four", 8)));
         data.Tables.Add(Table("kinds", "id",
             [Text("id", 8), Text("symbol", 1), new() { Name = "art", Type = DataColumnType.Enum, EnumName = "picture" },
              Number("height", 0, 48), Number("score", 0, 1000), Number("soft", 0, 1)],
@@ -138,7 +139,8 @@ internal static class FlightContent
             "crater|x|ART_crater|0|0|0", "bridge|B|ART_bridge|0|150|0", "forest|T|ART_forest|10|0|0", "house|H|ART_house|12|0|0",
             "depot|D|ART_depot|10|200|0", "hangar|A|ART_hangar|12|250|0", "gun|G|ART_gun|6|100|1", "truck|V|ART_truck|4|80|1"));
         data.Tables.Add(Messages(("tagline", "An old crate against a valley"), ("start", "PRESS SPACE"),
-            ("brief_one", "Stop their trucks and fuel."), ("brief_two", "Cut the bridges upriver."), ("takeoff", "Open the throttle."),
+            ("brief_one", "Stop their trucks and fuel."), ("brief_two", "Cut the bridges upriver."),
+            ("brief_three", "Silence the gorge guns."), ("brief_four", "Raze the yards by the dam."), ("takeoff", "Open the throttle."),
             ("airborne", "Airborne."), ("target", "Target destroyed."), ("quota", "Quota met. Go home and land."),
             ("flak", "Flak hit!"), ("crash", "Crate lost. Another is ready."), ("ran_off", "Off the strip!"),
             ("landed", "Down. Brake to a stop."), ("rearmed", "Refuelled and rearmed."), ("dry", "Out of fuel!"),
@@ -146,11 +148,17 @@ internal static class FlightContent
         return data;
     }
 
+    internal const int ThistleMissions = 4;
+
     private static readonly (char Symbol, string Name)[] ThistleTiles =
     [
         ('.', "grass"), ('~', "water"), ('=', "road"), ('R', "runway"), ('F', "field"), ('x', "crater"), ('B', "bridge"),
         ('T', "forest"), ('H', "house"), ('D', "depot"), ('A', "hangar"), ('G', "gun pit"), ('V', "truck"),
     ];
+
+    /// <summary>The left bank of the river at a point of one of the valleys.</summary>
+    private static int River(int mission, int along) =>
+        4 + (int)Math.Round(2.4 * Math.Sin(along * mission switch { 0 => 0.11, 1 => 0.17, 2 => 0.23, _ => 0.08 }));
 
     /// <summary>A valley 24 cells wide and 128 long; the bottom row of the level is where the flight starts.</summary>
     internal static LevelDocument ThistleMap(int mission)
@@ -169,16 +177,16 @@ internal static class FlightContent
         // The river wanders, the road runs beside it and crosses on bridges.
         for (var a = 0; a < height; a++)
         {
-            var river = 4 + (int)Math.Round(2.4 * Math.Sin(a * (mission == 0 ? 0.11 : 0.17)));
+            var river = River(mission, a);
             for (var c = river; c < river + 3; c++) Put(a, c, '~');
             var road = 18 + (int)Math.Round(1.6 * Math.Sin(a * 0.07 + mission * 2));
             Put(a, road, '=');
         }
 
-        var bridges = mission == 0 ? new[] { 66 } : [40, 70, 104];
+        int[] bridges = mission switch { 0 => [66], 1 => [40, 70, 104], 2 => [34, 92], _ => [28, 52, 76, 100] };
         foreach (var a in bridges)
         {
-            var river = 4 + (int)Math.Round(2.4 * Math.Sin(a * (mission == 0 ? 0.11 : 0.17)));
+            var river = River(mission, a);
             for (var c = 0; c < width - 6; c++) Put(a, c, c >= river && c < river + 3 ? 'B' : '=');
         }
 
@@ -196,19 +204,25 @@ internal static class FlightContent
             return seed % range;
         }
 
-        for (var patch = 0; patch < 70; patch++)
+        // The gorge is thickly wooded; the dam country is built up.
+        var patches = mission == 2 ? 110 : mission == 3 ? 90 : 70;
+        for (var patch = 0; patch < patches; patch++)
         {
             var a = 22 + Roll(height - 24);
             var c = Roll(width - 2);
-            var symbol = Roll(5) switch { 0 => 'F', 1 => 'H', _ => 'T' };
+            var symbol = Roll(5) switch { 0 => 'F', 1 => 'H', 2 when mission == 3 => 'H', _ => 'T' };
             for (var da = 0; da < (symbol == 'H' ? 1 : 2); da++)
             for (var dc = 0; dc < 2; dc++)
                 if (c + dc is < 10 or > 13 && map[a + da, c + dc] == '.') Put(a + da, c + dc, symbol);
         }
 
-        var targets = mission == 0
-            ? new (int, int, char)[] { (30, 11, 'D'), (38, 15, 'V'), (41, 15, 'V'), (52, 10, 'G'), (58, 13, 'D'), (78, 17, 'V'), (86, 12, 'A'), (100, 9, 'D'), (112, 14, 'G') }
-            : [(26, 14, 'V'), (33, 9, 'G'), (48, 12, 'D'), (56, 16, 'A'), (62, 11, 'G'), (80, 13, 'D'), (90, 15, 'V'), (94, 10, 'G'), (114, 12, 'A'), (118, 16, 'D')];
+        (int, int, char)[] targets = mission switch
+        {
+            0 => [(30, 11, 'D'), (38, 15, 'V'), (41, 15, 'V'), (52, 10, 'G'), (58, 13, 'D'), (78, 17, 'V'), (86, 12, 'A'), (100, 9, 'D'), (112, 14, 'G')],
+            1 => [(26, 14, 'V'), (33, 9, 'G'), (48, 12, 'D'), (56, 16, 'A'), (62, 11, 'G'), (80, 13, 'D'), (90, 15, 'V'), (94, 10, 'G'), (114, 12, 'A'), (118, 16, 'D')],
+            2 => [(24, 12, 'G'), (32, 14, 'D'), (44, 11, 'V'), (50, 15, 'V'), (60, 12, 'G'), (68, 14, 'D'), (74, 10, 'D'), (84, 16, 'A'), (96, 12, 'G'), (106, 14, 'V'), (116, 11, 'D')],
+            _ => [(24, 14, 'V'), (27, 14, 'V'), (36, 11, 'D'), (44, 16, 'G'), (48, 13, 'A'), (60, 10, 'D'), (64, 15, 'V'), (72, 12, 'D'), (84, 14, 'A'), (88, 10, 'G'), (96, 16, 'D'), (108, 12, 'A'), (116, 15, 'G')],
+        };
         foreach (var (a, c, symbol) in targets)
         {
             // A clearing before each target, so a low strafing run has room.

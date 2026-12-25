@@ -36,7 +36,7 @@ internal static class EditorGameScripts
             },
             PortableGameTemplate.ThistleId => ending switch
             {
-                "win" => new string('z', 9000),
+                "win" => new string('z', 24000),
                 "lose" => "  " + string.Concat(Enumerable.Repeat("rrrrrrwss", 3)),
                 "quit" => "q",
                 _ => null,

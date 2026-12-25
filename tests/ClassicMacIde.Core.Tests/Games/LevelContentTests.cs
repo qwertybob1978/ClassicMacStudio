@@ -35,6 +35,20 @@ public sealed class LevelContentTests
     }
 
     [Fact]
+    public void EveryThistleValleyIsDistinctAndHoldsItsQuota()
+    {
+        var rules = FlightContent.ThistleData().FindTable("rules")!.Rows.ToDictionary(row => row[0], row => int.Parse(row[1]));
+        var quotas = new[] { "quota_one", "quota_two", "quota_three", "quota_four" };
+        var maps = Enumerable.Range(0, FlightContent.ThistleMissions).Select(FlightContent.ThistleMap).ToArray();
+        Assert.Equal(quotas.Length, maps.Select(map => Convert.ToBase64String(map.Cells)).Distinct().Count());
+        for (var mission = 0; mission < maps.Length; mission++)
+        {
+            var targets = maps[mission].Cells.Count(cell => "BDAGV".Contains((char)maps[mission].Tiles[cell].Value));
+            Assert.True(targets >= rules[quotas[mission]] + 2, $"Sortie {mission + 1} has only {targets} targets");
+        }
+    }
+
+    [Fact]
     public void EveryEmberLedgesScreenHasAllItsGemsAndItsDoorWithinReach()
     {
         var data = Data(PortableGameTemplate.LedgeBaseId, "ledge.cmdata");
