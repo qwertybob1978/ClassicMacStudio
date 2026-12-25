@@ -195,6 +195,11 @@ public sealed record GameProfile(string Id, string Name, IReadOnlyList<string> E
             return new GameProfile("gameboy", "Game Boy game", cartridge);
         }
 
+        if (Source.MegaDriveSgdk.IsProject(projectDirectory, sourceFolder))
+        {
+            return new GameProfile("sgdk", "SGDK program", [EditorIds.Sprites, EditorIds.Data, EditorIds.Sound]);
+        }
+
         // Atari 8-bit, Spectrum and VIC-20 games: exactly the editors whose documents the program is built from.
         if (Source.ClassicGameAssets.CompiledEditors(projectDirectory, sourceFolder) is { } compiled)
         {

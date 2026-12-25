@@ -10,6 +10,12 @@
   "captureMethod": "window capture (PrintWindow) of the emulator client area; input sent as key messages",
   "screenshots": [
     {
+      "file": "megadrive-sgdk.png",
+      "game": "sgdk-program",
+      "scene": "walking",
+      "artifactSha256": "b910ae4ee4e77aee2e363fdba12f4d554abf506a7975da4222519d6fa02d9763"
+    },
+    {
       "file": "megadrive-canyon-strike-play.png",
       "game": "canyon-strike",
       "scene": "play",

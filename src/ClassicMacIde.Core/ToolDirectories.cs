@@ -178,6 +178,10 @@ public static class ToolDirectoryCatalog
         Dir("sgdk", "SGDK (m68k GCC)", "Sega Mega Drive", "Folder of SGDK, with bin\\gcc.exe and lib\\libgcc.a (the Mega Drive compiler).", "SGDK_HOME",
             dir => File.Exists(System.IO.Path.Combine(dir, "bin", "gcc.exe")),
             root => NonEmpty(Local(root, "sgdk"))),
+        Dir("java", "Java runtime", "Sega Mega Drive", "Folder with bin\\java.exe (or with a JRE folder), for SGDK's resource compiler; empty uses JAVA_HOME or the PATH.", "JAVA_HOME",
+            dir => File.Exists(System.IO.Path.Combine(dir, "bin", "java.exe")) ||
+                Directory.Exists(dir) && Directory.EnumerateDirectories(dir).Any(sub => File.Exists(System.IO.Path.Combine(sub, "bin", "java.exe"))),
+            root => NonEmpty(Local(root, "java"))),
         Exe("blastem", "BlastEm", "Sega Mega Drive", "Folder with blastem.exe (the Mega Drive emulator; cartridges need no ROMs).", "BLASTEM", ["blastem.exe"],
             root => NonEmpty(Local(root, "blastem"))),
         Dir("msxdos", "MSX-DOS system files", "MSX", "Optional folder with your own MSXDOS.SYS and COMMAND.COM, copied onto MSX disk images (never shipped).", "MSXDOS_FILES",

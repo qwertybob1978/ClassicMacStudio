@@ -1605,14 +1605,22 @@ games, the build plan and `md.cmdata` (`MegaDrivePalette`).
 | `Source/MegaDrive/retro_gfx_md.c`, `retro_md.h` | The `retro_gfx.h` backend: VDP patterns, hardware sprites, name table shadow copied in the vertical blank (polled, no interrupts), three-button pad as key events, PSG sound. The file comment gives the VRAM map. |
 | `Source/MegaDrive/md_libc.c` and headers | The freestanding C library subset. |
 | `Source/MegaDriveProject.cs` | Key defines and on-screen legends (reuses the NES wording). A replacement whose source line is gone throws. |
-| `Toolchains/SgdkToolchain.cs` | One `gcc` run (with `libgcc.a`, without `libmd.a`) and `objcopy`. |
+| `Toolchains/SgdkToolchain.cs` | One `gcc` run (with `libgcc.a`, without `libmd.a`) and `objcopy`; the compile, assemble and link steps of SGDK programs. |
+| `Source/MegaDriveSgdk.cs`, `Source/MegaDrive/sgdk_main.c` | SGDK programs: detection (`genesis.h`), the template, the generated `res/*.png` and `src/tune.h`, the build plan. |
+| `Toolchains/JavaRuntime.cs` | Finds Java for rescomp (`JAVA_HOME`, `.local-tools/java`, `PATH`). |
 | `Toolchains/MegaDriveRom.cs` | Pads the ROM and writes titles, end address, region and checksum. |
 | `Assets/MegaDriveArtExporter.cs` | 4-bit pattern export of the Sprites and Tiles editors. |
 | `Emulators/BlastEmRunner.cs` | Starts BlastEm with a 640 x 480 window and the profile's region. |
 
 Sprite pixels of logical black use a second copy of each tile and palette lines 1..3, because colour 0 of a sprite is
-see-through. To use SGDK's own library (`libmd.a`), its start-up code and ROM header replace `md_crt0.s`. Tests:
-`MegaDrivePlatformTests`.
+see-through.
+
+A project is an SGDK program when a `src/*.c` file includes `genesis.h` (`MegaDriveSgdk.IsProject`); the same test drives
+the build plan, the generated assets, the game layer of the workspace and the editor layout (Sprites, Data, Sound). Its
+build is: rescomp for each `res/*.res` (output in `build/res/`), assemble it; compile SGDK's `rom_head.c` to
+`build/out/rom_head.bin`; assemble SGDK's `sega.s` (from `build/`, because it includes that file by relative path);
+compile and link the sources with `libmd.a`, `libgcc.a` and SGDK's `md.ld`; `objcopy`; `MegaDriveRom.Finish`. Link-time
+optimisation is off. Tests: `MegaDrivePlatformTests`, `EditorLayoutTests`.
 
 ## Nintendo NES
 

@@ -16,7 +16,7 @@ public sealed class MegaDrivePlatformTests
 
     public static TheoryData<string> Games()
     {
-        var data = new TheoryData<string> { MegaDrive.TextTemplateId };
+        var data = new TheoryData<string> { MegaDrive.TextTemplateId, MegaDriveSgdk.TemplateId };
         foreach (var game in MegaDrive.Games) data.Add(game + "+gfx");
         return data;
     }
@@ -46,6 +46,19 @@ public sealed class MegaDrivePlatformTests
         var launch = new BlastEmRunner().CreateLaunch("blastem.exe",
             new EmulatorRunRequest(".", "game.bin", Profile(MegaDrive.Pal)));
         Assert.Equal(["game.bin", "640", "480", "-r", "E"], launch.Arguments);
+    }
+
+    [Fact]
+    public void SgdkProgramAssetsBecomeResourcesAndHeader()
+    {
+        using var temp = new MegaDriveTempDirectory();
+        var directory = CreateProject(temp, MegaDriveSgdk.TemplateId, MegaDrive.Ntsc);
+
+        var png = File.ReadAllBytes(Path.Combine(directory, "res", "hero.png"));
+        Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], png[..4]);
+        Assert.Equal((32, 16), ((int)png[19], (int)png[23])); // two 16 x 16 frames side by side
+        Assert.Contains("SPRITE hero", File.ReadAllText(Path.Combine(directory, "res", "resources.res")));
+        Assert.Contains("tune_song", File.ReadAllText(Path.Combine(directory, "src", "tune.h")));
     }
 
     [Fact]
@@ -84,10 +97,15 @@ public sealed class MegaDrivePlatformTests
         using var temp = new MegaDriveTempDirectory();
         var directory = CreateProject(temp, templateId, MegaDrive.Ntsc);
         var source = Path.Combine(directory, GameWorkspace.ResolveSourceFolder(directory, "src"));
-        Assert.True(File.Exists(Path.Combine(source, MegaDrive.Backend)));
+        // Only the SGDK program uses SGDK's library; everything else keeps the own runtime and builds without Java.
+        var sgdk = templateId == MegaDriveSgdk.TemplateId;
+        Assert.Equal(sgdk, MegaDriveSgdk.IsProject(directory, "src"));
+        Assert.Equal(!sgdk, File.Exists(Path.Combine(source, MegaDrive.Backend)));
 
         var plan = SourceBuildPlan.Create(MegaDrive.Id, MegaDrive.Ntsc, "Demo", directory, RepositoryRoot(), Environment.GetEnvironmentVariable);
         if (!plan.CanBuild) return; // SGDK is not installed here
+        Assert.Equal(sgdk, plan.Steps.Any(step => step.Arguments.Any(argument => argument.EndsWith("libmd.a", StringComparison.Ordinal))));
+        if (!sgdk) Assert.DoesNotContain(plan.Steps, step => step.FileName.EndsWith("java.exe", StringComparison.OrdinalIgnoreCase));
         Build(plan, directory);
         Assert.Equal("SEGA MEGA DRIVE ", Encoding.ASCII.GetString(File.ReadAllBytes(plan.ProgramPath), 0x100, 16));
     }
@@ -106,7 +124,7 @@ public sealed class MegaDrivePlatformTests
                 CreateNoWindow = true,
             };
             foreach (var argument in step.Arguments) start.ArgumentList.Add(argument);
-            foreach (var (name, value) in step.Environment!) start.Environment[name] = value;
+            foreach (var (name, value) in step.Environment ?? new Dictionary<string, string>()) start.Environment[name] = value;
             using var process = Process.Start(start)!;
             var errors = process.StandardError.ReadToEndAsync();
             var output = process.StandardOutput.ReadToEndAsync();

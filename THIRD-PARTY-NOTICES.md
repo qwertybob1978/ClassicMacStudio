@@ -90,6 +90,15 @@ MilkyTracker, libmodplug, midi2mod or similar) was copied. The built-in test tun
 
 Original code. Written from public documentation only, no third-party source copied: the cc65 documentation (linker configuration, segments, `apple2enh` target, extended memory drivers; zlib licence) and the stock `cfg/apple2enh.cfg` as the structural basis of `apple2enh-128k.cfg`; the ProDOS 8 Technical Reference (MLI call codes and parameter lists, memory map, language card soft switches `$C080-$C08B`); the Apple IIe auxiliary memory soft switches (RAMRD/RAMWRT, `$C002-$C005`); AppleWin (GPL) used only as the emulator to run the result.
 
+## Sega Mega Drive: SGDK and Java
+
+ClassicStudio includes no part of [SGDK](https://github.com/Stephane-D/SGDK) (MIT licence, Copyright (c) Stephane
+Dallongeville) or of Java. The tool installer or the user downloads them. A build compiles SGDK's `src/boot` files from
+that installation; the ROM of an SGDK program contains code of SGDK's `libmd.a` (MIT: keep SGDK's copyright and licence
+notice when you distribute it) and may contain parts of GCC's `libgcc` (GPL with the GCC Runtime Library Exception). The
+template program, its figure and its tune are original to this project. The Java runtime (Eclipse Temurin, GPL v2 with
+the Classpath Exception) only runs `rescomp`.
+
 ## Help viewer
 
 - **Mermaid** (MIT licence, Knut Sveidqvist and contributors), bundled as `src/ClassicMacIde.App/Assets/mermaid.min.js` to draw diagrams in the help; licence text in `src/ClassicMacIde.App/Assets/MERMAID-LICENSE.txt`.
