@@ -25,6 +25,12 @@ but the bell. Games use their 40-column grid, centred. Highlights are underlines
   WordStar command keys (`^K`, `^J`, `^L`), so they do not move the cursor unless you redefine them to `^E` `^X` `^D`
   with the SETUP program of your system disk.
 
+## RetroBASIC
+
+[RetroBASIC](../retrobasic-reference.md) programs build for the Osborne 1 too (52 x 24, one colour, the bell as sound, no
+clock). `PLATFORM("osborne")` and `PLATFORM("cpm")` are both true. The program, text adventure and C console templates have run in the ROM-free CP/M emulator; scrolling at the bottom
+of the screen depends on the Osborne BIOS.
+
 ## What is left out
 
 - **Graphical games and demos** (the bitmap, sprite and tile editions, the 3D and flight examples): there is no bitmap

@@ -31,6 +31,12 @@ Every picture below was built by the IDE from a project of its own kind and capt
 <td align="center" width="25%"><img src="docs/images/platforms/pet-depot-shift.png" width="230" alt="Depot Shift on Commodore PET"><br><sub>Commodore PET</sub></td>
 <td align="center" width="25%"><img src="docs/images/platforms/msx1-cellar-chase.png" width="230" alt="Cellar Chase on MSX1"><br><sub>MSX1 (Cellar Chase)</sub></td>
 </tr>
+<tr>
+<td align="center" width="25%"><img src="docs/images/platforms/nes-cellar-chase.png" width="230" alt="Cellar Chase on the Nintendo NES"><br><sub>NES (Cellar Chase)</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/nes-starfall-guard.png" width="230" alt="Starfall Guard on the Nintendo NES"><br><sub>NES (Starfall Guard)</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/nes-depot-shift.png" width="230" alt="Depot Shift on the Nintendo NES"><br><sub>NES (Depot Shift)</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/nes-kiln-circuit.png" width="230" alt="Kiln Circuit on the Nintendo NES"><br><sub>NES (Kiln Circuit)</sub></td>
+</tr>
 </table>
 
 Applications travel too:
@@ -43,6 +49,10 @@ Applications travel too:
 <tr>
 <td align="center" width="50%"><img src="docs/images/platforms/riscpc-spreadsheet.png" width="440" alt="Spreadsheet, RISC OS"><br><sub>Spreadsheet, RISC OS</sub></td>
 <td align="center" width="50%"><img src="docs/images/gfxwin-c64-form.png" width="440" alt="Graphical form, Commodore 64"><br><sub>Graphical form, Commodore 64</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/images/platforms/trs80-spreadsheet.png" width="440" alt="Spreadsheet, TRS-80 Model 4P"><br><sub>Spreadsheet, TRS-80 Model 4P</sub></td>
+<td align="center" width="50%"><img src="docs/images/platforms/trs80-breakwater-ledger.png" width="440" alt="Breakwater Ledger, TRS-80 Model 4"><br><sub>Breakwater Ledger, TRS-80 Model 4</sub></td>
 </tr>
 </table>
 
@@ -73,11 +83,13 @@ the project's platform and kind.
 | [Acorn Archimedes](docs/platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](docs/platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](docs/platforms/msx.md) | Z88DK, openMSX |
+| [Nintendo NES](docs/platforms/nes.md) | cc65, Mesen (games only, controller) |
 | [Commodore PET](docs/platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](docs/platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](docs/platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](docs/platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [TRS-80 Model 4 and 4P](docs/platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
 | [Osborne 1](docs/platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
 
 Each guide lists project templates, compilers, emulator options, media requirements and how far the platform is tested.
@@ -85,6 +97,10 @@ Each guide lists project templates, compilers, emulator options, media requireme
 ## What you can do with it
 
 The IDE supports C, the language closest to machine language available on every platform, also in the 'old' days.
+
+It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translated to C and compiled for the machine
+(first release: text programs, on every platform above except Macintosh, Atari ST, the Acorn 32-bit machines, the TRS-80 and the NES;
+[how to use it](docs/userManual.md#retrobasic-projects)).
 
 ### Games
 

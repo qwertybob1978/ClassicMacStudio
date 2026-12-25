@@ -86,6 +86,7 @@ public partial class MainWindow
             CodeEditor.Focus();
             StatusText.Text = $"Opened {Path.GetFileName(path)}";
             UpdateWindowTitle();
+            ScheduleBasicCheck();
         }
         catch (Exception error) when (
             error is IOException or
@@ -99,6 +100,11 @@ public partial class MainWindow
 
     private static IHighlightingDefinition? FindHighlighting(string path)
     {
+        if (Path.GetExtension(path).Equals(".bas", StringComparison.OrdinalIgnoreCase))
+        {
+            return BasicHighlighting();
+        }
+
         var definitionName = Path.GetExtension(path).ToLowerInvariant() switch
         {
             ".c" or ".h" or ".r" => "C++",
@@ -132,6 +138,7 @@ public partial class MainWindow
         SaveCodeFileMenuItem.IsEnabled = true;
         UpdateCodeFileLabel();
         UpdateWindowTitle();
+        ScheduleBasicCheck();
     }
 
     private void CodeEditor_PreviewKeyDown(object sender, KeyEventArgs e)

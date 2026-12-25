@@ -44,7 +44,8 @@ public sealed record Cc65Toolchain(string Home)
             [environment("CC65_HOME"), ToolLookup.LocalTools(repositoryRoot, "cc65")],
             directory => File.Exists(Path.Combine(directory, "bin", "cl65.exe")) ||
                          File.Exists(Path.Combine(directory, "bin", "cl65")));
-        return home is null ? null : new Cc65Toolchain(home);
+        // cl65 finds its own tools from the path it was started with and fails on one that mixes / and \.
+        return home is null ? null : new Cc65Toolchain(Path.GetFullPath(home));
     }
 
     /// <summary>The compiler defines of the Commodore 64 Ultimate: <c>-DC64U=1</c>, plus <c>-DU64_BOARD_ELITE2=1</c> for the Elite-II profile.</summary>

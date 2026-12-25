@@ -68,11 +68,13 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
+| [Nintendo NES](platforms/nes.md) | cc65, Mesen |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
+| [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
 | [Osborne 1](platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
 
 For the Acorn machines see the [Acorn guide](platforms/archimedes.md): choose the platform, the machine and a template,
@@ -120,12 +122,18 @@ For MSX1 / MSX2 choose a cartridge profile (runs in openMSX with no ROMs of your
 a template; see the [MSX guide](platforms/msx.md). **Sprites** and **Tiles** offer the MSX1 and MSX2 VDP formats and
 report a picture that breaks the colour limits (one colour per sprite or sprite line, two per tile row on MSX1).
 
+For Nintendo NES choose NTSC or PAL, then the text program or one of the games. Set the colours in **Data**
+(`nes.cmdata`: the console colour behind each art colour and four palettes of three), draw in **Sprites** and **Tiles**
+(8 x 8 tiles of one palette each), then **Build & Run**. The controller takes the place of the keyboard, and
+`build/eprom/` holds the chip image for an EPROM programmer. See the [NES guide](platforms/nes.md) and the
+[first cartridge tutorial](../tutorial/guides/nes-first-cartridge.md).
+
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.
 
 ### Other 8-bit machines (text stage)
 
-PET, Plus/4 and C16, Oric, BBC Micro, Amstrad CPC and Osborne 1 are built from one machine table. **File > New** offers a text screen program, the text
+PET, Plus/4 and C16, Oric, BBC Micro, Amstrad CPC, TRS-80 Model 4 / 4P and Osborne 1 are built from one machine table. **File > New** offers a text screen program, the text
 editions of the portable games that fit the machine, and the spreadsheet where it fits. There is no form designer,
 graphics or music.
 
@@ -143,6 +151,15 @@ regenerated from the documents.
 | Crypt Delve | Generator |
 
 The **Tests** pane is available for every game.
+
+On the TRS-80 Model 4 and 4P:
+
+1. **File > New**, choose **TRS-80 Model 4 and 4P**, the Model 4 or 4P profile, then a text program, a game or the
+   spreadsheet.
+2. **Build** writes a bootable disk `build/<name>.jv3` and `build/<name>.cmd`.
+3. **Build & Run** boots the disk in trs80gp (see [installing tools](installing-tools.md), component `trs80gp`).
+4. To put the disk on a floppy, use **Write floppy** with Greaseweazle. See the [TRS-80 guide](platforms/trs-80.md),
+   which also lists the keys and what has not been tried on hardware.
 
 ### Application or game
 
@@ -165,6 +182,26 @@ Game manuals are available in the **Game manuals** group in Help.
 
 The package carries the project, editable source, assets and documentation. Build output, ROMs and disk images stay out
 of the template.
+
+### RetroBASIC projects
+
+RetroBASIC is a BASIC that ClassicStudio compiles for the machine you choose. You write BASIC only; there is no
+interpreter on the target. This first release is for text programs. The [RetroBASIC reference](retrobasic-reference.md)
+describes every statement and function, with an example for each.
+
+1. **File > New**: pick the platform and hardware, the software type **Desktop application**, then **RetroBASIC
+   program** or **RetroBASIC text adventure**, a name and a location. The templates are offered for MS-DOS, Amiga, the
+   Commodore machines, Apple II, Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro, Amstrad CPC and Osborne 1. A VIC-20 needs
+   at least 8 KB of extra memory. There is no BASIC for Macintosh, Atari ST or the Acorn 32-bit machines yet.
+2. Edit `src/main.bas` in **Code**. Other files are added with `#INCLUDE "file.bas"`. Errors are underlined while you
+   type and listed in the output; **F1** on a keyword opens its reference entry.
+3. **Build & Run**. The IDE checks the program, builds it with the machine's compiler and starts the emulator, as for a
+   C project of that machine. The built program is in `build/`. When a program is too large for the machine, the output
+   says what to reduce.
+4. To build without the IDE: `cms-test basic check MyProgram.cmideproj` or `cms-test basic build MyProgram.cmideproj`.
+
+To write the same kind of program in C, choose **C program on retro_console** (not offered for MS-DOS): it comes with the
+console and random number libraries that RetroBASIC uses.
 
 ## 2. The workspace
 

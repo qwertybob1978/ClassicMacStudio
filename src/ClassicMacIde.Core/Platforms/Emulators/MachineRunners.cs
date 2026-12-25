@@ -46,6 +46,9 @@ public sealed class MachineRunner : IEmulatorRunner
         // The disk image holds one program, GAME; the override is also what makes Caprice32 see the disk.
         ["caprice32"] = new("Caprice32", "CAPRICE32", "caprice32", ["cap32.exe"],
             (profile, program) => [.. profile.EmulatorArguments, "-a", "run\"game", program]),
+        // A disk image given without an option goes into drive 0 and boots.
+        ["trs80gp"] = new("trs80gp", "TRS80GP", "trs80gp", ["trs80gp.exe", Path.Combine("windows", "trs80gp.exe")],
+            (profile, program) => [.. profile.EmulatorArguments, program]),
         ["mame-osborne1"] = new("MAME", "MAME", "mame", ["mame.exe"], Mame),
         ["oricutron"] = new("Oricutron", "ORICUTRON", "oricutron", ["oricutron.exe"],
             (profile, program) => [.. profile.EmulatorArguments, "-t", program]),

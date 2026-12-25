@@ -11,8 +11,8 @@ public sealed class ProjectDiskImageTests : IDisposable
     [Fact]
     public void EveryWizardPlatformHasAnImageFormat()
     {
-        // Oric has tape only; the CPC build writes its own .dsk and has no physical writer.
-        Assert.All(RetroPlatformCatalog.CreateDefault().All.Where(platform => platform.Id is not ("oric" or "cpc")), platform =>
+        // Oric has tape only, the CPC build writes its own .dsk and has no physical writer, and the NES takes cartridges.
+        Assert.All(RetroPlatformCatalog.CreateDefault().All.Where(platform => platform.Id is not ("oric" or "cpc" or "nes")), platform =>
             Assert.NotNull(ProjectDiskImage.ForPlatform(platform.Id)));
     }
 
@@ -26,6 +26,7 @@ public sealed class ProjectDiskImageTests : IDisposable
     [InlineData("pet", "project.prg", 174_848)]
     [InlineData("plus4", "project.prg", 174_848)]
     [InlineData("bbc", "project.bin", 102_400)]
+    [InlineData("trs80", "project.jv3", 193_024)]
     [InlineData("apple2", "project.po", 143_360)]
     [InlineData("cpm-z80", "project.com", 819_200)]
     [InlineData("osborne1", "project.com", 103_455)]
@@ -36,7 +37,7 @@ public sealed class ProjectDiskImageTests : IDisposable
         var output = Path.Combine(build.FullName, artifact);
         var original = platform switch
         {
-            "mac" or "apple2" => new byte[size],
+            "mac" or "apple2" or "trs80" => new byte[size], // the build writes the whole disk
             // More than one chain of Amiga file block pointers.
             "amiga" => Enumerable.Range(0, 500_000).Select(i => (byte)i).ToArray(),
             _ => Enumerable.Range(0, 600).Select(i => (byte)i).ToArray(),

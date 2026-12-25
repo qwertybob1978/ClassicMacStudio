@@ -40,6 +40,11 @@ static void gfx_forget(void)
 #define retro_gfx_clear(color) (gfx_forget(), retro_gfx_clear(color))
 #endif
 
+#if defined(__NES__)
+/* The NES backend pads while it writes: most games redraw their status lines every frame and copying them is too slow. */
+extern void retro_nes_line(unsigned char col, unsigned char row, unsigned char width, unsigned char color, const char *text);
+#define gfx_line(col, row, width, color, text) retro_nes_line((col), (row), (width), (color), (text))
+#else
 static void gfx_line(unsigned char col, unsigned char row, unsigned char width, unsigned char color, const char *text)
 {
     char line[33];
@@ -68,5 +73,6 @@ static void gfx_line(unsigned char col, unsigned char row, unsigned char width, 
 #endif
     retro_gfx_text(col, row, color, line);
 }
+#endif
 
 #endif

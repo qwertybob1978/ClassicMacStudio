@@ -13,6 +13,8 @@ public sealed class EditorLayoutTests
     [InlineData("dos-x86", "wp_dos_text.c")]
     [InlineData("amiga", "ss_config.h")]
     [InlineData("c64", "main.c")]
+    [InlineData("zx-spectrum", "main.bas")]
+    [InlineData("dos-x86", "main.bas")]
     public void SourceApplicationsUseTheCodeEditor(string platformId, string entryFile)
     {
         var directory = Directory.CreateTempSubdirectory("cms-source-layout-");
@@ -84,6 +86,16 @@ public sealed class EditorLayoutTests
             var capable = EditorLayouts.Capabilities(id);
             Assert.False(capable.Designer || capable.Sprites || capable.Sound || capable.Palette || capable.Charset || capable.Level);
         }
+    }
+
+    [Fact]
+    public void TheNesShowsItsTileSpriteAndPaletteDataEditorsAndNoFormDesigner()
+    {
+        var game = EditorLayouts.Defaults("nes", ProjectKind.Game, GameProfile.Platform);
+
+        Assert.True(game.Sprites && game.Tiles && game.Tests);
+        Assert.False(game.Designer || game.Flow);
+        Assert.False(PlatformEditors.For("nes").Palette); // the colours are chosen in nes.cmdata
     }
 
     [Fact]

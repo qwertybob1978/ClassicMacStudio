@@ -56,12 +56,14 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         var templates = _meta.GetTemplates(version, hardware, softwareType)
             .Where(template => _form?.OffersTemplate(template.Id, hardware.Id) ?? true)
             .Where(template => RetroMachines.Offers(Id, hardware.Id, template.Id))
+            .Where(template => Id != Nes.Id || Nes.Offers(template.Id))
             // The MOD tracker draws its own 640-wide hires screen: offered for the two machines, not for single display modes.
             .Where(template => template.Id != Sound.ModTrackerProject.TemplateId || hardware.Id is "amiga-500" or "amiga-1200")
             // The Atari, Spectrum and VIC-20 offer only the games that work on the selected machine.
             .Where(template => !ClassicComputers.Includes(Id) || template.SoftwareType != RetroSoftwareType.Game ||
                 ClassicComputers.Offers(Id, template.Id, hardware.Id))
-            .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType)).ToArray();
+            .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType))
+            .Concat(Basic.BasicTemplates.For(Id, hardware.Id, softwareType)).ToArray();
         if (softwareType == RetroSoftwareType.Desktop && ((Apps.SpreadsheetApp.AppliesTo(Id) && (Id != Msx.Id || Msx.IsDisk(hardware.Id))) || RetroMachines.Spreadsheet(Id, hardware.Id)))
         {
             templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
@@ -88,6 +90,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             throw new ArgumentException($"Profile '{profile.Id}' does not belong to platform '{Id}'.", nameof(profile));
         }
 
+        if (Basic.BasicTemplates.Handles(templateId))
+        {
+            return Basic.BasicTemplates.Create(Id, templateId, projectName, profile);
+        }
+
         if (Apps.WordProcessorTemplate.Handles(templateId))
         {
             return Apps.WordProcessorTemplate.Create(Id, templateId, projectName, profile);
@@ -107,7 +114,13 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         if (Apps.SpreadsheetApp.IsSpreadsheet(templateId))
         {
             var sheet = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
-            return new MacTemplateOutput(sheet, Apps.SpreadsheetApp.SourceFiles(Id, profile));
+            var sheetFiles = Apps.SpreadsheetApp.SourceFiles(Id, profile);
+            foreach (var (fileName, content) in RetroMachines.Runtime(Id))
+            {
+                sheetFiles[fileName] = content;
+            }
+
+            return new MacTemplateOutput(sheet, sheetFiles);
         }
 
         if (Sound.SidTrackerProject.Supports(Id) && templateId == Sound.SidTrackerProject.TemplateId)
@@ -165,6 +178,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             }
         }
 
+        if (Id == Nes.Id && !PortableGameTemplate.IsGame(templateId))
+        {
+            NesProject.AddRuntime(sourceFiles);
+        }
+
         if (Id == "apple2" && AppleGraphics.Is128K(profile.Id) && PortableGameTemplate.IsGraphics(templateId))
         {
             // The auxiliary-memory store of the 128 KB profile (retro_aux.h) ships with the game for the program to use.
@@ -186,6 +204,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             }
         }
 
+        foreach (var (fileName, content) in RetroMachines.Runtime(Id))
+        {
+            sourceFiles[fileName] = content;
+        }
+
         if (Id == PlatformFamily.UltimateId)
         {
             // The runtime modules of the Ultimate (turbo, REU, banking, overlays, frame pacing) are part of the project.
@@ -204,6 +227,12 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         ArgumentNullException.ThrowIfNull(project);
         var directory = Path.Combine(projectDirectory, SourceFolderName);
         Directory.CreateDirectory(directory);
+        if (project.Language == ClassicMacProject.BasicLanguage)
+        {
+            // The BASIC sources are the user's; the C they become is made in build/ when the project is built.
+            return [];
+        }
+
         if (_lvgl && project.Controls.Count > 0)
         {
             var lvglProfile = TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) ?? TargetProfiles[0];
@@ -250,7 +279,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         Array.AsReadOnly(
             new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
                     ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20(), AtariSt.CreatePlatform(),
-                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create() }
+                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create(), Nes.Create() }
                 .Concat(RetroMachines.All.Select(RetroMachines.Create))
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 

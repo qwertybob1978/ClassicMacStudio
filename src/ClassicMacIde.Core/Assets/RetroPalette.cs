@@ -47,6 +47,11 @@ public sealed class RetroPalette
         }.Select(FromRgb).ToArray(),
         isFixed: true);
 
+    /// <summary>The 16 logical colours of the NES games as the console shows them by default (see NesArt).</summary>
+    public static RetroPalette NesGame { get; } = new(
+        Platforms.Source.NesArt.Shown(Platforms.Source.NesArt.Parse(Platforms.Source.NesArt.DefaultData(string.Empty)).Colours).ToArray(),
+        isFixed: true);
+
     /// <summary>A starting palette for a CLUT machine: an evenly spaced gray ramp the user then edits.</summary>
     public static RetroPalette GrayRamp(int count) => new(
         Enumerable.Range(0, count)
