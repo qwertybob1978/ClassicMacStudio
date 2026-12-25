@@ -32,6 +32,7 @@ public sealed record SoundChip(
         "msxpsg" => SoundTables.PsgPeriod(SoundSynth.MidiToHz(midi), SoundTables.MsxPsgClock),
         "applespk" => SoundTables.AppleHalfPeriodCycles(SoundSynth.MidiToHz(midi)),
         "nesapu" => SoundTables.PsgPeriod(SoundSynth.MidiToHz(midi), 1789773) - 1,
+        "sn76489" => SoundTables.PsgPeriod(SoundSynth.MidiToHz(midi), 3579545 / 2),
         "macsnd" => midi,
         _ => -1,
     };
@@ -59,6 +60,7 @@ public static class SoundChips
         new("pokey", "Atari POKEY", 4, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Distortion", "Volume 0..15"], 36, 96, ["Volume"], 128, null, "Four channels; 8-bit dividers."),
         new("msxpsg", "MSX PSG (AY-3-8910 / YM2149, 3 voices)", 3, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Tone/Noise mixer", "Volume 0..15", "Envelope shape", "Envelope period"], 24, 108, Common, 128, SoundExportFormat.Psg, "The built-in sound of every MSX: three tone channels, one noise generator."),
         new("nesapu", "NES APU (2 pulse voices and noise)", 3, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Volume 0..15", "Pitch"], 33, 108, ["Arpeggio"], 128, null, "The games play the tune on pulse 1, effects on pulse 2 and hits on the noise channel; the preview is the generic synth."),
+        new("sn76489", "Sega PSG (SN76489 family: 3 square voices and noise)", 4, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Volume 0..15", "Noise mode"], 45, 108, ["Arpeggio"], 128, null, "The games play the tune on tone channel 1, effects on channel 2 and hits on the noise channel; the preview is the generic synth."),
         new("applespk", "Apple II speaker ($C030)", 1, SoundChannelKind.Tone, ["Pitch"], 36, 96, ["Arpeggio"], 256, SoundExportFormat.AppleSpeaker, "1-bit; CPU is busy while playing."),
         new("vidc", "Acorn VIDC sound (RISC OS voices)", 2, SoundChannelKind.Tone, ["Pitch"], 36, 96, ["Arpeggio"], 256, null, "The games play tones on two of the RISC OS voices; the preview is the generic synth."),
         new("saa1099", "Philips SAA1099 x2 (Game Blaster / CMS)", 12, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Volume 0..15", "Tone/Noise", "Panning"], 24, 107, Common, 256, null, "Two chips of six square-wave voices, stereo."),
@@ -85,6 +87,7 @@ public static class SoundChips
             "archimedes" => ["vidc"],
             "msx" => ["msxpsg"],
             "nes" => ["nesapu"],
+            "sms" or "gamegear" => ["sn76489"],
             _ => [],
         };
         return ids.Select(i => ById(i)!).ToArray();

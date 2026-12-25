@@ -57,6 +57,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             .Where(template => _form?.OffersTemplate(template.Id, hardware.Id) ?? true)
             .Where(template => RetroMachines.Offers(Id, hardware.Id, template.Id))
             .Where(template => Id != Nes.Id || Nes.Offers(template.Id))
+            .Where(template => !Sega.Includes(Id) || Sega.Offers(Id, template.Id))
             // The MOD tracker draws its own 640-wide hires screen: offered for the two machines, not for single display modes.
             .Where(template => template.Id != Sound.ModTrackerProject.TemplateId || hardware.Id is "amiga-500" or "amiga-1200")
             // The Atari, Spectrum and VIC-20 offer only the games that work on the selected machine.
@@ -171,6 +172,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             NesProject.AddRuntime(sourceFiles);
         }
 
+        if (Sega.Includes(Id) && !PortableGameTemplate.IsGame(templateId))
+        {
+            SegaProject.AddRuntime(sourceFiles, Id);
+        }
+
         if (Id == "apple2" && AppleGraphics.Is128K(profile.Id) && PortableGameTemplate.IsGraphics(templateId))
         {
             // The auxiliary-memory store of the 128 KB profile (retro_aux.h) ships with the game for the program to use.
@@ -256,7 +262,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         Array.AsReadOnly(
             new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
                     ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20(), AtariSt.CreatePlatform(),
-                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create(), Nes.Create() }
+                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create(), Nes.Create(), Sega.CreateMasterSystem(), Sega.CreateGameGear() }
                 .Concat(RetroMachines.All.Select(RetroMachines.Create))
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 

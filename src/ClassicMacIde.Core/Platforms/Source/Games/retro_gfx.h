@@ -72,6 +72,10 @@ void retro_gfx_sprite_ex(unsigned char slot, short x, short y, unsigned char id,
 /* Show the frame; waits for the next refresh/tick where one exists. */
 void retro_gfx_present(void);
 void retro_gfx_beep(void);
+#if defined(__GAMEGEAR__)
+/* Word-wrapped text on the Game Gear's 20 tiles: exactly `rows` rows from (col, row), each blank to the right edge. */
+void retro_sega_wrap(unsigned char col, unsigned char row, unsigned char color, const char *text, unsigned char rows);
+#endif
 
 /* Background sound, used by retro_sound.h. Starts (or retriggers) a tone on a voice, or silences the voice with note 0.
  * voice 0 carries the tune, voice 1 the effects; backends with a single voice (RETRO_GFX_VOICES 1) sound both on it.
@@ -110,7 +114,7 @@ void retro_gfx_beep(void);
 #define RETRO_GFX_VOICES 3
 #define RETRO_GFX_FX_VOICES 1
 #define RETRO_GFX_SHARED_VOICES 0
-#elif defined(__AMIGA__) || defined(__atarist__) || defined(__ATARI__) || defined(__NES__) || defined(RETRO_SPEC_128)
+#elif defined(__AMIGA__) || defined(__atarist__) || defined(__ATARI__) || defined(__NES__) || defined(__SMS__) || defined(RETRO_SPEC_128)
 #define RETRO_GFX_VOICES 2
 #elif defined(__MSX__)
 #define RETRO_GFX_VOICES 2

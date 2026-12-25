@@ -296,6 +296,18 @@ static void retro_sound_frames(void)
     while (count--) retro_sound_tick();
 }
 #define retro_gfx_present() (retro_gfx_present(), retro_sound_frames())
+#elif defined(__SMS__)
+/* The same on the Sega consoles, whose start-up code counts the video frames. */
+#include "retro_sega.h"
+static unsigned char snd_frame;
+static void retro_sound_frames(void)
+{
+    unsigned char count = (unsigned char)((unsigned char)timer - snd_frame);
+    snd_frame = (unsigned char)(snd_frame + count);
+    if (count > 4) count = 4;
+    while (count--) retro_sound_tick();
+}
+#define retro_gfx_present() (retro_gfx_present(), retro_sound_frames())
 #else
 #define retro_gfx_present() (retro_gfx_present(), retro_sound_tick())
 #endif

@@ -2,14 +2,14 @@ using ClassicMacIde.Core.Platforms.Source;
 
 namespace ClassicMacIde.Core.Platforms.Emulators;
 
-/// <summary>Mesen 2 (GPL v3): the NES emulator. A cartridge needs no firmware.</summary>
-public sealed class MesenRunner : IEmulatorRunner
+/// <summary>Mesen 2 (GPL v3): the NES, Master System and Game Gear emulator. A cartridge needs no firmware.</summary>
+public sealed class MesenRunner(string platformId = Nes.Id) : IEmulatorRunner
 {
     public string Id => "mesen";
 
     public string DisplayName => "Mesen";
 
-    public string PlatformId => Nes.Id;
+    public string PlatformId => platformId;
 
     public string? Locate(string repositoryRoot, Func<string, string?>? environment = null)
     {

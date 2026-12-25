@@ -43,6 +43,8 @@ public sealed record PaletteCapabilities(
         new("vidc", "Acorn VIDC", PaletteKind.Fixed, 8, 16, 16, false, "The games draw with 16 logical colours, shown as the nearest colours of the VIDC default 256-colour palette."),
         new("msx", "MSX1 / MSX2", PaletteKind.Fixed, 3, 16, 16, false, "The runtime uses the fixed TMS9918A colours (MSX1) or its own 16-colour screen 5 palette (MSX2)."),
         new("nes", "Nintendo NES (2C02)", PaletteKind.Fixed, 2, 16, 64, false, "A fixed set of 64 colours; four palettes of three colours plus black are chosen per game in nes.cmdata (Data editor), and every 8 x 8 tile takes one of them."),
+        new("sms", "Sega Master System", PaletteKind.SelectableSubset, 2, 16, 64, false, "16 colours of 64 (2 bits per channel) for the background and the sprites; colour 0 is clear in a sprite."),
+        new("gamegear", "Sega Game Gear", PaletteKind.CustomClut, 4, 16, 4096, false, "16 colours of 4096 (4 bits per channel) for the background and the sprites; colour 0 is clear in a sprite."),
         new("mda", "MDA", PaletteKind.None, 1, 2, 2, false, "Monochrome text, no colour."),
         new("hercules", "Hercules", PaletteKind.None, 1, 2, 2, false, "Monochrome graphics, no colour."),
         new("cga", "CGA", PaletteKind.SelectableOnly, 1, 4, 16, false, "Palette select only: two fixed palettes with intensity, background picks one of 16."),
@@ -73,6 +75,8 @@ public sealed record PaletteCapabilities(
             "dos-x86" => "vga",
             "msx" => "msx",
             "nes" => "nes",
+            "sms" => "sms",
+            "gamegear" => "gamegear",
             "mac" => "mac",
             _ => null,
         };
@@ -125,6 +129,39 @@ public sealed record PaletteCapabilities(
         }
 
         return colors;
+    }
+
+    /// <summary>Sega colour memory: one byte 00BBGGRR per entry (Master System), or two bytes little-endian 0x0BGR
+    /// per entry (Game Gear).</summary>
+    public static byte[] ToSegaCramBytes(IEnumerable<ClassicMacRgbColor> colors, string modeId)
+    {
+        var mode = For(modeId, modeId);
+        var bits = mode.BitsPerChannel;
+        var bytes = new List<byte>();
+        foreach (var color in colors)
+        {
+            var word = mode.Quantize(color.Red) | (mode.Quantize(color.Green) << bits) | (mode.Quantize(color.Blue) << (2 * bits));
+            bytes.Add((byte)word);
+            if (bits == 4) bytes.Add((byte)(word >> 8));
+        }
+
+        return bytes.ToArray();
+    }
+
+    public static IReadOnlyList<ClassicMacRgbColor> FromSegaCramBytes(byte[] bytes, string modeId)
+    {
+        var mode = For(modeId, modeId);
+        var (bits, size) = (mode.BitsPerChannel, mode.BitsPerChannel == 4 ? 2 : 1);
+        if (bytes.Length % size != 0)
+        {
+            throw new InvalidDataException("Sega colour data must be whole entries.");
+        }
+
+        return Enumerable.Range(0, bytes.Length / size).Select(i =>
+        {
+            var word = size == 2 ? bytes[2 * i] | (bytes[(2 * i) + 1] << 8) : bytes[i];
+            return new ClassicMacRgbColor(mode.Expand(word & mode.MaxLevel), mode.Expand((word >> bits) & mode.MaxLevel), mode.Expand((word >> (2 * bits)) & mode.MaxLevel));
+        }).ToArray();
     }
 
     /// <summary>VGA DAC bytes: R,G,B per entry, 6 bits each (0..63).</summary>

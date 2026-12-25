@@ -52,6 +52,11 @@ public sealed class RetroPalette
         Platforms.Source.NesArt.Shown(Platforms.Source.NesArt.Parse(Platforms.Source.NesArt.DefaultData(string.Empty)).Colours).ToArray(),
         isFixed: true);
 
+    /// <summary>The 16 logical colours of the Sega games as a new project's palette shows them (see SegaArt).</summary>
+    public static RetroPalette MasterSystemGame { get; } = new(Platforms.Source.SegaArt.DefaultColors(Platforms.Source.Sega.SmsId).ToArray(), isFixed: false);
+
+    public static RetroPalette GameGearGame { get; } = new(Platforms.Source.SegaArt.DefaultColors(Platforms.Source.Sega.GameGearId).ToArray(), isFixed: false);
+
     /// <summary>A starting palette for a CLUT machine: an evenly spaced gray ramp the user then edits.</summary>
     public static RetroPalette GrayRamp(int count) => new(
         Enumerable.Range(0, count)

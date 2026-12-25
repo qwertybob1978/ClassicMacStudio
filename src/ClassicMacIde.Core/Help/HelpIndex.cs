@@ -415,6 +415,7 @@ public static class HelpLibrary
         ("docs/platforms/archimedes.md", "platform-acorn", "Acorn Archimedes and Risc PC", "Platforms"),
         ("docs/platforms/msx.md", "platform-msx", "MSX1 / MSX2", "Platforms"),
         ("docs/platforms/nes.md", "platform-nes", "Nintendo NES", "Platforms"),
+        ("docs/platforms/sega.md", "platform-sega", "Sega Master System and Game Gear", "Platforms"),
         ("docs/platforms/commodore-pet.md", "platform-commodore-pet", "Commodore PET", "Platforms"),
         ("docs/platforms/commodore-plus4.md", "platform-commodore-plus4", "Commodore Plus/4 and C16", "Platforms"),
         ("docs/platforms/oric.md", "platform-oric", "Oric Atmos and Telestrat", "Platforms"),
