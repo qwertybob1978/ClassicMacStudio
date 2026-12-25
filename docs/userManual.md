@@ -69,6 +69,7 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 | [Nintendo NES](platforms/nes.md) | cc65, Mesen |
+| [Sega Master System and Game Gear](platforms/sega.md) | Z88DK, Mesen |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
@@ -134,6 +135,11 @@ For the Game Boy choose the hardware **Game Boy** or **Game Boy Color** and a te
 [Game Boy guide](platforms/gameboy.md). Edit the pictures in **Sprites** or **Tiles** and the game's levels, rules and
 sounds in their editors, then **Build & Run**. A Color game also has the **Palette** editor for the colours of its
 sprite document. A build also writes EPROM files to `build/eprom`.
+
+For Sega Master System choose NTSC or PAL, and for Sega Game Gear its one profile, then the text program or one of the
+games. Set the 16 colours in the **Palette** editor, draw in **Sprites** and **Tiles**, then **Build & Run**. The pad
+takes the place of the keyboard, and `build/eprom/` holds the chip image for an EPROM programmer. See the
+[Sega guide](platforms/sega.md) and the [first Sega cartridge tutorial](../tutorial/guides/sega-first-cartridge.md).
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.

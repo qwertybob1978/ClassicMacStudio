@@ -273,7 +273,7 @@ $core['vice'] = @{
     }
 }
 $core['z88dk'] = @{
-    Setting = 'z88dk'; Label = 'Z88DK (Z80 C compiler for CP/M, ZX Spectrum and TRS-80)'
+    Setting = 'z88dk'; Label = 'Z88DK (Z80 C compiler for CP/M, ZX Spectrum, TRS-80 and Sega)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'z88dk') { param($d) (Test-Path (Join-Path $d 'lib\config')) -and (Test-Path (Join-Path $d 'bin')) } 2 }
     Install = {
         $asset = Get-GitHubAsset 'z88dk/z88dk' '^z88dk-win32-.*\.zip$'
@@ -512,7 +512,7 @@ $core['openmsx'] = @{
 }
 
 $core['mesen'] = @{
-    Setting = 'mesen'; Label = 'Mesen (NES emulator; cartridges need no ROMs)'
+    Setting = 'mesen'; Label = 'Mesen (NES, Master System and Game Gear emulator; cartridges need no ROMs)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'mesen') { param($d) Has-File $d @('Mesen.exe') } 1 }
     Install = {
         $release = @{

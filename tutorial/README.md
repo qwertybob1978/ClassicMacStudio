@@ -27,6 +27,8 @@ For the TRS-80 Model 4 and 4P, see [Your first TRS-80 Model 4 program](guides/tr
 
 For the Nintendo NES, see [Your first NES cartridge](guides/nes-first-cartridge.md).
 
+For the Sega Master System and Game Gear, see [Your first Sega cartridge](guides/sega-first-cartridge.md).
+
 The [hello-mac sample](samples/hello-mac/) is the minimal Retro68 toolchain
 smoke test. Tutorial screenshots are stored in [evidence](evidence/); they
 show the IDE itself, and Macintosh guest captures are cropped to the

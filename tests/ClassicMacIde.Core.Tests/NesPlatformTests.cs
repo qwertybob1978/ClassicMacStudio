@@ -179,7 +179,7 @@ public sealed class NesPlatformTests : IDisposable
         var launch = runner.CreateLaunch("Mesen.exe", new EmulatorRunRequest("p", "a.nes", Profile(Nes.Ntsc)));
 
         Assert.Equal(["a.nes"], launch.Arguments);
-        Assert.Equal("Nintendo NES", ToolDirectoryCatalog.Find("mesen")!.Group);
+        Assert.Equal("Nintendo NES, Sega", ToolDirectoryCatalog.Find("mesen")!.Group);
     }
 
     [Fact]

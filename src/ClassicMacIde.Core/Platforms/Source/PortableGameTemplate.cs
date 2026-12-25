@@ -173,6 +173,7 @@ internal static class PortableGameTemplate
         "zx-spectrum" => "retro_gfx_spectrum.c",
         "msx" => "retro_gfx_msx.c",
         Nes.Id => "retro_gfx_nes.c",
+        Sega.SmsId or Sega.GameGearId => "retro_gfx_sega.c",
         "dos-x86" => hardwareId switch
         {
             // One backend source; the build selects the card with -DGFX_HERC / GFX_CGA2 / GFX_CGA4 / GFX_VGA.
@@ -211,6 +212,7 @@ internal static class PortableGameTemplate
 
         if (ClassicComputers.Includes(platformId)) return ClassicComputers.Offers(platformId, templateId, hardwareId);
         if (platformId == Nes.Id) return Nes.Offers(templateId);
+        if (Sega.Includes(platformId)) return Sega.Offers(platformId, templateId);
         if (BaseId(templateId) == MarsId)
             return IsGraphics(templateId) && PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "atari-st" &&
                 (platformId != "apple2" || AppleGraphics.Is128K(hardwareId));
@@ -404,7 +406,7 @@ internal static class PortableGameTemplate
         {
             // The game's tune and effects: the sound document (opens in the Music designer) and the header exported from it.
             var soundPlatform = WorkshopGameAssets.Stem(baseId) is not null
-                ? WorkshopGameAssets.PlatformFor(backend, hardwareId) : PlatformOfBackend(backend);
+                ? WorkshopGameAssets.PlatformFor(backend, hardwareId) : PlatformOfBackend(backend, hardwareId);
             var silent = GameSoundLibrary.SilentBecause(baseId, backend);
             // The full music edition (one tune track per voice, effects on reserved voices) for games with headroom.
             var edition = silent is null ? GameSoundLibrary.FullEdition(baseId, backend, hardwareId) : default;
@@ -444,11 +446,12 @@ internal static class PortableGameTemplate
         foreach (var (name, content) in GameStarterAssets.For(templateId))
         {
             // The Atari and Spectrum games keep the sound document their header was made from (with all the effects).
-            if (name.EndsWith(".cmsound", StringComparison.Ordinal) && ClassicGameAssets.Handles(PlatformOfBackend(backend))) continue;
+            if (name.EndsWith(".cmsound", StringComparison.Ordinal) && ClassicGameAssets.Handles(PlatformOfBackend(backend, hardwareId))) continue;
             sources[name] = content;
         }
 
-        var classic = PlatformOfBackend(backend);
+        var classic = PlatformOfBackend(backend, hardwareId);
+        if (Sega.Includes(classic)) SegaProject.Add(sources, baseId, classic);
         if (classic == Nes.Id) NesProject.Add(sources, baseId);
         if (ClassicGameAssets.Handles(classic))
         {
@@ -470,8 +473,9 @@ internal static class PortableGameTemplate
         return sources;
     }
 
-    private static string PlatformOfBackend(string backend) => backend switch
+    private static string PlatformOfBackend(string backend, string? hardwareId = null) => backend switch
     {
+        "retro_gfx_sega.c" => hardwareId == Sega.GameGearProfile ? Sega.GameGearId : Sega.SmsId,
         "retro_gfx_mac.c" => "mac",
         "retro_gfx_amiga.c" => "amiga",
         "retro_gfx_riscos.c" => AcornComputers.ArchimedesId,

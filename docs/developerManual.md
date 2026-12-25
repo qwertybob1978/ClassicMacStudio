@@ -52,6 +52,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
 | [Nintendo NES](platforms/nes.md) | cc65, Mesen |
+| [Sega Master System and Game Gear](platforms/sega.md) | Z88DK, Mesen |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
@@ -1589,6 +1590,25 @@ and the build plan (`cl65 -t nes -C build/nes.cfg`, `-Oirs`, `-DNES_PAL=1` for P
 Frame budget: the NMI writes at most 40 changed cells; a larger change repaints with rendering off. The CPU, not the
 video, limits the action games, which call `retro_gfx_present()` once per game step. To add a bank-switched board,
 change `nes.cfg`, the MMC1 setup in `nes_crt0.s` and `NesCartridge` together. Tests: `NesPlatformTests`.
+
+## Sega Master System and Game Gear
+
+`Platforms/Source/Sega.cs` holds the platforms `sms` (profiles `sms-ntsc`, `sms-pal`) and `gamegear`, the offered games
+and the build plan (`zcc +sms [-subtype=gamegear] --smslib -compiler=sdcc -SO3 -create-app`).
+
+| File | Content |
+|---|---|
+| `Games/retro_gfx_sega.c`, `retro_sega.h` | The `retro_gfx.h` backend on SMSlib: tiles, a name table copy flushed at vertical blank, a glyph cache for coloured text, hardware sprites, pad as key events, SN76489 sound. |
+| `Source/SegaArt.cs` | The default palettes and the generated `sega_palette.h`. |
+| `Source/SegaProject.cs`, `SegaGameGear.cs` | What a Sega project changes in the shared sources: key defines, on-screen legends and the 20 x 18 layouts. A replacement whose source line is gone throws. |
+| `Source/SegaCartridge.cs` | Header check, region byte and EPROM export. |
+| `Assets/SegaTileExporters.cs` | Four-plane export of the Sprites and Tiles editors. |
+| `Emulators/MesenRunner.cs` | Starts Mesen (one runner per Sega platform). |
+
+The build checks that code, constants and initial values fit in 32 KB and that the variables end 768 bytes below the top
+of the 8 KB of RAM. appmake writes the cartridge as `<name>.sms` or `<name>.gg`; the `<name>.bin` beside it is only the
+raw code. `--smslib` is required: it links SMSlib's interrupt handler. To add bank data, use
+`#pragma constseg BANK_nn` and `SMS_mapROMBank(nn)`. Tests: `SegaPlatformTests`.
 
 ## MSX1 and MSX2
 

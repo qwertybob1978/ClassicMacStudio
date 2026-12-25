@@ -52,6 +52,10 @@ public sealed class RetroPalette
         Platforms.Source.NesArt.Shown(Platforms.Source.NesArt.Parse(Platforms.Source.NesArt.DefaultData(string.Empty)).Colours).ToArray(),
         isFixed: true);
 
+    /// <summary>The 16 logical colours of the Sega games as a new project's palette shows them (see SegaArt).</summary>
+    public static RetroPalette MasterSystemGame { get; } = new(Platforms.Source.SegaArt.DefaultColors(Platforms.Source.Sega.SmsId).ToArray(), isFixed: false);
+
+    public static RetroPalette GameGearGame { get; } = new(Platforms.Source.SegaArt.DefaultColors(Platforms.Source.Sega.GameGearId).ToArray(), isFixed: false);
     /// <summary>The four greens of the Game Boy screen, lightest first (the order of the hardware shades).</summary>
     public static RetroPalette GameBoy { get; } = new(
         new[] { 0xE0F8D0, 0x88C070, 0x346856, 0x081820 }.Select(FromRgb).ToArray(),

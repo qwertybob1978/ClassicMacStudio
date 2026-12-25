@@ -171,7 +171,7 @@ public static class ToolDirectoryCatalog
             root => NonEmpty(Local(root, "atari-tos"))),
         Exe("openmsx", "openMSX", "MSX", "Folder with openmsx.exe (the MSX emulator; its C-BIOS machines need no ROMs).", "OPENMSX", ["openmsx.exe"],
             root => NonEmpty(Local(root, "openmsx"))),
-        Exe("mesen", "Mesen", "Nintendo NES", "Folder with Mesen.exe (the NES emulator; cartridges need no ROMs).", "MESEN", ["Mesen.exe"],
+        Exe("mesen", "Mesen", "Nintendo NES, Sega", "Folder with Mesen.exe (the NES, Master System and Game Gear emulator; cartridges need no ROMs).", "MESEN", ["Mesen.exe"],
             root => NonEmpty(Local(root, "mesen"))),
         Dir("msxdos", "MSX-DOS system files", "MSX", "Optional folder with your own MSXDOS.SYS and COMMAND.COM, copied onto MSX disk images (never shipped).", "MSXDOS_FILES",
             dir => File.Exists(System.IO.Path.Combine(dir, "MSXDOS.SYS")),

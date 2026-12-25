@@ -146,6 +146,18 @@ public sealed class EditorLayoutTests
         }
     }
 
+    [Theory]
+    [InlineData("sms")]
+    [InlineData("gamegear")]
+    public void TheSegaConsolesShowTheirTileSpritePaletteAndSoundEditorsAndNoFormDesigner(string platformId)
+    {
+        var game = EditorLayouts.Defaults(platformId, ProjectKind.Game, GameProfile.Platform);
+
+        Assert.True(game.Sprites && game.Tiles && game.Palette && game.Tests);
+        Assert.False(game.Designer || game.Flow);
+        Assert.True(PlatformEditors.For(platformId).Palette); // colour RAM is edited in the Palette editor
+    }
+
     [Fact]
     public void TheNesShowsItsTileSpriteAndPaletteDataEditorsAndNoFormDesigner()
     {

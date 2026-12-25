@@ -77,6 +77,8 @@ public static class BasicTargets
         ["trs80"] = "RetroBASIC has no TRS-80 console yet.",
         ["nes"] = "RetroBASIC has no NES console yet, and the NES has no keyboard.",
         ["sorcerer"] = "RetroBASIC has no Exidy Sorcerer console yet.",
+        ["sms"] = "RetroBASIC has no Master System console yet, and the Master System has no keyboard.",
+        ["gamegear"] = "RetroBASIC has no Game Gear console yet, and the Game Gear has no keyboard.",
         ["gameboy"] = "RetroBASIC has no Game Boy console yet, and the Game Boy has no keyboard.",
     };
 
