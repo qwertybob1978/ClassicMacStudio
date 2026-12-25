@@ -37,9 +37,9 @@ static unsigned char encode(const RetroCfg *cfg, unsigned char bytes[70])
     return (unsigned char)at;
 }
 
-#if defined(__ATMOS__) || defined(__BBC__) || defined(__CPC__) || defined(__TRS80M4__)
-/* The tape-only Oric Atmos, the BBC start-up code and the CPC and TRS-80 builds have no stdio files: options last until the
-   program ends. */
+#if defined(__ATMOS__) || defined(__BBC__) || defined(__CPC__) || defined(__TRS80M4__) || defined(__SORCERER__)
+/* The tape-only Oric Atmos and Exidy Sorcerer, the BBC start-up code and the CPC and TRS-80 builds have no stdio files:
+   options last until the program ends. */
 int retro_options_save(const RetroCfg *cfg, const char *path)
 {
     (void)cfg;

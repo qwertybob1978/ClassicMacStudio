@@ -189,6 +189,16 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             }
         }
 
+        if (Id == RetroMachines.SorcererId && !PortableGameTemplate.IsGame(templateId))
+        {
+            foreach (var (fileName, content) in PortableGameTemplate.Resources("sorcerer_screen.h"))
+            {
+                sourceFiles[fileName] = content;
+            }
+
+            RetroMachines.AddSorcererGlyphs(sourceFiles);
+        }
+
         if (Id == Nes.Id && !PortableGameTemplate.IsGame(templateId))
         {
             NesProject.AddRuntime(sourceFiles);

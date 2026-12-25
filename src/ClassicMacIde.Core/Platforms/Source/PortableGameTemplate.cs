@@ -252,7 +252,7 @@ internal static class PortableGameTemplate
         Resources("retro_game.h", "retro_game_msx.c", "retro_msx.h", "retro_msx_keys.h", "retro_msx_text.h", "retro_hgr_font.h", "retro_text_cells.h");
     /// <summary>The character-cell backends: they draw each tile as its fallback character.</summary>
     internal static bool IsTextBackend(string backend) =>
-        backend is "retro_game_cc65.c" or "retro_game_cpm.c" or "retro_game_mcc65.c" or "retro_game_z88dk.c" or "retro_game_bbc.c" or "retro_game_cpc.c" or "retro_game_trs80.c" or "retro_game_osborne.c";
+        backend is "retro_game_cc65.c" or "retro_game_cpm.c" or "retro_game_mcc65.c" or "retro_game_z88dk.c" or "retro_game_bbc.c" or "retro_game_cpc.c" or "retro_game_trs80.c" or "retro_game_sorcerer.c" or "retro_game_osborne.c";
 
     internal static Dictionary<string, string> ReadSourceFiles(string backend, string templateId = PuzzleId, string? hardwareId = null)
     {
@@ -266,6 +266,7 @@ internal static class PortableGameTemplate
 
         var drawing = backend switch
         {
+            "retro_game_sorcerer.c" => null, // its tiles are programmable characters, in the backend
             _ when IsTextBackend(backend) => "retro_text_cells.h",
             "retro_game_atari.c" or "retro_game_vic20.c" or "retro_game_msx.c" => "retro_text_cells.h",
             "retro_game_spectrum.c" => null, // its tiles and sprites are in the backend
@@ -323,6 +324,11 @@ internal static class PortableGameTemplate
         {
             // The MSX hardware headers shared by the text and graphics backends.
             common = [.. common, "retro_msx.h", "retro_msx_keys.h", "retro_hgr_font.h", .. graphics ? [] : new[] { "retro_msx_text.h" }];
+        }
+
+        if (backend == "retro_game_sorcerer.c")
+        {
+            common = [.. common, "sorcerer_screen.h", RetroMachines.SorcererCharset + CharsetDocument.FileExtension];
         }
 
         if (backend is "retro_game_dos.c" or "retro_gfx_dos.c")
@@ -430,6 +436,7 @@ internal static class PortableGameTemplate
         }
         if (baseId == MetroId) MetroTemplateAssets.Add(sources, backend);
         if (baseId == MarsId) MarsProjectAssets.Add(sources, backend, hardwareId);
+        if (backend == "retro_game_sorcerer.c") RetroMachines.AddSorcererGlyphs(sources);
         EditorGameAssets.Add(sources, baseId, backend, hardwareId);
         WorkshopGameAssets.Add(sources, baseId, backend, hardwareId);
         FlightGameAssets.Add(sources, baseId, backend, hardwareId);

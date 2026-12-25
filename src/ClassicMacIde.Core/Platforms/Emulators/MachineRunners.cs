@@ -10,7 +10,7 @@ public sealed class MachineRunner : IEmulatorRunner
 {
     private sealed record Emulator(
         string DisplayName, string Variable, string Folder, string[] Executables,
-        Func<MachineProfile, string, string[]> Arguments, bool VariableIsFolder = false);
+        Func<MachineProfile, string, string[]> Arguments, bool VariableIsFolder = false, bool RunsInOwnFolder = false);
 
     private static string[] Vice(MachineProfile profile, string program) => ["-default", .. profile.EmulatorArguments, "-autostart", program];
 
@@ -35,6 +35,17 @@ public sealed class MachineRunner : IEmulatorRunner
         ];
     }
 
+    private static string[] Sorcerer(MachineProfile profile, string program)
+    {
+        var roms = ToolDirectories.Environment("MAME_ROMS");
+        return
+        [
+            "sorcerer", .. profile.EmulatorArguments, "-window", "-nomaximize", "-resolution", "640x480", "-skip_gameinfo",
+            .. string.IsNullOrWhiteSpace(roms) ? Array.Empty<string>() : ["-rompath", roms],
+            "-quik", program,
+        ];
+    }
+
     private static readonly Dictionary<string, Emulator> Emulators = new()
     {
         // VICE is one folder (VICE_HOME) with one executable per machine.
@@ -52,6 +63,9 @@ public sealed class MachineRunner : IEmulatorRunner
         ["mame-osborne1"] = new("MAME", "MAME", "mame", ["mame.exe"], Mame),
         ["oricutron"] = new("Oricutron", "ORICUTRON", "oricutron", ["oricutron.exe"],
             (profile, program) => [.. profile.EmulatorArguments, "-t", program]),
+        // MAME looks for the user's ROMs in the MAME ROMs setting, else in the roms folder of the folder it runs in.
+        ["mame-sorcerer"] = new("MAME", "MAME", "mame", ["mame.exe"],
+            Sorcerer, RunsInOwnFolder: true),
     };
 
     private readonly Emulator _emulator;
@@ -97,6 +111,8 @@ public sealed class MachineRunner : IEmulatorRunner
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
         var profile = RetroMachines.Find(PlatformId)!.Profile(request.Profile.Id);
-        return new(executable, _emulator.Arguments(profile, request.ProgramPath), request.ProjectDirectory);
+        var folder = _emulator.RunsInOwnFolder ? Path.GetDirectoryName(executable) : null;
+        return new(executable, _emulator.Arguments(profile, request.ProgramPath),
+            string.IsNullOrEmpty(folder) ? request.ProjectDirectory : folder);
     }
 }

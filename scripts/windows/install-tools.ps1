@@ -566,7 +566,7 @@ $core['caprice32'] = @{
 }
 
 $core['mame'] = @{
-    Setting = 'mame'; Label = 'MAME (Osborne 1 emulator; no ROMs, about 90 MB)'
+    Setting = 'mame'; Label = 'MAME (Exidy Sorcerer and Osborne 1 emulator; no ROMs, about 90 MB)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'mame') { param($d) Has-File $d @('mame.exe') } 1 }
     Install = {
         # The official Windows package is a self-extracting 7-Zip archive: tar unpacks it, so it is never run.

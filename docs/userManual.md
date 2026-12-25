@@ -76,6 +76,7 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 | [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
+| [Exidy Sorcerer](platforms/exidy-sorcerer.md) | Z88DK, MAME (64 x 30 character programs, games and spreadsheet on cassette; your own ROMs) |
 | [Osborne 1](platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
 | [Game Boy and Game Boy Color](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
 
@@ -145,7 +146,7 @@ display, memory constraints and run options. See [Installing tools](installing-t
 
 ### Other 8-bit machines (text stage)
 
-PET, Plus/4 and C16, Oric, BBC Micro, Amstrad CPC, TRS-80 Model 4 / 4P and Osborne 1 are built from one machine table. **File > New** offers a text screen program, the text
+PET, Plus/4 and C16, Oric, BBC Micro, Amstrad CPC, TRS-80 Model 4 / 4P, Exidy Sorcerer and Osborne 1 are built from one machine table. **File > New** offers a text screen program, the text
 editions of the portable games that fit the machine, and the spreadsheet where it fits. There is no form designer,
 graphics or music.
 
@@ -172,6 +173,11 @@ On the TRS-80 Model 4 and 4P:
 3. **Build & Run** boots the disk in trs80gp (see [installing tools](installing-tools.md), component `trs80gp`).
 4. To put the disk on a floppy, use **Write floppy** with Greaseweazle. See the [TRS-80 guide](platforms/trs-80.md),
    which also lists the keys and what has not been tried on hardware.
+
+The Exidy Sorcerer also has the **Charset** editor, in every game and in the text screen program. It edits
+`assets/charsets/sorcerer_glyphs.cmchars`, the shapes of the character codes 192-255; **Build** writes
+`src/sorcerer_glyphs.h` from it. To draw your own tile: open **Charset**, pick a character, set its dots, save and
+**Build & Run**. MAME needs your own Sorcerer ROMs; see the [Sorcerer guide](platforms/exidy-sorcerer.md).
 
 ### Application or game
 
