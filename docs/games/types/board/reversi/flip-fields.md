@@ -67,6 +67,13 @@ Start begins a game against the medium computer player (the other levels and two
 
 ![Flip Fields on the NES](../../../../images/platforms/nes-flip-fields.png)
 
+## Game Boy and Game Boy Color
+
+Choose the level on the title; B shows the hints. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Flip Fields on the Game Boy](../../../../images/platforms/gameboy-flip-fields-play.png)
+![Flip Fields on the Game Boy Color](../../../../images/platforms/gameboy-color-flip-fields-play.png)
+
 ## Atari Lynx
 
 Option 1 plays the medium computer and Pause starts a two-player game; the pad moves, A places, B switches hints and Option 2 returns to the menu. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

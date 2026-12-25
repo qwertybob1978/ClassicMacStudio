@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "platformId": "gameboy",
+  "palette": [
+    "#D8F0F8",
+    "#98C8E8",
+    "#3870A8",
+    "#102048",
+    "#F8D8B0",
+    "#C87848",
+    "#883820",
+    "#280800",
+    "#E8F8D0",
+    "#80D040",
+    "#208820",
+    "#082808",
+    "#F8F8F8",
+    "#B8B8C0",
+    "#606878",
+    "#101018",
+    "#F8E8F8",
+    "#C880E0",
+    "#702890",
+    "#180028",
+    "#F8E8B8",
+    "#D8A048",
+    "#906020",
+    "#301800",
+    "#FFF8C0",
+    "#F8D030",
+    "#B07800",
+    "#281800",
+    "#E0F0F8",
+    "#68A8F0",
+    "#2850B0",
+    "#081040",
+    "#F8E0E0",
+    "#F88080",
+    "#C02020",
+    "#200000",
+    "#FF00FF"
+  ],
+  "sprites": [
+    {
+      "name": "air",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "wall",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "BgYGBwYGBgYFBQYHBgUFBQUFBgcGBQUFBwcHBwcHBwcHBgYGBgYGBwcGBQUFBgUFBwYFBQUGBQUHBwcHBwcHBw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "ledge",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "CQkJCQkJCQkJCgkKCQoJCgsLCwsLCwsLCgoKCgoKCgoKCQoKCQoKCQsLCwsLCwsLCAoICAgICggICAgICAgICA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "spike",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "DAwMDAwMDAwMDAwPDAwMDwwMDA8MDAwPDAwPDQ8MDw0MDA8NDwwPDQwPDQ0PDw0NDA8NDQ8PDQ0PDw8PDw8PDw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "gem",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "EBAQEBAQEBAQEBMTExMQEBATEBARERMQExAQERESEhMQExEREhITEBAQExISExAQEBAQExMQEBAQEBAQEBAQEA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "door_shut",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "FBcXFxcXFxQXFhYWFhYWFxcWFxcXFxYXFxYXFhYXFhcXFhcWFhcWFxcWFxYWFxYXFxYXFxcXFhcXFxcXFxcXFw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "door_open",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "GBsbGxsbGxgbGBgYGBgYGxsYGRkZGRkbGxgZGRkZGRsbGBkZGxkZGxsYGRkZGRkbGxgZGRkZGRsbGxsbGxsbGw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_hero",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "JCQfHx8kJCQkHx4eHh8kJCQfHBwfHB8kJCQfHBwfJCQkHx4eHh4fJB8cHh4eHhwfJCQfHh4fJCQkJB8fJB8fJA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_hero_step",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "JCQfHx8kJCQkHx4eHh8kJCQfHBwfHB8kJCQfHBwfJCQkHx4eHh4fJCQcHh4eHhwkJCQfHh4fJCQkHx8kJCQfHw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_hero_jump",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "JCQfHx8kJBwkHx4eHh8kHyQfHBwfHB8fJCQfHBwfJCQcHx4eHh4fJB8fHh4eHiQkJCQfHh4fHx8kHx8kJCQkJA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_cinder_a",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "JCQkJCMkJCQkJCQjIyQkJCQkIyEjJCQkJCQjISEjIyQkIyEhICEhIyMhISAgICEjIyEhICMgISMkIyMjIyMjJA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_cinder_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 37,
+      "frames": [
+        "JCQkIyQkJCQkJCQjIyQkJCQkJCMhIyQkJCMjISEjJCQjISEgISEjJCMhICAgISEjIyEgIyAhISMkIyMjIyMjJA=="
+      ],
+      "animations": []
+    }
+  ]
+}

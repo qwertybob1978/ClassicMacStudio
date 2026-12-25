@@ -52,6 +52,11 @@ public sealed class RetroPalette
         Platforms.Source.NesArt.Shown(Platforms.Source.NesArt.Parse(Platforms.Source.NesArt.DefaultData(string.Empty)).Colours).ToArray(),
         isFixed: true);
 
+    /// <summary>The four greens of the Game Boy screen, lightest first (the order of the hardware shades).</summary>
+    public static RetroPalette GameBoy { get; } = new(
+        new[] { 0xE0F8D0, 0x88C070, 0x346856, 0x081820 }.Select(FromRgb).ToArray(),
+        isFixed: true);
+
     /// <summary>The 16 logical colours of the Lynx games by default (see LynxArt).</summary>
     public static RetroPalette LynxGame { get; } = new(Platforms.Source.LynxArt.DefaultColors.ToArray(), isFixed: false);
 

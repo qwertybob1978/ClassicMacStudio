@@ -70,6 +70,13 @@ The pad walks, A jumps, Start pauses and Select restarts. Speed on the NES: 30 g
 
 ![Ember Ledges on the NES](../../../../images/platforms/nes-ember-ledges.png)
 
+## Game Boy and Game Boy Color
+
+The view follows the climber; A or up jumps. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Ember Ledges on the Game Boy](../../../../images/platforms/gameboy-ember-ledges-play.png)
+![Ember Ledges on the Game Boy Color](../../../../images/platforms/gameboy-color-ember-ledges-play.png)
+
 ## Atari Lynx
 
 The pad walks, A jumps and Option 2 starts again. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

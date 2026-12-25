@@ -68,6 +68,13 @@ The pad steers, Start pauses and Select starts a new game. Speed on the NES: 30 
 
 ![Cellar Chase on the NES](../../../../images/platforms/nes-cellar-chase.png)
 
+## Game Boy and Game Boy Color
+
+The view scrolls sideways across the maze and the score line is the window layer. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Cellar Chase on the Game Boy](../../../../images/platforms/gameboy-cellar-chase-play.png)
+![Cellar Chase on the Game Boy Color](../../../../images/platforms/gameboy-color-cellar-chase-play.png)
+
 ## Atari Lynx
 
 The pad steers, Option 1 or Pause pauses and Option 2 starts a new game. The whole maze is on the screen. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

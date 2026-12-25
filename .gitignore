@@ -177,6 +177,7 @@ images/
 !/docs/images/platforms/nes-screenshots.json
 !/docs/images/platforms/trs80-spreadsheet.png
 !/docs/images/platforms/trs80-breakwater-ledger.png
+!/docs/images/platforms/gameboy-*
 !/docs/images/platforms/lynx-screenshots.json
 !/docs/images/platforms/lynx-cellar-chase.png
 !/docs/images/platforms/lynx-comet-courier.png

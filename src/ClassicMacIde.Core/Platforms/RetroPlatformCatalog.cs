@@ -27,6 +27,7 @@ public sealed class RetroPlatformCatalog
         catalog.Register(Source.AcornComputers.CreateRiscPc());
         catalog.Register(Source.Msx.Create());
         catalog.Register(Source.Nes.Create());
+        catalog.Register(Source.GameBoy.Create());
         catalog.Register(Source.Lynx.Create());
 
         foreach (var machine in Source.RetroMachines.All)

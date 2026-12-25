@@ -59,6 +59,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 | [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
+| [Game Boy and Game Boy Color](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
 
 ## Architecture
 
@@ -1597,6 +1598,16 @@ own: `retro_msx.h` (VDP, PSG and PPI ports), `retro_msx_keys.h` (keyboard matrix
 hardware sprites on MSX1; screen 5 with the command engine on MSX2) and `retro_game_msx.c` (40-column text). No BIOS
 calls are needed. `Toolchains/MsxDisk.cs` writes the FAT12 image, `Emulators/OpenMsxRunner.cs` starts openMSX and
 `Assets/MsxSpriteExporters.cs` converts editor pictures to VDP data. Tests: `MsxPlatformTests`.
+
+## Game Boy
+
+`Platforms/Source/GameBoy.cs` holds the platform `gameboy` (profiles `gb` and `gbc`; the Color build adds `-Wm-yC -DGB_COLOR` and reads the `gbc_` pictures), its templates and the build plan.
+`Source/GameBoy/` has the runtime (`retro_gb.c`: tiles, sprites, window status line, pad, sound registers, save RAM),
+one `gb_<game>_main.c` per game on the portable `*_engine.h` rules, and the pictures. `Assets/GameBoyArtExporter.cs`
+turns `.cmsprites` into 2bpp tile data in a switched bank (`gb_art.h`, `gb_art.c`), `Toolchains/GbdkToolchain.cs` calls
+`lcc` (it clears `INCLUDE`, which other compilers set and SDCC would read), `Toolchains/GameBoyCartridge.cs` reads the
+header and writes the EPROM files, and `Emulators/SameBoyRunner.cs` starts SameBoy. Tests: `GameBoyPlatformTests`
+(the build theory is skipped when GBDK is not installed).
 
 ## Tool installer script
 

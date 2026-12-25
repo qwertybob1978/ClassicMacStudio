@@ -38,6 +38,8 @@ public sealed class InstallToolsScriptTests
     [InlineData("openmsx")]
     [InlineData("caprice32")]
     [InlineData("mesen")]
+    [InlineData("gbdk")]
+    [InlineData("sameboy")]
     [InlineData("retroarch")]
     public void InstallsEverySupportedEmulatorByDefault(string component) =>
         Assert.Matches(@"(?m)^\$core\['" + component + @"'\] = @\{", Script());
@@ -93,7 +95,6 @@ public sealed class InstallToolsScriptTests
     [InlineData("caprice32", "caprice32")]
     [InlineData("trs80gp", "trs80gp")]
     [InlineData("mesen", "mesen")]
-    [InlineData("retroarch", "retroarch")]
     [InlineData("greaseweazle", "greaseweazle")]
     [InlineData("xum1541", "opencbm")]
     public void AddsVerifiedDownloadsWithTheMatchingIdeToolIds(string component, string setting)
@@ -103,5 +104,15 @@ public sealed class InstallToolsScriptTests
         Assert.Contains($"Setting = '{setting}'", entry.Groups[1].Value, StringComparison.Ordinal);
         Assert.Contains("Install-VerifiedZip", entry.Groups[1].Value, StringComparison.Ordinal);
         Assert.Matches(@"sha256 = '[0-9A-F]{64}'", entry.Groups[1].Value);
+    }
+
+    [Fact]
+    public void RetroArchPinsBothArchivesByChecksumAndKeepsOnlyTheHandyCore()
+    {
+        var entry = Regex.Match(Script(), @"(?ms)^\$core\['retroarch'\] = @\{(.*?)^\}").Groups[1].Value;
+
+        Assert.Contains("Setting = 'retroarch'", entry, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(entry, @"-ne '[0-9A-F]{64}'").Count);
+        Assert.Contains("'RetroArch-Win64/cores/handy_libretro.dll'", entry, StringComparison.Ordinal);
     }
 }

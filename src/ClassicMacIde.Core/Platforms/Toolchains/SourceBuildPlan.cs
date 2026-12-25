@@ -322,6 +322,10 @@ public sealed record SourceBuildPlan(
                 program = Source.Nes.PlanBuild(profileId, name, sources, projectDirectory, repositoryRoot, environment, files, steps, missing, post);
                 break;
 
+            case Source.GameBoy.Id:
+                program = Source.GameBoy.PlanBuild(profileId, name, sources, projectDirectory, repositoryRoot, environment, missing, steps, post);
+                break;
+
             case Source.Lynx.Id:
                 program = Source.Lynx.PlanBuild(name, sources, projectDirectory, repositoryRoot, environment, steps, missing, post);
                 break;

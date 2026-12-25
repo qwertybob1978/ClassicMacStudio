@@ -24,6 +24,7 @@ internal static class GameSoundLibrary
         "zx-spectrum" => "ay8910",
         "msx" => "msxpsg",
         "nes" => "nesapu",
+        "gameboy" => "gbapu",
         "lynx" => "mikey",
         _ => string.Empty,
     };

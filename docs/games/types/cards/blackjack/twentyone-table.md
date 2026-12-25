@@ -61,6 +61,13 @@ Left and right set the bet, A deals, B hits, Down stands and Right doubles. Spee
 
 ![Twentyone Table on the NES](../../../../images/platforms/nes-twentyone-table.png)
 
+## Game Boy and Game Boy Color
+
+Left and right change the bet, A hits, B stands and up doubles; the chips are kept in cartridge RAM. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Twenty-One Table on the Game Boy](../../../../images/platforms/gameboy-twentyone-table-play.png)
+![Twenty-One Table on the Game Boy Color](../../../../images/platforms/gameboy-color-twentyone-table-play.png)
+
 ## Atari Lynx
 
 Left and right set the bet, A deals, B hits, Down stands, Right doubles and Option 2 starts a new game. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

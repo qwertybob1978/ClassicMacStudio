@@ -58,6 +58,13 @@ Up or B changes the bet, A spins, Left, Down and Right hold the three reels and 
 
 ![Lucky Reels on the NES](../../../../images/platforms/nes-lucky-reels.png)
 
+## Game Boy and Game Boy Color
+
+A spins, up and B change the bet and left, down and right hold a reel. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Lucky Reels on the Game Boy](../../../../images/platforms/gameboy-lucky-reels-result.png)
+![Lucky Reels on the Game Boy Color](../../../../images/platforms/gameboy-color-lucky-reels-result.png)
+
 ## Atari Lynx
 
 Up or B set the bet, A spins, Left, Down and Right hold a reel and Pause shows the pay table. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

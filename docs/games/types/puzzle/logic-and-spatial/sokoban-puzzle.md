@@ -76,6 +76,13 @@ The pad moves, B undoes, Select resets the level and Start goes to the next one.
 
 ![Depot Shift on the NES](../../../../images/platforms/nes-depot-shift.png)
 
+## Game Boy and Game Boy Color
+
+B undoes, Start restarts the level and the cleared level is kept in cartridge RAM. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Depot Shift on the Game Boy](../../../../images/platforms/gameboy-depot-shift-play.png)
+![Depot Shift on the Game Boy Color](../../../../images/platforms/gameboy-color-depot-shift-play.png)
+
 ## Atari Lynx
 
 The pad moves, B undoes, Option 2 resets the level and Option 1 goes to the next one. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
