@@ -150,9 +150,9 @@ static void nat_text(unsigned char col, unsigned char row, unsigned char color, 
         left = (short)(NAT_OX + col * NAT_CW);
         for (y = 0; y < NAT_CH; ++y) {
             wide = 0;
-            if (color & 15)
+            if ((color & 15) && y > 0 && y < NAT_CH - 1) /* a blank line above and below, so rows of text never touch */
                 for (x = 0, bit = 0; x < 8; ++x, bit = (unsigned char)(bit + 2))
-                    if (NAT_GLYPH(code, y * 8 / NAT_CH, x)) wide |= 0xC0000000UL >> bit;
+                    if (NAT_GLYPH(code, (y - 1) * 8 / (NAT_CH - 2), x)) wide |= 0xC0000000UL >> bit;
             nat_bits(nat_screen, left, (short)(top + y), wide >> ((NAT_CW - 16) / 2), 0xFFFFFFFFUL << (32 - NAT_CW));
         }
     }
