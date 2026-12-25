@@ -26,6 +26,7 @@
 
 #include "lvgl.h"
 #include "c2p.h"
+#include "lvgl_host.h"
 
 /* A project can ask for another screen with src/gui_config.h: GUI_WIDTH, GUI_HEIGHT and GUI_INTERLACE (640 x 512 hires interlaced). */
 #if defined(__has_include)
@@ -209,11 +210,49 @@ static void set_palette(void)
     }
 }
 
+static uint32_t last_tick;
+
+void lvgl_host_step(void)
+{
+    uint32_t t = now_ms();
+    poll_input();
+    if (t != last_tick) {
+        lv_tick_inc(t - last_tick);
+        last_tick = t;
+    }
+    lv_timer_handler();
+    WaitTOF();
+}
+
+int lvgl_host_take_quit(void)
+{
+    int asked = quit;
+    quit = 0;
+    return asked;
+}
+
+void lvgl_host_quit(void)
+{
+    quit = 1;
+}
+
+void lvgl_host_shutdown(void)
+{
+    if (!screen) return;
+    if (chunky) FreeMem(chunky, (ULONG)GUI_WIDTH * GUI_HEIGHT);
+    if (window) CloseWindow(window);
+    CloseScreen(screen);
+    chunky = NULL;
+    window = NULL;
+    screen = NULL;
+    CloseLibrary((struct Library *)GfxBase);
+    CloseLibrary((struct Library *)IntuitionBase);
+}
+
 int main(void)
 {
     lv_disp_t *disp;
     ULONG err = 0;
-    uint32_t last;
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 36);
     GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 36);
@@ -287,24 +326,11 @@ int main(void)
     key_drv.read_cb = key_cb;
     lv_indev_set_group(lv_indev_drv_register(&key_drv), group);
 
+    last_tick = now_ms();
     form_create(lv_disp_get_scr_act(disp));
 
-    last = now_ms();
-    while (!quit) {
-        uint32_t t = now_ms();
-        poll_input();
-        if (t != last) {
-            lv_tick_inc(t - last);
-            last = t;
-        }
-        lv_timer_handler();
-        WaitTOF();
-    }
+    while (!quit) lvgl_host_step();
 
-    FreeMem(chunky, (ULONG)GUI_WIDTH * GUI_HEIGHT);
-    CloseWindow(window);
-    CloseScreen(screen);
-    CloseLibrary((struct Library *)GfxBase);
-    CloseLibrary((struct Library *)IntuitionBase);
+    lvgl_host_shutdown();
     return 0;
 }

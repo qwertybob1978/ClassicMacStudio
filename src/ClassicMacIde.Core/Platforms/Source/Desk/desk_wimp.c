@@ -491,6 +491,13 @@ int desk_wait(desk_event *event, int timeout)
     }
 }
 
+unsigned int desk_seconds(void)
+{
+    static unsigned long first;
+    if (!first) first = now();
+    return (unsigned int)((now() - first) / 100);
+}
+
 void desk_frame(void)
 {
     unsigned long until = now() + 2;

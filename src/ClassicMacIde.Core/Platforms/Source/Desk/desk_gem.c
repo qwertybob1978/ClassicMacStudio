@@ -4,6 +4,7 @@
 #include <mint/osbind.h>
 #include <string.h>
 #include <stdlib.h>
+#include <time.h>
 #include "desk.h"
 #include "st_sound.h"
 
@@ -641,6 +642,11 @@ int desk_wait(desk_event *event, int timeout)
         }
         if ((what & MU_TIMER) && !(pressed && timeout < 0)) return event->type = DESK_NONE;
     }
+}
+
+unsigned int desk_seconds(void)
+{
+    return (unsigned int)(clock() / CLOCKS_PER_SEC);
 }
 
 void desk_frame(void)

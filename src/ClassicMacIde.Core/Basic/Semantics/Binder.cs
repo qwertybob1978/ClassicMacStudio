@@ -110,11 +110,23 @@ public sealed partial class Binder
             case "CHECKS" when option.Value is "ON" or "OFF":
                 Options.Checks = option.Value == "ON";
                 break;
+            case "WINDOWS" when option.Value is "NATIVE" or "TEXT":
+                Options.Windows = option.Value == "TEXT" ? WindowStyle.Text : WindowStyle.Native;
+                break;
+            case "WINDOWS" when option.Value == "GRAPHICAL":
+                if (BasicTargets.GraphicalWindowPlatforms.Contains(_program.Target.PlatformId)) Options.Windows = WindowStyle.Graphical;
+                else
+                {
+                    Error(option.Pos, $"Graphical windows are not available on {_program.Target.Name}; they are on: " +
+                                      $"{string.Join(", ", BasicTargets.GraphicalWindowPlatforms)}.");
+                }
+
+                break;
             case "ACCEPT" when option.Value.Length > 0:
                 Options.Accepted.Add(option.Value.ToLowerInvariant());
                 break;
             default:
-                Error(option.Pos, "Options are BASE 0|1, EXPLICIT, STRINGSIZE n (1 to 255), GOSUBDEPTH n, CHECKS ON|OFF and ACCEPT \"colors\".");
+                Error(option.Pos, "Options are BASE 0|1, EXPLICIT, STRINGSIZE n (1 to 255), GOSUBDEPTH n, CHECKS ON|OFF, WINDOWS NATIVE|TEXT|GRAPHICAL and ACCEPT \"colors\".");
                 break;
         }
     }

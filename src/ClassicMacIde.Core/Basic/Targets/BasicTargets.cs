@@ -69,14 +69,14 @@ public static class BasicTargets
         ["bbc"] = new("bbc", ["bbc"], [Sound]),
         ["cpc"] = new("cpc", ["cpc"], [Sound, Timer]),
         ["osborne1"] = new("osborne", ["osborne1", "osborne", "cpm"], [Sound, Files]),
+        ["atari-st"] = new("st", ["atari-st"], [Timer, Files]),
+        ["archimedes"] = new("riscos", ["archimedes", "riscos"], [Timer]),
+        ["riscpc"] = new("riscos", ["riscpc", "riscos"], [Timer]),
     };
 
     private static readonly Dictionary<string, string> UnsupportedPlatforms = new(StringComparer.Ordinal)
     {
         ["mac"] = "RetroBASIC has no Macintosh console yet.",
-        ["atari-st"] = "RetroBASIC has no Atari ST console yet.",
-        ["archimedes"] = "RetroBASIC has no RISC OS console yet.",
-        ["riscpc"] = "RetroBASIC has no RISC OS console yet.",
         ["trs80"] = "RetroBASIC has no TRS-80 console yet.",
         ["nes"] = "RetroBASIC has no NES console yet, and the NES has no keyboard.",
         ["sorcerer"] = "RetroBASIC has no Exidy Sorcerer console yet.",
@@ -91,6 +91,13 @@ public static class BasicTargets
         Supported.Values.SelectMany(platform => platform.Names)
             .Concat(UnsupportedPlatforms.Keys).Concat(["c128"]),
         StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The platforms where <c>OPTION WINDOWS GRAPHICAL</c> draws real widgets (<c>retro_window_lvgl.c</c>). A platform
+    /// joins when it has a BASIC target, its LVGL runtime offers <c>lvgl_host.h</c> and its build takes the stage's sources.
+    /// </summary>
+    public static IReadOnlySet<string> GraphicalWindowPlatforms { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { "amiga" };
 
     public static bool Supports(string platformId) => Supported.ContainsKey(platformId);
 
@@ -132,6 +139,7 @@ public static class BasicTargets
         ["dos-x86"] = "MS-DOS", ["amiga"] = "Amiga", ["c64"] = "Commodore 64", ["c64u"] = "Commodore 64 Ultimate",
         ["apple2"] = "Apple II", ["cpm-z80"] = "CP/M", ["atari8"] = "Atari 8-bit", ["zx-spectrum"] = "ZX Spectrum",
         ["vic20"] = "VIC-20", ["msx"] = "MSX", ["pet"] = "Commodore PET", ["plus4"] = "Plus/4 and C16",
+        ["atari-st"] = "Atari ST", ["archimedes"] = "Archimedes", ["riscpc"] = "Risc PC",
         ["oric"] = "Oric", ["bbc"] = "BBC Micro", ["cpc"] = "Amstrad CPC", ["osborne1"] = "Osborne 1",
     };
 

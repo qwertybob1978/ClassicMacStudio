@@ -1,7 +1,19 @@
 namespace ClassicMacIde.Core.Basic;
 
+/// <summary>How windows are drawn (OPTION WINDOWS).</summary>
+public enum WindowStyle
+{
+    /// <summary>The desktop of the machine where it has one, else text windows.</summary>
+    Native,
+    Text,
+    /// <summary>Drawn widgets on the machine's graphics screen.</summary>
+    Graphical,
+}
+
 public sealed class BasicOptions
 {
+    public WindowStyle Windows { get; set; }
+
     public int Base { get; set; }
 
     public bool Explicit { get; set; }
