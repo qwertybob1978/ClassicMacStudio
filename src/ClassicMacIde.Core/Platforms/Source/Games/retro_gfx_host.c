@@ -143,6 +143,31 @@ static const unsigned char font[95][8] = {
     {0x76, 0xdc, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, /* ~ */
 };
 
+#ifdef RETRO_HOST_MONO
+#if RETRO_HOST_MONO == 2
+#define NAT_W 720
+#define NAT_H 348
+#else
+#define NAT_W 512
+#define NAT_H 342
+#endif
+#define NAT_CW RETRO_MONO_CW
+#define NAT_FAR
+#define NAT_GLYPH(code, row, x) (font[(code) - 32][row] & (0x80 >> (x)))
+#include "retro_mono_canvas.h"
+
+void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, unsigned char row_bytes,
+                            unsigned char cells_wide, unsigned char cells_high)
+{
+    static unsigned char screen[NAT_SIZE];
+    nat_screen = screen;
+    nat_register(id, bits, row_bytes, cells_wide, cells_high);
+}
+#define NAT_DRAW(call) if (nat_screen) { call; return; }
+#else
+#define NAT_DRAW(call)
+#endif
+
 static void plot(short x, short y, unsigned char color)
 {
     if (x >= 0 && y >= 0 && x < RETRO_GFX_WIDTH && y < RETRO_GFX_HEIGHT) frame[y][x] = color & 15;
@@ -188,12 +213,14 @@ void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 void retro_gfx_clear(unsigned char color)
 {
     memset(text_grid, ' ', sizeof text_grid);
+    NAT_DRAW(nat_clear(color))
     memset(frame, color & 15, sizeof frame);
 }
 
 void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
 {
     short x, y;
+    NAT_DRAW(nat_tile(col, row, id))
     for (y = 0; y < 8; ++y)
         for (x = 0; x < 8; ++x)
             if (tiles[id][y * 8 + x] != RETRO_TRANSPARENT) plot(col * 8 + x, row * 8 + y, tiles[id][y * 8 + x]);
@@ -202,12 +229,14 @@ void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
 void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
 {
     short i, j;
+    NAT_DRAW(nat_fill(x, y, w, h, color))
     for (j = 0; j < h; ++j)
         for (i = 0; i < w; ++i) plot(x + i, y + j, color);
 }
 
 void retro_gfx_frame(short x, short y, short w, short h, unsigned char color)
 {
+    NAT_DRAW(nat_frame(x, y, w, h, color))
     retro_gfx_fill(x, y, w, 1, color);
     retro_gfx_fill(x, y + h - 1, w, 1, color);
     retro_gfx_fill(x, y, 1, h, color);
@@ -231,6 +260,15 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
 void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, const char *text)
 {
     unsigned char glyph, x, y;
+#ifdef RETRO_HOST_MONO
+    if (nat_screen) {
+        unsigned char at = col;
+        const char *from = text;
+        while (*from && at < RETRO_GFX_COLS && row < RETRO_GFX_ROWS) text_grid[row][at++] = *from++;
+        nat_text(col, row, color, text);
+        return;
+    }
+#endif
     /* A text cell replaces the whole 8 x 8 cell: glyph pixels in the colour, the rest black. */
     while (*text && col < RETRO_GFX_COLS) {
         glyph = (unsigned char)*text++;
@@ -434,12 +472,20 @@ int retro_gfx_host_save_png(const char *path, int scale)
     p = retro_gfx_host_pixels();
     width = (unsigned long)RETRO_GFX_WIDTH * scale;
     height = (unsigned long)RETRO_GFX_HEIGHT * scale;
+#ifdef RETRO_HOST_MONO
+    if (nat_screen) { width = (unsigned long)NAT_W * scale; height = (unsigned long)NAT_H * scale; }
+#endif
     stride = 1 + (width + 1) / 2;
     raw_size = stride * height;
     raw = (unsigned char *)calloc(1, raw_size);
     for (y = 0; y < height; ++y)
         for (x = 0; x < width; ++x) {
-            unsigned char c = p[(y / scale) * RETRO_GFX_WIDTH + x / scale];
+            unsigned char c;
+#ifdef RETRO_HOST_MONO
+            if (nat_screen) c = (unsigned char)((nat_screen[(y / scale) * NAT_STRIDE_BYTES + (x / scale >> 3)] >> (7 - (x / scale & 7))) & 1);
+            else
+#endif
+            c = p[(y / scale) * RETRO_GFX_WIDTH + x / scale];
             raw[y * stride + 1 + x / 2] |= (x & 1) ? c : (unsigned char)(c << 4);
         }
     zlib_size = 2 + raw_size + 5 * (raw_size / 65535 + 1) + 4;

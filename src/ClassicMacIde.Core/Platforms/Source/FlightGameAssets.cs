@@ -68,6 +68,7 @@ public static class FlightGameAssets
             // The 1-bit editions draw straight into a screen sized bitmap; the platform file that shows it is shared
             // with Mars Conquest.
             files.Remove("retro_gfx_dirty.h");
+            files.Remove("retro_mono_canvas.h");
             files.Remove("retro_gfx_fps.h");
             if (backend == "retro_gfx_dos.c")
                 files[backend] = "#define MONO_NO_POINTER 1\n" + EditorAssetExport.RuntimeFile("mars_herc.c");

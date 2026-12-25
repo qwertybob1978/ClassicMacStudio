@@ -63,6 +63,22 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
 /* Text replaces whole 8x8 cells: the glyph in `color` on black (colour 0). Pad lines with spaces to clear old text. */
 void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, const char *text);
 
+/* 1-bit screens (Hercules, compact Macintosh). A game that brings art drawn for them registers a native bitmap for a
+ * block of tile ids: cells_wide x cells_high cells of RETRO_MONO_CW x RETRO_MONO_CH pixels, row_bytes bytes per pixel
+ * row, bit 7 leftmost, 1 = lit; ids run row by row from `id`. Call it after retro_gfx_open() and before drawing. The
+ * first call switches to the whole native screen (on a colour Macintosh it does nothing). The bitmap must stay valid. */
+#if defined(GFX_HERC) || defined(macintosh) || defined(RETRO_HOST_MONO)
+#define RETRO_GFX_MONO_ART 1
+#if defined(GFX_HERC) || (defined(RETRO_HOST_MONO) && RETRO_HOST_MONO == 2)
+#define RETRO_MONO_CW 22
+#else
+#define RETRO_MONO_CW 16
+#endif
+#define RETRO_MONO_CH 14
+void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, unsigned char row_bytes,
+                            unsigned char cells_wide, unsigned char cells_high);
+#endif
+
 /* Sprites: slot 0..RETRO_GFX_MAX_SPRITES-1, pixel position (may be partly off screen), tile id of the top-left
  * tile; w_tiles x h_tiles tiles are taken from consecutive ids in row-major order. id = 255 hides the slot. */
 void retro_gfx_sprite(unsigned char slot, short x, short y, unsigned char id);

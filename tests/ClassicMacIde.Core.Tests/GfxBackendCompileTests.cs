@@ -66,7 +66,7 @@ public class GfxBackendCompileTests
         foreach (var file in new[]
                  {
                      Path.Combine(games, "retro_gfx.h"), Path.Combine(games, "retro_game.h"),
-                     Path.Combine(games, "retro_gfx_dirty.h"), Path.Combine(games, "retro_gfx_fps.h"),
+                     Path.Combine(games, "retro_gfx_dirty.h"), Path.Combine(games, "retro_gfx_fps.h"), Path.Combine(games, "retro_mono_canvas.h"),
                      Path.Combine(games, "retro_gfx_mac.c"), Path.Combine(root, "tests", "gfx", "retro_gfx_test.c"),
                  })
         {
@@ -105,7 +105,7 @@ public class GfxBackendCompileTests
         foreach (var file in new[]
                  {
                      Path.Combine(games, "retro_gfx.h"), Path.Combine(games, "retro_game.h"),
-                     Path.Combine(games, "retro_gfx_dirty.h"), Path.Combine(games, "retro_gfx_fps.h"),
+                     Path.Combine(games, "retro_gfx_dirty.h"), Path.Combine(games, "retro_gfx_fps.h"), Path.Combine(games, "retro_mono_canvas.h"),
                      Path.Combine(games, "retro_gfx_dos.c"), Path.Combine(root, "tests", "gfx", "retro_gfx_test.c"),
                      Path.Combine(root, "platforms", "dos", "runtime", "dos_mouse.h"),
                  })

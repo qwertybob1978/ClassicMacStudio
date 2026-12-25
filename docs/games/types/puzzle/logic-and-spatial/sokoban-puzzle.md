@@ -100,3 +100,9 @@ The pad moves, B undoes, Option 2 resets the level and Option 1 goes to the next
 Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
 
 ![depot-shift on the Mega Drive](../../../../images/platforms/megadrive-depot-shift-play.png)
+
+## Hercules and compact Macintosh
+
+On a Hercules card and on a Macintosh Plus, SE or Classic the graphical edition uses the whole screen with its own
+1-bit pictures. Edit them in **depot_herc.cmsprites** (44 x 28 pixels each) and **depot_mac.cmsprites** (32 x 28),
+press **Save dataset** and build; pixel colour 1 is lit. Keep the seven pictures in order.

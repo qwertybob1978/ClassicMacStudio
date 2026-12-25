@@ -322,6 +322,8 @@ internal static class PortableGameTemplate
             common = [.. common, "retro_gfx_dirty.h"];
         if (graphics && backend != "retro_gfx_host.c")
             common = [.. common, "retro_gfx_fps.h"];
+        if (backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_host.c")
+            common = [.. common, "retro_mono_canvas.h"];
         if (backend == "retro_gfx_apple2.c")
             common = [.. common, "retro_hgr_font.h", "retro_lcx.h"];
         if (backend is "retro_game_msx.c" or "retro_gfx_msx.c")
@@ -442,6 +444,7 @@ internal static class PortableGameTemplate
         if (baseId == MarsId) MarsProjectAssets.Add(sources, backend, hardwareId);
         if (backend == "retro_game_sorcerer.c") RetroMachines.AddSorcererGlyphs(sources);
         EditorGameAssets.Add(sources, baseId, backend, hardwareId);
+        MonoGameArt.Add(sources, baseId, backend);
         WorkshopGameAssets.Add(sources, baseId, backend, hardwareId);
         FlightGameAssets.Add(sources, baseId, backend, hardwareId);
         // The full music edition switches the platform backend to its multi-voice tone code (see retro_gfx.h).

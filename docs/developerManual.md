@@ -1731,6 +1731,17 @@ The About box shows the git commit the IDE was built from (`git describe --alway
 
 The help window shows a topic with WebView2 when the runtime is installed: `HelpIndex` keeps each topic's raw Markdown (`HelpTopic.Markdown`, sliced at level 2 and 3 headings outside code fences), `HelpHtmlView` converts it with Markdig (advanced extensions, raw HTML allowed), and a bundled `mermaid.min.js` (extracted to `%LOCALAPPDATA%\ClassicStudio\help-cache`, mapped to a virtual host) draws ```` ```mermaid ```` blocks per diagram, with an error box for a diagram that fails. Images load from the checkout's `docs` folder through a second virtual host; link clicks are posted back and resolved by `HelpIndex.ResolveLink`. Without WebView2 the plain FlowDocument viewer is used. The smoke test (`--smoke-test`) opens a topic with diagrams and fails when none are drawn or one reports an error.
 
-**Current state.** Mars Conquest, the Thistle Raid and the Lantern Reach native editions follow this rule. The other portable
-games still draw their 8 x 8 colour art through `retro_gfx.h` on Hercules and 1-bit Macintoshes; dedicated art for them is
-open work.
+**Current state.** Mars Conquest, Thistle Raid, Lantern Reach and Depot Shift follow this rule. The other portable games
+still draw their 8 x 8 colour art through `retro_gfx.h` on Hercules and 1-bit Macintoshes; art for them is open work.
+
+### Native 1-bit art for a portable game
+
+`retro_gfx_mono_picture()` registers a native bitmap for a block of tile ids; the first call switches the Hercules or
+compact Macintosh backend (and the host backend built with `-DRETRO_HOST_MONO=1` or `=2`) to `retro_mono_canvas.h`:
+the whole screen, the 32 x 24 logical grid in cells of 16 x 14 (Macintosh) or 22 x 14 (Hercules) pixels, with tiles,
+text, fills and frames drawn at native pixels. A colour Macintosh ignores the call. The canvas draws no sprites or
+lines yet, so a game that uses them needs those added first. `MonoGameArt` draws the pictures for each size from
+shapes, writes them to `<game>_mac.cmsprites` and `<game>_herc.cmsprites`, and exports `mono_art.h`; the DOS and
+Macintosh builds export it again from the edited datasets. To add a game: give `MonoGameArt` its pictures, include
+`mono_art.h` under `RETRO_GFX_MONO_ART` in the game header, register the pictures after `retro_gfx_open()`, and add a
+case to `MonoScreenTests`.
