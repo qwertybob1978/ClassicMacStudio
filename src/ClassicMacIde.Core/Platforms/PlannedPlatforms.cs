@@ -74,6 +74,20 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     CanBuildAndRun: true,
                     Notes: "Builds with amiga-gcc in WSL and runs in WinUAE (Cloanto Amiga Forever ROMs)."),
             ]),
+            new RetroPlatformVersion("workbench", "Workbench window (A500 and A1200)", [
+                new RetroHardwareSpec(
+                    Source.AmigaWorkbench.A500, "Amiga 500, Workbench window", "Motorola 68000 7 MHz", 512,
+                    "Window on the 640x256 Workbench screen, its 4 colors (Kickstart 1.3)",
+                    new GraphicsProfile(640, 256, 2, PaletteModel.Clut, HardwareSprites: false, TileWidth: 16, TileHeight: 16),
+                    CanBuildAndRun: true,
+                    Notes: "Games, word processor and spreadsheet as Workbench windows. Runs from its own boot floppy or from your Workbench."),
+                new RetroHardwareSpec(
+                    Source.AmigaWorkbench.A1200, "Amiga 1200, Workbench window", "Motorola 68EC020 14 MHz", 2048,
+                    "Window on the Workbench screen, its pens (AGA, Kickstart 3.1)",
+                    new GraphicsProfile(640, 256, 8, PaletteModel.Clut, HardwareSprites: false, TileWidth: 16, TileHeight: 16),
+                    CanBuildAndRun: true,
+                    Notes: "Games, word processor and spreadsheet as Workbench windows. Runs from a boot folder or floppy, or from your Workbench."),
+            ]),
             .. Source.AmigaGraphics.CreateVersions(Source.AmigaGraphics.CreateTargetProfiles()),
         ],
         [

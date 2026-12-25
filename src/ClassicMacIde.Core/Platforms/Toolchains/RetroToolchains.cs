@@ -242,14 +242,19 @@ public sealed record AmigaGccToolchain(string WslPrefix)
         // Kickstart 1.3 has no utility.library, which the default libnix startup opens: link the 1.3 runtime instead.
         // The generated 1.3 boot floppy has no mathieeedoubbas.library (floating point), so
         // the spreadsheet core uses its fixed-point numbers.
-        var fixedPoint = kickstart13 && sources.Any(source => Path.GetFileName(source) == "sheet.c");
+        // The Workbench spreadsheet (retro_wb.c) is fixed point on every Amiga, so its boot floppy needs no Workbench libraries.
+        var workbench = sources.Any(source => Path.GetFileName(source) == "retro_wb.c");
+        var fixedPoint = (kickstart13 || workbench) && sources.Any(source => Path.GetFileName(source) == "sheet.c");
+        // libm replaces libgcc's software floating point with calls into mathieeedoubbas.library, a disk library that
+        // the generated boot floppies do not have (the program then ends with "failed to load"): link it only where needed.
+        var math = kickstart13 || workbench ? "" : " -lm";
         var graphicsFlags = graphics
             ? "-m68000 -DRETRO_GRAPHICS=1 -DRETRO_GFX_CELL_DIFF=1 " +
               (fps ? "-DRETRO_FPS=1 " : "") + (blitterTiles ? "-DRETRO_ASM_AMIGA_BLIT=1 " : "")
             : "";
         var script = $"export PATH={WslPrefix}/bin:$PATH && cd \"$(wslpath '{workingDirectory}')\" && " +
                      $"m68k-amigaos-gcc -O2 {(kickstart13 ? "-mcrt=nix13" : "-noixemul")} {(fixedPoint ? "-DSS_FIXED=1 " : "")}{graphicsFlags}-o \"$(wslpath '{outputPath}')\" " +
-                     string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\"")) + (fixedPoint ? "" : " -lm");
+                     string.Join(' ', sources.Select(source => $"\"$(wslpath '{source}')\"")) + math;
         return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], workingDirectory);
     }
 

@@ -1183,6 +1183,30 @@ To add an editor: give it a `PanelGroup` in `EditorPanels.GroupOf` and `Editors`
 `DockWorkspace.TabIds`) and add it to `WorkspaceTabs.Items`. To add a tool pane: a `DockIds` constant, a `ToolPaneSpec` in
 `PanelPlacement.Panes` (role and size), `PanelPlacement.Relevant` and `DefaultPlan`, a `Relevant` rule, and `RegisterTool` in `InitializeDock`.
 
+## Amiga Workbench window library (retro_wb)
+
+`src/ClassicMacIde.Core/Platforms/Source/AmigaWorkbench/` holds a C library for Workbench programs and its users.
+
+* `retro_wb.h` / `retro_wb.c`: a window on the Workbench screen (close, drag, depth, optional size gadget), a menu strip
+  from a table (`RWB_MENU`, `RWB_ITEM`, `RWB_END`), events (`rwb_wait`, `rwb_next_event`: close, key with the user's
+  keymap through `console.device`, menu, mouse, refresh, resize, activation), the screen's pens (`RwbPens`,
+  `rwb_match_pen`), clipped drawing in inner coordinates and its own message, text and file requesters. It only needs
+  Intuition and graphics V33, so it runs on Kickstart 1.3; the 1.3 build (`-mcrt=nix13`, `__KICK13__`) uses the 1.3
+  headers, so DrawInfo pens and `ObtainBestPen` are compiled out there. It formats numbers with `rwb_append_number`:
+  `printf` would make libnix require the floating point libraries from the boot disk. The header documents every call.
+* `retro_gfx_amigawb.c`: the `retro_gfx.h` backend of the games. Tiles are converted once into the screen's pens (solid or
+  a checkerboard of two) at the window's scale (`sx`, `sy`), drawing goes to an off-screen bitmap, and `present` blits
+  the changed cells with `BltBitMapRastPort`. It waits in `Wait()` while paused.
+* `wp_amigawb.c`, `ss_amigawb.c`: the applications, over the portable `wp_core.c` and `sheet.c`.
+
+`AmigaWorkbench` (C#) owns the two profile ids `amiga-500-workbench` and `amiga-1200-workbench`, the templates they offer
+and `ConvertGame`, which replaces `retro_gfx_amiga.c` of a generated game by the window backend, keeping the `#define`
+lines the wizard put in front and reusing its audio.device code (the part from `play_note` to the HCM block, written as
+`retro_amiga_audio.h`). Keep those parts of `retro_gfx_amiga.c` in that order. `SourceBuildPlan` sees a `retro_gfx_*`
+file and builds it like any graphical game; a project with `retro_wb.c` builds `sheet.c` in fixed point. To use the
+library in another program, add `retro_wb.c` and `retro_wb.h` to its `src` folder. Tests: `AmigaWorkbenchTests` and the
+Workbench rows of `RetroToolchainTests`.
+
 ## Spreadsheet example application
 
 `GameWorkspace.CreateProject` writes the wizard, example game and word processor workspaces through the same path.

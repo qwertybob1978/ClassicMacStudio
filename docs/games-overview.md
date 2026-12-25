@@ -2,6 +2,8 @@
 
 These screenshots show IDE-built games in Mini vMac, DOSBox-X, WinUAE, VICE and AppleWin. See the [platform guides](./README.md#per-platform) for template availability across all profiles. The screens are our own output. Click a game name for its manual. Back to the [README](../README.md) and the [game progress list](game-progress.md).
 
+On the Amiga every game can also be created as a window on the Workbench screen; controls are the same as in the full-screen edition ([Workbench window editions](platforms/amiga.md#workbench-window-editions)).
+
 Notes:
 
 * **Not offered** means the game does not fit that machine (memory), see [platforms and examples](platforms-and-examples.md).

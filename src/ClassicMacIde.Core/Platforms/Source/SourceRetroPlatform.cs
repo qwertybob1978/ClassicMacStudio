@@ -68,13 +68,14 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             .Where(template => !ClassicComputers.Includes(Id) || template.SoftwareType != RetroSoftwareType.Game ||
                 ClassicComputers.Offers(Id, template.Id, hardware.Id))
             .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType))
-            .Concat(Basic.BasicTemplates.For(Id, hardware.Id, softwareType)).ToArray();
+            .Concat(AmigaWorkbench.IsWorkbench(hardware.Id) ? [] : Basic.BasicTemplates.For(Id, hardware.Id, softwareType))
+            .Where(template => !AmigaWorkbench.IsWorkbench(hardware.Id) || AmigaWorkbench.Offers(template.Id)).ToArray();
         if (softwareType == RetroSoftwareType.Desktop && ((Apps.SpreadsheetApp.AppliesTo(Id) && (Id != Msx.Id || Msx.IsDisk(hardware.Id))) || RetroMachines.Spreadsheet(Id, hardware.Id)))
         {
             templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
         }
 
-        return _lvgl && softwareType == RetroSoftwareType.Desktop
+        return _lvgl && softwareType == RetroSoftwareType.Desktop && !AmigaWorkbench.IsWorkbench(hardware.Id)
             ? [.. templates, new RetroProjectTemplate(
                 AmigaLvglForm.TemplateId, "LVGL form",
                 "An LVGL window designed with the widget toolbar (OCS/ECS 32 colours, AGA 256 colours).", RetroSoftwareType.Desktop)]
@@ -189,6 +190,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             {
                 ["main.c"] = _mainSource(templateId, projectName),
             };
+        if (AmigaWorkbench.IsWorkbench(profile.Id))
+        {
+            AmigaWorkbench.ConvertGame(sourceFiles);
+        }
+
         if (Id == Msx.Id && !PortableGameTemplate.IsGame(templateId))
         {
             foreach (var (fileName, content) in PortableGameTemplate.MsxTextRuntime())
@@ -379,6 +385,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         [
             Profile("amiga-500", "Amiga 500 (OCS) — 320 × 256", MacArchitecture.M68k, 320, 256, DisplayColorMode.Color, 5, "amiga"),
             Profile("amiga-1200", "Amiga 1200 (AGA) — 320 × 256", MacArchitecture.M68k, 320, 256, DisplayColorMode.Color, 8, "amiga"),
+            Profile(AmigaWorkbench.A500, "Amiga 500 (OCS) — Workbench window", MacArchitecture.M68k, 640, 256, DisplayColorMode.Color, 2, "amiga"),
+            Profile(AmigaWorkbench.A1200, "Amiga 1200 (AGA) — Workbench window", MacArchitecture.M68k, 640, 256, DisplayColorMode.Color, 8, "amiga"),
             .. AmigaGraphics.CreateTargetProfiles(),
         ],
         SourceTemplates.Amiga,
