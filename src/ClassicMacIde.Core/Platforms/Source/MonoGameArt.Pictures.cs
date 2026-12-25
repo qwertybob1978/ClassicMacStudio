@@ -18,6 +18,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.GlassId] = ("glass", Glass()),
         [PortableGameTemplate.KilnId] = ("kiln", Kiln()),
         [PortableGameTemplate.LedgeBaseId] = ("ledge", Ledge()),
+        [PortableGameTemplate.ArcadeBaseId] = ("arcade", Arcade()),
     };
 
     /// <summary>A map square of the grid games at 8 x 8 logical pixels and doubled (ids 64 and up), from the same shapes.</summary>
@@ -268,6 +269,33 @@ internal static partial class MonoGameArt
             Actor("hero_jump_left", 12, "~" + jump),
             Actor("foe0", 13, foe + "l 4 12 2 13; l 12 12 14 13"),
             Actor("foe1", 14, foe + "l 6 12 6 13; l 10 12 10 13"),
+        ];
+    }
+
+    private static Picture[] Arcade()
+    {
+        const string squid = "e 8 5 4 4; -b 5 4 2 2; -b 9 4 2 2; ";
+        const string crab = "b 4 4 8 6; b 2 6 12 3; -b 5 6 2 2; -b 9 6 2 2; l 5 4 3 1; l 11 4 13 1; ";
+        const string grunt = "e 8 6 6 4; b 2 6 12 4; -b 4 5 3 2; -b 9 5 3 2; ";
+        return
+        [
+            Tile("blank", 0, ""),
+            Tile("shield3", 1, "b 0 0 16 14"),
+            Tile("shield2", 2, "b 0 0 16 14; -b 2 2 3 3; -b 10 7 4 3; -b 7 4 2 3; -b 2 11 4 3"),
+            Tile("shield1", 3, "h 0 0 16 14"),
+            Tile("ground", 4, "b 0 0 16 2; h 0 4 16 3"),
+            Actor("squid0", 5, squid + "l 5 8 3 12; l 8 9 8 11; l 11 8 13 12"),
+            Actor("squid1", 6, squid + "l 5 8 6 12; l 8 9 8 12; l 11 8 10 12"),
+            Actor("crab0", 7, crab + "l 4 9 2 12; l 12 9 14 12"),
+            Actor("crab1", 8, crab + "l 5 9 7 12; l 11 9 9 12"),
+            Actor("grunt0", 9, grunt + "l 5 10 3 12; l 11 10 13 12"),
+            Actor("grunt1", 10, grunt + "l 5 10 7 12; l 11 10 9 12"),
+            Actor("cannon", 11, "b 1 9 14 5; b 6 5 4 4; b 7 2 2 3"),
+            Actor("shot", 12, "b 7 1 2 11"),
+            Actor("bomb0", 13, "l 8 1 6 4; l 6 4 10 7; l 10 7 6 10; l 6 10 8 13"),
+            Actor("bomb1", 14, "~l 8 1 6 4; l 6 4 10 7; l 10 7 6 10; l 6 10 8 13"),
+            Wide("ufo", 15, 2, 1, "e 16 8 14 4; e 16 5 6 4; -b 6 7 3 2; -b 14 7 3 2; -b 23 7 3 2"),
+            Actor("burst", 17, "l 2 2 6 5; l 13 2 9 5; l 2 12 6 9; l 13 12 9 9; l 8 1 8 4; l 8 10 8 13; l 1 7 4 7; l 11 7 14 7; b 7 6 2 2"),
         ];
     }
 

@@ -20,6 +20,7 @@ public sealed class MonoScreenTests
             ("glass-archive", "........"),
             ("kiln-circuit", "e.............................."),
             ("ember-ledges", "1....... ........"),
+            ("starfall-guard", "1.......   .........."),
         })
         {
             foreach (var (mode, width, height) in new[] { (1, 512, 342), (2, 720, 348) })
