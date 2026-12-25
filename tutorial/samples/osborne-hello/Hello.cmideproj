@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 4,
+  "ide": "ClassicStudio 1.0.0",
+  "name": "Hello",
+  "platformId": "osborne1",
+  "targetProfileId": "osborne1-sd",
+  "formTitle": "Hello",
+  "formTypeName": "MainForm",
+  "formProperties": {
+    "showTitleBar": false,
+    "resizable": false,
+    "hasCloseBox": false,
+    "hasZoomBox": false,
+    "visible": true,
+    "centerOnScreen": true,
+    "movable": false,
+    "left": 24,
+    "top": 32,
+    "width": 416,
+    "height": 240
+  },
+  "applicationInfo": null,
+  "controls": [],
+  "components": []
+}

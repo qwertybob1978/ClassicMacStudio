@@ -26,6 +26,7 @@ for profile requirements, build and launch steps and limitations.
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | SSD builds of every offered template; Breakwater Ledger and Depot Shift seen in B-em (Model B) | Master 128, keyboard play, file save, hardware, physical disks |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | DSK builds of every offered template; games on CPC464 and 6128 and the spreadsheet with save/load self-test seen in Caprice32 | Keyboard play, hardware |
 | [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Self-booting disk and /CMD builds of every offered template; in trs80gp 2.5.9 boot on 4 and 4P, the first screen of all 13 games, typing and formulas in the spreadsheet, its save/load self-test | Playing the games through, sound by ear, hardware, physical disk writing |
+| [Osborne 1](platforms/osborne-1.md) | Builds of every offered template; their screens seen in the CP/M emulator iz-cpm, not an Osborne; disk images read by Greaseweazle and MAME floptool | Boot in MAME or on hardware, console codes on the Osborne BIOS, keyboard, physical disks |
 | [Game Boy and Game Boy Color](platforms/gameboy.md) | Starter and six games built with GBDK-2020 and for both models and seen on screen in SameBoy 1.0.5 (DMG and CGB), with save RAM kept across restarts | Sound by ear, real hardware, flash cartridges, EPROM burning |
 
 ## Evidence required per profile

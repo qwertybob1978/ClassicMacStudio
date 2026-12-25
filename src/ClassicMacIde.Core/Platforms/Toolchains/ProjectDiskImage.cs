@@ -20,6 +20,7 @@ public sealed record FloppyMedium(string Name, string Extension, int Size, strin
     public byte[] ToFlux(byte[] image) => RawSize == 0 ? image
         : Extension == ".atr" ? image[AtariDisk.HeaderSize..]
         : Extension == ".jv3" ? image[Trs80Disk.HeaderSize..]
+        : Extension == ".imd" ? OsborneDisk.Sectors(image)
         : Plus3Disk.Sectors(image);
 }
 
@@ -61,6 +62,11 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
 
     public static readonly FloppyMedium Acorn = new("Acorn ADFS D 800 KB (bootable)", ".adf", AdfsImage.Size, "acorn.adfs.800", 80);
 
+    public static readonly FloppyMedium Osborne = new("Osborne 1 single density (92 KB CP/M)", ".imd",
+        OsborneDisk.ImageSize(false), "occ1.sd", 40, 1, Drive: FloppyDriveType.FiveAndQuarterDd, RawSize: OsborneDisk.SingleDensitySize);
+    public static readonly FloppyMedium OsborneDoubleDensity = new("Osborne 1 double density (185 KB CP/M)", ".imd",
+        OsborneDisk.ImageSize(true), "occ1.dd", 40, 1, Drive: FloppyDriveType.FiveAndQuarterDd, RawSize: OsborneDisk.DoubleDensitySize);
+
     public static FloppyMedium? ForPlatform(string platformId) => platformId switch
     {
         "mac" => Macintosh,
@@ -69,6 +75,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "c64" or "c64u" or "vic20" or "pet" or "plus4" => Commodore,
         "apple2" => Apple,
         "cpm-z80" => Cpm,
+        "osborne1" => Osborne,
         "bbc" => Bbc,
         "trs80" => Trs80,
         "atari-st" => AtariSt,
@@ -86,6 +93,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         "atari-st" => [AtariSt, AtariStMsa],
         "c64" or "c64u" => [Commodore, Commodore1571, Commodore1581],
         "msx" => [Msx720, Msx360],
+        "osborne1" => [Osborne, OsborneDoubleDensity],
         _ => ForPlatform(platformId) is { } medium ? [medium] : [],
     };
 
@@ -108,7 +116,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "bbc" => Path.Combine(output, name + ".bin"),
             // The build writes the complete bootable disk.
             "trs80" => Path.Combine(output, name + ".jv3"),
-            "cpm-z80" or "msx" => Path.Combine(output, name + ".com"),
+            "cpm-z80" or "msx" or "osborne1" => Path.Combine(output, name + ".com"),
             "atari-st" => Path.Combine(output, Source.AtariSt.ProgramName(Path.GetFileNameWithoutExtension(projectFile)).ToLowerInvariant() + ".prg"),
             "atari8" => Path.Combine(output, name + ".xex"),
             "zx-spectrum" => Path.Combine(output, name + ".tap"),
@@ -189,6 +197,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             "zx-spectrum" => Plus3Disk.Create(data),
             "cpm-z80" => Cpm1581DataDisk.Build([(name[..Math.Min(name.Length, 8)] + ".COM", data)]),
             "atari-st" => AtariStDisk.Create(name.Length > 8 ? name[..8] : name, data, autoStart: !IsGemProgram(compiledPath)),
+            "osborne1" => Toolchains.OsborneDisk.Create(name, data, medium == OsborneDoubleDensity,
+                OsborneDisk.ReadSystemTracks(ToolDirectories.Environment(OsborneDisk.SystemDiskVariable), medium == OsborneDoubleDensity)),
             "msx" => MsxDisk.Create(name, data, medium != Msx360,
                 MsxDisk.ReadSystemFiles(ToolDirectories.Environment(MsxDisk.SystemFilesVariable))),
             _ => data,

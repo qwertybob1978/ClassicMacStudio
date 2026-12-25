@@ -248,7 +248,7 @@ public static class SymbolCatalog
         []),
 
         // CP/M with Z88DK.
-        new("z88dk-cpm", "cpm.h", ["cpm-z80"], false,
+        new("z88dk-cpm", "cpm.h", ["cpm-z80", "osborne1"], false,
         [
             "int bdos(int func, int arg) | Call a CP/M BDOS function.",
             "int bios(int func, int arg) | Call a CP/M BIOS function.",

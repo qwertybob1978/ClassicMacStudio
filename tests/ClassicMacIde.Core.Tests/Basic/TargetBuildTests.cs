@@ -31,7 +31,7 @@ public sealed class TargetBuildTests
         """;
 
     private static readonly string[] Cc65Platforms = ["c64", "c64u", "apple2", "atari8", "vic20", "pet", "plus4", "oric", "bbc"];
-    private static readonly string[] Z88dkPlatforms = ["cpm-z80", "zx-spectrum", "msx", "cpc"];
+    private static readonly string[] Z88dkPlatforms = ["cpm-z80", "zx-spectrum", "msx", "cpc", "osborne1"];
 
     public static IEnumerable<object[]> Cc65() => Cc65Platforms.Select(id => new object[] { id });
 
