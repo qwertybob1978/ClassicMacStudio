@@ -12,6 +12,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.ReelsId] = ("reels", Reels()),
         [PortableGameTemplate.WatershedId] = ("watershed", Watershed()),
         [PortableGameTemplate.HarborId] = ("harbor", Harbor()),
+        [PortableGameTemplate.MetroId] = ("metro", Metro()),
     };
 
     private static Picture Tile(string name, int id, string shapes) => new(name, id, 1, 1, false, shapes);
@@ -123,4 +124,47 @@ internal static partial class MonoGameArt
         BigActor("ship", 16, "p 2 18 30 18 25 26 7 26; b 14 3 2 15; p 16 3 27 10 16 14; b 6 12 6 6; -b 8 21 2 2; -b 14 21 2 2; -b 20 21 2 2"),
     ];
 
+    private static Picture[] Metro()
+    {
+        const string lot = "b 1 1 3 1; b 1 1 1 3; b 12 1 3 1; b 14 1 1 3; b 1 12 3 1; b 1 10 1 3; b 12 12 3 1; b 14 10 1 3; ";
+        (string Name, string Shapes)[] tiles =
+        [
+            ("grass", "b 4 4 1 1; b 12 10 1 1"),
+            ("water", "l 1 4 4 3; l 4 3 7 4; l 8 10 11 9; l 11 9 14 10"),
+            ("forest", "e 4 5 3.5 4; e 12 6 3.5 4; e 8 9 3.5 4"),
+            ("road", "b 0 2 3 1; b 13 2 3 1; b 0 11 3 1; b 13 11 3 1; b 2 0 1 2; b 13 0 1 2; b 2 12 1 2; b 13 12 1 2; b 7 6 2 2"),
+            ("road_h", "b 0 2 16 1; b 0 11 16 1; b 2 6 4 2; b 10 6 4 2"),
+            ("road_v", "b 2 0 1 14; b 13 0 1 14; b 7 2 2 4; b 7 9 2 4"),
+            ("res0", lot + "l 4 7 8 3; l 8 3 12 7; r 5 7 6 4"),
+            ("res1", "p 3 7 8 2 13 7; b 4 7 8 6; -b 7 9 2 4"),
+            ("res2", "p 0 7 4 3 8 7; b 1 7 6 6; p 8 6 12 2 16 6; b 9 6 6 7; -b 3 9 2 4; -b 11 9 2 4"),
+            ("res3", "b 3 1 10 13; -b 5 3 2 2; -b 9 3 2 2; -b 5 7 2 2; -b 9 7 2 2; -b 7 11 2 3"),
+            ("com0", lot + "r 4 4 8 6"),
+            ("com1", "b 2 6 12 8; r 1 2 14 3; -b 4 8 3 3; -b 9 8 3 6"),
+            ("com2", "b 1 2 14 12; -b 3 4 10 2; -b 3 8 3 3; -b 10 8 3 3; -b 7 9 2 5"),
+            ("com3", "b 2 0 12 14; -b 5 1 1 12; -b 10 1 1 12; -b 2 4 12 1; -b 2 8 12 1"),
+            ("ind0", lot + "l 4 10 4 4; l 4 4 8 7; l 8 7 8 4; l 8 4 12 7; l 12 7 12 10; l 4 10 12 10"),
+            ("ind1", "b 2 7 12 7; b 10 1 3 6; -b 4 9 2 2; -b 8 9 2 2"),
+            ("ind2", "b 1 8 14 6; b 3 1 2 7; b 8 3 2 5; -b 3 10 2 2; -b 7 10 2 2; -b 11 10 2 2"),
+            ("ind3", "b 0 6 16 8; b 2 0 2 6; b 7 0 2 6; b 12 1 2 5; -b 2 9 2 2; -b 7 9 2 2; -b 12 9 2 2"),
+            ("wire", "l 0 5 15 5; l 8 2 8 13; l 6 2 10 2"),
+            ("plant", "b 1 6 14 8; b 2 1 3 5; b 8 1 3 5; -p 10 7 5 11 8 11 6 14 12 9 9 9"),
+            ("park", "e 5 5 3 3; l 5 8 5 12; e 11 6 3 3; l 11 9 11 12; l 1 12 14 12"),
+            ("police", "p 8 0 14 3 13 10 8 14 3 10 2 3; -e 8 6 2.5 2.5"),
+            ("fire", "p 8 1 12 6 13 10 10 14 6 14 3 10 4 4 6 8; -p 8 7 10 11 8 13 6 11"),
+            ("rubble", "l 2 11 5 8; l 5 8 7 12; b 9 10 3 2; l 10 4 13 7; b 3 3 2 2; l 1 13 14 13"),
+            ("burn0", "p 8 1 14 14 2 14; -p 8 7 11 13 5 13"),
+            ("burn1", "p 5 2 9 14 1 14; p 11 4 15 14 8 14"),
+            ("heat0", "b 7 6 2 2"),
+            ("heat1", "r 1 1 14 12; b 6 5 4 4"),
+            ("heat2", "h 1 1 14 12"),
+            ("heat3", "b 1 1 14 12"),
+        ];
+        return
+        [
+            .. tiles.Select((tile, id) => Tile(tile.Name, id, tile.Shapes)),
+            Actor("cursor", 30, "r 0 0 16 14"),
+            Tile("icon_bull", 31, "b 4 3 7 6; b 11 6 4 2; b 2 10 11 4; -b 4 11 2 2; -b 9 11 2 2"),
+        ];
+    }
 }

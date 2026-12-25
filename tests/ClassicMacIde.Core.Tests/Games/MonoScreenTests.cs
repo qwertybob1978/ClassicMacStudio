@@ -14,6 +14,7 @@ public sealed class MonoScreenTests
             ("depot-shift", ".."), ("cellar-chase", "........"), ("flip-fields", "1..."), ("twentyone-table", " .. ........................................."), ("lucky-reels", " . ........................"),
             ("watershed-strategy", "1......."),
             ("harbor-management", "1......."),
+            ("metro-planner", "1 .........."),
         })
         {
             foreach (var (mode, width, height) in new[] { (1, 512, 342), (2, 720, 348) })
