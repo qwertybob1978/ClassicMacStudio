@@ -150,3 +150,10 @@ machine graphics.library starts in ECS compatible mode and refuses 8 bitplanes (
 21, 22 or 23 when the screen, window or frame buffer cannot be created. `WP_SELFTEST` (`wp_config.h`) runs
 `wp_selftest.h` (all platforms) or the equivalent code in `wp_amiga.c`; both save, clear, load and compare, and load the
 file of an earlier run when it exists.
+
+## LVGL forms in a Workbench window
+
+On the **Workbench window** hardware the LVGL form opens in a window instead of its own screen, with the pens of your
+Workbench (Kickstart 1.3 and newer). The full-screen form needs Kickstart 2.0 or newer.
+
+![LVGL form in a Workbench window](../images/lvgl-amiga-workbench.png)

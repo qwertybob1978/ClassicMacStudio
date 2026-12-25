@@ -96,6 +96,16 @@ Applications travel too:
 One docking workspace holds the code editor, the form designer and the game editors. It shows only the editors that fit
 the project's platform and kind.
 
+## LVGL forms
+
+Design a form once in the Widget designer and build it for the Macintosh, Amiga, Atari ST/STE, Archimedes A440,
+Risc PC or MS-DOS, full screen or (except DOS) in a window of the machine's own desktop, with a real 1-bit look on
+monochrome screens. See the [support matrix](docs/developerManual.md#lvgl-support-matrix).
+
+| Atari ST, GEM window | Risc PC, Wimp window | Macintosh, 1-bit |
+|---|---|---|
+| ![LVGL form in a GEM window](docs/images/lvgl-atari-st-gem.png) | ![LVGL form in a RISC OS window](docs/images/lvgl-riscpc-wimp.png) | ![1-bit LVGL form on a Macintosh](docs/images/lvgl-mac-1bit.png) |
+
 ## Platforms
 
 | Platform | Toolchain and run target |

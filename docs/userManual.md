@@ -511,6 +511,24 @@ not while another task reads or writes files.
 Choosing the menu item again removes the library (the IDE asks first if you edited it). The card functions have been tested
 against a simulation only, and the EMS functions in DOSBox: see the [MS-DOS guide](platforms/dos-pc.md#extended-pc-support).
 
+### LVGL forms
+
+An **LVGL form** is an application with windows-style widgets (buttons, check boxes, sliders, switches, bars, lists
+and more) that you design visually. It is offered for the Macintosh, Amiga, Atari ST/STE, Archimedes A440, Risc PC and
+MS-DOS. The 8-bit machines, the consoles and the 1 MB A3000 cannot hold LVGL.
+
+1. **File > New**, choose the machine, then **LVGL form** (own screen) or the window edition
+   (**LVGL form** in a GEM, Wimp, Workbench or Macintosh window).
+2. Design the form in the **Widget designer**. Give a button an `OnClick` handler name.
+3. Write the handler in your own C file in `src/`, for example `void OnGoClick(void) { ... }`. `form.c` is generated:
+   do not edit it. `void form_ready(void)` runs once the widgets exist.
+4. Press **Build & Run**.
+
+On 1-bit screens (Macintosh Plus and SE, Atari monochrome monitor) the form is black on white with the mono theme, at
+the screen's own resolution. Full-screen forms end with Esc (Cmd-Q on the Macintosh). The first build compiles LVGL
+and takes several minutes; later builds reuse it. On an Amiga 500 with Kickstart 1.3 use the **Workbench window**
+hardware: the full-screen form needs Kickstart 2.0.
+
 ## 5. Editing assets
 
 ### Widget designer

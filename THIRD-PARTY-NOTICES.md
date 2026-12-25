@@ -5,7 +5,7 @@ adapted from [Pictogrammers Material Design Icons](https://github.com/Templarian
 The icon collection is distributed under Apache License 2.0; a copy is at
 [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt).
 
-The DOS platform runtime (`platforms/dos/runtime`) bundles [LVGL](https://github.com/lvgl/lvgl)
+The Amiga, Macintosh, Atari ST and Acorn LVGL programs are built from the same copy. The DOS platform runtime (`platforms/dos/runtime`) bundles [LVGL](https://github.com/lvgl/lvgl)
 v8.3 under the MIT license (`platforms/dos/runtime/third_party/lvgl-v8.3/LICENCE.txt`). It builds against
 [FreeRTOS-Kernel](https://github.com/FreeRTOS/FreeRTOS-Kernel) (MIT, cloned locally, not
 redistributed here) with the [Open Watcom](https://github.com/open-watcom/open-watcom-v2) compiler

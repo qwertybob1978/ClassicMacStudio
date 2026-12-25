@@ -136,3 +136,12 @@ vectors, not by a physical keyboard. Sound was not listened to. The other games 
 
 Serial transfer and the Agent for the RS-232 port, debugging, a GEM form designer, MOD playback through DMA sound, hard
 disk images, and testing on real hardware, replicas or an original TOS.
+
+## LVGL forms
+
+Templates **LVGL form** (whole screen) and its GEM window edition, on the colour, monochrome and STE profiles. The
+Widget designer is shown for these projects. A program is about 380 KB and runs on a 1 MB machine. Full screen ends with
+Esc, the window with File > Quit or the close gadget. Both editions were run in Hatari with EmuTOS; mouse and keyboard
+input have not been tried there.
+
+![LVGL form on the monochrome monitor](../images/lvgl-atari-st-mono.png)
