@@ -8,6 +8,8 @@ The example games illustrate game archetypes with small, editable projects that 
 start a new game. Contributions and forks are welcome. [Support the project](https://www.paypal.com/donate/?hosted_button_id=JGSPTGV6QTP8W)
 Note: scroll all the way down to see part of my collection 😉
 
+**[Watch the videos](https://www.youtube.com/@qwertybob1978)**: ClassicStudio on YouTube.
+
 **[Download ready-to-run images](output/README.md)**: disks, cartridges and tapes of the examples, one folder per machine.
 
 ## One game, many machines
