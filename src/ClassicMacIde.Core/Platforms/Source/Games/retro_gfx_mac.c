@@ -589,6 +589,11 @@ static void nat_present(void)
     CopyBits(&nat_bitmap, &((GrafPtr)gfx_window)->portBits, &area, &area, srcCopy, 0);
 }
 
+int retro_gfx_mono_active(void)
+{
+    return nat_screen != 0;
+}
+
 void retro_gfx_mono_begin(void)
 {
     unsigned char *screen, *out;

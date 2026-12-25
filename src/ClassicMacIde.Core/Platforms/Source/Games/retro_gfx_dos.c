@@ -177,6 +177,11 @@ static void gfx_write_pixel(short x, short y, unsigned char pen)
 #define NAT_GLYPH(code, row, x) (gfx_font[(code) - 32][row] & (1 << (x)))
 #include "retro_mono_canvas.h"
 
+int retro_gfx_mono_active(void)
+{
+    return nat_screen != 0;
+}
+
 void retro_gfx_mono_begin(void)
 {
     unsigned char __far *screen, __far *out;

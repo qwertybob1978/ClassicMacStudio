@@ -156,6 +156,11 @@ static const unsigned char font[95][8] = {
 #define NAT_GLYPH(code, row, x) (font[(code) - 32][row] & (0x80 >> (x)))
 #include "retro_mono_canvas.h"
 
+int retro_gfx_mono_active(void)
+{
+    return nat_screen != 0;
+}
+
 void retro_gfx_mono_begin(void)
 {
     static unsigned char screen[NAT_SIZE], out[NAT_SIZE];

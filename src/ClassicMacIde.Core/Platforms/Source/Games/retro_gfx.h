@@ -80,6 +80,8 @@ void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const u
                             unsigned char row_bytes, unsigned char cells_wide, unsigned char cells_high);
 /* Switches to the native screen without pictures, for games drawn with text, fills, frames and lines only. */
 void retro_gfx_mono_begin(void);
+/* 1 once the native 1-bit screen is in use (0 on a colour Macintosh), for games that pick other colours for it. */
+int retro_gfx_mono_active(void);
 #endif
 
 /* Sprites: slot 0..RETRO_GFX_MAX_SPRITES-1, pixel position (may be partly off screen), tile id of the top-left
