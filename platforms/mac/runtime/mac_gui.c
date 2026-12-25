@@ -5,9 +5,11 @@
  * dirty area into a full-frame off-screen image (1 bit per pixel on a Mac Plus/SE, 8-bit RGB332 with a matching colour
  * table on colour Macs) and CopyBits() blits that area into the window. The mouse comes from GetMouse()/Button(), the
  * keyboard from keyDown events (arrows, Return, Delete, Tab). The tick comes from TickCount() (1/60 s).
- * File > Quit (Command-Q) or the close box leaves the program. The user's form lives in form_create() (src/form.c).
+ * File > Quit (Command-Q) or the close box leaves the program. Built with CS_GUI_FULLSCREEN the form covers the whole
+ * screen, menu bar included (Command-Q or Esc leaves). The functions are those of platforms/lvgl/cs_gui.h; main() is
+ * in cs_gui_main.c and the user's form in form_create() (src/form.c). 1-bit Macs get the shared mono theme.
  */
-#include "lvgl.h"
+#include "cs_gui.h"
 
 #include <Dialogs.h>
 #include <Events.h>
@@ -28,8 +30,6 @@
 #define STACK_RESERVE 49152L
 #define DRAW_LINES 24
 
-void form_create(lv_obj_t *screen);
-
 static WindowPtr window;
 static int gui_w, gui_h;
 static uint8_t *fbuf;       /* off-screen image of the whole LVGL screen */
@@ -41,6 +41,12 @@ static lv_color_t *draw_pixels;
 static lv_group_t *group;
 static int key_code, key_pending;
 static int quit;
+static lv_disp_t *display;
+static unsigned long last_tick;
+#ifdef CS_GUI_FULLSCREEN
+static short saved_menu_height;
+static RgnHandle saved_gray;
+#endif
 #if LV_COLOR_DEPTH != 1
 static CTabHandle color_table;
 #endif
@@ -156,13 +162,29 @@ static int create_window(void)
     Rect bounds;
     int screen_w = qd.screenBits.bounds.right - qd.screenBits.bounds.left;
     int screen_h = qd.screenBits.bounds.bottom - qd.screenBits.bounds.top;
+#ifdef CS_GUI_FULLSCREEN
+    gui_w = screen_w & ~15;
+    gui_h = screen_h;
+    SetRect(&bounds, 0, 0, screen_w, screen_h);
+    /* cover the menu bar: no menu bar height (MBarHeight), and the desktop region is the whole screen */
+    saved_menu_height = *(short *)0x0BAA;
+    *(short *)0x0BAA = 0;
+    saved_gray = NewRgn();
+    CopyRgn(GetGrayRgn(), saved_gray);
+    RectRgn(GetGrayRgn(), &qd.screenBits.bounds);
+#define WINDOW_KIND plainDBox
+#define CLOSE_BOX false
+#else
     gui_w = (screen_w - 8) & ~15;           /* leave room for the window frame; QuickDraw rows are 16-bit aligned */
     gui_h = screen_h - 20 - 22 - 6;         /* menu bar, title bar, bottom margin */
     SetRect(&bounds, (screen_w - gui_w) / 2, 20 + 22, (screen_w - gui_w) / 2 + gui_w, 20 + 22 + gui_h);
+#define WINDOW_KIND documentProc
+#define CLOSE_BOX true
+#endif
 #if LV_COLOR_DEPTH == 1
-    window = NewWindow(NULL, &bounds, "\pLVGL form", true, documentProc, (WindowPtr)-1, true, 0);
+    window = NewWindow(NULL, &bounds, "\pLVGL form", true, WINDOW_KIND, (WindowPtr)-1, CLOSE_BOX, 0);
 #else
-    window = NewCWindow(NULL, &bounds, "\pLVGL form", true, documentProc, (WindowPtr)-1, true, 0);
+    window = NewCWindow(NULL, &bounds, "\pLVGL form", true, WINDOW_KIND, (WindowPtr)-1, CLOSE_BOX, 0);
 #endif
     if (!window) return 0;
 #if LV_COLOR_DEPTH == 1
@@ -242,6 +264,9 @@ static void handle_event(EventRecord *event)
             if (HiWord(menu) == MENU_FILE && LoWord(menu) == ITEM_QUIT) quit = 1;
             HiliteMenu(0);
         } else {
+#ifdef CS_GUI_FULLSCREEN
+            if (ch == 27) quit = 1;
+#endif
             key_code = (int)map_key(ch);
             key_pending = 1;
         }
@@ -257,10 +282,8 @@ static void handle_event(EventRecord *event)
     }
 }
 
-int main(void)
+int cs_gui_open(void)
 {
-    EventRecord event;
-    unsigned long last, now;
     /* LVGL needs far more stack than the default: take it from the top of the application heap */
     SetApplLimit(*(Ptr *)0x0130 - STACK_RESERVE);   /* 0x130 is the ApplLimit low-memory global */
     MaxApplZone();
@@ -279,7 +302,8 @@ int main(void)
     disp_drv.ver_res = (lv_coord_t)gui_h;
     disp_drv.flush_cb = flush_cb;
     disp_drv.draw_buf = &draw_buf;
-    lv_disp_t *disp = lv_disp_drv_register(&disp_drv);
+    display = lv_disp_drv_register(&disp_drv);
+    if (LV_COLOR_DEPTH == 1) cs_gui_mono_theme(display);
     lv_indev_drv_init(&mouse_drv);
     mouse_drv.type = LV_INDEV_TYPE_POINTER;
     mouse_drv.read_cb = mouse_cb;
@@ -291,14 +315,34 @@ int main(void)
     group = lv_group_create();
     lv_group_set_default(group);
     lv_indev_set_group(keys, group);
-    form_create(lv_disp_get_scr_act(disp));
-    last = TickCount();
-    while (!quit) {
-        if (WaitNextEvent(everyEvent, &event, 1, NULL)) handle_event(&event);
-        now = TickCount();
-        lv_tick_inc((uint32_t)((now - last) * 50UL / 3UL));   /* 1/60 s ticks to milliseconds */
-        last = now;
-        lv_timer_handler();
-    }
+    last_tick = TickCount();
     return 0;
+}
+
+lv_obj_t *cs_gui_screen(void) { return lv_disp_get_scr_act(display); }
+void cs_gui_quit(void) { quit = 1; }
+int cs_gui_is_mono(void) { return LV_COLOR_DEPTH == 1; }
+
+int cs_gui_step(void)
+{
+    EventRecord event;
+    unsigned long now;
+    if (WaitNextEvent(everyEvent, &event, 1, NULL)) handle_event(&event);
+    now = TickCount();
+    lv_tick_inc((uint32_t)((now - last_tick) * 50UL / 3UL));   /* 1/60 s ticks to milliseconds */
+    last_tick = now;
+    lv_timer_handler();
+    return !quit;
+}
+
+void cs_gui_close(void)
+{
+    if (window) DisposeWindow(window);
+    window = 0;
+#ifdef CS_GUI_FULLSCREEN
+    CopyRgn(saved_gray, GetGrayRgn());
+    DisposeRgn(saved_gray);
+    *(short *)0x0BAA = saved_menu_height;
+    DrawMenuBar();
+#endif
 }
