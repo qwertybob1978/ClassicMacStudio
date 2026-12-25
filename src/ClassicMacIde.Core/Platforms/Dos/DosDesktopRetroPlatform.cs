@@ -1,0 +1,177 @@
+using System.Text;
+
+namespace ClassicMacIde.Core.Platforms.Dos;
+
+/// <summary>
+/// The MS-DOS desktop: a window manager on FreeRTOS and LVGL (<c>platforms/dos/desktop</c>) in which every program is a
+/// task in its own window. A project holds <c>src/apps.cfg</c>, the list of its programs; games are compiled from their
+/// ordinary sources with a window backend. See docs/dos-multitasking.md.
+/// </summary>
+public sealed class DosDesktopRetroPlatform : IDesignerPlatform
+{
+    public const string PlatformId = "dos-desktop";
+    public const string HerculesProfileId = "dos-desktop-8088-hercules";
+    public const string CgaProfileId = "dos-desktop-8088-cga-640";
+    public const string DesktopTemplateId = "desktop";
+    public const string SuiteTemplateId = "desktop-suite";
+    public const string AppsFile = "apps.cfg";
+
+    public string Id => PlatformId;
+
+    public string DisplayName => "MS-DOS Desktop (FreeRTOS multitasking)";
+
+    public string Description =>
+        "A multitasking desktop for 8088/V20 PCs: windows, a menu bar, a Start menu, a Task Manager and a Control Panel, " +
+        "with every program a FreeRTOS task. Built with Open Watcom, run in DOSBox-X or PCem.";
+
+    public string? KernelLayer => "FreeRTOS";
+
+    public string SourceFolderName => "src";
+
+    public IReadOnlyList<string> SupportedEditors { get; } = [];
+
+    public IReadOnlyList<MacTargetProfile> TargetProfiles => Profiles;
+
+    public static IReadOnlyList<MacTargetProfile> Profiles { get; } = Array.AsReadOnly(new[]
+    {
+        new MacTargetProfile(HerculesProfileId, "DOS desktop: 8088/V20, Hercules 720 x 348", MacArchitecture.Intel8088, 720, 348,
+            DisplayColorMode.Monochrome, 1, TargetVerificationState.Candidate, graphicsBackendId: "hercules", isFullScreen: true)
+        { PlatformId = PlatformId },
+        new MacTargetProfile(CgaProfileId, "DOS desktop: 8088/V20, CGA 640 x 200", MacArchitecture.Intel8088, 640, 200,
+            DisplayColorMode.Monochrome, 1, TargetVerificationState.Candidate, graphicsBackendId: "cga", isFullScreen: true)
+        { PlatformId = PlatformId },
+    });
+
+    public IReadOnlyList<RetroPlatformVersion> Versions { get; } =
+    [
+        new RetroPlatformVersion("dos-desktop-8088", "MS-DOS desktop on 8088/V20 (640 KB)",
+        [
+            Hardware(Profiles[0], "Hercules 720x348, 1-bit hercules"),
+            Hardware(Profiles[1], "CGA 640x200, 1-bit cga"),
+        ]),
+    ];
+
+    private static RetroHardwareSpec Hardware(MacTargetProfile profile, string screen) =>
+        new(profile.Id, profile.DisplayName, "Intel 8088 or NEC V20", 640, screen,
+            new GraphicsProfile(profile.ScreenWidth, profile.ScreenHeight, 1, PaletteModel.Fixed, HardwareSprites: false),
+            CanBuildAndRun: true);
+
+    public IReadOnlyList<RetroSoftwareType> GetSoftwareTypes(RetroHardwareSpec hardware) => [RetroSoftwareType.Desktop];
+
+    public IReadOnlyList<RetroProjectTemplate> GetTemplates(
+        RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType) =>
+        softwareType != RetroSoftwareType.Desktop
+            ? []
+            :
+            [
+                new RetroProjectTemplate(DesktopTemplateId, "Multitasking desktop",
+                    "The desktop with its own programs: Task Manager, Control Panel, Clock and Calculator. Add games to apps.cfg.",
+                    RetroSoftwareType.Desktop),
+                new RetroProjectTemplate(SuiteTemplateId, "Multitasking desktop with games and applications",
+                    "The desktop plus Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet, each " +
+                    "in its own window and task.",
+                    RetroSoftwareType.Desktop),
+            ];
+
+    public DesignerWidgetRegistry CreateWidgetRegistry() => new([]);
+
+    public DesignerNonVisualComponentRegistry CreateComponentRegistry() => new([]);
+
+    /// <summary>A program of the desktop suite that comes from an ordinary DOS game template.</summary>
+    private sealed record SuiteGame(string Id, string Title, string Kind, string TemplateId);
+
+    private static readonly SuiteGame[] SuiteGames =
+    [
+        new("depot", "Depot Shift", "gfx", Source.PortableGameTemplate.DepotId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("cellar", "Cellar Chase", "gfx", Source.PortableGameTemplate.MazeId),
+        new("twentyone", "Twenty-One", "gfx", Source.PortableGameTemplate.TwentyOneId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("switch", "Switchboard", "text", Source.PortableGameTemplate.PuzzleId),
+    ];
+
+    /// <summary>The desktop applications of the suite: the desk.h editions, on this desktop's implementation.</summary>
+    private static readonly (string Id, string Title, string TemplateId)[] SuiteApplications =
+    [
+        ("words", "Word Processor", Source.Apps.WordProcessorTemplate.TemplateId),
+        ("sheet", "Spreadsheet", Source.Apps.SpreadsheetApp.TemplateId),
+    ];
+
+    public MacTemplateOutput CreateProject(string templateId, string projectName, MacTargetProfile profile)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectName);
+        ArgumentNullException.ThrowIfNull(profile);
+        if (profile.PlatformId != PlatformId)
+        {
+            throw new ArgumentException($"Profile '{profile.Id}' is not a DOS desktop profile.", nameof(profile));
+        }
+
+        if (templateId is not (DesktopTemplateId or SuiteTemplateId))
+        {
+            throw new ArgumentException($"Unknown template '{templateId}'.", nameof(templateId));
+        }
+
+        var files = new Dictionary<string, string>();
+        var apps = new StringBuilder()
+            .AppendLine("# The programs of this desktop: id|title|kind|folder|stack words|flags (1: started with the desktop).")
+            .AppendLine("# kind: builtin (part of the desktop), gfx or text (a game folder), desk (a desk.h application folder).")
+            .AppendLine("# A gfx or text folder may be the src folder of a DOS game project of its own: edit the game there.")
+            .AppendLine("taskman|Task Manager|builtin||1536|0")
+            .AppendLine("control|Control Panel|builtin||1536|0")
+            .AppendLine("clock|Clock|builtin||1024|0")
+            .AppendLine("calc|Calculator|builtin||1024|0");
+        if (templateId == SuiteTemplateId)
+        {
+            foreach (var game in SuiteGames)
+            {
+                foreach (var (name, content) in GameFiles(game.TemplateId))
+                {
+                    files[$"apps/{game.Id}/{name}"] = content;
+                }
+
+                apps.AppendLine($"{game.Id}|{game.Title}|{game.Kind}|apps/{game.Id}|2048|0");
+            }
+
+            foreach (var (id, title, applicationId) in SuiteApplications)
+            {
+                foreach (var (name, content) in Source.DesktopEditions.ApplicationSources(applicationId, 12000))
+                {
+                    files[$"apps/{id}/{name}"] = content;
+                }
+
+                apps.AppendLine($"{id}|{title}|desk|apps/{id}|3072|0");
+            }
+        }
+
+        files[AppsFile] = apps.ToString();
+        var project = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null,
+            new MacFormProperties { ShowTitleBar = false }, null, PlatformId);
+        return new MacTemplateOutput(project, files);
+    }
+
+    /// <summary>
+    /// The source folder of a DOS game project made from the template, with its generated headers: the same code, art and
+    /// data as the full-screen game.
+    /// </summary>
+    private static IReadOnlyDictionary<string, string> GameFiles(string templateId)
+    {
+        var dos = new DosRetroPlatform();
+        var hercules = dos.TargetProfiles.First(profile => profile.Id == "dos-8088-hercules");
+        var scratch = Directory.CreateTempSubdirectory("cms-desktop-").FullName;
+        try
+        {
+            GameWorkspace.CreateProject(dos, templateId, hercules, Path.Combine(scratch, "game.cmideproj"));
+            return Directory.GetFiles(Path.Combine(scratch, GameWorkspace.SourceFolder))
+                .ToDictionary(path => Path.GetFileName(path), File.ReadAllText);
+        }
+        finally
+        {
+            Directory.Delete(scratch, recursive: true);
+        }
+    }
+
+    /// <summary>Nothing is generated: the desktop's sources are the runtime's, the programs' are in the project.</summary>
+    public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        return [];
+    }
+}

@@ -69,6 +69,26 @@ public sealed record SourceBuildPlan(
         string? runner = platformId == "c64" && Source.Petwin.C128Native.IsNative(profileId) ? "c128" : platformId;
         switch (platformId)
         {
+            case Dos.DosDesktopRetroPlatform.PlatformId:
+            {
+                program = Path.Combine(buildDirectory, "DWM.EXE");
+                runner = "dos-x86";                 // DOSBox-X or PCem, as for the other DOS programs
+                var script = Path.Combine(repositoryRoot, "platforms", "dos", "desktop", "build-desktop.ps1");
+                var tools = Dos.DosToolchain.Locate([repositoryRoot], environment);
+                missing.AddRange(tools.GetMissing(requiresKernel: true));
+                if (!File.Exists(script)) missing.Add("the DOS desktop runtime (platforms/dos/desktop)");
+                if (missing.Count == 0)
+                {
+                    steps.Add(new ToolCommand("powershell.exe",
+                        ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-ProjectDirectory", projectDirectory,
+                            "-Display", profileId == Dos.DosDesktopRetroPlatform.CgaProfileId ? "cga640" : "hercules"],
+                        projectDirectory,
+                        new Dictionary<string, string> { ["WATCOM"] = tools.WatcomDirectory!, ["FREERTOS_KERNEL"] = tools.KernelDirectory! }));
+                }
+
+                break;
+            }
+
             case "c64":
             case "c64u":
             {

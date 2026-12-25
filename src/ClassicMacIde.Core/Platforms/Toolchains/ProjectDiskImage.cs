@@ -70,7 +70,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
     public static FloppyMedium? ForPlatform(string platformId) => platformId switch
     {
         "mac" => Macintosh,
-        "dos-x86" => Dos,
+        "dos-x86" or "dos-desktop" => Dos,
         "amiga" => Amiga,
         "c64" or "c64u" or "vic20" or "pet" or "plus4" => Commodore,
         "apple2" => Apple,
@@ -88,7 +88,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
 
     public static IReadOnlyList<FloppyMedium> ChoicesForPlatform(string platformId) => platformId switch
     {
-        "dos-x86" => [Dos, Dos720, Dos1200, Dos360],
+        "dos-x86" or "dos-desktop" => [Dos, Dos720, Dos1200, Dos360],
         "mac" => [Macintosh, Macintosh400, Macintosh1440],
         "atari-st" => [AtariSt, AtariStMsa],
         "c64" or "c64u" => [Commodore, Commodore1571, Commodore1581],
@@ -105,6 +105,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         var program = platformId switch
         {
             "mac" => Path.Combine(output, "DesignerForm.dsk"),
+            "dos-desktop" => Path.Combine(output, "DWM.EXE"),
             "dos-x86" => File.Exists(Path.Combine(output, Source.RidgefallProject.ProgramName))
                 ? Path.Combine(output, Source.RidgefallProject.ProgramName)
                 : File.Exists(Path.Combine(output, Sound.DosTrackerProject.ProgramName))
@@ -186,7 +187,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
         var label = platformId is "c64" or "c64u" or "vic20" or "pet" or "plus4" ? diskLabel ?? CommodoreDiskLabel.DefaultFor(name) : null;
         var image = platformId switch
         {
-            "dos-x86" => Fat12Floppy.Create("CLASSICSTUD", DosFiles(compiledPath, data, medium.Size),
+            "dos-x86" or "dos-desktop" => Fat12Floppy.Create("CLASSICSTUD", DosFiles(compiledPath, data, medium.Size),
                 medium == Dos360 ? Fat12Geometry.K360 :
                 medium == Dos720 ? Fat12Geometry.K720 :
                 medium == Dos1200 ? Fat12Geometry.K1200 : Fat12Geometry.K1440),

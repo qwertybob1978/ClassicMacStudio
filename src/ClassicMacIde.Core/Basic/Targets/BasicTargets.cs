@@ -77,6 +77,7 @@ public static class BasicTargets
     private static readonly Dictionary<string, string> UnsupportedPlatforms = new(StringComparer.Ordinal)
     {
         ["mac"] = "RetroBASIC has no Macintosh console yet.",
+        ["dos-desktop"] = "RetroBASIC programs are not yet programs of the DOS desktop; build them for MS-DOS.",
         ["trs80"] = "RetroBASIC has no TRS-80 console yet.",
         ["nes"] = "RetroBASIC has no NES console yet, and the NES has no keyboard.",
         ["sorcerer"] = "RetroBASIC has no Exidy Sorcerer console yet.",

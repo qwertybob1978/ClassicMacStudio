@@ -62,7 +62,8 @@ public sealed class DosboxXRunner : IEmulatorRunner
     }
 
     public bool Supports(MacTargetProfile profile) =>
-        profile.PlatformId == PlatformId && profile.Architecture == MacArchitecture.Intel8088;
+        (profile.PlatformId == PlatformId || profile.PlatformId == Dos.DosDesktopRetroPlatform.PlatformId) &&
+        profile.Architecture == MacArchitecture.Intel8088;
 
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
@@ -169,7 +170,8 @@ public sealed class PcemRunner : IEmulatorRunner
         return null;
     }
 
-    public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
+    public bool Supports(MacTargetProfile profile) =>
+        profile.PlatformId == PlatformId || profile.PlatformId == Dos.DosDesktopRetroPlatform.PlatformId;
 
     /// <summary>
     /// Writes a boot floppy with the program and a machine configuration into <c>build/pcem/</c> and starts PCem with it.

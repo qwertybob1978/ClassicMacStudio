@@ -170,6 +170,12 @@ static void gfx_write_pixel(short x, short y, unsigned char pen)
 #if defined(GFX_HERC)
 /* The native page for games with 1-bit art: 32 x 24 cells of 22 x 14 pixels, built in far memory and copied by rows. */
 #include <malloc.h>
+#if defined(RETRO_DWM)
+#include "dwm.h"
+#define GFX_FAR_ALLOC(n) dwm_alloc(n)
+#else
+#define GFX_FAR_ALLOC(n) _fmalloc(n)
+#endif
 #define NAT_W 720
 #define NAT_H 348
 #define NAT_CW 22
@@ -186,11 +192,13 @@ void retro_gfx_mono_begin(void)
 {
     unsigned char __far *screen, __far *out;
     if (nat_screen) return;
-    screen = (unsigned char __far *)_fmalloc(NAT_SIZE);
-    out = (unsigned char __far *)_fmalloc(NAT_SIZE);
+    screen = (unsigned char __far *)GFX_FAR_ALLOC(NAT_SIZE);
+    out = (unsigned char __far *)GFX_FAR_ALLOC(NAT_SIZE);
     if (screen && out) { nat_start(screen, out); return; }
+#if !defined(RETRO_DWM)
     if (screen) _ffree(screen);
     if (out) _ffree(out);
+#endif
 }
 
 void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const unsigned char *mask,
@@ -200,6 +208,9 @@ void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const u
     nat_register(id, bits, mask, row_bytes, cells_wide, cells_high);
 }
 
+#if defined(RETRO_DWM)
+static void nat_present(void);
+#else
 static void nat_present(void)
 {
     short y;
@@ -208,6 +219,7 @@ static void nat_present(void)
         _fmemcpy(MK_FP(0xB000, (unsigned)((y & 3) * 0x2000u) + (unsigned)(y >> 2) * 90u),
                  nat_out + (unsigned)y * NAT_STRIDE_BYTES, NAT_STRIDE_BYTES);
 }
+#endif
 #define NAT_DRAW(call) if (nat_screen) { call; return; }
 #else
 #define NAT_DRAW(call)
@@ -505,6 +517,11 @@ void retro_gfx_present(void)
         if (s->sw > 0) dirty_rect(s->sx, s->sy, s->sx + s->sw - 1, s->sy + s->sh - 1);
     }
 }
+
+#if defined(RETRO_DWM)
+/* A window of the DOS desktop (platforms/dos/desktop): screen, keys and sound go through its window manager. */
+#include "dwm_gfx_part.h"
+#else
 
 /* ---- DOS part ------------------------------------------------------------------------------------------- */
 
@@ -1062,3 +1079,4 @@ static int poll_key(int physical)
 
 int retro_gfx_poll_key(void) { return poll_key(0); }
 int retro_gfx_input_key(void) { return poll_key(1); }
+#endif /* RETRO_DWM */

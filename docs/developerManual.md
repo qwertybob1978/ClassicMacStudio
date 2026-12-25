@@ -1428,6 +1428,17 @@ cms-test basic build <project.cmideproj> [--profile id]
   tool is missing passes without running. Tests never name a real serial port: every emulator port is pointed at
   127.0.0.1 or disabled.
 
+## MS-DOS desktop (`platforms/dos/desktop`)
+
+The `dos-desktop` platform (`Platforms/Dos/DosDesktopRetroPlatform.cs`) generates `src/apps.cfg` and the program
+folders; the sources of the desktop itself stay in `platforms/dos/desktop`. `SourceBuildPlan` runs
+`build-desktop.ps1 -ProjectDirectory <project> -Display hercules|cga640 [-Cpu 8086|v20]`, which builds LVGL, FreeRTOS,
+the shell and every listed program into `build/DWM.EXE`. The architecture, the program interface (`dwm.h`), the
+per-program symbol renaming, the retargeting of `retro_gfx_dos.c` (`RETRO_DWM`), `retro_game.h` and `desk.h`, and the
+test scripts (`DWM.EXE /s FILE`) are described in [dos-multitasking.md](dos-multitasking.md). Only the code editor is
+shown for such a project (`EditorLayoutTests`). `DosDesktopTests` covers the platform, the generated files and the
+build plan; set `CMS_DESKTOP_OUT` to have it write the suite project to a folder.
+
 ## Adding a widget
 
 Use the selected platform's registry and generator. Add typed designer properties, defaults, minimum bounds,

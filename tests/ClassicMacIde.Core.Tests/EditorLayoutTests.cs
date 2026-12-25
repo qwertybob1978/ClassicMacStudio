@@ -708,4 +708,11 @@ public sealed class EditorLayoutTests
         Assert.Empty(EditorLayouts.Resolve(platformId, ProjectKind.SourceApplication, null,
             new EditorPrefs(EditorIds.All, []), profileId).Ids);
     }
+
+    [Fact]
+    public void TheDosDesktopShowsTheCodeEditorOnly()
+    {
+        Assert.Empty(EditorLayouts.Defaults("dos-desktop", ProjectKind.Application, null).Ids);
+        Assert.Empty(EditorLayouts.Resolve("dos-desktop", ProjectKind.Application, null, new EditorPrefs([], [])).Ids);
+    }
 }
