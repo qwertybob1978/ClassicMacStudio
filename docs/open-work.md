@@ -81,7 +81,7 @@ From the [platform master plan](classicstudio-platform-master-plan.md). None is 
 ## Speed
 
 - [ ] Performance measurements and the remaining steps of the [improvement manual](improvement-manual.md).
-- Paused by the owner: the Open Watcom NEC V20 code generator ([NEC_V20.md](NEC_V20.md) is a local document).
+- Paused by the owner: the Open Watcom NEC V20 code generator (the notes are in the local file NEC_V20.md).
 
 ## Real hardware (needs the owner's equipment)
 
