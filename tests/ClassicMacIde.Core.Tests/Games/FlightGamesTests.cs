@@ -28,7 +28,7 @@ public class FlightGamesTests
     {
         var won = Play("lantern-reach", Script("lantern-reach", "win"));
         Assert.Equal("0", won["ending"]);
-        Assert.True(long.Parse(won["credits"]) >= 900);
+        Assert.True(long.Parse(won["credits"]) >= 1600);
         var lost = Play("lantern-reach", Script("lantern-reach", "lose"));
         Assert.Equal("1", lost["ending"]);
         Assert.Equal("0", lost["hull"]);
@@ -40,8 +40,8 @@ public class FlightGamesTests
     {
         var won = Play("thistle-raid", Script("thistle-raid", "win"));
         Assert.Equal("0", won["ending"]);
-        Assert.Equal("1", won["mission"]);
-        Assert.True(int.Parse(won["done"]) >= 7);
+        Assert.Equal("3", won["mission"]);
+        Assert.True(int.Parse(won["done"]) >= 8);
         var lost = Play("thistle-raid", Script("thistle-raid", "lose"));
         Assert.Equal("1", lost["ending"]);
         Assert.Equal("0", lost["lives"]);
@@ -87,7 +87,7 @@ public class FlightGamesTests
     }
 
     [Theory]
-    [InlineData("lantern-reach", "lantern.cmdata", "\"900\"", "\"950\"", "lantern_data.h")]
+    [InlineData("lantern-reach", "lantern.cmdata", "\"1600\"", "\"1650\"", "lantern_data.h")]
     [InlineData("thistle-raid", "thistle.cmdata", "\"600\"", "\"650\"", "thistle_data.h")]
     public void AnEditedAssetIsExportedAtTheNextBuild(string game, string asset, string before, string after, string header)
     {

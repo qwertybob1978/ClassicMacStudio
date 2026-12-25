@@ -118,7 +118,7 @@ public sealed class RetroToolchainTests : IDisposable
         {
             var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["harbor.cmdata"]);
             Assert.Empty(data.Validate());
-            Assert.Equal(2, data.FindTable("scenarios")!.Rows.Count);
+            Assert.Equal(4, data.FindTable("scenarios")!.Rows.Count);
             Assert.Equal(LicenseHeader.Apply("harbor_data.h", ClassicMacIde.Core.Data.DataTableExporters.ToC(data)), output.SourceFiles["harbor_data.h"]);
         }
         if (templateId == "watershed-strategy")

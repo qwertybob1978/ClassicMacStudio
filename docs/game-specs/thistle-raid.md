@@ -46,3 +46,6 @@ at 512 x 342 with the 1-bit art). The 8-bit machines are left out: the engine ke
 diagonal picture every frame, which the portable layer cannot do at a playable rate there. CGA is left out: the scrolling
 valley ran at 1 to 2 frames a second even at 3000 DOSBox cycles (about ten times an 8088) and dithered to a blur in
 640 x 200. The Hercules edition wants a fast 386.
+
+Later extension: two more sorties (the gorge and the dam country, `mission3.cmlevel` and `mission4.cmlevel`, quotas 7 and
+8) and a fresh aircraft for every valley cleared.

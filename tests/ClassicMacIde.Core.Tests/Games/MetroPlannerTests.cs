@@ -25,7 +25,10 @@ public sealed class MetroPlannerTests
         var data = MetroTemplateAssets.CreateData();
         Assert.Empty(data.Validate());
         Assert.Equal(10, data.FindTable("tools")!.Rows.Count);
-        Assert.Equal(MetroTemplateAssets.MapHeight, data.FindTable("terrain")!.Rows.Count);
+        Assert.Equal(MetroTemplateAssets.MapHeight * data.FindTable("scenarios")!.Rows.Count, data.FindTable("terrain")!.Rows.Count);
+        // Every city has land of its own.
+        Assert.Equal(data.FindTable("scenarios")!.Rows.Count, data.FindTable("terrain")!.Rows.Select(row => row[0]).Chunk(MetroTemplateAssets.MapHeight)
+            .Select(rows => string.Concat(rows)).Distinct().Count());
         Assert.All(MetroTemplateAssets.Terrain, row =>
         {
             Assert.Equal(MetroTemplateAssets.MapWidth, row.Length);

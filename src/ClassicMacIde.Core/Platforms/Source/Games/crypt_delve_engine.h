@@ -5,6 +5,7 @@
 #include "gen_crypt.h"
 #include <stdlib.h>
 
+#define DELVE_FLOORS 8
 static unsigned char cells[gen_crypt_WIDTH * gen_crypt_HEIGHT];
 static RetroGenObject objects[32];
 static int object_count, hero, floor_number, hp, ending;
@@ -60,7 +61,7 @@ static void delve_step(int key)
         }
     hero = target;
     if (cells[hero] == gen_crypt.stairs) {
-        if (floor_number == 5) ending = 0;
+        if (floor_number == DELVE_FLOORS) ending = 0;
         else { ++floor_number; next_floor = 1; }
     }
 }

@@ -21,6 +21,13 @@ the C64 graphics memory limit ($8800) or the 128 KB Apple IIe layout; CP/M has n
 4. On DOS the mouse works too: hover moves the cursor, the left button uses the tool, the right button clears, and the
    toolbar and the help row are clickable.
 
+## Cities
+
+Each city has land of its own: **Green Valley** (a winding river, goal 400), **Harbor Bay** (a wide bay to the east,
+700), **Dry Plains** (open ground and two water holes, 1000, more disasters) and **Twin Rivers** (two rivers that meet,
+little room, 1200, the most disasters). The `terrain` table of `metro.cmdata` holds 18 rows per city, in the order of the
+`scenarios` table.
+
 ## Rules
 
 Each month: power and road connection are recomputed (flood fill from plants, limited by plant capacity), pollution, crime

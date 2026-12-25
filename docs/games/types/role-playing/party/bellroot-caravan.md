@@ -1,6 +1,6 @@
 # Bellroot Caravan
 
-Moss, Tern and Flint escort a village bell across the moor. Clear two briar knots to open the cistern and defeat the Root Warden.
+Moss, Tern and Flint escort a village bell across the moor. Clear two briar knots, cross the fen and defeat the Root Warden in the cistern.
 
 ![Bellroot Caravan village on the host graphics backend](../../../../images/games/bellroot-caravan.png)
 
@@ -16,12 +16,12 @@ The graphical editions draw the maps with 16 x 16 cells; the messages and the pa
 ## Edit, run and test
 
 1. Select **File > New**, choose your platform and hardware, then choose **Game > Bellroot Caravan**. Select **(graphics)** for the graphical edition.
-2. Open **village**, **moor** and **cistern** from **Project > assets/tiles**. Paint the maps in Tiles and use **Save** for each. Tile IDs are floor 0, wall 1, brush 2, keeper 3, shop 4, gate 5, encounter 6 and warden 7.
+2. Open **village**, **moor**, **fen** and **cistern** from **Project > assets/tiles**. Paint the maps in Tiles and use **Save** for each. Tile IDs are floor 0, wall 1, brush 2, keeper 3, shop 4, gate 5, encounter 6 and warden 7.
 3. Edit **game.cmdata** in Data to tune the party, three ordinary enemies, boss, shop and level thresholds. Edit the three hotspot Use messages in **bell_story.cmscene**. Save both documents.
 4. Edit actors in **cast.cmsprites**, or edit **palette.cmspal** where the platform supports palettes. Use **Save dataset** in Sprites. Open **bellroot.cmsound** in the Music designer to preview or change the rolling bell motif and the UI, hit, pickup, battle alert, victory and defeat cues. Save with the name **bellroot**. Save binding and sound changes in **controls.cmcfg**.
 5. Use **Build & Run** to generate C tables and start the game. Open **Window > Editors > Tests** and run the saved **win**, **lose** and **quit** scripts.
 
-The compact editions use two moor encounters. The full edition has a third optional encounter. CP/M uses the compact text edition.
+The full edition has a third moor encounter and a fen road between the moor and the cistern, with four more knots to fight or walk round and a shop. The 8-bit machines go from the moor, with two encounters, straight to the cistern. CP/M uses the compact text edition.
 
 ## Sound
 

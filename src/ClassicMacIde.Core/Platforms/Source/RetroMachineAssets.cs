@@ -17,6 +17,7 @@ internal static class RetroMachineAssets
         var written = new List<string>();
 
         Export("harbor.cmdata", "harbor_data.h", text => DataTableExporters.ToC(DataSet.FromJson(text)));
+        Export("arena.cmdata", "arena_data.h", text => DataTableExporters.ToC(DataSet.FromJson(text)));
         Export("touchline.cmdata", "touchline_data.h", text => DataTableExporters.ToC(DataSet.FromJson(text)));
         Export("reels.cmdata", "reels_data.h", text => DataTableExporters.ToC(DataSet.FromJson(text)));
         Export("hcm.cmdata", "hcm_data.h", text => DataTableExporters.ToC(DataSet.FromJson(text)));

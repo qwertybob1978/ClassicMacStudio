@@ -8,7 +8,14 @@
  * A pure frame stepper like maze_engine.h: crypt_tick() advances one frame. Positions are pixels inside the 256 x 160
  * room (screen rows 2..21). Hearts, sword length and monster toughness come from crypt.cmdata (crypt_data.h). */
 #include <string.h>
+/* Apple IIe 128 KB: program memory is full, so the data tables go into the Language Card with the backend's. */
+#ifdef RETRO_A2_LCX
+#pragma rodata-name(push, "LCX")
+#endif
 #include "crypt_data.h"
+#ifdef RETRO_A2_LCX
+#pragma rodata-name(pop)
+#endif
 
 #define TD_W 32
 #define TD_H 20

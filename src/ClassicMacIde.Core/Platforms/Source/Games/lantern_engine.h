@@ -198,7 +198,7 @@ static void move_bodies(void)
             if (b->cool) --b->cool;
             else {
                 b->cool = (unsigned char)foes[b->kind - BODY_RAIDER].delay;
-                if (away < 2600 && flight_random(100) < (unsigned short)foes[b->kind - BODY_RAIDER].aim)
+                if (away < 2600 && flight_random(100) < (unsigned short)(foes[b->kind - BODY_RAIDER].aim + (kills < 20 ? kills : 20)))
                     damage(foes[b->kind - BODY_RAIDER].damage);
             }
         }

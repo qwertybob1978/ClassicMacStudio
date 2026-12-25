@@ -7,7 +7,7 @@
 static void arena_draw(void)
 {
     unsigned char i;
-    char hud[] = "Wave 0  Lives 0  Score 000";
+    char hud[] = "Wave 0  Lives 0  Score 0000";
     short focal = mesh_ship_camera.focal;
     retro_gfx_clear(0);
     for (i = 0; i < 29; ++i) retro_gfx_fill((short)((i * 71) & 255), (short)((i * 53) % 192), 1, 1, 12);
@@ -20,7 +20,7 @@ static void arena_draw(void)
                             (short)((96 - rocks[i].y) * 590L / focal), 590,
                             rocks[i].spin, (unsigned char)(rocks[i].spin / 2), 0, RETRO_MESH_WIRE);
     if (shot_ticks) retro_gfx_fill(shot_x, shot_y, 2, 2, 7);
-    hud[5] = (char)('0' + wave); hud[14] = (char)('0' + lives); hud[23] = (char)('0' + score / 100);
+    hud[5] = (char)('0' + wave); hud[14] = (char)('0' + lives); hud[23] = (char)('0' + score / 1000 % 10); hud[24] = (char)('0' + score / 100 % 10);
     /* The score and message lines are bars of their own: ships and rocks pass under them, never through the text. */
     retro_gfx_fill(0, 0, 256, 8, 0);
     retro_gfx_text(0, 0, 1, hud);
@@ -64,6 +64,7 @@ int main(void)
         key = retro_gfx_poll_key();
 #ifdef RETRO_TEST_HOOKS
         if (key == RETRO_QUIT) break;
+        if (key == 'z') key = arena_pilot();
 #endif
         shot_before = shot_ticks; score_before = score; lives_before = lives; wave_before = wave; ending_before = ending;
         arena_step(key);

@@ -13,19 +13,19 @@ internal static class EditorGameScripts
         {
             PortableGameTemplate.BellrootId => ending switch
             {
-                "win" => BellrootBoss + "kkeeeeeeeeeeee",
-                "lose" => BellrootBoss + new string('f', 60),
+                "win" => sources.ContainsKey("fen.tiles.json") ? BellrootFenBoss + "kkeee" : BellrootBoss + "kkeeeeeeeeeeee",
+                "lose" => (sources.ContainsKey("fen.tiles.json") ? BellrootFenBoss : BellrootBoss) + new string('f', 60),
                 _ => "q",
             },
-            PortableGameTemplate.FloodplainId => ending switch { "win" => "eddddeedddenaaaedenaedeedddde", "lose" => new string('n', 30), _ => "q" },
+            PortableGameTemplate.FloodplainId => ending switch { "win" => Has(sources, "High Lantern") ? FloodplainWin : "eddddeedddenaaaedenaedeedddde", "lose" => new string('n', 30), _ => "q" },
             PortableGameTemplate.KilnId => ending switch { "win" => KilnWin, "lose" => "e" + new string('.', 720), _ => "q" },
             PortableGameTemplate.GlassId => ending switch
             {
-                "win" => new string('d', 22) + "sssssdddwwwwwdd",
+                "win" => Has(sources, "Night Loft") ? GlassWin : new string('d', 22) + "sssssdddwwwwwdd",
                 "lose" => "ssddd" + new string('e', 20),
                 _ => "q",
             },
-            PortableGameTemplate.VectorArenaId => ending switch { "win" => new string(' ', 160), "lose" => new string('.', 480), "quit" => "q", _ => null },
+            PortableGameTemplate.VectorArenaId => ending switch { "win" => new string('z', 4000), "lose" => new string('.', 480), "quit" => "q", _ => null },
             // The test pilot ('z') in the engines' test hooks plays through the same controls as a player.
             PortableGameTemplate.LanternId => ending switch
             {
@@ -36,7 +36,7 @@ internal static class EditorGameScripts
             },
             PortableGameTemplate.ThistleId => ending switch
             {
-                "win" => new string('z', 9000),
+                "win" => new string('z', 24000),
                 "lose" => "  " + string.Concat(Enumerable.Repeat("rrrrrrwss", 3)),
                 "quit" => "q",
                 _ => null,
@@ -60,13 +60,21 @@ internal static class EditorGameScripts
 
     private const string BellrootBoss = "ddesewdddddddedddkkeeeeeddkkeeeeeddkkeeeeeddesdddddddd";
 
+    // The longer scripts of machines with room for every level; they are found by searching the engines' own state.
+    private const string BellrootFenBoss = "ddedddddddedddkddkeddkeddessddssdkddddsddwesdddddddd";
+    private const string FloodplainWin = "eddddeesedddwenaaasedseawwesssewweweeddddendedssesseaawwedwedsssenaawwwwessedesedseawwedsssenwwweddedeaaassseddseaawwededdwwenassssedde";
+    private const string GlassWin = "ddddddddddddddddddddsddsssddwdddwwwssssddddddwwssddwwwwddddssddsssaaaaewddsddddddd";
+
+    private static bool Has(IReadOnlyDictionary<string, string> sources, string name) =>
+        sources.TryGetValue("game.cmdata", out var data) && data.Contains(name, StringComparison.Ordinal);
+
     private static string? Delve(GeneratorDocument document, string ending)
     {
         if (document.Validate().Count != 0) return null;
         var keys = new StringBuilder();
         var width = document.Width;
         var height = document.Height;
-        for (var floor = 0; floor < (ending == "win" ? 5 : 1); floor++)
+        for (var floor = 0; floor < (ending == "win" ? 8 : 1); floor++)
         {
             var level = LevelGenerator.Generate(document, (document.Seed + floor) & 65535);
             if (level.Failed || level.Start < 0) return null;

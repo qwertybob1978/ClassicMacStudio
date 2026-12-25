@@ -24,8 +24,8 @@ enum { END_WIN, END_BANKRUPT, END_DISMISSED, END_QUIT };
 enum { EV_NONE, EV_CLICK, EV_BUILD, EV_ALARM, EV_ERROR };
 enum { VIEW_NORMAL, VIEW_POWER, VIEW_POLLUTION, VIEW_CRIME, VIEW_VALUE, VIEW_COUNT };
 
-#if TOOLS_COUNT != 10 || SCENARIOS_COUNT < 1 || TERRAIN_COUNT != 18 || TUNING_COUNT != 1
-#error Metro Planner needs 10 tools, 18 terrain rows, 1 tuning row and at least 1 scenario
+#if TOOLS_COUNT != 10 || SCENARIOS_COUNT < 1 || TERRAIN_COUNT != MH * SCENARIOS_COUNT || TUNING_COUNT != 1
+#error Metro Planner needs 10 tools, 18 terrain rows for each scenario, 1 tuning row and at least 1 scenario
 #endif
 
 #define TUNE (tuning[0])
@@ -381,7 +381,7 @@ static void new_city(unsigned char index)
     for (i = 0; i < 12; ++i) hist[i] = 0;
     for (y = 0; y < MH; ++y)
         for (x = 0; x < MW; ++x) {
-            c = (unsigned char)terrain[y].row[x];
+            c = (unsigned char)terrain[(unsigned short)index * MH + y].row[x];
             i = IDX(x, y);
             kind[i] = c == '~' ? K_WATER : c == 'T' ? K_FOREST : K_GRASS;
             lvl[i] = 0; flg[i] = 0; lv[i] = 0; pol[i] = 0;

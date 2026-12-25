@@ -99,10 +99,10 @@ internal static class PortableGameTemplate
     internal static RetroProjectTemplate Race { get; } = new(
         RaceId, "Sunset Circuit (graphics)", "Race three laps against four rivals on a pseudo-3D coast road with curves, hills and checkpoints: a scanline racing game built from a Track editor file.", RetroSoftwareType.Game);
     internal static RetroProjectTemplate VectorArena { get; } = new(
-        VectorArenaId + GraphicsSuffix, "Vector Arena (graphics)", "Pilot a wireframe ship through three waves of asteroids.", RetroSoftwareType.Game);
+        VectorArenaId + GraphicsSuffix, "Vector Arena (graphics)", "Pilot a wireframe ship through six waves of drifting and splitting asteroids.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate CryptDelve { get; } = new(
-        CryptDelveId, "Crypt Delve", "Descend five seeded floors and find a way out of the crypt.", RetroSoftwareType.Game);
+        CryptDelveId, "Crypt Delve", "Descend eight seeded floors and find a way out of the crypt.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate PongDuel { get; } = new(
         PongDuelId, "Pong Duel", "Play a shared-screen match against a friend or the computer.", RetroSoftwareType.Game);
@@ -111,13 +111,13 @@ internal static class PortableGameTemplate
         BellrootId, "Bellroot Caravan", "Lead three travellers from a bell village to a buried cistern.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate Floodplain { get; } = new(
-        FloodplainId, "Floodplain Signals", "Command a squad across three turn-based floodplain battles.", RetroSoftwareType.Game);
+        FloodplainId, "Floodplain Signals", "Command a squad across five turn-based floodplain battles.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate Kiln { get; } = new(
-        KilnId, "Kiln Circuit", "Box, kick and guard in a best-of-three match against a CPU or a friend.", RetroSoftwareType.Game);
+        KilnId, "Kiln Circuit", "Box, kick and guard in a best-of-three match against one of five CPU boxers or a friend.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate Glass { get; } = new(
-        GlassId, "Glass Archive", "Slip through three guarded galleries and unlock the lifts.", RetroSoftwareType.Game);
+        GlassId, "Glass Archive", "Slip through five guarded galleries and unlock the lifts.", RetroSoftwareType.Game);
     internal static RetroProjectTemplate Metro { get; } = new(
         MetroId + GraphicsSuffix, "Metro Planner (graphics)", "Zone, build and run a small city: roads, power, taxes, services and disasters on a tile map.", RetroSoftwareType.Game);
     internal static RetroProjectTemplate Pinball { get; } = new(
@@ -301,7 +301,7 @@ internal static class PortableGameTemplate
             FlipId => ["flip_main.c", "flip_engine.h", "flip.cmrules", "table_ui.h", "table_rng.h"],
             TwentyOneId => ["twentyone_main.c", "twentyone_engine.h", "twentyone.cmrules", "table_ui.h", "table_rng.h"],
             ReelsId => ["reels_main.c", "reels_engine.h", "reels.cmdata", "table_ui.h", "table_rng.h"],
-            VectorArenaId => ["vector_arena_main.c", "vector_arena_engine.h", "retro_mesh.h", "retro_mesh.c"],
+            VectorArenaId => ["vector_arena_main.c", "vector_arena_engine.h", "arena.cmdata", "retro_mesh.h", "retro_mesh.c"],
             CryptDelveId => ["crypt_delve_main.c", "crypt_delve_engine.h", "retro_gen.h", "retro_gen.c"],
             PongDuelId => ["pong_duel_main.c", "pong_duel_engine.h", "retro_input.h", "retro_input.c", "retro_options.c"],
             MarsId => ["mars_main.c", "mars_engine.h", "mars_ai.h", "mars_flow.h", "mars_view.h", "mars_save.h", "retro_input.h", "retro_input.c"],
@@ -373,11 +373,20 @@ internal static class PortableGameTemplate
         {
             HarborId => "harbor",
             TouchlineId => "touchline",
+            VectorArenaId => "arena",
             _ => null,
         };
         if (dataName is not null)
         {
             sources[dataName + "_data.h"] = DataTableExporters.ToC(DataSet.FromJson(sources[dataName + ".cmdata"]));
+        }
+        // The second floor of Torchlight Crypt does not fit the Apple IIe: that edition has the first floor's four rooms.
+        if (baseId == CryptBaseId && backend == "retro_gfx_apple2.c")
+        {
+            var crypt = DataSet.FromJson(sources["crypt.cmdata"]);
+            var rooms = crypt.FindTable("rooms")!.Rows;
+            if (rooms.Count > 80) rooms.RemoveRange(80, rooms.Count - 80);
+            sources["crypt.cmdata"] = crypt.ToJson();
         }
         foreach (var realTime in new[] { ArcadeBaseId, LedgeBaseId, CanyonBaseId, CryptBaseId, CometBaseId })
         {

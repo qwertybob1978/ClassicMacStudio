@@ -1,6 +1,6 @@
 # Space trading and combat
 
-**Lantern Reach** is an original wireframe game of a small skiff that carries goods between six lantern ports and
+**Lantern Reach** is an original wireframe game of a small skiff that carries goods between eight lantern ports and
 fights off the raiders on the way. The ships are meshes of the shared 3D engine.
 
 | Flight, Hercules 720 x 348 | Chart, Hercules |
@@ -17,12 +17,15 @@ fights off the raiders on the way. The ships are meshes of the shared 3D engine.
 | Chart | A / D choose a port, Space launch, S back to the dock |
 | Flight | A / D turn, W / S pitch, R / F speed, Space fire, Q quit |
 
-Cursor keys work like W, A, S and D. You start with 200 credits at Ember Quay. **Win** by having 900 credits while
+Cursor keys work like W, A, S and D. You start with 200 credits at Ember Quay. **Win** by having 1600 credits while
 docked; **lose** when the hull reaches 0.
 
 The compass strip in the instrument panel shows the bearing to the lantern of the destination port (the tall mark) and to
 raiders and cargo pods; the ends of the strip are behind you, and the narrow gauge beside it shows above and below. Fly
-towards the lantern to dock. A destroyed raider pays a bounty and leaves a pod of ore that you can fly into.
+towards the lantern to dock. The two far ports, Rime Anchor and Ashen Gate, pay best and are as dangerous as Lastlamp. Raiders shoot straighter
+with every one you break (up to twenty).
+
+A destroyed raider pays a bounty and leaves a pod of ore that you can fly into.
 
 ## Editions
 

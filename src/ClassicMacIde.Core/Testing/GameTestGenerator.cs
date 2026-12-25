@@ -134,31 +134,31 @@ public static class GameTestGenerator
                 if (ending.Id == "lose") yield return GameTestAssertion.State("hp", "==", "0");
                 break;
             case PortableGameTemplate.FloodplainId:
-                if (win) yield return GameTestAssertion.State("scenario", "==", "3");
+                if (win) yield return GameTestAssertion.State("scenario", ">=", "3");
                 break;
             case PortableGameTemplate.KilnId:
                 if (ending.Id != "quit") yield return GameTestAssertion.State(win ? "ochre" : "basalt", "==", "2");
                 break;
             case PortableGameTemplate.GlassId:
-                if (win) yield return GameTestAssertion.State("floor", "==", "3");
+                if (win) yield return GameTestAssertion.State("floor", ">=", "3");
                 break;
             case PortableGameTemplate.VectorArenaId:
-                if (win) yield return GameTestAssertion.State("score", "==", "900");
+                if (win) yield return GameTestAssertion.State("score", ">=", "900");
                 if (ending.Id == "lose") yield return GameTestAssertion.State("lives", "==", "0");
                 break;
             case PortableGameTemplate.CryptDelveId:
-                if (win) yield return GameTestAssertion.State("floor", "==", "5");
+                if (win) yield return GameTestAssertion.State("floor", "==", "8");
                 if (ending.Id == "death") yield return GameTestAssertion.State("hp", "==", "0");
                 break;
             case PortableGameTemplate.PongDuelId:
                 if (win) yield return GameTestAssertion.State(ending.Id, ">=", "1");
                 break;
             case PortableGameTemplate.LanternId:
-                if (win) yield return GameTestAssertion.State("credits", ">=", "900");
+                if (win) yield return GameTestAssertion.State("credits", ">=", "1600");
                 if (ending.Id == "lose") yield return GameTestAssertion.State("hull", "==", "0");
                 break;
             case PortableGameTemplate.ThistleId:
-                if (win) yield return GameTestAssertion.State("mission", "==", "1");
+                if (win) yield return GameTestAssertion.State("mission", "==", "3");
                 if (ending.Id == "lose") yield return GameTestAssertion.State("lives", "==", "0");
                 break;
             case PortableGameTemplate.MetroId:

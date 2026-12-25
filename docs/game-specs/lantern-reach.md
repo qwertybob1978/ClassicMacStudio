@@ -7,7 +7,7 @@ that Vector Arena uses. Player manual: [Lantern Reach](../games/types/simulation
 
 The player owes a debt and owns a small skiff. Six ports of the reach each hang a great lantern that ships steer by.
 Buy goods where they are cheap, choose a destination on the chart, fly there, deal with raiders on the way, sell.
-The game is won by holding 900 credits while docked, lost when the hull reaches 0.
+The game is won by holding 1600 credits while docked, lost when the hull reaches 0.
 
 ## Screens
 
@@ -17,7 +17,7 @@ Title, dock (trade and repair), chart, flight, ending.
 
 | Item | Value (editable) |
 |---|---|
-| Start credits, goal | 200, 900 |
+| Start credits, goal | 200, 1600 |
 | Hull, hold | 100, 20 units |
 | Laser damage, range, heat | 34, 3500, 18 per shot, no fire above 80 |
 | Raider (hull, speed, damage, hit chance, bounty) | 60, 22, 6, 35 %, 60 |

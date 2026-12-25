@@ -1,5 +1,5 @@
 /* Thistle Raid: fly a lone crop-duster turned bomber up a river valley, knock out the occupiers' stores and get back
- * down on the strip. The two valleys are the levels mission1.cmlevel and mission2.cmlevel (the bottom row is where
+ * down on the strip. The four valleys are the levels mission1.cmlevel to mission4.cmlevel (the bottom row is where
  * the flight starts), every number and message is a table of thistle.cmdata (thistle_data.h). */
 #ifndef CMS_THISTLE_ENGINE_H
 #define CMS_THISTLE_ENGINE_H
@@ -9,6 +9,8 @@
 #include "thistle_data.h"
 #include "mission1_level.h"
 #include "mission2_level.h"
+#include "mission3_level.h"
+#include "mission4_level.h"
 #include "cfg_controls.h"
 
 #define ACT(name) (1u << cfg_controls_action_##name)
@@ -19,6 +21,7 @@
 #define SHOTS 6
 #define SHELLS 4
 #define BLASTS 4
+#define MISSIONS 4
 
 enum { MODE_TITLE, MODE_PLAY, MODE_BRIEF };
 enum { PLANE_GROUND, PLANE_AIR };
@@ -41,7 +44,10 @@ static void say(unsigned char id)
     message_time = 50;
 }
 
-static int quota(void) { return rule(mission ? RULES_quota_two : RULES_quota_one); }
+static int quota(void)
+{
+    return rule(mission == 0 ? RULES_quota_one : mission == 1 ? RULES_quota_two : mission == 2 ? RULES_quota_three : RULES_quota_four);
+}
 
 /* The map wraps along the valley, so a missed target comes round again. */
 static long wrap_a(long a)
@@ -105,7 +111,8 @@ static void load_mission(void)
 {
     int row;
     for (row = 0; row < MAP_H; ++row)
-        memcpy(map[row], mission ? mission2_rows[row] : mission1_rows[row], MAP_W);
+        memcpy(map[row], mission == 0 ? mission1_rows[row] : mission == 1 ? mission2_rows[row] :
+            mission == 2 ? mission3_rows[row] : mission4_rows[row], MAP_W);
     done = 0;
     park();
     mode = MODE_BRIEF;
@@ -276,8 +283,9 @@ static void fly(unsigned int acts)
             say(TEXT_airborne);
         } else if (!speed) {
             if (done >= quota()) {
-                if (mission) { ending = 0; return; }
-                mission = 1;
+                if (mission == MISSIONS - 1) { ending = 0; return; }
+                ++mission;
+                ++lives;            /* a fresh crate for every valley cleared */
                 score += fuel;
                 load_mission();
                 return;

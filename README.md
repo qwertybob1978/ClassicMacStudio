@@ -183,6 +183,9 @@ It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translat
 - **Play more of the examples**: Depot Shift has twelve warehouses, Ember Ledges six screens, Starfall Guard ten waves, Canyon Strike
   three canyons, Torchlight Crypt two floors and Cellar Chase three mazes, all editable in the IDE. The NES, Master System, Game
   Gear and Lynx offer their games in the New Project wizard.
+  Glass Archive five galleries, Floodplain Signals five battles, Bellroot Caravan a fen road, Kiln Circuit five CPU boxers,
+  Thistle Raid four valleys, Lantern Reach eight ports, Vector Arena six waves, Crypt Delve eight floors, Breakwater Ledger
+  four charters and Metro Planner four cities (the smallest machines keep the original sets of the first three).
 - **Draw** forms and bind events to C handlers; edit levels, tiles, sprites, palettes, terrain, meshes, data and rules.
 - **Code** with completion, parameter help and project symbols ([code assistance](docs/userManual.md#code-assistance)).
 - **Ask the assistant** (Claude, OpenAI, or a local model); every edit it makes needs your approval ([assistant](docs/userManual.md#the-assistant)).

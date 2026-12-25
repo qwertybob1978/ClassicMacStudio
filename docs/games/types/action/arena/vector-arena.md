@@ -1,7 +1,7 @@
 
 # Vector Arena
 
-Clear three asteroid waves with a rotating wireframe ship. A hit scores 100 points. You have three lives and a
+Clear six asteroid waves with a rotating wireframe ship. A hit scores 100 points. You have three lives and a
 short recovery period after each collision. The ship, shots and asteroids wrap at the edges.
 
 ![Vector Arena running with the host graphics backend](../../../../images/games/vector-arena.png)
@@ -12,7 +12,13 @@ short recovery period after each collision. The ship, shots and asteroids wrap a
    and the enhanced 128 KB Apple IIe. Select the corresponding graphics profile.
 2. Use **Build & Run** to start a sortie. A and D rotate, W thrusts, S reverses thrust, and Space fires.
    The arrow keys follow the same directions. P pauses and Q or Esc quits where the backend provides Esc.
-3. Clear all three waves to win. Collisions use up lives. In **Window > Tests**, run the win, lose and quit scripts.
+3. Clear all six waves to win. Collisions use up lives. In **Window > Tests**, run the win, lose and quit scripts.
+
+## Waves
+
+`assets/data/arena.cmdata` (table `waves`, Data editor) sets each wave: the number of rocks (up to 6), how fast they fall
+and drift sideways, and whether a rock that is hit splits into two fragments. The first wave falls straight; drift starts
+in the second, splitting in the fourth, and the sixth sends six fast rocks. Add or edit rows and rebuild.
 
 ## Sound
 

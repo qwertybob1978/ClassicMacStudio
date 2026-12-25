@@ -18,8 +18,10 @@ down to the left. Take off from the runway, bomb and strafe the targets, avoid t
 | E | drop a bomb |
 | Q | quit |
 
-Roll down the runway with R and lift off with W. Each sortie asks for a number of targets (5 in the lower valley, 7 in
-the upper) and a landing back on the runway. The valley wraps, so a missed target comes round again. You have three
+Roll down the runway with R and lift off with W. There are four sorties, each a valley of its own: the lower valley
+(5 targets), the upper valley (7), the thickly wooded gorge with its gun pits (7) and the built-up country below the dam
+(8, four bridges). Each asks for that number of targets and a landing back on the runway, and each valley cleared earns a
+fresh aircraft. The valley wraps, so a missed target comes round again. You have three
 lives; flak and ground collisions cost armour and lives. The mark under the aircraft is its shadow.
 
 ## Editions
@@ -41,7 +43,7 @@ per frame, so it runs slowly on a slow machine.
 
 | File | Content | Editor |
 |---|---|---|
-| `assets/levels/mission1.cmlevel`, `mission2.cmlevel` | the two valleys (bottom row is the start) | Level |
+| `assets/levels/mission1.cmlevel` to `mission4.cmlevel` | the four valleys (bottom row is the start) | Level |
 | `assets/sprites/thistle.cmsprites` (colour) or `thistle_mono.cmsprites` (1-bit editions) | every picture | Sprites |
 | `assets/data/thistle.cmdata` | rules, terrain kinds, messages | Data |
 | `assets/config/controls.cmcfg` | key bindings | Config |

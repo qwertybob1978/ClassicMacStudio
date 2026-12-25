@@ -18,6 +18,11 @@
 #define ORIGIN_X (FLIGHT_W * 5 / 16 - MAP_W / 2 * HW)
 #define ORIGIN_Y (BOTTOM * 5 / 8 + 8 - MAP_W / 2 * QH)
 
+static const char *const valley_names[MISSIONS] = { "LOWER VALLEY", "UPPER VALLEY", "THE GORGE", "THE DAM" };
+static const char *const sortie_names[MISSIONS] = {
+    "SORTIE 1: THE LOWER VALLEY", "SORTIE 2: THE UPPER VALLEY", "SORTIE 3: THE GORGE", "SORTIE 4: THE DAM"
+};
+
 static long camera;
 static unsigned char shown_mode = 255, frame_count;
 
@@ -160,7 +165,7 @@ static void draw_hud(void)
     flight_field(0, (unsigned char)(row + 2 * gap), RETRO_YELLOW, message_time ? text[message].line : "", FLIGHT_MONO ? 40 : 30);
 #if FLIGHT_MONO
     gauge((unsigned char)(step * 4), row, "SCORE ", score);
-    flight_field((unsigned char)(step * 4), (unsigned char)(row + gap), RETRO_WHITE, mission ? "UPPER VALLEY" : "LOWER VALLEY", 14);
+    flight_field((unsigned char)(step * 4), (unsigned char)(row + gap), RETRO_WHITE, valley_names[mission], 14);
 #else
     /* The score stands in the top line, clear of the messages. */
     gauge(0, 0, "SC ", score);
@@ -222,8 +227,8 @@ static void draw_page(void)
         flight_center((unsigned char)(FLIGHT_ROWS - 6), RETRO_CYAN, "SPACE GUNS  E BOMB  Q QUIT");
         flight_center((unsigned char)(FLIGHT_ROWS - 3), RETRO_LIGHT_GREEN, text[TEXT_start].line);
     } else {
-        flight_center(middle - 5, RETRO_WHITE, mission ? "SORTIE 2: THE UPPER VALLEY" : "SORTIE 1: THE LOWER VALLEY");
-        flight_center(middle - 2, RETRO_WHITE, text[mission ? TEXT_brief_two : TEXT_brief_one].line);
+        flight_center(middle - 5, RETRO_WHITE, sortie_names[mission]);
+        flight_center(middle - 2, RETRO_WHITE, text[TEXT_brief_one + mission].line);
         at = flight_add(line, "DESTROY ");
         at = flight_add_number(at, quota());
         flight_add(at, " TARGETS AND LAND");
