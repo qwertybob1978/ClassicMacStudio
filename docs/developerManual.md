@@ -1688,6 +1688,27 @@ cuts the lead-in, upscales 4:3 and encodes H.264 and AAC. `VideoSound.Require` t
 stream or with only silence. A recorder for another machine should end with the same check. The UI is
 `RecordVideoWindow` (`MainWindow.Video.cs`), shown for PC projects only.
 
+## Downloadable images (`tools/ExportOutput`)
+
+`output/<platform>/<example>/` holds the disk, cartridge or tape image of every wizard template, with `thumbnail.png`
+and `README.md`. The files are generated; do not edit them by hand. Rebuild them after changing a template or a
+runtime:
+
+```
+dotnet run --project tools/ExportOutput -c Release -- <repository> <work folder> [platforms] [examples]
+dotnet run --project tools/ExportOutput -c Release -- <repository> --index
+```
+
+`platforms` and `examples` are comma lists (`*` for all platforms). The tool creates each project as the wizard does,
+builds it with the same plan the IDE uses (compiler folders from Tools > Options or `CC65_HOME`, `GBDK_HOME` and the
+like), and writes the image with `ProjectDiskImage`. A game with a graphical and a text edition is published as the
+graphical one; an example that does not fit the preferred profile is built for the next one.
+
+Only what this project builds may be published. The tool refuses to run while an MSX-DOS, CP/M or Osborne system
+disk is configured, and the Apple II disk is a new, empty ProDOS volume (no `PRODOS`, `BASIC.SYSTEM` or boot blocks)
+instead of the copy of AppleWin's disk that Build & Run uses. Thumbnails come from our own captures in `docs/images`;
+an example without one gets a title card.
+
 ## Tool installer script
 
 `scripts/windows/install-tools.ps1` is a Windows PowerShell 5.1 script. It shows a disclaimer and exits unless the user types `I AGREE`; there is no bypass switch. Each component is an entry in the `$core` (plain download) or `$optional` (winget, WSL) table with a `Setting` (the id of a `ToolDirectoryCatalog` entry), a `Check` that finds the installed folder, and an `Install` block. After installing it merges `ToolPaths` in `settings.json` (honouring `CLASSICSTUDIO_DATA_DIR`, with a timestamped backup). A new tool therefore needs a catalogue entry in `ToolDirectories.cs`, a component entry, setup instructions in the [platform guide](installing-tools.md#platforms), and, when it needs licensed media, a paragraph in [roms-and-media.md](../docs/roms-and-media.md). `InstallToolsScriptTests` checks that every `Setting` id exists in the catalogue. The installer never downloads ROMs or system disks.

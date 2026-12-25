@@ -8,6 +8,8 @@ The example games illustrate game archetypes with small, editable projects that 
 start a new game. Contributions and forks are welcome. [Support the project](https://www.paypal.com/donate/?hosted_button_id=JGSPTGV6QTP8W)
 Note: scroll all the way down to see part of my collection 😉
 
+**[Download ready-to-run images](output/README.md)**: disks, cartridges and tapes of the examples, one folder per machine.
+
 ## One game, many machines
 
 Every picture below was built by the IDE from a project of its own kind and captured on that machine or its emulator.
@@ -176,6 +178,12 @@ It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translat
 - **Build, test and run** in an emulator, with scripted game tests and an MCP server for AI assistants.
 - **Write disks**: floppy images, or real floppies through Greaseweazle and OpenCBM ([floppy hardware](docs/floppy-hardware.md)).
 - **PC extras**: PCem hardware emulation, NEC V20 and coprocessor options (Hercules builds are standard for a V20 with an 8087), and [EMS and PicoMEM support](docs/userManual.md#extended-pc-support-picomem-and-ems).
+
+## Downloads
+
+[output/](output/README.md) holds a disk, cartridge or tape image of every example the New Project wizard offers, for each
+machine, with a screenshot and instructions to run it. Try one without installing anything but your emulator. The images
+contain no ROMs and no system software of the machine makers.
 
 ## Install
 

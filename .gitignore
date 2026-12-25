@@ -207,6 +207,9 @@ tests/unit/game-coverage.test.ts
 !/docs/game-progress.md
 !/docs/games/types/simulation/city-builder/metro-planner.md
 
+# The downloadable example images, built from this project's own templates by tools/ExportOutput.
+!/output/**
+
 # Recordings (Run > Record Video) never go into the repository.
 *.mp4
 *.avi

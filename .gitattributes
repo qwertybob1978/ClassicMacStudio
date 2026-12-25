@@ -1,3 +1,6 @@
 *.sh text eol=lf
 
 *.bat text eol=crlf
+# Downloadable disk, cartridge and tape images must reach the visitor byte for byte.
+output/** -text
+output/**/*.md text

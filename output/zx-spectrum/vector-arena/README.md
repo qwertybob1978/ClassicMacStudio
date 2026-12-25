@@ -1,0 +1,23 @@
+# Vector Arena (graphics) (ZX Spectrum)
+
+![Vector Arena (graphics)](thumbnail.png)
+
+Pilot a wireframe ship through three waves of asteroids.
+
+<!-- no capture -->
+No screenshot of this edition yet.
+
+## Download
+
+- [vector-arena.dsk](vector-arena.dsk?raw=true)
+- [vector-arena.tap](vector-arena.tap?raw=true)
+
+## Run
+
+Built for: ZX Spectrum 48K.
+
+Use the `.dsk` in a Spectrum +3, or load the `.tap` tape with `LOAD ""`.
+
+## Source
+
+In ClassicStudio choose **New Project > ZX Spectrum > Vector Arena (graphics)**. The images hold only what that project builds: no ROMs and no system software of the machine's maker.
