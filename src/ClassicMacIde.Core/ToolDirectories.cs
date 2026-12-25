@@ -122,6 +122,8 @@ public static class ToolDirectoryCatalog
             root => NonEmpty(Local(root, "dosbox"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "DOSBox-0.74-3"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "DOSBox-0.74-3"))),
+        Exe("puae", "PUAE libretro core", "Video recording", "Folder with puae_libretro.dll, which records Amiga programs for Record Video (it uses your own Kickstart ROMs).", "PUAE", ["puae_libretro.dll"],
+            root => NonEmpty(Local(root, "puae"), Local(root, "retroarch", "cores"))),
         Exe("ffmpeg", "FFmpeg", "Video recording", "Folder with ffmpeg.exe, or the FFmpeg folder that has bin\\ffmpeg.exe; turns recordings into MP4.", "FFMPEG", ["ffmpeg.exe", @"bin\ffmpeg.exe"],
             root => NonEmpty(Local(root, "ffmpeg"), Local(root, "ffmpeg", "bin"), FindOnPath("ffmpeg.exe") ?? "")),
         Exe("dosbox-x", "DOSBox-X", "DOS","Folder with dosbox-x.exe.", "DOSBOX_X", ["dosbox-x.exe"],

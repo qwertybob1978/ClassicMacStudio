@@ -25,7 +25,7 @@
     trs80gp    TRS-80 emulator; the program carries TRS-80 ROMs and DOS disks
 
 .PARAMETER Components   Names to install; default is the plain-download set.
-.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc, riscos-gcc, xum1541, b-em, trs80gp).
+.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc, riscos-gcc, xum1541, b-em, trs80gp, puae).
 .PARAMETER ToolsRoot    Install folder; default <checkout>\.local-tools.
 .PARAMETER Force        Download and install again even when the tool is already present.
 .PARAMETER List         Show the components and their state, change nothing.
@@ -677,6 +677,26 @@ $optional['dosbox'] = @{
     }
 }
 # Optional: the B-em release carries the Acorn ROMs, so it is installed only when named or with -All.
+$optional['puae'] = @{
+    Setting = 'puae'; Label = 'PUAE libretro core (records Amiga programs for Run > Record Video; needs your own Kickstart ROMs; about 430 MB to download)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'puae') { param($d) Has-File $d @('puae_libretro.dll') } 1 }
+    Install = {
+        # The archive of all cores of libretro's stable release, of which only PUAE is unpacked.
+        $cores = Save-Download 'https://buildbot.libretro.com/stable/1.22.2/windows/x86_64/RetroArch_cores.7z' 'RetroArch_cores-1.22.2-win64.7z'
+        if ((Get-FileHash -LiteralPath $cores -Algorithm SHA256).Hash -ne '86B871E11B9B4772AC644B40A38F2C8E9449DA1F355EAE7DA08AA061148547B0') {
+            throw 'The checksum of the RetroArch cores did not match the verified release.'
+        }
+
+        $unpacked = Join-Path $downloads 'puae-core'
+        if (Test-Path $unpacked) { Remove-Item $unpacked -Recurse -Force }
+        New-Item -ItemType Directory -Force -Path $unpacked, (Join-Path $ToolsRoot 'puae') | Out-Null
+        & (Get-Command tar.exe).Source -xf $cores -C $unpacked 'RetroArch-Win64/cores/puae_libretro.dll'
+        if ($LASTEXITCODE -ne 0) { throw "tar could not extract the PUAE core from $cores." }
+        Copy-Item (Join-Path $unpacked 'RetroArch-Win64\cores\puae_libretro.dll') (Join-Path $ToolsRoot 'puae')
+        Remove-Item $unpacked -Recurse -Force
+    }
+}
+
 $optional['b-em'] = @{
     Setting = 'b-em'; Label = 'B-em (BBC Micro emulator; its release carries the Acorn ROMs)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'b-em') { param($d) (Has-File $d @('b-em.exe')) -and (Has-File $d @('libssp-0.dll')) } 1 }

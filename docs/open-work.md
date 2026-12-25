@@ -8,15 +8,15 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
 ## Defects
 
 - [x] The 8-SID "In the Hall of the Mountain King" tutorial (C64 Ultimate) did not build (it now plays 15 of its 18 tracks).
-- [ ] The two native C128 spreadsheet builds overflow by 217 bytes.
+- [x] The two native C128 spreadsheet builds overflowed by 217 bytes (their cell-text pool is now 2,560 bytes).
 - [x] Apple IIe 128K Torchlight Crypt did not link after its second floor was added (it now has one floor).
 - [x] NES, Master System, Game Gear and Lynx did not offer their games in the New Project wizard.
 
 ## Videos and recording
 
 - [x] Song videos for the C64, C128, C64 Ultimate, Amiga 500 and 1200, DOS VGA and Hercules (outside the repository).
-- [ ] The Mountain King video for the C64 Ultimate 8-SID edition (waits for the defect above).
-- [ ] Run > Record Video covers DOS only: add the VICE and libretro recorders
+- [x] The Mountain King video for the C64 Ultimate 8-SID edition.
+- [x] Run > Record Video covered DOS only: the tracker projects for the C64, C128 and Amiga are now offered too
   ([developer manual](developerManual.md)).
 
 ## RetroBASIC and LVGL

@@ -414,6 +414,11 @@ Use **Window > Editors > Tests** for the shared host game tests.
 
 ### Record a video (DOS)
 
+Music tracker projects for the C64, C64 Ultimate, C128, Amiga 500 and Amiga 1200 have *Run > Record Video* too. Build the
+project, choose the menu item, check the length and the file, and press **Record**. The C64 and C128 programs run in VICE
+(no window); the Amiga ones in the PUAE libretro core, which needs your Amiga Forever Kickstart ROMs. Set the folder with
+`puae_libretro.dll` under *Tools > Options*, or install it with `install-tools.ps1 puae`.
+
 *Run > Record Video* plays the built program of a PC project in DOSBox 0.74-3 and saves what DOSBox shows and plays as
 an MP4, ready for a video site. The window frame and the other sounds of your computer are not recorded.
 
