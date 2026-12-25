@@ -39,8 +39,8 @@ public partial class MainWindow
             if (File.Exists(path))
             {
                 var song = SoundProject.Load(path);
-                var rows = song.Order.Sum(pattern => song.Patterns[pattern].Rows);
-                if (rows > 0 && song.FrameHz > 0) return Math.Min(3600, rows * song.Speed / (double)song.FrameHz);
+                var seconds = SoundSequencer.Seconds(song);
+                if (seconds >= 1) return Math.Min(3600, seconds);
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)

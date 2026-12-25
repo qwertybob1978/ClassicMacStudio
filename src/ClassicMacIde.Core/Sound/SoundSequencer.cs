@@ -134,6 +134,14 @@ public static class SoundSequencer
 
     public static int TicksPerRow(SoundProject p, int tempo) => Math.Max(1, (int)Math.Round(60.0 / (tempo * p.RowsPerBeat) * p.FrameHz));
 
+    /// <summary>One pass of the order list in seconds. A song without a row speed takes it from its tempo, as the players do.</summary>
+    public static double Seconds(SoundProject project)
+    {
+        var rows = project.Order.Sum(pattern => project.Patterns[pattern].Rows);
+        var speed = project.Speed > 0 ? project.Speed : TicksPerRow(project, project.Tempo);
+        return project.FrameHz > 0 ? rows * speed / (double)project.FrameHz : 0;
+    }
+
     public static IReadOnlyList<TickFrame> Run(SoundProject project, int maxTicks = 400_000)
     {
         var frames = new List<TickFrame>();

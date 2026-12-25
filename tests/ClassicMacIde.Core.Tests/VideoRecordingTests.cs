@@ -11,6 +11,16 @@ public sealed class VideoRecordingTests
     };
 
     [Fact]
+    public void ASongWithoutARowSpeedStillHasALength()
+    {
+        var song = new ClassicMacIde.Core.Sound.SoundProject { Tempo = 125, RowsPerBeat = 4, Speed = 0, FrameHz = 50 };
+        song.Patterns.Clear();
+        song.Patterns.Add(new ClassicMacIde.Core.Sound.SoundPattern { Rows = 64 });
+        song.Order = [0, 0];
+        Assert.Equal(128 * 6 / 50.0, ClassicMacIde.Core.Sound.SoundSequencer.Seconds(song), 6);
+    }
+
+    [Fact]
     public void TheRecordingMachineHasASoundBlasterAndNoOtherSoundSource()
     {
         var text = DosboxRecorder.Configuration(DosboxRecorder.ForTracker(Request()), @"C:\work\capture");
