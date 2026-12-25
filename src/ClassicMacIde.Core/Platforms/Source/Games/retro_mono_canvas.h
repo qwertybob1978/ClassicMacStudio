@@ -86,7 +86,8 @@ static void nat_fill(short x, short y, short w, short h, unsigned char color)
     if (left < 0) left = 0;
     if (right > NAT_W) right = NAT_W;
     for (j = top; j < bottom; ++j) {
-        pattern = color == 1 || color == 7 || color == 13 ? 0xFFFFFFFFUL : color ? ((j & 1) ? 0xAAAAAAAAUL : 0x55555555UL) : 0UL;
+        /* dots and thin bars stay solid: a half-tone would lose them */
+        pattern = color == 1 || color == 7 || color == 13 || (color && (w <= 3 || h <= 3)) ? 0xFFFFFFFFUL : color ? ((j & 1) ? 0xAAAAAAAAUL : 0x55555555UL) : 0UL;
         for (i = (short)(left & ~15); i < right; i += 16) {
             unsigned long mask = 0xFFFF0000UL;
             if (i < left) mask &= 0xFFFFFFFFUL >> (left - i);
