@@ -83,7 +83,7 @@ internal static class PortableGameTemplate
         MazeId, "Cellar Chase (graphics)", "Collect every dot while two ghosts hunt you: a real-time maze chase with sprites on the portable graphics layer.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate Arcade { get; } = new(
-        ArcadeId, "Starfall Guard (graphics)", "Defend the ground against a marching invader formation: a fixed-screen arcade shooter with shields, a saucer and five waves.", RetroSoftwareType.Game);
+        ArcadeId, "Starfall Guard (graphics)", "Defend the ground against a marching invader formation: a fixed-screen arcade shooter with shields, a saucer and ten waves.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate Ledge { get; } = new(
         LedgeId, "Ember Ledges (graphics)", "Jump between ledges, collect every gem and reach the door: a single-screen platformer with gravity, spikes and walking cinders.", RetroSoftwareType.Game);
@@ -357,6 +357,14 @@ internal static class PortableGameTemplate
             var level = LevelDocument.FromJson(sources["maze.cmlevel"]);
             var platform = WorkshopGameAssets.PlatformFor(backend, hardwareId);
             sources["maze_level.h"] = LevelProjectAssets.MazeLevelHeader(level, platform);
+            foreach (var name in new[] { "maze2", "maze3" })
+            {
+                using var nextStream = assembly.GetManifestResourceStream($"ClassicMacIde.Games.{name}.cmlevel")
+                    ?? throw new InvalidOperationException("Missing Cellar Chase level.");
+                using var nextReader = new StreamReader(nextStream);
+                sources[name + ".cmlevel"] = nextReader.ReadToEnd();
+                sources[name + "_level.h"] = LevelProjectAssets.MazeLevelHeader(LevelDocument.FromJson(sources[name + ".cmlevel"]), platform);
+            }
             if (graphics) sources["maze_art.h"] = LevelProjectAssets.MazeArtHeader(level, SpriteDataset.FromJson(sources["maze.cmsprites"]));
         }
         var dataName = baseId switch

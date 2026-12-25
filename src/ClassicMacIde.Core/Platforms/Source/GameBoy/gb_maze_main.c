@@ -68,6 +68,7 @@ void main(void)
     uint8_t held, lives_shown, was_fright;
     uint16_t dots_before;
     unsigned long score_shown;
+    uint8_t level_shown;
     gb_open();
     if (!gb_load(&best, sizeof best)) best = 0;
     retro_music(1);
@@ -76,6 +77,7 @@ void main(void)
         while (retro_gfx_poll_key() != ' ') retro_gfx_present();
         maze_reset();
         draw_maze();
+        level_shown = 0;
         score_shown = 1;
         lives_shown = 0;
         while (!maze_outcome) {
@@ -94,6 +96,13 @@ void main(void)
                 else if (score >= score_before + 200) retro_sfx(SFX_BITE);
                 else if (fright && !was_fright) retro_sfx(SFX_POWER);
                 else if (dots_left != dots_before && !(dots_left & 1)) retro_sfx(SFX_DOT);
+            }
+            if (maze_level != level_shown) {
+                level_shown = maze_level;
+                draw_maze();
+                score_shown = 1;
+                lives_shown = 0;
+                retro_sfx(SFX_JINGLE_CLEARED);
             }
             draw_actors();
             if (dots_left != dots_before) draw_cell(keeper_cell_x, keeper_cell_y);

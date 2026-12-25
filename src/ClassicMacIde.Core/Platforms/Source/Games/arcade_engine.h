@@ -4,11 +4,15 @@
 /* Starfall Guard: a fixed-screen shooter (the single-screen "FIXED_ARCADE" archetype). A formation of 32 invaders
  * marches across the screen one cell per step, drops a row at each edge and speeds up as it thins out. You move a
  * cannon along the bottom, fire one shot at a time and shelter behind four crumbling shields. A saucer crosses the top
- * now and then. Clear five waves to win.
+ * now and then. Clear every wave to win.
  *
  * The engine is a pure frame stepper like maze_engine.h: arcade_tick() advances the world by one frame and the view
  * reads the state afterwards. Invaders and shields are cells (tiles); the cannon, shot, bombs and saucer have pixel
- * positions. Tuning values (lives, speeds) come from arcade.cmdata through the generated arcade_data.h. */
+ * positions. Tuning values (lives, speeds) and the waves come from arcade.cmdata through the generated arcade_data.h.
+ *
+ * A row of the "waves" table is one wave: r0 to r3 are its four rows of eight places ('#' an invader, '2' an armoured one
+ * that takes two hits, '.' nobody), drop is how many rows lower it starts (0 to 4), haste speeds up its march and pace
+ * is the shortest wait between two bombs in frames. */
 #include <string.h>
 #include "arcade_data.h"
 
@@ -22,7 +26,7 @@
 #define ARC_GROUND_ROW 21
 #define ARC_CANNON_Y 160
 #define ARC_SAUCER_ROW 2
-#define ARC_WAVES 5
+#define ARC_WAVES WAVES_COUNT
 #define ARC_READY_FRAMES 60
 
 static unsigned char arc_alive[ARC_ROWS][ARC_COLS];
@@ -45,18 +49,26 @@ static unsigned char arc_random(void)
 
 static int arc_delay(void)
 {
-    int d = (int)tuning[0].step_base + arc_alive_count / 2 - (int)(arc_wave - 1);
+    int d = (int)tuning[0].step_base + arc_alive_count / 2 - (int)waves[arc_wave - 1].haste;
     return d < 2 ? 2 : d;
 }
 
 static void arc_new_wave(void)
 {
-    unsigned char i;
-    memset(arc_alive, 1, sizeof arc_alive);
+    unsigned char i, r;
+    const char *row;
+    arc_alive_count = 0;
+    for (r = 0; r < ARC_ROWS; ++r) {
+        row = r == 0 ? waves[arc_wave - 1].r0 : r == 1 ? waves[arc_wave - 1].r1 : r == 2 ? waves[arc_wave - 1].r2 : waves[arc_wave - 1].r3;
+        for (i = 0; i < ARC_COLS; ++i) {
+            /* arc_alive holds the hits an invader still takes. */
+            arc_alive[r][i] = row[i] == '#' ? 1 : row[i] == '2' ? 2 : 0;
+            if (arc_alive[r][i]) ++arc_alive_count;
+        }
+    }
     for (i = 0; i < ARC_SHIELDS * 3; ++i) arc_shield[i] = 3;
-    arc_alive_count = ARC_COLS * ARC_ROWS;
     arc_fx = 1;
-    arc_fy = (unsigned char)(ARC_FIRST_ROW + (arc_wave > 5 ? 4 : arc_wave - 1));
+    arc_fy = (unsigned char)(ARC_FIRST_ROW + (waves[arc_wave - 1].drop > 4 ? 4 : waves[arc_wave - 1].drop));
     arc_dir = 1;
     arc_step_timer = (unsigned char)arc_delay();
     arc_shot_on = 0;
@@ -161,7 +173,12 @@ static void arc_move_shot(void)
     row = (unsigned char)((arc_shot_y + 1) >> 3);
     idx = arc_invader_at(col, row);
     if (idx >= 0) {
-        arc_alive[idx / ARC_COLS][idx % ARC_COLS] = 0;
+        if (--arc_alive[idx / ARC_COLS][idx % ARC_COLS]) {
+            /* The armour is gone: the invader marches on. */
+            arc_burst((short)(col * 8), (short)(row * 8));
+            arc_shot_on = 0;
+            return;
+        }
         --arc_alive_count;
         arc_score += (idx / ARC_COLS) == 0 ? 30 : (idx / ARC_COLS) < 3 ? 20 : 10;
         arc_burst((short)(col * 8), (short)(row * 8));
@@ -248,7 +265,7 @@ static void arc_tick(void)
     if (arc_bomb_timer) --arc_bomb_timer;
     else {
         arc_drop_bomb();
-        arc_bomb_timer = (unsigned char)(arc_random() % 24 + (arc_wave < 4 ? 40 - 8 * arc_wave : 12));
+        arc_bomb_timer = (unsigned char)(arc_random() % 24 + waves[arc_wave - 1].pace);
     }
     for (i = 0; i < ARC_BOMBS; ++i) {
         if (arc_bomb_on[i]) arc_move_bomb(i);

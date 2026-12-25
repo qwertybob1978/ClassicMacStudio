@@ -32,7 +32,7 @@ public static class GameBoy
     private static readonly Game[] Games =
     [
         new(PortableGameTemplate.DepotGraphics, "depot", "gb_depot_main.c", ["depot_engine.h", "depot.cmdata"], "depot"),
-        new(PortableGameTemplate.Maze, "maze", "gb_maze_main.c", ["maze_engine.h", "maze.cmlevel"], "maze"),
+        new(PortableGameTemplate.Maze, "maze", "gb_maze_main.c", ["maze_engine.h", "maze.cmlevel", "maze2.cmlevel", "maze3.cmlevel"], "maze"),
         new(PortableGameTemplate.Ledge, "ledge", "gb_ledge_main.c", ["ledge_engine.h", "ledge.cmdata"], "ledge"),
         new(Graphics(PortableGameTemplate.Flip), "flip", "gb_flip_main.c", ["flip_engine.h", "flip.cmrules"], "flip"),
         new(Graphics(PortableGameTemplate.TwentyOne), "twentyone", "gb_twentyone_main.c",
@@ -150,7 +150,7 @@ public static class GameBoy
                     yield return (stem + "_rules.h", RulesPack.FromJson(text).ToC("mac"));
                     break;
                 case ".cmlevel":
-                    yield return ("maze_level.h", LevelProjectAssets.MazeLevelHeader(LevelDocument.FromJson(text), Id));
+                    yield return (stem + "_level.h", LevelProjectAssets.MazeLevelHeader(LevelDocument.FromJson(text), Id));
                     break;
                 case ".cmsound":
                     yield return (GameSoundExporter.FileName, GameSoundExporter.Header(SoundProject.FromJson(text)));

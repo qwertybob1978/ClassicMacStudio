@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using ClassicMacIde.Core.Assets;
 using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Platforms.Emulators;
@@ -117,11 +117,8 @@ public sealed class SegaPlatformTests : IDisposable
     /// templates: the optimising compiler takes about half a minute a game.
     /// </summary>
     [Theory]
-    [InlineData(Sega.SmsId, Sega.TextTemplateId)]
-    [InlineData(Sega.GameGearId, Sega.TextTemplateId)]
-    [InlineData(Sega.SmsId, "cellar-chase+gfx")]
-    [InlineData(Sega.GameGearId, "depot-shift+gfx")]
-    public void RepresentativeTemplatesBuildWithTheRealToolchain(string platform, string template)
+    [MemberData(nameof(Templates))]
+    public void EveryTemplateBuildsWithTheRealToolchain(string platform, string template)
     {
         var directory = CreateProject(platform, template);
         var plan = SourceBuildPlan.Create(platform, ProfileId(platform), "Hello", directory, directory,

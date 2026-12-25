@@ -1,12 +1,13 @@
 # Top-down action adventure
 
-**Torchlight Crypt** is an original top-down action adventure (the `ACTION_TOPDOWN` archetype). Four connected rooms
-hold slimes and bats, hearts, a key and a locked vault. Walk, swing your sword, take the key to the gate and fetch
-the treasure.
+**Torchlight Crypt** is an original top-down action adventure (the `ACTION_TOPDOWN` archetype). Two floors of four
+connected rooms hold slimes, bats, hearts, a key and a locked vault each. Walk, swing your sword, take the key to the gate
+and fetch the treasure; under the first treasure lie stairs to the second floor (a colonnade, a split hall, a winding
+passage and the inner vault), where ghosts drift through the pillars straight at you. The second treasure wins.
 
 - **W A S D** walk (until **X**), **Space** swings the sword in the direction you face, **P** pauses, **R** restarts, **Q** quits.
 - Monsters cost a heart on contact (three to start, up to five with hearts), then you are safe for a second. Slimes
-  take two hits, bats one. A slain monster, a taken item and an opened gate stay that way when you come back.
+  take two hits, bats one, ghosts three (they look like bats). A new floor gives one heart back. A slain monster, a taken item and an opened gate stay that way when you come back.
 - Rooms are laid out 2x2; leave through a gap in the wall to enter the next one. The key lies in the lower left room
   and the vault in the lower right.
 
@@ -29,8 +30,8 @@ The Apple II is offered only for the Apple IIe (enhanced), 128 KB + Language Car
 
 ## How it is built
 
-Only one room is in memory: `td_load_room()` copies it from the `td_rooms` strings (`#` wall, `o` torch, `G` gate, `k` key,
-`h` heart, `T` treasure, `e` slime, `b` bat, `P` start) and applies the few bits per room that remember what you took or
+Only one room is in memory: `td_load_room()` copies it from the `rooms` table of `crypt.cmdata`, 20 rows per room (`#` wall, `o` torch, `G` gate, `k` key,
+`h` heart, `T` treasure, `e` slime, `b` bat, `g` ghost, `P` start; at most six monsters in a room) and applies the few bits per room that remember what you took or
 slew. Movement is pixel based against the 8x8 cells with a smaller collision box than the sprite. Bats chase with jitter,
 slimes wander; the sword is a sprite in front of the adventurer for a few frames.
 
@@ -40,7 +41,7 @@ slimes wander; the sword is a sprite in front of the adventurer for a few frames
 |---|---|
 | Sprites | `assets/sprites/crypt.cmsprites`: room tiles, adventurer (four directions), sword, slime, bat |
 | Tiles | room tile art |
-| Data | `assets/data/crypt.cmdata`: `tuning` (hearts, sword time, monster hit points, hurt pause) exported to `crypt_data.h` |
+| Data | `assets/data/crypt.cmdata`: `tuning` (hearts, sword time, monster hit points, hurt pause) and `rooms` (the floors, four rooms of 20 rows each; add 80 rows for another floor), exported to `crypt_data.h`. A test checks that the key and the treasure of every floor can be reached |
 | Entities | `assets/entities/crypt.cments`: monster types and a patrol route (a design aid for new rooms and variants) |
 | Palette, Sound | colours and sound effects |
 

@@ -1,7 +1,7 @@
 
 # Pong Duel
 
-Play on one screen against the computer or a second player. A player scores when the ball passes the other bat.
+Play on one screen against the computer or a second player. A player scores when the ball passes the other bat. The computer heads for the place where the ball will reach its side, wall bounces included, and returns to the middle afterwards; from far away it only guesses, so angled shots can still beat it.
 The first player to reach the configured point total wins.
 
 ![Pong Duel running with the host graphics backend](../../../../images/games/pong-duel.png)

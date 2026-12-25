@@ -2,7 +2,7 @@
 #define CMS_LEDGE_ENGINE_H
 
 /* Ember Ledges: a single-screen platformer (the "PLATFORM" archetype). Collect every gem on the screen, then step
- * through the door; spikes and walking cinders cost a life, and you can stomp a cinder from above. Three levels.
+ * through the door; spikes and walking cinders cost a life, and you can stomp a cinder from above. The levels are in ledge.cmdata.
  *
  * Like the other real-time engines this is a pure frame stepper: ledge_tick() advances the world by one frame and the
  * view reads the state afterwards. The hero has a pixel position and a vertical speed in 1/8 pixel per frame, so the
@@ -13,7 +13,6 @@
 
 #define LEDGE_W 32
 #define LEDGE_H 21
-#define LEDGE_LEVELS 3
 #define LEDGE_FOES 3
 #define LEDGE_AIR_CELL 0
 #define LEDGE_WALL_CELL 1
@@ -22,86 +21,19 @@
 #define LEDGE_GEM_CELL 4
 #define LEDGE_DOOR_CELL 5
 
-/* # wall, = ledge (solid, with grass), ^ spikes, $ gem, D door, P hero start, E cinder start. */
-static const char *const ledge_levels[LEDGE_LEVELS][LEDGE_H] = {
-    /* LEVEL 1 */ {
-        "################################",
-        "#                              #",
-        "#                              #",
-        "#                              #",
-        "#     D                        #",
-        "#   ========                   #",
-        "#                              #",
-        "#                $             #",
-        "#             ========         #",
-        "#                              #",
-        "#                         $ $  #",
-        "#                       =======#",
-        "#                              #",
-        "#               $ E$           #",
-        "#             ========         #",
-        "#                              #",
-        "#     $  $                     #",
-        "#   ========                   #",
-        "#                              #",
-        "# P         ^^      E          #",
-        "################################"
-    }
-,
-    /* LEVEL 2 */ {
-        "################################",
-        "#         D                    #",
-        "#        ======                #",
-        "#                              #",
-        "#                  $           #",
-        "#                ======        #",
-        "#                              #",
-        "#                          $ $ #",
-        "#                        ======#",
-        "#                              #",
-        "#                  $E$         #",
-        "#                ======        #",
-        "#                              #",
-        "#          $ $                 #",
-        "#        ======                #",
-        "#                              #",
-        "#  $E$                         #",
-        "#======                        #",
-        "#                              #",
-        "# P        ^^^^       E        #",
-        "################################"
-    }
-,
-    /* LEVEL 3 */ {
-        "################################",
-        "#                 D            #",
-        "#               ======         #",
-        "#                              #",
-        "#                         $ $  #",
-        "#                       ====== #",
-        "#                              #",
-        "#                $ E$          #",
-        "#               ======         #",
-        "#                              #",
-        "#         $ $                  #",
-        "#       ======                 #",
-        "#                              #",
-        "#                $E^$          #",
-        "#               ======         #",
-        "#                              #",
-        "#                         $E$  #",
-        "#                       =======#",
-        "#                              #",
-        "#  P    E     ^^^^             #",
-        "################################"
-    }
-};
-
+/* The screens are the "screens" table of ledge.cmdata, 21 rows of 32 characters for each level, in order:
+ * # wall, = ledge (solid, with grass), ^ spikes, $ gem, D door, P hero start, E cinder start, J hopping cinder.
+ * Edit them in the Data editor; add 21 rows for another level. */
+#if SCREENS_COUNT < LEDGE_H || SCREENS_COUNT % LEDGE_H != 0
+#error The screens table needs 21 rows for each level
+#endif
+#define LEDGE_LEVELS (SCREENS_COUNT / LEDGE_H)
 
 typedef struct {
     short x, y;
     signed char dir;
-    unsigned char alive;
+    unsigned char alive, hops;
+    short floor_y; /* the height a hopping cinder walks at; y is where it is now */
 } LedgeFoe;
 
 static unsigned char ledge_cells[LEDGE_W * LEDGE_H];
@@ -119,12 +51,14 @@ static void ledge_load(void)
     ledge_gems = 0;
     for (y = 0; y < LEDGE_H; ++y) {
         for (x = 0; x < LEDGE_W; ++x) {
-            c = (unsigned char)ledge_levels[ledge_level][y][x];
+            c = (unsigned char)screens[ledge_level * LEDGE_H + y].row[x];
             ledge_cells[y * LEDGE_W + x] = c == '#' ? LEDGE_WALL_CELL : c == '=' ? LEDGE_LEDGE_CELL :
                 c == '^' ? LEDGE_SPIKE_CELL : c == '$' ? LEDGE_GEM_CELL : c == 'D' ? LEDGE_DOOR_CELL : LEDGE_AIR_CELL;
             if (c == '$') ++ledge_gems;
             if (c == 'P') { ledge_start_x = (short)(x * 8); ledge_start_y = (short)(y * 8); }
-            if (c == 'E' && foes < LEDGE_FOES) {
+            if ((c == 'E' || c == 'J') && foes < LEDGE_FOES) {
+                ledge_foe[foes].hops = c == 'J';
+                ledge_foe[foes].floor_y = (short)(y * 8);
                 ledge_foe[foes].x = (short)(x * 8);
                 ledge_foe[foes].y = (short)(y * 8);
                 ledge_foe[foes].dir = (signed char)(foes & 1 ? 1 : -1);
@@ -175,11 +109,14 @@ static void ledge_die(void)
     ledge_load();
 }
 
+/* The height of a hopping cinder over its ledge, one step every four frames: up, down, then a rest. */
+static const unsigned char ledge_hop[16] = {0, 4, 8, 11, 13, 14, 13, 11, 8, 4, 0, 0, 0, 0, 0, 0};
+
 static void ledge_move_foe(unsigned char i)
 {
     LedgeFoe *foe = &ledge_foe[i];
     short ahead = (short)(foe->x + (foe->dir > 0 ? 8 : -1));
-    if (ledge_solid(ahead, foe->y + 4) || !ledge_solid(ahead, foe->y + 8)) foe->dir = (signed char)-foe->dir;
+    if (ledge_solid(ahead, foe->floor_y + 4) || !ledge_solid(ahead, foe->floor_y + 8)) foe->dir = (signed char)-foe->dir;
     else foe->x += foe->dir;
 }
 
@@ -243,6 +180,7 @@ static void ledge_tick(void)
     for (i = 0; i < LEDGE_FOES; ++i) {
         if (!ledge_foe[i].alive) continue;
         if ((ledge_frame % tuning[0].foe_pace) == 0) ledge_move_foe(i);
+        if (ledge_foe[i].hops) ledge_foe[i].y = (short)(ledge_foe[i].floor_y - ledge_hop[(ledge_frame >> 2) & 15]);
         dx = ledge_foe[i].x - ledge_x;
         dy = ledge_foe[i].y - ledge_y;
         if (dx < 0) dx = -dx;

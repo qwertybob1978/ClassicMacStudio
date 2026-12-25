@@ -1,8 +1,7 @@
 #ifndef CMS_CRYPT_ENGINE_H
 #define CMS_CRYPT_ENGINE_H
 
-/* Torchlight Crypt: a top-down action adventure (the "ACTION_TOPDOWN" archetype). Four connected rooms hold slimes and
- * bats, a key, hearts and a locked vault with the treasure. Walk, swing the sword, take the key to the gate and fetch
+/* Torchlight Crypt: a top-down action adventure (the "ACTION_TOPDOWN" archetype). Each floor has four connected rooms with slimes, bats and ghosts, a key, hearts and a locked vault with the treasure. Walk, swing the sword, take the key to the gate and fetch
  * the treasure. The map is swapped one room at a time: stepping through a gap in the wall loads the next room, and
  * what you took or slew stays gone (a few bits per room).
  *
@@ -22,100 +21,18 @@
 #define TD_KEY_CELL 4
 #define TD_HEART_CELL 5
 #define TD_TREASURE_CELL 6
+#define TD_SLIME 0
+#define TD_BAT 1
+#define TD_GHOST 2
 
-/* # wall, o torch (wall), G gate, k key, h heart, T treasure, e slime, b bat, P start. Gaps in the outer wall lead to
- * the neighbouring room: rooms are laid out 2 x 2 (0 1 / 2 3). */
-static const char *const td_rooms[TD_ROOMS][TD_H] = {
-    /* ROOM 0 */ {
-        "######o##################o######",
-        "#                              #",
-        "#                              #",
-        "#                              #",
-        "#             e                #",
-        "#       ##            ##       #",
-        "#       ##            ##       #",
-        "#                              #",
-        "#                              #",
-        "#   P                   e       ",
-        "#                               ",
-        "#                              #",
-        "#                              #",
-        "#       ##            ##       #",
-        "#       ##            ##       #",
-        "#                              #",
-        "#  h                           #",
-        "#                              #",
-        "#                              #",
-        "###############  ###############"
-    },
-    /* ROOM 1 */ {
-        "##########o##########o##########",
-        "#                              #",
-        "#                              #",
-        "#                              #",
-        "#     ####                     #",
-        "#     ####                b    #",
-        "#                              #",
-        "#                              #",
-        "#           b                  #",
-        "                               #",
-        "                               #",
-        "#                              #",
-        "#                   b          #",
-        "#                     ####     #",
-        "#                     ####     #",
-        "#                              #",
-        "#                           h  #",
-        "#                              #",
-        "#                              #",
-        "###############  ###############"
-    },
-    /* ROOM 2 */ {
-        "###############  ###############",
-        "#                              #",
-        "#                              #",
-        "#                              #",
-        "#                              #",
-        "#                              #",
-        "#       e                      #",
-        "#                              #",
-        "#                              #",
-        "#           ###  ###            ",
-        "#           ###  ###            ",
-        "#                              #",
-        "#                     e        #",
-        "#                              #",
-        "#                              #",
-        "#    e                         #",
-        "#                          k   #",
-        "#                              #",
-        "#                              #",
-        "######o#########################"
-    },
-    /* ROOM 3 */ {
-        "###############  ###############",
-        "#                              #",
-        "#                              #",
-        "#                              #",
-        "#                              #",
-        "#       e                      #",
-        "#                   b          #",
-        "#                              #",
-        "#                              #",
-        "                               #",
-        "                               #",
-        "#                              #",
-        "#                       ########",
-        "#             b         #      #",
-        "#                       #      #",
-        "#         e             #      #",
-        "#                       G   T  #",
-        "#                       #      #",
-        "#                       #      #",
-        "################################"
-    }
-};
-
+/* The rooms are the "rooms" table of crypt.cmdata, 20 rows of 32 characters each, four rooms for each floor:
+ * # wall, o torch (wall), G gate, k key, h heart, T treasure, e slime, b bat, g ghost (it drifts through the pillars),
+ * P start (in the first room of every floor). Gaps in the outer wall lead to the neighbouring room: the four rooms of a
+ * floor are laid out 2 x 2 (0 1 / 2 3). The treasure of a floor leads down to the next; the last one wins. */
+#define TD_FLOORS (ROOMS_COUNT / (TD_ROOMS * TD_H))
+#if ROOMS_COUNT < TD_ROOMS * TD_H || ROOMS_COUNT % (TD_ROOMS * TD_H) != 0
+#error The rooms table needs four rooms of 20 rows for each floor
+#endif
 
 typedef struct {
     short x, y;
@@ -124,7 +41,7 @@ typedef struct {
 
 static unsigned char td_cells[TD_W * TD_H];
 static CryptMonster td_monster[TD_MONSTERS];
-static unsigned char td_room, td_taken[TD_ROOMS], td_slain[TD_ROOMS];
+static unsigned char td_room, td_floor, td_enter, td_taken[TD_ROOMS], td_slain[TD_ROOMS];
 static short td_x, td_y;
 static signed char td_vx, td_vy, td_face_x, td_face_y;
 static unsigned char td_hp, td_key, td_swing, td_attack, td_dirty;
@@ -141,30 +58,32 @@ static unsigned char td_random(void)
 static void td_load_room(void)
 {
     unsigned char x, y, c, monsters = 0, cell;
+    unsigned short line = (unsigned short)(((unsigned short)td_floor * TD_ROOMS + td_room) * TD_H);
     for (y = 0; y < TD_H; ++y) {
         for (x = 0; x < TD_W; ++x) {
-            c = (unsigned char)td_rooms[td_room][y][x];
+            c = (unsigned char)rooms[line + y].row[x];
             cell = c == '#' ? TD_WALL_CELL : c == 'o' ? TD_TORCH_CELL : c == 'G' ? TD_GATE_CELL : c == 'k' ? TD_KEY_CELL :
                    c == 'h' ? TD_HEART_CELL : c == 'T' ? TD_TREASURE_CELL : TD_FLOOR_CELL;
             if (cell == TD_KEY_CELL && (td_taken[td_room] & 1)) cell = TD_FLOOR_CELL;
             if (cell == TD_HEART_CELL && (td_taken[td_room] & 2)) cell = TD_FLOOR_CELL;
             if (cell == TD_GATE_CELL && (td_taken[td_room] & 4)) cell = TD_FLOOR_CELL;
             td_cells[y * TD_W + x] = cell;
-            if ((c == 'e' || c == 'b') && monsters < TD_MONSTERS) {
+            if ((c == 'e' || c == 'b' || c == 'g') && monsters < TD_MONSTERS) {
                 if (!(td_slain[td_room] & (1 << monsters))) {
                     td_monster[monsters].x = (short)(x * 8);
                     td_monster[monsters].y = (short)(y * 8);
-                    td_monster[monsters].kind = c == 'b';
-                    td_monster[monsters].hp = c == 'b' ? tuning[0].bat_hp : tuning[0].slime_hp;
+                    td_monster[monsters].kind = c == 'b' ? TD_BAT : c == 'g' ? TD_GHOST : TD_SLIME;
+                    td_monster[monsters].hp = c == 'b' ? tuning[0].bat_hp : (unsigned char)(tuning[0].slime_hp + (c == 'g'));
                     td_monster[monsters].on = 1;
                 } else td_monster[monsters].on = 0;
                 td_monster[monsters].index = monsters;
                 ++monsters;
             }
-            if (c == 'P' && td_frame == 0) { td_x = (short)(x * 8); td_y = (short)(y * 8); }
+            if (c == 'P' && td_enter) { td_x = (short)(x * 8); td_y = (short)(y * 8); }
         }
     }
     while (monsters < TD_MONSTERS) td_monster[monsters++].on = 0;
+    td_enter = 0;
     td_dirty = 1;
 }
 
@@ -186,6 +105,8 @@ static void td_reset(void)
     td_face_y = 1;
     td_outcome = 0;
     td_seed = 777ul;
+    td_floor = 0;
+    td_enter = 1;
     td_load_room();
     td_frame = 1;
 }
@@ -208,6 +129,22 @@ static int td_blocked(short x, short y)
     return td_solid(x + 1, y + 1) || td_solid(x + 6, y + 1) || td_solid(x + 1, y + 7) || td_solid(x + 6, y + 7);
 }
 
+/* Down the stairs under the treasure: a fresh floor, one heart back. */
+static void td_next_floor(void)
+{
+    unsigned char i;
+    ++td_floor;
+    for (i = 0; i < TD_ROOMS; ++i) { td_taken[i] = 0; td_slain[i] = 0; }
+    td_room = 0;
+    td_key = 0;
+    td_vx = 0;
+    td_vy = 0;
+    if (td_hp < tuning[0].hearts) ++td_hp;
+    td_hurt = tuning[0].hurt_pause;
+    td_enter = 1;
+    td_load_room();
+}
+
 static void td_take(short x, short y)
 {
     short px = (short)(x + 4), py = (short)(y + 4);
@@ -218,7 +155,11 @@ static void td_take(short x, short y)
         td_taken[td_room] |= 2;
         td_cells[(py >> 3) * TD_W + (px >> 3)] = TD_FLOOR_CELL;
         td_dirty = 1;
-    } else if (c == TD_TREASURE_CELL) { td_score += 1000; td_outcome = 1; }
+    } else if (c == TD_TREASURE_CELL) {
+        td_score += 1000;
+        if (td_floor + 1 >= TD_FLOORS) td_outcome = 1;
+        else td_next_floor();
+    }
 }
 
 static void td_hurt_player(void)
@@ -265,7 +206,13 @@ static void td_monsters_step(void)
         r = td_random();
         nx = m->x;
         ny = m->y;
-        if (m->kind) {
+        if (m->kind == TD_GHOST) {
+            /* Ghost: drifts straight at the adventurer every third frame, through anything but the outer wall. */
+            if (td_frame % 3 == 0) {
+                if (td_x > m->x) ++m->x; else if (td_x < m->x) --m->x;
+                if (td_y > m->y) ++m->y; else if (td_y < m->y) --m->y;
+            }
+        } else if (m->kind == TD_BAT) {
             /* Bat: flutters towards the adventurer with jitter, one pixel a frame. */
             if (r & 1) nx += td_x > m->x ? 1 : td_x < m->x ? -1 : 0;
             else ny += td_y > m->y ? 1 : td_y < m->y ? -1 : 0;
@@ -279,6 +226,8 @@ static void td_monsters_step(void)
             default: ny -= 1; break;
             }
         }
+        /* A ghost has already moved: walls do not stop it. */
+        if (m->kind == TD_GHOST) { nx = m->x; ny = m->y; }
         if (!td_blocked(nx, m->y)) m->x = nx;
         if (!td_blocked(m->x, ny)) m->y = ny;
         dx = m->x - td_x;
@@ -299,7 +248,7 @@ static void td_monsters_step(void)
                 if (--m->hp == 0) {
                     m->on = 0;
                     td_slain[td_room] |= (unsigned char)(1 << m->index);
-                    td_score += m->kind ? 60 : 40;
+                    td_score += m->kind == TD_GHOST ? 80 : m->kind ? 60 : 40;
                 } else {
                     m->x += td_face_x * 6;
                     m->y += td_face_y * 6;
@@ -344,7 +293,7 @@ static int test_ending(void)
 }
 static void test_dump(void)
 {
-    printf("score=%lu\nhp=%u\nroom=%u\nkey=%u\noutcome=%d\n", td_score, (unsigned)td_hp, (unsigned)td_room, (unsigned)td_key, (int)td_outcome);
+    printf("score=%lu\nhp=%u\nroom=%u\nkey=%u\noutcome=%d\nfloor=%u\n", td_score, (unsigned)td_hp, (unsigned)td_room, (unsigned)td_key, (int)td_outcome, (unsigned)td_floor);
 }
 #endif
 #endif

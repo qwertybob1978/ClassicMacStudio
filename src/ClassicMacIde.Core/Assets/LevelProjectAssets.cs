@@ -18,11 +18,11 @@ public static class LevelProjectAssets
         foreach (var path in paths)
         {
             var level = LevelDocument.Load(path);
-            var maze = level.Name == "maze" && File.Exists(Path.Combine(source, "maze_engine.h"));
+            var maze = level.Name is "maze" or "maze2" or "maze3" && File.Exists(Path.Combine(source, "maze_engine.h"));
             var header = maze ? MazeLevelHeader(level, platform) : LevelExporters.ToC(level, platform).Header;
             if (!headers.TryAdd(level.Name + "_level.h", header))
                 throw new InvalidDataException($"Duplicate level name '{level.Name}'.");
-            if (maze && File.Exists(Path.Combine(source, "maze_gfx.h")) &&
+            if (level.Name == "maze" && maze && File.Exists(Path.Combine(source, "maze_gfx.h")) &&
                 File.ReadAllText(Path.Combine(source, "maze_gfx.h")).Contains("\"maze_art.h\"", StringComparison.Ordinal))
             {
                 var sprites = GameWorkspace.FindData(project, sourceFolder, "maze.cmsprites")
@@ -40,7 +40,7 @@ public static class LevelProjectAssets
 
     internal static string MazeLevelHeader(LevelDocument level, string platform)
     {
-        if (level.Name != "maze" || level.Width != 27 || level.Height != 17 || level.ArrayName != "maze_rows" || level.Encoding != LevelEncoding.StringRows ||
+        if (level.Name is not ("maze" or "maze2" or "maze3") || level.Width != 27 || level.Height != 17 || level.ArrayName != level.Name + "_rows" || level.Encoding != LevelEncoding.StringRows ||
             !level.GridValidation || !level.Objects.Select(obj => obj.Symbol).Order().SequenceEqual(new byte?[] { (byte)'A', (byte)'B', (byte)'P' }) ||
             !level.Tiles.Select(tile => tile.Value).Order().SequenceEqual(" #.o".Select(c => (byte)c).Order()))
             throw new InvalidDataException("Cellar Chase needs its 27 x 17 string map, four maze tiles and one P, A and B start.");

@@ -1,8 +1,9 @@
 # Single-screen platformer
 
 **Ember Ledges** is an original single-screen platformer (the `PLATFORM` archetype). Collect every gem on the screen,
-then step through the door. Spikes and walking cinders cost a life; jump on a cinder to stomp it. There are three levels
-and three lives.
+then step through the door. Spikes and walking cinders cost a life; jump on a cinder to stomp it. There are six levels
+and three lives: from level 4 on some cinders hop as they walk, the screens have two towers split by a wall, islands over
+a floor of spikes, and a keep climbed in zigzags.
 
 - **A** / **D** walk (until **S**), **W** or **Space** jumps, **P** pauses, **R** restarts, **Q** quits.
 - A gem scores 10, a stomped cinder 50 and a finished level 100. The door shows as open when no gem is left.
@@ -26,8 +27,8 @@ asset editor listed below edits the game you now own.
 
 `ledge_engine.h` keeps the hero as a pixel position plus a vertical speed in 1/8 pixel per frame, so jumps have a smooth
 arc. Walking and falling are resolved one pixel at a time against the level cells, so a fast fall can never tunnel
-through a ledge. Levels are 32x21 cell maps in the `ledge_levels` table (`#` wall, `=` ledge, `^` spikes, `$` gem,
-`D` door, `P` start, `E` cinder); platforms are three rows apart and gaps are at most two cells, which the jump
+through a ledge. Levels are 32x21 cell maps in the `screens` table of `ledge.cmdata`, 21 rows each (`#` wall, `=` ledge, `^` spikes,
+`$` gem, `D` door, `P` start, `E` cinder, `J` hopping cinder; at most three cinders a level); platforms are three rows apart and gaps are at most two cells, which the jump
 (about 30 pixels high) clears with room to spare. Cinders patrol until they meet a wall or the end of their ledge.
 
 ## Editors for this game
@@ -35,8 +36,8 @@ through a ledge. Levels are 32x21 cell maps in the `ledge_levels` table (`#` wal
 | Editor | What it holds |
 |---|---|
 | Sprites | `assets/sprites/ledge.cmsprites`: bricks, ledges, spikes, gem, doors, hero frames and cinders |
-| Tiles | level tile art (the maps themselves are the `ledge_levels` strings in `src/ledge_engine.h`) |
-| Data | `assets/data/ledge.cmdata`: `tuning` (lives, walk speed, jump speed, gravity, cinder pace) exported to `ledge_data.h` |
+| Tiles | level tile art |
+| Data | `assets/data/ledge.cmdata`: `tuning` (lives, walk speed, jump speed, gravity, cinder pace) and `screens` (the level maps, one row of 32 cells per table row; add 21 rows for another level), exported to `ledge_data.h`. A test walks the hero over every screen to prove that each gem and the door can be reached |
 | Palette, Sound | colours and sound effects |
 
 Increase `jump_speed` or decrease `gravity` for floatier jumps; keep platform rows at most 3 cells apart then.
