@@ -7,8 +7,8 @@ deadline. Each charter requires both its cash goal and all contracted deliveries
 ## Play
 
 In the New Project wizard, select **Game** and **Breakwater Ledger**, then
-build and run. **1** starts **Supply Run**. **2** starts **Winter Works**.
-Either key replaces the current charter. **Q** quits.
+build and run. **1** starts **Supply Run**. **2** starts **Winter Works**, **3** **Spice Run** and **4**
+**Storm Season**. Each key replaces the current charter. **Q** quits.
 
 - **G** changes the selected cargo. **B** buys one lot and **S** sells one.
 - **D** picks your next port. The route forecast shows days, fuel, hull wear,
@@ -22,7 +22,8 @@ Either key replaces the current charter. **Q** quits.
 
 For the first charter, buy eight lots of grain at Merewick, sail to Alderbay,
 and deliver all eight lots. In Winter Works, source tools at Cinder for
-Saltreach. Budget a refuelling stop before the last leg.
+Saltreach. Budget a refuelling stop before the last leg. Spice Run asks for more timber at Cinder with a larger cash
+goal; Storm Season ships tools back to Merewick on a bigger bonus and a bigger target.
 
 ## Edit the economy
 

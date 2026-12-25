@@ -97,7 +97,7 @@ static void result_message(enum Result result, const char *success)
     case NO_FUEL: notice = "REFUEL BEFORE SAILING"; break;
     case NO_HULL: notice = "REPAIR BEFORE SAILING"; break;
     case SAME_PORT: notice = "CHECK CONTRACT DESTINATION"; break;
-    case FINISHED: notice = "PRESS 1 OR 2 FOR A NEW CHARTER"; break;
+    case FINISHED: notice = "PRESS 1 TO 4 FOR A NEW CHARTER"; break;
     }
 }
 
@@ -142,6 +142,9 @@ int main(void)
         switch (key) {
         case '1': choose_scenario(0); break;
         case '2': choose_scenario(1); break;
+        case '3': case '4':
+            if (key - '1' < SCENARIOS_COUNT) choose_scenario((unsigned char)(key - '1'));
+            break;
         case 'g': case 'G': good = (good + 1) % GOODS; break;
         case 'd': case 'D':
             do { destination = (destination + 1) % PORTS; } while (destination == company.port);

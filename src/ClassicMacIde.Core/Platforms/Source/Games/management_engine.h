@@ -8,8 +8,8 @@
 
 #include "harbor_data.h"
 
-#if GOODS_COUNT != GOODS || PORTS_COUNT != PORTS || MARKET_COUNT != PORTS * GOODS || ROUTES_COUNT != PORTS * PORTS || SCENARIOS_COUNT != 2
-#error Breakwater Ledger requires 3 goods, 4 ports, 12 market rows, 16 routes and 2 scenarios
+#if GOODS_COUNT != GOODS || PORTS_COUNT != PORTS || MARKET_COUNT != PORTS * GOODS || ROUTES_COUNT != PORTS * PORTS || SCENARIOS_COUNT < 2
+#error Breakwater Ledger requires 3 goods, 4 ports, 12 market rows, 16 routes and at least 2 scenarios
 #endif
 
 typedef scenarios_row Scenario;

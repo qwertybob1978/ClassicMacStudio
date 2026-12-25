@@ -25,7 +25,7 @@ internal static class EditorGameScripts
                 "lose" => "ssddd" + new string('e', 20),
                 _ => "q",
             },
-            PortableGameTemplate.VectorArenaId => ending switch { "win" => new string(' ', 160), "lose" => new string('.', 480), "quit" => "q", _ => null },
+            PortableGameTemplate.VectorArenaId => ending switch { "win" => new string('z', 4000), "lose" => new string('.', 480), "quit" => "q", _ => null },
             // The test pilot ('z') in the engines' test hooks plays through the same controls as a player.
             PortableGameTemplate.LanternId => ending switch
             {
@@ -74,7 +74,7 @@ internal static class EditorGameScripts
         var keys = new StringBuilder();
         var width = document.Width;
         var height = document.Height;
-        for (var floor = 0; floor < (ending == "win" ? 5 : 1); floor++)
+        for (var floor = 0; floor < (ending == "win" ? 8 : 1); floor++)
         {
             var level = LevelGenerator.Generate(document, (document.Seed + floor) & 65535);
             if (level.Failed || level.Start < 0) return null;

@@ -1,7 +1,7 @@
 
 # Crypt Delve
 
-Each floor starts with a seed and an ordered generator recipe. Find the stairs on five floors to escape. Enemies
+Each floor starts with a seed and an ordered generator recipe. Find the stairs on eight floors to escape. Enemies
 block movement and hit you on contact. Items recover one hit point up to three. A lost expedition starts fresh.
 
 ![Crypt Delve running with the host graphics backend](../../../../images/games/crypt-delve.png)

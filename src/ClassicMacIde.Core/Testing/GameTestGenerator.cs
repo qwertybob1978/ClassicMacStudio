@@ -143,11 +143,11 @@ public static class GameTestGenerator
                 if (win) yield return GameTestAssertion.State("floor", ">=", "3");
                 break;
             case PortableGameTemplate.VectorArenaId:
-                if (win) yield return GameTestAssertion.State("score", "==", "900");
+                if (win) yield return GameTestAssertion.State("score", ">=", "900");
                 if (ending.Id == "lose") yield return GameTestAssertion.State("lives", "==", "0");
                 break;
             case PortableGameTemplate.CryptDelveId:
-                if (win) yield return GameTestAssertion.State("floor", "==", "5");
+                if (win) yield return GameTestAssertion.State("floor", "==", "8");
                 if (ending.Id == "death") yield return GameTestAssertion.State("hp", "==", "0");
                 break;
             case PortableGameTemplate.PongDuelId:

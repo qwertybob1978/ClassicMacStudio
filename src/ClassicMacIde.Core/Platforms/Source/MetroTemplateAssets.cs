@@ -39,6 +39,75 @@ internal static class MetroTemplateAssets
         "....TTT..........~~~~~~~~~~~....",
     ];
 
+    /// <summary>Harbor Bay: a wide eastern bay and wooded hills.</summary>
+    internal static readonly string[] BayTerrain =
+    [
+        "TT......................~~~~~~~~",
+        "TTT....................~~~~~~~~~",
+        "TT.....................~~~~~~~~~",
+        "T.....................~~~~~~~~~~",
+        ".....................~~~~~~~~~~~",
+        "....................~~~~~~~~~~~~",
+        "..........TT.......~~~~~~~~~~~~~",
+        "..........TTT......~~~~~~~~~~~~~",
+        "...................~~~~~~~~~~~~~",
+        "....................~~~~~~~~~~~~",
+        ".....................~~~~~~~~~~~",
+        "..TT..................~~~~~~~~~~",
+        "..TTT..................~~~~~~~~~",
+        "...TT...................~~~~~~~~",
+        "..........................~~~~~~",
+        "......TT..................~~~~~~",
+        ".....TTTT..................~~~~~",
+        "....TTTTT...................~~~~",
+    ];
+
+    /// <summary>Dry Plains: open ground with two water holes.</summary>
+    internal static readonly string[] PlainsTerrain =
+    [
+        "................................",
+        ".....TT.........................",
+        ".....T...................~~.....",
+        "........................~~~~....",
+        ".........................~~.....",
+        "................................",
+        "................................",
+        "..........................TT....",
+        "...............................T",
+        "................................",
+        "..TT............................",
+        "..T.............................",
+        "................................",
+        "...................TT...........",
+        ".......~~.......................",
+        "......~~~~......................",
+        ".......~~.......................",
+        "................................",
+    ];
+
+    /// <summary>Twin Rivers: two rivers meeting, with little room between.</summary>
+    internal static readonly string[] RiversTerrain =
+    [
+        "TTT....~~..............~~....TTT",
+        "TT.....~~..............~~.....TT",
+        "T......~~...TT.........~~......T",
+        ".......~~...TTT.......~~........",
+        "........~~...T........~~........",
+        "........~~............~~........",
+        ".........~~..........~~.........",
+        ".........~~...TT.....~~.........",
+        "..........~~........~~..........",
+        "..........~~........~~..........",
+        "...........~~......~~...TT......",
+        "...........~~~....~~~...TTT.....",
+        ".............~~~~~~.............",
+        ".....TT........~~...............",
+        "....TTT........~~............TT.",
+        "....TT.........~~...........TTT.",
+        "...............~~............TT.",
+        "TT.............~~...............",
+    ];
+
     /// <summary>The art in tile order: name and eight rows of eight logical colours (see retro_art.h for the letters).</summary>
     internal static readonly (string Name, string[] Rows)[] Tiles =
     [
@@ -145,6 +214,7 @@ internal static class MetroTemplateAssets
                 new List<string> { "GREEN VALLEY", "20000", "400", "2", "1977", "4" },
                 new List<string> { "HARBOR BAY", "15000", "700", "4", "4242", "5" },
                 new List<string> { "DRY PLAINS", "12000", "1000", "6", "31337", "6" },
+                new List<string> { "TWIN RIVERS", "11000", "1200", "8", "8086", "6" },
             ],
         };
         set.Tables.Add(scenarios);
@@ -153,7 +223,8 @@ internal static class MetroTemplateAssets
         {
             Name = "terrain",
             Columns = [Column("row", DataColumnType.String, length: MapWidth)],
-            Rows = [.. Terrain.Select(row => new List<string> { row })],
+            // 18 rows for each scenario, in the order of the scenarios table.
+            Rows = [.. Terrain.Concat(BayTerrain).Concat(PlainsTerrain).Concat(RiversTerrain).Select(row => new List<string> { row })],
         });
         var issues = set.Validate();
         if (issues.Count > 0) throw new InvalidDataException("Metro Planner data: " + issues[0]);
