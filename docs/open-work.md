@@ -15,7 +15,7 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
 ## Videos and recording
 
 - [x] Song videos for the C64, C128, C64 Ultimate, Amiga 500 and 1200, DOS VGA and Hercules (outside the repository).
-- [ ] The Mountain King video for the C64 Ultimate 8-SID edition (waits for the defect above).
+- [x] The Mountain King video for the C64 Ultimate 8-SID edition.
 - [x] Run > Record Video covered DOS only: the tracker projects for the C64, C128 and Amiga are now offered too
   ([developer manual](developerManual.md)).
 
