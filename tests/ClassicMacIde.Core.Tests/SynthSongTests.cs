@@ -10,9 +10,12 @@ public sealed class SynthSongTests(ITestOutputHelper output)
     public static TheoryData<string> Ids => [.. SynthSongs.All.Select(s => s.Id)];
 
     [Fact]
-    public void NineSongsDifferInTitleTempoKeyAndForm()
+    public void TheOriginalSongsDifferInTitleTempoKeyAndForm()
     {
-        var songs = SynthSongs.All;
+        Assert.Equal(10, SynthSongs.All.Count);
+        Assert.Equal(10, SynthSongs.All.Select(s => s.Short).Distinct().Count());
+        Assert.Equal(10, SoundExamples.OriginalSongs.Count());
+        var songs = SynthSongs.All.Where(s => s.Melody is null).ToList();
         Assert.Equal(9, songs.Count);
         Assert.Equal(9, songs.Select(s => s.Id).Distinct().Count());
         Assert.Equal(9, songs.Select(s => s.Short).Distinct().Count());
@@ -20,7 +23,6 @@ public sealed class SynthSongTests(ITestOutputHelper output)
         Assert.Equal(9, songs.Select(s => Math.Round(s.Bpm)).Distinct().Count());
         Assert.Equal(9, songs.Select(s => string.Join(",", s.Scale.Order()) + "/" + s.Scale[0]).Distinct().Count());
         Assert.Equal("neon-horizon", SidTrackerProject.DefaultExample);
-        Assert.Equal(9, SoundExamples.OriginalSongs.Count());
     }
 
     [Theory]
@@ -130,7 +132,7 @@ public sealed class SynthSongTests(ITestOutputHelper output)
     [Fact]
     public void TheDosSongFilesDecodeToTheSongsPatterns()
     {
-        Assert.Equal(10, DosTrackerProject.SongFiles.Count);
+        Assert.Equal(11, DosTrackerProject.SongFiles.Count);
         Assert.All(DosTrackerProject.SongFiles, f => Assert.True(f.FileName.Length <= 12, f.FileName));
         var song = SynthSongs.Arrange("chrome-tide", SynthVariant.Dos);
         var file = DosTrackerProject.SongFileOf(song);

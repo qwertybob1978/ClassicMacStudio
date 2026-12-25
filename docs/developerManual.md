@@ -379,7 +379,7 @@ to match the profile. The graphics screens draw in small pieces and call
 `sound_late` is set. To add a card, add a `Driver` entry, its id to `SoundCardCatalog` and, when the IDE uses another id, an alias in
 `dostracker.c`; `DosTrackerProjectTests` checks that every DOS card of the IDE has a driver.
 
-**Original synthesizer songs (`Sound/Songs/`).** `SynthSongs` holds the nine songs as composition data (`SynthScore.cs`:
+**Original synthesizer songs (`Sound/Songs/`).** `SynthSongs` holds the songs (nine originals and one traditional melody) as composition data (`SynthScore.cs`:
 chords, melody strings such as `d5:6 f5:2 | ...`, drum grooves, bass and arpeggio figures, sections and form).
 `SynthArranger.Arrange(song, variant)` composes the parts and maps them onto the voices of a `SynthVariant` (1, 2, 4 or 8
 SIDs, Paula, DOS) as an ordinary `SoundProject`; small machines merge parts (`Interleave`, `Gaps`) rather than dropping
@@ -1678,6 +1678,15 @@ turns `.cmsprites` into 2bpp tile data in a switched bank (`gb_art.h`, `gb_art.c
 `lcc` (it clears `INCLUDE`, which other compilers set and SDCC would read), `Toolchains/GameBoyCartridge.cs` reads the
 header and writes the EPROM files, and `Emulators/SameBoyRunner.cs` starts SameBoy. Tests: `GameBoyPlatformTests`
 (the build theory is skipped when GBDK is not installed).
+
+## Video recording (`Video/`)
+
+`DosboxRecorder` writes a DOSBox 0.74 configuration (Sound Blaster 16, no other sound source, `cycles=max`), starts
+DOSBox and drives it with window messages, so it needs no keyboard focus: `WM_ACTIVATE` first (SDL drops keys
+otherwise), then Ctrl+Alt+F5, DOSBox's capture, around the recording. `FfmpegArguments` joins the ZMBV AVI files,
+cuts the lead-in, upscales 4:3 and encodes H.264 and AAC. `VideoSound.Require` then fails a video without an audio
+stream or with only silence. A recorder for another machine should end with the same check. The UI is
+`RecordVideoWindow` (`MainWindow.Video.cs`), shown for PC projects only.
 
 ## Tool installer script
 

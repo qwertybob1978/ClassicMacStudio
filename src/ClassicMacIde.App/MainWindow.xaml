@@ -138,6 +138,10 @@
                 </MenuItem>
             </MenuItem>
             <MenuItem Header="_Run">
+                <MenuItem x:Name="RecordVideoMenuItem"
+                          Header="Record Video..."
+                          Visibility="Collapsed"
+                          Click="RecordVideo_Click" />
                 <MenuItem x:Name="SaveDiskImageMenuItem"
                           Header="Save Compiled Project to Disk Image..."
                           IsEnabled="False"

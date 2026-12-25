@@ -153,6 +153,7 @@ It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translat
 
 - **Music designer** with MIDI and MOD import, MIDI keyboard recording and 1 to 8 SIDs on the C64 Ultimate ([tutorial](docs/sound-tutorial.md)). Bundled MOD examples are by CityXen, used with credit ([licences](./MUSIC-EXAMPLES-LICENSES.md)).
 - **Trackers that run on the machine**: SID (C64, C128, Ultimate), MOD (Amiga 500 and 1200) and MS-DOS, with drivers from the PC speaker to Gravis UltraSound ([what has been run](docs/userManual.md#dos-tracker-player-ms-dos-sound-project)).
+- **Record a video** of a PC program, picture and Sound Blaster sound, as an MP4 ([how](docs/userManual.md#record-a-video-dos)).
 - **Nine original synthesizer songs**, arranged for one to eight SIDs, the Amiga and DOS sound cards, to play, choose on the machine and edit ([list](docs/userManual.md#original-synthesizer-songs)).
 
 <table>

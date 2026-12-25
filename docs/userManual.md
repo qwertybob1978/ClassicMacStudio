@@ -406,6 +406,24 @@ See [Run in PCem](platforms/dos-pc.md#run-in-pcem) for the machines, ROMs and li
 The **Run** menu shows additional operations according to the project's capabilities.
 Use **Window > Editors > Tests** for the shared host game tests.
 
+### Record a video (DOS)
+
+*Run > Record Video* plays the built program of a PC project in DOSBox 0.74-3 and saves what DOSBox shows and plays as
+an MP4, ready for a video site. The window frame and the other sounds of your computer are not recorded.
+
+1. Build the project (*Run > Build and Run*), then close the emulator.
+2. Choose *Run > Record Video*.
+3. Check the **Program**, the **Length** (a tracker project proposes one pass of its song), the **Start delay** (time the
+   program needs to set its screen), the **Video height** and the file under **Save as** (default
+   `Videos\ClassicStudio\<project>.mp4`).
+4. Press **Record**. It takes as long as the video, plus the conversion. You can go on working; leave the DOSBox window
+   open. **Cancel** stops it.
+
+The DOS tracker is held at its first row until the recorder runs, so the song is recorded whole, on a Sound Blaster 16.
+Every recording is checked for sound: a video without an audio stream, or with only silence, is reported as failed.
+Set the DOSBox and FFmpeg folders under *Tools > Options*, or install them with *Tools > Install tools* (`ffmpeg` is in
+the default set; name `dosbox` to install it through winget). Recording of other machines is not available yet.
+
 ### Processor and math coprocessor (DOS)
 
 For a DOS project, **Run > Processor (compile for)** and **Run > Math coprocessor** set what Open Watcom compiles for.
@@ -856,7 +874,8 @@ voices of the selected chip exactly like **Import**; the licence is shown in the
 
 ##### Original synthesizer songs
 
-Nine songs written for ClassicStudio in the style of 1980s and 1990s synthesizer music. Each runs between two and three
+Nine songs written for ClassicStudio in the style of 1980s and 1990s synthesizer music, and an arrangement of the
+traditional *O Come, O Come, Emmanuel*. Each runs between two and three
 and a half minutes, with an intro, a build-up, themes, a counter melody, a break, a climax and an ending that loops back
 into the song.
 
@@ -871,6 +890,7 @@ into the song.
 | Aurora Gate | A major, 107 BPM: an optimistic call and answer | AURGATE |
 | Copper Skyline | B minor, 94 BPM: a cinematic half-time march | COPSKY |
 | Last Satellite | C sharp minor, 83 BPM: a weightless drift to a slow, big ending | LASTSAT |
+| O Come, O Come, Emmanuel | D minor, 100 BPM: the traditional melody, from one lone voice to the full synth orchestra | EMMANUEL |
 
 **Where to choose them.**
 * A new project: *File > New Project*, pick a tracker template, then the song under **Song the program plays**.

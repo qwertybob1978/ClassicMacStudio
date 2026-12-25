@@ -1,7 +1,8 @@
 namespace ClassicMacIde.Core.Sound.Songs;
 
 /// <summary>
-/// The nine original synthesizer songs of ClassicStudio, written here note by note and released under CC0 1.0. They are
+/// The synthesizer songs of ClassicStudio: nine originals and an arrangement of a traditional melody, written here note by
+/// note and released under CC0 1.0. They are
 /// sources: a project gets them as ordinary <c>.cmsound</c> documents that the Sound tab edits.
 /// </summary>
 public static partial class SynthSongs
@@ -15,7 +16,7 @@ public static partial class SynthSongs
     public static IReadOnlyList<SynthSong> All => Songs.Value;
 
     private static readonly Lazy<IReadOnlyList<SynthSong>> Songs = new(() =>
-        [ChromeTide(), GlassOrbit(), ArcadeNightline(), SolarHarbor(), VoltageRunner(), MidnightCircuit(), AuroraGate(), CopperSkyline(), LastSatellite()]);
+        [ChromeTide(), GlassOrbit(), ArcadeNightline(), SolarHarbor(), VoltageRunner(), MidnightCircuit(), AuroraGate(), CopperSkyline(), LastSatellite(), Emmanuel()]);
 
     public static SynthSong? Find(string id) => All.FirstOrDefault(s => s.Id == id);
 

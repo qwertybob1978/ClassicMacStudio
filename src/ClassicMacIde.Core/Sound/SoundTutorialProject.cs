@@ -22,7 +22,7 @@ public static class SoundTutorialProject
 
     /// <summary>The original synthesizer songs a project can be created with as well.</summary>
     public static IReadOnlyList<(string Id, string Short, string Title)> OriginalSongs { get; } =
-        [.. Sound.Songs.SynthSongs.All.Select(s => (s.Id, s.Id, s.Title + " (original, " + s.Character.Split(':')[0] + ")"))];
+        [.. Sound.Songs.SynthSongs.All.Select(s => (s.Id, s.Id, s.Title + (s.Melody is null ? " (original, " : " (traditional, ") + s.Character.Split(':')[0] + ")"))];
 
     /// <summary>The song a new tracker project plays when none is chosen.</summary>
     public const string DefaultSong = "neon-horizon";

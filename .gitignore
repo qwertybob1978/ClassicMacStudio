@@ -206,3 +206,8 @@ tests/unit/game-coverage.test.ts
 # Tracked documentation that the plan/progress patterns above would otherwise catch.
 !/docs/game-progress.md
 !/docs/games/types/simulation/city-builder/metro-planner.md
+
+# Recordings (Run > Record Video) never go into the repository.
+*.mp4
+*.avi
+*.wav.tmp

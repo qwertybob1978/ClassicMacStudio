@@ -65,6 +65,7 @@ public partial class MainWindow
 
     private void UpdateDiskExportAvailability()
     {
+        UpdateRecordVideoAvailability();
         var supported = _projectFilePath is not null && ProjectDiskImage.ForPlatform(_platform.Id) is not null;
         var canExport = supported && !_preparingDiskImage && ProjectDiskImage.FindBuild(_projectFilePath!, _platform.Id) is not null;
         SaveDiskImageButton.Visibility = SaveDiskImageMenuItem.Visibility =

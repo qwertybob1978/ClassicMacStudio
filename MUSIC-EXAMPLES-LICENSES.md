@@ -18,7 +18,12 @@ ever parsed as data by the MOD/MIDI importers.
 The nine original synthesizer songs are not files from elsewhere: their notes are written in
 [`SynthSongs.cs`](https://github.com/qwertybob1978/ClassicStudio/blob/main/src/ClassicMacIde.Core/Sound/Songs/SynthSongs.cs),
 as original compositions for ClassicStudio, and their samples are synthesised by ClassicStudio's own code. They are dedicated
-to the public domain under CC0 1.0, as *Neon Horizon* is. Their titles:
+to the public domain under CC0 1.0, as *Neon Horizon* is.
+
+*O Come, O Come, Emmanuel*, in the same file, arranges the traditional Advent melody *Veni, veni, Emmanuel*, which is in the
+public domain. Its chords, counter melody and arrangement were written for ClassicStudio and are CC0 1.0 too.
+
+The titles of the nine originals:
 
 - Chrome Tide
 - Glass Orbit

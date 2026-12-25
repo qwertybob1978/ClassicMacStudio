@@ -102,6 +102,7 @@ public sealed class InstallToolsScriptTests
     [InlineData("blastem", "blastem")]
     [InlineData("greaseweazle", "greaseweazle")]
     [InlineData("xum1541", "opencbm")]
+    [InlineData("ffmpeg", "ffmpeg")]
     public void AddsVerifiedDownloadsWithTheMatchingIdeToolIds(string component, string setting)
     {
         var entry = Regex.Match(Script(), @"(?ms)^\$(?:core|optional)\['" + component + @"'\] = @\{(.*?)^\}");

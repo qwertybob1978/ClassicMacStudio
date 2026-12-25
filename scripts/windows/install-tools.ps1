@@ -13,8 +13,9 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32
-    fuse hatari atari-gcc arcem rpcemu openmsx mesen mame gbdk sameboy retroarch sgdk blastem java
+    fuse hatari atari-gcc arcem rpcemu openmsx mesen mame gbdk sameboy retroarch sgdk blastem java ffmpeg
   Optional (named explicitly, or -All):
+    dosbox     DOSBox 0.74-3 through winget, for Run > Record Video
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
     amiga-gcc  Amiga 68k cross compiler, built inside WSL (about an hour)
@@ -635,6 +636,20 @@ $core['java'] = @{
     }
 }
 
+$core['ffmpeg'] = @{
+    Setting = 'ffmpeg'; Label = 'FFmpeg (turns recordings of Run > Record Video into MP4, about 115 MB)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'ffmpeg') { param($d) Has-File (Join-Path $d 'bin') @('ffmpeg.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip'
+            name = 'ffmpeg-9.1-essentials_build.zip'
+            sha256 = 'B9BBBB3ACECE000CBEEC994F856649354E52C773807841E78908374B24D658FD'
+            destination = Join-Path $ToolsRoot 'ffmpeg'
+            prefix = 'ffmpeg-9.1-essentials_build/'
+        }
+        Install-VerifiedZip @release
+    }
+}
 $core['blastem'] = @{
     Setting = 'blastem'; Label = 'BlastEm (Sega Mega Drive emulator; cartridges need no ROMs)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'blastem') { param($d) Has-File $d @('blastem.exe') } 1 }
@@ -652,6 +667,15 @@ $core['blastem'] = @{
 
 # Optional components
 $optional = [ordered]@{}
+
+$optional['dosbox'] = @{
+    Setting = 'dosbox'; Label = 'DOSBox 0.74-3 (records DOS programs for Run > Record Video), through winget'
+    Check   = { Find-Folder "${env:ProgramFiles(x86)}\DOSBox-0.74-3" { param($d) Has-File $d @('DOSBox.exe') } 0 }
+    Install = {
+        if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw 'winget is not available; install DOSBox 0.74-3 from https://www.dosbox.com/' }
+        winget install --id DOSBox.DOSBox -e --accept-package-agreements --accept-source-agreements
+    }
+}
 # Optional: the B-em release carries the Acorn ROMs, so it is installed only when named or with -All.
 $optional['b-em'] = @{
     Setting = 'b-em'; Label = 'B-em (BBC Micro emulator; its release carries the Acorn ROMs)'

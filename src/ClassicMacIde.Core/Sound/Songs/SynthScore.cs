@@ -72,6 +72,8 @@ public sealed record SynthSong
     /// <summary>Up to eight characters, used for the DOS song file names.</summary>
     public required string Short { get; init; }
     public required string Title { get; init; }
+    /// <summary>The traditional tune the song arranges; null for an original composition.</summary>
+    public string? Melody { get; init; }
     /// <summary>One line: key, tempo and mood.</summary>
     public required string Character { get; init; }
     /// <summary>Pitch classes of the scale, for the harmony line.</summary>

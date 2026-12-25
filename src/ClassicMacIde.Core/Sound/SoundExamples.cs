@@ -31,7 +31,7 @@ public static class SoundExamples
         new("neon-horizon", "Neon Horizon", "ClassicStudio (original composition, scripts/music/make-neon-horizon.py)", SoundExampleKind.Midi, "CC0 1.0", "https://github.com/qwertybob1978/ClassicStudio/blob/main/scripts/music/make-neon-horizon.py"),
         new("rhythmove", "Rhythmove", "northivanastan", SoundExampleKind.Midi, "CC0 1.0", "https://opengameart.org/content/rhythmove"),
         new("melody-town-theme", "Melody Town Theme", "CleytonKauffman", SoundExampleKind.Midi, "CC0 1.0", "https://opengameart.org/content/midi-town-theme-melody"),
-        .. Songs.SynthSongs.All.Select(s => new SoundExample(s.Id, s.Title, "ClassicStudio (original composition)", SoundExampleKind.Song, "CC0 1.0",
+        .. Songs.SynthSongs.All.Select(s => new SoundExample(s.Id, s.Title, s.Melody is null ? "ClassicStudio (original composition)" : s.Melody + ", arranged by ClassicStudio", SoundExampleKind.Song, "CC0 1.0",
             "https://github.com/qwertybob1978/ClassicStudio/blob/main/src/ClassicMacIde.Core/Sound/Songs/SynthSongs.cs")),
     ];
 
