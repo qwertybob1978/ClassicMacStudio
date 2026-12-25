@@ -61,6 +61,47 @@ public sealed class LevelContentTests
         Assert.All(spawns.Rows, row => Assert.InRange(int.Parse(row[spawns.ColumnIndex("stage")]), 0, stages - 1));
     }
 
+    [Fact]
+    public void EveryCryptFloorLeadsFromTheStartToTheKeyAndThroughTheGateToTheTreasure()
+    {
+        var rows = Data(PortableGameTemplate.CryptBaseId, "crypt.cmdata").FindTable("rooms")!.Rows.Select(row => row[0]).ToArray();
+        Assert.True(rows.Length >= 2 * 4 * 20 && rows.Length % (4 * 20) == 0);
+        Assert.All(rows, row => Assert.Equal(32, row.Length));
+        foreach (var floor in rows.Chunk(4 * 20))
+        {
+            // The four rooms side by side, 2 x 2, as the gaps in their outer walls connect them.
+            var map = Enumerable.Range(0, 40).Select(y => floor[(y / 20 * 2 * 20) + (y % 20)] + floor[((y / 20 * 2) + 1) * 20 + (y % 20)]).ToArray();
+            var start = Flood(map, Find(map, 'P'), "#oG");
+            Assert.Contains(Find(map, 'k'), start);
+            Assert.DoesNotContain(Find(map, 'T'), start);
+            Assert.Contains(Find(map, 'T'), Flood(map, Find(map, 'P'), "#o"));
+        }
+
+        static (int X, int Y) Find(string[] map, char symbol)
+        {
+            var found = map.SelectMany((row, y) => row.Select((c, x) => (c, x, y))).Where(cell => cell.c == symbol).ToArray();
+            Assert.Single(found);
+            return (found[0].x, found[0].y);
+        }
+    }
+
+    private static HashSet<(int X, int Y)> Flood(string[] map, (int X, int Y) start, string walls)
+    {
+        var seen = new HashSet<(int X, int Y)> { start };
+        var queue = new Queue<(int X, int Y)>([start]);
+        while (queue.TryDequeue(out var at))
+        {
+            foreach (var next in new[] { (X: at.X + 1, at.Y), (X: at.X - 1, at.Y), (at.X, Y: at.Y + 1), (at.X, Y: at.Y - 1) })
+            {
+                if (next.Y >= 0 && next.Y < map.Length && next.X >= 0 && next.X < map[next.Y].Length &&
+                    !walls.Contains(map[next.Y][next.X]) && seen.Add(next))
+                    queue.Enqueue(next);
+            }
+        }
+
+        return seen;
+    }
+
     /// <summary>
     /// The hero's movement of ledge_engine.h without the cinders: from the start, search until some gem (at last the door)
     /// is touched, continue from there, and return what can never be touched.
