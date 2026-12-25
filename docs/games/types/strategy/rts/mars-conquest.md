@@ -108,6 +108,6 @@ Ceres pays the same costs and build times as you. It rebuilds lost buildings, ad
 | assets/sound/mars.cmsound and assets/config/mars.cmcfg | Edit mission themes, effects and controls. |
 | assets/tests and assets/levels/test_map.cmlevel | Replay the thirteen endings (a win and a loss for each mission, and quit) in Tests with a compact deterministic battle. |
 
-Battles saved with an earlier version of the game cannot be loaded. Projects made before the six-mission campaign keep their two maps and tables; create a new project to get the new campaign.
+Battles saved with an earlier version of the game cannot be loaded. A project made with the earlier two-mission game does not have the new maps and table columns and no longer builds with this version of the IDE; create a new project and copy your artwork across.
 
 Save the assets and build again to regenerate the C tables. File and object IDs used in the campaign are stable. Keep the existing IDs when changing stats or sprite layers so that references in the maps, tech tree and AI still resolve.
