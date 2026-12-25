@@ -8,14 +8,7 @@
  * A pure frame stepper like maze_engine.h: crypt_tick() advances one frame. Positions are pixels inside the 256 x 160
  * room (screen rows 2..21). Hearts, sword length and monster toughness come from crypt.cmdata (crypt_data.h). */
 #include <string.h>
-/* Apple IIe 128 KB: program memory is full, so the data tables go into the Language Card with the backend's. */
-#ifdef RETRO_A2_LCX
-#pragma rodata-name(push, "LCX")
-#endif
 #include "crypt_data.h"
-#ifdef RETRO_A2_LCX
-#pragma rodata-name(pop)
-#endif
 
 #define TD_W 32
 #define TD_H 20
@@ -46,7 +39,13 @@ typedef struct {
     unsigned char kind, hp, on, index;
 } CryptMonster;
 
+#ifdef RETRO_A2_LCX /* Apple IIe 128 KB: to the free memory below Hi-Res page 1 (filled before it is read) */
+#pragma bss-name(push, "LOWBSS")
+#endif
 static unsigned char td_cells[TD_W * TD_H];
+#ifdef RETRO_A2_LCX
+#pragma bss-name(pop)
+#endif
 static CryptMonster td_monster[TD_MONSTERS];
 static unsigned char td_room, td_floor, td_enter, td_taken[TD_ROOMS], td_slain[TD_ROOMS];
 static short td_x, td_y;
@@ -136,6 +135,7 @@ static int td_blocked(short x, short y)
     return td_solid(x + 1, y + 1) || td_solid(x + 6, y + 1) || td_solid(x + 1, y + 7) || td_solid(x + 6, y + 7);
 }
 
+#if ROOMS_COUNT > 80 /* one-floor editions (the Apple IIe) leave out the stairs and the ghosts */
 /* Down the stairs under the treasure: a fresh floor, one heart back. */
 static void td_next_floor(void)
 {
@@ -151,7 +151,11 @@ static void td_next_floor(void)
     td_enter = 1;
     td_load_room();
 }
+#endif
 
+#ifdef RETRO_A2_LCX /* Apple IIe 128 KB: program memory is full, so picking things up goes into the Language Card */
+#pragma code-name(push, "LCX")
+#endif
 static void td_take(short x, short y)
 {
     short px = (short)(x + 4), py = (short)(y + 4);
@@ -164,10 +168,16 @@ static void td_take(short x, short y)
         td_dirty = 1;
     } else if (c == TD_TREASURE_CELL) {
         td_score += 1000;
-        if (td_floor + 1 >= TD_FLOORS) td_outcome = 1;
-        else td_next_floor();
+#if ROOMS_COUNT > 80
+        if (td_floor + 1 < TD_FLOORS) td_next_floor();
+        else
+#endif
+            td_outcome = 1;
     }
 }
+#ifdef RETRO_A2_LCX
+#pragma code-name(pop)
+#endif
 
 static void td_hurt_player(void)
 {
@@ -213,13 +223,16 @@ static void td_monsters_step(void)
         r = td_random();
         nx = m->x;
         ny = m->y;
+#if ROOMS_COUNT > 80
         if (m->kind == TD_GHOST) {
             /* Ghost: drifts straight at the adventurer every third frame, through anything but the outer wall. */
             if (td_frame % 3 == 0) {
                 if (td_x > m->x) ++m->x; else if (td_x < m->x) --m->x;
                 if (td_y > m->y) ++m->y; else if (td_y < m->y) --m->y;
             }
-        } else if (m->kind == TD_BAT) {
+        } else
+#endif
+        if (m->kind == TD_BAT) {
             /* Bat: flutters towards the adventurer with jitter, one pixel a frame. */
             if (r & 1) nx += td_x > m->x ? 1 : td_x < m->x ? -1 : 0;
             else ny += td_y > m->y ? 1 : td_y < m->y ? -1 : 0;
@@ -233,8 +246,10 @@ static void td_monsters_step(void)
             default: ny -= 1; break;
             }
         }
+#if ROOMS_COUNT > 80
         /* A ghost has already moved: walls do not stop it. */
         if (m->kind == TD_GHOST) { nx = m->x; ny = m->y; }
+#endif
         if (!td_blocked(nx, m->y)) m->x = nx;
         if (!td_blocked(m->x, ny)) m->y = ny;
         dx = m->x - td_x;
