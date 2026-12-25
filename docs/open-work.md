@@ -121,3 +121,4 @@ From the platform master plan (`classicstudio-platform-master-plan.md`, local). 
 
 - 2026-12-25: list created. Six agent branches merged into main (not pushed).
 - 2026-12-25: C128D/DCR dual screen editions, split screen library and editor, Mars large tile edition added.
+- 2026-12-25: full core test run after merging main: 2855 tests, 2841 passed, 10 skipped, 4 failed. The failures are three Amiga word processor compile tests (the cold LVGL build runs past the test's two minute step limit) and the documentation link test in a worktree (the linked toolchain-inventory.md is not tracked).
