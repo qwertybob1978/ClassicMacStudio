@@ -71,6 +71,7 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Nintendo NES](platforms/nes.md) | cc65, Mesen |
 | [Sega Master System and Game Gear](platforms/sega.md) | Z88DK, Mesen |
 | [Atari Lynx](platforms/lynx.md) | cc65, Handy (RetroArch) |
+| [Sega Mega Drive](platforms/megadrive.md) | SGDK (m68k GCC), BlastEm |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
@@ -125,6 +126,12 @@ editions of the games and Mars Conquest's own 640 x 400 edition, and has no Pale
 For MSX1 / MSX2 choose a cartridge profile (runs in openMSX with no ROMs of your own) or an MSX-DOS disk profile, then
 a template; see the [MSX guide](platforms/msx.md). **Sprites** and **Tiles** offer the MSX1 and MSX2 VDP formats and
 report a picture that breaks the colour limits (one colour per sprite or sprite line, two per tile row on MSX1).
+
+For Sega Mega Drive / Genesis choose NTSC or PAL, then the text program or one of the games. Set the colours in
+**Data** (`md.cmdata`: red, green and blue from 0 to 7), draw in **Sprites** and **Tiles**, edit the tune in **Sound**,
+then **Build & Run**: the ROM is `build/<name>.bin` and BlastEm opens it (arrows, A, S, D and Enter are the pad). See the
+[Mega Drive guide](platforms/megadrive.md) and the
+[first cartridge tutorial](../tutorial/guides/megadrive-first-cartridge.md).
 
 For Nintendo NES choose NTSC or PAL, then the text program or one of the games. Set the colours in **Data**
 (`nes.cmdata`: the console colour behind each art colour and four palettes of three), draw in **Sprites** and **Tiles**

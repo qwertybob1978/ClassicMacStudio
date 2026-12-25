@@ -47,6 +47,9 @@ public sealed class RetroPalette
         }.Select(FromRgb).ToArray(),
         isFixed: true);
 
+    /// <summary>The 16 logical colours of the Mega Drive games as the console shows them by default.</summary>
+    public static RetroPalette MegaDrive { get; } = new(Platforms.Source.MegaDrivePalette.DefaultColors.ToArray(), isFixed: true);
+
     /// <summary>The 16 logical colours of the NES games as the console shows them by default (see NesArt).</summary>
     public static RetroPalette NesGame { get; } = new(
         Platforms.Source.NesArt.Shown(Platforms.Source.NesArt.Parse(Platforms.Source.NesArt.DefaultData(string.Empty)).Colours).ToArray(),

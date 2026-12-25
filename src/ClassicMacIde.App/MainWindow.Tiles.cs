@@ -28,6 +28,7 @@ public partial class MainWindow
         new("amiga", "Amiga tiles 16x16 (4 colors)", 16, 16, 4, 20, 16, RetroPalette.GrayRamp(4)),
         new("msx", "MSX1 screen 2 tiles 8x8 (2 colours per row)", 8, 8, 16, 32, 24, RetroPalette.Tms9918),
         new("msx", "MSX2 screen 5 tiles 8x8", 8, 8, 16, 32, 24, RetroPalette.Msx2Game),
+        new("megadrive", "Mega Drive patterns 8x8 (16 colours)", 8, 8, 16, 40, 28, RetroPalette.MegaDrive),
         new("nes", "NES pattern tiles 8x8 (3 colours and background)", 8, 8, 16, 32, 30, RetroPalette.NesGame),
         new("sms", "Master System tiles 8x8 (16 colours)", 8, 8, 16, 32, 24, RetroPalette.MasterSystemGame),
         new("gamegear", "Game Gear tiles 8x8 (16 colours)", 8, 8, 16, 20, 18, RetroPalette.GameGearGame),
@@ -295,7 +296,8 @@ public partial class MainWindow
             var sega = Core.Platforms.Source.Sega.Includes(CurrentTileFormat.PlatformId);
             var gameBoy = CurrentTileFormat.PlatformId == "gameboy";
             var lynx = CurrentTileFormat.PlatformId == "lynx";
-            var characters = msx || nes || sega || gameBoy || lynx ? [] : format == ClassicMacIde.Core.Platforms.Source.WorkshopGameAssets.TileFormat
+            var megaDrive = CurrentTileFormat.PlatformId == "megadrive";
+            var characters = msx || nes || sega || gameBoy || lynx || megaDrive ? [] : format == ClassicMacIde.Core.Platforms.Source.WorkshopGameAssets.TileFormat
                 ? Enumerable.Range(0, _tileSet.Count).SelectMany(i => AssetExporters.ToChunky(_tileSet[i])).ToArray()
                 : format.StartsWith("C64", StringComparison.Ordinal) ? TileExporters.ToCommodore64Charset(_tileSet)
                 : format.StartsWith("Apple", StringComparison.Ordinal) ? TileExporters.ToAppleHiResShapes(_tileSet)
@@ -309,6 +311,8 @@ public partial class MainWindow
                 ? SegaTileExporters.TilesC(name, [.. Enumerable.Range(0, _tileSet.Count).Select(i => _tileSet[i])])
                 : lynx
                 ? LynxSpriteExporters.SpritesC(name, [.. Enumerable.Range(0, _tileSet.Count).Select(i => _tileSet[i])])
+                : megaDrive
+                ? MegaDriveArtExporter.TilesC(name, [.. Enumerable.Range(0, _tileSet.Count).Select(i => _tileSet[i])])
                 : nes
                 ? NesSpriteExporters.TilesC(name, [.. Enumerable.Range(0, _tileSet.Count).Select(i => _tileSet[i])])
                 : gameBoy
@@ -450,7 +454,7 @@ public partial class MainWindow
         _editorsShowAll = true;
         try
         {
-            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "atari-st", "archimedes", "dos-x86", "cpm-z80", "mac", "msx", "nes", "sms", "gamegear", "lynx" })
+            foreach (var id in new[] { "c64", "c64u", "amiga", "apple2", "atari-st", "archimedes", "dos-x86", "cpm-z80", "mac", "msx", "nes", "sms", "gamegear", "lynx", "megadrive" })
             {
                 ApplyPlatform(DesignerPlatforms.For(id));
                 var set = EditorLayouts.Capabilities(id);

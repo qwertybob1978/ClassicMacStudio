@@ -188,6 +188,7 @@ images/
 !/docs/images/platforms/lynx-comet-courier.png
 !/docs/images/platforms/lynx-starfall-guard.png
 !/docs/images/platforms/lynx-twentyone-table.png
+!/docs/images/platforms/megadrive-*
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

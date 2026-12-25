@@ -79,6 +79,7 @@ public static class BasicTargets
         ["sorcerer"] = "RetroBASIC has no Exidy Sorcerer console yet.",
         ["sms"] = "RetroBASIC has no Master System console yet, and the Master System has no keyboard.",
         ["gamegear"] = "RetroBASIC has no Game Gear console yet, and the Game Gear has no keyboard.",
+        ["megadrive"] = "RetroBASIC has no Mega Drive console yet, and the Mega Drive has no keyboard.",
         ["gameboy"] = "RetroBASIC has no Game Boy console yet, and the Game Boy has no keyboard.",
         ["lynx"] = "RetroBASIC has no Atari Lynx console yet, and the Lynx has no keyboard.",
     };

@@ -81,3 +81,9 @@ Left and Right set the bet, button 1 deals, button 2 hits, Down stands, Right do
 Left and right set the bet, A deals, B hits, Down stands, Right doubles and Option 2 starts a new game. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
 
 ![Twenty-One Table on the Atari Lynx](../../../../images/platforms/lynx-twentyone-table.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+![twentyone-table on the Mega Drive](../../../../images/platforms/megadrive-twentyone-table-play.png)

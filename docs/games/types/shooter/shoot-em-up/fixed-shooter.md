@@ -83,3 +83,9 @@ Pad moves, button 1 fires, Pause pauses. Speed in Mesen: about 16 game steps a s
 The pad moves, A fires, Option 1 or Pause pauses and Option 2 starts again. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
 
 ![Starfall Guard on the Atari Lynx](../../../../images/platforms/lynx-starfall-guard.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+![starfall-guard on the Mega Drive](../../../../images/platforms/megadrive-starfall-guard-play.png)

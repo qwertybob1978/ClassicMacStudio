@@ -93,6 +93,7 @@ public static class SoundChips
             "msx" => ["msxpsg"],
             "nes" => ["nesapu"],
             "sms" or "gamegear" => ["sn76489"],
+            "megadrive" => ["sn76496"],
             "gameboy" => ["gbapu"],
             "lynx" => ["mikey"],
             _ => [],

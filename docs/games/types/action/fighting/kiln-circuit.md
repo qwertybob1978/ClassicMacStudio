@@ -51,3 +51,7 @@ The pad moves, A hits, B kicks, Down blocks, Up is the special, Select changes t
 Pad moves, button 1 hits, button 2 kicks, Down blocks, Up is the special, button 1 with Pause changes the mode and Pause the difficulty. One pad is read, so there is no second human player. Speed in Mesen: about 11 game steps a second. The stage is wider than the Game Gear screen, so there is no Game Gear edition. The colours are in `assets/palettes/palette.cmspal` (**Palette** editor). See the [Sega guide](../../../../platforms/sega.md).
 
 ![Kiln Circuit on the Master System](../../../../images/platforms/sms-kiln-circuit.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.

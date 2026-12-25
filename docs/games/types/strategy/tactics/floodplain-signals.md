@@ -45,3 +45,7 @@ Pad moves, button 1 selects, moves and attacks, button 2 ends the turn. On a Mas
 ![Floodplain Signals on the Master System](../../../../images/platforms/sms-floodplain-signals.png)
 
 ![Floodplain Signals on the Game Gear](../../../../images/platforms/gamegear-floodplain-signals.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.

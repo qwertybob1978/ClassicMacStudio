@@ -1,0 +1,67 @@
+{
+  "machine": "Sega Mega Drive (NTSC)",
+  "emulator": "BlastEm 1.0.0 (official win64 release)",
+  "firmware": "none needed",
+  "videoStandard": "NTSC",
+  "resolution": "320x224, captured in a 640x480 window",
+  "colourMode": "16 of 512 colours",
+  "toolchain": "SGDK 2.11 (m68k GCC 13.2.0)",
+  "baseCommit": "f573408 plus the change that adds these files",
+  "captureMethod": "window capture (PrintWindow) of the emulator client area; input sent as key messages",
+  "screenshots": [
+    {
+      "file": "megadrive-canyon-strike-play.png",
+      "game": "canyon-strike",
+      "scene": "play",
+      "artifactSha256": "313f62c15dd700aa0437581f6860ea7c16529b4d9941d25fa63869fcd294b17c"
+    },
+    {
+      "file": "megadrive-cellar-chase-play.png",
+      "game": "cellar-chase",
+      "scene": "play",
+      "artifactSha256": "0aa3ff534cc363e951e4ef5654b03f568a8a88d44aff7206337118944c2e4864"
+    },
+    {
+      "file": "megadrive-comet-courier-play.png",
+      "game": "comet-courier",
+      "scene": "play",
+      "artifactSha256": "719dffd0dd48f3ece353d76f14c30a416a0d163e79608d521794cce066c00eaa"
+    },
+    {
+      "file": "megadrive-depot-shift-play.png",
+      "game": "depot-shift",
+      "scene": "play",
+      "artifactSha256": "dd48f890e5720b8155a6d48c49be555696334f5a18e70183047215495f6c64a1"
+    },
+    {
+      "file": "megadrive-lucky-reels-play.png",
+      "game": "lucky-reels",
+      "scene": "play",
+      "artifactSha256": "985077a2f7b5a9e3f3b0189699088b1ae610f3676b7c7bf5369da06a6c5d7e72"
+    },
+    {
+      "file": "megadrive-orbit-pinball-play.png",
+      "game": "orbit-pinball",
+      "scene": "play",
+      "artifactSha256": "ba034fab922a2fcde971561b41f3eb98f9eb6575cd58a15f761529d22ae98a2d"
+    },
+    {
+      "file": "megadrive-starfall-guard-play.png",
+      "game": "starfall-guard",
+      "scene": "play",
+      "artifactSha256": "cc52a08e0527a59e54ec89b2d34d201570a09987c22c3d1000df0e9ab2b9bfef"
+    },
+    {
+      "file": "megadrive-sunset-circuit-play.png",
+      "game": "sunset-circuit",
+      "scene": "play",
+      "artifactSha256": "4da209f393a1439913274eed30ead0bb92e338ef0e114f0c893d391eae072758"
+    },
+    {
+      "file": "megadrive-twentyone-table-play.png",
+      "game": "twentyone-table",
+      "scene": "play",
+      "artifactSha256": "defe9dffd40f673fcdd57599ff1f1e948189c6f8c4f50722682be74d6429e352"
+    }
+  ]
+}

@@ -95,3 +95,7 @@ Pad runs, button 1 jumps, button 2 fires. On a Master System, Start is the Pause
 The pad runs, A jumps and B fires. The screen is a window that follows the courier. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
 
 ![Comet Courier on the Atari Lynx](../../../../images/platforms/lynx-comet-courier.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.

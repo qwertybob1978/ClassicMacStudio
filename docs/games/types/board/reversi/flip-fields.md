@@ -85,3 +85,7 @@ Start begins a game against the computer (the other levels and two players need 
 ## Atari Lynx
 
 Option 1 plays the medium computer and Pause starts a two-player game; the pad moves, A places, B switches hints and Option 2 returns to the menu. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.

@@ -25,6 +25,7 @@ public static class EntityExporters
         new("sms", 256, 192),
         new("gamegear", 160, 144),
         new("lynx", 256, 192),
+        new("megadrive", 256, 192),
     ];
 
     public static IReadOnlyList<EntityScreen> SupportedScreens => Screens;

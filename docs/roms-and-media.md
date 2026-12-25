@@ -118,3 +118,8 @@ The Handy core starts the cartridges ClassicStudio builds without the console's 
 none is downloaded. The log then says that `lynxboot.img` is missing; that is expected. The boot ROM is copyrighted: if
 you own a dump of your own console's, you may put it into RetroArch's `system` folder yourself. Do not add it, or
 commercial cartridge images, to a project or to the repository.
+
+## Sega Mega Drive
+
+The programs run without console firmware, so BlastEm needs no ROM files and ClassicStudio downloads none. The builds
+are your own cartridge images. Do not add commercial cartridge images to a project or to the repository.

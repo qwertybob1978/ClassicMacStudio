@@ -86,3 +86,7 @@ Pad walks, button 1 jumps, Pause pauses. Speed in Mesen: about 19 game steps a s
 ## Atari Lynx
 
 The pad walks, A jumps and Option 2 starts again. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.

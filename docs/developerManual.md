@@ -54,6 +54,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Nintendo NES](platforms/nes.md) | cc65, Mesen |
 | [Sega Master System and Game Gear](platforms/sega.md) | Z88DK, Mesen |
 | [Atari Lynx](platforms/lynx.md) | cc65, Handy (RetroArch) |
+| [Sega Mega Drive](platforms/megadrive.md) | SGDK (m68k GCC), BlastEm |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
@@ -1592,6 +1593,26 @@ The console has no tile map hardware, and drawing a whole field of tiles takes a
 therefore keeps, for each of the two screen buffers, a bit per cell that is out of date and the places of the sprites,
 and draws everything only after a camera move, a changed rectangle or a new screen. A game that redraws unchanged cells
 costs almost nothing; one that clears the screen every step does not profit. Tests: `LynxPlatformTests`.
+
+## Sega Mega Drive
+
+`Platforms/Source/MegaDrive.cs` holds the platform `megadrive` (profiles `megadrive-ntsc`, `megadrive-pal`), the offered
+games, the build plan and `md.cmdata` (`MegaDrivePalette`).
+
+| File | Content |
+|---|---|
+| `Source/MegaDrive/md_crt0.s`, `md.ld` | 68000 vectors, SEGA header, security write, RAM set-up; ROM at 0, work RAM at `$FF0000`, stack below `$FFFE00`. A `main` that returns starts again. |
+| `Source/MegaDrive/retro_gfx_md.c`, `retro_md.h` | The `retro_gfx.h` backend: VDP patterns, hardware sprites, name table shadow copied in the vertical blank (polled, no interrupts), three-button pad as key events, PSG sound. The file comment gives the VRAM map. |
+| `Source/MegaDrive/md_libc.c` and headers | The freestanding C library subset. |
+| `Source/MegaDriveProject.cs` | Key defines and on-screen legends (reuses the NES wording). A replacement whose source line is gone throws. |
+| `Toolchains/SgdkToolchain.cs` | One `gcc` run (with `libgcc.a`, without `libmd.a`) and `objcopy`. |
+| `Toolchains/MegaDriveRom.cs` | Pads the ROM and writes titles, end address, region and checksum. |
+| `Assets/MegaDriveArtExporter.cs` | 4-bit pattern export of the Sprites and Tiles editors. |
+| `Emulators/BlastEmRunner.cs` | Starts BlastEm with a 640 x 480 window and the profile's region. |
+
+Sprite pixels of logical black use a second copy of each tile and palette lines 1..3, because colour 0 of a sprite is
+see-through. To use SGDK's own library (`libmd.a`), its start-up code and ROM header replace `md_crt0.s`. Tests:
+`MegaDrivePlatformTests`.
 
 ## Nintendo NES
 

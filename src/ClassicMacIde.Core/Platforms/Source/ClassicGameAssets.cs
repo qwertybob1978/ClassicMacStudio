@@ -228,7 +228,7 @@ public static partial class ClassicGameAssets
     {
         var source = Path.Combine(projectDirectory, sourceFolder);
         bool Has(string file) => File.Exists(Path.Combine(source, file));
-        var graphics = Has("retro_gfx_atari.c") || Has("retro_gfx_spectrum.c") || Has("retro_gfx_nes.c") || Has("retro_gfx_sega.c") || Has("retro_gfx_lynx.c");
+        var graphics = Has("retro_gfx_atari.c") || Has("retro_gfx_spectrum.c") || Has("retro_gfx_nes.c") || Has("retro_gfx_sega.c") || Has("retro_gfx_lynx.c") || Has(MegaDrive.Backend);
         if (!graphics && !Has("retro_game_atari.c") && !Has("retro_game_spectrum.c") && !Has("retro_game_vic20.c")) return null;
         bool Asset(string file) => GameWorkspace.FindData(projectDirectory, sourceFolder, file) is not null;
         bool Any(string extension) => new[] { GameWorkspace.AssetsFolder, sourceFolder }.Any(folder =>
@@ -245,7 +245,8 @@ public static partial class ClassicGameAssets
         Add(EditorIds.Sprites, graphics && (art.Any(stem => Asset(stem + SpriteDataset.FileExtension)) || Has("expedition_art.h")));
         Add(EditorIds.Tiles, graphics && Has("expedition_maps.h"));
         Add(EditorIds.Data, Has("expedition_data.h") || art.Any(stem => Has(stem + "_data.h") && Asset(stem + ".cmdata")) ||
-            Has("nes_palette.h") && Asset("nes.cmdata"));
+            Has("nes_palette.h") && Asset("nes.cmdata") ||
+            Has(MegaDrivePalette.HeaderFile) && Asset(MegaDrivePalette.PaletteFile));
         Add(EditorIds.Palette, Has(SegaArt.HeaderFile) && Asset(SegaArt.PaletteFile));
         Add(EditorIds.Level, Has("maze_level.h") && Any(LevelDocument.FileExtension));
         Add(EditorIds.Rules, Has("flip_rules.h") || Has("twentyone_rules.h"));
@@ -268,7 +269,7 @@ public static partial class ClassicGameAssets
     /// </summary>
     public static IReadOnlyList<string> Refresh(string projectDirectory, string sourceFolder, string platformId)
     {
-        if (!ClassicComputers.Includes(platformId) && platformId != Nes.Id && !Sega.Includes(platformId) && platformId != Lynx.Id) return [];
+        if (!ClassicComputers.Includes(platformId) && platformId != Nes.Id && !Sega.Includes(platformId) && platformId != Lynx.Id && platformId != MegaDrive.Id) return [];
         var source = Path.Combine(projectDirectory, sourceFolder);
         var written = new List<string>();
         string? Asset(string name) => GameWorkspace.FindData(projectDirectory, sourceFolder, name) is { } path ? File.ReadAllText(path) : null;
@@ -280,19 +281,22 @@ public static partial class ClassicGameAssets
 
         foreach (var stem in new[] { "depot", "touchline", "harbor", "watershed", "maze", "arcade", "ledge", "canyon", "crypt", "comet", "race", "pinball", "flip", "twentyone", "reels" })
         {
-            if (Handles(platformId) && Has("retro_gfx.h") && Asset(stem + SpriteDataset.FileExtension) is { } art)
+            if ((Handles(platformId) || platformId == MegaDrive.Id) && Has("retro_gfx.h") && Asset(stem + SpriteDataset.FileExtension) is { } art)
             {
                 var set = SpriteDataset.FromJson(art);
-                var problems = Sega.Includes(platformId) ? [] : set.Sprites.SelectMany((sprite, i) => sprite.Frames.SelectMany(frame => platformId == Nes.Id
+                var problems = Sega.Includes(platformId) ? [] : platformId == MegaDrive.Id ? [] : set.Sprites.SelectMany((sprite, i) => sprite.Frames.SelectMany(frame => platformId == Nes.Id
                     ? NesArt.Problems(DataSet.FromJson(Asset(NesArt.PaletteFile) ?? throw new InvalidDataException($"Missing {NesArt.PaletteFile}.")), sprite.Name, frame)
                     : Problems(platformId, sprite.Name, frame, ScaleOf(stem, i)))).ToArray();
-                EditorAssetExport.RequireValid(problems);
+                if (platformId != MegaDrive.Id) EditorAssetExport.RequireValid(problems); // the Mega Drive shows all 16 colours
                 WriteArtHeader(stem, set, name => Has(name) ? File.ReadAllText(Path.Combine(source, name)) : null, Write);
             }
 
             if (Has(stem + "_data.h") && Asset(stem + ".cmdata") is { } data)
                 Write(stem + "_data.h", stem == "depot" ? DepotLevelPack.Export(DataSet.FromJson(data)) : DataTableExporters.ToC(DataSet.FromJson(data)));
         }
+
+        if (platformId == MegaDrive.Id && Asset(MegaDrivePalette.PaletteFile) is { } mdColours)
+            Write(MegaDrivePalette.HeaderFile, MegaDrivePalette.Header(DataSet.FromJson(mdColours)));
 
         // The NES palette header follows its data set; art drawn outside the palettes is reported above.
         if (platformId == Nes.Id && Asset(NesArt.PaletteFile) is { } nesColours) Write(NesArt.HeaderFile, NesArt.Header(DataSet.FromJson(nesColours)));

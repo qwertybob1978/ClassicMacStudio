@@ -25,6 +25,8 @@ For the Exidy Sorcerer, see [Your first Sorcerer program](guides/sorcerer-first-
 For the TRS-80 Model 4 and 4P, see [Your first TRS-80 Model 4 program](guides/trs-80-first-program.md) and its
 [sample workspace](samples/trs80-first-program/).
 
+For the Sega Mega Drive, see [Your first Mega Drive cartridge](guides/megadrive-first-cartridge.md).
+
 For the Nintendo NES, see [Your first NES cartridge](guides/nes-first-cartridge.md).
 
 For the Sega Master System and Game Gear, see [Your first Sega cartridge](guides/sega-first-cartridge.md).

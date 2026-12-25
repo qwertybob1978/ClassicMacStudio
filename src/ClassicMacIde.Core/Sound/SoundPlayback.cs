@@ -39,6 +39,7 @@ public static class SoundPlaybackAdvisor
         "nes" => "Nintendo NES",
         "sms" => "Sega Master System",
         "gamegear" => "Sega Game Gear",
+        "megadrive" => "Sega Mega Drive",
         "gameboy" => "Game Boy",
         "lynx" => "Atari Lynx",
         _ => platformId,

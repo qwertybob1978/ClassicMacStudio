@@ -49,6 +49,7 @@ public static class WorkshopGameAssets
         // One Sega backend serves both consoles; the profile says which.
         "retro_gfx_sega.c" => hardware == Sega.GameGearProfile ? Sega.GameGearId : Sega.SmsId,
         "retro_gfx_lynx.c" => Lynx.Id,
+        MegaDrive.Backend => MegaDrive.Id,
         _ => "mac",
     };
 

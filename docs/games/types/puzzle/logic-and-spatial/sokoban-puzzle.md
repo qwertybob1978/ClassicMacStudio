@@ -94,3 +94,9 @@ Pad moves, button 2 undoes, button 1 with Start resets the level, Start goes to 
 ## Atari Lynx
 
 The pad moves, B undoes, Option 2 resets the level and Option 1 goes to the next one. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+![depot-shift on the Mega Drive](../../../../images/platforms/megadrive-depot-shift-play.png)

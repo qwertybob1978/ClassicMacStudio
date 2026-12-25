@@ -45,3 +45,7 @@ Pad moves, button 1 waits. On a Master System, Start is the Pause button. The ga
 ![Glass Archive on the Master System](../../../../images/platforms/sms-glass-archive.png)
 
 ![Glass Archive on the Game Gear](../../../../images/platforms/gamegear-glass-archive.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
