@@ -66,13 +66,46 @@ internal static class MarsBoot
         """;
 
     // Install a RAM-side copy routine before switching away from the boot ROM bank.
-    internal static string Ultimate(string payload) => $$"""
+    // With art (the large tile edition) the data first goes from the bank after the program into REU bank 3.
+    internal static string Ultimate(string payload, string? art = null)
+    {
+        var fill = art is null ? "" : """
+
+                lda #<((art - image) / $2000)  ; the art starts on a bank boundary
+                sta $DE00
+                lda #$00
+                sta $DF02
+                sta $DF04
+                sta $DF05
+                sta $DF09
+                sta $DF0A
+                lda #$80
+                sta $DF03
+                lda #$03
+                sta $DF06
+                lda #<(art_end - art)
+                sta $DF07
+                lda #>(art_end - art)
+                sta $DF08
+                lda #$90                       ; execute at once: C64 to REU
+                sta $DF01
+            """;
+        var data = art is null ? "" : $"""
+
+                .res (((* - image) + $1FFF) / $2000) * $2000 - (* - image), $FF
+            art:
+                .include "{AssemblerPath(art)}"
+            art_end:
+                .assert art_end - art <= $2000, error, "the large tile art must fit one 8 KB bank"
+            """;
+        return $$"""
         .setcpu "6502"
         source = $FB
         destination = $FD
         remaining = $F7
         bank = $F9
         .segment "CODE"
+            image:
             .word boot, boot
             .byte $C3, $C2, $CD, $38, $30
         boot:
@@ -84,13 +117,13 @@ internal static class MarsBoot
             jsr $FF87
             jsr $FF8A
             jsr $FF81
-            ldx #(code_end - code - 1)
-        :   lda code,x
-            sta $0334,x
+            ldx #<(code_end - code)
+        :   lda code - 1,x
+            sta $0333,x
             dex
-            bpl :-
+            bne :-
             jmp $0334
-        code:
+        code:{{fill}}
             lda #1
             sta bank
             sta $DE00
@@ -140,9 +173,10 @@ internal static class MarsBoot
             .res $2000 - (* - boot) - 9, $FF
         payload:
             .incbin "{{AssemblerPath(payload)}}", 2
-        payload_end:
+        payload_end:{{data}}
 
         """;
+    }
 
     private static string AssemblerPath(string path) => path.Replace('\\', '/');
 }

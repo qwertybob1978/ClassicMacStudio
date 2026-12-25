@@ -97,6 +97,12 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             return templates.Where(template => DualScreenEditions.Offers(template.Id)).ToArray();
         }
 
+        if (softwareType == RetroSoftwareType.Game && hardware.Id is PlatformFamily.UltimateU64 or PlatformFamily.UltimateElite2 &&
+            templates.Any(template => template.Id == PortableGameTemplate.MarsId + PortableGameTemplate.GraphicsSuffix))
+        {
+            templates = [.. templates, MarsProjectAssets.LargeTemplate];
+        }
+
         return _lvgl && softwareType == RetroSoftwareType.Desktop
             ? [.. templates, new RetroProjectTemplate(
                 AmigaLvglForm.TemplateId, "LVGL form",
@@ -115,7 +121,15 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     public MacTemplateOutput CreateProject(string templateId, string projectName, MacTargetProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        var output = CreateEdition(templateId, projectName, profile);
+        var large = templateId == MarsProjectAssets.LargeTemplateId;
+        var output = CreateEdition(large ? PortableGameTemplate.MarsId + PortableGameTemplate.GraphicsSuffix : templateId, projectName, profile);
+        if (large)
+        {
+            var edition = output.SourceFiles.ToDictionary(file => file.Key, file => file.Value);
+            MarsProjectAssets.MakeLarge(edition);
+            return output with { SourceFiles = edition };
+        }
+
         if (!DualScreenEditions.IsDual(profile.Id))
         {
             return output;

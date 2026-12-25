@@ -450,6 +450,7 @@ public partial class MainWindow
     {
         var source = Path.Combine(project, ProjectSourceFolder);
         LevelProjectAssets.Refresh(project, ProjectSourceFolder, _platform.Id);
+        ClassicMacIde.Core.Platforms.Source.SplitScreenProject.Refresh(project, ProjectSourceFolder);
         // Atari 8-bit, Spectrum and VIC-20: art, tables, rules, map, sound and track; art outside the machine's limits is reported.
         ClassicMacIde.Core.Platforms.Source.ClassicGameAssets.Refresh(project, ProjectSourceFolder, _platform.Id);
         foreach (var path in modified.Where(p => p.EndsWith(".cmdata", StringComparison.OrdinalIgnoreCase)))

@@ -110,7 +110,11 @@ public sealed record SourceBuildPlan(
                     steps.Add(cc65.CreateBuild(
                         Source.Petwin.C128Native.IsNative(profileId) ? "c128" : "c64", sources, program, projectDirectory, graphics,
                         fps: fps, c64Spans: graphics && settings("RETRO_C64_SPANS") == "1",
-                        defines: ultimate ? Cc65Toolchain.UltimateDefines(profileId)
+                        defines: ultimate
+                            // The large tile edition keeps its screen and bitmap at $C800 and above: the C stack moves below.
+                            ? IsLargeMars(sourceDirectory)
+                                ? [.. Cc65Toolchain.UltimateDefines(profileId), "-Wl", "-D,__HIMEM__=0xC800,-D,__STACKSIZE__=0x0500"]
+                                : Cc65Toolchain.UltimateDefines(profileId)
                             : !dual ? null
                             // A game's screen and bitmap start at $8800: the C stack moves below them.
                             : graphics ? ["-DDUAL_SCREEN", "-Wl", "-D,__HIMEM__=0x8800,-D,__STACKSIZE__=0x0300"]
@@ -144,7 +148,12 @@ public sealed record SourceBuildPlan(
                         var image = Path.Combine(buildDirectory, "mars-cartridge.bin");
                         cartridge = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".crt");
                         var crtPath = cartridge;
-                        files.Add(new BuildFile(loader, MarsBoot.Ultimate(program)));
+                        var art = IsLargeMars(sourceDirectory) ? Path.Combine(sourceDirectory, "mars_large_art.inc") : null;
+                        if (art is not null && !File.Exists(art)) missing.Add("the large tile art (mars_large_art.inc)");
+                        // ca65 does not open an absolute include path on Windows: it is given relative to the loader.
+                        files.Add(new BuildFile(loader, MarsBoot.Ultimate(program, art is null ? null : Path.GetRelativePath(buildDirectory, art))));
+                        // The large tile edition only runs from the cartridge: it brings the tiles.
+                        if (art is not null) runPath = cartridge;
                         steps.Add(MarsBoot.Assemble(cc65, projectDirectory, loader, image, "0x8000"));
                         post.Add(() => File.WriteAllBytes(crtPath, CrtWriter.MagicDesk("MARS CONQUEST", File.ReadAllBytes(image))));
                     }
@@ -453,4 +462,10 @@ public sealed record SourceBuildPlan(
             ? Directory.EnumerateFiles(folder, "*.d71", SearchOption.TopDirectoryOnly).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).FirstOrDefault()
             : null;
     }
+    private static bool IsLargeMars(string sourceDirectory)
+    {
+        var edition = Path.Combine(sourceDirectory, "mars_edition.h");
+        return File.Exists(edition) && File.ReadAllText(edition).Contains("#define MARS_LARGE 1", StringComparison.Ordinal);
+    }
+
 }

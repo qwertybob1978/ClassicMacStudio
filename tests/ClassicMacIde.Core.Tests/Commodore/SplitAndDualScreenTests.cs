@@ -115,6 +115,29 @@ public sealed class SplitAndDualScreenTests
         }
     }
 
+    [Theory]
+    [InlineData(PlatformFamily.UltimateU64)]
+    [InlineData(PlatformFamily.UltimateElite2)]
+    public void LargeTileMarsBuildsWithAReuCartridge(string profileId)
+    {
+        if (Build("c64u", profileId, MarsProjectAssets.LargeTemplateId, "mars-large-" + profileId) is { } plan)
+        {
+            var source = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(plan.ProgramPath))!, "src");
+            Assert.Contains("#define MARS_LARGE 1", File.ReadAllText(Path.Combine(source, "mars_edition.h")));
+            Assert.Contains("77,76,84,49", File.ReadAllText(Path.Combine(source, "mars_large_art.inc")));
+            Assert.Equal(plan.CartridgePath, plan.RunPath);
+
+            // Editing the large tiles and saving re-exports the data the cartridge carries.
+            var project = Path.GetDirectoryName(source)!;
+            var art = GameWorkspace.FindData(project, "src", "mars_large.cmsprites")!;
+            var sprites = SpriteDataset.FromJson(File.ReadAllText(art));
+            sprites.Sprites.First(item => item.Name == "sand").Frames[0].Set(0, 0, 1);
+            File.WriteAllText(art, sprites.ToJson());
+            Assert.Contains("mars_large_art.inc", MarsProjectAssets.Refresh(project, "src"));
+            Assert.True(File.Exists(plan.CartridgePath), "no cartridge");
+        }
+    }
+
     /// <summary>Creates the workspace and runs its build; null when cc65 is not installed.</summary>
     internal static SourceBuildPlan? Build(string platformId, string profileId, string templateId, string folder)
     {

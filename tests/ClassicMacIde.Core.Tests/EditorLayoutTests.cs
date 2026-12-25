@@ -9,6 +9,53 @@ public sealed class EditorLayoutTests
     private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "msx"];
 
     [Theory]
+    [InlineData("c64", "c64-pal", true, true)]
+    [InlineData("c64", "c128-native-40", true, true)]
+    [InlineData("c64", "c128-native-80", false, true)]
+    [InlineData("amiga", null, false, false)]
+    public void SplitScreenAndManualEditorsFollowTheMachine(string platformId, string? hardwareId, bool split, bool manual)
+    {
+        var capable = EditorLayouts.Capabilities(platformId, hardwareId);
+        Assert.Equal(split, capable.Has(EditorIds.Split));
+        Assert.Equal(manual, capable.Has(EditorIds.Manual));
+        foreach (var kind in Enum.GetValues<ProjectKind>())
+        {
+            var defaults = EditorLayouts.Defaults(platformId, kind, null, hardwareId);
+            Assert.False(defaults.Has(EditorIds.Split));
+            Assert.False(defaults.Has(EditorIds.Manual));
+        }
+    }
+
+    [Fact]
+    public void AProjectWithASplitScreenOrAManualShowsItsEditor()
+    {
+        var directory = Directory.CreateTempSubdirectory("cms-split-layout-");
+        try
+        {
+            Assert.Empty(EditorLayouts.ProjectEditors(directory.FullName));
+            var split = Directory.CreateDirectory(Path.Combine(directory.FullName, "assets", "split"));
+            File.WriteAllText(Path.Combine(split.FullName, "screen.cmsplit"), "{}");
+            var editors = EditorLayouts.ProjectEditors(directory.FullName);
+            Assert.Equal([EditorIds.Split], editors);
+            var layout = EditorLayouts.Resolve("c64", ProjectKind.Application, null, EditorPrefs.Empty, "c64-pal", editors);
+            Assert.True(layout.Split);
+            Assert.False(layout.Manual);
+
+            var manual = Directory.CreateDirectory(Path.Combine(directory.FullName, "assets", "manual"));
+            File.WriteAllText(Path.Combine(manual.FullName, "manual.cmmanual"), "Page");
+            editors = EditorLayouts.ProjectEditors(directory.FullName);
+            Assert.True(EditorLayouts.Resolve("c64", ProjectKind.Game, null, EditorPrefs.Empty, "c128-native-dual-d", editors).Manual);
+            Assert.False(EditorLayouts.Resolve("amiga", ProjectKind.Application, null, EditorPrefs.Empty, null, editors).Split);
+            var hidden = EditorLayouts.Resolve("c64", ProjectKind.Application, null, new EditorPrefs([], [EditorIds.Split]), "c64-pal", editors);
+            Assert.False(hidden.Split);
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Theory]
     [InlineData("mac", "ss_mac.c")]
     [InlineData("dos-x86", "wp_dos_text.c")]
     [InlineData("amiga", "ss_config.h")]
