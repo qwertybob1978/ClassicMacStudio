@@ -23,6 +23,9 @@ public sealed record BasicTargetProfile(
     public bool? Has(string capability) =>
         BasicTargets.CapabilityNames.Contains(capability) ? Capabilities.Contains(capability) : null;
 
+    /// <summary>An 8-bit machine, where the libraries keep smaller tables.</summary>
+    public bool SmallMemory => Backend is not ("dos" or "amiga" or "stdio" or "st" or "riscos" or "mac");
+
     /// <summary>Whether this is the named platform; null for a name RetroBASIC does not know.</summary>
     public bool? IsPlatform(string name) =>
         BasicTargets.KnownPlatformNames.Contains(name) ? PlatformNames.Contains(name) : null;
@@ -34,7 +37,7 @@ public sealed record BasicTargetProfile(
 /// </summary>
 public static class BasicTargets
 {
-    private const string Color = "color", Sound = "sound", Timer = "timer";
+    private const string Color = "color", Sound = "sound", Timer = "timer", Files = "files", Windows = "windows";
 
     /// <summary>
     /// The capability names of <c>HAS("x")</c>. Those no platform has yet (graphics, joystick, ...) are known names that
@@ -50,30 +53,30 @@ public static class BasicTargets
 
     private static readonly Dictionary<string, Platform> Supported = new(StringComparer.Ordinal)
     {
-        ["dos-x86"] = new("dos", ["dos-x86", "dos"], [Color, Sound, Timer]),
-        ["amiga"] = new("amiga", ["amiga"], [Sound, Timer]),
-        ["c64"] = new("cbm", ["c64"], [Color, Sound, Timer]),
-        ["c64u"] = new("cbm", ["c64u", "c64"], [Color, Sound, Timer]),
-        ["apple2"] = new("apple", ["apple2", "apple"], [Sound]),
-        ["cpm-z80"] = new("cpm", ["cpm-z80", "cpm"], [Sound]),
-        ["atari8"] = new("atari", ["atari8", "atari"], [Sound, Timer]),
+        ["dos-x86"] = new("dos", ["dos-x86", "dos"], [Color, Sound, Timer, Files]),
+        ["amiga"] = new("amiga", ["amiga"], [Sound, Timer, Files]),
+        ["c64"] = new("cbm", ["c64"], [Color, Sound, Timer, Files]),
+        ["c64u"] = new("cbm", ["c64u", "c64"], [Color, Sound, Timer, Files]),
+        ["apple2"] = new("apple", ["apple2", "apple"], [Sound, Files]),
+        ["cpm-z80"] = new("cpm", ["cpm-z80", "cpm"], [Sound, Files]),
+        ["atari8"] = new("atari", ["atari8", "atari"], [Sound, Timer, Files]),
         ["zx-spectrum"] = new("spectrum", ["zx-spectrum", "spectrum"], [Color, Sound, Timer]),
-        ["vic20"] = new("cbm", ["vic20", "vic"], [Color, Timer]),
+        ["vic20"] = new("cbm", ["vic20", "vic"], [Color, Timer, Files]),
         ["msx"] = new("msx", ["msx"], [Sound, Timer]),
-        ["pet"] = new("cbm", ["pet"], [Timer]),
-        ["plus4"] = new("cbm", ["plus4"], [Color, Timer]),
+        ["pet"] = new("cbm", ["pet"], [Timer, Files]),
+        ["plus4"] = new("cbm", ["plus4"], [Color, Timer, Files]),
         ["oric"] = new("atmos", ["oric"], [Timer]),
         ["bbc"] = new("bbc", ["bbc"], [Sound]),
         ["cpc"] = new("cpc", ["cpc"], [Sound, Timer]),
-        ["osborne1"] = new("osborne", ["osborne1", "osborne", "cpm"], [Sound]),
+        ["osborne1"] = new("osborne", ["osborne1", "osborne", "cpm"], [Sound, Files]),
+        ["atari-st"] = new("st", ["atari-st"], [Timer, Files]),
+        ["archimedes"] = new("riscos", ["archimedes", "riscos"], [Timer]),
+        ["riscpc"] = new("riscos", ["riscpc", "riscos"], [Timer]),
     };
 
     private static readonly Dictionary<string, string> UnsupportedPlatforms = new(StringComparer.Ordinal)
     {
         ["mac"] = "RetroBASIC has no Macintosh console yet.",
-        ["atari-st"] = "RetroBASIC has no Atari ST console yet.",
-        ["archimedes"] = "RetroBASIC has no RISC OS console yet.",
-        ["riscpc"] = "RetroBASIC has no RISC OS console yet.",
         ["trs80"] = "RetroBASIC has no TRS-80 console yet.",
         ["nes"] = "RetroBASIC has no NES console yet, and the NES has no keyboard.",
         ["sorcerer"] = "RetroBASIC has no Exidy Sorcerer console yet.",
@@ -88,6 +91,13 @@ public static class BasicTargets
         Supported.Values.SelectMany(platform => platform.Names)
             .Concat(UnsupportedPlatforms.Keys).Concat(["c128"]),
         StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The platforms where <c>OPTION WINDOWS GRAPHICAL</c> draws real widgets (<c>retro_window_lvgl.c</c>). A platform
+    /// joins when it has a BASIC target, its LVGL runtime offers <c>lvgl_host.h</c> and its build takes the stage's sources.
+    /// </summary>
+    public static IReadOnlySet<string> GraphicalWindowPlatforms { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { "amiga" };
 
     public static bool Supports(string platformId) => Supported.ContainsKey(platformId);
 
@@ -119,7 +129,8 @@ public static class BasicTargets
 
         return new BasicTargetProfile(
             platformId, profileId, name, platform.Backend,
-            new HashSet<string>(platform.Capabilities, StringComparer.OrdinalIgnoreCase),
+            // Every machine with a console has windows: graphical where there is a desktop, else drawn with characters.
+            new HashSet<string>(platform.Capabilities.Append(Windows), StringComparer.OrdinalIgnoreCase),
             new HashSet<string>(names, StringComparer.OrdinalIgnoreCase));
     }
 
@@ -128,6 +139,7 @@ public static class BasicTargets
         ["dos-x86"] = "MS-DOS", ["amiga"] = "Amiga", ["c64"] = "Commodore 64", ["c64u"] = "Commodore 64 Ultimate",
         ["apple2"] = "Apple II", ["cpm-z80"] = "CP/M", ["atari8"] = "Atari 8-bit", ["zx-spectrum"] = "ZX Spectrum",
         ["vic20"] = "VIC-20", ["msx"] = "MSX", ["pet"] = "Commodore PET", ["plus4"] = "Plus/4 and C16",
+        ["atari-st"] = "Atari ST", ["archimedes"] = "Archimedes", ["riscpc"] = "Risc PC",
         ["oric"] = "Oric", ["bbc"] = "BBC Micro", ["cpc"] = "Amstrad CPC", ["osborne1"] = "Osborne 1",
     };
 

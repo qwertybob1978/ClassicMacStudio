@@ -21,7 +21,11 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
 
 ## RetroBASIC and LVGL
 
-- [~] Extend RetroBASIC to full usability, with desktop windows and LVGL statements ([plan](retrobasic-plan.md)).
+- [~] Extend RetroBASIC to full usability, with desktop windows and LVGL statements (plan: `retrobasic-plan.md`, local).
+  Done: windows, controls, menus and events (GEM, Wimp, Workbench, text; LVGL widgets on the Amiga), `SELECT CASE`,
+  text files, Atari ST / Archimedes / Risc PC targets, completion, outline and renumbering.
+  Open: `FORM LOAD` of designer forms, graphics and sound for games, `TYPE`, `ON ERROR`, `LONG`, floating point,
+  array parameters, `IMPORT`, Macintosh target, LVGL from BASIC beyond the Amiga, run check of the RISC OS windows.
 - [x] LVGL on every platform that can carry it: Macintosh, Amiga, Atari ST, Archimedes A440, Risc PC and DOS.
 - [ ] LVGL follow-ups: send input to the programs in the emulators; run the STE, A7000 and colour Mac full-screen
   profiles; hide or port the Amiga 500 full-screen form (fails on Kickstart 1.3); New Project preview images.
@@ -76,7 +80,7 @@ rail shooters, networked games, hex wargames, beat-em-up, isometric action, musi
 
 ## New platforms
 
-From the [platform master plan](classicstudio-platform-master-plan.md). None is started.
+From the platform master plan (`classicstudio-platform-master-plan.md`, local). None is started.
 
 - [ ] ColecoVision, Cambridge Z88, SAM Coupé, Amstrad PCW, Enterprise 64/128.
 - [ ] PC Engine, ZX81, Sharp MZ, NEC PC-8801, Philips P2000T.
@@ -100,7 +104,7 @@ From the [platform master plan](classicstudio-platform-master-plan.md). None is 
 
 - [ ] The RetroBASIC plan still says nothing is implemented.
 - [ ] [Documentation review](documentation-review.md): seven verification gaps.
-- [ ] Tidy the old [feature port plan](feature-port-plan.md) and [toolchain inventory](toolchain-inventory.md).
+- [ ] Tidy the old feature port plan (`feature-port-plan.md`, local) and [toolchain inventory](toolchain-inventory.md).
 
 ## Progress log
 

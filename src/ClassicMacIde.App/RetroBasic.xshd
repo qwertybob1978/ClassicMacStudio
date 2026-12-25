@@ -25,6 +25,7 @@
       <Word>RETURN</Word><Word>SHARED</Word><Word>SHL</Word><Word>SHR</Word><Word>SLEEP</Word><Word>STATIC</Word>
       <Word>STEP</Word><Word>STOP</Word><Word>SUB</Word><Word>SWAP</Word><Word>THEN</Word><Word>TO</Word>
       <Word>UNTIL</Word><Word>WEND</Word><Word>WHILE</Word><Word>XOR</Word>
+      <Word>SELECT</Word><Word>CASE</Word><Word>IS</Word><Word>WINDOW</Word><Word>MENU</Word><Word>MENUITEM</Word><Word>LABEL</Word><Word>BUTTON</Word><Word>CHECKBOX</Word><Word>RADIO</Word><Word>TEXTBOX</Word><Word>LISTBOX</Word><Word>SLIDER</Word><Word>PROGRESS</Word><Word>PANEL</Word><Word>SHOW</Word><Word>HIDE</Word><Word>WAIT</Word><Word>EVENTS</Word><Word>DOEVENTS</Word><Word>QUIT</Word><Word>MSGBOX</Word><Word>CLICK</Word><Word>CHANGE</Word><Word>CLOSE</Word><Word>KEY</Word><Word>OPEN</Word><Word>OUTPUT</Word><Word>APPEND</Word><Word>KILL</Word><Word>WRITE</Word>
     </Keywords>
     <Keywords color="Type">
       <Word>BYTE</Word><Word>INTEGER</Word><Word>STRING</Word>
@@ -35,7 +36,7 @@
       <Word>LCASE$</Word><Word>LEFT$</Word><Word>LEN</Word><Word>LTRIM$</Word><Word>MAX</Word><Word>MID$</Word>
       <Word>MIN</Word><Word>PLATFORM</Word><Word>POS</Word><Word>RIGHT$</Word><Word>RND</Word><Word>RTRIM$</Word>
       <Word>SGN</Word><Word>SPACE$</Word><Word>SPC</Word><Word>SQR</Word><Word>STR$</Word><Word>STRING$</Word>
-      <Word>TAB</Word><Word>TIMER</Word><Word>UCASE$</Word><Word>VAL</Word>
+      <Word>CONFIRM</Word><Word>EOF</Word><Word>FILEEXISTS</Word><Word>INPUTBOX$</Word><Word>KEYCODE</Word><Word>SENDER</Word><Word>TAB</Word><Word>TIMER</Word><Word>UCASE$</Word><Word>VAL</Word>
     </Keywords>
     <Rule color="Number">\b\d+\b|&amp;[Hh][0-9A-Fa-f]+|&amp;[Bb][01]+</Rule>
   </RuleSet>

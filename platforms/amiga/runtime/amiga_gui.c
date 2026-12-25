@@ -26,6 +26,7 @@
 
 #include "cs_gui.h"
 #include "c2p.h"
+#include "lvgl_host.h"
 
 /* A project can ask for another screen with src/gui_config.h: GUI_WIDTH, GUI_HEIGHT and GUI_INTERLACE (640 x 512 hires interlaced). */
 #if defined(__has_include)
@@ -308,9 +309,25 @@ int cs_gui_step(void)
 
 void cs_gui_close(void)
 {
-    FreeMem(chunky, (ULONG)GUI_WIDTH * GUI_HEIGHT);
-    CloseWindow(window);
+    if (!screen) return;   /* safe to call twice: BASIC also registers it with atexit() */
+    if (chunky) FreeMem(chunky, (ULONG)GUI_WIDTH * GUI_HEIGHT);
+    if (window) CloseWindow(window);
     CloseScreen(screen);
+    chunky = NULL;
+    window = NULL;
+    screen = NULL;
     CloseLibrary((struct Library *)GfxBase);
     CloseLibrary((struct Library *)IntuitionBase);
+}
+
+/* lvgl_host.h, for a program that runs its own loop inside form_create() (RetroBASIC windows). */
+void lvgl_host_step(void) { (void)cs_gui_step(); }
+void lvgl_host_quit(void) { quit = 1; }
+void lvgl_host_shutdown(void) { cs_gui_close(); }
+
+int lvgl_host_take_quit(void)
+{
+    int asked = quit;
+    quit = 0;
+    return asked;
 }

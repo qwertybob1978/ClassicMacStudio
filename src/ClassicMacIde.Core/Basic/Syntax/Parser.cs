@@ -73,10 +73,9 @@ public sealed class Parser
 
         Add("graphics and games", "SCREEN", "PSET", "PRESET", "LINE", "CIRCLE", "PAINT", "TILE", "TILES", "SPRITE", "PRESENT",
             "SOUND", "PLAY", "MUSIC", "SFX", "LEVEL", "WAIT");
-        Add("applications", "TYPE", "SELECT", "OPEN", "CLOSE", "WRITE", "GET", "PUT", "SEEK", "KILL", "NAME", "LPRINT",
-            "RESUME", "ERROR", "ENUM");
+        Add("applications", "TYPE", "GET", "PUT", "SEEK", "NAME", "LPRINT", "RESUME", "ERROR", "ENUM");
         Add("hardware access", "PEEK", "POKE", "PEEKW", "POKEW", "INP", "OUT", "MOUSE", "DEFSNG", "DEFLNG");
-        Add("windows and forms", "WINDOW", "SHOW", "MSGBOX", "DOEVENTS", "FORM");
+        Add("form designer", "FORM");
         Add("platform libraries", "IMPORT");
         return result;
     }
@@ -148,6 +147,9 @@ public sealed class Parser
             case "ELSE": return "ELSE";
             case "ELSEIF": return "ELSEIF";
             case "ENDIF": return "END IF";
+            case "CASE": return "CASE";
+            case "END" when Peek(1).Is("SELECT"): return "END SELECT";
+            case "END" when Peek(1).Is("WINDOW"): return "END WINDOW";
             case "END" when Peek(1).Is("IF"): return "END IF";
             case "END" when Peek(1).Is("SUB"): return "END SUB";
             case "END" when Peek(1).Is("FUNCTION"): return "END FUNCTION";
@@ -218,6 +220,8 @@ public sealed class Parser
 
         var next = Peek(1);
         var assignment = next.IsSymbol("=");
+        // "name.PROPERTY = value", "name.ADD text", "name.CLEAR".
+        if (next.IsSymbol(".") && !ReservedWords.Contains(token.Upper)) return ParseMember();
         if (token.Suffix == '\0')
         {
             switch (token.Upper)
@@ -336,6 +340,53 @@ public sealed class Parser
                 case "RANDOMIZE":
                     _index++;
                     return ParseConsole(token.Pos, token.Upper);
+                case "SELECT":
+                    _index++;
+                    return ParseSelect(token.Pos);
+                case "WINDOW" when !assignment && next.Kind == TokenKind.Identifier:
+                    _index++;
+                    if (!topLevel) Fail("WINDOW stands in the main program, outside every block.");
+                    return ParseWindow(token.Pos);
+                case "SHOW" when !assignment && !_procedures.Contains(token.Text):
+                    _index++;
+                    return new GuiStmt(token.Pos, "SHOW", [ParseExpression()]);
+                case "HIDE" or "DOEVENTS" or "QUIT" when !assignment && !_procedures.Contains(token.Text) && (next.Kind == TokenKind.EndOfLine || next.IsSymbol(":") || next.Is("ELSE") || _index + 1 >= _tokens.Count):
+                    _index++;
+                    return new GuiStmt(token.Pos, token.Upper, []);
+                case "WAIT" when next.Is("EVENTS"):
+                    _index += 2;
+                    return new GuiStmt(token.Pos, "WAIT", []);
+                case "MSGBOX" when !assignment && !_procedures.Contains(token.Text):
+                {
+                    _index++;
+                    var args = new List<Expr> { ParseExpression() };
+                    if (TrySymbol(",")) args.Add(ParseExpression());
+                    return new GuiStmt(token.Pos, "MSGBOX", args);
+                }
+
+                case "OPEN" when !assignment && !next.IsSymbol("(") && !_procedures.Contains(token.Text):
+                    _index++;
+                    return ParseOpen(token.Pos);
+                case "CLOSE" when !assignment && !_procedures.Contains(token.Text):
+                {
+                    _index++;
+                    var channels = new List<Expr>();
+                    while (!AtEndOfStatement && !Current.Is("ELSE"))
+                    {
+                        TrySymbol("#");
+                        channels.Add(ParseExpression());
+                        if (!TrySymbol(",")) break;
+                    }
+
+                    return new FileStmt(token.Pos, "CLOSE", channels);
+                }
+
+                case "KILL" when !assignment && !_procedures.Contains(token.Text):
+                    _index++;
+                    return new FileStmt(token.Pos, "KILL", [ParseExpression()]);
+                case "WRITE" when next.IsSymbol("#"):
+                    _index++;
+                    return ParsePrint(token.Pos, write: true);
                 case "OPTION":
                     _index++;
                     return ParseOption(token.Pos);
@@ -422,7 +473,7 @@ public sealed class Parser
             }
         }
 
-        if (Current.IsSymbol(".")) Fail("Records (TYPE and fields) are not available yet in RetroBASIC (planned: applications).");
+        if (Current.IsSymbol(".")) Fail("A property or a record field cannot be used here (records are planned for applications).");
         return new NameExpr(token.Pos, token.Text, token.Suffix, args);
     }
 
@@ -445,10 +496,10 @@ public sealed class Parser
         return new MidAssignStmt(pos, target, start, count, ParseExpression());
     }
 
-    private PrintStmt ParsePrint(SourcePos pos)
+    private PrintStmt ParsePrint(SourcePos pos, bool write = false)
     {
         var items = new List<PrintItem>();
-        if (Current.IsSymbol("#")) Fail("Files are not available yet in RetroBASIC (planned: applications).");
+        var channel = ParseChannel();
         while (!AtEndOfStatement && !Current.Is("ELSE"))
         {
             if (Current.IsSymbol(";") || Current.IsSymbol(","))
@@ -464,14 +515,23 @@ public sealed class Parser
             items.Add(new PrintItem(value, separator));
         }
 
-        return new PrintStmt(pos, items);
+        return new PrintStmt(pos, items) { Channel = channel, Write = write };
+    }
+
+    /// <summary>"#n," in PRINT, WRITE and INPUT; null when there is none.</summary>
+    private Expr? ParseChannel()
+    {
+        if (!TrySymbol("#")) return null;
+        var channel = ParseExpression();
+        if (!AtEndOfStatement && !TrySymbol(",")) Expect(";");
+        return channel;
     }
 
     private InputStmt ParseInput(SourcePos pos, bool line)
     {
         var prompt = "";
         var question = !line;
-        if (Current.IsSymbol("#")) Fail("Files are not available yet in RetroBASIC (planned: applications).");
+        var channel = ParseChannel();
         if (Current.Kind == TokenKind.String)
         {
             prompt = Next().Text;
@@ -482,7 +542,7 @@ public sealed class Parser
         var targets = new List<NameExpr>();
         do targets.Add(ParseTarget()); while (TrySymbol(","));
         if (line && targets.Count != 1) Fail("LINE INPUT reads one string variable.");
-        return new InputStmt(pos, prompt, question, targets, line);
+        return new InputStmt(pos, prompt, question, targets, line) { Channel = channel };
     }
 
     private ConsoleStmt ParseConsole(SourcePos pos, string keyword)
@@ -546,10 +606,15 @@ public sealed class Parser
         return new LabelRef(token.Upper, token.Pos);
     }
 
-    private OnStmt ParseOn(SourcePos pos)
+    private Stmt ParseOn(SourcePos pos)
     {
         if (Current.Is("ERROR")) Fail("ON ERROR is not available yet in RetroBASIC (planned: applications).");
-        if (Current.Is("TIMER") || Current.Is("KEY") || Current.Is("HIT")) Fail("Events are not available yet in RetroBASIC (planned: applications).");
+        if (Current.Is("HIT")) Fail("Sprite collision events are not available yet in RetroBASIC (planned: graphics and games).");
+        if (Current.Is("CLICK") || Current.Is("CHANGE") || Current.Is("SELECT") || Current.Is("CLOSE") || Current.Is("KEY") ||
+            Current.Is("TIMER") && Peek(1).IsSymbol("("))
+        {
+            return ParseOnEvent(pos);
+        }
         var selector = ParseExpression();
         var gosub = TryKeyword("GOSUB");
         if (!gosub) ExpectKeyword("GOTO");
@@ -914,6 +979,254 @@ public sealed class Parser
         return false;
     }
 
+    // ---- SELECT CASE ----
+
+    private SelectStmt ParseSelect(SourcePos pos)
+    {
+        ExpectKeyword("CASE");
+        var selector = ParseExpression();
+        var cases = new List<CaseBranch>();
+        List<Stmt>? elseBody = null;
+        var before = new List<Stmt>();
+        var end = ParseBlock(before);
+        if (before.Any(statement => statement is not LabelStmt)) _diagnostics.Error(before[0].Pos, "Statements after SELECT CASE stand in a CASE.");
+        while (end == "CASE")
+        {
+            _index++;
+            var body = new List<Stmt>();
+            if (TryKeyword("ELSE"))
+            {
+                if (elseBody is not null) _diagnostics.Error(pos, "SELECT CASE has one CASE ELSE.");
+                elseBody = body;
+            }
+            else
+            {
+                if (elseBody is not null) _diagnostics.Error(Current.Pos, "CASE ELSE is the last CASE.");
+                var tests = new List<CaseTest>();
+                try
+                {
+                    do
+                    {
+                        if (TryKeyword("IS"))
+                        {
+                            var op = Next().Text;
+                            if (op is not ("=" or "<>" or "<" or ">" or "<=" or ">=")) Fail("CASE IS is followed by a comparison.");
+                            tests.Add(new CaseTest(ParseExpression(), null, op));
+                        }
+                        else
+                        {
+                            var value = ParseExpression();
+                            tests.Add(new CaseTest(value, TryKeyword("TO") ? ParseExpression() : null, null));
+                        }
+                    }
+                    while (TrySymbol(","));
+                }
+                catch (SyntaxError)
+                {
+                    SkipLine();
+                }
+
+                cases.Add(new CaseBranch(tests, body));
+            }
+
+            end = ParseBlock(body);
+        }
+
+        if (end == "END SELECT") _index += 2;
+        else _diagnostics.Error(pos, "SELECT CASE without END SELECT.");
+        return new SelectStmt(pos, selector, cases, elseBody);
+    }
+
+    // ---- windows ----
+
+    private static readonly HashSet<string> ControlKinds = new(StringComparer.Ordinal)
+    {
+        "LABEL", "BUTTON", "CHECKBOX", "RADIO", "TEXTBOX", "LISTBOX", "SLIDER", "PROGRESS", "PANEL", "MENU", "MENUITEM",
+    };
+
+    private WindowStmt ParseWindow(SourcePos pos)
+    {
+        var name = Next().Text;
+        Expr? title = null;
+        var frame = new List<Expr>();
+        try
+        {
+            if (TrySymbol(",")) title = ParseExpression();
+            while (frame.Count < 4 && TrySymbol(",")) frame.Add(ParseExpression());
+            if (!AtEndOfStatement) Fail($"Expected the end of the line before '{Current.Text}'.");
+        }
+        catch (SyntaxError)
+        {
+            SkipLine();
+        }
+
+        var controls = new List<ControlSyntax>();
+        var closed = false;
+        while (_index < _tokens.Count)
+        {
+            if (Current.Kind == TokenKind.EndOfLine || Current.IsSymbol(":"))
+            {
+                _index++;
+                continue;
+            }
+
+            if (Current.Is("END") && Peek(1).Is("WINDOW"))
+            {
+                _index += 2;
+                closed = true;
+                break;
+            }
+
+            if (Current.Is("END") && Peek(1).Is("MENU"))
+            {
+                _index += 2;
+                continue;
+            }
+
+            try
+            {
+                controls.Add(ParseControl());
+                if (!AtEndOfStatement) Fail($"Expected the end of the line before '{Current.Text}'.");
+            }
+            catch (SyntaxError)
+            {
+                SkipLine();
+            }
+        }
+
+        if (!closed) _diagnostics.Error(pos, $"WINDOW {name} has no END WINDOW.");
+        return new WindowStmt(pos, name, title, frame, controls);
+    }
+
+    private ControlSyntax ParseControl()
+    {
+        var token = Current;
+        if (token.Kind != TokenKind.Identifier || !ControlKinds.Contains(token.Upper))
+        {
+            Fail("Inside WINDOW stand LABEL, BUTTON, CHECKBOX, RADIO, TEXTBOX, LISTBOX, SLIDER, PROGRESS, PANEL, MENU and MENUITEM.");
+        }
+
+        _index++;
+        var kind = token.Upper;
+        if (kind == "MENU") return new ControlSyntax(token.Pos, kind, null, ParseExpression(), null, null, null, null, null);
+        if (Current.Kind != TokenKind.Identifier || Current.Suffix != '\0' || ReservedWords.Contains(Current.Upper)) Fail($"{kind} is followed by the name of the control.");
+        var name = Next().Text;
+        Expr? text = null;
+        var hasText = kind is "LABEL" or "BUTTON" or "CHECKBOX" or "RADIO" or "PANEL" or "MENUITEM";
+        if (hasText)
+        {
+            Expect(",");
+            text = ParseExpression();
+        }
+
+        if (kind == "MENUITEM") return new ControlSyntax(token.Pos, kind, name, text, null, null, null, null, null);
+        var numbers = new List<Expr>();
+        while (TrySymbol(",")) numbers.Add(ParseExpression());
+        var most = kind switch
+        {
+            "TEXTBOX" or "SLIDER" or "PROGRESS" or "LABEL" or "CHECKBOX" => 3,
+            _ => 4,
+        };
+        if (kind == "RADIO") most = 4;
+        var needed = kind is "LISTBOX" or "PANEL" ? 4 : kind is "TEXTBOX" or "SLIDER" or "PROGRESS" ? 3 : 2;
+        if (numbers.Count < needed || numbers.Count > most)
+        {
+            Fail(needed switch
+            {
+                4 => $"{kind} takes x, y, width, height.",
+                3 => $"{kind} takes x, y, width.",
+                _ => $"{kind} takes x, y{(kind == "RADIO" ? " [, width [, group]]" : kind == "BUTTON" ? " [, width [, height]]" : " [, width]")}.",
+            });
+        }
+
+        Expr? At(int i) => i < numbers.Count ? numbers[i] : null;
+        return kind == "RADIO"
+            ? new ControlSyntax(token.Pos, kind, name, text, At(0), At(1), At(2), null, At(3))
+            : new ControlSyntax(token.Pos, kind, name, text, At(0), At(1), At(2), At(3), null);
+    }
+
+    private OnEventStmt ParseOnEvent(SourcePos pos)
+    {
+        var eventName = Next().Upper;
+        NameExpr? control = null;
+        Expr? interval = null;
+        if (eventName == "TIMER")
+        {
+            Expect("(");
+            interval = ParseExpression();
+            Expect(")");
+        }
+        else if (eventName != "KEY" && !(eventName == "CLOSE" && (Current.Is("CALL") || Current.Is("GOSUB"))))
+        {
+            var token = Current;
+            if (token.Kind != TokenKind.Identifier || ReservedWords.Contains(token.Upper)) Fail($"ON {eventName} is followed by the name of a control.");
+            _index++;
+            control = new NameExpr(token.Pos, token.Text, token.Suffix, null);
+        }
+
+        if (TryKeyword("GOSUB")) return new OnEventStmt(pos, eventName, control, interval, null, ParseLabelRef());
+        ExpectKeyword("CALL");
+        if (Current.Kind != TokenKind.Identifier) Fail("Expected the name of a SUB.");
+        return new OnEventStmt(pos, eventName, control, interval, Next().Text, null);
+    }
+
+    private PropertyExpr ParseProperty(NameExpr control)
+    {
+        Expect(".");
+        if (Current.Kind != TokenKind.Identifier) Fail("Expected a property name after '.'.");
+        var property = Next();
+        var name = property.Upper + (property.Suffix == '$' ? "$" : "");
+        Expr? index = null;
+        if (name is "ITEM" or "ITEM$" && TrySymbol("("))
+        {
+            index = ParseExpression();
+            Expect(")");
+        }
+
+        return new PropertyExpr(property.Pos, control, name, index);
+    }
+
+    private Stmt ParseMember()
+    {
+        var token = Next();
+        var control = new NameExpr(token.Pos, token.Text, token.Suffix, null);
+        var member = Peek(1);
+        if (member.Is("ADD"))
+        {
+            _index += 2;
+            return new MethodStmt(token.Pos, control, "ADD", ParseExpression());
+        }
+
+        if (member.Is("CLEAR") && !Peek(2).IsSymbol("="))
+        {
+            _index += 2;
+            return new MethodStmt(token.Pos, control, "CLEAR", null);
+        }
+
+        var property = ParseProperty(control);
+        Expect("=");
+        return new PropertyAssignStmt(token.Pos, property, ParseExpression());
+    }
+
+    private OpenStmt ParseOpen(SourcePos pos)
+    {
+        var name = ParseExpression();
+        if (Current.Kind != TokenKind.Identifier || Current.Upper != "FOR") Fail("OPEN is written: OPEN \"name\" FOR INPUT|OUTPUT|APPEND AS #1.");
+        _index++;
+        var mode = Current.Upper switch
+        {
+            "INPUT" => FileMode2.Input,
+            "OUTPUT" => FileMode2.Output,
+            "APPEND" => FileMode2.Append,
+            _ => (FileMode2?)null,
+        };
+        if (mode is null) Fail("The mode of OPEN is INPUT, OUTPUT or APPEND.");
+        _index++;
+        ExpectKeyword("AS");
+        TrySymbol("#");
+        return new OpenStmt(pos, name, mode!.Value, ParseExpression());
+    }
+
     // ---- expressions, from the loosest operator to the tightest ----
 
     private int _depth;
@@ -1030,7 +1343,7 @@ public sealed class Parser
                     }
                 }
 
-                if (Current.IsSymbol(".")) Fail("Records (TYPE and fields) are not available yet in RetroBASIC (planned: applications).");
+                if (Current.IsSymbol(".")) return ParseProperty(new NameExpr(token.Pos, token.Text, token.Suffix, args));
                 return new NameExpr(token.Pos, token.Text, token.Suffix, args);
             default:
                 Fail(AtEndOfLine ? "The expression is incomplete." : $"Unexpected '{token.Text}' in an expression.");

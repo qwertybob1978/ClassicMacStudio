@@ -1,0 +1,29 @@
+other: coffee
+tea chosen
+key 113 at-1 
+--- Order ---
+[File]
+ Hello Bo
+
+ [ Add ]    [x] Double
+
+ Bo..............
+
+ >tea       |   [---O----------] 3
+  coffee    |
+            |
+---
+--- Order ---
+[File]
+ Hello Bo
+
+ [ Add ]    [x] Double
+
+ Bo..............
+
+ >tea       |   [---O----------] 3
+  coffee    |
+            |
+---
+total 6 
+picks 2  1  3 -1 

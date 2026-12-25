@@ -39,8 +39,11 @@ public sealed class ConformanceTests
     [MemberData(nameof(Programs))]
     public void RunsOnThe6502(string name) => Check(BasicHost.Sim65, name);
 
+    // z88dk-ticks has no file system that can append or remove, so the file program does not run there.
+    public static IEnumerable<object[]> Z80Programs() => Programs().Where(row => (string)row[0] != "files");
+
     [BasicTheory(BasicHost.Z88dk)]
-    [MemberData(nameof(Programs))]
+    [MemberData(nameof(Z80Programs))]
     public void RunsOnTheZ80(string name) => Check(BasicHost.Z88dk, name);
 }
 

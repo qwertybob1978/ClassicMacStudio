@@ -59,15 +59,33 @@ public static class BasicBuild
         if (modules.Contains("math")) units.AddRange(["rb_math", "retro_math"]);
         var time = modules.Contains("time") || modules.Contains("random");
         if (time) units.Add("retro_console_time");
-        if (time || modules.Contains("input") || modules.Contains("keys") || backend == "stdio")
+        if (time || modules.Contains("input") || modules.Contains("keys") || backend is "stdio" or "st" or "riscos")
         {
             units.Add("retro_console_input");
         }
 
-        units.Add("retro_console_" + backend);
+        units.Add("retro_console_" + ConsoleBackend(backend));
 
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["main.c"] = emitted.Source };
-        foreach (var unit in units)
+        if (modules.Contains("file")) units.AddRange(["rb_file", "retro_file"]);
+        if (modules.Contains("window"))
+        {
+            // Windows read keys and the clock.
+            units.AddRange(["rb_window", "retro_window", "retro_console_input", "retro_console_time"]);
+            files["retro_window_priv.h"] = ReadRuntimeFile("retro_window_priv.h");
+            if (program.Options.Windows == WindowStyle.Graphical)
+            {
+                // The LVGL runtime of the platform owns main(); the widgets' form_create() calls the program.
+                units.Add("retro_window_lvgl");
+                files["main.c"] = files["main.c"].Replace("\nint main(void)\n", "\nint rwin_main(void)\n", StringComparison.Ordinal);
+            }
+            else
+            {
+                units.AddRange(["retro_window_cells", program.Options.Windows == WindowStyle.Text ? TextSurface(backend) : WindowSurface(backend)]);
+                files["retro_window_surface.h"] = ReadRuntimeFile("retro_window_surface.h");
+            }
+        }
+        foreach (var unit in units.Distinct())
         {
             files[unit + ".c"] = ReadRuntimeFile(unit + ".c");
             if (RuntimeFileNames.Contains(unit + ".h")) files[unit + ".h"] = ReadRuntimeFile(unit + ".h");
@@ -75,6 +93,33 @@ public static class BasicBuild
 
         files["retro_console_hw.h"] = ReadRuntimeFile("retro_console_hw.h");
         foreach (var (name, content) in BackendFiles(backend)) files[name] = content;
+        foreach (var (name, content) in DesktopFiles(backend)) files[name] = content;
+        if (modules.Contains("window") && backend == "amiga" && program.Options.Windows == WindowStyle.Native)
+        {
+            foreach (var (name, content) in AmigaWorkbench.Library()) files[name] = content;
+        }
+        return files;
+    }
+
+    /// <summary>The surface that draws the windows of a program built with a console backend.</summary>
+    private static string WindowSurface(string backend) => backend switch
+    {
+        "stdio" => "retro_window_host",
+        "st" or "riscos" => "retro_window_desk",
+        "amiga" => "retro_window_wb",
+        _ => "retro_window_console",
+    };
+
+    private static string TextSurface(string backend) => backend == "stdio" ? "retro_window_host" : "retro_window_console";
+
+    /// <summary>GEM and the Wimp share one console: a desktop window (<c>retro_console_desk.c</c>).</summary>
+    internal static string ConsoleBackend(string backend) => backend is "st" or "riscos" ? "desk" : backend;
+
+    /// <summary>The desk library of the machines whose console and windows are desktop windows.</summary>
+    internal static IEnumerable<KeyValuePair<string, string>> DesktopFiles(string backend)
+    {
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (backend is "st" or "riscos") DesktopEditions.AddLibrary(backend == "st" ? AtariSt.Id : AcornComputers.ArchimedesId, files);
         return files;
     }
 
@@ -86,7 +131,27 @@ public static class BasicBuild
     /// <summary>Writes a stage's sources, replacing what an earlier build left.</summary>
     public static void WriteStage(string stageDirectory, IReadOnlyDictionary<string, string> files)
     {
-        if (Directory.Exists(stageDirectory)) Directory.Delete(stageDirectory, recursive: true);
+        if (Directory.Exists(stageDirectory))
+        {
+            // The compiled LVGL library (build/lvgl-obj-*) is kept: compiling it takes minutes.
+            var build = Path.Combine(stageDirectory, "build");
+            foreach (var entry in Directory.EnumerateFileSystemEntries(stageDirectory).ToList())
+            {
+                if (string.Equals(entry, build, StringComparison.OrdinalIgnoreCase)) continue;
+                if (Directory.Exists(entry)) Directory.Delete(entry, recursive: true);
+                else File.Delete(entry);
+            }
+
+            if (Directory.Exists(build))
+            {
+                foreach (var entry in Directory.EnumerateFileSystemEntries(build).ToList())
+                {
+                    if (File.Exists(entry)) File.Delete(entry);
+                    else if (!Path.GetFileName(entry).StartsWith("lvgl-obj", StringComparison.Ordinal)) Directory.Delete(entry, recursive: true);
+                }
+            }
+        }
+
         var source = Directory.CreateDirectory(Path.Combine(stageDirectory, "src")).FullName;
         Directory.CreateDirectory(Path.Combine(stageDirectory, "build"));
         foreach (var (name, content) in files) File.WriteAllText(Path.Combine(source, name), content, Utf8NoBom);
@@ -183,9 +248,14 @@ public static class BasicBuild
         void Copy()
         {
             Directory.CreateDirectory(published);
-            foreach (var file in Directory.EnumerateFiles(staged))
+            // RISC OS puts the program in an application folder; object files stay in the stage.
+            foreach (var file in Directory.EnumerateFiles(staged, "*", SearchOption.AllDirectories))
             {
-                File.Copy(file, Path.Combine(published, Path.GetFileName(file)), overwrite: true);
+                var relative = Path.GetRelativePath(staged, file);
+                if (relative.StartsWith("obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+                    relative.StartsWith("lvgl-obj", StringComparison.Ordinal)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(published, relative))!);
+                File.Copy(file, Path.Combine(published, relative), overwrite: true);
             }
         }
 
