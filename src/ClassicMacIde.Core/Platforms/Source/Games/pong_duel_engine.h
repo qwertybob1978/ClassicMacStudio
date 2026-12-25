@@ -28,6 +28,19 @@ static void move_bat(int player, int move)
     bats[player] = (short)y;
 }
 
+/* The height the computer makes for: where the ball will cross its side, bounces included, or the middle of the court
+ * while the ball flies away. From a long way off it only guesses the straight line, so angled shots can beat it. */
+static int cpu_target(void)
+{
+    int y, period = 2 * COURT_H;
+    if (vx <= 0) return COURT_H / 2;
+    y = ball_y;
+    if (ball_x > COURT_W / 3) y += vy * ((COURT_W - 2 - ball_x) / vx);
+    y %= period;
+    if (y < 0) y += period;
+    return y > COURT_H ? period - y : y;
+}
+
 static void pong_step(void)
 {
     unsigned int p1 = retro_input_actions(1), p2 = retro_input_actions(2);
@@ -41,9 +54,10 @@ static void pong_step(void)
     if (two_players) {
         if (p2 & (1U << cfg_options_action_up)) move_bat(1, -2);
         if (p2 & (1U << cfg_options_action_down)) move_bat(1, 2);
-    } else if (tick % 4 == 0) {
-        if (bats[1] < ball_y) move_bat(1, 1);
-        else if (bats[1] > ball_y) move_bat(1, -1);
+    } else if (tick % 4 != 0) {
+        hit = cpu_target();
+        if (bats[1] < hit - 1) move_bat(1, 1);
+        else if (bats[1] > hit + 1) move_bat(1, -1);
     }
     if ((p1 & (1U << cfg_options_action_fire)) && ball_x == COURT_W / 2 && abs(vy) == 1) vy = (short)(vy * 2);
     ball_x += vx; ball_y += vy;

@@ -68,9 +68,38 @@ static void strike(Unit *attacker, Unit *target)
     retro_sfx(SFX_HIT);
 }
 
+/* Steps from every tile to the nearest ally, around the walls: what an enemy that cannot strike yet walks down. Straight
+ * line distance would leave it pressed against a wall forever. */
+static unsigned char route[GRID_CELLS];
+
+static void routes(void)
+{
+    int i, head, tail = 0, at, nx, ny, d;
+    for (i = 0; i < GRID_CELLS; ++i) route[i] = 255;
+    for (i = 0; i < count; ++i) {
+        if (units[i].side || !units[i].hp) continue;
+        at = units[i].y * GRID_WIDTH + units[i].x;
+        route[at] = 0;
+        queue[tail++] = (unsigned char)at;
+    }
+    for (head = 0; head < tail; ++head) {
+        at = queue[head];
+        for (d = 0; d < 4; ++d) {
+            nx = at % GRID_WIDTH + grid_dx[d];
+            ny = at / GRID_WIDTH + grid_dy[d];
+            if (terrain(scenario, nx, ny) == 1) continue;
+            i = ny * GRID_WIDTH + nx;
+            if (route[i] != 255) continue;
+            route[i] = (unsigned char)(route[at] + 1);
+            queue[tail++] = (unsigned char)i;
+        }
+    }
+}
+
 static void enemy_order(Unit *unit)
 {
-    int i, x, y, d, value, best, bx, by, target, bt;
+    int i, x, y, d, value, best, bx, by, target, bt, walk;
+    routes();
     reachable(unit);
     best = -30000;
     bx = unit->x;
@@ -79,11 +108,12 @@ static void enemy_order(Unit *unit)
     for (y = 0; y < expedition_maps[scenario].height; ++y)
         for (x = 0; x < expedition_maps[scenario].width; ++x) {
             if (distance_map[y * GRID_WIDTH + x] == 255) continue;
+            walk = route[y * GRID_WIDTH + x];
             for (i = 0; i < count; ++i) {
                 if (units[i].side || !units[i].hp) continue;
                 d = distance(x, y, &units[i]);
                 target = d <= classes[unit->kind].range ? i : -1;
-                value = cover(x, y) - d * 3;
+                value = cover(x, y) - walk * 3;
                 if (target >= 0) {
                     value += 30 + damage(unit, &units[i]) * 2;
                     if (damage(unit, &units[i]) >= units[i].hp) value += 20;

@@ -6,7 +6,7 @@ Take control of a relay line across three floodplain battles. Couriers move quic
 
 ## Play
 
-Move the cursor with **WASD** or the arrow keys. Press **E** on an ally to select it, on an empty reachable tile to move, or on an enemy in range to attack. A unit can move once and attack once before the enemy turn. It can attack in place. Press **N** to end the turn or **Q** to quit.
+Move the cursor with **WASD** or the arrow keys. Press **E** on an ally to select it, on an empty reachable tile to move, or on an enemy in range to attack. A unit can move once and attack once before the enemy turn. It can attack in place. Press **N** to end the turn or **Q** to quit. Enemies that cannot strike yet walk the shortest way round walls towards your nearest unit.
 
 Reed Station and Beacon Weir require moving a unit onto the flag. At Sunken Causeway you must defeat the whole rival squad. Walls block movement. Reeds and embankments absorb two and one points of damage respectively, to a minimum of one damage. Lose if all allies fall or the turn limit expires. Secure all three objectives to win.
 
