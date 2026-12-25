@@ -88,6 +88,15 @@ public static class RetroMachines
     /// <summary>Bytes the monitor's work area and the stack need at the top of an Exidy Sorcerer's RAM.</summary>
     public const int SorcererReserve = 0x200;
     public const string Trs80Id = "trs80";
+    public const string OsborneId = "osborne1";
+    public const string OsborneSingle = "osborne1-sd";
+    public const string OsborneDouble = "osborne1-dd";
+
+    /// <summary>
+    /// Highest address an Osborne 1 program may reach: a 60 KB CP/M 2.2 has its BDOS near 0xDC00 (assumed, not read
+    /// from a machine), and the stack grows down from there.
+    /// </summary>
+    public const int OsborneMemoryTop = 0xD000;
 
     /// <summary>Highest address a CPC program may use: AMSDOS keeps its workspace above this.</summary>
     public const int CpcMemoryTop = 0xA6FC;
@@ -196,6 +205,16 @@ public static class RetroMachines
             RuntimeSources = ["trs80m4.h", "trs80m4.c", "trs80m4_disk.c"],
             AssetBudget = 12 * 1024,
         },
+        new(OsborneId, "Osborne 1",
+            "Text programs, games and applications for the Osborne 1 under CP/M 2.2, built with Z88DK into a COM file and an Osborne floppy image.",
+            "CP/M 2.2", MachineToolchain.Z88dk, MacArchitecture.Z80, "mame-osborne1",
+            [
+                new(OsborneSingle, "Osborne 1 (single density)", "Z80A 4 MHz", 64, "52 x 24 text", 416, 240, 52, 24,
+                    "cpm", ".com", ["-m"], ["osborne1"], "Builds with Z88DK into a single-density (92 KB) disk; runs in MAME with your own ROMs."),
+                new(OsborneDouble, "Osborne 1 (double-density upgrade)", "Z80A 4 MHz", 64, "52 x 24 text", 416, 240, 52, 24,
+                    "cpm", ".com", ["-m"], ["osborne1"], "The same program on a double-density (185 KB) disk, for machines with the upgrade."),
+            ])
+        { TextBackendOverride = "retro_game_osborne.c", SpreadsheetTerminal = "ss_term_osborne.c" },
     ];
 
     /// <summary>The runtime sources of a machine by file name, to be copied into a new project.</summary>
@@ -285,6 +304,26 @@ public static class RetroMachines
         if (machine.PlatformId == SorcererId)
         {
             return SorcererMainSource(title);
+        }
+
+        if (machine.PlatformId == OsborneId)
+        {
+            return $$"""
+              /* {{title}} - a text screen program for the Osborne 1 (CP/M 2.2, Z88DK). */
+              #include <stdio.h>
+              #include <cpm.h>
+
+              int main(void)
+              {
+                  putchar(26); /* clear the screen */
+                  puts("HELLO FROM");
+                  puts("{{title}}");
+                  puts("");
+                  puts("PRESS A KEY");
+                  while ((bdos(CPM_DCIO, 0xFF) & 0xFF) == 0) { }
+                  return 0;
+              }
+              """;
         }
 
         if (machine.PlatformId == Trs80Id)
@@ -450,7 +489,8 @@ public static class RetroMachines
         }
         else if (Z88dkToolchain.Locate(repositoryRoot, environment) is { } z88dk)
         {
-            var build = z88dk.CreateBuild(profile.Target, sources, baseName + ".bin", projectDirectory);
+            // With -subtype=... -create-app Z88DK names its own files; a plain CP/M build writes the COM file itself.
+            var build = z88dk.CreateBuild(profile.Target, sources, profile.Extension == ".com" ? program : baseName + ".bin", projectDirectory);
             steps.Add(build with { Arguments = [.. build.Arguments.Take(1), .. profile.CompilerArguments, .. build.Arguments.Skip(1)] });
         }
         else
@@ -483,12 +523,29 @@ public static class RetroMachines
     }
 
     /// <summary>Fails when the linker map shows static data above <see cref="CpcMemoryTop"/>.</summary>
-    public static void CheckCpcSize(string mapFile)
+    public static void CheckCpcSize(string mapFile) =>
+        CheckMemoryTop(mapFile, CpcMemoryTop, "an Amstrad CPC with AMSDOS");
+
+    /// <summary>Fails when the linker map shows static data above <see cref="OsborneMemoryTop"/>.</summary>
+    public static void CheckOsborneSize(string mapFile) =>
+        CheckMemoryTop(mapFile, OsborneMemoryTop, "an Osborne 1 with 60 KB CP/M");
+
+    private static void CheckMemoryTop(string mapFile, int top, string machine)
     {
-        var end = BssEnd(mapFile);
-        if (end > CpcMemoryTop)
+        foreach (var line in File.ReadLines(mapFile))
         {
-            throw new InvalidDataException($"The program needs {end - CpcMemoryTop} bytes more than an Amstrad CPC with AMSDOS has free.");
+            if (!line.StartsWith("__BSS_END_tail ", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var end = Convert.ToInt32(line.Split('$')[1].Split(' ', ';')[0], 16);
+            if (end > top)
+            {
+                throw new InvalidDataException($"The program needs {end - top} bytes more than {machine} has free.");
+            }
+
+            return;
         }
     }
 
@@ -497,15 +554,8 @@ public static class RetroMachines
         Find(SorcererId)!.Profile(profileId).RamKilobytes * 1024 - SorcererReserve;
 
     /// <summary>Fails when the linker map shows static data above what the machine has free.</summary>
-    public static void CheckSorcererSize(string mapFile, string profileId)
-    {
-        var end = BssEnd(mapFile);
-        var top = SorcererMemoryTop(profileId);
-        if (end > top)
-        {
-            throw new InvalidDataException($"The program needs {end - top} bytes more than this Exidy Sorcerer has free.");
-        }
-    }
+    public static void CheckSorcererSize(string mapFile, string profileId) =>
+        CheckMemoryTop(mapFile, SorcererMemoryTop(profileId), "this Exidy Sorcerer");
 
     /// <summary>
     /// The quickload file MAME reads (its "Z80 binary" format): seven bytes that are skipped, a name ended by 1Ah, the
@@ -529,19 +579,6 @@ public static class RetroMachines
         return [.. bytes];
     }
 
-    private static int BssEnd(string mapFile)
-    {
-        foreach (var line in File.ReadLines(mapFile))
-        {
-            if (line.StartsWith("__BSS_END_tail ", StringComparison.Ordinal))
-            {
-                return Convert.ToInt32(line.Split('$')[1].Split(' ', ';')[0], 16);
-            }
-        }
-
-        return 0;
-    }
-
     /// <summary>The file the emulator starts when it is not the program itself, and the step that makes it.</summary>
     internal static string? DiskImage(RetroMachine machine, string profileId, string program, List<Action> post)
     {
@@ -555,6 +592,20 @@ public static class RetroMachines
                 File.WriteAllBytes(quick, SorcererQuickload(Path.GetFileNameWithoutExtension(program), File.ReadAllBytes(program)));
             });
             return quick;
+        }
+
+        if (machine.PlatformId == OsborneId)
+        {
+            var image = Path.ChangeExtension(program, ".imd");
+            var dense = profileId == OsborneDouble;
+            post.Add(() =>
+            {
+                CheckOsborneSize(Path.ChangeExtension(program, ".map"));
+                var system = OsborneDisk.ReadSystemTracks(ToolDirectories.Environment(OsborneDisk.SystemDiskVariable), dense);
+                File.WriteAllBytes(image, OsborneDisk.Create(Path.GetFileNameWithoutExtension(program),
+                    File.ReadAllBytes(program), dense, system));
+            });
+            return image;
         }
 
         if (machine.PlatformId == Trs80Id)

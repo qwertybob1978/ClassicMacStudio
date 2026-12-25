@@ -59,6 +59,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 | [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
 | [Exidy Sorcerer](platforms/exidy-sorcerer.md) | Z88DK, MAME (64 x 30 character programs, games and spreadsheet on cassette; your own ROMs) |
+| [Osborne 1](platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
 | [Game Boy and Game Boy Color](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
 
 ## Architecture
@@ -1523,6 +1524,15 @@ spreadsheet terminal. `ss_sorcerer_file.c` saves sheets with the monitor's `SA`/
 `RetroMachine.ExtraEditors` adds the Charset editor; `sorcerer_glyphs.cmchars` (codes 192-255) becomes
 `sorcerer_glyphs.h` in `RetroMachineAssets`. The `mame-sorcerer` runner starts MAME in its own folder so that its
 `roms` folder is found.
+The Osborne 1 (`osborne1`) is a CP/M machine in the same table: `retro_game_osborne.c`, `ss_term_osborne.c` and the
+`WP_TERM_OSBORNE` branch of `wp_cpm_main.c` use the BIOS console codes (`^Z` clear, `ESC =` row column, `ESC l`/`ESC m`
+underline, `ESC T` erase to end of line) through BDOS direct console I/O. A post-build step checks `__BSS_END_tail`
+against `0xD000` and `Toolchains/OsborneDisk.cs` writes the disk. That class holds the format: 40 tracks, one side,
+three reserved tracks, 64 directory entries; single density 10 x 256 bytes with 2 KB blocks and sector skew 0 2 4 6 8 1
+3 5 7 9, double density 5 x 1024 bytes with 1 KB blocks. It writes ImageDisk (`.imd`) files with a fixed header (so each
+density has one size), gives bare sectors to Greaseweazle (`occ1.sd`, `occ1.dd`), and copies system tracks from the
+owner's disk (`OSBORNE_SYSTEM_DISK`), in which case the program is `AUTOST.COM`. The runner is `mame-osborne1` in
+`MachineRunners.cs`. See [the platform page](platforms/osborne-1.md) for what has not been run.
 
 ## Atari ST and STE
 

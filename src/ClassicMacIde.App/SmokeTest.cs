@@ -306,6 +306,7 @@ internal static class SmokeTest
                 ("cpc", "cpc6128", "spreadsheet", "main.c"),
                 ("trs80", "trs80-model4p", "text-screen", "main.c"),
                 ("sorcerer", "sorcerer-48k", "text-screen", "main.c"),
+                ("osborne1", "osborne1-sd", "spreadsheet", "main.c"),
             })
             {
                 Checkpoint($"{platformId}/{template}");

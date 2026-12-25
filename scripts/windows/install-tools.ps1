@@ -541,18 +541,16 @@ $core['caprice32'] = @{
 }
 
 $core['mame'] = @{
-    Setting = 'mame'; Label = 'MAME (Exidy Sorcerer emulator; no ROMs, put your own in its roms folder)'
+    Setting = 'mame'; Label = 'MAME (Exidy Sorcerer and Osborne 1 emulator; no ROMs, about 90 MB)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'mame') { param($d) Has-File $d @('mame.exe') } 1 }
     Install = {
-        # The official Windows release is a self-extracting archive; it runs only after its checksum matched.
-        $archive = Save-Download 'https://github.com/mamedev/mame/releases/download/mame0289/mame0289b_x64.exe' 'mame0289b_x64.exe'
+        # The official Windows package is a self-extracting 7-Zip archive: tar unpacks it, so it is never run.
+        $name = 'mame0289b_x64.exe'
+        $archive = Save-Download "https://github.com/mamedev/mame/releases/download/mame0289/$name" $name
         if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne 'A1AA7912168C9D1B05E611906BC21B8B9BE3935822AEAD36D12A1DA363150B7D') {
-            throw 'The checksum for mame0289b_x64.exe did not match the verified release.'
+            throw "The checksum for $name did not match the verified release."
         }
-        $target = Join-Path $ToolsRoot 'mame'
-        New-Item -ItemType Directory -Force -Path $target | Out-Null
-        $unpack = Start-Process -FilePath $archive -ArgumentList '-y', "-o`"$target`"" -Wait -PassThru -WindowStyle Hidden
-        if ($unpack.ExitCode -ne 0) { throw "MAME could not be unpacked (exit code $($unpack.ExitCode))." }
+        Expand-Into $archive (Join-Path $ToolsRoot 'mame')
     }
 }
 
@@ -846,6 +844,8 @@ Write-Host '== ROMs, system disks and licensed media (not downloaded, never bund
     '                   for the Mac set Tools > Options > "Mac ROMs and disk images" to that folder. ProDOS 2.4.x disk images: https://prodos8.com/',
     'MS-DOS / PC      : PCem needs ROMs for the machine you choose in PCem''s roms folder, and DOS boot media you own.',
     'CP/M 3 (C128)    : a CP/M 3 .d71 system disk you own; set it under Tools > Options > "CP/M 3 system disk folder".',
+    'Osborne 1        : MAME needs the machine''s boot and character ROMs (osborne1.zip) and you need a CP/M 2.2 system disk, both your own;',
+    '                   set Tools > Options > "MAME ROMs" and "Osborne 1 system disk".',
     'Details and step-by-step instructions: docs/roms-and-media.md'
 ) | ForEach-Object { Write-Host $_ }
 

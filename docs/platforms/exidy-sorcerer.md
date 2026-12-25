@@ -17,7 +17,7 @@ no graphics editions, no sound (the machine has no sound hardware of its own) an
 | MAME | tool installer (`-Components mame`), `MAME` (path of `mame.exe`), or **Tools > Options > Tool directories** |
 | Sorcerer ROMs | your own: see [ROMs and media](../roms-and-media.md#exidy-sorcerer). ClassicStudio never downloads or ships them |
 
-Put the ROMs in MAME's `roms` folder, as `roms/sorcerer.zip` or a `roms/sorcerer/` folder holding `exmo1-1.1e`,
+Put the ROMs in the folder set as **MAME ROMs** (`MAME_ROMS`), or in MAME's `roms` folder, as `roms/sorcerer.zip` or a `roms/sorcerer/` folder holding `exmo1-1.1e`,
 `exmo1-2.2e` (the Power-on Monitor 1.0), `exchr-1.20d` (character generator) and `bruce.15b`. `mame -verifyroms
 sorcerer` run in that folder reports whether they are complete.
 
