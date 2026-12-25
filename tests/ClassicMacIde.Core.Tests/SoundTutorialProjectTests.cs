@@ -1,4 +1,5 @@
-﻿using ClassicMacIde.Core.Sound;
+﻿using ClassicMacIde.Core.Platforms.Toolchains;
+using ClassicMacIde.Core.Sound;
 using Xunit;
 
 namespace ClassicMacIde.Core.Tests;
@@ -32,6 +33,39 @@ public sealed class SoundTutorialProjectTests
                 Assert.True(song.ChannelCount > 8);
             }
             Assert.True(File.Exists(Path.Combine(dir, "docs", "SOUND-TUTORIAL.md")));
+        }
+        finally { if (Directory.Exists(dir)) { Directory.Delete(dir, true); } }
+    }
+
+    public static TheoryData<string> EverySong => new(SoundTutorialProject.Songs.Concat(SoundTutorialProject.OriginalSongs).Select(s => s.Id).Distinct());
+
+    [Theory]
+    [MemberData(nameof(EverySong))]
+    public void TheEightSidTutorialBuildsWithEverySong(string tune)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "tutorial-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            SoundTutorialProject.Create(dir, tune);
+            var plan = SourceBuildPlan.Create("c64u", "c64u-u64", "Tune", dir, GuestEmulator.RepoRoot());
+            if (!plan.CanBuild) { return; } // cc65 is not installed on this machine
+            Directory.CreateDirectory(Path.Combine(dir, "build"));
+            foreach (var copy in plan.Copies) { File.Copy(copy.Source, copy.Destination, overwrite: true); }
+            foreach (var file in plan.Files) { File.WriteAllText(file.Path, file.Content); }
+            foreach (var step in plan.Steps)
+            {
+                var info = new System.Diagnostics.ProcessStartInfo(step.FileName)
+                {
+                    WorkingDirectory = step.WorkingDirectory, RedirectStandardOutput = true, RedirectStandardError = true,
+                };
+                foreach (var argument in step.Arguments) { info.ArgumentList.Add(argument); }
+                foreach (var (key, value) in step.Environment ?? new Dictionary<string, string>()) { info.Environment[key] = value; }
+                using var process = System.Diagnostics.Process.Start(info)!;
+                var stdout = process.StandardOutput.ReadToEndAsync();
+                var stderr = process.StandardError.ReadToEndAsync();
+                Assert.True(process.WaitForExit(120_000), step.FileName);
+                Assert.True(process.ExitCode == 0, stdout.Result + stderr.Result);
+            }
         }
         finally { if (Directory.Exists(dir)) { Directory.Delete(dir, true); } }
     }

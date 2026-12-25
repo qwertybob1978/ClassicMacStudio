@@ -24,6 +24,9 @@ public static class SoundTutorialProject
     public static IReadOnlyList<(string Id, string Short, string Title)> OriginalSongs { get; } =
         [.. Sound.Songs.SynthSongs.All.Select(s => (s.Id, s.Id, s.Title + (s.Melody is null ? " (original, " : " (traditional, ") + s.Character.Split(':')[0] + ")"))];
 
+    // Mountain King's long score over all 18 music voices is more than the C64's program memory holds.
+    private const int GriegTracks = 15;
+
     /// <summary>The song a new tracker project plays when none is chosen.</summary>
     public const string DefaultSong = "neon-horizon";
 
@@ -66,7 +69,7 @@ public static class SoundTutorialProject
         {
             var path = id == tuneId ? Path.Combine(soundFolder, SidTrackerProject.SongFile) : Path.Combine(otherSongs, shortName + suffix + ".cmsound");
             var example = SoundExamples.All.Single(e => e.Id == id);
-            (dos ? DosTrackerProject.Arrange(example) : amiga ? ModTrackerProject.Arrange(example) : SidTrackerProject.Arrange(example, platformId)).Save(path);
+            (dos ? DosTrackerProject.Arrange(example) : amiga ? ModTrackerProject.Arrange(example) : platformId == PlatformId && id == "grieg-mountain-king" ? Arrange(example, GriegTracks) : SidTrackerProject.Arrange(example, platformId)).Save(path);
         }
 
         var projectFile = GameWorkspace.CreateProject(platform, dos ? DosTrackerProject.TemplateId : amiga ? ModTrackerProject.TemplateId : TemplateId, profile, projectFilePath);

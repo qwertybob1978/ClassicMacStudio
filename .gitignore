@@ -229,3 +229,5 @@ tests/unit/game-coverage.test.ts
 !/docs/images/apps/word-processor-amiga-500-workbench.png
 !/docs/images/games/depot-amiga-500-workbench.png
 !/docs/images/games/mars-amiga-500-workbench.png
+!/docs/retrolink-plan.md
+!/docs/images/apps/retrolink-window.png

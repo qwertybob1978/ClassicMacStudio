@@ -9,7 +9,11 @@ using Microsoft.Win32;
 
 namespace ClassicMacIde.App;
 
-/// <summary>Records the project's DOS program in DOSBox and saves it as an MP4 (Run &gt; Record Video).</summary>
+/// <summary>A recording on a machine other than DOS: its explanation, its programs and how it records.</summary>
+internal sealed record MachineRecording(string Explanation, string ProgramFilter,
+    Func<ToolDirectoryResolver, string, string, string, double, int, IProgress<string>, CancellationToken, Task> Record);
+
+/// <summary>Records the project's program and saves it as an MP4 (Run &gt; Record Video).</summary>
 [SupportedOSPlatform("windows")]
 internal sealed class RecordVideoWindow : Window
 {
@@ -25,12 +29,16 @@ internal sealed class RecordVideoWindow : Window
     private readonly Button _close = new() { Content = "Close", MinWidth = 90, Margin = new Thickness(8, 0, 0, 0) };
     private readonly string? _repositoryRoot;
     private readonly bool _hercules;
+    private readonly MachineRecording? _machine;
     private CancellationTokenSource? _recording;
 
-    public RecordVideoWindow(string programPath, string outputPath, double seconds, bool hercules, string? repositoryRoot)
+    /// <param name="machine">How a machine other than DOS records; null records in DOSBox.</param>
+    public RecordVideoWindow(string programPath, string outputPath, double seconds, bool hercules, string? repositoryRoot,
+        MachineRecording? machine = null)
     {
         _repositoryRoot = repositoryRoot;
         _hercules = hercules;
+        _machine = machine;
         Title = "Record Video";
         Width = 620;
         SizeToContent = SizeToContent.Height;
@@ -47,18 +55,19 @@ internal sealed class RecordVideoWindow : Window
         var panel = new StackPanel { Margin = new Thickness(16) };
         panel.Children.Add(new TextBlock
         {
-            Text = "The program runs in DOSBox with a Sound Blaster 16. Only DOSBox's picture and sound are recorded: " +
+            Text = machine?.Explanation ??
+                   "The program runs in DOSBox with a Sound Blaster 16. Only DOSBox's picture and sound are recorded: " +
                    "no window frame and no other sounds of this computer. A recording takes as long as the video.",
             TextWrapping = TextWrapping.Wrap,
         });
-        Row(panel, "Program", _program, Browse("DOS programs (*.exe;*.com)|*.exe;*.com", _program, save: false));
-        Row(panel, "Arguments", _arguments);
+        Row(panel, "Program", _program, Browse(machine?.ProgramFilter ?? "DOS programs (*.exe;*.com)|*.exe;*.com", _program, save: false));
+        if (machine is null) { Row(panel, "Arguments", _arguments); }
         Row(panel, "Length (seconds)", _seconds);
-        Row(panel, "Start delay (seconds)", _warmUp);
+        if (machine is null) { Row(panel, "Start delay (seconds)", _warmUp); }
         Row(panel, "Video height", _height);
         Row(panel, "Save as", _output, Browse("MP4 video (*.mp4)|*.mp4", _output, save: true));
         _keep.Margin = new Thickness(0, 10, 0, 0);
-        panel.Children.Add(_keep);
+        if (machine is null) { panel.Children.Add(_keep); }
         panel.Children.Add(_status);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
@@ -108,11 +117,17 @@ internal sealed class RecordVideoWindow : Window
     private async void Record_Click(object sender, RoutedEventArgs e)
     {
         var resolver = ToolDirectories.CreateResolver(_repositoryRoot);
-        var dosbox = Executable(resolver, "dosbox", "DOSBox.exe");
+        var dosbox = _machine is null ? Executable(resolver, "dosbox", "DOSBox.exe") : null;
         var ffmpeg = Executable(resolver, "ffmpeg", "ffmpeg.exe") ?? Executable(resolver, "ffmpeg", @"bin\ffmpeg.exe");
-        if (dosbox is null || ffmpeg is null)
+        if (_machine is null && (dosbox is null || ffmpeg is null))
         {
             _status.Text = "Set the " + (dosbox is null ? "DOSBox" : "FFmpeg") + " folder under Tools > Options, or install it with Tools > Install tools.";
+            return;
+        }
+
+        if (ffmpeg is null)
+        {
+            _status.Text = "Set the FFmpeg folder under Tools > Options, or install it with Tools > Install tools.";
             return;
         }
 
@@ -145,7 +160,17 @@ internal sealed class RecordVideoWindow : Window
         _close.Content = "Cancel";
         try
         {
-            var video = await DosboxRecorder.RecordAsync(dosbox, ffmpeg, request, new Progress<string>(text => _status.Text = text), cancel.Token);
+            var progress = new Progress<string>(text => _status.Text = text);
+            var video = request.OutputPath;
+            if (_machine is null)
+            {
+                video = await DosboxRecorder.RecordAsync(dosbox!, ffmpeg, request, progress, cancel.Token);
+            }
+            else
+            {
+                await _machine.Record(resolver, ffmpeg, request.ProgramPath, request.OutputPath, seconds, request.Height, progress, cancel.Token);
+            }
+
             _status.Text = "Saved " + video;
             Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{video}\"") { UseShellExecute = true });
         }
@@ -166,7 +191,7 @@ internal sealed class RecordVideoWindow : Window
         }
     }
 
-    private static string? Executable(ToolDirectoryResolver resolver, string tool, string name)
+    internal static string? Executable(ToolDirectoryResolver resolver, string tool, string name)
     {
         var folder = resolver.Resolve(tool).Path;
         if (folder is null) { return null; }

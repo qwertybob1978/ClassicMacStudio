@@ -439,6 +439,11 @@ Use **Window > Editors > Tests** for the shared host game tests.
 
 ### Record a video (DOS)
 
+Music tracker projects for the C64, C64 Ultimate, C128, Amiga 500 and Amiga 1200 have *Run > Record Video* too. Build the
+project, choose the menu item, check the length and the file, and press **Record**. The C64 and C128 programs run in VICE
+(no window); the Amiga ones in the PUAE libretro core, which needs your Amiga Forever Kickstart ROMs. Set the folder with
+`puae_libretro.dll` under *Tools > Options*, or install it with `install-tools.ps1 puae`.
+
 *Run > Record Video* plays the built program of a PC project in DOSBox 0.74-3 and saves what DOSBox shows and plays as
 an MP4, ready for a video site. The window frame and the other sounds of your computer are not recorded.
 
@@ -1131,6 +1136,25 @@ manually entered port. Greaseweazle has its own **Refresh ports** button in Opti
    then choose **Open log** for the saved result.
 
 See the [floppy hardware guide](floppy-hardware.md) for disk formats and drive requirements.
+
+### RetroLink: send, run and debug over serial
+
+**Window > RetroLink** (Commodore 64 and MS-DOS projects) talks to a RetroLink agent running on the target or in its
+emulator. It has only been tried with emulators; see the [RetroLink plan](retrolink-plan.md) for cables, and read its
+warning about RS-232 and TTL levels before wiring a real machine.
+
+![The RetroLink window](images/apps/retrolink-window.png)
+
+1. Build the agent with `platforms/retrolink/build.ps1` and start it on the target ([how](../platforms/retrolink/README.md)).
+2. Choose the link: **Wait for an emulator** (enter a port number, then point the emulator's serial port to
+   `127.0.0.1` and that port), **Connect to host:port**, or **Serial (COM) port** with the speed the agent uses
+   (C64: 2400; MS-DOS: 9600 unless you started it differently).
+3. Press **Connect**. The window shows the machine and what its agent offers; other controls stay off.
+4. **Send file...** copies a file to the target (C64: drive 8; MS-DOS: current directory, 8.3 name) and checks it.
+   **Run** starts it where the agent can (MS-DOS).
+5. Enter an address (`$C000`, or `B800:0000` on a PC) to **Read** or **Write** memory. On the C64, **Execute** calls
+   code that ends in `RTS`; **Set breakpoint** stops it once and shows the registers; **Resume** continues.
+6. Lines logged by the target appear in the large box; type at the bottom and press Enter to send console input.
 
 ## 7. Game tests (Tests pane)
 

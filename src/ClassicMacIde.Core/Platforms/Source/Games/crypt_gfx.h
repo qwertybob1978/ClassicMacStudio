@@ -21,7 +21,13 @@ static int retro_open(const char *title)
     return 1;
 }
 
+#ifdef RETRO_A2_LCX /* Apple IIe 128 KB: to the free memory below Hi-Res page 1 (filled before it is read) */
+#pragma bss-name(push, "LOWBSS")
+#endif
 static unsigned char td_shown[TD_W * TD_H];
+#ifdef RETRO_A2_LCX
+#pragma bss-name(pop)
+#endif
 
 static unsigned char td_tile(unsigned char kind)
 {

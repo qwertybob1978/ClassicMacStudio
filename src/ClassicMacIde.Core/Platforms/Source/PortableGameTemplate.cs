@@ -387,6 +387,8 @@ internal static class PortableGameTemplate
             var rooms = crypt.FindTable("rooms")!.Rows;
             if (rooms.Count > 80) rooms.RemoveRange(80, rooms.Count - 80);
             sources["crypt.cmdata"] = crypt.ToJson();
+            // It has 23 pictures, so the backend's tile tables need not hold 128: that makes room for the room buffers.
+            sources[backend] = "#define RETRO_A2_MAX_TILES 32\n" + sources[backend];
         }
         foreach (var realTime in new[] { ArcadeBaseId, LedgeBaseId, CanyonBaseId, CryptBaseId, CometBaseId })
         {
