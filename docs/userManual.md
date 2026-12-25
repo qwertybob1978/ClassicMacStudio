@@ -441,7 +441,7 @@ The choice is kept in `dos-compiler.cfg` in the project folder and used by the n
 | None | `-fpc` | runs; a coprocessor is never used |
 | Require 8087 (default for Hercules), 80287 or 80387 | `-fpi87` (`-fp2`, `-fp3`) | does not work |
 
-Depot Shift and Cellar Chase fill the Hercules screen (and a compact Macintosh screen) with 1-bit pictures of
+Depot Shift, Cellar Chase and Flip Fields fill the Hercules screen (and a compact Macintosh screen) with 1-bit pictures of
 their own; edit them in the game's `_herc.cmsprites` and `_mac.cmsprites` datasets in the Sprites editor.
 
 **Hercules builds are standard for a NEC V20 with an 8087.** A Hercules program does not run on a PC or XT with a plain
