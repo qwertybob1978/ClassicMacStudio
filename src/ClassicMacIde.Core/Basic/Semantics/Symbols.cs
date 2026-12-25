@@ -87,6 +87,9 @@ public sealed class ConstantSymbol(string name, BasicType type, int number, stri
 }
 
 /// <summary>The main program or one procedure: its labels, variables and compiler bookkeeping.</summary>
+/// <summary>A window or control of a WINDOW block.</summary>
+public sealed record ControlSymbol(string Name, string Kind, int Id);
+
 public sealed class ScopeSymbol
 {
     public required ProcedureSymbol? Procedure { get; init; }

@@ -180,6 +180,13 @@ public partial class MainWindow
 
     private void CodeEditor_TextEntered(object? sender, TextCompositionEventArgs e)
     {
+        if (IsOpenFileBasic && Assist.CompletionEnabled && _completionWindow is null && e.Text.Length == 1 &&
+            (e.Text == "." || (Assist.CompleteWhileTyping && char.IsLetter(e.Text[0]))))
+        {
+            ShowBasicCompletion(forced: e.Text == ".");
+            return;
+        }
+
         if (!IsCEditorFile || !Assist.CompletionEnabled || e.Text.Length != 1)
         {
             return;

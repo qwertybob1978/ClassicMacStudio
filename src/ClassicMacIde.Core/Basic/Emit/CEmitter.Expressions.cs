@@ -114,6 +114,8 @@ public sealed partial class CEmitter
 
             case BinaryExpr binary:
                 return Binary(binary);
+            case PropertyExpr property:
+                return PropertyValue(property);
             case NameExpr name:
                 if (name.Builtin is not null) return NumberBuiltin(name);
                 if (name.Function is not null)
@@ -212,6 +214,24 @@ public sealed partial class CEmitter
                 return "(rb_i16)(rcon_row() + 1)";
             case "POS":
                 return "(rb_i16)(rcon_column() + 1)";
+            case "SENDER":
+                return "rb_sender";
+            case "KEYCODE":
+                return "rb_keycode";
+            case "CONFIRM":
+            {
+                var question = KeepText(Text(args[0]), args[0].MaxLength, args.Skip(1).Any(HasEffect));
+                var result = NewNumber();
+                Line($"{result} = rb_truth(rwin_confirm({(args.Count > 1 ? Text(args[1]) : "\"\"")}, {question}));");
+                return result;
+            }
+
+            case "EOF":
+                Use("file");
+                return $"rb_file_eof({Argument(0)}, {Here})";
+            case "FILEEXISTS":
+                Use("file");
+                return $"rb_truth(rfile_exists({Text(args[0])}))";
             default:
                 throw new InvalidOperationException("Unknown built-in " + name.Builtin);
         }
@@ -245,6 +265,8 @@ public sealed partial class CEmitter
                 return result;
             }
 
+            case PropertyExpr property:
+                return PropertyText(property);
             case NameExpr name when name.Builtin is not null:
                 return TextBuiltin(name);
             case NameExpr name when name.Function is not null:
@@ -305,6 +327,7 @@ public sealed partial class CEmitter
                 ? $"rb_repeat({result}, {capacity}, {values[0]}, rb_asc({values[1]}, {Here}), {Here})"
                 : $"rb_repeat({result}, {capacity}, {values[0]}, {values[1]}, {Here})",
             "INKEY$" => $"rb_inkey({result})",
+            "INPUTBOX$" => $"rb_window_input({result}, {capacity}, {values[0]}, {(values.Count > 1 ? values[1] : "\"\"")}, {(values.Count > 2 ? values[2] : "\"\"")})",
             "INPUT$" => $"rb_keys({result}, {capacity}, {values[0]}, {Here})",
             _ => throw new InvalidOperationException("Unknown built-in " + name.Builtin),
         };

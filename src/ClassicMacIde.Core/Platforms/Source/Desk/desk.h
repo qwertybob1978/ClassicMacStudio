@@ -73,6 +73,8 @@ void desk_scroll_range(int total, int page, int position);
 int  desk_wait(desk_event *event, int timeout);
 /* One frame of a running game: waits for the next tick while the other tasks get their time. */
 void desk_frame(void);
+/* Seconds since the program started, for timers. */
+unsigned int desk_seconds(void);
 /* The pointer in work area coordinates; returns the buttons (1 select, 2 menu or adjust), 0 outside the window. */
 int  desk_pointer(int *x, int *y);
 

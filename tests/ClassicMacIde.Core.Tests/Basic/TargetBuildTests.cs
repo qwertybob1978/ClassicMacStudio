@@ -33,6 +33,8 @@ public sealed class TargetBuildTests
     private static readonly string[] Cc65Platforms = ["c64", "c64u", "apple2", "atari8", "vic20", "pet", "plus4", "oric", "bbc"];
     private static readonly string[] Z88dkPlatforms = ["cpm-z80", "zx-spectrum", "msx", "cpc", "osborne1"];
 
+    private static readonly string[] NativeDesktopPlatforms = ["atari-st", "archimedes", "riscpc"];
+
     public static IEnumerable<object[]> Cc65() => Cc65Platforms.Select(id => new object[] { id });
 
     public static IEnumerable<object[]> Z88dk() => Z88dkPlatforms.Select(id => new object[] { id });
@@ -40,7 +42,7 @@ public sealed class TargetBuildTests
     [Fact]
     public void EveryCompilerGroupIsCovered()
     {
-        var covered = Cc65Platforms.Concat(Z88dkPlatforms).Concat(["dos-x86", "amiga"]).Order(StringComparer.Ordinal);
+        var covered = Cc65Platforms.Concat(Z88dkPlatforms).Concat(["dos-x86", "amiga"]).Concat(NativeDesktopPlatforms).Order(StringComparer.Ordinal);
         var supported = RetroPlatformCatalog.CreateDefault().All.Select(platform => platform.Id)
             .Where(BasicTargets.Supports).Order(StringComparer.Ordinal);
 
@@ -88,6 +90,12 @@ public sealed class TargetBuildTests
     [InlineData("amiga")]
     public void TheRuntimeBuildsForDosAndAmiga(string platformId) => Build(platformId);
 
+    [NativeDesktopTheory]
+    [InlineData("atari-st")]
+    [InlineData("archimedes")]
+    [InlineData("riscpc")]
+    public void TheRuntimeBuildsForTheDesktops(string platformId) => Build(platformId);
+
     private static void Build(string platformId)
     {
         var platform = (IDesignerPlatform)RetroPlatformCatalog.CreateDefault().All.First(item => item.Id == platformId);
@@ -101,6 +109,23 @@ public sealed class TargetBuildTests
         foreach (var profileId in profiles)
         {
             Compile(platformId, profileId, Everything, built, second: Template("adventure.bas"));
+        }
+
+        // Windows and text files, with the first profile.
+        // The window library does not fit beside a program in the memory of these machines; the user is told so.
+        var window = Template("window.bas").Replace("{name}", "Demo");
+        if (platformId is "bbc" or "vic20")
+        {
+            var failure = Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => Compile(platformId, profiles[0], window, built: null));
+            Assert.NotNull(BasicBuild.Explain(failure.Message));
+        }
+        else
+        {
+            Compile(platformId, profiles[0], window, built: null);
+        }
+        if (BasicTargets.For(platformId, profiles[0]).Has("files") == true)
+        {
+            Compile(platformId, profiles[0], File.ReadAllText(Path.Combine(ConformanceTests.Folder, "files.bas")), built: null);
         }
     }
 
@@ -122,7 +147,7 @@ public sealed class TargetBuildTests
         foreach (var file in plan.Files) File.WriteAllText(file.Path, file.Content);
         // Disk tools and system files depend on the machine's installation; here the compiler is what counts.
         var compiles = plan.Steps
-            .Where(step => Path.GetFileNameWithoutExtension(step.FileName) is "cl65" or "zcc" or "wcl" or "wsl" or "ca65" or "ld65")
+            .Where(step => Path.GetFileNameWithoutExtension(step.FileName) is "cl65" or "zcc" or "wcl" or "wsl" or "ca65" or "ld65" or "m68k-atari-mintelf-gcc")
             .ToArray();
         Assert.True(compiles.Length > 0, "No compiler: " + string.Join("; ", plan.Missing));
         var signature = string.Join('\n', compiles.Select(step => step.FileName + " " + string.Join(' ', step.Arguments)))
@@ -147,6 +172,19 @@ public sealed class ToolTheoryAttribute : TheoryAttribute
         if (!Directory.Exists(Environment.GetEnvironmentVariable("WATCOM") ?? @"C:\WATCOM") || AmigaGccToolchain.Locate() is null)
         {
             Skip = "Open Watcom or amiga-gcc (WSL) is not installed.";
+        }
+    }
+}
+
+/// <summary>Skipped unless the Atari ST and RISC OS compilers are installed (CMS_REQUIRE_CROSS_TOOLS=1: fails instead).</summary>
+public sealed class NativeDesktopTheoryAttribute : TheoryAttribute
+{
+    public NativeDesktopTheoryAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("CMS_REQUIRE_CROSS_TOOLS") == "1") return;
+        if (AtariStToolchain.Locate(BasicTestTools.RepositoryRoot) is null || Environment.GetEnvironmentVariable("RISCOS_GCC") is null)
+        {
+            Skip = "The Atari ST and RISC OS compilers are not installed.";
         }
     }
 }
