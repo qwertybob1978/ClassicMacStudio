@@ -27,6 +27,7 @@ public sealed class MonoScreenTests
             ("orbit-pinball", "1....... ...."),
             ("touchline-football", "1....... .........."),
             ("vector-arena", "......"),
+            ("pong-duel", " .........."),
         })
         {
             foreach (var (mode, width, height) in new[] { (1, 512, 342), (2, 720, 348) })

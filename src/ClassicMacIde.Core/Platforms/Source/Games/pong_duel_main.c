@@ -4,7 +4,12 @@
 #if RETRO_GRAPHICS
 #include "retro_gfx.h"
 #include "game_sound.h"
+#ifdef RETRO_GFX_MONO_ART
+/* Hercules and compact Macintosh: the whole native screen, drawn at its own pixels */
+#define OPEN(title) (retro_gfx_open(title) == 0 && (retro_gfx_mono_begin(), 1))
+#else
 #define OPEN(title) (retro_gfx_open(title) == 0)
+#endif
 #define TEXT(x,y,s) retro_gfx_text(x,y,1,s)
 #define CLEAR() retro_gfx_clear(0)
 #define FRAME() retro_gfx_present()
