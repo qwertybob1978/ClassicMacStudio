@@ -2,7 +2,9 @@
 
 Moss, Tern and Flint escort a village bell across the moor. Clear two briar knots to open the cistern and defeat the Root Warden.
 
-![Bellroot Caravan battle on the host graphics backend](../../../../images/games/bellroot-caravan.png)
+![Bellroot Caravan village on the host graphics backend](../../../../images/games/bellroot-caravan.png)
+
+The graphical editions draw the maps with 16 x 16 cells; the messages and the party figures sit below the map. The Game Gear and Lynx keep 8 x 8 cells.
 
 ## Play
 

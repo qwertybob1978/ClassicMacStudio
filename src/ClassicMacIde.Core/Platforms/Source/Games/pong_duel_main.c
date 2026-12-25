@@ -49,11 +49,16 @@ static void pong_draw(void)
         TEXT(0, row + 2, line);
     }
 #endif
-    if (ending == 0) TEXT(0, 14, "Player 1 wins");
-    else if (ending == 1) TEXT(0, 14, "Player 2 wins");
-    else if (ending == 2) TEXT(0, 14, "Match ended");
-    else if (paused) TEXT(0, 14, "Paused");
-    else TEXT(0, 14, "W/S   Arrows   O options");
+#if RETRO_GRAPHICS
+#define PONG_MESSAGE_ROW 20 /* below the court (y 13..148) */
+#else
+#define PONG_MESSAGE_ROW 14
+#endif
+    if (ending == 0) TEXT(0, PONG_MESSAGE_ROW, "Player 1 wins");
+    else if (ending == 1) TEXT(0, PONG_MESSAGE_ROW, "Player 2 wins");
+    else if (ending == 2) TEXT(0, PONG_MESSAGE_ROW, "Match ended");
+    else if (paused) TEXT(0, PONG_MESSAGE_ROW, "Paused");
+    else TEXT(0, PONG_MESSAGE_ROW, "W/S   Arrows   O options");
     FRAME();
 }
 

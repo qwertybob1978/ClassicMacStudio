@@ -1,5 +1,6 @@
 #ifndef CMS_BELLROOT_ENGINE_H
 #define CMS_BELLROOT_ENGINE_H
+#define EXP_BIG_COL 4
 #include "expedition_grid.h"
 #include "expedition_rng.h"
 #include "expedition_data.h"
@@ -201,10 +202,10 @@ static void game_draw(void)
         draw_grid(map_id, ".#^?+$!B");
         for (row = 0; row < expedition_maps[map_id].height; ++row)
             for (i = 0; i < expedition_maps[map_id].width; ++i)
-                if (cleared[map_id][row * expedition_maps[map_id].width + i]) cell(i + 1, row + 2, 0, '.');
-        cell(x + 1, y + 2, 8, '@');
-        TEXT(1, 10, 3, notice);
-        TEXT(1, 11, 1, "WASD move  E use  F back");
+                if (cleared[map_id][row * expedition_maps[map_id].width + i]) grid_cell(i, row, 0, '.');
+        grid_cell(x, y, 8, '@');
+        TEXT(1, EXP_ROW(10, 19), 3, notice);
+        TEXT(1, EXP_ROW(11, 20), 1, "WASD move  E use  F back");
     } else {
         TEXT(1, 2, 2, enemies[foe].name);
         TEXT(1, 3, 1, "Foe HP");
@@ -224,14 +225,14 @@ static void game_draw(void)
         TEXT(1, 10, 1, "N next hero    Charges");
         number(29, 10, skill);
     }
-    TEXT(1, 13, 1, "Lv    XP      Gold    Tonic");
-    number(4, 13, level + 1);
-    number(10, 13, xp);
-    number(20, 13, coins);
-    number(29, 13, tonics);
-    if (ending == GAME_WIN) TEXT(1, 15, 7, "The bell rings over the moor.");
-    if (ending == GAME_LOSE) TEXT(1, 15, 2, "The caravan has fallen.");
-    if (ending == GAME_QUIT) TEXT(1, 15, 1, "The caravan turns back.");
+    TEXT(1, EXP_ROW(13, 22), 1, "Lv    XP      Gold    Tonic");
+    number(4, EXP_ROW(13, 22), level + 1);
+    number(10, EXP_ROW(13, 22), xp);
+    number(20, EXP_ROW(13, 22), coins);
+    number(29, EXP_ROW(13, 22), tonics);
+    if (ending == GAME_WIN) TEXT(1, EXP_ROW(15, 23), 7, "The bell rings over the moor.");
+    if (ending == GAME_LOSE) TEXT(1, EXP_ROW(15, 23), 2, "The caravan has fallen.");
+    if (ending == GAME_QUIT) TEXT(1, EXP_ROW(15, 23), 1, "The caravan turns back.");
     END_VIEW();
 }
 

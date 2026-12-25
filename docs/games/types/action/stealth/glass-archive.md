@@ -4,6 +4,8 @@ Recover one keycard per gallery and reach the lifts in Intake, Stacks and Vault 
 
 ![Glass Archive on the host graphics backend](../../../../images/games/glass-archive.png)
 
+The graphical editions draw the floors with 16 x 16 cells, with the card and alarm lines below the floor. The Game Gear and Lynx keep 8 x 8 cells.
+
 ## Play
 
 Use **WASD** or the arrow keys to move, **E** to wait and **Q** to quit. Walk onto the keycard to pick it up and onto the lift to use it. A guard catches you by reaching your tile.

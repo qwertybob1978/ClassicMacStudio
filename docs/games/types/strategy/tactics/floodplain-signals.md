@@ -4,6 +4,8 @@ Take control of a relay line across three floodplain battles. Couriers move quic
 
 ![Floodplain Signals on the host graphics backend](../../../../images/games/floodplain-signals.png)
 
+The graphical editions draw maps up to 8 x 8 cells at 16 x 16 pixels per cell; larger maps use 8 x 8 cells so that the unit panel keeps its place beside them. The Game Gear and Lynx always use 8 x 8 cells.
+
 ## Play
 
 Move the cursor with **WASD** or the arrow keys. Press **E** on an ally to select it, on an empty reachable tile to move, or on an enemy in range to attack. A unit can move once and attack once before the enemy turn. It can attack in place. Press **N** to end the turn or **Q** to quit.

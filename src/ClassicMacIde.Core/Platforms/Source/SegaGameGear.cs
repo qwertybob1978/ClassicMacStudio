@@ -300,8 +300,8 @@ internal static partial class SegaProject
         ("bellroot_engine.h", "retro_gfx_frame(163, 16, 74, 56, 11);", "retro_gfx_frame(99, 16, 56, 48, 11);"),
         ("bellroot_engine.h", "(short)(180 + px * 5), (short)(24 + py * 5)", "(short)(104 + px * 5), (short)(20 + py * 5)"),
         ("bellroot_engine.h", """
-                    TEXT(1, 10, 3, notice);
-                    TEXT(1, 11, 1, "WASD move  E use  F back");
+                    TEXT(1, EXP_ROW(10, 19), 3, notice);
+                    TEXT(1, EXP_ROW(11, 20), 1, "WASD move  E use  F back");
             """, """
                     retro_sega_wrap(1, 10, 3, notice, 2);
                     TEXT(1, 12, 1, "1 use  1+ST back");
@@ -320,14 +320,14 @@ internal static partial class SegaProject
                     TEXT(1, 10, 1, "N next hero    Charges");
                     number(29, 10, skill);
                 }
-                TEXT(1, 13, 1, "Lv    XP      Gold    Tonic");
-                number(4, 13, level + 1);
-                number(10, 13, xp);
-                number(20, 13, coins);
-                number(29, 13, tonics);
-                if (ending == GAME_WIN) TEXT(1, 15, 7, "The bell rings over the moor.");
-                if (ending == GAME_LOSE) TEXT(1, 15, 2, "The caravan has fallen.");
-                if (ending == GAME_QUIT) TEXT(1, 15, 1, "The caravan turns back.");
+                TEXT(1, EXP_ROW(13, 22), 1, "Lv    XP      Gold    Tonic");
+                number(4, EXP_ROW(13, 22), level + 1);
+                number(10, EXP_ROW(13, 22), xp);
+                number(20, EXP_ROW(13, 22), coins);
+                number(29, EXP_ROW(13, 22), tonics);
+                if (ending == GAME_WIN) TEXT(1, EXP_ROW(15, 23), 7, "The bell rings over the moor.");
+                if (ending == GAME_LOSE) TEXT(1, EXP_ROW(15, 23), 2, "The caravan has fallen.");
+                if (ending == GAME_QUIT) TEXT(1, EXP_ROW(15, 23), 1, "The caravan turns back.");
             """, """
                     TEXT(1, 11, 1, "Charges");
                     number(10, 11, skill);
@@ -366,10 +366,10 @@ internal static partial class SegaProject
                     number(18, 9, classes[units[at].kind].move);
                     number(25, 9, classes[units[at].kind].range);
                 }
-                TEXT(1, 14, 1, notice);
-                if (ending == GAME_WIN) TEXT(1, 15, 7, "All signals restored.");
-                if (ending == GAME_LOSE) TEXT(1, 15, 2, "The floodplain goes dark.");
-                if (ending == GAME_QUIT) TEXT(1, 15, 1, "Command withdrawn.");
+                TEXT(1, EXP_ROW(14, 19), 1, notice);
+                if (ending == GAME_WIN) TEXT(1, EXP_ROW(15, 21), 7, "All signals restored.");
+                if (ending == GAME_LOSE) TEXT(1, EXP_ROW(15, 21), 2, "The floodplain goes dark.");
+                if (ending == GAME_QUIT) TEXT(1, EXP_ROW(15, 21), 1, "Command withdrawn.");
             """, """
                     TEXT(10, 5, 3, classes[units[at].kind].name);
                     TEXT(10, 6, 1, "HP");
@@ -389,14 +389,14 @@ internal static partial class SegaProject
     private static readonly (string File, string From, string To)[] GlassLayout =
     [
         ("glass_archive_engine.h", """
-                TEXT(17, 3, 1, card ? "Card: held" : "Card: missing");
-                TEXT(17, 5, 2, alarm ? "ALARM" : "Quiet");
-                if (alarm) number(23, 5, alarm);
-                TEXT(1, 12, 1, "WASD move  E wait  Q quit");
-                TEXT(1, 13, 3, notice);
-                if (ending == GAME_WIN) TEXT(1, 15, 7, "Archive secured. You slip out.");
-                if (ending == GAME_LOSE) TEXT(1, 15, 2, "Caught in the gallery.");
-                if (ending == GAME_QUIT) TEXT(1, 15, 1, "The archive stays sealed.");
+                TEXT(EXP_ROW(17, 1), EXP_ROW(3, 19), 1, card ? "Card: held" : "Card: missing");
+                TEXT(17, EXP_ROW(5, 19), 2, alarm ? "ALARM" : "Quiet");
+                if (alarm) number(23, EXP_ROW(5, 19), alarm);
+                TEXT(1, EXP_ROW(12, 21), 1, "WASD move  E wait  Q quit");
+                TEXT(1, EXP_ROW(13, 22), 3, notice);
+                if (ending == GAME_WIN) TEXT(1, EXP_ROW(15, 23), 7, "Archive secured. You slip out.");
+                if (ending == GAME_LOSE) TEXT(1, EXP_ROW(15, 23), 2, "Caught in the gallery.");
+                if (ending == GAME_QUIT) TEXT(1, EXP_ROW(15, 23), 1, "The archive stays sealed.");
             """, """
                 TEXT(14, 2, 1, "Card");
                 TEXT(14, 3, 1, card ? "held" : "none");

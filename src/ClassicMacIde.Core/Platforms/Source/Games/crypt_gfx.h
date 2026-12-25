@@ -49,7 +49,7 @@ static void draw_all(void)
     memset(td_shown, 0, sizeof td_shown);
     td_dirty = 1;
     gfx_line(0, 0, 32, RETRO_YELLOW, "TORCHLIGHT CRYPT");
-    gfx_line(0, 23, 32, RETRO_LIGHT_GREY, "WASD WALK X STOP SPACE SWORD P R Q");
+    gfx_line(0, 23, 32, RETRO_LIGHT_GREY, "WASD WALK X STOP SPACE SWORD PRQ");
 }
 
 static void draw_frame(int paused)

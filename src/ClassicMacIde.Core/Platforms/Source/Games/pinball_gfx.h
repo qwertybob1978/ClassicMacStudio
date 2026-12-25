@@ -55,7 +55,7 @@ static void draw_all(void)
     memset(pin_shown, 0, sizeof pin_shown);
     memset(pin_hud_last, 0, sizeof pin_hud_last);
     pin_dirty = 1;
-    gfx_line(0, 23, 32, RETRO_LIGHT_GREY, "A D FLIP SPACE PLUNGE W NUDGE PRQ");
+    gfx_line(0, 23, 32, RETRO_LIGHT_GREY, "AD FLIP SPACE PLUNGE W NUDGE PRQ");
 }
 
 static unsigned char pin_pose(unsigned char q)

@@ -35,9 +35,7 @@ static void hcm_bar(unsigned char value, unsigned char total)
 
 static void hcm_clear(void)
 {
-    retro_gfx_clear(RETRO_BLACK);
-    retro_gfx_fill(0, 0, 256, 2, RETRO_CYAN);
-    retro_gfx_fill(0, 188, 256, 2, RETRO_YELLOW);
+    retro_gfx_clear(RETRO_BLACK); /* no accent bars: text uses the top and bottom rows */
 }
 
 static void hcm_picture(unsigned char id, unsigned char col, unsigned char row)

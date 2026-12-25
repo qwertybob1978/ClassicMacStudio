@@ -1,5 +1,6 @@
 #ifndef CMS_GLASS_ARCHIVE_ENGINE_H
 #define CMS_GLASS_ARCHIVE_ENGINE_H
+#define EXP_BIG_COL 4
 #include "expedition_grid.h"
 #include "expedition_data.h"
 #include "expedition_patrols.h"
@@ -152,25 +153,25 @@ static void game_draw(void)
     draw_grid(level, ".#KESH");
     for (py = 0; py < expedition_maps[level].height; ++py)
         for (px = 0; px < expedition_maps[level].width; ++px) {
-            if (card && terrain(level, px, py) == 2) cell(px + 1, py + 2, 0, '.');
+            if (card && terrain(level, px, py) == 2) grid_cell(px, py, 0, '.');
             if (terrain(level, px, py) != 0) continue;
             for (i = 0; i < PATROL_COUNT; ++i)
                 if ((floors[level].guards & (1 << i)) && sees(&guards[i], &patrols[i], px, py)) {
-                    cell(px + 1, py + 2, 6, ':');
+                    grid_cell(px, py, 6, ':');
                     break;
                 }
         }
     for (i = 0; i < PATROL_COUNT; ++i)
-        if (floors[level].guards & (1 << i)) cell(guards[i].x + 1, guards[i].y + 2, 9 + guards[i].facing, 'G');
-    cell(x + 1, y + 2, 8, '@');
-    TEXT(17, 3, 1, card ? "Card: held" : "Card: missing");
-    TEXT(17, 5, 2, alarm ? "ALARM" : "Quiet");
-    if (alarm) number(23, 5, alarm);
-    TEXT(1, 12, 1, "WASD move  E wait  Q quit");
-    TEXT(1, 13, 3, notice);
-    if (ending == GAME_WIN) TEXT(1, 15, 7, "Archive secured. You slip out.");
-    if (ending == GAME_LOSE) TEXT(1, 15, 2, "Caught in the gallery.");
-    if (ending == GAME_QUIT) TEXT(1, 15, 1, "The archive stays sealed.");
+        if (floors[level].guards & (1 << i)) grid_cell(guards[i].x, guards[i].y, 9 + guards[i].facing, 'G');
+    grid_cell(x, y, 8, '@');
+    TEXT(EXP_ROW(17, 1), EXP_ROW(3, 19), 1, card ? "Card: held" : "Card: missing");
+    TEXT(17, EXP_ROW(5, 19), 2, alarm ? "ALARM" : "Quiet");
+    if (alarm) number(23, EXP_ROW(5, 19), alarm);
+    TEXT(1, EXP_ROW(12, 21), 1, "WASD move  E wait  Q quit");
+    TEXT(1, EXP_ROW(13, 22), 3, notice);
+    if (ending == GAME_WIN) TEXT(1, EXP_ROW(15, 23), 7, "Archive secured. You slip out.");
+    if (ending == GAME_LOSE) TEXT(1, EXP_ROW(15, 23), 2, "Caught in the gallery.");
+    if (ending == GAME_QUIT) TEXT(1, EXP_ROW(15, 23), 1, "The archive stays sealed.");
     END_VIEW();
 }
 
