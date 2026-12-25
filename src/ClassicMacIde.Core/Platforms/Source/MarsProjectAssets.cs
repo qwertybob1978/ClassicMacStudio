@@ -10,6 +10,25 @@ namespace ClassicMacIde.Core.Platforms.Source;
 
 public static class MarsProjectAssets
 {
+    /// <summary>The C64 Ultimate edition with 16 x 16 pixel tiles (turbo, REU, cartridge).</summary>
+    public const string LargeTemplateId = "mars-conquest-large" + PortableGameTemplate.GraphicsSuffix;
+
+    internal const string LargeArtName = "mars_large.cmsprites";
+
+    public static RetroProjectTemplate LargeTemplate { get; } = new(LargeTemplateId, "Mars Conquest (large tiles, U64 turbo)",
+        "The Ultimate edition with 16 x 16 pixel tiles, 48 MHz turbo where there is a U64, tiles in a 16 MB REU and a cartridge image.",
+        RetroSoftwareType.Game);
+
+    /// <summary>Turns the files of the Ultimate edition into the large tile edition.</summary>
+    internal static void MakeLarge(Dictionary<string, string> files)
+    {
+        var edition = MarsEdition.For("retro_gfx_c64.c", PlatformFamily.UltimateU64) with { Large = true };
+        files["mars_edition.h"] = EditionHeader(edition);
+        files["retro_gfx_c64.c"] = EditorAssetExport.RuntimeFile("mars_large.c");
+        files[LargeArtName] = EditorAssetExport.RuntimeFile(LargeArtName);
+        foreach (var (name, value) in Export(edition, files.GetValueOrDefault)) files[name] = value;
+    }
+
     internal static void Add(Dictionary<string, string> files, string backend, string? hardware)
     {
         var edition = MarsEdition.For(backend, hardware);
@@ -71,6 +90,7 @@ public static class MarsProjectAssets
         #define MARS_MISSIONS {MarsContent.Missions}
         {NativeLines(edition)}
         #define MARS_EDITION_{edition.Id.ToUpperInvariant()} 1
+        {(edition.Large ? "#define MARS_LARGE 1\n#define MARS_CELL 16" : "")}
         #if defined(__CC65__) && (defined(MARS_EDITION_VIC) || defined(MARS_EDITION_C128) || defined(MARS_EDITION_ULTIMATE))
         #define MARS_NATIVE_VIC 1
         #endif
@@ -109,6 +129,7 @@ public static class MarsProjectAssets
         if (backend == "retro_gfx_atarist.c")
             profile = target.Contains("MARS_NATIVE_MONO 1", StringComparison.Ordinal) ? "atari-st-mono" : "atari-st-color";
         var edition = MarsEdition.For(backend!, profile);
+        if (target.Contains("#define MARS_LARGE 1", StringComparison.Ordinal)) edition = edition with { Large = true };
         return Export(edition, file => GameWorkspace.FindData(project, sourceFolder, file) is { } path ? File.ReadAllText(path) : null);
     }
 
@@ -295,18 +316,25 @@ public static class MarsProjectAssets
                 string.Join("\n", palette.Select(c => FormattableString.Invariant($"    {{ {c.Red}, {c.Green}, {c.Blue} }},"))) + "\n};\n");
         // Map the edited RGB palette to the logical pens before C64/IIe convert their native tiles.
         var remap = edition.Native ? new int[16] : LogicalPens(palette, sprites.Palette, edition);
+        var large = edition.Large ? new LargeAtlas(SpriteDataset.FromJson(Read(LargeArtName))) : null;
         foreach (var name in MarsContent.TileNames)
+        {
             artRows.Add(Cell(FindSprite(name).Frames[0], 0, 0, enemy: false));
+            large?.Add(name, 0, 0, 0, enemy: false);
+        }
+
         foreach (var extra in new[] { "heading_eagle", "effect_smoke", "effect_blast", "selection" })
         {
             artText.Append(CultureInfo.InvariantCulture, $"#define MARS_ART_{extra.ToUpperInvariant()} {artRows.Count}\n");
             artRows.Add(Cell(FindSprite(extra).Frames[0], 0, 0, enemy: false));
+            large?.Add(extra, 0, 0, 0, enemy: false);
         }
         artText.Append(CultureInfo.InvariantCulture, $"#define MARS_ART_DUST {artRows.Count}\n");
         for (var i = 0; i < 4; i++)
         {
             var frames = FindSprite("ferrite").Frames;
             artRows.Add(Cell(frames[i % frames.Count], 0, 0, enemy: false));
+            large?.Add("ferrite", i, 0, 0, enemy: false);
         }
         artText.Append("static const unsigned char mars_stamp[TECH_COUNT][2] = {\n");
         foreach (var node in tech.Nodes)
@@ -316,17 +344,19 @@ public static class MarsProjectAssets
             var centered = unit.Compose(bp, sprites, edition.Native ? 0 : 2);
             var hostile = edition.Native ? unit.Compose(bp, sprites, 1) : centered;
             var extent = bp.Width * bp.Height;
-            var compactStamp = edition.Compact || edition.Id == "ultimate";
+            var compactStamp = edition.Compact || edition.Id == "ultimate" && !edition.Large;
             for (var team = 0; team < (compactStamp ? 1 : 2); team++)
             for (var tile = 0; tile < (compactStamp ? 1 : extent); tile++)
             {
                 var mini = compactStamp && extent > 1 ? Downsample(centered) : centered;
                 artRows.Add(Cell(team != 0 ? hostile : mini, tile % bp.Width * unitCell, tile / bp.Width * unitCell, team != 0));
+                large?.Add(node.Id, 0, tile % bp.Width, tile / bp.Width, team != 0, bp.Width, bp.Height);
             }
             artText.Append(CultureInfo.InvariantCulture, $"    {{ {first}, {(compactStamp ? first : first + extent)} }},\n");
         }
         artText.Append("};\n");
         if (artRows.Count >= 128) throw new InvalidDataException("The tile atlas must fit 127 tile IDs.");
+        if (large is not null) result[LargeAtlas.FileName] = large.Assembly();
         Header("mars_art_count.h", FormattableString.Invariant($"#define MARS_ART_COUNT {artRows.Count}\n"));
         artText.Append("#include \"mars_art_count.h\"\n#ifndef MARS_NATIVE_VIC\n");
         if (edition.Native) artText.Append("/* 1-bit 16 x 16 cells: 16 rows of two bytes, bit 7 is the leftmost pixel, 1 = ink. */\n");
@@ -462,6 +492,81 @@ public static class MarsProjectAssets
             result.Set(x, y, ink);
         }
         return result;
+    }
+
+    /// <summary>
+    /// The 16 x 16 tiles of the large edition in the order of the tile IDs, encoded as multicolour bitmap cells. The palette
+    /// index of the art is the C64 colour number; index 0 is the black of the screen.
+    /// </summary>
+    private sealed class LargeAtlas(SpriteDataset art)
+    {
+        /// <summary>40 bytes a tile: 32 bitmap bytes (top cells, bottom cells), 4 screen bytes, 4 colour bytes.</summary>
+        internal const int TileBytes = 40;
+
+        /// <summary>The cartridge loader includes this; it copies the data to REU bank 3 before the program starts.</summary>
+        internal const string FileName = "mars_large_art.inc";
+
+        private readonly List<byte> _data = [];
+
+        internal void Add(string name, int frame, int column, int row, bool enemy, int width = 1, int height = 1)
+        {
+            var sprite = art.Sprites.FirstOrDefault(s => s.Name == name)
+                ?? throw new InvalidDataException($"The large tile set needs a sprite named '{name}'.");
+            if (sprite.Width != width * 16 || sprite.Height != height * 16)
+                throw new InvalidDataException($"Large sprite '{name}' must be {width * 16} x {height * 16} pixels.");
+            var image = sprite.Frames[frame % sprite.Frames.Count];
+            var bitmap = new byte[32];
+            var screen = new byte[4];
+            var color = new byte[4];
+            for (var cell = 0; cell < 4; cell++)
+            {
+                var pixels = new int[32];
+                for (var y = 0; y < 8; y++)
+                for (var x = 0; x < 4; x++)
+                {
+                    int ink = image.Get(column * 16 + (cell & 1) * 8 + x * 2, row * 16 + (cell >> 1) * 8 + y) & 15;
+                    if (enemy) ink = ink switch { 13 => 2, 5 => 9, 14 => 10, _ => ink };
+                    pixels[y * 4 + x] = ink;
+                }
+
+                // Three colours and black per cell: the most used win, the others take the nearest of them.
+                var chosen = pixels.Where(p => p != 0).GroupBy(p => p).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
+                    .Take(3).Select(g => g.Key).ToList();
+                while (chosen.Count < 3) chosen.Add(0);
+                screen[cell] = (byte)(chosen[0] << 4 | chosen[1]);
+                color[cell] = (byte)chosen[2];
+                for (var y = 0; y < 8; y++)
+                for (var x = 0; x < 4; x++)
+                {
+                    var ink = pixels[y * 4 + x];
+                    var code = ink == 0 ? 0 : chosen.IndexOf(ink) + 1;
+                    if (code == 0 && ink != 0) code = Enumerable.Range(0, 3).MinBy(i => Distance(chosen[i], ink)) + 1;
+                    bitmap[cell * 8 + y] |= (byte)(code << (6 - x * 2));
+                }
+            }
+
+            _data.AddRange(bitmap);
+            _data.AddRange(screen);
+            _data.AddRange(color);
+        }
+
+        private static int Distance(int a, int b)
+        {
+            var left = RetroPalette.Commodore64.Colors[a];
+            var right = RetroPalette.Commodore64.Colors[b];
+            int r = left.Red - right.Red, g = left.Green - right.Green, u = left.Blue - right.Blue;
+            return r * r + g * g + u * u;
+        }
+
+        /// <summary>A 16 byte header starting "MLT1", then the tiles in ID order, as ca65 data.</summary>
+        internal string Assembly()
+        {
+            var bytes = "MLT1"u8.ToArray().Concat(new byte[12]).Concat(_data).ToArray();
+            var text = new StringBuilder("; Generated from mars_large.cmsprites: edit the sprites, not this file.\n");
+            foreach (var line in bytes.Chunk(32))
+                text.Append("    .byte ").AppendJoin(',', line.Select(b => b.ToString(CultureInfo.InvariantCulture))).Append('\n');
+            return text.ToString();
+        }
     }
 
     private static (byte[] Glyph, byte Color) EncodeVicCharacter(byte[] pixels, bool rock)

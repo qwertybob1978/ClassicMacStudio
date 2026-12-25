@@ -68,6 +68,8 @@ public static class GameWorkspace
         ".cmgen" => "assets/generators",
         ".cmcfg" => "assets/config",
         TerrainDocument.FileExtension => "assets/terrain",
+        SplitScreenDocument.FileExtension => "assets/split",
+        ManualDocument.FileExtension => "assets/manual",
         ".cmmap" => "assets/tiles",
         ".cmchars" => "assets/charsets",
         ".cmtest" => TestsFolder,

@@ -21,6 +21,8 @@ public partial class MainWindow
         InitializeGeneratorEditor();
         InitializeConfigEditor();
         InitializeTerrainEditor();
+        InitializeSplitScreenEditor();
+        InitializeManualEditor();
     }
 
     private void ApplyGameEditorTabs(EditorLayout layout)
@@ -33,6 +35,8 @@ public partial class MainWindow
         if (_techTab is not null) _techTab.Visibility = Show(layout.Tech);
         if (_unitTab is not null) _unitTab.Visibility = Show(layout.Unit);
         if (_terrainTab is not null) _terrainTab.Visibility = Show(layout.Terrain);
+        if (_splitTab is not null) _splitTab.Visibility = Show(layout.Split);
+        if (_manualTab is not null) _manualTab.Visibility = Show(layout.Manual);
         if (_trackTab is not null) _trackTab.Visibility = layout.Track ? Visibility.Visible : Visibility.Collapsed;
         if (_charsetTab is not null) _charsetTab.Visibility = layout.Charset ? Visibility.Visible : Visibility.Collapsed;
         if (_meshTab is not null) _meshTab.Visibility = layout.Mesh ? Visibility.Visible : Visibility.Collapsed;
@@ -128,6 +132,8 @@ public partial class MainWindow
                 case ".cmtrack": OpenTrackDocument(path); return true;
                 case ".cmchars": OpenCharset(path); return true;
                 case TerrainDocument.FileExtension: OpenTerrain(path); return true;
+                case SplitScreenDocument.FileExtension: OpenSplitScreen(path); return true;
+                case ManualDocument.FileExtension: OpenManual(path); return true;
                 case MeshDocument.FileExtension: OpenMesh(path); return true;
                 case GeneratorDocument.FileExtension: OpenGenerator(path); return true;
                 case ConfigDocument.FileExtension: OpenConfig(path); return true;

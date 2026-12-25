@@ -8,7 +8,8 @@ namespace ClassicMacIde.Core.Platforms.Source;
 /// One Mars Conquest edition. <c>Mono</c> marks every 1-bit screen; <c>Native</c> marks the ones that get dedicated 1-bit art and
 /// a full-screen native renderer (repository rule 6): the Hercules card (720 x 348) and the compact Macintosh (512 x 342).
 /// </summary>
-internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool Compact, bool Mono, bool Native = false)
+internal sealed record MarsEdition(string Id, int Size, int Cap, int Slice, bool Compact, bool Mono, bool Native = false,
+    bool Large = false)
 {
     internal int ScreenWidth => Id switch { "mac" => 512, "stmono" => 640, _ => 720 };
     internal int ScreenHeight => Id switch { "mac" => 342, "stmono" => 400, _ => 348 };

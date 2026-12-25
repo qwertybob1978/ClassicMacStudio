@@ -21,6 +21,10 @@
 #include "sheet.h"
 #include "ss_term.h"
 #include "ss_config.h"
+#ifdef DUAL_SCREEN
+#include "dualscreen.h"
+#include "dualscreen_config.h"
+#endif
 #ifdef SS_SELFTEST
 #include "ss_selftest.h"
 #endif
@@ -509,6 +513,12 @@ void ss_text_main(void)
 {
     int key, quit = 0;
     term_init();
+#ifdef DUAL_SCREEN
+    if (ds_start(DS_MANUAL_SCREEN) == DS_NO_REU) {
+        term_done();
+        return;
+    }
+#endif
     W = term_width();
     H = term_height();
     if (W > MAXW - 1) { W = MAXW - 1; }
@@ -519,6 +529,20 @@ void ss_text_main(void)
                 : narrow("WELCOME - TYPE, OR / FOR MENU", "TYPE, OR / FOR MENU"));
 #ifdef SS_SELFTEST
     say(ss_selftest());
+#endif
+#ifdef DUAL_SCREEN
+    {
+        static ds_block blocks[DS_MAX_BLOCKS];
+        unsigned char count = 0;
+        unsigned int size;
+        void *data;
+        while (count < DS_MAX_BLOCKS && ss_state_block(count, &data, &size)) {
+            blocks[count].data = data;
+            blocks[count].size = size;
+            ++count;
+        }
+        ds_document(blocks, count);
+    }
 #endif
     while (!quit) {
         draw_all();

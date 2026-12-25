@@ -147,6 +147,11 @@ public static class WordProcessorTemplate
 
                 controls = AmigaControls(profile);
                 break;
+            case "c64" when DualScreenEditions.IsDual(profile.Id):
+                // Dual screen edition: the text interface on the 80 column screen, the manual on the other.
+                SmallScreen(files, "ss_term_cc65.c");
+                files["wp_config.h"] = Config("#define WP_CAPACITY 6000");
+                break;
             case "c64":
             {
                 // The C128 program must fit cc65's single 35 KB bank (the petwin library alone is 15 KB), the C64 has 46 KB.

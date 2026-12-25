@@ -578,7 +578,7 @@ widgets by their **order in the form**: if you add or remove a control, keep the
 update the numbers in `form_ready`. They run in a window on the Macintosh, Amiga Workbench, GEM and Wimp, and full
 screen on the Amiga 1200 and MS-DOS.
 
-## MS-DOS desktop (multitasking)
+### MS-DOS desktop (multitasking)
 
 A desktop for 8088 and NEC V20 PCs in which every program is a task with its own window.
 
@@ -610,6 +610,67 @@ the screen is redrawn slowly: the Task Manager's list takes several seconds to a
 `id|Title|kind|folder|stack words|flags` (flags `1` starts it with the desktop). A `gfx` or `text` folder is the source
 folder of a DOS game project, so you edit the game's content there. Programs that write video memory or ports
 themselves cannot run in a window; see [design and limits](dos-multitasking.md).
+
+### Split screen (C64 and C128)
+
+A split screen cuts the VIC-II picture at a text row: for example a bitmap playfield on top and a text panel below. It is
+offered for the C64 (PAL), the C64 Ultimate and the C128 in 40 columns.
+
+1. *File > New Project*, choose the platform and hardware, then the template **Split screen (raster split)**. The project
+   holds a sample picture, `assets/split/screen.cmsplit`, and the `splitscreen` C library in `src/`.
+2. The **Split screen** editor opens the asset as the machine shows it. Drag the dashed line (or move **Split row**) to set
+   the first text row of the lower part (1 to 24).
+3. For each part choose the mode (**Text**, **Hires** or **Multicolor**), the border and the paper colour.
+4. In a picture part draw with **Pen** or **Fill**; a right click picks the colour. A hi-res cell of 8 x 8 pixels holds two
+   colours and a multicolour cell the paper and three more: a colour beyond that replaces the least used one, as on the
+   machine. In a text part choose **Text**, click a cell and type; each character keeps the ink it was typed with. Both
+   parts keep their pixels and text when you change the mode. Ctrl+Z and Ctrl+Y undo and redo.
+5. **Save**, then build. The build writes `src/split_screen.h` from the asset. The preview of the text uses a PC font; the
+   machine uses its own character set.
+
+![The Split screen editor](images/commodore/split-screen-editor.png)
+
+![The split screen program on a C64](images/commodore/split-screen.png)
+
+In your own C program call `split_start(row, &top, &bottom)` once, change the line with `split_set_row` and end with
+`split_stop` (see `splitscreen.h`). RetroBASIC has no statement for it: its C64 target has no graphics layer yet.
+
+### Dual screen (C128D and C128DCR)
+
+The C128D and C128DCR have two video chips: the VIC-II (40 columns, the composite or modulator output) and the VDC (80
+columns, the RGBI output). The dual screen editions put the program on one screen and its manual on the other.
+
+| Profile | Video memory | Templates |
+|---|---|---|
+| Commodore 128D, dual screen | 16 KB VDC | Spreadsheet, Word processor, Flip Fields, Twenty-one Table, Depot Shift (graphics) |
+| Commodore 128DCR, dual screen | 64 KB VDC | the same |
+
+* The spreadsheet and word processor run on the 80-column screen and the manual is on the 40-column screen.
+* The games run on the 40-column screen and the manual is on the 80-column screen.
+
+**Set up the two screens.** Connect the RGBI (TTL) output to an 80-column monitor and the composite or S-Video output to a
+second monitor or TV (or use a monitor with both inputs and switch between them). Each program selects its own screen,
+whatever the position of the **40/80 DISPLAY** key. In VICE, x128 has a window for each of the two video chips.
+
+**REU and cartridge.** These editions need a RAM expansion (REU) of 16 MB, which holds the manual pages, the game tiles and
+the spreadsheet or text copies; the cartridge image (`build/<name>.crt`, Magic Desk 128) fills it and starts the program.
+*Build and run* starts VICE with the cartridge and the REU. Without a REU the program says so on both screens. On real
+hardware, write the `.crt` to a cartridge or run it from an Ultimate II+ with the REU enabled.
+
+**Keys.** F5 and F7 turn the manual pages. In the applications F1 saves the document to the current REU slot, F3 loads it
+and F2 selects the next slot (up to 99 slots; the REU keeps them only while it has power). The dual screen spreadsheet has
+a smaller sheet (12 columns by 18 rows) because the manual and REU code take memory.
+
+![Spreadsheet on the 80-column screen and its manual on the 40-column screen](images/commodore/dual-spreadsheet.png)
+
+![Depot Shift on the 40-column screen, its manual on the 80-column screen](images/commodore/dual-depot-shift.png)
+
+**Edit the manual.** The pages are `assets/manual/manual.cmmanual`. The **Manual** editor lists the pages; the first line
+of a page is its heading and a text longer than a screen continues on the next one. Choose 40 or 80 **Columns** to see each
+screen exactly as the program lays it out, set the key line in **Footer**, then **Save** and build.
+
+![The Manual editor](images/commodore/manual-editor.png)
+
 
 ## 5. Editing assets
 

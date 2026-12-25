@@ -1507,6 +1507,35 @@ sample projects) are shown as plain text.
 
 Where assembler and platform tricks would speed up the games (backend primitives, per-platform hardware, per-game bottlenecks, memory fit) and how to do it without breaking the C reference and the tests: see the [improvement manual](../docs/improvement-manual.md).
 
+## Split screen, dual screen and the large tile Mars edition
+
+**Split screen.** `platforms/c64/splitscreen/` (embedded as `splitscreen/*`) holds the library: `splitscreen.h` (API),
+`splitscreen.c` and the raster interrupt `splitscreen_irq.s`, which the build links when the file is in `src/`. On the C128
+the library switches the KERNAL editor's interrupt use of the VIC off (`$D8`) and restores the memory configuration itself.
+The asset is `.cmsplit` (JSON, `SplitScreenDocument`: split row, two parts with mode and colours, 200 pixel lines, 25 text
+and colour lines); `ToHeader` writes `split_screen.h` and `SplitScreenProject.Refresh` rewrites it on save. The editor is
+`MainWindow.SplitScreen.cs` with `SplitScreenCanvas`.
+
+**Dual screen.** `DualScreenEditions` defines the profiles `c128-native-dual-d` and `-dcr`, the templates offered and the
+files added: `dualscreen.[ch]` (`platforms/c64/dualscreen/`), the REU driver, `dualscreen_config.h` (which screen shows the
+manual) and `manual.cmmanual` (`ManualDocument`). `ManualDocument.Export(columns)` writes `MAN1`, columns, rows, page
+count, then from offset 256 the pages as screen codes. REU layout: `$010000` manual, `$020000` game tiles (64 bytes each),
+from bank 16 one bank per document slot. The build assembles `ReuCartridge.C128Loader` (bank 0 loader, then the data, then
+the program, 16 KB banks, C128 cartridge header type "Magic Desk 128"): the loader checks the REU, copies the manual by DMA,
+copies the program to `$1C01` and calls it. Games move the C stack under `$8800` and keep their tiles in the REU
+(`retro_gfx_c64.c` under `DUAL_SCREEN`), as their screen and bitmap sit at `$8800`-`$BFFF`.
+
+**Mars Conquest, large tiles.** Template `mars-conquest-large+gfx` (C64 Ultimate profiles) is the Ultimate edition with
+`MARS_LARGE`: `mars_large.c` replaces the character renderer by a multicolour bitmap (VIC bank 3: screen `$CC00`, bitmap
+`$E000`, program below `$C800`), a map cell is 16 x 16 pixels and the U64 runs at 48 MHz. The art is
+`assets/sprites/mars_large.cmsprites` (one sprite per tile id; structures are 32 x 32; palette index = C64 colour). The
+export writes `mars_large_art.inc`, 40 bytes a tile after a 16 byte `MLT1` header; `MarsBoot.Ultimate` puts it in its own
+8 KB bank of the Magic Desk cartridge and copies it to REU bank 3 before starting the program. The team colours of the
+opponent are remapped by the export (light green to red, green to brown).
+
+Tests: `tests/ClassicMacIde.Core.Tests/Commodore/SplitAndDualScreenTests.cs` (documents, headers, profiles, cartridges, and
+builds with cc65 into `.local-tools/compile-tests/`).
+
 ## Game specifications and the content rule
 
 New games with a new editor or a new engine technique are specified first in `docs/game-specs/` ([Mars Conquest](game-specs/mars-conquest.md), a real-time strategy game, and [Ridgefall](game-specs/bump-mapped-fps.md), a bump-mapped first-person shooter). Every game keeps its content in editable assets with a WYSIWYG editor, and adds an editor when none fits: see section 1.7 of [editor-specs.md](../docs/editor-specs.md).

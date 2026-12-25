@@ -187,7 +187,8 @@ public sealed class GfxWinTests
         var offered = 0;
         foreach (var version in Platform.Versions)
         {
-            foreach (var hardware in version.Hardware)
+            // The dual screen editions offer only their own templates.
+            foreach (var hardware in version.Hardware.Where(item => !DualScreenEditions.IsDual(item.Id)))
             {
                 var templates = Platform.GetTemplates(version, hardware, RetroSoftwareType.Desktop);
                 Assert.Contains(templates, template => template.Id == GfxWinForm.TemplateId);

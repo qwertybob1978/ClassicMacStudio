@@ -348,7 +348,9 @@ public sealed class ViceRunner : IEmulatorRunner
 
         if (_platformId == "c128" && Source.Petwin.C128Native.IsNative(request.Profile.Id))
         {
-            return new(executable, ["-default", .. Source.Petwin.C128Native.OptionsForProfile(request.Profile.Id), "-autostart", request.ProgramPath], request.ProjectDirectory);
+            // A cartridge (the dual screen editions) is plugged in; a program is loaded and run.
+            var start = request.ProgramPath.EndsWith(".crt", StringComparison.OrdinalIgnoreCase) ? "-cartcrt" : "-autostart";
+            return new(executable, ["-default", .. Source.Petwin.C128Native.OptionsForProfile(request.Profile.Id), start, request.ProgramPath], request.ProjectDirectory);
         }
 
         var model = _platformId == "c64" ? Source.C64Graphics.VicModelForProfile(request.Profile.Id) : null;

@@ -28,12 +28,21 @@
  * Extra function (not in retro_gfx.h): retro_gfx_c64_set_sprite_colors(shared1, shared2).
  * Text is opaque: the glyph in the colour on black, from the ROM character set, converted from PETSCII.
  */
+#ifdef __C128__
+#include <c128.h>
+#else
 #include <c64.h>
+#endif
 #include <conio.h>
 #include <string.h>
 #include "retro_game.h"
 #include "retro_gfx.h"
 #include "retro_gfx_fps.h"
+#ifdef DUAL_SCREEN
+/* Commodore 128D / DCR dual screen: the game on the VIC-II, its manual on the VDC (F5 and F7 turn the pages). */
+#include "dualscreen.h"
+#include "u64_reu.h"
+#endif
 #ifdef RETRO_FPS
 #include <time.h>
 #endif
@@ -62,7 +71,11 @@
 #define SAVE_POOL 4 /* HCM draws no sprites: keep the BSS under $8800 */
 #else
 #ifndef SAVE_POOL
+#ifdef DUAL_SCREEN
+#define SAVE_POOL 48 /* the manual and REU code takes part of the memory below the screen */
+#else
 #define SAVE_POOL 96
+#endif
 #endif
 #endif
 
@@ -88,12 +101,40 @@ typedef struct Sprite
     unsigned char saved_first, saved_count; /* range in the save pool while drawn in software */
 } Sprite;
 
+#ifdef DUAL_SCREEN
+/* The dual screen editions have a REU: the converted tiles live there (64 bytes apart, bank 2) and one is held in RAM. */
+#define TILE_REU 0x020000UL
+#define TILE_BYTES 51
+static struct
+{
+    unsigned char pix[32], mask[8], nat[8], attr[3];
+} tc;
+static unsigned char tc_id = 255, tc_defined[(RETRO_C64_MAX_TILES + 7) / 8];
+#define TPIX(id) tc.pix
+#define TMASK(id) tc.mask
+#define TNAT(id) tc.nat
+#define TATTR(id) tc.attr
+
+static void tile_load(unsigned char id)
+{
+    if (id == tc_id) return;
+    if (tc_defined[id >> 3] & (1 << (id & 7))) reu_fetch(&tc, TILE_REU + ((unsigned)id << 6), TILE_BYTES);
+    else memset(&tc, 0, sizeof tc);
+    tc_id = id;
+}
+#else
 static unsigned char tpix[RETRO_C64_MAX_TILES][32];
 static unsigned char tmask[RETRO_C64_MAX_TILES][8];
 static unsigned char tnat[RETRO_C64_MAX_TILES][8];
 static unsigned char tattr[RETRO_C64_MAX_TILES][3];
+#define TPIX(id) tpix[id]
+#define TMASK(id) tmask[id]
+#define TNAT(id) tnat[id]
+#define TATTR(id) tattr[id]
+#define tile_load(id)
+#endif
 static unsigned char alloc_mask[1000];
-#ifndef RETRO_HCM
+#if !defined(RETRO_HCM) && !defined(__C128__)
 static unsigned char font[128][8];
 #endif
 static unsigned rowc[25];
@@ -108,6 +149,9 @@ static unsigned char hw_s1 = RETRO_DARK_GREY, hw_s2 = RETRO_WHITE;
 static unsigned char hw_own[8];
 static unsigned char saved_d018, saved_dd00, saved_d011, saved_d016;
 static unsigned char opened;
+#ifdef __C128__
+static unsigned char saved_graphm;
+#endif
 
 static const unsigned char lum[16] = {0, 255, 80, 160, 100, 140, 60, 200, 110, 70, 140, 80, 120, 190, 130, 175};
 
@@ -241,8 +285,10 @@ static void sw_restore_all(void)
 /* ---------- tile conversion ---------- */
 static unsigned char tget(unsigned char id, unsigned char x, unsigned char y, unsigned char *opaque)
 {
-    unsigned char v = tpix[id][(y << 2) + (x >> 1)];
-    *opaque = (tmask[id][y] & (0x80 >> x)) != 0;
+    unsigned char v;
+    tile_load(id);
+    v = TPIX(id)[(y << 2) + (x >> 1)];
+    *opaque = (TMASK(id)[y] & (0x80 >> x)) != 0;
     return (x & 1) ? (v & 15) : (v >> 4);
 }
 
@@ -322,15 +368,15 @@ static void convert_native(unsigned char id, const unsigned char *px)
                 else p = nearest_of(top, 3, c) + 1;
                 b = (b << 2) | p;
             }
-            tnat[id][r] = b;
+            TNAT(id)[r] = b;
         }
-        tattr[id][0] = (unsigned char)((nz(top[0]) << 4) | nz(top[1]));
-        tattr[id][1] = nz(top[2]);
+        TATTR(id)[0] = (unsigned char)((nz(top[0]) << 4) | nz(top[1]));
+        TATTR(id)[1] = nz(top[2]);
         b = 1;
         if (top[0] != 255) b |= 2;
         if (top[1] != 255) b |= 4;
         if (top[2] != 255) b |= 8;
-        tattr[id][2] = b;
+        TATTR(id)[2] = b;
     }
 #else
     {
@@ -348,11 +394,11 @@ static void convert_native(unsigned char id, const unsigned char *px)
                 else p = nearest_of(top, 2, c);
                 b = (b << 1) | p;
             }
-            tnat[id][r] = b;
+            TNAT(id)[r] = b;
         }
-        tattr[id][0] = (unsigned char)((top[1] == 255 ? top[0] : top[1]) << 4 | top[0]);
-        tattr[id][1] = 0;
-        tattr[id][2] = top[1] != 255 ? 3 : 1;
+        TATTR(id)[0] = (unsigned char)((top[1] == 255 ? top[0] : top[1]) << 4 | top[0]);
+        TATTR(id)[1] = 0;
+        TATTR(id)[2] = top[1] != 255 ? 3 : 1;
     }
 #endif
 }
@@ -361,8 +407,11 @@ void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 {
     unsigned char px[64], i, c;
     if (id >= RETRO_C64_MAX_TILES) return;
-    memset(tpix[id], 0, 32);
-    memset(tmask[id], 0, 8);
+#ifdef DUAL_SCREEN
+    tc_id = id;
+#endif
+    memset(TPIX(id), 0, 32);
+    memset(TMASK(id), 0, 8);
     for (i = 0; i < 64; ++i)
     {
         c = pixels[i];
@@ -373,19 +422,24 @@ void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
         else
         {
             px[i] = c;
-            tmask[id][i >> 3] |= 0x80 >> (i & 7);
+            TMASK(id)[i >> 3] |= 0x80 >> (i & 7);
         }
-        tpix[id][i >> 1] |= (i & 1) ? px[i] : (px[i] << 4);
+        TPIX(id)[i >> 1] |= (i & 1) ? px[i] : (px[i] << 4);
     }
     convert_native(id, px);
+#ifdef DUAL_SCREEN
+    reu_stash(&tc, TILE_REU + ((unsigned)id << 6), TILE_BYTES);
+    tc_defined[id >> 3] |= 1 << (id & 7);
+#endif
 }
 
 static void blit_tile(unsigned cell, unsigned char id)
 {
-    memcpy(BITMAP + (cell << 3), tnat[id], 8);
-    SCREEN[cell] = tattr[id][0];
-    COLRAM[cell] = tattr[id][1];
-    alloc_mask[cell] = tattr[id][2];
+    tile_load(id);
+    memcpy(BITMAP + (cell << 3), TNAT(id), 8);
+    SCREEN[cell] = TATTR(id)[0];
+    COLRAM[cell] = TATTR(id)[1];
+    alloc_mask[cell] = TATTR(id)[2];
 }
 
 /* ---------- lifetime ---------- */
@@ -404,6 +458,24 @@ static unsigned char petscii_to_screen(unsigned char b)
 }
 
 #ifndef RETRO_HCM
+#ifdef __C128__
+/* The C128 reads each glyph from the character ROM instead of keeping a 1 KB copy. The MMU, not the processor port,
+ * shows the ROM to the CPU: I/O off at $D000. */
+static unsigned char glyph[8];
+
+static void load_glyph(unsigned char code)
+{
+    const unsigned char *rom = (const unsigned char *)0xd800 + ((unsigned)code << 3);
+    unsigned char *mmu = (unsigned char *)0xFF00;
+    unsigned char hold, i;
+    __asm__("sei");
+    hold = *mmu;
+    *mmu = hold | 1;
+    for (i = 0; i < 8; ++i) glyph[i] = rom[i];
+    *mmu = hold;
+    __asm__("cli");
+}
+#else
 static void load_font(void)
 {
     unsigned char *rom = (unsigned char *)0xd800; /* lower case + upper case character set, screen codes 0..127 */
@@ -418,7 +490,7 @@ static void load_font(void)
     *port = hold;
     __asm__("cli");
 }
-
+#endif
 #endif
 
 int retro_gfx_open(const char *title)
@@ -426,8 +498,17 @@ int retro_gfx_open(const char *title)
     unsigned char r;
     (void)title;
     if ((unsigned)&_BSS_RUN__ + (unsigned)&_BSS_SIZE__ > 0x8800u) return -1;
+#ifdef DUAL_SCREEN
+    videomode(VIDEOMODE_40COL);
+    if (ds_start(DS_MANUAL_VDC) == DS_NO_REU) return -1;
+#endif
+#ifdef __C128__
+    /* The KERNAL screen editor would set the VIC back to text on every frame. */
+    saved_graphm = *(unsigned char *)0x00D8;
+    *(unsigned char *)0x00D8 = 0xFF;
+#endif
     for (r = 0; r < 25; ++r) rowc[r] = r * 40;
-#ifndef RETRO_HCM
+#if !defined(RETRO_HCM) && !defined(__C128__)
     load_font();
 #endif
     saved_d018 = VIC.addr;
@@ -470,6 +551,9 @@ void retro_gfx_close(void)
     VIC.ctrl2 = saved_d016;
     VIC.addr = saved_d018;
     CIA2.pra = saved_dd00;
+#ifdef __C128__
+    *(unsigned char *)0x00D8 = saved_graphm;
+#endif
     opened = 0;
     clrscr();
 }
@@ -622,13 +706,20 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
         cell = rowc[row] + col + CELL_X0;
 #ifndef RETRO_HCM
         g = petscii_to_screen((unsigned char)*text);
+#ifdef __C128__
+        load_glyph(g);
+#endif
 #endif
         for (r = 0; r < 8; ++r)
         {
 #ifdef RETRO_HCM
             b = hcm_glyph_row((unsigned char)*text, r);
 #else
+#ifdef __C128__
+            b = glyph[r];
+#else
             b = font[g][r];
+#endif
 #if MC
             b = ((b & 0xc0) ? 0x40 : 0) | ((b & 0x30) ? 0x10 : 0) | ((b & 0x0c) ? 0x04 : 0) | ((b & 0x03) ? 0x01 : 0);
 #endif
@@ -938,6 +1029,9 @@ int retro_gfx_input_key(void)
     int key;
     if (!kbhit()) return 0;
     key = cgetc();
+#ifdef DUAL_SCREEN
+    if (ds_key((unsigned char)key) != DS_IGNORED) return 0;
+#endif
     switch (key) {
     case 0x91: return 272;
     case 0x11: return 273;
@@ -963,6 +1057,9 @@ int retro_gfx_poll_key(void)
     if (kbhit())
     {
         key = cgetc();
+#ifdef DUAL_SCREEN
+        if (ds_key((unsigned char)key) != DS_IGNORED) return 0;
+#endif
         switch (key)
         {
         case 0x91: return 'w';

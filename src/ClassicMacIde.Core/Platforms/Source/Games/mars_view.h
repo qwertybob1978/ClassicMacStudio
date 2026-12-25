@@ -12,6 +12,12 @@
 
 static unsigned char mars_view_x, mars_view_y, mars_cursor_x, mars_cursor_y;
 static unsigned char mars_columns, mars_rows, mars_map_left, mars_map_top;
+/* Character cells across one map cell: 2 in the large tile edition, where a map cell is 16 x 16 pixels. */
+#ifdef MARS_LARGE
+#define MARS_TILE_CHARS 2
+#else
+#define MARS_TILE_CHARS 1
+#endif
 static unsigned char mars_menu, mars_choice, mars_placing, mars_store, mars_overview;
 /* Context panel: what the selection decides the side panel offers (0 hints, 1 construction yard build list,
    2 unit orders) and the order armed from the panel that the next map click carries out. */
@@ -140,12 +146,12 @@ static unsigned char mars_art_for(unsigned int cell)
     if (actor) {
         a = &mars_actors[actor - 1]; st = &mars_stats[a->type];
         offset = 0;
-#if !MARS_COMPACT && !defined(MARS_EDITION_ULTIMATE)
+#if !MARS_COMPACT && (!defined(MARS_EDITION_ULTIMATE) || defined(MARS_LARGE))
         if (st->structure) offset = (unsigned char)((mars_cell_y(cell) - mars_y(a)) * st->w + mars_cell_x(cell) - mars_x(a));
 #endif
         if (!st->structure && st->members > 1 && a->hp * 3U < st->hp) return MARS_ART_HEADING_EAGLE;
         if (a->hp < st->hp / 3 && mars_dust == 1) return MARS_ART_EFFECT_SMOKE;
-#if MARS_COMPACT || defined(MARS_EDITION_ULTIMATE)
+#if MARS_COMPACT || (defined(MARS_EDITION_ULTIMATE) && !defined(MARS_LARGE))
         if (a->team && mars_dust == 2) return MARS_ART_HEADING_EAGLE;
 #endif
         return (unsigned char)(mars_stamp[a->type][a->team] + offset);
@@ -206,11 +212,13 @@ static void mars_map_view(void)
             tile = x + mars_view_x >= mars_size || y + mars_view_y >= mars_size ? 0 : mars_art_for(cell);
             if (mars_shown[slot] != tile) {
                 mars_shown[slot] = tile;
-                retro_gfx_tile((unsigned char)(x + mars_map_left), (unsigned char)(y + mars_map_top), tile);
+                retro_gfx_tile((unsigned char)(x * MARS_TILE_CHARS + mars_map_left),
+                               (unsigned char)(y * MARS_TILE_CHARS + mars_map_top), tile);
             }
         }
     if (cx >= mars_view_x && cy >= mars_view_y && cx < mars_view_x + mars_columns && cy < mars_view_y + mars_rows)
-        retro_gfx_sprite(0, (short)((cx - mars_view_x + mars_map_left) * 8), (short)((cy - mars_view_y + mars_map_top) * 8), MARS_ART_SELECTION);
+        retro_gfx_sprite(0, (short)((cx - mars_view_x) * MARS_TILE_CHARS * 8 + mars_map_left * 8),
+                         (short)((cy - mars_view_y) * MARS_TILE_CHARS * 8 + mars_map_top * 8), MARS_ART_SELECTION);
     else retro_gfx_sprite(0, 0, 0, 255);
 }
 

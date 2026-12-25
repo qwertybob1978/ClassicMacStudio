@@ -227,6 +227,10 @@ public static class C128Native
     [
         new MacTargetProfile(Vdc80, "Commodore 128 (native) — VDC 80-column text 80 x 25", MacArchitecture.Mos6502, 640, 200,
             DisplayColorMode.Color, 4, TargetVerificationState.Candidate, graphicsBackendId: "c128", isFullScreen: true) { PlatformId = "c64" },
+        new MacTargetProfile(DualScreenEditions.ProfileD, "Commodore 128D — dual screen (VIC-II 40 and VDC 80 columns, 16 KB VDC, 16 MB REU)",
+            MacArchitecture.Mos6502, 640, 200, DisplayColorMode.Color, 4, TargetVerificationState.Candidate, graphicsBackendId: "c128", isFullScreen: true) { PlatformId = "c64" },
+        new MacTargetProfile(DualScreenEditions.ProfileDcr, "Commodore 128DCR — dual screen (VIC-II 40 and VDC 80 columns, 64 KB VDC, 16 MB REU)",
+            MacArchitecture.Mos6502, 640, 200, DisplayColorMode.Color, 4, TargetVerificationState.Candidate, graphicsBackendId: "c128", isFullScreen: true) { PlatformId = "c64" },
         new MacTargetProfile(Vic40, "Commodore 128 (native) — VIC-IIe 40-column text 40 x 25", MacArchitecture.Mos6502, 320, 200,
             DisplayColorMode.Color, 4, TargetVerificationState.Candidate, graphicsBackendId: "c128", isFullScreen: true) { PlatformId = "c64" },
     ];
@@ -236,13 +240,18 @@ public static class C128Native
         new RetroPlatformVersion("c128-native", "Commodore 128, native mode (KERNAL C128)",
             CreateTargetProfiles().Select(profile => new RetroHardwareSpec(
                 profile.Id, profile.DisplayName, "MOS 8502 2 MHz", 128,
-                profile.ScreenWidth >= 640 ? "VDC 80-column text, 16 colors" : "VIC-IIe 40-column text, 16 colors",
+                DualScreenEditions.IsDual(profile.Id)
+                    ? "VIC-IIe 40 columns and VDC 80 columns on two screens, REU 16 MB, cartridge (.crt)"
+                    : profile.ScreenWidth >= 640 ? "VDC 80-column text, 16 colors" : "VIC-IIe 40-column text, 16 colors",
                 new GraphicsProfile(profile.ScreenWidth, profile.ScreenHeight, 4, PaletteModel.Fixed, TileWidth: 8, TileHeight: 8),
                 CanBuildAndRun: true,
-                Notes: "Builds with cc65 (-t c128) and runs in VICE x128.")).ToArray()),
+                Notes: DualScreenEditions.IsDual(profile.Id)
+                    ? "Builds with cc65 into a C128 cartridge; runs in VICE x128 with a 16 MB REU. Use two monitors."
+                    : "Builds with cc65 (-t c128) and runs in VICE x128.")).ToArray()),
     ];
 
     /// <summary>x128 options for a native profile: the 80-column VDC display or the 40-column VIC-IIe display.</summary>
     public static IReadOnlyList<string> OptionsForProfile(string profileId) =>
-        profileId == Vdc80 ? ["-80col"] : ["-40col"];
+        DualScreenEditions.IsDual(profileId) ? DualScreenEditions.ViceOptions(profileId)
+        : profileId == Vdc80 ? ["-80col"] : ["-40col"];
 }
