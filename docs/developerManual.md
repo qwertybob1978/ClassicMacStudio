@@ -1709,6 +1709,15 @@ disk is configured, and the Apple II disk is a new, empty ProDOS volume (no `PRO
 instead of the copy of AppleWin's disk that Build & Run uses. Thumbnails come from our own captures in `docs/images`;
 an example without one gets a title card.
 
+### Recorders without a window
+
+`ViceRecorder` (C64, C128, C64 Ultimate) runs a program twice, identically: once with VICE's WAV writer as its sound
+output, and once stopped at every player interrupt through the binary monitor, which hands over each picture. The video
+starts at the song's first note. `LibretroRecorder` is its own front end for a libretro core (used with `puae` for the
+Amiga, with the user's own Kickstart ROMs): it takes pictures and samples straight from the core. A core keeps global
+state, so one process records one video. Neither opens a window or plays sound, and both check the result with
+`VideoSound`. They are not yet in Run > Record Video, which covers DOS.
+
 ## Tool installer script
 
 `scripts/windows/install-tools.ps1` is a Windows PowerShell 5.1 script. It shows a disclaimer and exits unless the user types `I AGREE`; there is no bypass switch. Each component is an entry in the `$core` (plain download) or `$optional` (winget, WSL) table with a `Setting` (the id of a `ToolDirectoryCatalog` entry), a `Check` that finds the installed folder, and an `Install` block. After installing it merges `ToolPaths` in `settings.json` (honouring `CLASSICSTUDIO_DATA_DIR`, with a timestamped backup). A new tool therefore needs a catalogue entry in `ToolDirectories.cs`, a component entry, setup instructions in the [platform guide](installing-tools.md#platforms), and, when it needs licensed media, a paragraph in [roms-and-media.md](../docs/roms-and-media.md). `InstallToolsScriptTests` checks that every `Setting` id exists in the catalogue. The installer never downloads ROMs or system disks.
