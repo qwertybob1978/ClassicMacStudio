@@ -156,13 +156,20 @@ static const unsigned char font[95][8] = {
 #define NAT_GLYPH(code, row, x) (font[(code) - 32][row] & (0x80 >> (x)))
 #include "retro_mono_canvas.h"
 
-void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, unsigned char row_bytes,
-                            unsigned char cells_wide, unsigned char cells_high)
+void retro_gfx_mono_begin(void)
 {
-    static unsigned char screen[NAT_SIZE];
-    nat_screen = screen;
-    nat_register(id, bits, row_bytes, cells_wide, cells_high);
+    static unsigned char screen[NAT_SIZE], out[NAT_SIZE];
+    if (!nat_screen) nat_start(screen, out);
 }
+
+void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const unsigned char *mask,
+                            unsigned char row_bytes, unsigned char cells_wide, unsigned char cells_high)
+{
+    retro_gfx_mono_begin();
+    nat_register(id, bits, mask, row_bytes, cells_wide, cells_high);
+}
+
+unsigned long retro_gfx_host_mono_missing(void) { return nat_missing; }
 #define NAT_DRAW(call) if (nat_screen) { call; return; }
 #else
 #define NAT_DRAW(call)
@@ -248,6 +255,7 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
     short dx = x2 > x1 ? x2 - x1 : x1 - x2, dy = y2 > y1 ? y1 - y2 : y2 - y1;
     short sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
     short error = dx + dy, doubled;
+    NAT_DRAW(nat_line(x1, y1, x2, y2, color))
     for (;;) {
         plot(x1, y1, color);
         if (x1 == x2 && y1 == y2) break;
@@ -283,6 +291,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
 
 void retro_gfx_sprite_ex(unsigned char slot, short x, short y, unsigned char id, unsigned char w, unsigned char h)
 {
+    NAT_DRAW(nat_sprite(slot, x, y, id, w, h))
     if (slot >= RETRO_GFX_MAX_SPRITES) return;
     sprites[slot].x = x; sprites[slot].y = y; sprites[slot].id = id; sprites[slot].w = w; sprites[slot].h = h;
 }
@@ -316,6 +325,9 @@ static void compose(void)
 
 void retro_gfx_present(void)
 {
+#ifdef RETRO_HOST_MONO
+    if (nat_screen) { nat_compose(); ++frames_presented; return; }
+#endif
     compose();
     ++frames_presented;
 }
@@ -482,7 +494,7 @@ int retro_gfx_host_save_png(const char *path, int scale)
         for (x = 0; x < width; ++x) {
             unsigned char c;
 #ifdef RETRO_HOST_MONO
-            if (nat_screen) c = (unsigned char)((nat_screen[(y / scale) * NAT_STRIDE_BYTES + (x / scale >> 3)] >> (7 - (x / scale & 7))) & 1);
+            if (nat_screen) c = (unsigned char)((nat_out[(y / scale) * NAT_STRIDE_BYTES + (x / scale >> 3)] >> (7 - (x / scale & 7))) & 1);
             else
 #endif
             c = p[(y / scale) * RETRO_GFX_WIDTH + x / scale];

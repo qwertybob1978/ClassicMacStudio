@@ -1739,9 +1739,11 @@ still draw their 8 x 8 colour art through `retro_gfx.h` on Hercules and 1-bit Ma
 `retro_gfx_mono_picture()` registers a native bitmap for a block of tile ids; the first call switches the Hercules or
 compact Macintosh backend (and the host backend built with `-DRETRO_HOST_MONO=1` or `=2`) to `retro_mono_canvas.h`:
 the whole screen, the 32 x 24 logical grid in cells of 16 x 14 (Macintosh) or 22 x 14 (Hercules) pixels, with tiles,
-text, fills and frames drawn at native pixels. A colour Macintosh ignores the call. The canvas draws no sprites or
-lines yet, so a game that uses them needs those added first. `MonoGameArt` draws the pictures for each size from
-shapes, writes them to `<game>_mac.cmsprites` and `<game>_herc.cmsprites`, and exports `mono_art.h`; the DOS and
-Macintosh builds export it again from the edited datasets. To add a game: give `MonoGameArt` its pictures, include
-`mono_art.h` under `RETRO_GFX_MONO_ART` in the game header, register the pictures after `retro_gfx_open()`, and add a
-case to `MonoScreenTests`.
+text, fills, frames, lines and sprites drawn at native pixels; a picture can carry a mask, so sprites cover only their
+own shape. A colour Macintosh ignores the call. The pictures of each game are lists of shapes in
+`MonoGameArt.Pictures.cs` that are rasterised separately at both sizes (not scaled from the colour art). `MonoGameArt`
+writes them to `<game>_mac.cmsprites` and `<game>_herc.cmsprites` (0 black, 1 lit, 2 transparent) and exports
+`mono_art.h`; the DOS and Macintosh builds export it again from the edited datasets. To add a game: give `MonoGameArt`
+its pictures in tile id order, include `mono_art.h` under `RETRO_GFX_MONO_ART` in the game header, call
+`mono_art_register()` after the colour art is defined, and add it to `MonoScreenTests`, which fails on a cell that has
+no picture.

@@ -75,8 +75,11 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
 #define RETRO_MONO_CW 16
 #endif
 #define RETRO_MONO_CH 14
-void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, unsigned char row_bytes,
-                            unsigned char cells_wide, unsigned char cells_high);
+/* mask marks the opaque pixels of a sprite picture (same layout as bits), 0 for a picture without holes. */
+void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const unsigned char *mask,
+                            unsigned char row_bytes, unsigned char cells_wide, unsigned char cells_high);
+/* Switches to the native screen without pictures, for games drawn with text, fills, frames and lines only. */
+void retro_gfx_mono_begin(void);
 #endif
 
 /* Sprites: slot 0..RETRO_GFX_MAX_SPRITES-1, pixel position (may be partly off screen), tile id of the top-left

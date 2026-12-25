@@ -304,6 +304,7 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
     short dy = y2 > y1 ? y2 - y1 : y1 - y2;
     short sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
     long err = (long)dx - dy, e2;
+    NAT_DRAW(nat_line(x1, y1, x2, y2, color))
     /* Axis-aligned Bresenham visits a contiguous, inclusive span. Clip before sizing it. */
     if (dy == 0) {
         short left = x1 < x2 ? x1 : x2, right = x1 > x2 ? x1 : x2;
@@ -355,6 +356,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
 void retro_gfx_sprite_ex(unsigned char slot, short x, short y, unsigned char id,
                          unsigned char w_tiles, unsigned char h_tiles)
 {
+    NAT_DRAW(nat_sprite(slot, x, y, id, w_tiles, h_tiles))
     if (slot >= RETRO_GFX_MAX_SPRITES) return;
     if (w_tiles < 1) w_tiles = 1;
     if (h_tiles < 1) h_tiles = 1;
@@ -578,47 +580,52 @@ static void nat_present(void)
 {
     Rect area;
     unsigned long i, end;
-    if (nat_bottom <= nat_top) return;
-    end = (unsigned long)nat_bottom * NAT_STRIDE_BYTES;
-    for (i = (unsigned long)nat_top * NAT_STRIDE_BYTES; i < end; ++i) nat_shown[i] = (unsigned char)~nat_screen[i];
-    SetRect(&area, 0, nat_top, NAT_W, nat_bottom);
+    nat_compose();
+    if (nat_show_bottom <= nat_show_top) return;
+    end = (unsigned long)nat_show_bottom * NAT_STRIDE_BYTES;
+    for (i = (unsigned long)nat_show_top * NAT_STRIDE_BYTES; i < end; ++i) nat_shown[i] = (unsigned char)~nat_out[i];
+    SetRect(&area, 0, nat_show_top, NAT_W, nat_show_bottom);
     SetPort(gfx_window);
     CopyBits(&nat_bitmap, &((GrafPtr)gfx_window)->portBits, &area, &area, srcCopy, 0);
-    nat_top = NAT_H;
-    nat_bottom = 0;
 }
 
-void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, unsigned char row_bytes,
-                            unsigned char cells_wide, unsigned char cells_high)
+void retro_gfx_mono_begin(void)
 {
-    if (!nat_screen && !gfx_color) {
-        unsigned char *screen = (unsigned char *)NewPtrClear((long)NAT_SIZE);
-        nat_shown = (unsigned char *)NewPtrClear((long)NAT_SIZE);
-        if (screen && nat_shown) {
-            Rect bounds;
-            SetRect(&bounds, 0, 0, NAT_W, NAT_H);
-            /* Cover the menu bar: no menu bar height, and the desktop region is the whole screen. */
-            nat_saved_menu_height = *(short *)0x0BAA;
-            *(short *)0x0BAA = 0;
-            nat_saved_gray = NewRgn();
-            CopyRgn(GetGrayRgn(), nat_saved_gray);
-            RectRgn(GetGrayRgn(), &qd.screenBits.bounds);
-            nat_bitmap.baseAddr = (Ptr)nat_shown;
-            nat_bitmap.rowBytes = NAT_STRIDE_BYTES;
-            nat_bitmap.bounds = bounds;
-            DisposeWindow(gfx_window);
-            gfx_window = NewWindow(0, &bounds, "\p", true, plainDBox, (WindowPtr)-1, false, 0);
-            SetPort(gfx_window);
-            PaintRect(&bounds);
-            nat_screen = screen;
-            nat_touch(0, NAT_H);
-        } else {
-            if (screen) DisposePtr((Ptr)screen);
-            if (nat_shown) DisposePtr((Ptr)nat_shown);
-            nat_shown = 0;
-        }
+    unsigned char *screen, *out;
+    Rect bounds;
+    if (nat_screen || gfx_color) return;
+    screen = (unsigned char *)NewPtr((long)NAT_SIZE);
+    out = (unsigned char *)NewPtr((long)NAT_SIZE);
+    nat_shown = (unsigned char *)NewPtrClear((long)NAT_SIZE);
+    if (!screen || !out || !nat_shown) {
+        if (screen) DisposePtr((Ptr)screen);
+        if (out) DisposePtr((Ptr)out);
+        if (nat_shown) DisposePtr((Ptr)nat_shown);
+        nat_shown = 0;
+        return;
     }
-    nat_register(id, bits, row_bytes, cells_wide, cells_high);
+    SetRect(&bounds, 0, 0, NAT_W, NAT_H);
+    /* Cover the menu bar: no menu bar height, and the desktop region is the whole screen. */
+    nat_saved_menu_height = *(short *)0x0BAA;
+    *(short *)0x0BAA = 0;
+    nat_saved_gray = NewRgn();
+    CopyRgn(GetGrayRgn(), nat_saved_gray);
+    RectRgn(GetGrayRgn(), &qd.screenBits.bounds);
+    nat_bitmap.baseAddr = (Ptr)nat_shown;
+    nat_bitmap.rowBytes = NAT_STRIDE_BYTES;
+    nat_bitmap.bounds = bounds;
+    DisposeWindow(gfx_window);
+    gfx_window = NewWindow(0, &bounds, "\\p", true, plainDBox, (WindowPtr)-1, false, 0);
+    SetPort(gfx_window);
+    PaintRect(&bounds);
+    nat_start(screen, out);
+}
+
+void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const unsigned char *mask,
+                            unsigned char row_bytes, unsigned char cells_wide, unsigned char cells_high)
+{
+    retro_gfx_mono_begin();
+    nat_register(id, bits, mask, row_bytes, cells_wide, cells_high);
 }
 
 static void gfx_wait_tick(void)
@@ -750,8 +757,9 @@ void retro_gfx_close(void)
         DisposeRgn(nat_saved_gray);
         *(short *)0x0BAA = nat_saved_menu_height;
         DisposePtr((Ptr)nat_screen);
+        DisposePtr((Ptr)nat_out);
         DisposePtr((Ptr)nat_shown);
-        nat_screen = nat_shown = 0;
+        nat_screen = nat_out = nat_shown = 0;
     }
     if (gfx_world) DisposeGWorld(gfx_world);
     else if (gfx_base) DisposePtr((Ptr)gfx_base);

@@ -177,24 +177,31 @@ static void gfx_write_pixel(short x, short y, unsigned char pen)
 #define NAT_GLYPH(code, row, x) (gfx_font[(code) - 32][row] & (1 << (x)))
 #include "retro_mono_canvas.h"
 
-void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, unsigned char row_bytes,
-                            unsigned char cells_wide, unsigned char cells_high)
+void retro_gfx_mono_begin(void)
 {
-    if (!nat_screen) {
-        nat_screen = (unsigned char __far *)_fmalloc(NAT_SIZE);
-        if (nat_screen) nat_clear(0);
-    }
-    nat_register(id, bits, row_bytes, cells_wide, cells_high);
+    unsigned char __far *screen, __far *out;
+    if (nat_screen) return;
+    screen = (unsigned char __far *)_fmalloc(NAT_SIZE);
+    out = (unsigned char __far *)_fmalloc(NAT_SIZE);
+    if (screen && out) { nat_start(screen, out); return; }
+    if (screen) _ffree(screen);
+    if (out) _ffree(out);
+}
+
+void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const unsigned char *mask,
+                            unsigned char row_bytes, unsigned char cells_wide, unsigned char cells_high)
+{
+    retro_gfx_mono_begin();
+    nat_register(id, bits, mask, row_bytes, cells_wide, cells_high);
 }
 
 static void nat_present(void)
 {
     short y;
-    for (y = nat_top; y < nat_bottom; ++y)
+    nat_compose();
+    for (y = nat_show_top; y < nat_show_bottom; ++y)
         _fmemcpy(MK_FP(0xB000, (unsigned)((y & 3) * 0x2000u) + (unsigned)(y >> 2) * 90u),
-                 nat_screen + (unsigned)y * NAT_STRIDE_BYTES, NAT_STRIDE_BYTES);
-    nat_top = NAT_H;
-    nat_bottom = 0;
+                 nat_out + (unsigned)y * NAT_STRIDE_BYTES, NAT_STRIDE_BYTES);
 }
 #define NAT_DRAW(call) if (nat_screen) { call; return; }
 #else
@@ -309,6 +316,7 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
     short dy = y2 > y1 ? y2 - y1 : y1 - y2;
     short sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
     long err = (long)dx - dy, e2;
+    NAT_DRAW(nat_line(x1, y1, x2, y2, color))
 #if !defined(RETRO_HCM) || !defined(GFX_VGA)
     /* Axis-aligned Bresenham visits a contiguous, inclusive span. Clip before sizing it. */
     if (dy == 0) {
@@ -362,6 +370,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
 void retro_gfx_sprite_ex(unsigned char slot, short x, short y, unsigned char id,
                          unsigned char w_tiles, unsigned char h_tiles)
 {
+    NAT_DRAW(nat_sprite(slot, x, y, id, w_tiles, h_tiles))
     if (slot >= RETRO_GFX_MAX_SPRITES) return;
     if (w_tiles < 1) w_tiles = 1;
     if (h_tiles < 1) h_tiles = 1;
@@ -459,6 +468,9 @@ static void gfx_flush_cells(short left, short top, short right, short bottom);
 static void gfx_wait_tick(void);
 static void gfx_cursor_draw(void);
 static void gfx_cursor_remove(void);
+#if defined(GFX_HERC)
+static void gfx_native_pointer(void);
+#endif
 
 void retro_gfx_present(void)
 {
@@ -469,6 +481,7 @@ void retro_gfx_present(void)
 #endif
 #if defined(GFX_HERC)
     if (nat_screen) {
+        gfx_native_pointer();
         gfx_wait_tick();
         nat_present();
         return;
@@ -564,7 +577,13 @@ static void gfx_cal_load(void)
 
 static void gfx_mouse_update(void)
 {
+#if defined(GFX_HERC)
+    static const DosMouseMap portable = GFX_MOUSE_MAP;
+    static const DosMouseMap native = { NAT_OX, NAT_OY, 11, 4, 7, 4 }; /* the 22 x 14 cells of the native screen */
+    DosMouseMap map = nat_screen ? native : portable;
+#else
     static const DosMouseMap map = GFX_MOUSE_MAP;
+#endif
     if (!gfx_mouse.present) return;
     dosmouse_poll(&gfx_mouse);
     gfx_mouse_pending |= gfx_mouse.pressed;
@@ -591,6 +610,17 @@ static void gfx_mouse_update(void)
     gfx_mouse_inside = (unsigned char)dosmouse_logical(&map, (unsigned short)gfx_mouse_px, (unsigned short)gfx_mouse_py,
                                                        RETRO_GFX_WIDTH, RETRO_GFX_HEIGHT, &gfx_mouse_lx, &gfx_mouse_ly);
 }
+
+#if defined(GFX_HERC)
+static void gfx_native_pointer(void)
+{
+    nat_pointer_x = -1;
+    if (!gfx_mouse.present || !gfx_mouse_visible) return;
+    gfx_mouse_update();
+    nat_pointer_x = gfx_mouse_px;
+    nat_pointer_y = gfx_mouse_py;
+}
+#endif
 
 /* The pointer: an 8 x 8 arrow ('X' black, '#' white) drawn into the frame over the sprites, with its own save-under. */
 static const char gfx_cursor_shape[8][9] = {
@@ -901,6 +931,7 @@ void retro_gfx_close(void)
 #if defined(GFX_HERC)
     if (nat_screen) {
         _ffree(nat_screen);
+        _ffree(nat_out);
         nat_screen = 0;
     }
 #endif

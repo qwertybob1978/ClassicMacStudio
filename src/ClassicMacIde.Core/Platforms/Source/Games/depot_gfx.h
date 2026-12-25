@@ -26,9 +26,7 @@ static int retro_open(const char *title)
 #endif
     for (i = 0; i < ART_DEPOT_COUNT; ++i) art_define2x((unsigned char)(4 * i), art_depot[i]);
 #ifdef RETRO_GFX_MONO_ART
-    /* Hercules and compact Macintosh: the whole native screen with pictures drawn for it (mono_art.h). */
-    for (i = 0; i < ART_DEPOT_COUNT; ++i)
-        retro_gfx_mono_picture((unsigned char)(4 * i), mono_art[i], MONO_ART_ROW_BYTES, 2, 2);
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
 #endif
     return 1;
 }
