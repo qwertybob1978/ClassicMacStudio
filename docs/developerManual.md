@@ -1877,8 +1877,8 @@ Portability rules learnt while porting: the 68000 aligns 32-bit data to two byte
 | Macintosh colour 68k | yes | yes | yes | window run in Basilisk II (Color Classic) |
 | Amiga 500 (OCS, 1 MB or more) | yes | no: needs Kickstart 2.0 | Workbench 1.3 window | window run in WinUAE |
 | Amiga 1200 and other Kickstart 2.0+ | yes | yes | Workbench window | both run in WinUAE |
-| Atari ST / STE, colour monitor | yes | yes (320 x 200) | GEM window | both run in Hatari with EmuTOS |
-| Atari ST, monochrome monitor (1-bit) | yes, mono theme | yes (640 x 400) | GEM window | both run in Hatari with EmuTOS |
+| Atari ST / STE, colour monitor | yes | yes (320 x 200) | GEM window | both run in Hatari with EmuTOS (ST; the STE profile not run) |
+| Atari ST, monochrome monitor (1-bit) | yes, mono theme | yes (640 x 400) | GEM window | both run in Hatari with EmuTOS (ST; the STE profile not run) |
 | Archimedes A440 (4 MB, ARM3) | yes | yes | Wimp window | both run in ArcEm |
 | Risc PC / A7000 | yes | yes | Wimp window | both run in RPCEmu (Risc PC) |
 | MS-DOS PC (Hercules, CGA) | yes (FreeRTOS runtime, as before) | yes | no desktop | unchanged |
