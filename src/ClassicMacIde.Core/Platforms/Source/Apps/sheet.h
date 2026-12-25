@@ -34,7 +34,7 @@
 #define SS_FIXED
 #define SS_COLS 20
 #define SS_ROWS 26
-#define SS_POOL 3072
+#define SS_POOL 2560 /* 3072 no longer fits bank 0 */
 #define SS_STACK 48
 #elif defined(__APPLE2__)
 /* The program runs below HIMEM ($9600, BASIC.SYSTEM above it). The ProDOS open() of cc65 takes a 1 KB page-aligned

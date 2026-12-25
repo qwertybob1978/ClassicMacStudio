@@ -8,7 +8,7 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
 ## Defects
 
 - [x] The 8-SID "In the Hall of the Mountain King" tutorial (C64 Ultimate) did not build (it now plays 15 of its 18 tracks).
-- [ ] The two native C128 spreadsheet builds overflow by 217 bytes.
+- [x] The two native C128 spreadsheet builds overflowed by 217 bytes (their cell-text pool is now 2,560 bytes).
 - [x] Apple IIe 128K Torchlight Crypt did not link after its second floor was added (it now has one floor).
 - [x] NES, Master System, Game Gear and Lynx did not offer their games in the New Project wizard.
 
