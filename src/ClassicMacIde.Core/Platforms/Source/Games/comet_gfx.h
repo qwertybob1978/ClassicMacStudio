@@ -5,6 +5,9 @@
 #define RETRO_GFX_LINE_CACHE
 #include "retro_art.h"
 #include "retro_gfx_game.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 
 #define CMT_SPRITE_SHOTS 1
 #define CMT_SPRITE_FOES 6
@@ -35,6 +38,9 @@ static int retro_open(const char *title)
     for (i = 0; i < CMT_ART_COUNT; ++i) cmt_define(i, art_comet[i], 0);
     for (i = 0; i < 8; ++i) cmt_define((unsigned char)(CMT_HERO_L0_T + i), art_comet[CMT_HERO_R0_T + i], 1);
     cmt_define(CMT_CRAWL_L, art_comet[CMT_CRAWL0], 1);
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     return 1;
 }
 

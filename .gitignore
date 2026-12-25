@@ -222,3 +222,7 @@ tests/unit/game-coverage.test.ts
 *.mp4
 *.avi
 *.wav.tmp
+!/docs/images/apps/spreadsheet-amiga-1200-workbench.png
+!/docs/images/apps/word-processor-amiga-500-workbench.png
+!/docs/images/games/depot-amiga-500-workbench.png
+!/docs/images/games/mars-amiga-500-workbench.png

@@ -4,6 +4,8 @@ Recover one keycard per gallery and reach the lifts in Intake, Stacks and Vault 
 
 ![Glass Archive on the host graphics backend](../../../../images/games/glass-archive.png)
 
+The graphical editions draw the floors with 16 x 16 cells, with the card and alarm lines below the floor. The Game Gear and Lynx keep 8 x 8 cells.
+
 ## Play
 
 Use **WASD** or the arrow keys to move, **E** to wait and **Q** to quit. Walk onto the keycard to pick it up and onto the lift to use it. A guard catches you by reaching your tile.
@@ -49,3 +51,9 @@ Pad moves, button 1 waits. On a Master System, Start is the Pause button. The ga
 ## Sega Mega Drive
 
 Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+## Hercules and compact Macintosh
+
+On these screens Glass Archive runs on the whole native 1-bit screen (720 x 348 and 512 x 342) with pictures of its own.
+Edit them in **glass_herc.cmsprites** (cells of 22 x 14 pixels) and **glass_mac.cmsprites** (16 x 14); 0 is black,
+1 is lit and 2 is transparent.

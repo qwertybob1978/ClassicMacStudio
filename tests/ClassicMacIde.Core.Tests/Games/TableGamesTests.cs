@@ -109,7 +109,8 @@ public sealed class TableGamesTests
         {
             Assert.True(PortableGameTemplate.IsGame(game.Id) && PortableGameTemplate.IsGame(game.Id + PortableGameTemplate.GraphicsSuffix));
             var files = PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", game.Id + PortableGameTemplate.GraphicsSuffix);
-            Assert.NotEmpty(SpriteDataset.FromJson(files.Single(file => file.Key.EndsWith(".cmsprites")).Value).Sprites);
+            Assert.NotEmpty(SpriteDataset.FromJson(files.Single(file => file.Key.EndsWith(".cmsprites") &&
+                !file.Key.EndsWith("_mac.cmsprites") && !file.Key.EndsWith("_herc.cmsprites")).Value).Sprites);
         }
 
         Assert.Equal(GameProfile.Board.Id, ProfileOf("c64", PortableGameTemplate.FlipId));

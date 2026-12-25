@@ -114,7 +114,7 @@ internal static partial class SegaProject
         ],
         PortableGameTemplate.CryptBaseId =>
         [
-            ("crypt_gfx.h", "WASD WALK X STOP SPACE SWORD P R Q", "PAD WALK  1 SWORD  PAUSE"),
+            ("crypt_gfx.h", "WASD WALK X STOP SPACE SWORD PRQ", "PAD WALK  1 SWORD  PAUSE"),
             ("crypt_gfx.h", "TREASURE FOUND! R", "TREASURE FOUND!"),
             ("crypt_gfx.h", "YOU FELL. R TO RETRY", "YOU FELL: 1+PAUSE"),
         ],

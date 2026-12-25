@@ -12,6 +12,8 @@ const unsigned char *retro_gfx_host_pixels(void);
 unsigned long retro_gfx_host_checksum(void);
 int retro_gfx_host_colors(void);
 unsigned long retro_gfx_host_frames(void);
+/* Native 1-bit screen (RETRO_HOST_MONO): cells drawn with a tile id that has no picture. */
+unsigned long retro_gfx_host_mono_missing(void);
 /* The text drawn on a grid row (retro_gfx_text), trailing spaces removed; tiles do not erase it. */
 const char *retro_gfx_host_text(unsigned char row);
 /* Tones started through retro_gfx_tone() (silent on the host) and the note last set on a voice (0 = silent). */

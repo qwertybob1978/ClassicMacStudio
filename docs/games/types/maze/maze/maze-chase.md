@@ -94,3 +94,9 @@ The pad steers, Option 1 or Pause pauses and Option 2 starts a new game. The who
 Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
 
 ![cellar-chase on the Mega Drive](../../../../images/platforms/megadrive-cellar-chase-play.png)
+
+## Hercules and compact Macintosh
+
+On these screens Cellar Chase runs on the whole native 1-bit screen (720 x 348 and 512 x 342) with pictures of its own.
+Edit them in **maze_herc.cmsprites** (cells of 22 x 14 pixels) and **maze_mac.cmsprites** (16 x 14); 0 is black,
+1 is lit and 2 is transparent.

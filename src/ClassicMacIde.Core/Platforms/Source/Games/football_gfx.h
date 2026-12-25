@@ -2,6 +2,9 @@
 #define RETRO_ART_TOUCHLINE
 #include "retro_art.h"
 #include "retro_gfx_game.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 
 #define PITCH_X 8
 #define PITCH_Y 24
@@ -15,6 +18,9 @@ static int retro_open(const char *title)
     if (retro_gfx_open(title)) return 0;
     for (i = 0; i < TOUCH_PLAYER; ++i) art_define(i, art_touchline[i]);
     for (i = TOUCH_PLAYER; i < TOUCH_ART_COUNT; ++i) art_define2x((unsigned char)(PLAYER_TILES + 4 * (i - TOUCH_PLAYER)), art_touchline[i]);
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     return 1;
 }
 

@@ -6,6 +6,9 @@
  * help lines. The tiles come from metro_art.h (generated from the sprite sheet metro.cmsprites). */
 #include "retro_art.h"
 #include "metro_art.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 
 #define MAP_ROW 1
 #define TOOLBAR_ROW 20
@@ -24,6 +27,9 @@ static int metro_open(const char *title)
     if (retro_gfx_open(title)) return 0;
     for (i = 0; i < MA_COUNT; ++i) art_define((unsigned char)i, art_metro[i]);
     for (i = 0; i < MN; ++i) shown[i] = 255;
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     return 1;
 }
 

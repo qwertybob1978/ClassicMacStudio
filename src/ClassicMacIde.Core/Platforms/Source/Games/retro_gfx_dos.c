@@ -167,6 +167,52 @@ static void gfx_write_pixel(short x, short y, unsigned char pen)
 #endif
 }
 
+#if defined(GFX_HERC)
+/* The native page for games with 1-bit art: 32 x 24 cells of 22 x 14 pixels, built in far memory and copied by rows. */
+#include <malloc.h>
+#define NAT_W 720
+#define NAT_H 348
+#define NAT_CW 22
+#define NAT_FAR __far
+#define NAT_GLYPH(code, row, x) (gfx_font[(code) - 32][row] & (1 << (x)))
+#include "retro_mono_canvas.h"
+
+int retro_gfx_mono_active(void)
+{
+    return nat_screen != 0;
+}
+
+void retro_gfx_mono_begin(void)
+{
+    unsigned char __far *screen, __far *out;
+    if (nat_screen) return;
+    screen = (unsigned char __far *)_fmalloc(NAT_SIZE);
+    out = (unsigned char __far *)_fmalloc(NAT_SIZE);
+    if (screen && out) { nat_start(screen, out); return; }
+    if (screen) _ffree(screen);
+    if (out) _ffree(out);
+}
+
+void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const unsigned char *mask,
+                            unsigned char row_bytes, unsigned char cells_wide, unsigned char cells_high)
+{
+    retro_gfx_mono_begin();
+    nat_register(id, bits, mask, row_bytes, cells_wide, cells_high);
+}
+
+static void nat_present(void)
+{
+    short y;
+    nat_compose();
+    for (y = nat_show_top; y < nat_show_bottom; ++y)
+        _fmemcpy(MK_FP(0xB000, (unsigned)((y & 3) * 0x2000u) + (unsigned)(y >> 2) * 90u),
+                 nat_out + (unsigned)y * NAT_STRIDE_BYTES, NAT_STRIDE_BYTES);
+}
+#define NAT_DRAW(call) if (nat_screen) { call; return; }
+#else
+#define NAT_DRAW(call)
+#endif
+
 static void gfx_put(short x, short y, unsigned char color)
 {
 #if defined(GFX_PACKED)
@@ -194,6 +240,7 @@ void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 
 void retro_gfx_clear(unsigned char color)
 {
+    NAT_DRAW(nat_clear(color))
 #ifdef GFX_PACKED
     retro_gfx_fill(0, 0, RETRO_GFX_WIDTH, RETRO_GFX_HEIGHT, color);
 #else
@@ -220,6 +267,7 @@ static void gfx_blit_tile(short x, short y, const unsigned char *tile)
 
 void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
 {
+    NAT_DRAW(nat_tile(col, row, id))
     if (col >= RETRO_GFX_COLS || row >= RETRO_GFX_ROWS) return;
     gfx_blit_tile((short)col * 8, (short)row * 8, gfx_tiles + (unsigned)id * 64u);
 }
@@ -227,6 +275,7 @@ void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
 void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
 {
     short yy, x1 = x + w, y1 = y + h;
+    NAT_DRAW(nat_fill(x, y, w, h, color))
     if (x < 0) x = 0;
     if (y < 0) y = 0;
     if (x1 > RETRO_GFX_WIDTH) x1 = RETRO_GFX_WIDTH;
@@ -258,6 +307,7 @@ void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
 
 void retro_gfx_frame(short x, short y, short w, short h, unsigned char color)
 {
+    NAT_DRAW(nat_frame(x, y, w, h, color))
     if (w <= 0 || h <= 0) return;
     retro_gfx_fill(x, y, w, 1, color);
     retro_gfx_fill(x, y + h - 1, w, 1, color);
@@ -271,6 +321,7 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
     short dy = y2 > y1 ? y2 - y1 : y1 - y2;
     short sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
     long err = (long)dx - dy, e2;
+    NAT_DRAW(nat_line(x1, y1, x2, y2, color))
 #if !defined(RETRO_HCM) || !defined(GFX_VGA)
     /* Axis-aligned Bresenham visits a contiguous, inclusive span. Clip before sizing it. */
     if (dy == 0) {
@@ -304,6 +355,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
 {
     short x, y, bit;
     unsigned char code, bits, first = col;
+    NAT_DRAW(nat_text(col, row, color, text))
     if (row >= RETRO_GFX_ROWS) return;
     while (*text && col < RETRO_GFX_COLS)
     {
@@ -323,6 +375,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
 void retro_gfx_sprite_ex(unsigned char slot, short x, short y, unsigned char id,
                          unsigned char w_tiles, unsigned char h_tiles)
 {
+    NAT_DRAW(nat_sprite(slot, x, y, id, w_tiles, h_tiles))
     if (slot >= RETRO_GFX_MAX_SPRITES) return;
     if (w_tiles < 1) w_tiles = 1;
     if (h_tiles < 1) h_tiles = 1;
@@ -420,6 +473,9 @@ static void gfx_flush_cells(short left, short top, short right, short bottom);
 static void gfx_wait_tick(void);
 static void gfx_cursor_draw(void);
 static void gfx_cursor_remove(void);
+#if defined(GFX_HERC)
+static void gfx_native_pointer(void);
+#endif
 
 void retro_gfx_present(void)
 {
@@ -427,6 +483,14 @@ void retro_gfx_present(void)
     GfxSprite *s;
 #ifdef RETRO_FPS
     fps_draw(fps_ticks(), 18);
+#endif
+#if defined(GFX_HERC)
+    if (nat_screen) {
+        gfx_native_pointer();
+        gfx_wait_tick();
+        nat_present();
+        return;
+    }
 #endif
     gfx_sprites_draw();
     gfx_cursor_draw();
@@ -518,7 +582,13 @@ static void gfx_cal_load(void)
 
 static void gfx_mouse_update(void)
 {
+#if defined(GFX_HERC)
+    static const DosMouseMap portable = GFX_MOUSE_MAP;
+    static const DosMouseMap native = { NAT_OX, NAT_OY, 11, 4, 7, 4 }; /* the 22 x 14 cells of the native screen */
+    DosMouseMap map = nat_screen ? native : portable;
+#else
     static const DosMouseMap map = GFX_MOUSE_MAP;
+#endif
     if (!gfx_mouse.present) return;
     dosmouse_poll(&gfx_mouse);
     gfx_mouse_pending |= gfx_mouse.pressed;
@@ -545,6 +615,17 @@ static void gfx_mouse_update(void)
     gfx_mouse_inside = (unsigned char)dosmouse_logical(&map, (unsigned short)gfx_mouse_px, (unsigned short)gfx_mouse_py,
                                                        RETRO_GFX_WIDTH, RETRO_GFX_HEIGHT, &gfx_mouse_lx, &gfx_mouse_ly);
 }
+
+#if defined(GFX_HERC)
+static void gfx_native_pointer(void)
+{
+    nat_pointer_x = -1;
+    if (!gfx_mouse.present || !gfx_mouse_visible) return;
+    gfx_mouse_update();
+    nat_pointer_x = gfx_mouse_px;
+    nat_pointer_y = gfx_mouse_py;
+}
+#endif
 
 /* The pointer: an 8 x 8 arrow ('X' black, '#' white) drawn into the frame over the sprites, with its own save-under. */
 static const char gfx_cursor_shape[8][9] = {
@@ -852,6 +933,13 @@ int retro_gfx_open(const char *title)
 
 void retro_gfx_close(void)
 {
+#if defined(GFX_HERC)
+    if (nat_screen) {
+        _ffree(nat_screen);
+        _ffree(nat_out);
+        nat_screen = 0;
+    }
+#endif
     nosound();
 #if defined(GFX_HERC)
     outp(0x3B8, 0x00);

@@ -61,3 +61,9 @@ under `RETRO_TEST_HOOKS`.
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K. Not on the Atari: it overflows the 32 KB below the graphics screen. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Hercules and compact Macintosh
+
+On these screens Metro Planner runs on the whole native 1-bit screen (720 x 348 and 512 x 342) with pictures of its own.
+Edit them in **metro_herc.cmsprites** (cells of 22 x 14 pixels) and **metro_mac.cmsprites** (16 x 14); 0 is black,
+1 is lit and 2 is transparent.

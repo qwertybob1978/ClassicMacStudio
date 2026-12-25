@@ -189,6 +189,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         if (GameWorkspace.IsGameProject(projectDirectory, sourceFolder))
             return [.. Source.WorkshopGameAssets.Refresh(projectDirectory, sourceFolder, PlatformId),
                 .. Source.MarsProjectAssets.Refresh(projectDirectory, sourceFolder),
+                .. Source.MonoGameArt.Refresh(projectDirectory, sourceFolder),
                 .. Assets.LevelProjectAssets.Refresh(projectDirectory, sourceFolder, PlatformId),
                 .. Source.FlightGameAssets.Refresh(projectDirectory, sourceFolder, PlatformId)];
         if (Sound.DosTrackerProject.IsSoundProject(directory))

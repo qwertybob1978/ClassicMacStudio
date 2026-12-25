@@ -54,6 +54,9 @@ internal static class GameHost
             code = game_main();
             printf("exit=%d\n", code);
             printf("checksum=%lu\ncolors=%d\nframes=%lu\n", retro_gfx_host_checksum(), retro_gfx_host_colors(), retro_gfx_host_frames());
+        #ifdef RETRO_HOST_MONO
+            printf("mono_missing=%lu\n", retro_gfx_host_mono_missing());
+        #endif
         """ + "\n" + game switch
         {
             "depot-shift" => "    printf(\"level=%u\\nmoves=%lu\\npushes=%lu\\nsolved=%d\\n\", (unsigned)level_index, moves, pushes, solved());",
@@ -71,11 +74,11 @@ internal static class GameHost
             "lantern-reach" => "    printf(\"credits=%ld\\nhull=%d\\nkills=%d\\nending=%d\\nmode=%u\\n\", credits, hull, kills, ending, (unsigned)mode);",
             "thistle-raid" => "    printf(\"score=%ld\\nlives=%u\\nmission=%u\\ndone=%u\\nending=%d\\nmode=%u\\n\", score, (unsigned)lives, (unsigned)mission, (unsigned)done, ending, (unsigned)mode);",
             "metro-planner" => "    printf(\"pop=%u\\nfunds=%ld\\nmonths=%u\\napproval=%u\\nending=%d\\n\", (unsigned)pop, funds, (unsigned)months, (unsigned)approval, ending);",
-            _ => throw new ArgumentException(game),
+            _ => "",
         } + "\n    return 0;\n}\n";
 
     /// <summary>Writes the graphical template's sources next to the host backend and compiles them; returns the executable.</summary>
-    public static string Build(string game, string directory)
+    public static string Build(string game, string directory, params string[] defines)
     {
         var templateId = game + PortableGameTemplate.GraphicsSuffix;
         var sources = PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", templateId);
@@ -97,7 +100,7 @@ internal static class GameHost
         // The driver replaces nothing: it includes the unmodified main.c of the template.
         File.WriteAllText(Path.Combine(directory, "driver.c"), "#include <stdio.h>\n" + Driver(game));
         var exe = Path.Combine(directory, "game.exe");
-        var compile = Run(Gcc!, directory, ["-std=gnu99", "-Wall", "-Wno-unused-function", "-DRETRO_GRAPHICS=1", "-o", exe, "driver.c", "retro_gfx_host.c", .. FlightGameAssets.Handles(game) ? new[] { "-DRETRO_TEST_HOOKS=1", "-Wno-unused-variable" } : [],
+        var compile = Run(Gcc!, directory, ["-std=gnu99", "-Wall", "-Wno-unused-function", "-DRETRO_GRAPHICS=1", .. defines, "-o", exe, "driver.c", "retro_gfx_host.c", .. FlightGameAssets.Handles(game) ? new[] { "-DRETRO_TEST_HOOKS=1", "-Wno-unused-variable" } : [],
             .. sources.Keys.Where(Core.Assets.EditorAssetExport.IsRuntimeSource)]);
         Assert.True(compile.ExitCode == 0 && File.Exists(exe), "gcc failed:\n" + compile.Output);
         Assert.DoesNotContain("warning", compile.Output);

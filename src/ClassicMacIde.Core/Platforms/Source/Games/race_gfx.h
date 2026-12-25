@@ -7,6 +7,15 @@
 #include "retro_art.h"
 #include "retro_gfx_game.h"
 
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+/* The native 1-bit screen has its own inks: a black sky and road, a shaded verge and striped kerbs. */
+static unsigned char race_mono;
+#define RACE_INK(colour, mono) (race_mono ? (mono) : (colour))
+#else
+#define RACE_INK(colour, mono) (colour)
+#endif
+
 #ifdef __C64__
 extern void retro_gfx_c64_set_sprite_colors(unsigned char shared1, unsigned char shared2);
 #endif
@@ -16,6 +25,10 @@ static int retro_open(const char *title)
     unsigned char i;
     if (retro_gfx_open(title)) return 0;
     for (i = 0; i < RACE_ART_COUNT; ++i) art_define(i, art_race[i]);
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+    race_mono = (unsigned char)retro_gfx_mono_active();
+#endif
 #ifdef __C64__
     retro_gfx_c64_set_sprite_colors(RETRO_WHITE, RETRO_DARK_GREY);
 #endif
@@ -37,7 +50,7 @@ static char race_last[6][33];
 static void race_draw_horizon(void)
 {
     short y, w, dy;
-    retro_gfx_fill(0, 72, 256, 16, RETRO_YELLOW);
+    retro_gfx_fill(0, 72, 256, 16, RACE_INK(RETRO_YELLOW, RETRO_BLACK));
     for (y = 68; y < RACE_HZ; ++y) {
         dy = (short)(RACE_HZ - y);
         for (w = 0; (w + 1) * (w + 1) + dy * dy < 20 * 20; ++w) {
@@ -50,7 +63,7 @@ static void draw_all(void)
 {
     unsigned char row;
     retro_gfx_clear(RETRO_BLACK);
-    for (row = 0; row < 7; ++row) retro_gfx_fill(0, (short)(RACE_SKY_TOP + row * 8), 256, 8, race_sky[row]);
+    for (row = 0; row < 7; ++row) retro_gfx_fill(0, (short)(RACE_SKY_TOP + row * 8), 256, 8, RACE_INK(race_sky[row], RETRO_BLACK));
     race_draw_horizon();
     retro_gfx_fill(0, RACE_HZ, 256, RACE_N, RETRO_GREEN);
 #ifdef RACE_REDUCED
@@ -89,9 +102,9 @@ static void race_draw_road(void)
         hw = race_hw[j];
         cx = race_cx[j];
         rw = (short)(hw / 7 + 1);
-        grass = (race_par[j] & 1) ? RETRO_LIGHT_GREEN : RETRO_GREEN;
-        rumble = (race_par[j] & 1) ? RETRO_WHITE : RETRO_RED;
-        tarmac = (race_par[j] & 1) ? RETRO_GREY : RETRO_DARK_GREY;
+        grass = (race_par[j] & 1) ? RACE_INK(RETRO_LIGHT_GREEN, RETRO_GREEN) : RACE_INK(RETRO_GREEN, RETRO_GREEN);
+        rumble = (race_par[j] & 1) ? RETRO_WHITE : RACE_INK(RETRO_RED, RETRO_BLACK);
+        tarmac = (race_par[j] & 1) ? RACE_INK(RETRO_GREY, RETRO_BLACK) : RACE_INK(RETRO_DARK_GREY, RETRO_BLACK);
         race_span(0, (short)(cx - hw - rw), top, h, grass);
         race_span((short)(cx - hw - rw), (short)(cx - hw), top, h, rumble);
         race_span((short)(cx - hw), (short)(cx + hw), top, h, tarmac);

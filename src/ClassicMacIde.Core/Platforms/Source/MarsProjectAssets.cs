@@ -35,6 +35,7 @@ public static class MarsProjectAssets
             else if (backend == "retro_gfx_mac.c") files[backend] = EditorAssetExport.RuntimeFile("mars_mac1.c");
             else if (backend == "retro_gfx_atarist.c") files[backend] = EditorAssetExport.RuntimeFile("mars_st1.c");
             files.Remove("retro_gfx_dirty.h");
+            files.Remove("retro_mono_canvas.h");
             files.Remove("retro_gfx_fps.h");
         }
 

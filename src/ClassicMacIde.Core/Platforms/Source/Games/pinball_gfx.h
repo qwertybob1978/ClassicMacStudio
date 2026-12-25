@@ -5,6 +5,9 @@
 #define RETRO_GFX_LINE_CACHE
 #include "retro_art.h"
 #include "retro_gfx_game.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 
 #define PIN_VIEW_ROWS 23
 #define PIN_FL_BASE PINA_FLL0_0
@@ -14,6 +17,9 @@ static int retro_open(const char *title)
     unsigned char i;
     if (retro_gfx_open(title)) return 0;
     for (i = 0; i < PINA_ART_COUNT; ++i) art_define(i, art_pinball[i]);
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     return 1;
 }
 
@@ -55,7 +61,7 @@ static void draw_all(void)
     memset(pin_shown, 0, sizeof pin_shown);
     memset(pin_hud_last, 0, sizeof pin_hud_last);
     pin_dirty = 1;
-    gfx_line(0, 23, 32, RETRO_LIGHT_GREY, "A D FLIP SPACE PLUNGE W NUDGE PRQ");
+    gfx_line(0, 23, 32, RETRO_LIGHT_GREY, "AD FLIP SPACE PLUNGE W NUDGE PRQ");
 }
 
 static unsigned char pin_pose(unsigned char q)

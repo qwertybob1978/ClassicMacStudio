@@ -620,6 +620,14 @@ Graphical game variants use the logical 256x192 `retro_gfx.h` API. One backend s
 `$2000-$3FFF`) with a 768-byte C stack (`-Wl -D,__STACKSIZE__=0x0300`; HIMEM `$9600` is the limit) and trims the ProDOS
 template disk.
 
+**Screen layout.** A game lays out its screen in logical cells: text never shares a pixel with a picture, so a message
+line has a row of its own below the playfield (or clears a bar first, as Vector Arena does), and no help line exceeds
+32 characters. The playfield should fill the frame: the party, tactics and stealth maps are drawn with doubled 16 x 16
+tiles (`expedition_grid.h`: `grid_cell`, `grid_zoom`, tile ids 64..127) when the map fits; the Game Gear and Lynx, which
+show a window of the frame, keep the 8 x 8 layout (`EXPEDITION_TALL` is not defined there, and `EXP_ROW(compact, tall)`
+picks the text row). The platform projects rewrite some of these source lines (`SegaGameGear.cs`, `SegaProject.cs`,
+`NesProject.cs`, `MegaDriveProject.cs`), so change a line and its replacement together.
+
 ### Game rendering and performance switches
 
 The Macintosh, DOS and Amiga backends collect changed 8×8 cells in `retro_gfx_dirty.h`. Present merges adjacent
@@ -1804,3 +1812,23 @@ The About box shows the git commit the IDE was built from (`git describe --alway
 ## Help viewer (HTML, Mermaid)
 
 The help window shows a topic with WebView2 when the runtime is installed: `HelpIndex` keeps each topic's raw Markdown (`HelpTopic.Markdown`, sliced at level 2 and 3 headings outside code fences), `HelpHtmlView` converts it with Markdig (advanced extensions, raw HTML allowed), and a bundled `mermaid.min.js` (extracted to `%LOCALAPPDATA%\ClassicStudio\help-cache`, mapped to a virtual host) draws ```` ```mermaid ```` blocks per diagram, with an error box for a diagram that fails. Images load from the checkout's `docs` folder through a second virtual host; link clicks are posted back and resolved by `HelpIndex.ResolveLink`. Without WebView2 the plain FlowDocument viewer is used. The smoke test (`--smoke-test`) opens a topic with diagrams and fails when none are drawn or one reports an error.
+
+**Current state.** Mars Conquest, Thistle Raid, Lantern Reach and every portable game on `retro_gfx.h` except HCM follow
+this rule. HCM still draws its pictures from the colour art on Hercules and 1-bit Macintoshes; native art for it is open
+work. None of the native screens has been checked in an emulator yet; they are tested with the host backend and compiled
+with Open Watcom and Retro68.
+
+### Native 1-bit art for a portable game
+
+`retro_gfx_mono_picture()` registers a native bitmap for a block of tile ids; the first call switches the Hercules or
+compact Macintosh backend (and the host backend built with `-DRETRO_HOST_MONO=1` or `=2`) to `retro_mono_canvas.h`:
+the whole screen, the 32 x 24 logical grid in cells of 16 x 14 (Macintosh) or 22 x 14 (Hercules) pixels, with tiles,
+text, fills, frames, lines and sprites drawn at native pixels; a picture can carry a mask, so sprites cover only their
+own shape. A colour Macintosh ignores the call. The pictures of each game are lists of shapes in
+`MonoGameArt.Pictures.cs` that are rasterised separately at both sizes (not scaled from the colour art). `MonoGameArt`
+writes them to `<game>_mac.cmsprites` and `<game>_herc.cmsprites` (0 black, 1 lit, 2 transparent) and exports
+`mono_art.h`; the DOS and Macintosh builds export it again from the edited datasets. To add a game: give `MonoGameArt`
+its pictures in tile id order, include `mono_art.h` under `RETRO_GFX_MONO_ART` in the game header, call
+`mono_art_register()` after the colour art is defined, a leading `~` in the shapes mirrors a picture, `retro_gfx_mono_active()` lets a game pick other fill colours for
+the 1-bit screen (Sunset Circuit does), and add it to `MonoScreenTests`, which fails on a cell that has
+no picture.

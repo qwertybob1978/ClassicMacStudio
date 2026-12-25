@@ -21,11 +21,14 @@ static void arena_draw(void)
                             rocks[i].spin, (unsigned char)(rocks[i].spin / 2), 0, RETRO_MESH_WIRE);
     if (shot_ticks) retro_gfx_fill(shot_x, shot_y, 2, 2, 7);
     hud[5] = (char)('0' + wave); hud[14] = (char)('0' + lives); hud[23] = (char)('0' + score / 100);
+    /* The score and message lines are bars of their own: ships and rocks pass under them, never through the text. */
+    retro_gfx_fill(0, 0, 256, 8, 0);
     retro_gfx_text(0, 0, 1, hud);
-    if (paused) retro_gfx_text(12, 12, 1, "Paused");
-    if (ending == 0) retro_gfx_text(10, 12, 1, "Arena cleared");
-    if (ending == 1) retro_gfx_text(10, 12, 1, "Ship lost");
-    if (ending == 2) retro_gfx_text(10, 12, 1, "Sortie ended");
+    if (paused || ending >= 0) {
+        retro_gfx_fill(0, 184, 256, 8, 0);
+        retro_gfx_text(10, 23, 1, ending == 0 ? "Arena cleared" : ending == 1 ? "Ship lost" :
+                       ending == 2 ? "Sortie ended" : "Paused");
+    }
     retro_gfx_present();
 }
 
@@ -49,6 +52,9 @@ int main(void)
     unsigned int score_before;
     int ending_before;
     if (retro_gfx_open("Vector Arena") != 0) return 1;
+#ifdef RETRO_GFX_MONO_ART
+    retro_gfx_mono_begin(); /* Hercules and compact Macintosh: the whole native screen, drawn at its own pixels */
+#endif
     ship_x = 128; ship_y = 150; heading = 0; lives = 3; wave = 1; score = 0; ending = -1; paused = 0;
     shot_ticks = 0; grace = 0;
     launch_wave();

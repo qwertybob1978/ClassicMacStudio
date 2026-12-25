@@ -223,6 +223,12 @@ static void silhouette(int i)
         }
 }
 
+#if RETRO_GRAPHICS
+#define KILN_ROW(compact, tall) (tall)
+#else
+#define KILN_ROW(compact, tall) (compact)
+#endif
+
 static void game_draw(void)
 {
     int i;
@@ -255,10 +261,11 @@ static void game_draw(void)
     silhouette(0);
     silhouette(1);
     TEXT(1, 21, 1, "Punch  Kick  Block  Spark");
-    if (pause) TEXT(1, 9, 7, result);
-    if (ending == GAME_WIN) TEXT(1, 10, 7, "Ochre wins the circuit.");
-    if (ending == GAME_LOSE) TEXT(1, 10, 2, "Basalt wins the circuit.");
-    if (ending == GAME_QUIT) TEXT(1, 10, 1, "The kiln cools.");
+    /* The result sits above the arena and the ending below it, clear of the frames and the fighters. */
+    if (pause) TEXT(1, KILN_ROW(9, 5), 7, result);
+    if (ending == GAME_WIN) TEXT(1, KILN_ROW(10, 23), 7, "Ochre wins the circuit.");
+    if (ending == GAME_LOSE) TEXT(1, KILN_ROW(10, 23), 2, "Basalt wins the circuit.");
+    if (ending == GAME_QUIT) TEXT(1, KILN_ROW(10, 23), 1, "The kiln cools.");
 }
 
 #ifdef RETRO_TEST_HOOKS

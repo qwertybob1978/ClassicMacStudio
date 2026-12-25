@@ -55,3 +55,9 @@ Pad moves, button 1 hits, button 2 kicks, Down blocks, Up is the special, button
 ## Sega Mega Drive
 
 Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+## Hercules and compact Macintosh
+
+On these screens Kiln Circuit runs on the whole native 1-bit screen (720 x 348 and 512 x 342) with pictures of its own.
+Edit them in **kiln_herc.cmsprites** (cells of 22 x 14 pixels) and **kiln_mac.cmsprites** (16 x 14); 0 is black,
+1 is lit and 2 is transparent.

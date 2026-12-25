@@ -447,6 +447,14 @@ The choice is kept in `dos-compiler.cfg` in the project folder and used by the n
 | None | `-fpc` | runs; a coprocessor is never used |
 | Require 8087 (default for Hercules), 80287 or 80387 | `-fpi87` (`-fp2`, `-fp3`) | does not work |
 
+Depot Shift, Cellar Chase, Flip Fields, Twenty-One Table, Lucky Reels, Watershed Councils, Breakwater Ledger, Metro
+Planner, Bellroot Caravan, Floodplain Signals, Glass Archive, Kiln Circuit, Ember Ledges, Starfall Guard, Canyon
+Strike, Torchlight Crypt, Comet Courier, Orbit Pinball, Touchline Cup and Sunset Circuit fill the Hercules screen (and
+a compact Macintosh screen) with 1-bit pictures of their own; edit them in the game's `_herc.cmsprites` and
+`_mac.cmsprites` datasets in the Sprites editor.
+Vector Arena, Pong Duel and Crypt Delve also use these whole screens, drawn with lines, bars and text at native
+pixels.
+
 **Hercules builds are standard for a NEC V20 with an 8087.** A Hercules program does not run on a PC or XT with a plain
 8088. For such a machine choose **Intel 8088 / 8086** (and **Automatic** if it has no 8087) before you build. Ridgefall
 and the VGA spreadsheet are not Hercules builds and keep their own settings. PCem has no V20, so **Run** starts a

@@ -4,6 +4,8 @@ Take control of a relay line across three floodplain battles. Couriers move quic
 
 ![Floodplain Signals on the host graphics backend](../../../../images/games/floodplain-signals.png)
 
+The graphical editions draw maps up to 8 x 8 cells at 16 x 16 pixels per cell; larger maps use 8 x 8 cells so that the unit panel keeps its place beside them. The Game Gear and Lynx always use 8 x 8 cells.
+
 ## Play
 
 Move the cursor with **WASD** or the arrow keys. Press **E** on an ally to select it, on an empty reachable tile to move, or on an enemy in range to attack. A unit can move once and attack once before the enemy turn. It can attack in place. Press **N** to end the turn or **Q** to quit. Enemies that cannot strike yet walk the shortest way round walls towards your nearest unit.
@@ -49,3 +51,9 @@ Pad moves, button 1 selects, moves and attacks, button 2 ends the turn. On a Mas
 ## Sega Mega Drive
 
 Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+## Hercules and compact Macintosh
+
+On these screens Floodplain Signals runs on the whole native 1-bit screen (720 x 348 and 512 x 342) with pictures of its own.
+Edit them in **floodplain_herc.cmsprites** (cells of 22 x 14 pixels) and **floodplain_mac.cmsprites** (16 x 14); 0 is black,
+1 is lit and 2 is transparent.

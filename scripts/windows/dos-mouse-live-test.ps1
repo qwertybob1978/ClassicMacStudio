@@ -46,7 +46,7 @@ New-Item -ItemType Directory -Force $work | Out-Null
 # 1. Build the test program.
 $games = Join-Path $repo 'src\ClassicMacIde.Core\Platforms\Source\Games'
 foreach ($file in @("$games\retro_gfx.h", "$games\retro_game.h", "$games\retro_gfx_dos.c",
-        "$games\retro_gfx_dirty.h", "$games\retro_gfx_fps.h",
+        "$games\retro_gfx_dirty.h", "$games\retro_gfx_fps.h", "$games\retro_mono_canvas.h",
         (Join-Path $repo 'tests\gfx\retro_gfx_test.c'), (Join-Path $repo 'platforms\dos\runtime\dos_mouse.h'))) {
     Copy-Item $file $work
 }

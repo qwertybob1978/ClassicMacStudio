@@ -1,6 +1,9 @@
 /* Lucky Reels on the graphics layer: three reels of 16 x 16 symbols, three symbols tall, with the pay line in the middle row. */
 #define RETRO_ART_REELS
 #include "reels_art.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 
 #define REEL_COL(reel) (7 + 7 * (reel))
 #define REEL_ROW 4
@@ -14,6 +17,9 @@ static int retro_open(const char *title)
     unsigned char i;
     if (retro_gfx_open(title)) return 0;
     for (i = 0; i < REELS_ART_COUNT; ++i) art_define2x((unsigned char)(4 * i), art_reels[i]);
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     return 1;
 }
 

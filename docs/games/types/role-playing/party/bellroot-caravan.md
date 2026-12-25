@@ -2,7 +2,9 @@
 
 Moss, Tern and Flint escort a village bell across the moor. Clear two briar knots to open the cistern and defeat the Root Warden.
 
-![Bellroot Caravan battle on the host graphics backend](../../../../images/games/bellroot-caravan.png)
+![Bellroot Caravan village on the host graphics backend](../../../../images/games/bellroot-caravan.png)
+
+The graphical editions draw the maps with 16 x 16 cells; the messages and the party figures sit below the map. The Game Gear and Lynx keep 8 x 8 cells.
 
 ## Play
 
@@ -50,3 +52,9 @@ Pad walks, button 1 acts, button 2 uses a skill, Start a tonic, button 1 with St
 ## Sega Mega Drive
 
 Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+## Hercules and compact Macintosh
+
+On these screens Bellroot Caravan runs on the whole native 1-bit screen (720 x 348 and 512 x 342) with pictures of its own.
+Edit them in **bellroot_herc.cmsprites** (cells of 22 x 14 pixels) and **bellroot_mac.cmsprites** (16 x 14); 0 is black,
+1 is lit and 2 is transparent.

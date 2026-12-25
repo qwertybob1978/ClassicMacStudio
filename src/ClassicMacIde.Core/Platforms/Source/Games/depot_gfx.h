@@ -2,6 +2,9 @@
 #define RETRO_ART_DEPOT
 #include "retro_art.h"
 #include "retro_gfx_game.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 
 #define DEPOT_BOARD_COL 7
 #define DEPOT_BOARD_ROW 4
@@ -22,6 +25,9 @@ static int retro_open(const char *title)
     retro_gfx_mouse_hotspots(depot_hotspots, (unsigned char)(sizeof depot_hotspots / sizeof depot_hotspots[0]));
 #endif
     for (i = 0; i < ART_DEPOT_COUNT; ++i) art_define2x((unsigned char)(4 * i), art_depot[i]);
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     return 1;
 }
 

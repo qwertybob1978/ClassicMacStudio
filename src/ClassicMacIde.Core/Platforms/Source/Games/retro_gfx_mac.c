@@ -161,6 +161,15 @@ static void mono_fill(short x, short y, short right, short bottom, unsigned char
 }
 #endif
 
+/* The native full screen for games with 1-bit art (compact Macintoshes; a colour Mac never enters it). */
+#define NAT_W 512
+#define NAT_H 342
+#define NAT_CW 16
+#define NAT_FAR
+#define NAT_GLYPH(code, row, x) (gfx_font[(code) - 32][row] & (1 << (x)))
+#include "retro_mono_canvas.h"
+#define NAT_DRAW(call) if (nat_screen) { call; return; }
+
 static void gfx_put(short x, short y, unsigned char color)
 {
 #ifdef RETRO_MAC_MONO_BUFFER
@@ -209,6 +218,7 @@ void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 
 void retro_gfx_clear(unsigned char color)
 {
+    NAT_DRAW(nat_clear(color))
 #ifdef RETRO_MAC_MONO_BUFFER
     if (gfx_mono) mono_fill(0, 0, RETRO_GFX_WIDTH, RETRO_GFX_HEIGHT, color);
     else
@@ -254,6 +264,7 @@ static void gfx_blit_tile(short x, short y, const unsigned char *tile)
 
 void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
 {
+    NAT_DRAW(nat_tile(col, row, id))
     if (col >= RETRO_GFX_COLS || row >= RETRO_GFX_ROWS) return;
     gfx_blit_tile((short)col * 8, (short)row * 8, gfx_tiles + (unsigned)id * 64u);
 }
@@ -261,6 +272,7 @@ void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
 void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
 {
     short yy, x1 = x + w, y1 = y + h;
+    NAT_DRAW(nat_fill(x, y, w, h, color))
     if (x < 0) x = 0;
     if (y < 0) y = 0;
     if (x1 > RETRO_GFX_WIDTH) x1 = RETRO_GFX_WIDTH;
@@ -278,6 +290,7 @@ void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
 
 void retro_gfx_frame(short x, short y, short w, short h, unsigned char color)
 {
+    NAT_DRAW(nat_frame(x, y, w, h, color))
     if (w <= 0 || h <= 0) return;
     retro_gfx_fill(x, y, w, 1, color);
     retro_gfx_fill(x, y + h - 1, w, 1, color);
@@ -291,6 +304,7 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
     short dy = y2 > y1 ? y2 - y1 : y1 - y2;
     short sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
     long err = (long)dx - dy, e2;
+    NAT_DRAW(nat_line(x1, y1, x2, y2, color))
     /* Axis-aligned Bresenham visits a contiguous, inclusive span. Clip before sizing it. */
     if (dy == 0) {
         short left = x1 < x2 ? x1 : x2, right = x1 > x2 ? x1 : x2;
@@ -322,6 +336,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
 {
     short x, y, bit;
     unsigned char code, bits, first = col;
+    NAT_DRAW(nat_text(col, row, color, text))
     if (row >= RETRO_GFX_ROWS) return;
     while (*text && col < RETRO_GFX_COLS)
     {
@@ -341,6 +356,7 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
 void retro_gfx_sprite_ex(unsigned char slot, short x, short y, unsigned char id,
                          unsigned char w_tiles, unsigned char h_tiles)
 {
+    NAT_DRAW(nat_sprite(slot, x, y, id, w_tiles, h_tiles))
     if (slot >= RETRO_GFX_MAX_SPRITES) return;
     if (w_tiles < 1) w_tiles = 1;
     if (h_tiles < 1) h_tiles = 1;
@@ -443,6 +459,7 @@ static void gfx_core_init(void)
 /* Converts a dirty rectangle of cells to the screen. */
 static void gfx_flush_cells(short left, short top, short right, short bottom);
 static void gfx_wait_tick(void);
+static void nat_present(void);
 
 void retro_gfx_present(void)
 {
@@ -451,6 +468,11 @@ void retro_gfx_present(void)
 #ifdef RETRO_FPS
     fps_draw(TickCount(), 60);
 #endif
+    if (nat_screen) {
+        gfx_wait_tick();
+        nat_present();
+        return;
+    }
     gfx_sprites_draw();
     gfx_wait_tick();
     dirty_flush(gfx_flush_cells);
@@ -545,6 +567,70 @@ static void gfx_flush_cells(short left, short top, short right, short bottom)
 #endif
     for (y = top * 8; y < bottom * 8; ++y) gfx_convert_row(y, left * 8, right * 8);
     gfx_copy_cells(left, top, right, bottom);
+}
+
+/* The native screen: a full-screen window over the menu bar; changed rows are copied with ink as black pixels
+ * turned round, so that lit pixels are white as on the other 1-bit screens. */
+static unsigned char *nat_shown;
+static BitMap nat_bitmap;
+static short nat_saved_menu_height;
+static RgnHandle nat_saved_gray;
+
+static void nat_present(void)
+{
+    Rect area;
+    unsigned long i, end;
+    nat_compose();
+    if (nat_show_bottom <= nat_show_top) return;
+    end = (unsigned long)nat_show_bottom * NAT_STRIDE_BYTES;
+    for (i = (unsigned long)nat_show_top * NAT_STRIDE_BYTES; i < end; ++i) nat_shown[i] = (unsigned char)~nat_out[i];
+    SetRect(&area, 0, nat_show_top, NAT_W, nat_show_bottom);
+    SetPort(gfx_window);
+    CopyBits(&nat_bitmap, &((GrafPtr)gfx_window)->portBits, &area, &area, srcCopy, 0);
+}
+
+int retro_gfx_mono_active(void)
+{
+    return nat_screen != 0;
+}
+
+void retro_gfx_mono_begin(void)
+{
+    unsigned char *screen, *out;
+    Rect bounds;
+    if (nat_screen || gfx_color) return;
+    screen = (unsigned char *)NewPtr((long)NAT_SIZE);
+    out = (unsigned char *)NewPtr((long)NAT_SIZE);
+    nat_shown = (unsigned char *)NewPtrClear((long)NAT_SIZE);
+    if (!screen || !out || !nat_shown) {
+        if (screen) DisposePtr((Ptr)screen);
+        if (out) DisposePtr((Ptr)out);
+        if (nat_shown) DisposePtr((Ptr)nat_shown);
+        nat_shown = 0;
+        return;
+    }
+    SetRect(&bounds, 0, 0, NAT_W, NAT_H);
+    /* Cover the menu bar: no menu bar height, and the desktop region is the whole screen. */
+    nat_saved_menu_height = *(short *)0x0BAA;
+    *(short *)0x0BAA = 0;
+    nat_saved_gray = NewRgn();
+    CopyRgn(GetGrayRgn(), nat_saved_gray);
+    RectRgn(GetGrayRgn(), &qd.screenBits.bounds);
+    nat_bitmap.baseAddr = (Ptr)nat_shown;
+    nat_bitmap.rowBytes = NAT_STRIDE_BYTES;
+    nat_bitmap.bounds = bounds;
+    DisposeWindow(gfx_window);
+    gfx_window = NewWindow(0, &bounds, "\\p", true, plainDBox, (WindowPtr)-1, false, 0);
+    SetPort(gfx_window);
+    PaintRect(&bounds);
+    nat_start(screen, out);
+}
+
+void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const unsigned char *mask,
+                            unsigned char row_bytes, unsigned char cells_wide, unsigned char cells_high)
+{
+    retro_gfx_mono_begin();
+    nat_register(id, bits, mask, row_bytes, cells_wide, cells_high);
 }
 
 static void gfx_wait_tick(void)
@@ -708,6 +794,15 @@ void retro_gfx_close(void)
     gfx_snd_state = 0;
     if (gfx_window) DisposeWindow(gfx_window);
     gfx_window = 0;
+    if (nat_screen) {
+        CopyRgn(nat_saved_gray, GetGrayRgn());
+        DisposeRgn(nat_saved_gray);
+        *(short *)0x0BAA = nat_saved_menu_height;
+        DisposePtr((Ptr)nat_screen);
+        DisposePtr((Ptr)nat_out);
+        DisposePtr((Ptr)nat_shown);
+        nat_screen = nat_out = nat_shown = 0;
+    }
     if (gfx_world) DisposeGWorld(gfx_world);
     else if (gfx_base) DisposePtr((Ptr)gfx_base);
     gfx_world = 0;
