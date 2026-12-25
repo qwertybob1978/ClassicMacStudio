@@ -13,7 +13,7 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32
-    fuse hatari atari-gcc arcem rpcemu openmsx mesen mame
+    fuse hatari atari-gcc arcem rpcemu openmsx mesen mame gbdk sameboy
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -553,6 +553,35 @@ $core['mame'] = @{
         New-Item -ItemType Directory -Force -Path $target | Out-Null
         $unpack = Start-Process -FilePath $archive -ArgumentList '-y', "-o`"$target`"" -Wait -PassThru -WindowStyle Hidden
         if ($unpack.ExitCode -ne 0) { throw "MAME could not be unpacked (exit code $($unpack.ExitCode))." }
+    }
+}
+
+$core['gbdk'] = @{
+    Setting = 'gbdk'; Label = 'GBDK-2020 (C compiler for the Game Boy)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'gbdk') { param($d) Has-File (Join-Path $d 'bin') @('lcc.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/gbdk-2020/gbdk-2020/releases/download/4.6.0/gbdk-win64.zip'
+            name = 'gbdk-4.6.0-win64.zip'
+            sha256 = 'BE247B674B81D990FDF50D1017C86C691833D80F539493B44C6B61AF1AD21383'
+            destination = Join-Path $ToolsRoot 'gbdk'
+            prefix = 'gbdk/'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['sameboy'] = @{
+    Setting = 'sameboy'; Label = 'SameBoy (Game Boy emulator, with its own open-source boot ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'sameboy') { param($d) Has-File $d @('sameboy.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/LIJI32/SameBoy/releases/download/v1.0.5/sameboy_winsdl_v1.0.5.zip'
+            name = 'sameboy_winsdl_v1.0.5.zip'
+            sha256 = '5AA92FB376B53B57361B15C29A6FF5A4494F7AE6F4BA7CBDFA6EF8375765B655'
+            destination = Join-Path $ToolsRoot 'sameboy'
+        }
+        Install-VerifiedZip @release
     }
 }
 

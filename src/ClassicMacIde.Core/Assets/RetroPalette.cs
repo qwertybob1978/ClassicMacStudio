@@ -52,6 +52,11 @@ public sealed class RetroPalette
         Platforms.Source.NesArt.Shown(Platforms.Source.NesArt.Parse(Platforms.Source.NesArt.DefaultData(string.Empty)).Colours).ToArray(),
         isFixed: true);
 
+    /// <summary>The four greens of the Game Boy screen, lightest first (the order of the hardware shades).</summary>
+    public static RetroPalette GameBoy { get; } = new(
+        new[] { 0xE0F8D0, 0x88C070, 0x346856, 0x081820 }.Select(FromRgb).ToArray(),
+        isFixed: true);
+
     /// <summary>A starting palette for a CLUT machine: an evenly spaced gray ramp the user then edits.</summary>
     public static RetroPalette GrayRamp(int count) => new(
         Enumerable.Range(0, count)

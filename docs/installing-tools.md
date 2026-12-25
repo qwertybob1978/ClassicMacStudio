@@ -21,7 +21,7 @@ The script starts with a disclaimer: you use it at your own permission and risk,
 nothing happens until you type `I AGREE` in capitals. It installs cc65, VICE, Z88DK, AppleWin, AppleCommander,
 DOSBox-X, PCem, openMSX (MSX, with the free C-BIOS), Mesen (Nintendo NES), Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
 OS), Caprice32 (Amstrad CPC), MAME (Exidy Sorcerer, without ROMs: see the [Sorcerer guide](platforms/exidy-sorcerer.md)), Hatari and the Atari ST MiNT GCC (about 1 GB unpacked), ArcEm and RPCEmu (Acorn; no ROM or RISC OS disc,
-see the [Acorn guide](platforms/archimedes.md)), and the FreeRTOS kernel. It also installs Fuse (ZX Spectrum), whose official package
+see the [Acorn guide](platforms/archimedes.md)), GBDK-2020 and SameBoy (Game Boy), and the FreeRTOS kernel. It also installs Fuse (ZX Spectrum), whose official package
 includes the Spectrum ROMs under Amstrad's permission; the Caprice32 release likewise carries the Amstrad ROMs, as VICE does the
 Commodore ones. B-em (BBC Micro) is optional: its release carries the Acorn ROMs, whose redistribution is not confirmed, so you
 decide whether to install it (name `b-em`, or use `-All`). Oricutron (Oric) is not installed: no official download was reachable.
@@ -100,3 +100,4 @@ Set-Location C:\src\ClassicStudio
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 | [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
 | [Exidy Sorcerer](platforms/exidy-sorcerer.md) | Z88DK, MAME (64 x 30 character programs, games and spreadsheet on cassette; your own ROMs) |
+| [Game Boy and Game Boy Color](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |

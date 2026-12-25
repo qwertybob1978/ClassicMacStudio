@@ -180,6 +180,7 @@ images/
 !/docs/images/platforms/sorcerer-games.png
 !/docs/images/platforms/sorcerer-spreadsheet.png
 !/docs/images/platforms/sorcerer-depot-shift.png
+!/docs/images/platforms/gameboy-*
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

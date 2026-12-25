@@ -107,6 +107,7 @@ public partial class MainWindow
             "amiga" => PaletteCapabilities.All.Where(c => c.ModeId.StartsWith("amiga", StringComparison.Ordinal)),
             "dos-x86" => PaletteCapabilities.All.Where(c => c.ModeId is "ega" or "vga"),
             "mac" => PaletteCapabilities.All.Where(c => c.ModeId == "mac"),
+            "gameboy" => PaletteCapabilities.All.Where(c => c.ModeId == "gbc" && ClassicMacIde.Core.Platforms.Source.GameBoy.IsColor(AssetHardwareId)),
             _ => [],
         };
         _paletteModeBox!.ItemsSource = modes.ToArray();
@@ -276,6 +277,7 @@ public partial class MainWindow
         {
             "vga" or "ega" => PaletteCapabilities.ToVgaDacBytes(_paletteColors),
             "mac" => PaletteCapabilities.ToMacClut(_paletteColors),
+            "gbc" => PaletteCapabilities.ToGbcColorBytes(_paletteColors),
             _ => PaletteCapabilities.ToAmigaColorBytes(_paletteColors),
         };
         File.WriteAllBytes(path, bytes);
@@ -303,6 +305,7 @@ public partial class MainWindow
             {
                 "vga" or "ega" => PaletteCapabilities.FromVgaDacBytes(bytes),
                 "mac" => PaletteCapabilities.FromMacClut(bytes),
+                "gbc" => PaletteCapabilities.FromGbcColorBytes(bytes),
                 _ => PaletteCapabilities.FromAmigaColorBytes(bytes),
             };
             SetImportedPalette(colors.Take(mode.EntryCount));

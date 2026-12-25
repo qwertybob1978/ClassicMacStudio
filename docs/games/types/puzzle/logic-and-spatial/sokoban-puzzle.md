@@ -75,3 +75,10 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. A 22-column
 The pad moves, B undoes, Select resets the level and Start goes to the next one. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Depot Shift on the NES](../../../../images/platforms/nes-depot-shift.png)
+
+## Game Boy and Game Boy Color
+
+B undoes, Start restarts the level and the cleared level is kept in cartridge RAM. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Depot Shift on the Game Boy](../../../../images/platforms/gameboy-depot-shift-play.png)
+![Depot Shift on the Game Boy Color](../../../../images/platforms/gameboy-color-depot-shift-play.png)

@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "platformId": "gameboy",
+  "palette": [
+    "#E0F8D0",
+    "#88C070",
+    "#346856",
+    "#081820",
+    "#FF00FF"
+  ],
+  "sprites": [
+    {
+      "name": "card_tl",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAADAwMDAwMAAwAAAAAAAAMAAAAAAAAAAwAAAAAAAAADAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAADAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "card_t",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AwMDAwMDAwMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "card_tr",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AwMDAwMDAAAAAAAAAAADAAAAAAAAAAADAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAADAAAAAAAAAAMAAAAAAAAAAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "card_l",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AwAAAAAAAAADAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAADAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAADAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "card_middle",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "card_r",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAAAAAAMAAAAAAAAAAwAAAAAAAAADAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAADAAAAAAAAAAMAAAAAAAAAAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "card_bl",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AwAAAAAAAAADAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAADAAAAAAAAAAMAAAAAAAAAAAMAAAAAAAAAAAMDAwMDAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "card_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAwMDAwMDAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "card_br",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAAAAAAMAAAAAAAAAAwAAAAAAAAADAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAADAAAAAAAAAwADAwMDAwMAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "club",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAwMAAAAAAAMDAwMAAAAAAwMDAwAAAwMAAwMAAwMDAwMDAwMDAwMDAAMDAAMDAAAAAwMAAAAAAAMDAwMAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "diamond",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAgIAAAAAAAICAgIAAAACAgICAgIAAgICAgICAgIAAgICAgICAAAAAgICAgAAAAAAAgIAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "heart",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAICAAACAgACAgICAgICAgICAgICAgICAgICAgICAgIAAgICAgICAAAAAgICAgAAAAAAAgIAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "spade",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAwMAAAAAAAMDAwMAAAADAwMDAwMAAwMDAwMDAwMDAwMDAwMDAwMDAAMDAAMDAAAAAwMAAAAAAAMDAwMAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "back",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AwMDAwMDAwMDAgECAQIBAwMBAgECAQIDAwIBAgECAQMDAQIBAgECAwMCAQIBAgEDAwECAQIBAgMDAwMDAwMDAw=="
+      ],
+      "animations": []
+    }
+  ]
+}
