@@ -42,6 +42,9 @@ public sealed class DosDesktopTests
             }
 
             Assert.True(File.Exists(Path.Combine(source, "apps", "depot", "depot_data.h")));
+            Assert.Equal(["words", "sheet"], programs.Where(fields => fields[2] == "desk").Select(fields => fields[0]));
+            Assert.True(File.Exists(Path.Combine(source, "apps", "words", "wp_core.c")));
+            Assert.True(File.Exists(Path.Combine(source, "apps", "sheet", "desk.h")));
             Assert.Equal(ProjectKind.Application, EditorLayouts.KindOf(directory, "src", DosDesktopRetroPlatform.PlatformId));
         }
         finally

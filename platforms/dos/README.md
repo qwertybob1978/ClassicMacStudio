@@ -10,6 +10,7 @@ project (GPLv3, same author).
 | Path | What |
 |---|---|
 | `runtime/` | FreeRTOS config, LVGL 8.3 port for DOS, Hercules driver (`hgc.asm`), serial agent, `build.bat`, `build-and-run.ps1`, example project |
+| `desktop/` | The multitasking desktop (`dos-desktop` platform): window manager, Task Manager, Control Panel, `build-desktop.ps1`; see [dos-multitasking.md](../../docs/dos-multitasking.md) |
 | `runtime/extended/` | Optional "Extended PC" API (PicoMEM card and LIM EMS), see the [MS-DOS guide](../../docs/platforms/dos-pc.md#extended-pc-support) |
 | `runtime/third_party/lvgl-v8.3/` | LVGL v8.3 (MIT), see `UPSTREAM.md` and `LICENCE.txt` |
 

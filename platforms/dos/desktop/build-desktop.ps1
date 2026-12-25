@@ -149,6 +149,13 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
             $gfx = if ($Display -eq 'cga640') { '-dGFX_CGA2' } else { '-dGFX_HERC' }
             $extra += @($gfx, '-dRETRO_GRAPHICS=1', '-dRETRO_GFX_CELL_DIFF=1', '-dRETRO_DOS_PACKED=1')
             $sources += Join-Path $directory 'retro_gfx_dos.c'
+        } elseif ($kind -eq 'desk') {
+            # A desktop application written for desk.h (the word processor, the spreadsheet).
+            # Numbers in fixed point: an 8088 has no coprocessor and the tasks do not save one.
+            $extra += @('-dSS_FIXED=1')
+            $sources += Join-Path $desktop 'desk_dwm.c'
+            $sources += Get-ChildItem -LiteralPath $directory -Filter *.c |
+                Where-Object { $_.Name -in 'wp_core.c', 'sheet.c' } | ForEach-Object FullName
         } elseif ($kind -eq 'text') {
             $sources += Join-Path $desktop 'retro_game_dwm.c'
         } else {
@@ -159,6 +166,11 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
             ForEach-Object FullName
         $stamp = (Get-ChildItem -LiteralPath $directory | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
         if ($headerStamp -gt $stamp) { $stamp = $headerStamp }
+        # Sources from outside the program's folder (the desktop's part of a program) count too.
+        foreach ($source in $sources) {
+            $written = (Get-Item -LiteralPath $source).LastWriteTimeUtc
+            if ($written -gt $stamp) { $stamp = $written }
+        }
         $done = Join-Path $objects "$id.done"
         $appObjects = @($sources | ForEach-Object { Join-Path $objects "${id}_$([IO.Path]::GetFileNameWithoutExtension($_)).obj" })
         $doneItem = Get-Item -LiteralPath $done -ErrorAction SilentlyContinue

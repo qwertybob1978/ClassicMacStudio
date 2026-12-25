@@ -143,6 +143,31 @@ public static class DesktopEditions
         return files;
     }
 
+    /// <summary>
+    /// The sources of a desktop application without a desktop library: <c>main.c</c>, the portable core and <c>desk.h</c>.
+    /// The DOS desktop supplies its own implementation of <c>desk.h</c>.
+    /// </summary>
+    internal static Dictionary<string, string> ApplicationSources(string templateId, int capacity)
+    {
+        Dictionary<string, string> files = templateId == WordProcessorTemplate.TemplateId
+            ? new()
+            {
+                ["main.c"] = Read("wp_desk.c"),
+                ["wp_core.c"] = ReadApplication("wp_core.c"),
+                ["wp_core.h"] = ReadApplication("wp_core.h"),
+                ["wp_config.h"] = "/* The document's size in bytes; each also has a style byte. */\r\n#define WP_CAPACITY " +
+                    capacity.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\r\n",
+            }
+            : new()
+            {
+                ["main.c"] = Read("ss_desk.c"),
+                ["sheet.c"] = ReadApplication("sheet.c"),
+                ["sheet.h"] = ReadApplication("sheet.h"),
+            };
+        files["desk.h"] = Read("desk.h");
+        return files;
+    }
+
     /// <summary>desk.h, the implementation for the platform's desktop and what that needs.</summary>
     internal static void AddLibrary(string platformId, Dictionary<string, string> files)
     {

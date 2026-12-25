@@ -534,6 +534,39 @@ the screen's own resolution. Full-screen forms end with Esc (Cmd-Q on the Macint
 and takes several minutes; later builds reuse it. On an Amiga 500 with Kickstart 1.3 use the **Workbench window**
 hardware: the full-screen form needs Kickstart 2.0.
 
+## MS-DOS desktop (multitasking)
+
+A desktop for 8088 and NEC V20 PCs in which every program is a task with its own window.
+
+**You need** Open Watcom (16-bit, `C:\WATCOM` or `WATCOM`) and the FreeRTOS kernel (`FREERTOS_KERNEL`, see
+[platforms/dos](../platforms/dos/README.md)), and DOSBox-X or PCem to run it.
+
+1. **File > New**, platform **MS-DOS Desktop (FreeRTOS multitasking)**, hardware Hercules or CGA.
+2. Choose **Multitasking desktop** (Task Manager, Control Panel, Clock, Calculator) or **Multitasking desktop with games
+   and applications** (also Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet).
+3. Press **Build & Run**. The first build compiles LVGL and takes several minutes. The result is `build/DWM.EXE`.
+
+**Use the desktop**
+
+| To | Do |
+|---|---|
+| Open the Start menu | F10, or click **Start**; arrows and Enter choose |
+| Switch windows | F6, or click the program's name in the menu bar |
+| Minimise / close | F9 / Alt+F4, or the `_` and `x` buttons (the menu bar `x` for a full-screen window) |
+| Move a window | drag its title bar |
+| End a program that hangs | Task Manager > select it > **End task** |
+| Change clock, background, sound device | Control Panel; **Test sound** plays three notes |
+| Use an application's menus | F2, or click the menu name (word processor, spreadsheet) |
+| Return to DOS | Start > **Exit to DOS** |
+
+At most seven programs run at once, fewer when memory is short (an expanded memory manager helps). On a 4.77 MHz 8088
+the screen is redrawn slowly: the Task Manager's list takes several seconds to appear.
+
+**Add your own program.** The programs are listed in `src/apps.cfg`, one per line:
+`id|Title|kind|folder|stack words|flags` (flags `1` starts it with the desktop). A `gfx` or `text` folder is the source
+folder of a DOS game project, so you edit the game's content there. Programs that write video memory or ports
+themselves cannot run in a window; see [design and limits](dos-multitasking.md).
+
 ## 5. Editing assets
 
 ### Widget designer

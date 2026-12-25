@@ -13,7 +13,7 @@ task with one window. This document holds the lasting architecture and the stage
 | 3 | PC speaker, AdLib and Sound Blaster | built, tested in DOSBox (audio captured) |
 | 4 | 386 protected mode and VESA modes | **not built** (design below) |
 | 5 | S3 acceleration | **not built** (design below) |
-| 6 | Existing games and applications in windows | four games; the rest **not ported** |
+| 6 | Existing games and applications in windows | four games, word processor, spreadsheet; the rest **not ported** |
 
 ## Processor models and memory
 
@@ -81,6 +81,7 @@ generated `#pragma aux` header), so programs written as stand-alone ones do not 
 | `builtin` | written for `dwm.h` (LVGL widgets or a 1-bit surface) | the program is the window program |
 | `gfx` | a graphics game drawing through `retro_gfx.h` | none in the game: `retro_gfx_dos.c` built with `-DRETRO_DWM` uses `dwm_gfx_part.h` instead of the hardware code |
 | `text` | a game drawing through `retro_game.h` (40 x 16) | none: `retro_game_dwm.c` implements the header |
+| `desk` | a desktop application drawing through `desk.h` (word processor, spreadsheet) | none: `desk_dwm.c` implements the header, with its menus and dialogs inside the window; numbers are fixed point (`SS_FIXED`) |
 | any program writing video memory, ports or interrupt vectors itself | a shim | **not supported**: it must be moved to one of the interfaces above |
 
 A graphics game keeps its own pace: each present or key poll yields to the scheduler. On Hercules a game with native
@@ -94,8 +95,18 @@ is 512 x 188 (the empty bottom line of every sixth text row is dropped).
 - A program's heap use (about 107 KB for a graphics game without EMS, 63 KB with it) limits how many run at once.
 - Drawing is done by the shell at a higher priority than the programs; a busy screen slows games on slow processors.
 - Seven program tasks at most.
+- DOS is not re-entrant: two programs must not be saving or loading files at the same moment.
+- **Exit to DOS** ends an application with unsaved changes after ten seconds if its question is not answered.
 
 ## Testing
+
+DOSBox 0.74 runs everything above. PCem (IBM XT, 8088 at 4.77 MHz, Hercules, AdLib) boots the 8086 build from a boot
+floppy, shows the desktop, the Task Manager and Depot Shift, and returns to DOS; expanded memory and the sound were not
+checked there.
+
+**Speed.** At 4.77 MHz the desktop is very slow: menus and windows take many seconds to draw and a graphics game needs
+more than a minute before its first screen. LVGL draws this 1-bit screen pixel by pixel; a faster rasteriser for the
+monochrome display is the first thing to do before the XT is a practical target. Use a faster V20 or 286 machine.
 
 `DWM.EXE /s FILE` runs a script: `wait N` (ticks), `key NAME`, `click X Y`, `drag X1 Y1 X2 Y2`, `dump FILE` (the screen
 as a PBM), `stats FILE` (tasks, stacks, memory, EMS, sound device) and `quit`.

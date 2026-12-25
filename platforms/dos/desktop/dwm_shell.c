@@ -498,6 +498,11 @@ int dwm_wait(DwmWindow *window, DwmEvent *event, long milliseconds)
     return event->type;
 }
 
+void dwm_close_refuse(DwmWindow *window)
+{
+    if (window != NULL) window->closing = 0;
+}
+
 void dwm_sleep(unsigned milliseconds)
 {
     vTaskDelay((TickType_t)(((long)milliseconds * configTICK_RATE_HZ + 999L) / 1000L));

@@ -108,6 +108,7 @@ images/
 /docs/images/games/*
 !/docs/images/terrain-editor.png
 !/docs/images/lvgl-*.png
+!/docs/images/dos-desktop-*.png
 !/docs/images/ridgefall-dos-vga.png
 !/docs/images/ridgefall-dos-summit.png
 !/docs/images/lantern-reach-hercules.png

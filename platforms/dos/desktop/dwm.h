@@ -76,6 +76,9 @@ void dwm_set_text(void *label, const char *text);
 
 /* Waits up to milliseconds (0: only look, -1: for ever). Returns the event type. */
 int dwm_wait(DwmWindow *window, DwmEvent *event, long milliseconds);
+/* After DWM_EV_CLOSE: the program is not leaving yet (it asks about unsaved changes first). Without this call a
+ * program that has not returned within 3 seconds is ended. */
+void dwm_close_refuse(DwmWindow *window);
 /* Lets the other tasks run for a while. */
 void dwm_sleep(unsigned milliseconds);
 

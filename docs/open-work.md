@@ -59,6 +59,19 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
 - [ ] Real screenshots for the `output/` thumbnails that only have title cards.
 - [ ] Rebuild `output/` from the current templates.
 
+## MS-DOS multitasking desktop
+
+Design and limits: [dos-multitasking.md](dos-multitasking.md).
+
+- [x] 8088/V20 desktop with LVGL windows, menu bar, Start menu, Task Manager and Control Panel (DOSBox; PCem IBM XT).
+- [x] Program memory in expanded memory (DOSBox; not run in PCem).
+- [x] PC speaker, AdLib and Sound Blaster (audio checked in DOSBox only).
+- [x] Depot Shift, Cellar Chase, Twenty-One, Switchboard, word processor and spreadsheet in windows.
+- [ ] The other games and applications (and the LVGL examples) in windows.
+- [ ] 386 protected mode, VESA modes and S3 acceleration.
+- [ ] Faster redraw on the 4.77 MHz 8088.
+- [ ] Static variables are not reset when a program is started again.
+
 ## Examples that do not exist yet
 
 See the list per target in the local file `todo-examples.md` (regenerate it from `output/`).

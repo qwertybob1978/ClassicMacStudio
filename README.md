@@ -106,12 +106,24 @@ monochrome screens. See the [support matrix](docs/developerManual.md#lvgl-suppor
 |---|---|---|
 | ![LVGL form in a GEM window](docs/images/lvgl-atari-st-gem.png) | ![LVGL form in a RISC OS window](docs/images/lvgl-riscpc-wimp.png) | ![1-bit LVGL form on a Macintosh](docs/images/lvgl-mac-1bit.png) |
 
+## MS-DOS desktop with multitasking
+
+The **MS-DOS Desktop** platform builds a windowing system for a PC with an 8088 or NEC V20: FreeRTOS tasks, LVGL windows,
+a menu bar, a Start menu, a Task Manager, a Control Panel, expanded memory and PC speaker, AdLib or Sound Blaster sound.
+Games, the word processor and the spreadsheet run side by side, each in its own window and task
+([user manual](docs/userManual.md#ms-dos-desktop-multitasking), [design and limits](docs/dos-multitasking.md)).
+
+| Task Manager, Calculator, Clock and Control Panel | Depot Shift on an emulated IBM XT (PCem) |
+|---|---|
+| ![The Task Manager on the DOS desktop](docs/images/dos-desktop-taskman.png) | ![Depot Shift in a DOS desktop window](docs/images/dos-desktop-pcem-xt.png) |
+
 ## Platforms
 
 | Platform | Toolchain and run target |
 |---|---|
 | [Macintosh](docs/platforms/macintosh.md) | Retro68, Mini vMac or Basilisk II for 68k, PowerPC candidate |
 | [MS-DOS / PC](docs/platforms/dos-pc.md) | Open Watcom, DOSBox-X or PCem, FreeRTOS/LVGL forms |
+| [MS-DOS Desktop](docs/dos-multitasking.md) | Open Watcom 16-bit, FreeRTOS and LVGL; DOSBox or PCem (tested in emulators) |
 | [Amiga](docs/platforms/amiga.md) | amiga-gcc, WinUAE |
 | [Commodore 64 / 128](docs/platforms/commodore-64.md) | cc65, VICE |
 | [Commodore 64 Ultimate](docs/platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |

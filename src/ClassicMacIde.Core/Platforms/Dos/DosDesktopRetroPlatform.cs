@@ -67,8 +67,9 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
                 new RetroProjectTemplate(DesktopTemplateId, "Multitasking desktop",
                     "The desktop with its own programs: Task Manager, Control Panel, Clock and Calculator. Add games to apps.cfg.",
                     RetroSoftwareType.Desktop),
-                new RetroProjectTemplate(SuiteTemplateId, "Multitasking desktop with games",
-                    "The desktop plus Depot Shift, Cellar Chase, Twenty-One and Switchboard, each in its own window and task.",
+                new RetroProjectTemplate(SuiteTemplateId, "Multitasking desktop with games and applications",
+                    "The desktop plus Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet, each " +
+                    "in its own window and task.",
                     RetroSoftwareType.Desktop),
             ];
 
@@ -85,6 +86,13 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
         new("cellar", "Cellar Chase", "gfx", Source.PortableGameTemplate.MazeId),
         new("twentyone", "Twenty-One", "gfx", Source.PortableGameTemplate.TwentyOneId + Source.PortableGameTemplate.GraphicsSuffix),
         new("switch", "Switchboard", "text", Source.PortableGameTemplate.PuzzleId),
+    ];
+
+    /// <summary>The desktop applications of the suite: the desk.h editions, on this desktop's implementation.</summary>
+    private static readonly (string Id, string Title, string TemplateId)[] SuiteApplications =
+    [
+        ("words", "Word Processor", Source.Apps.WordProcessorTemplate.TemplateId),
+        ("sheet", "Spreadsheet", Source.Apps.SpreadsheetApp.TemplateId),
     ];
 
     public MacTemplateOutput CreateProject(string templateId, string projectName, MacTargetProfile profile)
@@ -104,7 +112,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
         var files = new Dictionary<string, string>();
         var apps = new StringBuilder()
             .AppendLine("# The programs of this desktop: id|title|kind|folder|stack words|flags (1: started with the desktop).")
-            .AppendLine("# kind: builtin (part of the desktop), gfx or text (a game folder with main.c, relative to this file).")
+            .AppendLine("# kind: builtin (part of the desktop), gfx or text (a game folder), desk (a desk.h application folder).")
             .AppendLine("# A gfx or text folder may be the src folder of a DOS game project of its own: edit the game there.")
             .AppendLine("taskman|Task Manager|builtin||1536|0")
             .AppendLine("control|Control Panel|builtin||1536|0")
@@ -120,6 +128,16 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
                 }
 
                 apps.AppendLine($"{game.Id}|{game.Title}|{game.Kind}|apps/{game.Id}|2048|0");
+            }
+
+            foreach (var (id, title, applicationId) in SuiteApplications)
+            {
+                foreach (var (name, content) in Source.DesktopEditions.ApplicationSources(applicationId, 12000))
+                {
+                    files[$"apps/{id}/{name}"] = content;
+                }
+
+                apps.AppendLine($"{id}|{title}|desk|apps/{id}|3072|0");
             }
         }
 
