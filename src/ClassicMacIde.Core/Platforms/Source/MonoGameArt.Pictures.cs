@@ -17,6 +17,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.FloodplainId] = ("floodplain", Floodplain()),
         [PortableGameTemplate.GlassId] = ("glass", Glass()),
         [PortableGameTemplate.KilnId] = ("kiln", Kiln()),
+        [PortableGameTemplate.LedgeBaseId] = ("ledge", Ledge()),
     };
 
     /// <summary>A map square of the grid games at 8 x 8 logical pixels and doubled (ids 64 and up), from the same shapes.</summary>
@@ -28,6 +29,8 @@ internal static partial class MonoGameArt
     private static Picture Big(string name, int id, string shapes) => new(name, id, 2, 2, false, shapes);
 
     private static Picture BigActor(string name, int id, string shapes) => new(name, id, 2, 2, true, shapes);
+
+    private static Picture Wide(string name, int id, int wide, int high, string shapes) => new(name, id, wide, high, true, shapes);
 
     private static Picture Actor(string name, int id, string shapes) => new(name, id, 1, 1, true, shapes);
 
@@ -241,4 +244,31 @@ internal static partial class MonoGameArt
         Tile("brick_top", 0, "b 0 1 16 13; -l 0 7 15 7; -l 8 1 8 7; -l 0 7 0 13; -l 3 7 3 13; -l 12 7 12 13"),
         Tile("brick_low", 1, "b 0 0 16 13; -l 0 6 15 6; -l 3 0 3 5; -l 12 0 12 5; -l 8 6 8 12"),
     ];
+
+    private static Picture[] Ledge()
+    {
+        const string hero = "e 8 3 3 3; -b 9 2 1 2; b 6 6 4 4; l 6 7 3 9; l 9 7 12 9; ";
+        const string stride = hero + "l 6 10 4 13; l 9 10 12 13", stand = hero + "l 7 10 7 13; l 9 10 9 13";
+        const string jump = "e 8 3 3 3; -b 9 2 1 2; b 6 6 4 3; l 6 7 3 4; l 9 7 12 4; l 6 9 3 11; l 9 9 12 10";
+        const string foe = "e 8 8 6 5; -b 5 6 2 2; -b 9 6 2 2; -l 5 10 10 10; l 4 3 6 4; l 12 3 10 4; ";
+        return
+        [
+            Tile("air", 0, ""),
+            Tile("brick", 1, "b 0 0 16 13; -l 0 6 15 6; -l 8 0 8 5; -l 4 7 4 12; -l 12 7 12 12"),
+            Tile("ledge", 2, "b 0 0 16 4; h 0 4 16 3"),
+            Tile("spike", 3, "p 0 14 4 3 8 14; p 8 14 12 3 16 14"),
+            Tile("gem", 4, "p 8 2 13 7 8 13 3 7; -l 5 7 8 4"),
+            Tile("door_shut", 5, "r 2 0 12 14; b 5 2 7 12; -b 10 7 1 2"),
+            Tile("door_open", 6, "r 2 0 12 14; p 4 1 9 3 9 14 4 14"),
+            Actor("hero_right0", 7, stride),
+            Actor("hero_right1", 8, stand),
+            Actor("hero_left0", 9, "~" + stride),
+            Actor("hero_left1", 10, "~" + stand),
+            Actor("hero_jump_right", 11, jump),
+            Actor("hero_jump_left", 12, "~" + jump),
+            Actor("foe0", 13, foe + "l 4 12 2 13; l 12 12 14 13"),
+            Actor("foe1", 14, foe + "l 6 12 6 13; l 10 12 10 13"),
+        ];
+    }
+
 }

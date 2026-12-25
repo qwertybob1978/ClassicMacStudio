@@ -19,6 +19,7 @@ public sealed class MonoScreenTests
             ("floodplain-signals", "........"),
             ("glass-archive", "........"),
             ("kiln-circuit", "e.............................."),
+            ("ember-ledges", "1....... ........"),
         })
         {
             foreach (var (mode, width, height) in new[] { (1, 512, 342), (2, 720, 348) })
