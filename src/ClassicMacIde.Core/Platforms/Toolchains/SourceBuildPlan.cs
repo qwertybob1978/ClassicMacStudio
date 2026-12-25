@@ -247,7 +247,8 @@ public sealed record SourceBuildPlan(
                     if (AmigaGccToolchain.UsesLvgl(sources) && File.Exists(Path.Combine(runtime, "build.sh")))
                     {
                         // LVGL form: the runtime supplies main(), the display driver and LVGL itself.
-                        steps.Add(gcc.CreateLvglBuild(runtime, projectDirectory, program));
+                        steps.Add(gcc.CreateLvglBuild(runtime, projectDirectory, program,
+                            kickstart13: profileId == Source.AmigaWorkbench.A500));
                     }
                     else
                     {
@@ -279,7 +280,22 @@ public sealed record SourceBuildPlan(
                     if (Source.AtariSt.IsMono(profileId)) defines.Add("-DRETRO_ST_MONO=1");
                     if (Source.AtariSt.IsSte(profileId)) defines.Add("-DRETRO_STE=1");
                     var gem = sources.Any(path => File.ReadAllText(path).Contains("<gem.h>", StringComparison.Ordinal));
-                    steps.Add(atari.CreateBuild(sources, program, projectDirectory, graphics, defines, gem, fps));
+                    if (AmigaGccToolchain.UsesLvgl(sources))
+                    {
+                        var mono = Source.AtariSt.IsMono(profileId);
+                        var (width, height) = Source.LvglForms.WindowSize(platformId, profileId);
+                        defines.AddRange([mono ? "-DLV_COLOR_DEPTH=1" : "-DLV_COLOR_DEPTH=8",
+                            "-DCS_GUI_WIDTH=" + width, "-DCS_GUI_HEIGHT=" + height]);
+                        var drivers = Source.LvglForms.DriverSources(platformId, sources, repositoryRoot);
+                        steps.AddRange(atari.CreateLvglBuild(
+                            Source.LvglForms.LvglDirectory(repositoryRoot), Source.LvglForms.RuntimeDirectory(repositoryRoot),
+                            Source.LvglForms.LvglSources(repositoryRoot), [.. sources, .. drivers],
+                            Path.Combine(buildDirectory, mono ? "lvgl-mono" : "lvgl-colour"), program, projectDirectory, defines, gem, files));
+                    }
+                    else
+                    {
+                        steps.Add(atari.CreateBuild(sources, program, projectDirectory, graphics, defines, gem, fps));
+                    }
                 }
                 else
                 {
@@ -301,10 +317,24 @@ public sealed record SourceBuildPlan(
                 {
                     var startup = Path.Combine(buildDirectory, "crt0.s");
                     files.Add(new BuildFile(startup, Source.AcornComputers.StartupAssembler(platformId).ReplaceLineEndings("\n")));
-                    steps.Add(riscosGcc.CreateBuild(platformId, profileId, sources, startup, Path.Combine(buildDirectory, "obj"),
-                        runImage, projectDirectory, graphics));
+                    if (AmigaGccToolchain.UsesLvgl(sources))
+                    {
+                        var (width, height) = Source.LvglForms.WindowSize(platformId, profileId);
+                        steps.Add(riscosGcc.CreateLvglBuild(platformId, profileId,
+                            Source.LvglForms.LvglDirectory(repositoryRoot), Source.LvglForms.RuntimeDirectory(repositoryRoot),
+                            Source.LvglForms.LvglSources(repositoryRoot),
+                            [.. sources, .. Source.LvglForms.DriverSources(platformId, sources, repositoryRoot)],
+                            startup, Path.Combine(buildDirectory, "obj"), runImage, projectDirectory,
+                            ["-DCS_GUI_WIDTH=" + width, "-DCS_GUI_HEIGHT=" + height], files));
+                    }
+                    else
+                    {
+                        steps.Add(riscosGcc.CreateBuild(platformId, profileId, sources, startup, Path.Combine(buildDirectory, "obj"),
+                            runImage, projectDirectory, graphics));
+                    }
                     var desktop = sources.Any(path => Path.GetFileName(path).Equals("riscos_wimp.c", StringComparison.OrdinalIgnoreCase));
-                    post.Add(() => AcornPackage.Write(runImage, buildDirectory, disc, name, desktop, DateTime.Now));
+                    var slot = AmigaGccToolchain.UsesLvgl(sources) ? AcornPackage.LvglSlotKb : AcornPackage.DefaultSlotKb;
+                    post.Add(() => AcornPackage.Write(runImage, buildDirectory, disc, name, desktop, DateTime.Now, slot));
                 }
                 else
                 {

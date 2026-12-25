@@ -365,6 +365,9 @@ public static class EditorLayouts
         {
         }
 
+        // Atari ST and Acorn: the designer serves their LVGL form projects (LvglForms), on machines that can hold LVGL.
+        hasDesigner |= Source.LvglForms.Supports(platformId, hardwareId);
+
         return new(
             Designer: hasDesigner,
             Flow: platform.Flow,
@@ -431,6 +434,12 @@ public static class EditorLayouts
             // form programs; their other programs are plain C.
             capable = EditorLayout.From(capable.Ids.Where(id => (id == EditorIds.Designer) != (kind == ProjectKind.Game) &&
                 (kind == ProjectKind.Game || kind == ProjectKind.Application)));
+        }
+
+        if (Source.LvglForms.Includes(platformId) && kind != ProjectKind.Application)
+        {
+            // Only an LVGL form project (an application) has a form to design; games and plain C programs do not.
+            capable = EditorLayout.From(capable.Ids.Where(id => id != EditorIds.Designer));
         }
 
         var defaults = Defaults(platformId, kind, game, hardwareId);

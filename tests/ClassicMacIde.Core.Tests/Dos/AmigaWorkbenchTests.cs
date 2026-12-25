@@ -31,7 +31,7 @@ public sealed class AmigaWorkbenchTests
         Assert.Contains(WordProcessorTemplate.TemplateId, window);
         Assert.Contains(SpreadsheetApp.TemplateId, window);
         Assert.DoesNotContain("game-loop", window);
-        Assert.DoesNotContain(AmigaLvglForm.TemplateId, window);
+        Assert.Contains(AmigaLvglForm.TemplateId, window);   // an LVGL form runs in a Workbench window too
         Assert.DoesNotContain(Core.Sound.ModTrackerProject.TemplateId, window);
     }
 

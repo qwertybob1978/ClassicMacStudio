@@ -85,10 +85,18 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         // Desktop-window editions (GEM, Wimp) of the games and applications offered above.
         templates = [.. templates, .. DesktopEditions.Variants(Id, hardware.Id, templates, softwareType)];
 
-        return _lvgl && softwareType == RetroSoftwareType.Desktop && !AmigaWorkbench.IsWorkbench(hardware.Id)
+        if (softwareType == RetroSoftwareType.Desktop)
+        {
+            templates = [.. templates, .. LvglForms.Templates(Id, hardware.Id)];
+        }
+
+        return _lvgl && softwareType == RetroSoftwareType.Desktop
             ? [.. templates, new RetroProjectTemplate(
                 AmigaLvglForm.TemplateId, "LVGL form",
-                "An LVGL window designed with the widget toolbar (OCS/ECS 32 colours, AGA 256 colours).", RetroSoftwareType.Desktop)]
+                AmigaWorkbench.IsWorkbench(hardware.Id)
+                    ? "An LVGL form designed with the widget toolbar, in a Workbench window."
+                    : "An LVGL window designed with the widget toolbar (OCS/ECS 32 colours, AGA 256 colours).",
+                RetroSoftwareType.Desktop)]
             : templates;
     }
 
@@ -104,6 +112,16 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         if (profile.PlatformId != Id)
         {
             throw new ArgumentException($"Profile '{profile.Id}' does not belong to platform '{Id}'.", nameof(profile));
+        }
+
+        if (LvglForms.Includes(Id) && LvglForms.Handles(templateId))
+        {
+            if (!LvglForms.Supports(Id, profile.Id))
+            {
+                throw new NotSupportedException($"'{profile.DisplayName}' has too little memory for LVGL.");
+            }
+
+            return LvglForms.CreateProject(Id, templateId, projectName, profile);
         }
 
         if (DesktopEditions.Supports(Id) && DesktopEditions.IsWindowed(templateId))
@@ -178,7 +196,9 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             var registry = AmigaLvglForm.CreateRegistry();
             var formProject = new ClassicMacProject(
                 projectName, profile.Id, projectName, AmigaLvglForm.CreateSampleControls(registry).ToList(), "MainForm", null, form, null, Id);
-            return new MacTemplateOutput(formProject, new Dictionary<string, string>());
+            return new MacTemplateOutput(formProject, AmigaWorkbench.IsWorkbench(profile.Id)
+                ? AmigaWorkbench.Library().ToDictionary(file => file.Name, file => file.Content)
+                : new Dictionary<string, string>());
         }
 
         var project = new ClassicMacProject(
@@ -296,6 +316,12 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         {
             // The BASIC sources are the user's; the C they become is made in build/ when the project is built.
             return [];
+        }
+
+        if (LvglForms.Includes(Id) && project.FormTypeName == MacLvglForm.FormTypeName)
+        {
+            var target = TargetProfiles.FirstOrDefault(item => item.Id == project.TargetProfileId) ?? TargetProfiles[0];
+            return LvglForms.WriteSources(project, target, directory);
         }
 
         if (_lvgl && project.Controls.Count > 0)

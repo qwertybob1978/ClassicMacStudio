@@ -144,7 +144,7 @@ public static class DesktopEditions
     }
 
     /// <summary>desk.h, the implementation for the platform's desktop and what that needs.</summary>
-    private static void AddLibrary(string platformId, Dictionary<string, string> files)
+    internal static void AddLibrary(string platformId, Dictionary<string, string> files)
     {
         files["desk.h"] = Read("desk.h");
         if (platformId == AtariSt.Id)
