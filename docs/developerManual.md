@@ -1797,7 +1797,9 @@ output, and once stopped at every player interrupt through the binary monitor, w
 starts at the song's first note. `LibretroRecorder` is its own front end for a libretro core (used with `puae` for the
 Amiga, with the user's own Kickstart ROMs): it takes pictures and samples straight from the core. A core keeps global
 state, so one process records one video. Neither opens a window or plays sound, and both check the result with
-`VideoSound`. They are not yet in Run > Record Video, which covers DOS.
+`VideoSound`. Run > Record Video uses them for the music tracker projects: `TrackerRecording` builds the request for the
+project's machine, and `RecordVideoWindow` takes it as a `MachineRecording`. Other C64, C128 and Amiga programs are not
+offered: the VICE recorder follows the tracker's player interrupt, and both videos start at the first sound.
 
 ## Tool installer script
 
