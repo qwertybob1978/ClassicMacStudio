@@ -19,7 +19,7 @@ public class MarsConquestTests
     [InlineData("c64", "c64-pal", 32, 20, 8)]
     [InlineData("c64", "c128-native-40", 32, 20, 8)]
     [InlineData("c64u", PlatformFamily.UltimateStock, 32, 20, 8)]
-    [InlineData("c64u", PlatformFamily.UltimateU64, 64, 48, 18)]
+    [InlineData("c64u", PlatformFamily.UltimateU64, 48, 48, 18)]
     [InlineData("apple2", AppleGraphics.Enhanced128Id, 32, 20, 8)]
     public void TheEditionExportsItsTerrainAndUnitBudget(string platform, string hardware, int size, int cap, int entries)
     {
@@ -29,7 +29,8 @@ public class MarsConquestTests
         Assert.Contains("#define MARS_CAP " + cap, files["mars_edition.h"]);
         Assert.Contains("#define TECH_COUNT " + entries, files["tech_table.h"]);
 
-        foreach (var mission in new[] { "red_plain", "valley_of_winds", "test_map" })
+        Assert.Equal(6, MarsContent.Missions);
+        foreach (var mission in MarsContent.MapNames)
         {
             var json = files[mission + ".cmlevel"];
             var map = LevelDocument.FromJson(json);
@@ -47,7 +48,7 @@ public class MarsConquestTests
         var sprites = SpriteDataset.FromJson(files["mars.cmsprites"]);
         Assert.Empty(units.Validate(sprites));
         Assert.Contains(units.Units, u => u.Id == "legionary" && u.Members > 1);
-        Assert.Equal(5, files.Keys.Count(n => n.EndsWith(".cmtest", StringComparison.Ordinal)));
+        Assert.Equal(2 * MarsContent.Missions + 1, files.Keys.Count(n => n.EndsWith(".cmtest", StringComparison.Ordinal)));
     }
 
     [Theory]
@@ -166,7 +167,7 @@ public class MarsConquestTests
                 var first = driver.Play(script, script.Steps.Count);
                 var second = driver.Play(script, script.Steps.Count);
                 Assert.Equal(first.Frames, second.Frames);
-                Assert.InRange(first.Frames, 1, 1801);
+                Assert.InRange(first.Frames, 1, 3601);
                 Assert.Equal(first.Ending, second.Ending);
                 Assert.Equal(first.State.OrderBy(p => p.Key), second.State.OrderBy(p => p.Key));
             }

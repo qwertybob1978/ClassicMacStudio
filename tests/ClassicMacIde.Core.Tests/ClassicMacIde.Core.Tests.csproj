@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <None Update="Fixtures/generator-fnv.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Games\MarsMovementProbe.c" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

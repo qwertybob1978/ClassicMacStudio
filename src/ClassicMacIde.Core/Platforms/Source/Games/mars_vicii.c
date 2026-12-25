@@ -20,21 +20,23 @@
 #define VIC_BANK 0
 #define CURSOR_PTR 13
 #elif defined(__C128__)
-/* The cc65 C128 stack occupies $B800-$BFFF, so the screen, sprite and character set stay below it. */
-#define SCREEN ((unsigned char *)0xAC00)
+/* The cc65 C128 stack grows down from $C000 and this program uses well under 1 KB of it, so the screen sits at
+ * $B800, above the character set, with the two sprites just below it: the program may grow up to the sprites. */
+#define SCREEN ((unsigned char *)0xB800)
 #define CHARS ((unsigned char *)0xB000)
-#define CURSOR ((unsigned char *)0xA800)
+#define CURSOR ((unsigned char *)0xAF80)
 #define LIMIT ((unsigned int)CURSOR)
-#define VIC_ADDR 0xBC
+#define VIC_ADDR 0xEC
 #define VIC_BANK 1
-#define CURSOR_PTR 160
+#define CURSOR_PTR 190
 #else
-#define SCREEN ((unsigned char *)0x8C00)
 #define CHARS ((unsigned char *)0xA000)
-/* The sprites sit above the character set so the program may grow up to the screen. */
+/* The sprites and the screen sit above the character set, in the RAM under the BASIC ROM, so the program may grow
+ * up to the character set. */
 #define CURSOR ((unsigned char *)0xA800)
-#define LIMIT ((unsigned int)SCREEN)
-#define VIC_ADDR 0x38
+#define SCREEN ((unsigned char *)0xAC00)
+#define LIMIT ((unsigned int)CHARS)
+#define VIC_ADDR 0xB8
 #define VIC_BANK 1
 #define CURSOR_PTR 160
 #endif

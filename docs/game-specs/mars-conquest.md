@@ -1,6 +1,6 @@
 # Specification: Mars Conquest (real-time strategy)
 
-A specification for an LLM or a developer to build the example game **Mars Conquest**: a real-time strategy game in the spirit of the early 1990s classics. The player finds and harvests a resource, builds a base, builds an army and climbs a tech tree over two missions of about 15 minutes each. Read first: [editor-specs.md](../editor-specs.md) (section 1, the editor contract, and section 1.7, the rule that a game keeps its content in editable assets), [developerManual.md](../developerManual.md), [game-progress.md](../game-progress.md), [improvement-manual.md](../improvement-manual.md) (keep drawing and arithmetic cheap) and [wysiwyg-editing.md](../wysiwyg-editing.md) (the Level editor and tile matrix this game is built on). Back to the [game progress list](../game-progress.md).
+A specification for an LLM or a developer to build the example game **Mars Conquest**: a real-time strategy game in the spirit of the early 1990s classics. The player finds and harvests a resource, builds a base, builds an army and climbs a tech tree over six missions of roughly 10 to 20 minutes each. Read first: [editor-specs.md](../editor-specs.md) (section 1, the editor contract, and section 1.7, the rule that a game keeps its content in editable assets), [developerManual.md](../developerManual.md), [game-progress.md](../game-progress.md), [improvement-manual.md](../improvement-manual.md) (keep drawing and arithmetic cheap) and [wysiwyg-editing.md](../wysiwyg-editing.md) (the Level editor and tile matrix this game is built on). Back to the [game progress list](../game-progress.md).
 
 All names, art and rules are original. No assets, names or text from existing games are used; the genre mechanics (harvest, build, tech, fight) are not protected, the content must be our own.
 
@@ -17,6 +17,19 @@ The text below is the game's intro and briefing text. Store it in a data asset (
 **Victory text.** *The eagle stands on the Red Plain. Elomus names his province Roma Nova and orders the first road to be paved to the sky.* **Defeat text.** *The dust takes the camp. The scroll is found years later, still sealed.*
 
 ## 2. Game design
+
+### 2.0 Campaign
+
+The first two missions are told above. Every mission has its own map (`MarsLayouts`, then the project's `.cmlevel` files) and an objective from the `economy` table.
+
+| Mission | Map | Objective |
+|---|---|---|
+| 1 Castrum Primum | `red_plain` | `outpost`: 3,000 ferrite and the enemy Castrum |
+| 2 The Valley of Winds | `valley_of_winds` | `annihilate`: every enemy structure |
+| 3 The Long Night | `glass_dunes` | `survive`: 480 seconds |
+| 4 Iron Gorge | `iron_gorge` | `harvest`: 5,000 ferrite |
+| 5 The Relay | `relay_ridge` | `reach`: a unit at the beacon |
+| 6 Olympus Gate | `olympus_gate` | `headquarters`: the enemy Castrum |
 
 ### 2.1 The loop
 
@@ -85,6 +98,7 @@ A scripted AI, not a cheating AI: the same costs, the same build times, and the 
 | `lose1` | mission 1 lost | the player's Castrum is destroyed |
 | `win2` | mission 2 won | all enemy structures destroyed |
 | `lose2` | mission 2 lost | the player's Castrum is destroyed |
+| `win3` to `win6`, `lose3` to `lose6` | missions 3 to 6 won or lost | the objective of section 2.0, or the Castrum falls |
 | `quit` | quit | the quit key |
 
 Each ending has a key script (the `GameScriptCatalog` format; see the other games) that the Game Test panel runs on the host backend. Use the small "test map" (16 x 16, one field, one enemy outpost) selected by a test hook so a script finishes in a few thousand frames. The test map is an ordinary level asset (`test_map`) and is not shipped in the game's level list.
@@ -99,7 +113,7 @@ Nothing in the game is only in C source. Every item below is a file under `asset
 | Unit and structure art (frames) | `assets/sprites/mars.cmsprites` (sprite section) | **Sprites**, **Animation** | 5 facings drawn (N, NE, E, SE, S), the rest mirrored; harvest, fire, smoke and explosion frames |
 | Units as assembled objects: track, hull and turret layers per facing, smoke, fire, muzzle and explosion clips, anchors, footprint and stats | `assets/units/mars.cmunit` | **Unit editor** (new, [unit-editor.md](../editor-specs/unit-editor.md)) | the Level editor's object palette reads it |
 | Palette | `assets/sprites/mars.cmspal` | **Palette** | red sand ramp, steel, Syndicate blue; a per-platform remap table |
-| Maps for both missions and the test map | `assets/levels/*.cmlevel` | **Level editor** (see wysiwyg-editing.md) | layers: terrain, ore amount, start positions, pre-placed structures and units, triggers (fog reveal, scripted events); the editor shows the byte cost per platform |
+| Maps for the six missions and the test map | `assets/levels/*.cmlevel` | **Level editor** (see wysiwyg-editing.md) | layers: terrain, ore amount, start positions, pre-placed structures and units, triggers (fog reveal, scripted events); the editor shows the byte cost per platform |
 | Unit and structure stats, costs, pacing | `assets/data/mars.cmdata` (`units`, `structures`, `economy`, `ai`) | **Data** | all numbers of section 2.3 |
 | Tech tree | `assets/data/mars.cmtech` | **Tech editor** (new, section 4.3) | prerequisites and unlocks per mission |
 | Story, briefings, endings | `assets/data/mars.cmdata` table `story` | **Data** | plain text rows |
@@ -141,7 +155,7 @@ The engine is plain C89 in the portable layer (`mars_engine.h` rules, `mars_main
 * **Positions** are in 1/8 tile units (a `short`: tile = pos >> 3), so movement needs no multiplication. Speeds are table values in 1/8 tile per tick.
 * **Tick rate:** the simulation runs at 10 ticks per second, rendering at the platform's best rate (interpolation is not needed). All timers count ticks. No wall clock in the rules, so the game is deterministic and replayable (seeded RNG, 16-bit LCG as the other games).
 * **Time slicing.** Do not update every unit every tick. Use a round-robin: each tick `N` units run their decision logic (`N` per platform: 12 on DOS, Amiga and Mac, 4 on the C64 and Apple II); movement is applied every tick from a cached next step. The AI runs one decision per tick.
-* **Pathfinding.** A* is too slow on the 6502. Use (a) a **flow field** per destination, computed once with a breadth-first search over a few frames (a 64 x 64 map is 4,096 cells; a fill of 256 cells per tick finishes in 16 ticks) and shared by all units ordered to the same place; (b) straight-line movement with obstacle sliding when nothing blocks the way. Store the field as 2 bits per cell (direction N, E, S, W) or 4 bits for 8 directions.
+* **Pathfinding.** A* is too slow on the 6502. Use (a) straight-line movement as long as every step gets closer to the destination; (b) otherwise a breadth-first search from the destination (2 bits per cell), spread over ticks and serving waiting units in turn, from which each unit copies the next stretch of its own route, so one order never changes another unit's way. Units move one tile at a time, so a unit is never between two cells for the occupancy grid; meeting units swap or make way.
 * **Fog of war** is a bitmap, 1 bit per tile, updated incrementally: a unit reveals the tiles in its radius only when it crosses a tile border (a precomputed list of offsets for radius 1 to 6).
 * **Collision and selection:** a coarse occupancy grid, one byte per tile (empty, structure id, unit count), so selection and placement checks are index lookups.
 * **Drawing.** Draw only changed tiles: keep a `shown[]` map of the last drawn tile id per cell and call `retro_gfx_tile` for differences (an improvement-manual G6 rule), draw units as sprites (`retro_gfx_sprite_ex` handles up to 16 hardware or software sprites; with more units on screen, the 8-bit editions cap the visible selection and draw the rest into the tile layer). Update the minimap one row per tick.
@@ -152,7 +166,7 @@ The engine is plain C89 in the portable layer (`mars_engine.h` rules, `mars_main
 | MS-DOS VGA, Amiga 1200, Mac II colour | 64 x 64, mouse | 48 | full tech tree, 16 colour art |
 | Mac Plus, DOS CGA/Hercules | 48 x 48, mouse | 32 | 1-bit dither art, same rules |
 | C64 and C128 | 32 x 32, joystick or keys | 20 | 4 colours per cell, one ore field per mission, tech tree trimmed to 8 nodes |
-| **Commodore 64 Ultimate** (`c64u`) | 64 x 64, joystick or keys | 48 | the full edition: cartridge plus 16 MB REU, 8 to 20 MHz turbo, full tech tree, bigger sidebar; the `c64u-stock` profile builds the compact C64 edition. See [c64-ultimate.md](../platform-specs/c64-ultimate.md) |
+| **Commodore 64 Ultimate** (`c64u`) | 48 x 48, joystick or keys | 48 | the full edition: cartridge plus 16 MB REU, 8 to 20 MHz turbo, full tech tree, bigger sidebar; the `c64u-stock` profile builds the compact C64 edition. See [c64-ultimate.md](../platform-specs/c64-ultimate.md) |
 | Apple II enhanced 128 KB | 32 x 32, keys or joystick | 20 | same as C64, data in auxiliary memory |
 | Apple II 64 KB, CP/M | not offered | | memory |
 

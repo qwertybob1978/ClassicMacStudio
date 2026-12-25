@@ -133,7 +133,7 @@ Grid tactics.
 
 ## [Mars Conquest](games/types/strategy/rts/mars-conquest.md)
 
-Real-time strategy on the Red Plain and in the Valley of Winds. The first five images are ClassicStudio host previews of the edition layouts. The Ultimate title was captured from the cartridge in VICE.
+Real-time strategy: six missions from the Red Plain to Olympus Gate, each with its own map and objective. The first five images are ClassicStudio host previews of the edition layouts. The Ultimate title was captured from the cartridge in VICE.
 
 | Macintosh Plus | Colour Macintosh | DOS VGA | Amiga | Apple IIe | C64 Ultimate |
 |---|---|---|---|---|---|

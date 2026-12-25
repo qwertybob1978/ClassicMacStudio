@@ -51,15 +51,19 @@ public sealed class HostGameTestDriver : IGameTestDriver
     private static readonly object BuildLock = new();
     private readonly string _directory;
     private readonly IReadOnlyDictionary<string, string> _sources;
+    private readonly string? _driver;
     private string? _exe;
     private string? _buildError;
 
     /// <param name="sources">The game's C sources by file name (main.c, the engine header, the data headers, retro_gfx.h ...) without a graphics backend.</param>
     /// <param name="workDirectory">An empty or private directory the build may write to.</param>
-    public HostGameTestDriver(IReadOnlyDictionary<string, string> sources, string workDirectory)
+    /// <param name="driver">A C file to use instead of the script player: it includes <c>main.c</c> and has its own <c>main</c>,
+    /// for tests that drive the engine directly (build it with <see cref="Build"/> and run the program).</param>
+    public HostGameTestDriver(IReadOnlyDictionary<string, string> sources, string workDirectory, string? driver = null)
     {
         _sources = sources;
         _directory = workDirectory;
+        _driver = driver;
     }
 
     public string Name => "host (gcc, headless)";
@@ -153,7 +157,7 @@ public sealed class HostGameTestDriver : IGameTestDriver
                     File.WriteAllText(Path.Combine(_directory, name), reader.ReadToEnd());
                 }
 
-                File.WriteAllText(Path.Combine(_directory, "cms_test_driver.c"), DriverSource);
+                File.WriteAllText(Path.Combine(_directory, "cms_test_driver.c"), _driver ?? DriverSource);
                 var exe = Path.Combine(_directory, OperatingSystem.IsWindows() ? "game.exe" : "game");
                 var gcc = FindGcc() ?? throw new InvalidOperationException("gcc was not found.");
                 var dialect = _sources.ContainsKey("expedition_loop.h") || _sources.ContainsKey("mars_engine.h")

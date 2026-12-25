@@ -8,7 +8,9 @@ internal static class MarsBoot
     internal static ToolCommand Assemble(Cc65Toolchain cc65, string directory, string source, string output, string address) =>
         new(Path.Combine(cc65.Home, "bin", OperatingSystem.IsWindows() ? "cl65.exe" : "cl65"),
             ["-t", "none", "--start-addr", address,
-                .. address == "0x2000" ? new[] { "-Wl", "-D,__STACKSTART__=0xBC00" } : [],
+                // none.cfg sizes its memory from the stack start: the cartridge image is a file of several banks, not an
+                // address range, so it gets room for any size.
+                "-Wl", address == "0x2000" ? "-D,__STACKSTART__=0xBC00" : "-D,__STACKSTART__=0x100000",
                 "-o", output, source], directory,
             new Dictionary<string, string> { ["CC65_HOME"] = cc65.Home });
 

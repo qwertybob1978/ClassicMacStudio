@@ -2,20 +2,8 @@
 static void mars_native_open(void)
 {
     mars_map_left = 0; mars_map_top = 1; mars_columns = 23; mars_rows = 20;
-#if defined(__CC65__)
-    mars_aux_online = retro_aux_open() >= 5;
-#endif
 }
-static void mars_native_stage(void)
-{
-#if defined(__CC65__)
-    if (mars_aux_online) {
-        mars_aux_page = 1 + mars_mission * 2;
-        memset(mars_aux_tags, 255, sizeof(mars_aux_tags));
-        retro_aux_write((unsigned long)mars_aux_page * 256, mars_terrain_data, 512);
-    }
-#endif
-}
+static void mars_native_stage(void) {}
 static void mars_native_close(void) {}
 static void mars_native_panel(unsigned char update)
 {

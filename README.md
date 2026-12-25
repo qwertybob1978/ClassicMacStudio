@@ -140,7 +140,7 @@ It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translat
 
 ### Games
 
-- **Mars Conquest**: a two-mission real-time strategy campaign for Macintosh, DOS, Amiga, C64 (also Ultimate) and Apple IIe, with native 1-bit Hercules and Macintosh editions ([manual](docs/games/types/strategy/rts/mars-conquest.md)).
+- **Mars Conquest**: a six-mission real-time strategy campaign, each mission with its own map and objective, for Macintosh, DOS, Amiga, C64 (also Ultimate) and Apple IIe, with native 1-bit Hercules and Macintosh editions ([manual](docs/games/types/strategy/rts/mars-conquest.md)).
 - **Ridgefall**: a first person shooter in a bump-mapped landscape for MS-DOS VGA, 386 or better ([manual](docs/games/types/shooter/first-person/ridgefall.md)).
 - **Lantern Reach** (wireframe space trading and combat) and **Thistle Raid** (diagonal bomber) for DOS VGA and Hercules, Amiga and Macintosh ([Lantern Reach](docs/games/types/simulation/space/lantern-reach.md), [Thistle Raid](docs/games/types/shooter/shoot-em-up/thistle-raid.md)).
 - **Amiga Workbench editions**: every Amiga game, the word processor and the spreadsheet can be made as windows on the Workbench screen (A500 and A1200), with menus and requesters, on a small documented C window library ([guide](docs/platforms/amiga.md#workbench-window-editions)).

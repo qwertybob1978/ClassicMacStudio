@@ -94,7 +94,7 @@ The gallery shows recorded graphical runs. Check the platform guide for the temp
 
 | Game | Target profiles | Workspace |
 |---|---|---|
-| [Mars Conquest](games/types/strategy/rts/mars-conquest.md) | Macintosh mono and colour, DOS Hercules/CGA/VGA, Amiga, C64, C128 native 40-column, C64 Ultimate and enhanced Apple IIe 128 KB | Two missions with target-specific routes, artwork, controls and HUDs. Level, Tech tree, Units and Tests open directly from the workspace. |
+| [Mars Conquest](games/types/strategy/rts/mars-conquest.md) | Macintosh mono and colour, DOS Hercules/CGA/VGA, Amiga, C64, C128 native 40-column, C64 Ultimate and enhanced Apple IIe 128 KB | Six missions with target-specific artwork, controls and HUDs. Level, Tech tree, Units and Tests open directly from the workspace. |
 
 Besides the puzzle, sports, management and strategy games, the wizard offers real-time games (graphics only), each a
 complete workspace with its own manual: Cellar Chase (maze chase), **Starfall Guard** (fixed-screen shooter), **Ember
