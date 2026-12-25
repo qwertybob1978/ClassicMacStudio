@@ -284,13 +284,19 @@ static void mars_status(unsigned char row, unsigned char color)
             for (k = 0; k < 14 && mars_stats[mars_actors[i].type].name[k]; ++k) name[k] = mars_stats[mars_actors[i].type].name[k];
             mars_text_num(0, row, "HP", mars_actors[i].hp, color, 7);
             mars_text_num(7, row, "/", mars_stats[mars_actors[i].type].hp, color, 5);
+            retro_gfx_text(12, row, color, " ");
             retro_gfx_text(13, row, color, name);
+            retro_gfx_text(27, row, color, "     "); /* nothing of an earlier message may stay on the line */
             return;
         }
     }
     mars_text_num(0, row, "SEL", selected, color, 7);
     mars_text_num(8, row, "FERRITE", mars_sides[0].mined, color, 13);
     mars_text_num(22, row, "HQ", mars_actors[mars_heads[0]].hp, color, 8);
+    /* The gaps between the three fields: without these, letters of an earlier message stay between the numbers. */
+    retro_gfx_text(7, row, color, " ");
+    retro_gfx_text(21, row, color, " ");
+    retro_gfx_text(30, row, color, "  ");
 }
 
 #endif /* !MARS_NATIVE_MONO */
