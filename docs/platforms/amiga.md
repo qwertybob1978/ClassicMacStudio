@@ -67,7 +67,7 @@ from a Shell, or give it an icon and double-click it. ClassicStudio never includ
 ![Spreadsheet on the Amiga 1200 Workbench screen](../images/apps/spreadsheet-amiga-1200-workbench.png)
 ![Depot Shift in a Workbench window, Amiga 500](../images/games/depot-amiga-500-workbench.png)
 
-## High-resolution Workbench editions (Kickstart 3.1)
+## High-resolution Workbench editions
 
 Choose the version **Workbench window** and the hardware **Amiga 1200, Workbench window, high resolution**. The programs
 run in a window on a 640 x 512 interlaced PAL screen:

@@ -79,6 +79,8 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                     "The song is edited in the Sound tab.", RetroSoftwareType.Desktop),
                 .. Source.Apps.WordProcessorTemplate.For(PlatformId, hardware, softwareType),
                 .. Basic.BasicTemplates.For(PlatformId, hardware.Id, softwareType),
+                // The examples need a display with a FreeRTOS driver: a design-only card gets no generated code.
+                .. FreeRTOSx86TargetProfiles.All.Any(item => item.Id == hardware.Id) ? Source.LvglExamples.Templates() : [],
             ]
             : [];
     }
@@ -140,6 +142,18 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             Height = profile.ScreenHeight,
         };
         var widgets = CreateWidgetRegistry();
+        if (Source.LvglExamples.Handles(templateId))
+        {
+            var example = new ClassicMacProject(projectName, profile.Id, projectName,
+                Source.LvglExamples.Controls(templateId, widgets).ToList(), "MainForm", null, form, null, PlatformId);
+            // On DOS the generated task calls user_app_init() and user_app_poll() instead of form_ready().
+            return new MacTemplateOutput(example, new Dictionary<string, string>
+            {
+                ["user_events.c"] = "#include \"user_events.h\"\n" + Source.LvglExamples.Source(templateId) +
+                    "\nvoid user_app_init(void) { form_ready(); }\nvoid user_app_poll(void) {}\n",
+            });
+        }
+
         var controls = new List<DesignerControl>();
         if (templateId == "hello")
         {

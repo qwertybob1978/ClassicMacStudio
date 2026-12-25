@@ -55,11 +55,12 @@ public partial class MainWindow
         var source = ProjectSourceFolder;
         var kind = CurrentProjectKind;
         var defaults = EditorLayouts.Defaults(_platform.Id, kind, GameProfile.Detect(folder, source), AssetHardwareId);
+        var fromFiles = EditorLayouts.ProjectEditors(folder);
         var prefs = EditorPrefs.Load(folder);
         var ids = editorIds.ToArray();
         foreach (var id in ids)
         {
-            prefs = prefs.With(id, visible, defaults.Has(id));
+            prefs = prefs.With(id, visible, defaults.Has(id) || fromFiles.Contains(id));
         }
 
         prefs.Save(folder);

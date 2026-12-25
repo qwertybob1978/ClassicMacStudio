@@ -62,7 +62,8 @@ public sealed class DosboxXRunner : IEmulatorRunner
     }
 
     public bool Supports(MacTargetProfile profile) =>
-        profile.PlatformId == PlatformId && profile.Architecture == MacArchitecture.Intel8088;
+        (profile.PlatformId == PlatformId || profile.PlatformId == Dos.DosDesktopRetroPlatform.PlatformId) &&
+        profile.Architecture == MacArchitecture.Intel8088;
 
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
@@ -169,7 +170,8 @@ public sealed class PcemRunner : IEmulatorRunner
         return null;
     }
 
-    public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
+    public bool Supports(MacTargetProfile profile) =>
+        profile.PlatformId == PlatformId || profile.PlatformId == Dos.DosDesktopRetroPlatform.PlatformId;
 
     /// <summary>
     /// Writes a boot floppy with the program and a machine configuration into <c>build/pcem/</c> and starts PCem with it.
@@ -346,7 +348,9 @@ public sealed class ViceRunner : IEmulatorRunner
 
         if (_platformId == "c128" && Source.Petwin.C128Native.IsNative(request.Profile.Id))
         {
-            return new(executable, ["-default", .. Source.Petwin.C128Native.OptionsForProfile(request.Profile.Id), "-autostart", request.ProgramPath], request.ProjectDirectory);
+            // A cartridge (the dual screen editions) is plugged in; a program is loaded and run.
+            var start = request.ProgramPath.EndsWith(".crt", StringComparison.OrdinalIgnoreCase) ? "-cartcrt" : "-autostart";
+            return new(executable, ["-default", .. Source.Petwin.C128Native.OptionsForProfile(request.Profile.Id), start, request.ProgramPath], request.ProjectDirectory);
         }
 
         var model = _platformId == "c64" ? Source.C64Graphics.VicModelForProfile(request.Profile.Id) : null;

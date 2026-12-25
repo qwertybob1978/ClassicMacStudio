@@ -21,8 +21,13 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
 
 ## RetroBASIC and LVGL
 
-- [~] Extend RetroBASIC to full usability, with desktop windows and LVGL statements ([plan](retrobasic-plan.md)).
+- [~] Extend RetroBASIC to full usability, with desktop windows and LVGL statements (plan: `retrobasic-plan.md`, local).
+  Done: windows, controls, menus and events (GEM, Wimp, Workbench, text; LVGL widgets on the Amiga), `SELECT CASE`,
+  text files, Atari ST / Archimedes / Risc PC targets, completion, outline and renumbering.
+  Open: `FORM LOAD` of designer forms, graphics and sound for games, `TYPE`, `ON ERROR`, `LONG`, floating point,
+  array parameters, `IMPORT`, Macintosh target, LVGL from BASIC beyond the Amiga, run check of the RISC OS windows.
 - [x] LVGL on every platform that can carry it: Macintosh, Amiga, Atari ST, Archimedes A440, Risc PC and DOS.
+- [x] Five LVGL example applications on every LVGL platform (all compiled; run in Hatari, not yet clicked).
 - [ ] LVGL follow-ups: send input to the programs in the emulators; run the STE, A7000 and colour Mac full-screen
   profiles; hide or port the Amiga 500 full-screen form (fails on Kickstart 1.3); New Project preview images.
 
@@ -59,6 +64,19 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
 - [ ] Real screenshots for the `output/` thumbnails that only have title cards.
 - [ ] Rebuild `output/` from the current templates.
 
+## MS-DOS multitasking desktop
+
+Design and limits: [dos-multitasking.md](dos-multitasking.md).
+
+- [x] 8088/V20 desktop with LVGL windows, menu bar, Start menu, Task Manager and Control Panel (DOSBox; PCem IBM XT).
+- [x] Program memory in expanded memory (DOSBox; not run in PCem).
+- [x] PC speaker, AdLib and Sound Blaster (audio checked in DOSBox only).
+- [x] Depot Shift, Cellar Chase, Twenty-One, Switchboard, word processor and spreadsheet in windows.
+- [ ] The other games and applications (and the LVGL examples) in windows.
+- [ ] 386 protected mode, VESA modes and S3 acceleration.
+- [ ] Faster redraw on the 4.77 MHz 8088.
+- [ ] Static variables are not reset when a program is started again.
+
 ## Examples that do not exist yet
 
 See the list per target in the local file `todo-examples.md` (regenerate it from `output/`).
@@ -76,7 +94,7 @@ rail shooters, networked games, hex wargames, beat-em-up, isometric action, musi
 
 ## New platforms
 
-From the [platform master plan](classicstudio-platform-master-plan.md). None is started.
+From the platform master plan (`classicstudio-platform-master-plan.md`, local). None is started.
 
 - [ ] ColecoVision, Cambridge Z88, SAM Coupé, Amstrad PCW, Enterprise 64/128.
 - [ ] PC Engine, ZX81, Sharp MZ, NEC PC-8801, Philips P2000T.
@@ -110,8 +128,21 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 
 - [ ] The RetroBASIC plan still says nothing is implemented.
 - [ ] [Documentation review](documentation-review.md): seven verification gaps.
-- [ ] Tidy the old [feature port plan](feature-port-plan.md) and [toolchain inventory](toolchain-inventory.md).
+- [ ] Tidy the old feature port plan (`feature-port-plan.md`, local) and toolchain inventory (`toolchain-inventory.md`, local).
+
+## Commodore dual screen, split screen and large tiles (2026-12-25)
+
+- [x] C128D / C128DCR dual screen editions (spreadsheet, word processor, Flip Fields, Twenty-one Table, Depot Shift) with
+  cartridge and 16 MB REU, run in VICE.
+- [x] Split screen C library, template and editor for the C64 and C128, run in VICE.
+- [x] Mars Conquest large tile edition for the C64 Ultimate, run in VICE (x64sc with REU).
+- [!] Run all of these on real hardware (two monitors, REU, U64 turbo; VICE has no U64 turbo).
+- [ ] RetroBASIC statements for the split screen (needs a C64 graphics layer first).
+- [ ] Use the DCR's 64 KB VDC memory (bitmap manual pages); only the profile and VICE option differ today.
+- [ ] More games for the dual screen editions; variety in the large Mars rock tiles.
 
 ## Progress log
 
 - 2026-12-25: list created. Six agent branches merged into main (not pushed).
+- 2026-12-25: C128D/DCR dual screen editions, split screen library and editor, Mars large tile edition added.
+- 2026-12-25: full core test run after merging main: 2855 tests, 2841 passed, 10 skipped, 4 failed. The failures are three Amiga word processor compile tests (the cold LVGL build runs past the test's two minute step limit) and the documentation link test in a worktree (the linked toolchain-inventory.md is not tracked).

@@ -94,7 +94,17 @@ Ceres pays the same costs and build times as you. It rebuilds lost buildings, ad
 | Commodore 64 and Ultimate stock | 32 x 32 maps, 20 actors, eight tech entries, multicolour VIC-II terrain, a hires HUD, hardware command cursor and SID audio. |
 | Commodore 128, VIC-IIe 40 column | The compact campaign with separate reconnaissance routes and a native C128 executable. |
 | Commodore 64 Ultimate, full | 48 x 48 maps (what fits beside the program), 48 actors, wider radar, the full tech tree, a banked cartridge build, REU-backed map caching and turbo when detected. |
+| Commodore 64 Ultimate, large tiles | The full campaign on a multicolour bitmap with 16 x 16 pixel tiles (11 x 10 map cells on screen), 48 MHz turbo on a U64, a 16 MB REU and a cartridge image (the program only runs from the `.crt`). Art in `assets/sprites/mars_large.cmsprites`. |
 | Enhanced Apple IIe, 128 KB | 32 x 32 maps, 20 actors, eight tech entries, dedicated seven-dot Hi-Res art, an auxiliary-memory map cache and speaker effects. |
+
+### Large tiles on the Ultimate
+
+Choose the template **Mars Conquest (large tiles, U64 turbo)** for a C64 Ultimate profile. Enable a 16 MB REU in the
+Ultimate menu and start `build/<name>.crt`; *Build and run* does this in VICE. Edit the tiles in the **Sprites** editor
+(one sprite per terrain, structure and unit; the palette index is the C64 colour; light green and green are the player's
+colours and become red and brown for the opponent). Each 8 x 8 cell can use three colours besides black.
+
+![Large tiles in VICE](../../../../images/commodore/mars-large-tiles.png)
 
 ## Edit a campaign
 

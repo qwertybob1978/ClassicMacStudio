@@ -156,8 +156,16 @@ public partial class MainWindow
         }
         else if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.Control)
         {
-            _ = EnsureToolboxLoadedAsync();
-            _ = ShowCompletionAsync(forced: true);
+            if (IsOpenFileBasic)
+            {
+                ShowBasicCompletion(forced: true);
+            }
+            else
+            {
+                _ = EnsureToolboxLoadedAsync();
+                _ = ShowCompletionAsync(forced: true);
+            }
+
             e.Handled = true;
         }
         else if (e.Key == Key.F1)

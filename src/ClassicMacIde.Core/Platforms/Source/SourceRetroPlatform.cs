@@ -77,7 +77,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType))
             .Concat(AmigaWorkbench.IsWorkbench(hardware.Id) ? [] : Basic.BasicTemplates.For(Id, hardware.Id, softwareType))
             .Where(template => !AmigaWorkbench.IsWorkbench(hardware.Id) || AmigaWorkbench.Offers(template.Id))
-            .Where(template => !AmigaWorkbench.IsHires(hardware.Id) || AmigaWorkbench.OffersHires(template.Id)).ToArray();
+            .Where(template => !AmigaWorkbench.IsHires(hardware.Id) || AmigaWorkbench.OffersHires(template.Id))
+            .Where(template => template.Id != SplitScreenProject.TemplateId || SplitScreenProject.Offers(hardware.Id)).ToArray();
         if (softwareType == RetroSoftwareType.Desktop && ((Apps.SpreadsheetApp.AppliesTo(Id) && (Id != Msx.Id || Msx.IsDisk(hardware.Id))) || RetroMachines.Spreadsheet(Id, hardware.Id)))
         {
             templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
@@ -91,13 +92,27 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             templates = [.. templates, .. LvglForms.Templates(Id, hardware.Id)];
         }
 
+        if (DualScreenEditions.IsDual(hardware.Id))
+        {
+            // The dual screen profiles offer the programs that have a dual screen edition and nothing else.
+            return templates.Where(template => DualScreenEditions.Offers(template.Id)).ToArray();
+        }
+
+        if (softwareType == RetroSoftwareType.Game && hardware.Id is PlatformFamily.UltimateU64 or PlatformFamily.UltimateElite2 &&
+            templates.Any(template => template.Id == PortableGameTemplate.MarsId + PortableGameTemplate.GraphicsSuffix))
+        {
+            templates = [.. templates, MarsProjectAssets.LargeTemplate];
+        }
+
         return _lvgl && softwareType == RetroSoftwareType.Desktop && !AmigaWorkbench.IsHires(hardware.Id)
             ? [.. templates, new RetroProjectTemplate(
                 AmigaLvglForm.TemplateId, "LVGL form",
                 AmigaWorkbench.IsWorkbench(hardware.Id)
                     ? "An LVGL form designed with the widget toolbar, in a Workbench window."
                     : "An LVGL window designed with the widget toolbar (OCS/ECS 32 colours, AGA 256 colours).",
-                RetroSoftwareType.Desktop)]
+                RetroSoftwareType.Desktop),
+                // The full-screen driver needs Kickstart 2.0, which the Amiga 500 profile does not boot.
+                .. hardware.Id == "amiga-500" ? [] : LvglExamples.Templates()]
             : templates;
     }
 
@@ -107,6 +122,34 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
     public DesignerNonVisualComponentRegistry CreateComponentRegistry() => new([]);
 
     public MacTemplateOutput CreateProject(string templateId, string projectName, MacTargetProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var large = templateId == MarsProjectAssets.LargeTemplateId;
+        var output = CreateEdition(large ? PortableGameTemplate.MarsId + PortableGameTemplate.GraphicsSuffix : templateId, projectName, profile);
+        if (large)
+        {
+            var edition = output.SourceFiles.ToDictionary(file => file.Key, file => file.Value);
+            MarsProjectAssets.MakeLarge(edition);
+            return output with { SourceFiles = edition };
+        }
+
+        if (!DualScreenEditions.IsDual(profile.Id))
+        {
+            return output;
+        }
+
+        // The wizard only offers the templates with a dual screen edition; any other builds as on the plain C128.
+        if (!DualScreenEditions.Offers(templateId))
+        {
+            return output;
+        }
+
+        var files = output.SourceFiles.ToDictionary(file => file.Key, file => file.Value);
+        DualScreenEditions.Add(files, templateId);
+        return output with { SourceFiles = files };
+    }
+
+    private MacTemplateOutput CreateEdition(string templateId, string projectName, MacTargetProfile profile)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(projectName);
         ArgumentNullException.ThrowIfNull(profile);
@@ -190,16 +233,26 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             return new MacTemplateOutput(sgdk, MegaDriveSgdk.Files());
         }
 
+        if (PlatformFamily.Base(Id) == "c64" && templateId == SplitScreenProject.TemplateId)
+        {
+            var split = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null, form, null, Id);
+            return new MacTemplateOutput(split, SplitScreenProject.Files());
+        }
+
         var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];
-        if (_lvgl && templateId == AmigaLvglForm.TemplateId)
+        if (_lvgl && (templateId == AmigaLvglForm.TemplateId || LvglExamples.Handles(templateId)))
         {
             // The form is generated into src/form.c and the runtime supplies main(): no main.c.
             var registry = AmigaLvglForm.CreateRegistry();
             var formProject = new ClassicMacProject(
-                projectName, profile.Id, projectName, AmigaLvglForm.CreateSampleControls(registry).ToList(), "MainForm", null, form, null, Id);
-            return new MacTemplateOutput(formProject, AmigaWorkbench.IsWorkbench(profile.Id)
+                projectName, profile.Id, projectName,
+                (LvglExamples.Handles(templateId) ? LvglExamples.Controls(templateId, registry) : AmigaLvglForm.CreateSampleControls(registry)).ToList(),
+                "MainForm", null, form, null, Id);
+            var formFiles = AmigaWorkbench.IsWorkbench(profile.Id)
                 ? AmigaWorkbench.Library().ToDictionary(file => file.Name, file => file.Content)
-                : new Dictionary<string, string>());
+                : new Dictionary<string, string>();
+            if (LvglExamples.Handles(templateId)) formFiles[LvglExamples.SourceFile] = LvglExamples.Source(templateId);
+            return new MacTemplateOutput(formProject, formFiles);
         }
 
         var project = new ClassicMacProject(
@@ -354,6 +407,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         written.AddRange(Sound.SidTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
         written.AddRange(Sound.ModTrackerProject.Refresh(projectDirectory, SourceFolderName, Id));
         written.AddRange(MarsProjectAssets.Refresh(projectDirectory, SourceFolderName));
+        written.AddRange(SplitScreenProject.Refresh(projectDirectory, SourceFolderName));
         if (RetroMachines.Find(Id) is { } machine)
         {
             written.AddRange(RetroMachineAssets.Refresh(projectDirectory, SourceFolderName, machine));

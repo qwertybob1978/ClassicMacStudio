@@ -68,6 +68,8 @@ public static class GameWorkspace
         ".cmgen" => "assets/generators",
         ".cmcfg" => "assets/config",
         TerrainDocument.FileExtension => "assets/terrain",
+        SplitScreenDocument.FileExtension => "assets/split",
+        ManualDocument.FileExtension => "assets/manual",
         ".cmmap" => "assets/tiles",
         ".cmchars" => "assets/charsets",
         ".cmtest" => TestsFolder,
@@ -90,7 +92,9 @@ public static class GameWorkspace
         Directory.CreateDirectory(source);
         foreach (var (fileName, content) in output.SourceFiles)
         {
-            WriteIfMissing(Path.Combine(source, fileName), content);
+            var target = Path.Combine(source, fileName);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);     // a template may have subfolders (apps/<id>/)
+            WriteIfMissing(target, content);
         }
 
         Scaffold(directory, platform.Id, SourceFolder, name);

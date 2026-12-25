@@ -48,6 +48,8 @@ internal sealed class DockWorkspace
         ["Tech"] = EditorIds.Tech,
         ["Unit"] = EditorIds.Unit,
         ["Terrain"] = EditorIds.Terrain,
+        ["Split screen"] = EditorIds.Split,
+        ["Manual"] = EditorIds.Manual,
         ["Track"] = EditorIds.Track,
         ["Charset"] = EditorIds.Charset,
         ["Mesh"] = EditorIds.Mesh,

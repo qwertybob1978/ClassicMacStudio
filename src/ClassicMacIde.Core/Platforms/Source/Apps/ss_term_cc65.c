@@ -9,11 +9,17 @@
 #include <cbm.h>
 #endif
 #include "ss_term.h"
+#ifdef DUAL_SCREEN
+#include "dualscreen.h"
+#endif
 
 void term_init(void)
 {
 #if defined(__APPLE2ENH__)
     videomode(VIDEOMODE_80COL);
+#endif
+#ifdef DUAL_SCREEN
+    videomode(VIDEOMODE_80COL);                   /* the application's screen; the manual is on the other */
 #endif
     clrscr();
     cursor(0);
@@ -79,6 +85,14 @@ int term_key(void)
     if (*demo != 0) { return (unsigned char)*demo++; }
 #endif
     key = cgetc();
+#ifdef DUAL_SCREEN
+    /* The manual pages and the REU slots have the function keys; a loaded document makes the caller draw again. */
+    {
+        unsigned char used = ds_key((unsigned char)key);
+        if (used == DS_LOADED) { return 0; }
+        if (used == DS_HANDLED) { return term_key(); }
+    }
+#endif
 #ifdef CH_CURS_UP
     if (key == CH_CURS_UP) { return K_UP; }
 #endif

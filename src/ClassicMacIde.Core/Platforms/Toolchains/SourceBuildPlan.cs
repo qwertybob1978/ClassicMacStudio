@@ -69,6 +69,26 @@ public sealed record SourceBuildPlan(
         string? runner = platformId == "c64" && Source.Petwin.C128Native.IsNative(profileId) ? "c128" : platformId;
         switch (platformId)
         {
+            case Dos.DosDesktopRetroPlatform.PlatformId:
+            {
+                program = Path.Combine(buildDirectory, "DWM.EXE");
+                runner = "dos-x86";                 // DOSBox-X or PCem, as for the other DOS programs
+                var script = Path.Combine(repositoryRoot, "platforms", "dos", "desktop", "build-desktop.ps1");
+                var tools = Dos.DosToolchain.Locate([repositoryRoot], environment);
+                missing.AddRange(tools.GetMissing(requiresKernel: true));
+                if (!File.Exists(script)) missing.Add("the DOS desktop runtime (platforms/dos/desktop)");
+                if (missing.Count == 0)
+                {
+                    steps.Add(new ToolCommand("powershell.exe",
+                        ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-ProjectDirectory", projectDirectory,
+                            "-Display", profileId == Dos.DosDesktopRetroPlatform.CgaProfileId ? "cga640" : "hercules"],
+                        projectDirectory,
+                        new Dictionary<string, string> { ["WATCOM"] = tools.WatcomDirectory!, ["FREERTOS_KERNEL"] = tools.KernelDirectory! }));
+                }
+
+                break;
+            }
+
             case "c64":
             case "c64u":
             {
@@ -85,7 +105,16 @@ public sealed record SourceBuildPlan(
                     sources = [.. sources, Path.Combine(sourceDirectory, Sound.SidTrackerProject.PlayerFile)];
                 }
 
+                // A split screen program links the raster interrupt of the splitscreen library.
+                if (File.Exists(Path.Combine(sourceDirectory, Source.SplitScreenProject.InterruptFile)))
+                {
+                    sources = [.. sources, Path.Combine(sourceDirectory, Source.SplitScreenProject.InterruptFile)];
+                }
+
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".prg");
+                // A dual screen program (C128D / DCR) is built into a cartridge that also carries its manual.
+                var dualConfig = Path.Combine(sourceDirectory, Source.DualScreenEditions.ConfigName);
+                var dual = !ultimate && Source.DualScreenEditions.IsDual(profileId) && File.Exists(dualConfig);
                 var cartridgeBinary = Path.Combine(sourceDirectory, "cartridge.bin");
                 if (ultimate && File.Exists(cartridgeBinary))
                 {
@@ -101,7 +130,37 @@ public sealed record SourceBuildPlan(
                     steps.Add(cc65.CreateBuild(
                         Source.Petwin.C128Native.IsNative(profileId) ? "c128" : "c64", sources, program, projectDirectory, graphics,
                         fps: fps, c64Spans: graphics && settings("RETRO_C64_SPANS") == "1",
-                        defines: ultimate ? Cc65Toolchain.UltimateDefines(profileId) : null));
+                        defines: ultimate
+                            // The large tile edition keeps its screen and bitmap at $C800 and above: the C stack moves below.
+                            ? IsLargeMars(sourceDirectory)
+                                ? [.. Cc65Toolchain.UltimateDefines(profileId), "-Wl", "-D,__HIMEM__=0xC800,-D,__STACKSIZE__=0x0500"]
+                                : Cc65Toolchain.UltimateDefines(profileId)
+                            : !dual ? null
+                            // A game's screen and bitmap start at $8800: the C stack moves below them.
+                            : graphics ? ["-DDUAL_SCREEN", "-Wl", "-D,__HIMEM__=0x8800,-D,__STACKSIZE__=0x0300"]
+                            : ["-DDUAL_SCREEN"]));
+                    if (dual)
+                    {
+                        if (GameWorkspace.FindData(projectDirectory, "src", Source.DualScreenEditions.ManualName) is not { } manualPath)
+                        {
+                            missing.Add("the manual (assets/manual/" + Source.DualScreenEditions.ManualName + ")");
+                        }
+                        else
+                        {
+                            var columns = Source.DualScreenEditions.ManualColumnsOfConfig(File.ReadAllText(dualConfig));
+                            var manual = Assets.ManualDocument.Parse(File.ReadAllText(manualPath)).Export(columns);
+                            var loader = Path.Combine(buildDirectory, "dual-cartridge.s");
+                            var image = Path.Combine(buildDirectory, "dual-cartridge.bin");
+                            cartridge = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".crt");
+                            var crtPath = cartridge;
+                            var crtName = name.ToUpperInvariant();
+                            files.Add(new BuildFile(loader, ReuCartridge.C128Loader(program, manual)));
+                            steps.Add(MarsBoot.Assemble(cc65, projectDirectory, loader, image, "0x8000"));
+                            post.Add(() => File.WriteAllBytes(crtPath, ReuCartridge.C128Crt(crtName, File.ReadAllBytes(image))));
+                            runPath = crtPath;
+                        }
+                    }
+
                     var edition = Path.Combine(sourceDirectory, "mars_edition.h");
                     if (ultimate && File.Exists(edition) && File.ReadAllText(edition).Contains("#define MARS_EDITION_ULTIMATE 1", StringComparison.Ordinal))
                     {
@@ -109,7 +168,12 @@ public sealed record SourceBuildPlan(
                         var image = Path.Combine(buildDirectory, "mars-cartridge.bin");
                         cartridge = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".crt");
                         var crtPath = cartridge;
-                        files.Add(new BuildFile(loader, MarsBoot.Ultimate(program)));
+                        var art = IsLargeMars(sourceDirectory) ? Path.Combine(sourceDirectory, "mars_large_art.inc") : null;
+                        if (art is not null && !File.Exists(art)) missing.Add("the large tile art (mars_large_art.inc)");
+                        // ca65 does not open an absolute include path on Windows: it is given relative to the loader.
+                        files.Add(new BuildFile(loader, MarsBoot.Ultimate(program, art is null ? null : Path.GetRelativePath(buildDirectory, art))));
+                        // The large tile edition only runs from the cartridge: it brings the tiles.
+                        if (art is not null) runPath = cartridge;
                         steps.Add(MarsBoot.Assemble(cc65, projectDirectory, loader, image, "0x8000"));
                         post.Add(() => File.WriteAllBytes(crtPath, CrtWriter.MagicDesk("MARS CONQUEST", File.ReadAllBytes(image))));
                     }
@@ -418,4 +482,10 @@ public sealed record SourceBuildPlan(
             ? Directory.EnumerateFiles(folder, "*.d71", SearchOption.TopDirectoryOnly).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).FirstOrDefault()
             : null;
     }
+    private static bool IsLargeMars(string sourceDirectory)
+    {
+        var edition = Path.Combine(sourceDirectory, "mars_edition.h");
+        return File.Exists(edition) && File.ReadAllText(edition).Contains("#define MARS_LARGE 1", StringComparison.Ordinal);
+    }
+
 }

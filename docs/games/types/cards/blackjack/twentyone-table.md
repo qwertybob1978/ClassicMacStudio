@@ -93,3 +93,9 @@ Played with the three-button controller; the buttons and what has been tried are
 On these screens Twenty-One Table runs on the whole native 1-bit screen (720 x 348 and 512 x 342) with pictures of its own.
 Edit them in **twentyone_herc.cmsprites** (cells of 22 x 14 pixels) and **twentyone_mac.cmsprites** (16 x 14); 0 is black,
 1 is lit and 2 is transparent.
+
+## Commodore 128D and 128DCR, two screens
+
+The dual screen edition shows the game on the 40-column screen and this game's instructions on the 80-column screen; F5 and
+F7 turn the pages. It needs a 16 MB REU and runs from its cartridge image. See the
+[user manual](../../../../userManual.md#dual-screen-c128d-and-c128dcr); edit the pages in `assets/manual/manual.cmmanual`.

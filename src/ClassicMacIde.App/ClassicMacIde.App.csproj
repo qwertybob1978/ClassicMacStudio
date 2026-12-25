@@ -46,7 +46,9 @@
     <EmbeddedResource Include="..\..\docs\serial-and-transfer.md" LogicalName="Help/docs/serial-and-transfer.md" />
     <EmbeddedResource Include="..\..\docs\development.md" LogicalName="Help/docs/development.md" />
     <EmbeddedResource Include="..\..\docs\spreadsheet-formulas.md" LogicalName="Help/docs/spreadsheet-formulas.md" />
+    <EmbeddedResource Include="..\..\docs\dos-multitasking.md" LogicalName="Help/docs/dos-multitasking.md" />
     <EmbeddedResource Include="..\..\docs\compatibility-matrix.md" LogicalName="Help/docs/compatibility-matrix.md" />
+    <EmbeddedResource Include="..\..\docs\high-resolution-matrix.md" LogicalName="Help/docs/high-resolution-matrix.md" />
     <EmbeddedResource Include="..\..\docs\serial-agent-deployment.md" LogicalName="Help/docs/serial-agent-deployment.md" />
     <EmbeddedResource Include="..\..\docs\serial-agent-manual.md" LogicalName="Help/docs/serial-agent-manual.md" />
     <EmbeddedResource Include="..\..\docs\serial-agent-protocol.md" LogicalName="Help/docs/serial-agent-protocol.md" />

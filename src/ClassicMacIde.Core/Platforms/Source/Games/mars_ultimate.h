@@ -14,10 +14,15 @@ static unsigned char mars_native_pointer(short *x, short *y) { (void)x; (void)y;
 #endif
 static void mars_native_open(void)
 {
-    mars_map_left = 0; mars_map_top = 1; mars_columns = 22; mars_rows = 20;
+    mars_map_left = 0; mars_map_top = 1;
+    mars_columns = 22 / MARS_TILE_CHARS; mars_rows = 20 / MARS_TILE_CHARS;
 #if defined(__CC65__) && !defined(RETRO_TEST_HOOKS)
     mars_reu_online = reu_present();
+#ifdef MARS_LARGE
+    if (u64_present()) u64_turbo_set(u64_turbo_for_mhz(U64_DEFAULT_BOARD, 48));
+#else
     if (u64_present()) u64_turbo_set(u64_turbo_for_mhz(U64_DEFAULT_BOARD, 16));
+#endif
 #endif
 }
 static void mars_native_stage(void)

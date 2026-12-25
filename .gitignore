@@ -106,8 +106,12 @@ images/
 /docs/images/*
 !/docs/images/games/
 /docs/images/games/*
+!/docs/images/retrobasic/
+/docs/images/retrobasic/*
+!/docs/images/retrobasic/*.png
 !/docs/images/terrain-editor.png
 !/docs/images/lvgl-*.png
+!/docs/images/dos-desktop-*.png
 !/docs/images/ridgefall-dos-vga.png
 !/docs/images/ridgefall-dos-summit.png
 !/docs/images/lantern-reach-hercules.png
@@ -231,3 +235,4 @@ tests/unit/game-coverage.test.ts
 !/docs/images/games/mars-amiga-500-workbench.png
 !/docs/retrolink-plan.md
 !/docs/images/apps/retrolink-window.png
+!/docs/images/commodore/

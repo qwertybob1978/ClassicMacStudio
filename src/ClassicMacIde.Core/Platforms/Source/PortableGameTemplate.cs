@@ -195,7 +195,8 @@ internal static class PortableGameTemplate
     internal static IReadOnlyList<RetroProjectTemplate> GraphicsTemplatesFor(string platformId, string? hardwareId = null) =>
         GraphicsAvailable(platformId, hardwareId)
             ? [.. GraphicsTemplates.Where(template => Fits(template.Id, platformId, hardwareId) &&
-                (hardwareId != Petwin.C128Native.Vic40 || BaseId(template.Id) == MarsId))]
+                (hardwareId != Petwin.C128Native.Vic40 || BaseId(template.Id) == MarsId) &&
+                (!DualScreenEditions.IsDual(hardwareId) || DualScreenEditions.Offers(template.Id)))]
             : [];
 
     /// <summary>

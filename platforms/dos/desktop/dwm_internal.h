@@ -1,0 +1,96 @@
+#ifndef DWM_INTERNAL_H
+#define DWM_INTERNAL_H
+
+#include "FreeRTOS.h"
+#include "task.h"
+#include "queue.h"
+#include "lvgl.h"
+#include "dwm.h"
+
+#define DWM_MAX_TASKS     7     /* programs running at once */
+#define DWM_MAX_WINDOWS   7
+#define DWM_MAX_MENU      16
+#define DWM_MENU_HEIGHT   12
+#define DWM_TITLE_HEIGHT  12
+#define DWM_ITEM_HEIGHT   12
+#define DWM_SLOT_BLOCKS   12
+
+#define DWM_KEY_F6     0x140
+#define DWM_KEY_F9     0x143
+#define DWM_KEY_F10    0x144
+#define DWM_KEY_ALT_F4 0x16B
+
+typedef struct DwmSlot {
+    const DwmApp *app;                       /* null: free */
+    TaskHandle_t task;
+    DwmWindow *window;
+    int ems_handle;                          /* -1: none */
+    unsigned long ems_used;                  /* bytes handed out of the 64 KB page frame */
+    void __far *blocks[DWM_SLOT_BLOCKS];     /* far heap blocks, freed when the program ends */
+    unsigned long heap_bytes;
+} DwmSlot;
+
+struct DwmWindow {
+    unsigned char used, minimised, closing;
+    TickType_t close_tick;
+    DwmSlot *slot;
+    QueueHandle_t queue;
+    lv_obj_t *frame, *title_bar, *title_label, *client;
+    lv_coord_t drag_x, drag_y;
+    int client_width, client_height;
+    unsigned char __far *bits;
+    int surface_width, surface_height, stride;
+    char title[28];
+};
+
+typedef struct DwmSettings {
+    int clock12;
+    int sound;
+    int pattern;          /* desktop: 0 black, 1 dots, 2 grey */
+    int sound_card;       /* see dwm_sound.h */
+} DwmSettings;
+
+extern DwmSlot dwm_slots[DWM_MAX_TASKS];
+extern DwmSettings dwm_settings;
+
+DwmSlot *dwm_self(void);
+DwmSlot *dwm_running(const DwmApp *app);
+int dwm_launch(const DwmApp *app);
+void dwm_end(DwmSlot *slot);
+void dwm_focus(DwmWindow *window);
+DwmWindow *dwm_top_window(void);
+void dwm_post(DwmWindow *window, int type, int code, int x, int y);
+void dwm_key(int key);
+void dwm_quit(void);
+void dwm_message(const char *text);
+void dwm_refresh_screen(void);
+unsigned long dwm_free_memory(void);
+unsigned long dwm_run_time_counter(void);
+
+void dwm_settings_load(void);
+void dwm_settings_save(void);
+
+/* Program memory, in EMS pages when the machine has them (dwm_memory.c). */
+void dwm_memory_initialize(void);
+void dwm_memory_shutdown(void);
+void dwm_memory_open(DwmSlot *slot);
+void dwm_memory_close(DwmSlot *slot);
+void __far *dwm_memory_alloc(DwmSlot *slot, unsigned size);
+void dwm_memory_map(const DwmSlot *slot);
+int dwm_ems_present(void);
+void dwm_ems_status(unsigned *total_pages, unsigned *free_pages, unsigned *frame);
+
+void dwm_sound_initialize(void);
+void dwm_sound_shutdown(void);
+const char *dwm_sound_name(int card);
+int dwm_sound_available(int card);
+void dwm_sound_select(int card);
+int dwm_sound_cards(void);
+void dwm_sound_test(void);
+
+/* Test scripts (DWM /s FILE). */
+void dwm_script_open(const char *path);
+void dwm_script_step(void);
+void dwm_script_close(void);
+
+#endif

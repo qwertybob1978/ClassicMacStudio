@@ -19,8 +19,8 @@ higher usable mode), **other** (left to another task).
 | DOS Hercules | 720 x 348 1-bit native art | (already native) | done earlier |
 | DOS VGA | mode 13h, 320 x 200 | 640 x 480, 16 colours | open |
 | Acorn Archimedes, Risc PC | 320 x 256 class mode | 640 x 480 | open, see below |
-| Commodore 128, 80 column | VDC text and spreadsheet editions | VDC 640 x 200 games | other (C128 work) |
-| Commodore 64, C64 Ultimate | VIC-II 320 x 200 (bitmap) | none | other (C64 work) |
+| Commodore 128, 80 column | VDC text and spreadsheet editions | VDC 640 x 200 games | open (the C128 dual screen work is separate) |
+| Commodore 64, C64 Ultimate | VIC-II 320 x 200 (bitmap) | none | none |
 | MSX2 | screen 5, 256 x 192 | screen 7, 512 x 212 | open |
 | Apple IIe 128 KB | Hi-Res 280 x 192 | double hi-res 560 x 192 | open |
 | Atari 8-bit | ANTIC E, 128 x 192 in 4 colours | graphics 8 is 320 x 192 in 2 colours | open |

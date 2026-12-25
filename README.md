@@ -100,11 +100,25 @@ the project's platform and kind.
 
 Design a form once in the Widget designer and build it for the Macintosh, Amiga, Atari ST/STE, Archimedes A440,
 Risc PC or MS-DOS, full screen or (except DOS) in a window of the machine's own desktop, with a real 1-bit look on
-monochrome screens. See the [support matrix](docs/developerManual.md#lvgl-support-matrix).
+monochrome screens. See the [support matrix](docs/developerManual.md#lvgl-support-matrix). Five example
+applications (calculator, stopwatch, colour mixer, task list, temperature converter) are in **File > New**.
+
+![The LVGL example applications in GEM windows](docs/images/lvgl-examples.png)
 
 | Atari ST, GEM window | Risc PC, Wimp window | Macintosh, 1-bit |
 |---|---|---|
 | ![LVGL form in a GEM window](docs/images/lvgl-atari-st-gem.png) | ![LVGL form in a RISC OS window](docs/images/lvgl-riscpc-wimp.png) | ![1-bit LVGL form on a Macintosh](docs/images/lvgl-mac-1bit.png) |
+
+## MS-DOS desktop with multitasking
+
+The **MS-DOS Desktop** platform builds a windowing system for a PC with an 8088 or NEC V20: FreeRTOS tasks, LVGL windows,
+a menu bar, a Start menu, a Task Manager, a Control Panel, expanded memory and PC speaker, AdLib or Sound Blaster sound.
+Games, the word processor and the spreadsheet run side by side, each in its own window and task
+([user manual](docs/userManual.md#ms-dos-desktop-multitasking), [design and limits](docs/dos-multitasking.md)).
+
+| Task Manager, Calculator, Clock and Control Panel | Depot Shift on an emulated IBM XT (PCem) |
+|---|---|
+| ![The Task Manager on the DOS desktop](docs/images/dos-desktop-taskman.png) | ![Depot Shift in a DOS desktop window](docs/images/dos-desktop-pcem-xt.png) |
 
 ## Platforms
 
@@ -112,6 +126,7 @@ monochrome screens. See the [support matrix](docs/developerManual.md#lvgl-suppor
 |---|---|
 | [Macintosh](docs/platforms/macintosh.md) | Retro68, Mini vMac or Basilisk II for 68k, PowerPC candidate |
 | [MS-DOS / PC](docs/platforms/dos-pc.md) | Open Watcom, DOSBox-X or PCem, FreeRTOS/LVGL forms |
+| [MS-DOS Desktop](docs/dos-multitasking.md) | Open Watcom 16-bit, FreeRTOS and LVGL; DOSBox or PCem (tested in emulators) |
 | [Amiga](docs/platforms/amiga.md) | amiga-gcc, WinUAE |
 | [Commodore 64 / 128](docs/platforms/commodore-64.md) | cc65, VICE |
 | [Commodore 64 Ultimate](docs/platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |
@@ -145,18 +160,25 @@ Each guide lists project templates, compilers, emulator options, media requireme
 The IDE supports C, the language closest to machine language available on every platform, also in the 'old' days.
 
 It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translated to C and compiled for the machine
-(first release: text programs, on every platform above except Macintosh, Atari ST, the Acorn 32-bit machines, the TRS-80 and the NES;
-[how to use it](docs/userManual.md#retrobasic-projects)).
+with text programs, text files and windows with menus, controls and events, on every platform above except Macintosh, the
+TRS-80 and the consoles ([how to use it](docs/userManual.md#retrobasic-projects)). The same window program runs in a
+window of the Amiga Workbench, of GEM on the Atari ST or of the RISC OS desktop, is drawn with characters on the other
+machines, and on the Amiga can also draw real widgets.
+
+| GEM (Atari ST) | Amiga Workbench | Drawn widgets (Amiga) |
+|---|---|---|
+| ![A BASIC window in GEM](docs/images/retrobasic/window-atari-st-gem.png) | ![A BASIC window on the Workbench](docs/images/retrobasic/window-amiga-workbench.png) | ![A BASIC window with drawn widgets](docs/images/retrobasic/window-amiga-graphical.png) |
 
 ### Games
 
 - **Mars Conquest**: a six-mission real-time strategy campaign, each mission with its own map and objective, for Macintosh, DOS, Amiga, C64 (also Ultimate) and Apple IIe, with native 1-bit Hercules and Macintosh editions ([manual](docs/games/types/strategy/rts/mars-conquest.md)).
 - **Ridgefall**: a first person shooter in a bump-mapped landscape for MS-DOS VGA, 386 or better ([manual](docs/games/types/shooter/first-person/ridgefall.md)).
 - **Lantern Reach** (wireframe space trading and combat) and **Thistle Raid** (diagonal bomber) for DOS VGA and Hercules, Amiga and Macintosh ([Lantern Reach](docs/games/types/simulation/space/lantern-reach.md), [Thistle Raid](docs/games/types/shooter/shoot-em-up/thistle-raid.md)).
-- **Amiga high-resolution Workbench editions** (Kickstart 3.1, 640 x 512 interlaced): 23 games with colour art drawn at that size, plus the word processor and spreadsheet ([guide](docs/platforms/amiga.md#high-resolution-workbench-editions-kickstart-31), [matrix](docs/high-resolution-matrix.md)).
+- **Amiga high-resolution Workbench editions** (Kickstart 3.1, 640 x 512 interlaced): 23 games with colour art drawn at that size, plus the word processor and spreadsheet ([guide](docs/platforms/amiga.md#high-resolution-workbench-editions), [matrix](docs/high-resolution-matrix.md)).
 - **Amiga Workbench editions**: every Amiga game, the word processor and the spreadsheet can be made as windows on the Workbench screen (A500 and A1200), with menus and requesters, on a small documented C window library ([guide](docs/platforms/amiga.md#workbench-window-editions)).
 - **Native 1-bit screens**: the portable games (all but HCM) use the whole Hercules (720 x 348) and compact Macintosh (512 x 342) screen with 1-bit pictures of their own, editable in the Sprites editor.
 - **HCM**: a museum mystery with photographs converted for each machine ([manual](docs/games/types/adventure/investigation/hcm.md)).
+- **Commodore dual screen and split screen**: on the C128D and C128DCR, the spreadsheet, word processor and three games run on one screen with their manual on the other (cartridge plus 16 MB REU); C64 and C128 programs can split the screen into picture and text, designed in a WYSIWYG editor; Mars Conquest has a large tile C64 Ultimate edition ([how](docs/userManual.md#dual-screen-c128d-and-c128dcr)).
 - **A sample for each genre**: puzzle, sports, management, strategy, action, adventure, racing, pinball, board, card and casino games, party RPG, tactics, fighting and stealth, each with editable assets and ending tests ([platforms and examples](docs/platforms-and-examples.md), [game overview](docs/games-overview.md)).
 
 <table>
@@ -167,6 +189,13 @@ It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translat
 <tr>
 <td align="center" width="50%"><img src="docs/images/lantern-reach-hercules.png" width="440" alt="Lantern Reach, Hercules"><br><sub>Lantern Reach, Hercules</sub></td>
 <td align="center" width="50%"><img src="docs/images/overview/thistle-raid-dos-vga.png" width="440" alt="Thistle Raid, MS-DOS VGA"><br><sub>Thistle Raid, MS-DOS VGA</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/images/commodore/dual-spreadsheet.png" width="440" alt="Commodore 128DCR dual screen spreadsheet"><br><sub>C128DCR: spreadsheet and its manual</sub></td>
+<td align="center" width="50%"><img src="docs/images/commodore/mars-large-tiles.png" width="440" alt="Mars Conquest large tiles, C64 Ultimate"><br><sub>Mars Conquest, large tiles (C64 Ultimate)</sub></td>
 </tr>
 </table>
 

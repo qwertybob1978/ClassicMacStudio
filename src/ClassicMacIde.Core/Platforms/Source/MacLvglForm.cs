@@ -65,6 +65,20 @@ public static class MacLvglForm
         return new MacTemplateOutput(project, new Dictionary<string, string>());
     }
 
+    /// <summary>One of the <see cref="LvglExamples"/>, in a window.</summary>
+    public static MacTemplateOutput CreateExample(string templateId, string projectName, MacTargetProfile profile)
+    {
+        var output = CreateProject(projectName, profile);
+        var controls = LvglExamples.Controls(templateId, CreateRegistry()).ToList();
+        var project = new ClassicMacProject(
+            projectName, profile.Id, projectName, controls, FormTypeName, null, output.Project.FormProperties,
+            null, ClassicMacProject.DefaultPlatformId);
+        return new MacTemplateOutput(project, new Dictionary<string, string>
+        {
+            [LvglExamples.SourceFile] = LvglExamples.Source(templateId),
+        });
+    }
+
     /// <summary>Writes <c>form.c</c> and the Retro68 <c>CMakeLists.txt</c>; returns the names of the files that changed.</summary>
     public static IReadOnlyList<string> WriteSources(ClassicMacProject project, string sourceDirectory)
     {

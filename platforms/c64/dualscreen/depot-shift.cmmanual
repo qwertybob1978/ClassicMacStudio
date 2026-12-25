@@ -1,0 +1,18 @@
+footer: F5 back   F7 next
+---
+Depot Shift
+The depot is on the 40 column screen. These pages are on the 80 column screen. Turn them with F5 and F7 at any time.
+
+Push every crate onto a goal square. The worker pushes one crate at a time and cannot pull.
+---
+Controls
+  W A S D  walk and push
+  U        undo a step
+  R        restart the level
+  N        next level (after solving one)
+  Q        quit
+---
+Advice
+A crate pushed into a corner without a goal can never be moved again: undo at once.
+
+Plan which crate goes to which goal before you start, and fill the far goals first.

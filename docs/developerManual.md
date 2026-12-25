@@ -1266,7 +1266,7 @@ the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by
 
 RetroBASIC is a BASIC dialect that is translated to C and built with the compiler of the target machine. The user of a
 BASIC project never sees C. The language is described in the [RetroBASIC reference](retrobasic-reference.md); this
-section describes how it is built. It is in its first stage: text programs.
+section describes how it is built. It does text programs, text files and windows with controls and events.
 
 ### Pipeline
 
@@ -1277,6 +1277,9 @@ section describes how it is built. It is in its first stage: text programs.
 | Bind | `Semantics/Binder.cs`, `Builtins.cs`, `Symbols.cs` | names, types, constants, labels, target capabilities; dead `HAS()`/`PLATFORM()` branches are dropped |
 | Emit | `Emit/CEmitter*.cs` | one C89 file with `#line` directives that point back into the `.bas` files |
 | Stage and build | `BasicBuild.cs`, `BasicBuildRunner.cs` | `build/basic/stage` gets the C file and the runtime files the program uses; the platform's ordinary build plan (MS-DOS: one `wcl` call) compiles it; results are copied to `build/` |
+
+`LanguageService/BasicEditing.cs` has completion, outline and RENUM for the editor; they work on the text, so they also
+work while the program has errors (`EditingTests`).
 
 `BasicFrontEnd.Analyze` runs the first three stages; the IDE's live check calls it with the unsaved editor text as an
 overlay (`IBasicFiles`). `BasicBuild.Create` does everything and returns diagnostics or a `SourceBuildPlan`.
@@ -1294,9 +1297,52 @@ What BASIC needs from the machine is a C library that any C program can use. The
 | Text console | `retro_console.h` | open and close, text output, cursor, colours, keys, line input, seconds, sleep, entropy, beep |
 | Random numbers | `retro_random.h` | `rrnd_seed`, `rrnd_next`, `rrnd_below`: the same sequence on every compiler |
 | Integer mathematics | `retro_math.h` | `retro_isqrt` |
+| Text files | `retro_file.h` | up to four numbered files: open, write, read a line or a comma separated item, end of file, remove |
+| Windows | `retro_window.h` | windows, menus, controls, properties, events, a timer, message, question and input boxes |
+
+A C program that uses the windows:
+
+```c
+#include "retro_window.h"
+
+int main(void)
+{
+    rwin_event event;
+    rcon_open();
+    rwin_window(0, "Hello", 0, 0, 30, 8);
+    rwin_add(0, 0, RWIN_LABEL, "Press the button", 1, 1, 24, 1);
+    rwin_add(0, 1, RWIN_BUTTON, "Press", 1, 3, 0, 0);
+    rwin_show(0);
+    while (rwin_wait(&event, 1) != RWIN_CLOSE) {
+        if (event.type == RWIN_CLICK && event.id == 1) rwin_set_text(0, "Thank you");
+    }
+    rwin_close();
+    rcon_close();
+    return 0;
+}
+```
+
+`retro_window.c` keeps the state and the event queue. Add one implementation (the `rwx_` functions of
+`retro_window_priv.h`):
+
+| Implementation | Files with it | Machines |
+| --- | --- | --- |
+| Characters on the console | `retro_window_cells.c`, `retro_window_console.c` | any with `retro_console` |
+| GEM and Wimp windows | `retro_window_cells.c`, `retro_window_desk.c`, `retro_console_desk.c`, the desk library | Atari ST, RISC OS |
+| Workbench window | `retro_window_cells.c`, `retro_window_wb.c`, `retro_wb.c` | Amiga |
+| LVGL widgets | `retro_window_lvgl.c`; the program's entry is `rwin_main()` | Amiga LVGL runtime |
+| Scripted test screen | `retro_window_cells.c`, `retro_window_host.c` | host tests |
+
+A new desktop with character cells implements the `rws_` functions of `retro_window_surface.h`. The LVGL
+implementation needs from the platform's LVGL runtime: `main()` that calls `form_create(screen)`, and `lvgl_host.h`
+(`lvgl_host_step`, `lvgl_host_take_quit`, `lvgl_host_quit`, `lvgl_host_shutdown`; see `platforms/amiga/runtime`). To
+enable another LVGL platform: give its runtime that header, give it a BASIC target whose build takes the stage's
+sources, and add its id to `BasicTargets.GraphicalWindowPlatforms`. The Macintosh runtime has no `lvgl_host.h` and no
+BASIC console yet; the MS-DOS LVGL forms need the FreeRTOS build and are not offered to BASIC.
 
 The console has one core (`retro_console.c`, `retro_console_input.c`, `retro_console_time.c`) and one backend per
-machine family: `retro_console_{dos,amiga,cbm,apple,atari,atmos,bbc,cpc,cpm,msx,spectrum,stdio}.c`. `stdio` is for the
+machine family: `retro_console_{dos,amiga,cbm,apple,atari,atmos,bbc,cpc,cpm,msx,spectrum,desk,stdio}.c` (`desk`: a
+window on GEM and the Wimp). `stdio` is for the
 host tests. `rb_*` files are the BASIC-only part (strings, `PRINT` formatting, `INPUT`, `DATA`); they never touch
 hardware themselves (a test checks this). All runtime files carry the GPLv3 header with a runtime linking exception,
 whose wording awaits legal advice.
@@ -1308,9 +1354,9 @@ With cc65, include `retro_console.h` before any character or string literal: it 
 `Targets/BasicTargets.cs` lists, per platform, the console backend and the capabilities (`color`, `sound`, `timer`)
 that `HAS()` answers. Every platform of the catalog has either a target or a stated reason (tested):
 
-- Built: MS-DOS, Amiga, Commodore 64 / 64 Ultimate / 128, VIC-20 (8 KB or more), PET, Plus/4 and C16, Apple II,
+- Built: Atari ST, Archimedes, Risc PC, MS-DOS, Amiga, Commodore 64 / 64 Ultimate / 128, VIC-20 (8 KB or more), PET, Plus/4 and C16, Apple II,
   Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro, Amstrad CPC.
-- Not yet: Macintosh, Atari ST, Archimedes, Risc PC (no console backend); unexpanded and 3 KB VIC-20.
+- Not yet: Macintosh (no console backend); unexpanded and 3 KB VIC-20.
 
 ### Adding to the language
 
@@ -1332,7 +1378,8 @@ A new platform needs a `retro_console_<name>.c` backend and a line in `BasicTarg
   `CMS_UPDATE_BASIC_EXPECTED=1` rewrites the `.out` files from the gcc run.
 - `TargetBuildTests` compiles a program using every statement, and the adventure template, with every distinct
   compiler command of the hardware profiles (profiles that differ only in graphics card or screen mode share one). The
-  disk and system image steps are not run.
+  disk and system image steps are not run. The window application template and the file program are compiled once per
+  platform; Atari ST and RISC OS need `ATARI_GCC_HOME` and `RISCOS_GCC`.
 - A missing compiler shows as a skipped test. `CMS_REQUIRE_BASIC_TOOLS=1` makes a missing host compiler a failure;
   `CMS_REQUIRE_CROSS_TOOLS=1` does the same for Open Watcom and amiga-gcc.
 - `.github/workflows/retrobasic.yml` runs these tests with cc65 and Z88DK downloaded from their own sites.
@@ -1352,8 +1399,11 @@ cms-test basic build <project.cmideproj> [--profile id]
 
 - There is no separate intermediate representation: the binder annotates the syntax tree and the emitter lowers it.
 - One C file per program; `#line` replaces a source map file.
-- Not in this stage: array parameters, `TYPE`, `SELECT CASE`, files, `ON ERROR`, `LONG`, `SINGLE`, `ENUM`, `DEF FN`,
-  `SHARED` inside a `SUB` (use `DIM SHARED`), graphics, input devices, windows.
+- Not in this stage: array parameters, `TYPE`, `ON ERROR`, `LONG`, `SINGLE`, `ENUM`, `DEF FN`, random-access and
+  binary files, serial ports, `SHARED` inside a `SUB` (use `DIM SHARED`), graphics, input devices, `FORM LOAD`,
+  `IMPORT`.
+- Windows are declared in character cells, not loaded from the designer; the property is `.VALUE`, `.TEXT` and so on
+  on a control name, and events are bound with `ON ... CALL` or `GOSUB`.
 - No overflow checks: integers wrap. `TIMER` counts seconds since the program started. `CHR$(0)` cannot be put in a
   string; the arrow keys are `CHR$(128)` to `CHR$(131)`. A `FOR` over a `BYTE` counts upward only.
 - The text templates are applications, so the adventure keeps its rooms in `DATA` statements rather than in editable
@@ -1377,6 +1427,17 @@ cms-test basic build <project.cmideproj> [--profile id]
   the C64 and MS-DOS agents in VICE and DOSBox (paths from `CC65_HOME`, `VICE_HOME`, `WATCOM`, `DOSBOX`). A test whose
   tool is missing passes without running. Tests never name a real serial port: every emulator port is pointed at
   127.0.0.1 or disabled.
+
+## MS-DOS desktop (`platforms/dos/desktop`)
+
+The `dos-desktop` platform (`Platforms/Dos/DosDesktopRetroPlatform.cs`) generates `src/apps.cfg` and the program
+folders; the sources of the desktop itself stay in `platforms/dos/desktop`. `SourceBuildPlan` runs
+`build-desktop.ps1 -ProjectDirectory <project> -Display hercules|cga640 [-Cpu 8086|v20]`, which builds LVGL, FreeRTOS,
+the shell and every listed program into `build/DWM.EXE`. The architecture, the program interface (`dwm.h`), the
+per-program symbol renaming, the retargeting of `retro_gfx_dos.c` (`RETRO_DWM`), `retro_game.h` and `desk.h`, and the
+test scripts (`DWM.EXE /s FILE`) are described in [dos-multitasking.md](dos-multitasking.md). Only the code editor is
+shown for such a project (`EditorLayoutTests`). `DosDesktopTests` covers the platform, the generated files and the
+build plan; set `CMS_DESKTOP_OUT` to have it write the suite project to a folder.
 
 ## Adding a widget
 
@@ -1445,6 +1506,35 @@ sample projects) are shown as plain text.
 ## Performance work
 
 Where assembler and platform tricks would speed up the games (backend primitives, per-platform hardware, per-game bottlenecks, memory fit) and how to do it without breaking the C reference and the tests: see the [improvement manual](../docs/improvement-manual.md).
+
+## Split screen, dual screen and the large tile Mars edition
+
+**Split screen.** `platforms/c64/splitscreen/` (embedded as `splitscreen/*`) holds the library: `splitscreen.h` (API),
+`splitscreen.c` and the raster interrupt `splitscreen_irq.s`, which the build links when the file is in `src/`. On the C128
+the library switches the KERNAL editor's interrupt use of the VIC off (`$D8`) and restores the memory configuration itself.
+The asset is `.cmsplit` (JSON, `SplitScreenDocument`: split row, two parts with mode and colours, 200 pixel lines, 25 text
+and colour lines); `ToHeader` writes `split_screen.h` and `SplitScreenProject.Refresh` rewrites it on save. The editor is
+`MainWindow.SplitScreen.cs` with `SplitScreenCanvas`.
+
+**Dual screen.** `DualScreenEditions` defines the profiles `c128-native-dual-d` and `-dcr`, the templates offered and the
+files added: `dualscreen.[ch]` (`platforms/c64/dualscreen/`), the REU driver, `dualscreen_config.h` (which screen shows the
+manual) and `manual.cmmanual` (`ManualDocument`). `ManualDocument.Export(columns)` writes `MAN1`, columns, rows, page
+count, then from offset 256 the pages as screen codes. REU layout: `$010000` manual, `$020000` game tiles (64 bytes each),
+from bank 16 one bank per document slot. The build assembles `ReuCartridge.C128Loader` (bank 0 loader, then the data, then
+the program, 16 KB banks, C128 cartridge header type "Magic Desk 128"): the loader checks the REU, copies the manual by DMA,
+copies the program to `$1C01` and calls it. Games move the C stack under `$8800` and keep their tiles in the REU
+(`retro_gfx_c64.c` under `DUAL_SCREEN`), as their screen and bitmap sit at `$8800`-`$BFFF`.
+
+**Mars Conquest, large tiles.** Template `mars-conquest-large+gfx` (C64 Ultimate profiles) is the Ultimate edition with
+`MARS_LARGE`: `mars_large.c` replaces the character renderer by a multicolour bitmap (VIC bank 3: screen `$CC00`, bitmap
+`$E000`, program below `$C800`), a map cell is 16 x 16 pixels and the U64 runs at 48 MHz. The art is
+`assets/sprites/mars_large.cmsprites` (one sprite per tile id; structures are 32 x 32; palette index = C64 colour). The
+export writes `mars_large_art.inc`, 40 bytes a tile after a 16 byte `MLT1` header; `MarsBoot.Ultimate` puts it in its own
+8 KB bank of the Magic Desk cartridge and copies it to REU bank 3 before starting the program. The team colours of the
+opponent are remapped by the export (light green to red, green to brown).
+
+Tests: `tests/ClassicMacIde.Core.Tests/Commodore/SplitAndDualScreenTests.cs` (documents, headers, profiles, cartridges, and
+builds with cc65 into `.local-tools/compile-tests/`).
 
 ## Game specifications and the content rule
 
@@ -1919,6 +2009,13 @@ Portability rules learnt while porting: the 68000 aligns 32-bit data to two byte
 | Sega Mega Drive | no | | | 64 KB of work RAM and no desktop: not implemented |
 | NES, Master System, Game Gear, Game Boy, Lynx | no | | | 8-bit CPU or a few KB of RAM (the Lynx has 64 KB) |
 | Commodore 64/128/VIC-20/PET/Plus4, Apple II, Atari 8-bit, ZX Spectrum, CP/M, MSX, BBC Micro and the other 8-bit computers | no | | | LVGL needs a 32-bit C compiler and several hundred KB |
+
+The example applications (`LvglExamples.cs`) are a control list in C# plus one C file each in
+`platforms/lvgl/examples/`, embedded in the core assembly. The generator creates one screen child per control, in
+form order, and each file uses that order in `form_ready()`. Layouts fit 320 x 170, the smallest window (Atari ST).
+The platform classes add the file to the new project; on DOS it becomes `user_events.c`, with `user_app_init()`
+calling `form_ready()`. To add an example, add its C file and an entry in `LvglExamples`; `LvglExampleTests` checks
+that it is offered everywhere and fits.
 
 RetroBASIC can use `cs_gui.h` on the Macintosh, the Amiga (screen or Workbench window), the Atari ST/STE, the
 Archimedes A440 and the Risc PC/A7000. DOS has its own `gui.h` and does not implement `cs_gui`.

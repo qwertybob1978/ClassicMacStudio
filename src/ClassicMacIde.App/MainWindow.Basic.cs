@@ -1,4 +1,7 @@
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
 using System.Xml;
@@ -6,6 +9,7 @@ using ClassicMacIde.Core;
 using ClassicMacIde.Core.Basic;
 using ClassicMacIde.Core.Help;
 using ClassicMacIde.Core.Platforms.Toolchains;
+using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Highlighting.Xshd;
 using ICSharpCode.AvalonEdit.Rendering;
@@ -134,6 +138,78 @@ public partial class MainWindow
         }
 
         return result.Plan;
+    }
+
+    /// <summary>Opens the completion list of a BASIC file; while typing it waits for two letters.</summary>
+    private void ShowBasicCompletion(bool forced)
+    {
+        if (!IsOpenFileBasic || CodeEditor.IsReadOnly) return;
+        var caret = CodeEditor.CaretOffset;
+        var items = BasicEditing.Complete(CodeEditor.Text, caret, out var start);
+        if (items.Count == 0 || (!forced && caret - start < 2)) return;
+        _completionWindow?.Close();
+        _completionWindow = new CompletionWindow(CodeEditor.TextArea) { StartOffset = start };
+        foreach (var item in items) _completionWindow.CompletionList.CompletionData.Add(new BasicCompletionData(item));
+        _completionWindow.Closed += (_, _) => _completionWindow = null;
+        _completionWindow.Show();
+        _completionWindow.CompletionList.SelectItem(CodeEditor.Document.GetText(start, caret - start));
+    }
+
+    /// <summary>Edit menu: the SUBs, FUNCTIONs, windows and labels of the open BASIC file, to jump to one.</summary>
+    private void BasicOutline_Click(object sender, RoutedEventArgs e)
+    {
+        if (!IsOpenFileBasic)
+        {
+            StatusText.Text = "Open a BASIC file first.";
+            return;
+        }
+
+        var menu = new ContextMenu { PlacementTarget = CodeEditor, Placement = PlacementMode.Center };
+        foreach (var item in BasicEditing.Outline(CodeEditor.Text))
+        {
+            var entry = new MenuItem { Header = $"{item.Kind} {item.Name.Replace("_", "__")}" };
+            entry.Click += (_, _) =>
+            {
+                CodeEditor.CaretOffset = CodeEditor.Document.GetLineByNumber(item.Line).Offset;
+                CodeEditor.ScrollToLine(item.Line);
+                CodeEditor.Focus();
+            };
+            menu.Items.Add(entry);
+        }
+
+        if (menu.Items.Count == 0) StatusText.Text = "The file has no SUB, FUNCTION, WINDOW or label.";
+        else menu.IsOpen = true;
+    }
+
+    /// <summary>Edit menu: renumbers the numbered lines of the open BASIC file (one undo step).</summary>
+    private void BasicRenumber_Click(object sender, RoutedEventArgs e)
+    {
+        if (!IsOpenFileBasic || CodeEditor.IsReadOnly)
+        {
+            StatusText.Text = "Open a BASIC file first.";
+            return;
+        }
+
+        var renumbered = BasicEditing.Renumber(CodeEditor.Text);
+        if (renumbered == CodeEditor.Text) StatusText.Text = "Nothing to renumber.";
+        else CodeEditor.Document.Text = renumbered;
+    }
+
+    private sealed class BasicCompletionData(BasicSuggestion suggestion) : ICompletionData
+    {
+        public ImageSource? Image => null;
+
+        public string Text => suggestion.Text;
+
+        public object Content => suggestion.Text;
+
+        public object Description => suggestion.Description;
+
+        public double Priority => 0;
+
+        public void Complete(ICSharpCode.AvalonEdit.Editing.TextArea textArea,
+            ICSharpCode.AvalonEdit.Document.ISegment completionSegment, EventArgs insertionRequestEventArgs) =>
+            textArea.Document.Replace(completionSegment, Text);
     }
 
     /// <summary>The reference entry of the word at the caret of a BASIC file.</summary>

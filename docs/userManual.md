@@ -234,19 +234,44 @@ of the template.
 ### RetroBASIC projects
 
 RetroBASIC is a BASIC that ClassicStudio compiles for the machine you choose. You write BASIC only; there is no
-interpreter on the target. This first release is for text programs. The [RetroBASIC reference](retrobasic-reference.md)
-describes every statement and function, with an example for each.
+interpreter on the target. It does text programs, text files and applications with windows; graphics for games are not
+there yet. The [RetroBASIC reference](retrobasic-reference.md) describes every statement and function, with an example
+for each.
 
 1. **File > New**: pick the platform and hardware, the software type **Desktop application**, then **RetroBASIC
-   program** or **RetroBASIC text adventure**, a name and a location. The templates are offered for MS-DOS, Amiga, the
-   Commodore machines, Apple II, Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro, Amstrad CPC and Osborne 1. A VIC-20 needs
-   at least 8 KB of extra memory. There is no BASIC for Macintosh, Atari ST or the Acorn 32-bit machines yet.
+   program**, **RetroBASIC text adventure** or **RetroBASIC window application**, a name and a location. The templates
+   are offered for MS-DOS, Amiga, Atari ST, Archimedes, Risc PC, the Commodore machines, Apple II, Atari 8-bit, ZX
+   Spectrum, CP/M, MSX, Oric, BBC Micro, Amstrad CPC and Osborne 1. A VIC-20 needs at least 8 KB of extra memory. There
+   is no BASIC for Macintosh yet.
 2. Edit `src/main.bas` in **Code**. Other files are added with `#INCLUDE "file.bas"`. Errors are underlined while you
    type and listed in the output; **F1** on a keyword opens its reference entry.
+   The editor completes keywords, functions, your names and, after a control name and a dot, its properties
+   (**Ctrl+Space**). **Edit > BASIC: Go to Procedure or Label** lists the `SUB`s, `FUNCTION`s, windows and labels;
+   **Edit > BASIC: Renumber Lines** renumbers numbered lines and the jumps to them.
 3. **Build & Run**. The IDE checks the program, builds it with the machine's compiler and starts the emulator, as for a
    C project of that machine. The built program is in `build/`. When a program is too large for the machine, the output
    says what to reduce.
 4. To build without the IDE: `cms-test basic check MyProgram.cmideproj` or `cms-test basic build MyProgram.cmideproj`.
+
+#### A window application
+
+1. Create a **RetroBASIC window application** and open `src/main.bas`.
+2. Between `WINDOW` and `END WINDOW`, list the controls with their position and size in character cells: `MENU`,
+   `MENUITEM`, `LABEL`, `BUTTON`, `CHECKBOX`, `RADIO`, `TEXTBOX`, `LISTBOX`, `SLIDER`, `PROGRESS`, `PANEL`.
+3. Say what happens: `ON CLICK addBtn CALL AddUp`. In the handler, read and change controls with
+   `amount.VALUE`, `heading.TEXT`, `list.ADD "tea"`.
+4. `SHOW main` and `WAIT EVENTS`. `QUIT` or closing the window ends the waiting.
+5. **Build & Run**. On the Amiga, Atari ST and RISC OS the window belongs to the desktop, with its menus and alerts.
+   Elsewhere it is drawn with characters: Tab moves, Enter or Space uses a control, Esc closes.
+6. `OPTION WINDOWS GRAPHICAL` draws widgets on a screen of its own (Amiga; needs the LVGL sources of the repository;
+   the first build compiles the library and takes some minutes; a stock A1200 redraws slowly). `OPTION WINDOWS TEXT`
+   draws with characters everywhere.
+
+On the Atari ST and RISC OS a program without windows shows its text in a desktop window that stays until you press a
+key. In a window program, show text with a `LABEL` or `MSGBOX`: `PRINT` is not visible on those desktops.
+
+The designer's forms cannot be loaded from BASIC yet, and there is no property sheet for `WINDOW` blocks: the layout is
+written in the code.
 
 To write the same kind of program in C, choose **C program on retro_console** (not offered for MS-DOS): it comes with the
 console and random number libraries that RetroBASIC uses.
@@ -539,6 +564,119 @@ On 1-bit screens (Macintosh Plus and SE, Atari monochrome monitor) the form is b
 the screen's own resolution. Full-screen forms end with Esc (Cmd-Q on the Macintosh). The first build compiles LVGL
 and takes several minutes; later builds reuse it. On an Amiga 500 with Kickstart 1.3 use the **Workbench window**
 hardware: the full-screen form needs Kickstart 2.0.
+
+#### Example applications
+
+**File > New** also offers five ready-made applications on every LVGL platform, each named **LVGL example: ...**:
+
+| Example | What it shows |
+|---|---|
+| Calculator | a button matrix and a display, whole numbers |
+| Stopwatch | an LVGL timer, start/stop, three laps |
+| Colour mixer | three sliders and a colour swatch |
+| Task list | check boxes, a progress bar, a Clear button |
+| Temperature converter | a slider and preset buttons |
+
+![The five examples in GEM windows on an Atari ST](images/lvgl-examples.png)
+
+The form opens in the designer; the logic is in `src/app.c` (on MS-DOS in `src/user_events.c`). The logic finds the
+widgets by their **order in the form**: if you add or remove a control, keep the existing ones in the same order or
+update the numbers in `form_ready`. They run in a window on the Macintosh, Amiga Workbench, GEM and Wimp, and full
+screen on the Amiga 1200 and MS-DOS.
+
+### MS-DOS desktop (multitasking)
+
+A desktop for 8088 and NEC V20 PCs in which every program is a task with its own window.
+
+**You need** Open Watcom (16-bit, `C:\WATCOM` or `WATCOM`) and the FreeRTOS kernel (`FREERTOS_KERNEL`, see
+[platforms/dos](../platforms/dos/README.md)), and DOSBox-X or PCem to run it.
+
+1. **File > New**, platform **MS-DOS Desktop (FreeRTOS multitasking)**, hardware Hercules or CGA.
+2. Choose **Multitasking desktop** (Task Manager, Control Panel, Clock, Calculator) or **Multitasking desktop with games
+   and applications** (also Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet).
+3. Press **Build & Run**. The first build compiles LVGL and takes several minutes. The result is `build/DWM.EXE`.
+
+**Use the desktop**
+
+| To | Do |
+|---|---|
+| Open the Start menu | F10, or click **Start**; arrows and Enter choose |
+| Switch windows | F6, or click the program's name in the menu bar |
+| Minimise / close | F9 / Alt+F4, or the `_` and `x` buttons (the menu bar `x` for a full-screen window) |
+| Move a window | drag its title bar |
+| End a program that hangs | Task Manager > select it > **End task** |
+| Change clock, background, sound device | Control Panel; **Test sound** plays three notes |
+| Use an application's menus | F2, or click the menu name (word processor, spreadsheet) |
+| Return to DOS | Start > **Exit to DOS** |
+
+At most seven programs run at once, fewer when memory is short (an expanded memory manager helps). On a 4.77 MHz 8088
+the screen is redrawn slowly: the Task Manager's list takes several seconds to appear.
+
+**Add your own program.** The programs are listed in `src/apps.cfg`, one per line:
+`id|Title|kind|folder|stack words|flags` (flags `1` starts it with the desktop). A `gfx` or `text` folder is the source
+folder of a DOS game project, so you edit the game's content there. Programs that write video memory or ports
+themselves cannot run in a window; see [design and limits](dos-multitasking.md).
+
+### Split screen (C64 and C128)
+
+A split screen cuts the VIC-II picture at a text row: for example a bitmap playfield on top and a text panel below. It is
+offered for the C64 (PAL), the C64 Ultimate and the C128 in 40 columns.
+
+1. *File > New Project*, choose the platform and hardware, then the template **Split screen (raster split)**. The project
+   holds a sample picture, `assets/split/screen.cmsplit`, and the `splitscreen` C library in `src/`.
+2. The **Split screen** editor opens the asset as the machine shows it. Drag the dashed line (or move **Split row**) to set
+   the first text row of the lower part (1 to 24).
+3. For each part choose the mode (**Text**, **Hires** or **Multicolor**), the border and the paper colour.
+4. In a picture part draw with **Pen** or **Fill**; a right click picks the colour. A hi-res cell of 8 x 8 pixels holds two
+   colours and a multicolour cell the paper and three more: a colour beyond that replaces the least used one, as on the
+   machine. In a text part choose **Text**, click a cell and type; each character keeps the ink it was typed with. Both
+   parts keep their pixels and text when you change the mode. Ctrl+Z and Ctrl+Y undo and redo.
+5. **Save**, then build. The build writes `src/split_screen.h` from the asset. The preview of the text uses a PC font; the
+   machine uses its own character set.
+
+![The Split screen editor](images/commodore/split-screen-editor.png)
+
+![The split screen program on a C64](images/commodore/split-screen.png)
+
+In your own C program call `split_start(row, &top, &bottom)` once, change the line with `split_set_row` and end with
+`split_stop` (see `splitscreen.h`). RetroBASIC has no statement for it: its C64 target has no graphics layer yet.
+
+### Dual screen (C128D and C128DCR)
+
+The C128D and C128DCR have two video chips: the VIC-II (40 columns, the composite or modulator output) and the VDC (80
+columns, the RGBI output). The dual screen editions put the program on one screen and its manual on the other.
+
+| Profile | Video memory | Templates |
+|---|---|---|
+| Commodore 128D, dual screen | 16 KB VDC | Spreadsheet, Word processor, Flip Fields, Twenty-one Table, Depot Shift (graphics) |
+| Commodore 128DCR, dual screen | 64 KB VDC | the same |
+
+* The spreadsheet and word processor run on the 80-column screen and the manual is on the 40-column screen.
+* The games run on the 40-column screen and the manual is on the 80-column screen.
+
+**Set up the two screens.** Connect the RGBI (TTL) output to an 80-column monitor and the composite or S-Video output to a
+second monitor or TV (or use a monitor with both inputs and switch between them). Each program selects its own screen,
+whatever the position of the **40/80 DISPLAY** key. In VICE, x128 has a window for each of the two video chips.
+
+**REU and cartridge.** These editions need a RAM expansion (REU) of 16 MB, which holds the manual pages, the game tiles and
+the spreadsheet or text copies; the cartridge image (`build/<name>.crt`, Magic Desk 128) fills it and starts the program.
+*Build and run* starts VICE with the cartridge and the REU. Without a REU the program says so on both screens. On real
+hardware, write the `.crt` to a cartridge or run it from an Ultimate II+ with the REU enabled.
+
+**Keys.** F5 and F7 turn the manual pages. In the applications F1 saves the document to the current REU slot, F3 loads it
+and F2 selects the next slot (up to 99 slots; the REU keeps them only while it has power). The dual screen spreadsheet has
+a smaller sheet (12 columns by 18 rows) because the manual and REU code take memory.
+
+![Spreadsheet on the 80-column screen and its manual on the 40-column screen](images/commodore/dual-spreadsheet.png)
+
+![Depot Shift on the 40-column screen, its manual on the 80-column screen](images/commodore/dual-depot-shift.png)
+
+**Edit the manual.** The pages are `assets/manual/manual.cmmanual`. The **Manual** editor lists the pages; the first line
+of a page is its heading and a text longer than a screen continues on the next one. Choose 40 or 80 **Columns** to see each
+screen exactly as the program lays it out, set the key line in **Footer**, then **Save** and build.
+
+![The Manual editor](images/commodore/manual-editor.png)
+
 
 ## 5. Editing assets
 
@@ -1218,7 +1356,7 @@ The text variants of a game are tested through the graphical build of the same e
 Choose the hardware **Amiga 1200, Workbench window, high resolution** in the same version for a window on an interlaced
 640 x 512 screen with art drawn for it. To change the art of a game, open **Window > Editors > Sprites**, pick
 `<game>_hires.cmsprites`, edit the 16 x 16 cells and **Build & Run**. See the
-[Amiga guide](platforms/amiga.md#high-resolution-workbench-editions-kickstart-31).
+[Amiga guide](platforms/amiga.md#high-resolution-workbench-editions).
 
 ## Spreadsheet example
 

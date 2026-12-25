@@ -137,6 +137,7 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
         new RetroProjectTemplate(Source.Petwin.PetwinFormSupport.FormTemplateId, "Text-mode form (petwin)", "A windowed form built in the designer from PETSCII-frame widgets: window, buttons, list, menu bar and more.", RetroSoftwareType.Desktop),
         new RetroProjectTemplate(Source.Gfxwin.GfxWinForm.TemplateId, "Graphical form (gfxwin)", "A GEOS-like pixel-graphics form built in the designer: title-barred windows, buttons, check boxes, text fields, lists, sliders, menu bar, icons and a pointer, in a proportional bitmap font (VIC-II hires; C128 VDC 640 x 200).", RetroSoftwareType.Desktop),
         new RetroProjectTemplate(Sound.SidTrackerProject.TemplateId, "Music tutorial: SID tracker (sound project)", "A music project: a SID player and an on-screen tracker that shows the song as it plays (40 columns; C128 also 80 columns; eight SIDs on the Ultimate). The song is edited in the Sound tab.", RetroSoftwareType.Desktop),
+        Source.SplitScreenProject.Template,
         new RetroProjectTemplate("sprite-game", "Sprite game", "A raster-synchronised game loop with sprites.", RetroSoftwareType.Game),
         new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle", "A turn-based grid puzzle with portable C rules and a cc65 text backend.", RetroSoftwareType.Game),
         Source.PortableGameTemplate.Harbor,

@@ -64,6 +64,8 @@ public class GfxBackend6502Tests
         // The native 1-bit functions exist only where RETRO_GFX_MONO_ART is defined (Macintosh, DOS Hercules, host).
         var header = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(games!, "retro_gfx.h")),
             @"#define RETRO_GFX_MONO_ART.*?retro_gfx_mono_active\(void\);", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+        header = System.Text.RegularExpressions.Regex.Replace(header, @"#ifdef RETRO_HIRES.*?#endif", "",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
         var functions = System.Text.RegularExpressions.Regex.Matches(header, @"^(?:int|void) (retro_gfx_\w+)\(", System.Text.RegularExpressions.RegexOptions.Multiline)
             .Select(match => match.Groups[1].Value)
             .ToList();
