@@ -56,6 +56,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         var templates = _meta.GetTemplates(version, hardware, softwareType)
             .Where(template => _form?.OffersTemplate(template.Id, hardware.Id) ?? true)
             .Where(template => RetroMachines.Offers(Id, hardware.Id, template.Id))
+            .Where(template => Id != Nes.Id || Nes.Offers(template.Id))
             .Where(template => Id != Lynx.Id || Lynx.Offers(template.Id))
             // The MOD tracker draws its own 640-wide hires screen: offered for the two machines, not for single display modes.
             .Where(template => template.Id != Sound.ModTrackerProject.TemplateId || hardware.Id is "amiga-500" or "amiga-1200")
@@ -178,6 +179,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             }
         }
 
+        if (Id == Nes.Id && !PortableGameTemplate.IsGame(templateId))
+        {
+            NesProject.AddRuntime(sourceFiles);
+        }
+
         if (Id == Lynx.Id && !PortableGameTemplate.IsGame(templateId))
         {
             LynxProject.AddRuntime(sourceFiles);
@@ -279,7 +285,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         Array.AsReadOnly(
             new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
                     ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20(), AtariSt.CreatePlatform(),
-                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create(), Lynx.Create() }
+                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create(), Nes.Create(), Lynx.Create() }
                 .Concat(RetroMachines.All.Select(RetroMachines.Create))
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 

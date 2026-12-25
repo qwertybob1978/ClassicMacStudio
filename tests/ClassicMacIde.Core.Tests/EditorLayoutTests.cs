@@ -89,6 +89,26 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void TheLynxShowsItsSpriteTileAndPaletteEditorsAndNoFormDesigner()
+    {
+        var game = EditorLayouts.Defaults("lynx", ProjectKind.Game, GameProfile.Platform);
+
+        Assert.True(game.Sprites && game.Tiles && game.Tests);
+        Assert.False(game.Designer || game.Flow);
+        Assert.True(PlatformEditors.For("lynx").Palette);
+    }
+
+    [Fact]
+    public void TheNesShowsItsTileSpriteAndPaletteDataEditorsAndNoFormDesigner()
+    {
+        var game = EditorLayouts.Defaults("nes", ProjectKind.Game, GameProfile.Platform);
+
+        Assert.True(game.Sprites && game.Tiles && game.Tests);
+        Assert.False(game.Designer || game.Flow);
+        Assert.False(PlatformEditors.For("nes").Palette); // the colours are chosen in nes.cmdata
+    }
+
+    [Fact]
     public void LevelEditorDefaultsToSpatialProfiles()
     {
         GameProfile[] spatial = [GameProfile.Puzzle, GameProfile.Strategy, GameProfile.RealTime,

@@ -36,7 +36,8 @@ public static partial class ClassicGameAssets
     private static readonly ClassicMacRgbColor[] AtariColors =
         [new(0, 0, 0), new(200, 120, 60), new(46, 158, 122), new(236, 236, 236)];
 
-    public static bool Handles(string? platformId) => platformId is ClassicComputers.Atari8Id or ClassicComputers.SpectrumId or Lynx.Id;
+    /// <remarks>The NES uses the same pipeline; its limits come from the palettes of <see cref="NesArt"/>.</remarks>
+    public static bool Handles(string? platformId) => platformId is ClassicComputers.Atari8Id or ClassicComputers.SpectrumId or Nes.Id or Lynx.Id;
 
     /// <summary>How the machine shows each of the 16 logical colours.</summary>
     public static IReadOnlyList<ClassicMacRgbColor> Palette(string platformId) => [.. Enumerable.Range(0, 16).Select(colour =>
@@ -142,14 +143,16 @@ public static partial class ClassicGameAssets
     /// <summary>Reduces the art of a new game project to the machine and writes the headers from it.</summary>
     internal static void Convert(Dictionary<string, string> files, string platformId)
     {
+        var nes = platformId == Nes.Id ? DataSet.FromJson(files[NesArt.PaletteFile]) : null;
         foreach (var name in files.Keys.Where(n => n.EndsWith(SpriteDataset.FileExtension, StringComparison.Ordinal)).ToArray())
         {
             var stem = Path.GetFileNameWithoutExtension(name);
             var set = SpriteDataset.FromJson(files[name]);
             for (var i = 0; i < set.Sprites.Count; i++)
                 foreach (var frame in set.Sprites[i].Frames)
-                    Reduce(platformId, frame, ScaleOf(stem, i));
-            var palette = Palette(platformId);
+                    if (nes is null) Reduce(platformId, frame, ScaleOf(stem, i));
+                    else NesArt.Reduce(nes, frame);
+            var palette = nes is null ? Palette(platformId) : NesArt.Shown(NesArt.Parse(nes).Colours);
             for (var i = 0; i < Math.Min(palette.Count, set.Palette.Count); i++) set.Palette[i] = palette[i];
             set.PlatformId = platformId;
             files[name] = set.ToJson();
@@ -160,7 +163,9 @@ public static partial class ClassicGameAssets
         {
             var document = System.Text.Json.Nodes.JsonNode.Parse(files[name])!;
             var tiles = TileSet.FromJson(document["Tiles"]!.GetValue<string>());
-            for (var i = 0; i < tiles.Count; i++) Reduce(platformId, tiles[i]);
+            for (var i = 0; i < tiles.Count; i++)
+                if (nes is null) Reduce(platformId, tiles[i]);
+                else NesArt.Reduce(nes, tiles[i]);
             document["Tiles"] = tiles.ToJson();
             files[name] = document.ToJsonString();
         }
@@ -221,7 +226,7 @@ public static partial class ClassicGameAssets
     {
         var source = Path.Combine(projectDirectory, sourceFolder);
         bool Has(string file) => File.Exists(Path.Combine(source, file));
-        var graphics = Has("retro_gfx_atari.c") || Has("retro_gfx_spectrum.c") || Has("retro_gfx_lynx.c");
+        var graphics = Has("retro_gfx_atari.c") || Has("retro_gfx_spectrum.c") || Has("retro_gfx_nes.c") || Has("retro_gfx_lynx.c");
         if (!graphics && !Has("retro_game_atari.c") && !Has("retro_game_spectrum.c") && !Has("retro_game_vic20.c")) return null;
         bool Asset(string file) => GameWorkspace.FindData(projectDirectory, sourceFolder, file) is not null;
         bool Any(string extension) => new[] { GameWorkspace.AssetsFolder, sourceFolder }.Any(folder =>
@@ -237,7 +242,8 @@ public static partial class ClassicGameAssets
 
         Add(EditorIds.Sprites, graphics && (art.Any(stem => Asset(stem + SpriteDataset.FileExtension)) || Has("expedition_art.h")));
         Add(EditorIds.Tiles, graphics && Has("expedition_maps.h"));
-        Add(EditorIds.Data, Has("expedition_data.h") || art.Any(stem => Has(stem + "_data.h") && Asset(stem + ".cmdata")));
+        Add(EditorIds.Data, Has("expedition_data.h") || art.Any(stem => Has(stem + "_data.h") && Asset(stem + ".cmdata")) ||
+            Has("nes_palette.h") && Asset("nes.cmdata"));
         Add(EditorIds.Level, Has("maze_level.h") && Any(LevelDocument.FileExtension));
         Add(EditorIds.Rules, Has("flip_rules.h") || Has("twentyone_rules.h"));
         Add(EditorIds.Hex, Has("watershed_map.h"));
@@ -259,7 +265,7 @@ public static partial class ClassicGameAssets
     /// </summary>
     public static IReadOnlyList<string> Refresh(string projectDirectory, string sourceFolder, string platformId)
     {
-        if (!ClassicComputers.Includes(platformId) && platformId != Lynx.Id) return [];
+        if (!ClassicComputers.Includes(platformId) && platformId != Nes.Id && platformId != Lynx.Id) return [];
         var source = Path.Combine(projectDirectory, sourceFolder);
         var written = new List<string>();
         string? Asset(string name) => GameWorkspace.FindData(projectDirectory, sourceFolder, name) is { } path ? File.ReadAllText(path) : null;
@@ -274,7 +280,9 @@ public static partial class ClassicGameAssets
             if (Handles(platformId) && Has("retro_gfx.h") && Asset(stem + SpriteDataset.FileExtension) is { } art)
             {
                 var set = SpriteDataset.FromJson(art);
-                var problems = set.Sprites.SelectMany((sprite, i) => sprite.Frames.SelectMany(frame => Problems(platformId, sprite.Name, frame, ScaleOf(stem, i)))).ToArray();
+                var problems = set.Sprites.SelectMany((sprite, i) => sprite.Frames.SelectMany(frame => platformId == Nes.Id
+                    ? NesArt.Problems(DataSet.FromJson(Asset(NesArt.PaletteFile) ?? throw new InvalidDataException($"Missing {NesArt.PaletteFile}.")), sprite.Name, frame)
+                    : Problems(platformId, sprite.Name, frame, ScaleOf(stem, i)))).ToArray();
                 EditorAssetExport.RequireValid(problems);
                 WriteArtHeader(stem, set, name => Has(name) ? File.ReadAllText(Path.Combine(source, name)) : null, Write);
             }
@@ -283,7 +291,10 @@ public static partial class ClassicGameAssets
                 Write(stem + "_data.h", stem == "depot" ? DepotLevelPack.Export(DataSet.FromJson(data)) : DataTableExporters.ToC(DataSet.FromJson(data)));
         }
 
-        if (Handles(platformId) && Has("retro_gfx.h") && Has("expedition_data.h"))
+        // The NES palette header follows its data set; art drawn outside the palettes is reported above.
+        if (platformId == Nes.Id && Asset(NesArt.PaletteFile) is { } nesColours) Write(NesArt.HeaderFile, NesArt.Header(DataSet.FromJson(nesColours)));
+
+        if (Handles(platformId) && platformId != Nes.Id && Has("retro_gfx.h") && Has("expedition_data.h"))
             EditorAssetExport.RequireValid(WorkshopProblems(platformId, projectDirectory, sourceFolder));
 
         if (platformId == Lynx.Id && Asset(LynxArt.PaletteFile) is { } colours)

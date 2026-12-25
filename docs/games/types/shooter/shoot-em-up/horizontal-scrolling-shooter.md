@@ -68,3 +68,13 @@ Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and 
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Nintendo NES
+
+The pad flies, A fires, Start pauses and Select restarts. Speed on the NES: about 17 game steps a second, so it plays much slower than the other editions. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
+
+![Canyon Strike on the NES](../../../../images/platforms/nes-canyon-strike.png)
+
+## Atari Lynx
+
+The pad flies, A fires and Option 2 starts again. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

@@ -39,6 +39,10 @@ public partial class MainWindow
         new("mac", "Mac game sprite 16x16 (16 logical colors)", 16, 16, 16, RetroPalette.Commodore64),
         new("atari-st", "Atari ST sprite 16x16 (16 colors)", 16, 16, 16, RetroPalette.Commodore64),
         new("atari-st", "Atari ST monochrome 16x16 (1-bit)", 16, 16, 2, RetroPalette.GrayRamp(2)),
+        new("nes", "NES sprite 8x8 (3 colours and clear)", 8, 8, 16, RetroPalette.NesGame),
+        new("nes", "NES metasprite 16x16 (four 8x8 sprites)", 16, 16, 16, RetroPalette.NesGame),
+        new("lynx", "Lynx Suzy sprite 8x8 (15 colours and clear)", 8, 8, 16, RetroPalette.LynxGame),
+        new("lynx", "Lynx Suzy sprite 16x16 (15 colours and clear)", 16, 16, 16, RetroPalette.LynxGame),
         new("msx", "MSX1 sprite 16x16 (1 colour, TMS9918)", 16, 16, 16, RetroPalette.Tms9918),
         new("msx", "MSX2 sprite 16x16 (colour per line)", 16, 16, 16, RetroPalette.Msx2Game),
         new("msx", "MSX1 tile 8x8 (screen 2, 2 colours per row)", 8, 8, 16, RetroPalette.Tms9918),
@@ -386,7 +390,15 @@ public partial class MainWindow
             var bitmap = _pixelEditor!.Bitmap;
             var name = SpriteName;
             string text;
-            if (CurrentSpriteFormat.Name.Contains("sprite 16x16", StringComparison.Ordinal) &&
+            if (CurrentSpriteFormat.PlatformId == "nes")
+            {
+                text = NesSpriteExporters.TilesC(name, [bitmap]);
+            }
+            else if (CurrentSpriteFormat.PlatformId == "lynx")
+            {
+                text = LynxSpriteExporters.SpritesC(name, [bitmap]);
+            }
+            else if (CurrentSpriteFormat.Name.Contains("sprite 16x16", StringComparison.Ordinal) &&
                 CurrentSpriteFormat.PlatformId == "msx")
             {
                 text = MsxSpriteExporters.SpriteC(name, bitmap, CurrentSpriteFormat.Name.StartsWith("MSX2", StringComparison.Ordinal));

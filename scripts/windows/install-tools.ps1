@@ -13,7 +13,7 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32
-    fuse hatari atari-gcc arcem rpcemu openmsx
+    fuse hatari atari-gcc arcem rpcemu openmsx mesen retroarch
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -119,7 +119,7 @@ function Save-Download([string]$url, [string]$name) {
     return $target
 }
 
-# A real download starts with the signature of a zip (PK), a program (MZ) or an xz archive; a web page does not.
+# A real download starts with the signature of a zip (PK), a program (MZ), an xz or a 7z archive; a web page does not.
 function Test-Archive([string]$path) {
     if (-not (Test-Path $path)) { return $false }
     $stream = [IO.File]::OpenRead($path)
@@ -127,7 +127,7 @@ function Test-Archive([string]$path) {
         $head = New-Object byte[] 6
         $read = $stream.Read($head, 0, 6)
         if ($read -lt 4) { return $false }
-        return ($head[0] -eq 0x50 -and $head[1] -eq 0x4B) -or ($head[0] -eq 0x4D -and $head[1] -eq 0x5A) -or ($head[0] -eq 0xFD -and $head[1] -eq 0x37 -and $head[2] -eq 0x7A)
+        return ($head[0] -eq 0x50 -and $head[1] -eq 0x4B) -or ($head[0] -eq 0x4D -and $head[1] -eq 0x5A) -or ($head[0] -eq 0xFD -and $head[1] -eq 0x37 -and $head[2] -eq 0x7A) -or ($head[0] -eq 0x37 -and $head[1] -eq 0x7A -and $head[2] -eq 0xBC -and $head[3] -eq 0xAF)
     }
     finally { $stream.Dispose() }
 }
@@ -253,7 +253,7 @@ function Invoke-OpenCbmSetup([string]$program, [string[]]$arguments) {
 $core = [ordered]@{}
 
 $core['cc65'] = @{
-    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128, VIC-20, Atari 8-bit and Apple II)'
+    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128, VIC-20, Atari 8-bit, Apple II and NES)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'cc65') { param($d) Has-File (Join-Path $d 'bin') @('cl65.exe') } 1 }
     Install = {
         $zip = Save-Download 'https://sourceforge.net/projects/cc65/files/cc65-snapshot-win64.zip/download' 'cc65-snapshot-win64.zip'
@@ -508,6 +508,45 @@ $core['openmsx'] = @{
             destination = Join-Path $ToolsRoot 'openmsx'
         }
         Install-VerifiedZip @release
+    }
+}
+
+$core['mesen'] = @{
+    Setting = 'mesen'; Label = 'Mesen (NES emulator; cartridges need no ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'mesen') { param($d) Has-File $d @('Mesen.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/SourMesen/Mesen2/releases/download/2.1.1/Mesen_2.1.1_Windows.zip'
+            name = 'Mesen_2.1.1_Windows.zip'
+            sha256 = '23CCC2BC060B663C68DAD3A8C5D6DA7D23A50F872D04F135BAFA2B04FF7D5CBE'
+            destination = Join-Path $ToolsRoot 'mesen'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['retroarch'] = @{
+    Setting = 'retroarch'; Label = 'RetroArch with the Handy core (Atari Lynx emulator; needs no boot ROM; about 430 MB to download)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'retroarch') { param($d) (Has-File $d @('retroarch.exe')) -and (Has-File $d @('cores\handy_libretro.dll')) } 1 }
+    Install = {
+        # libretro's stable release: the program, and the archive of all cores, of which only Handy is unpacked.
+        $base = 'https://buildbot.libretro.com/stable/1.22.2/windows/x86_64'
+        $program = Save-Download "$base/RetroArch.7z" 'RetroArch-1.22.2-win64.7z'
+        $cores = Save-Download "$base/RetroArch_cores.7z" 'RetroArch_cores-1.22.2-win64.7z'
+        if ((Get-FileHash -LiteralPath $program -Algorithm SHA256).Hash -ne 'B2139B1D0F9D4526DC6B5CE23CBB3EFDC766096FA6F2C3DF016818B486AC6372' -or
+            (Get-FileHash -LiteralPath $cores -Algorithm SHA256).Hash -ne '86B871E11B9B4772AC644B40A38F2C8E9449DA1F355EAE7DA08AA061148547B0') {
+            throw 'The checksum of the RetroArch download did not match the verified release.'
+        }
+
+        $destination = Join-Path $ToolsRoot 'retroarch'
+        Expand-Into $program $destination -FlattenSingleFolder
+        $unpacked = Join-Path $downloads 'retroarch-core'
+        if (Test-Path $unpacked) { Remove-Item $unpacked -Recurse -Force }
+        New-Item -ItemType Directory -Force -Path $unpacked, (Join-Path $destination 'cores') | Out-Null
+        & (Get-Command tar.exe).Source -xf $cores -C $unpacked 'RetroArch-Win64/cores/handy_libretro.dll'
+        if ($LASTEXITCODE -ne 0) { throw "tar could not extract the Handy core from $cores." }
+        Copy-Item (Join-Path $unpacked 'RetroArch-Win64\cores\handy_libretro.dll') (Join-Path $destination 'cores')
+        Remove-Item $unpacked -Recurse -Force
     }
 }
 

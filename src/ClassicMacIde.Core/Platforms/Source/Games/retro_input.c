@@ -14,6 +14,8 @@
 #include <stdlib.h>
 #elif defined(__MSX__)
 #include "retro_msx.h"
+#elif defined(__NES__)
+#include "retro_nes.h"
 #elif defined(__LYNX__)
 #include <lynx.h>
 #endif
@@ -144,6 +146,17 @@ static void devices(unsigned int bits[5])
         if (JOY_RIGHT(j)) bits[4] |= BIT(8);
         if (JOY_BTN_1(j)) bits[4] |= BIT(1);
         if (JOY_BTN_2(j)) bits[4] |= BIT(2);
+    }
+#elif defined(__NES__)
+    /* The first controller is joystick 1 and 2. */
+    unsigned char i, pad = nes_pad();
+    for (i = 1; i <= 2; ++i) if (requested[i]) {
+        if (pad & NES_UP) bits[i] |= BIT(5);
+        if (pad & NES_DOWN) bits[i] |= BIT(6);
+        if (pad & NES_LEFT) bits[i] |= BIT(7);
+        if (pad & NES_RIGHT) bits[i] |= BIT(8);
+        if (pad & NES_A) bits[i] |= BIT(1);
+        if (pad & NES_B) bits[i] |= BIT(2);
     }
 #elif defined(__LYNX__)
     /* The direction pad and buttons A and B are joystick 1 and 2. */

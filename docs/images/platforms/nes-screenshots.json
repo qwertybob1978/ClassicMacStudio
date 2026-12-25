@@ -1,0 +1,82 @@
+{
+  "machine": "NES / Famicom, NTSC (emulated)",
+  "emulator": "Mesen 2.1.1, headless test runner",
+  "firmware": "none (the console has no ROM)",
+  "compiler": "cc65 2.19",
+  "projectCommit": "the commit that adds these files",
+  "resolution": "256 x 240",
+  "colourMode": "2C02 palette",
+  "captureMethod": "emu.takeScreenshot() after scripted controller input",
+  "images": [
+    {
+      "file": "nes-cellar-chase.png",
+      "game": "cellar-chase",
+      "romSha256": "5cf0b365e922a1b6eeed286465f531c9cc59fbb8912aa2f8135632953e4ae1a8"
+    },
+    {
+      "file": "nes-starfall-guard.png",
+      "game": "starfall-guard",
+      "romSha256": "1578aaadc6876c5370f2dc557d97ce9924c25b1aa23269c4f4ee8ba894b5a70a"
+    },
+    {
+      "file": "nes-ember-ledges.png",
+      "game": "ember-ledges",
+      "romSha256": "59556407ccb56af35ed906339812db4e877eb44c7bb3fef2baec2a01c66acfee"
+    },
+    {
+      "file": "nes-canyon-strike.png",
+      "game": "canyon-strike",
+      "romSha256": "6780ddec1e024e8eaebe8ac90460abb34b4c6a30ede02951f745c1bab7f75c3c"
+    },
+    {
+      "file": "nes-torchlight-crypt.png",
+      "game": "torchlight-crypt",
+      "romSha256": "83e381ca74837b3925a0ead52c0ca4a086d4f7bc363cf96dff9c4d43745eea6b"
+    },
+    {
+      "file": "nes-comet-courier.png",
+      "game": "comet-courier",
+      "romSha256": "8dbe2f0fbffc4b7cbc11c04333f809a1379c10ae5b2269dd4504493f190b1a75"
+    },
+    {
+      "file": "nes-depot-shift.png",
+      "game": "depot-shift",
+      "romSha256": "45197253cb110509647ed46587d44a2330c27dc648c8d1b9ed9a8065d88a663b"
+    },
+    {
+      "file": "nes-flip-fields.png",
+      "game": "flip-fields",
+      "romSha256": "60a0f247f33911683dfa3a3df9cf0d7b586070739735942d52ac38a2e3f9ff4c"
+    },
+    {
+      "file": "nes-twentyone-table.png",
+      "game": "twentyone-table",
+      "romSha256": "29c2f9588ba9d97e03385cbed076670be17a70e77c23a98480e89ba4f8135a24"
+    },
+    {
+      "file": "nes-lucky-reels.png",
+      "game": "lucky-reels",
+      "romSha256": "f70492765375d29f152095983b8b3b90a78135f84bb28cc3e131ab8a8b190913"
+    },
+    {
+      "file": "nes-bellroot-caravan.png",
+      "game": "bellroot-caravan",
+      "romSha256": "87b39f99dd941a4d826fe56ffe770b99570aa350fb66d75618bbbfa338bfd100"
+    },
+    {
+      "file": "nes-floodplain-signals.png",
+      "game": "floodplain-signals",
+      "romSha256": "75545e479bbd923bf5689fd9df766f1c2e9aadc6589a0679429ad4fad9b9b9fe"
+    },
+    {
+      "file": "nes-kiln-circuit.png",
+      "game": "kiln-circuit",
+      "romSha256": "e7926108a20def39d136ac25a53fbbacc3ba93879f02ab5d286bd476c47a5809"
+    },
+    {
+      "file": "nes-glass-archive.png",
+      "game": "glass-archive",
+      "romSha256": "b73d19ed620de1341447b643507aa40e2c89d68fe4f66d75061cee2ddf1e7c97"
+    }
+  ]
+}

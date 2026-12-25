@@ -68,6 +68,8 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
+| [Nintendo NES](platforms/nes.md) | cc65, Mesen |
+| [Atari Lynx](platforms/lynx.md) | cc65, Handy (RetroArch) |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
@@ -119,6 +121,17 @@ editions of the games and Mars Conquest's own 640 x 400 edition, and has no Pale
 For MSX1 / MSX2 choose a cartridge profile (runs in openMSX with no ROMs of your own) or an MSX-DOS disk profile, then
 a template; see the [MSX guide](platforms/msx.md). **Sprites** and **Tiles** offer the MSX1 and MSX2 VDP formats and
 report a picture that breaks the colour limits (one colour per sprite or sprite line, two per tile row on MSX1).
+
+For Nintendo NES choose NTSC or PAL, then the text program or one of the games. Set the colours in **Data**
+(`nes.cmdata`: the console colour behind each art colour and four palettes of three), draw in **Sprites** and **Tiles**
+(8 x 8 tiles of one palette each), then **Build & Run**. The controller takes the place of the keyboard, and
+`build/eprom/` holds the chip image for an EPROM programmer. See the [NES guide](platforms/nes.md) and the
+[first cartridge tutorial](../tutorial/guides/nes-first-cartridge.md).
+
+For Atari Lynx choose the text program or one of the ten games. Set the colours in **Palette** (`palette.cmspal`, the
+16 logical colours of the art), draw in **Sprites** and **Tiles**, then **Build & Run**. The pad and the A, B, Option 1,
+Option 2 and Pause buttons take the place of the keyboard, and `build/eprom/` holds the cartridge image without its
+header. See the [Lynx guide](platforms/lynx.md) and the [first cartridge tutorial](../tutorial/guides/lynx-first-cartridge.md).
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.

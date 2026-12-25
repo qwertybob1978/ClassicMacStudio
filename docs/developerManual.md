@@ -51,6 +51,8 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [Acorn Archimedes](platforms/archimedes.md) | GCCSDK APCS-26, ArcEm |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](platforms/msx.md) | Z88DK, openMSX |
+| [Nintendo NES](platforms/nes.md) | cc65, Mesen |
+| [Atari Lynx](platforms/lynx.md) | cc65, Handy (RetroArch) |
 | [Commodore PET](platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |
@@ -1547,6 +1549,45 @@ is `archimedes`, so editors, palette, sound chip (`vidc`) and game backends are 
   the application in HostFS, a boot task and a CMOS file that boots HostFS.
 - Tests: `AcornTests`. Set `CMS_RISCOS_BUILD` to a folder (and `RISCOS_GCC`) to build every template with the real
   compiler.
+
+## Atari Lynx
+
+`Platforms/Source/Lynx.cs` holds the platform `lynx` with its one profile, the list of offered games and the build plan
+(`cl65 -t lynx`, `-Ors`; `-Oi` makes cc65 2.19 emit an out-of-range branch). cc65 supplies the start-up code, the
+encrypted boot loader and the 64-byte `.lnx` header.
+
+| File | Content |
+|---|---|
+| `Games/retro_gfx_lynx.c` | The `retro_gfx.h` backend: Suzy sprites, a retained tile map, text, rectangles and sprites, the buttons as key events, two Mikey channels for sound. |
+| `Source/LynxProject.cs` | `lynx_view.h` (how each game maps onto 160 x 102), key defines, on-screen legends and two cheaper map loops. A replacement whose source line is gone throws. |
+| `Source/LynxArt.cs` | The default palette and the generated `lynx_palette.h`. |
+| `Source/LynxCartridge.cs` | `.lnx` header check and the headerless `.lyx` ROM. |
+| `Assets/LynxSpriteExporters.cs` | Literal four-bit Suzy data for the Sprites and Tiles editors. |
+| `Emulators/RetroArchRunner.cs` | Starts RetroArch with the Handy core. |
+
+The console has no tile map hardware, and drawing a whole field of tiles takes about ten video frames. The backend
+therefore keeps, for each of the two screen buffers, a bit per cell that is out of date and the places of the sprites,
+and draws everything only after a camera move, a changed rectangle or a new screen. A game that redraws unchanged cells
+costs almost nothing; one that clears the screen every step does not profit. Tests: `LynxPlatformTests`.
+
+## Nintendo NES
+
+`Platforms/Source/Nes.cs` holds the platform `nes` with the profiles `nes-ntsc` and `nes-pal`, the list of offered games
+and the build plan (`cl65 -t nes -C build/nes.cfg`, `-Oirs`, `-DNES_PAL=1` for PAL).
+
+| File | Content |
+|---|---|
+| `Source/Nes/nes_crt0.s`, `nes.cfg` | Own start-up code, NMI handler and memory map: NES 2.0 header (mapper 1, 32 KB PRG, 8 KB CHR-RAM, 8 KB PRG-RAM), C stack `$0500`-`$07FF`, variables in PRG-RAM. |
+| `Games/retro_gfx_nes.c`, `retro_nes.h` | The `retro_gfx.h` backend: CHR-RAM tiles, a name table shadow with a queue drained in the NMI, hardware sprites, controller as key events, APU sound. |
+| `Source/NesArt.cs` | `nes.cmdata` (colours and palettes), the generated `nes_palette.h`, art reduction and validation. |
+| `Source/NesProject.cs` | What a NES project changes in the shared sources: key defines, on-screen legends, cheaper map drawing. A replacement whose source line is gone throws. |
+| `Source/NesCartridge.cs` | iNES reader and EPROM export. |
+| `Assets/NesSpriteExporters.cs` | CHR export of the Sprites and Tiles editors. |
+| `Emulators/MesenRunner.cs` | Starts Mesen. |
+
+Frame budget: the NMI writes at most 40 changed cells; a larger change repaints with rendering off. The CPU, not the
+video, limits the action games, which call `retro_gfx_present()` once per game step. To add a bank-switched board,
+change `nes.cfg`, the MMC1 setup in `nes_crt0.s` and `NesCartridge` together. Tests: `NesPlatformTests`.
 
 ## MSX1 and MSX2
 

@@ -75,3 +75,15 @@ The Tests pane generates one control script per ending and runs it headless on t
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Nintendo NES
+
+The pad runs, A jumps and B fires. Speed on the NES: about 30 game steps a second. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
+
+![Comet Courier on the NES](../../../../images/platforms/nes-comet-courier.png)
+
+## Atari Lynx
+
+The pad runs, A jumps and B fires. The screen is a window that follows the courier. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
+
+![Comet Courier on the Atari Lynx](../../../../images/platforms/lynx-comet-courier.png)

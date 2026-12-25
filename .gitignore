@@ -173,8 +173,15 @@ images/
 !/docs/images/platforms/bbc-breakwater-ledger.png
 !/docs/images/platforms/cpc-spreadsheet.png
 !/docs/images/platforms/trs80-text-program.png
+!/docs/images/platforms/nes-*.png
+!/docs/images/platforms/nes-screenshots.json
 !/docs/images/platforms/trs80-spreadsheet.png
 !/docs/images/platforms/trs80-breakwater-ledger.png
+!/docs/images/platforms/lynx-screenshots.json
+!/docs/images/platforms/lynx-cellar-chase.png
+!/docs/images/platforms/lynx-comet-courier.png
+!/docs/images/platforms/lynx-starfall-guard.png
+!/docs/images/platforms/lynx-twentyone-table.png
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

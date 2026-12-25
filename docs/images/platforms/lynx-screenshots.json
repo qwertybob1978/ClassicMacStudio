@@ -1,0 +1,32 @@
+{
+  "machine": "Atari Lynx (emulated)",
+  "emulator": "Handy libretro core of the RetroArch 1.22.2 release",
+  "firmware": "none (no boot ROM)",
+  "compiler": "cc65 2.19",
+  "projectCommit": "the commit that adds these files",
+  "resolution": "160 x 102, stored at 3x",
+  "colourMode": "16 of 4096 colours",
+  "captureMethod": "video output of the core after scripted button input, run by a small libretro test host",
+  "images": [
+    {
+      "file": "lynx-cellar-chase.png",
+      "game": "cellar-chase",
+      "romSha256": "5fc91ec0d43168467799a31223caa3d93977939b478103b7f4458fc98c8b81c4"
+    },
+    {
+      "file": "lynx-starfall-guard.png",
+      "game": "starfall-guard",
+      "romSha256": "52bc7bc62f11b8aec0025cdbdf79cbd083367757aa06ecf63699424f8489176b"
+    },
+    {
+      "file": "lynx-comet-courier.png",
+      "game": "comet-courier",
+      "romSha256": "3ba685284050c8b83cf3bd003851185617c3b2869221dc60d4883d8b3f22fd11"
+    },
+    {
+      "file": "lynx-twentyone-table.png",
+      "game": "twentyone-table",
+      "romSha256": "8346322067128168631d431e81f26c853128b6f0bba3d4bafab0e1480bb4d232"
+    }
+  ]
+}

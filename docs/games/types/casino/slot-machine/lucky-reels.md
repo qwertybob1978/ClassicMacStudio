@@ -51,3 +51,13 @@ A bright bouncy tune, a click for the bet, a tick for a held reel, a rising whir
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Nintendo NES
+
+Up or B changes the bet, A spins, Left, Down and Right hold the three reels and Start shows the pay table. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
+
+![Lucky Reels on the NES](../../../../images/platforms/nes-lucky-reels.png)
+
+## Atari Lynx
+
+Up or B set the bet, A spins, Left, Down and Right hold a reel and Pause shows the pay table. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.

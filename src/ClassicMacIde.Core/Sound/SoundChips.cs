@@ -31,6 +31,7 @@ public sealed record SoundChip(
         "ay8910" => SoundTables.PsgPeriod(SoundSynth.MidiToHz(midi)),
         "msxpsg" => SoundTables.PsgPeriod(SoundSynth.MidiToHz(midi), SoundTables.MsxPsgClock),
         "applespk" => SoundTables.AppleHalfPeriodCycles(SoundSynth.MidiToHz(midi)),
+        "nesapu" => SoundTables.PsgPeriod(SoundSynth.MidiToHz(midi), 1789773) - 1,
         // Half period of the square wave in microseconds (the timer of a Mikey audio channel).
         "mikey" => (int)Math.Round(500000 / SoundSynth.MidiToHz(midi)),
         "macsnd" => midi,
@@ -59,6 +60,7 @@ public static class SoundChips
         new("ay8910", "General Instrument AY-3-8910 (Mockingboard, CP/M, MSX)", 3, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Tone/Noise mixer", "Volume 0..15", "Envelope shape", "Envelope period"], 24, 108, Common, 128, SoundExportFormat.Psg, "Three tone channels, one noise generator."),
         new("pokey", "Atari POKEY", 4, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Distortion", "Volume 0..15"], 36, 96, ["Volume"], 128, null, "Four channels; 8-bit dividers."),
         new("msxpsg", "MSX PSG (AY-3-8910 / YM2149, 3 voices)", 3, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Tone/Noise mixer", "Volume 0..15", "Envelope shape", "Envelope period"], 24, 108, Common, 128, SoundExportFormat.Psg, "The built-in sound of every MSX: three tone channels, one noise generator."),
+        new("nesapu", "NES APU (2 pulse voices and noise)", 3, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Volume 0..15", "Pitch"], 33, 108, ["Arpeggio"], 128, null, "The games play the tune on pulse 1, effects on pulse 2 and hits on the noise channel; the preview is the generic synth."),
         new("mikey", "Atari Lynx Mikey (4 voices)", 4, SoundChannelKind.Tone | SoundChannelKind.Noise, ["Volume 0..127", "Pitch"], 36, 108, ["Arpeggio"], 128, null, "The games play the tune on channel A and effects on channel B; the preview is the generic synth."),
         new("applespk", "Apple II speaker ($C030)", 1, SoundChannelKind.Tone, ["Pitch"], 36, 96, ["Arpeggio"], 256, SoundExportFormat.AppleSpeaker, "1-bit; CPU is busy while playing."),
         new("vidc", "Acorn VIDC sound (RISC OS voices)", 2, SoundChannelKind.Tone, ["Pitch"], 36, 96, ["Arpeggio"], 256, null, "The games play tones on two of the RISC OS voices; the preview is the generic synth."),
@@ -85,6 +87,7 @@ public static class SoundChips
             "mac" => ["macsnd"],
             "archimedes" => ["vidc"],
             "msx" => ["msxpsg"],
+            "nes" => ["nesapu"],
             "lynx" => ["mikey"],
             _ => [],
         };

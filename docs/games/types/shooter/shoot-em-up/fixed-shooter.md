@@ -65,3 +65,15 @@ Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and 
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Nintendo NES
+
+The pad moves (letting go stops), A fires, Start pauses and Select restarts. Speed on the NES: about 23 game steps a second, so it plays slower than the other editions. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
+
+![Starfall Guard on the NES](../../../../images/platforms/nes-starfall-guard.png)
+
+## Atari Lynx
+
+The pad moves, A fires, Option 1 or Pause pauses and Option 2 starts again. The action games redraw only a few times a second and play slower than elsewhere. Colours are in `assets/palettes/palette.cmspal`. See the [Lynx guide](../../../../platforms/lynx.md) for what has been tried.
+
+![Starfall Guard on the Atari Lynx](../../../../images/platforms/lynx-starfall-guard.png)
