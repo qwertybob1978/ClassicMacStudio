@@ -85,6 +85,26 @@ public sealed class LevelContentTests
         }
     }
 
+    [Fact]
+    public void EveryCellarChaseMazeLetsTheKeeperEatEveryDot()
+    {
+        var sources = PortableGameTemplate.ReadSourceFiles("retro_gfx_host.c", PortableGameTemplate.MazeId);
+        var layouts = new HashSet<string>();
+        foreach (var name in new[] { "maze", "maze2", "maze3" })
+        {
+            var level = ClassicMacIde.Core.Assets.LevelDocument.FromJson(sources[name + ".cmlevel"]);
+            var symbols = level.Cells.Select(cell => (char)level.Tiles[cell].Value).ToArray();
+            foreach (var item in level.Objects) symbols[item.Y * level.Width + item.X] = (char)item.Symbol!.Value;
+            var map = symbols.Chunk(level.Width).Select(row => new string(row)).ToArray();
+            Assert.True(layouts.Add(string.Concat(map)), name);
+            var keeper = level.Objects.Single(item => item.Symbol == (byte)'P');
+            var reached = Flood(map, (keeper.X, keeper.Y), "#");
+            for (var y = 0; y < map.Length; y++)
+            for (var x = 0; x < map[y].Length; x++)
+                Assert.True(map[y][x] == '#' || reached.Contains((x, y)), $"{name}: ({x}, {y}) is cut off");
+        }
+    }
+
     private static HashSet<(int X, int Y)> Flood(string[] map, (int X, int Y) start, string walls)
     {
         var seen = new HashSet<(int X, int Y)> { start };

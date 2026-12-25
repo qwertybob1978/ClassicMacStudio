@@ -357,6 +357,14 @@ internal static class PortableGameTemplate
             var level = LevelDocument.FromJson(sources["maze.cmlevel"]);
             var platform = WorkshopGameAssets.PlatformFor(backend, hardwareId);
             sources["maze_level.h"] = LevelProjectAssets.MazeLevelHeader(level, platform);
+            foreach (var name in new[] { "maze2", "maze3" })
+            {
+                using var nextStream = assembly.GetManifestResourceStream($"ClassicMacIde.Games.{name}.cmlevel")
+                    ?? throw new InvalidOperationException("Missing Cellar Chase level.");
+                using var nextReader = new StreamReader(nextStream);
+                sources[name + ".cmlevel"] = nextReader.ReadToEnd();
+                sources[name + "_level.h"] = LevelProjectAssets.MazeLevelHeader(LevelDocument.FromJson(sources[name + ".cmlevel"]), platform);
+            }
             if (graphics) sources["maze_art.h"] = LevelProjectAssets.MazeArtHeader(level, SpriteDataset.FromJson(sources["maze.cmsprites"]));
         }
         var dataName = baseId switch

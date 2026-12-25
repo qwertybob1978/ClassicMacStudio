@@ -7,11 +7,14 @@
 #include <string.h>
 
 #include "maze_level.h"
+#include "maze2_level.h"
+#include "maze3_level.h"
 
 #define MAZE_W MAZE_LEVEL_WIDTH
 #define MAZE_H MAZE_LEVEL_HEIGHT
 #define MAZE_CELL 8
 #define MAZE_GHOSTS 2
+#define MAZE_LEVELS 3 /* maze, maze2 and maze3 (.cmlevel files of the Level editor) */
 #define MAZE_READY_FRAMES 60
 #define MAZE_FRIGHT_FRAMES 300
 #define MAZE_WALL_CELL 1
@@ -31,7 +34,7 @@ static unsigned char ghost_pause[MAZE_GHOSTS];
 static signed char want = -1;
 static unsigned short dots_left, frame_count, fright, ready;
 static unsigned long score;
-static unsigned char lives;
+static unsigned char lives, maze_level;
 static signed char maze_outcome;
 static unsigned long maze_seed = 12345ul;
 static const signed char step_x[4] = {0, 1, 0, -1};
@@ -54,20 +57,27 @@ static void maze_place(void)
     keeper_actor.x = start_x[0]; keeper_actor.y = start_y[0]; keeper_actor.dir = -1;
     for (i = 0; i < MAZE_GHOSTS; ++i) {
         ghost_actor[i].x = start_x[i + 1]; ghost_actor[i].y = start_y[i + 1]; ghost_actor[i].dir = -1;
-        ghost_pause[i] = (unsigned char)(i * 30);
+        ghost_pause[i] = (unsigned char)(i * (30 - maze_level * 10));
     }
     want = -1;
     fright = 0;
     ready = MAZE_READY_FRAMES;
 }
 
-static void maze_reset(void)
+static const char *maze_row(unsigned char y)
+{
+    return maze_level == 0 ? maze_rows[y] : maze_level == 1 ? maze2_rows[y] : maze3_rows[y];
+}
+
+static void maze_load(void)
 {
     unsigned char x, y, c;
+    const char *row;
     dots_left = 0;
     for (y = 0; y < MAZE_H; ++y) {
+        row = maze_row(y);
         for (x = 0; x < MAZE_W; ++x) {
-            c = (unsigned char)maze_rows[y][x];
+            c = (unsigned char)row[x];
             maze_cells[y * MAZE_W + x] = c == '#' ? MAZE_WALL_CELL : c == '.' ? MAZE_DOT_CELL : c == 'o' ? MAZE_PELLET_CELL : 0;
             if (c == '.' || c == 'o') ++dots_left;
             if (c == 'P') { start_x[0] = (short)(x * MAZE_CELL); start_y[0] = (short)(y * MAZE_CELL); }
@@ -75,12 +85,18 @@ static void maze_reset(void)
             if (c == 'B') { start_x[2] = (short)(x * MAZE_CELL); start_y[2] = (short)(y * MAZE_CELL); }
         }
     }
+    maze_place();
+}
+
+static void maze_reset(void)
+{
+    maze_level = 0;
     score = 0;
     lives = 3;
     frame_count = 0;
     maze_outcome = 0;
     maze_seed = 12345ul;
-    maze_place();
+    maze_load();
 }
 
 static int aligned(const MazeActor *actor)
@@ -98,7 +114,7 @@ static void keeper_step(void)
         cy = keeper_actor.y / MAZE_CELL;
         cell = &maze_cells[cy * MAZE_W + cx];
         if (*cell == MAZE_DOT_CELL || *cell == MAZE_PELLET_CELL) {
-            if (*cell == MAZE_PELLET_CELL) { score += 50; fright = MAZE_FRIGHT_FRAMES; }
+            if (*cell == MAZE_PELLET_CELL) { score += 50; fright = (unsigned short)(MAZE_FRIGHT_FRAMES - maze_level * 90); }
             else score += 10;
             *cell = 0;
             --dots_left;
@@ -180,7 +196,10 @@ static void maze_tick(void)
     for (i = 0; i < MAZE_GHOSTS; ++i) ghost_step(i);
     maze_collide();
     if (fright) --fright;
-    if (dots_left == 0) maze_outcome = 1;
+    if (dots_left == 0 && !maze_outcome) {
+        if (maze_level + 1 >= MAZE_LEVELS) maze_outcome = 1;
+        else { ++maze_level; fright = 0; maze_load(); }
+    }
 }
 
 #ifdef RETRO_TEST_HOOKS
@@ -195,7 +214,7 @@ static int test_ending(void)
 }
 static void test_dump(void)
 {
-    printf("score=%lu\nlives=%u\ndots=%u\noutcome=%d\n", score, (unsigned)lives, (unsigned)dots_left, (int)maze_outcome);
+    printf("score=%lu\nlives=%u\ndots=%u\noutcome=%d\nlevel=%u\n", score, (unsigned)lives, (unsigned)dots_left, (int)maze_outcome, (unsigned)maze_level);
 }
 #endif
 #endif

@@ -2,7 +2,8 @@
 
 **Cellar Chase** is an original real-time maze chase and the first game that
 needs the graphics layer: there is no text version. Steer the lantern keeper
-through a 27×17 cellar, eat every dot, and avoid two ghosts. The two power
+through three 27×17 cellars in turn, eat every dot, and avoid two ghosts. On the second and third cellar the
+ghosts leave home sooner and a power lantern frightens them for a shorter time. The two power
 lanterns in the bottom corners make the ghosts flee for five seconds, and a
 caught ghost returns to its start.
 
@@ -36,7 +37,8 @@ Edit its tiles in **Tiles** and animated frames in **Sprites**. The build reads 
 Open **Level** to edit `assets/levels/maze.cmlevel`. Paint the 27 ? 17 maze using the four tiles.
 The Objects layer holds **P** for the keeper and **A** and **B** for the ghosts. Select a start in the inspector
 and click a new floor cell to move it. **Validate** checks starts and reports dots or lanterns the keeper cannot reach.
-Save the project to regenerate `src/maze_level.h`. Its `maze_rows` table uses the engine's original symbols, including
+Save the project to regenerate `src/maze_level.h`. `assets/levels/maze2.cmlevel` and `maze3.cmlevel` are the second and third cellar, edited the same way (their
+tables are `maze2_rows` and `maze3_rows`). Its `maze_rows` table uses the engine's original symbols, including
 `#` for walls, `.` for dots and `o` for lanterns.
 
 ## Endings and test scripts
@@ -47,7 +49,7 @@ game ended with that ending id.
 
 | Ending | How the generated script reaches it |
 |---|---|
-| `win` | A route through the cellar that eats every dot without a ghost touching the keeper (about 1400 frames). |
+| `win` | A route through all three cellars that eats every dot without a ghost touching the keeper (about 4500 frames). |
 | `lose` | Walk into the ghosts until all three lives are gone. |
 
 ## Sound
