@@ -23,6 +23,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.CryptBaseId] = ("crypt", Crypt()),
         [PortableGameTemplate.CometBaseId] = ("comet", Comet()),
         [PortableGameTemplate.PinballBaseId] = ("pinball", Pinball()),
+        [PortableGameTemplate.TouchlineId] = ("touchline", Touchline()),
     };
 
     /// <summary>A map square of the grid games at 8 x 8 logical pixels and doubled (ids 64 and up), from the same shapes.</summary>
@@ -424,4 +425,22 @@ internal static partial class MonoGameArt
         ];
     }
 
+    private static Picture[] Touchline()
+    {
+        const string player = "e 16 6 5 4; b 11 11 10 9; b 7 11 4 3; b 21 11 4 3; b 11 20 4 7; b 17 20 4 7";
+        const string rival = "o 16 6 5 4; r 10 11 12 10; l 10 12 6 17; l 22 12 26 17; l 13 21 11 27; l 19 21 21 27";
+        const string gloves = "; b 1 3 4 4; b 27 3 4 4";
+        return
+        [
+            Tile("grass_a", 0, "b 3 3 1 1; b 11 10 1 1"),
+            Tile("grass_b", 1, "b 7 6 1 1"),
+            Tile("net", 2, "l 0 0 15 13; l 15 0 0 13"),
+            Actor("ball", 3, "e 8 7 4 4; -b 7 6 2 2"),
+            BigActor("player", 16, player),
+            BigActor("rival", 20, rival),
+            BigActor("keeper", 24, "e 16 6 5 4; b 11 11 10 9; l 11 12 4 6; l 20 12 27 6; b 11 20 4 7; b 17 20 4 7" + gloves),
+            BigActor("rival_keeper", 28, "o 16 6 5 4; r 10 11 12 10; l 10 12 4 6; l 22 12 27 6; l 13 21 11 27; l 19 21 21 27" + gloves),
+            BigActor("ring", 32, "o 16 23 15 4"),
+        ];
+    }
 }

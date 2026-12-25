@@ -68,3 +68,9 @@ Sound is on in the graphical editions; **M** mutes and unmutes it. The tune and 
 ## Atari 8-bit and ZX Spectrum
 
 Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 8-bit](../../../../platforms/atari-8bit.md) and [ZX Spectrum](../../../../platforms/zx-spectrum.md).
+
+## Hercules and compact Macintosh
+
+On these screens Touchline Cup runs on the whole native 1-bit screen (720 x 348 and 512 x 342) with pictures of its own.
+Edit them in **touchline_herc.cmsprites** (cells of 22 x 14 pixels) and **touchline_mac.cmsprites** (16 x 14); 0 is black,
+1 is lit and 2 is transparent.
