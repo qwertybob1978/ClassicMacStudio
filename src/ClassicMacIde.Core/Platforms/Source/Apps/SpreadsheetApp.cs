@@ -49,6 +49,7 @@ public static class SpreadsheetApp
         {
             "mac" => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h"), ("ss_mac.c", "ss_mac.c")],
             "dos-x86" => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h"), ("ss_dos.c", "ss_dos.c")],
+            "amiga" when AmigaWorkbench.IsWorkbench(profile?.Id) => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h")],
             "amiga" => [("sheet.c", "sheet.c"), ("sheet.h", "sheet.h"), ("ss_amiga.c", "main.c")],
             "c64" or "apple2" or "atari8" => TextFiles("ss_term_cc65.c"),
             "zx-spectrum" => [.. TextFiles("ss_term_zx.c"), ("zx_tape.c", "zx_tape.c"), ("zx_tape.h", "zx_tape.h"), ("ss_zx_file.c", "ss_zx_file.c")],
@@ -69,6 +70,14 @@ public static class SpreadsheetApp
         if (platformId == "amiga")
         {
             result["ss_config.h"] = AmigaConfig(profile);
+            if (AmigaWorkbench.IsWorkbench(profile?.Id))
+            {
+                result["main.c"] = AmigaWorkbench.Read("ss_amigawb.c");
+                foreach (var (name, content) in AmigaWorkbench.Library())
+                {
+                    result[name] = content;
+                }
+            }
         }
         else
         {

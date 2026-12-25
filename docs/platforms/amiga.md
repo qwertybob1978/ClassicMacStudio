@@ -32,6 +32,41 @@ The word processor offers a toolbar and Ctrl+B, Ctrl+E and Ctrl+U for styles. Th
 24,000 characters, and the high-resolution version holds 32,000. Enter a path such as `RAM:Sheet.txt` or
 `DH0:Work/Sales.txt`. A plain filename uses the program's directory.
 
+## Workbench window editions
+
+Pick the hardware **Amiga 500, Workbench window** or **Amiga 1200, Workbench window** (platform version *Workbench window*)
+in the New Project wizard. Every game, the word processor and the spreadsheet then open as a window on the Workbench screen;
+the other Amiga profiles keep the full-screen editions. The templates that take the whole machine over (Game loop, LVGL form,
+MOD tracker) and RetroBASIC are not offered there.
+
+* The window has the usual title bar with close, drag and depth gadgets and a menu strip (right mouse button, or the
+  right Amiga key with the letter shown in the menu). It uses the pens of your Workbench without changing its palette:
+  four colours on a standard A500 or A1200 Workbench (the games mix two pens to get more shades), shared pens on an AGA
+  screen with 16 or more colours.
+* **Games** are drawn twice as wide on a high-resolution Workbench (and twice as high on an interlaced one). *Project >
+  About, Pause, Sound on/off, Quit*. A game pauses, and is silent, while its window is not the active one; click the
+  window to go on. Keys are those of the full-screen edition, the left mouse button in the window acts as `e`, and a
+  joystick in port 2 works while the window is active. In Mars Conquest the right button gives orders while the pointer is
+  in the play area and opens the menus elsewhere. On an NTSC screen without interlace (200 lines) a few lines of the
+  picture are left out so the window fits.
+* **Word processor**: a resizable window with *Project* (New, Open, Save, Save as, About, Quit), *Edit* (Cut, Copy,
+  Paste, Select all, Delete), *Search* (Find, Find next, Replace all, Word count), *Style* and *Format* (alignment) menus,
+  file requesters and a warning before unsaved changes are lost. Click to set the cursor and drag to select; Shift with
+  the cursor keys selects, Alt moves by words and to the ends of a line. It holds 30,000 characters; the clipboard is its
+  own (4 KB), not the Amiga clipboard device.
+* **Spreadsheet**: a resizable window with the formula bar, grid and bar chart, and *Project*, *Edit* (edit, cut, copy,
+  paste, clear, fill, sum, go to), *Format* and *View* menus. Numbers are fixed point with two decimals on both machines,
+  so the boot floppy needs no math library from a Workbench disk.
+
+**Running it.** *Build & Run* starts the program in WinUAE as usual. An exported ADF boots on its own: Kickstart opens the
+Workbench screen for the program, so no Workbench disk is needed (the screen then has the ROM's default colours and no
+Workbench desktop behind the window). To use it from your own Workbench, copy the program to a disk or drawer and start it
+from a Shell, or give it an icon and double-click it. ClassicStudio never includes Workbench files.
+
+![Word processor on the Amiga 500 Workbench screen](../images/apps/word-processor-amiga-500-workbench.png)
+![Spreadsheet on the Amiga 1200 Workbench screen](../images/apps/spreadsheet-amiga-1200-workbench.png)
+![Depot Shift in a Workbench window, Amiga 500](../images/games/depot-amiga-500-workbench.png)
+
 ## High-resolution applications
 
 The Amiga spreadsheet and word processor come in two sizes, chosen from the profile when the project is created:

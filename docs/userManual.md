@@ -1142,6 +1142,15 @@ The text variants of a game are tested through the graphical build of the same e
 
 [HCM manual, clue map and controls](games/types/adventure/investigation/hcm.md)
 
+## Amiga programs in a Workbench window
+
+1. **File > New Project**, choose **Amiga**, the version **Workbench window** and the hardware **Amiga 500, Workbench
+   window** or **Amiga 1200, Workbench window**.
+2. Choose a game, or **Desktop > Word processor** or **Spreadsheet**, and finish the wizard.
+3. **Build & Run**. The program opens as a window on the Workbench screen; use its menus (right mouse button) and close
+   gadget. Controls, menus and what an ADF needs are in the
+   [Amiga platform guide](platforms/amiga.md#workbench-window-editions).
+
 ## Spreadsheet example
 
 1. In **File > New Project**, choose a supported platform and hardware profile, then choose

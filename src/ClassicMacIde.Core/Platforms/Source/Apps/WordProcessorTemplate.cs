@@ -125,6 +125,14 @@ public static class WordProcessorTemplate
                 files["user_sources.txt"] = "# Extra sources compiled with the form (paths relative to the project).\r\nsrc\\wp_core.c\r\n";
                 controls = DosControls(profile);
                 break;
+            case "amiga" when AmigaWorkbench.IsWorkbench(profile.Id):
+                files["main.c"] = AmigaWorkbench.Read("wp_amigawb.c");
+                files["wp_config.h"] = Config("#define WP_CAPACITY 30000");
+                foreach (var (name, content) in AmigaWorkbench.Library())
+                {
+                    files[name] = content;
+                }
+                break;
             case "amiga":
                 files["wp_amiga.c"] = Read("wp_amiga.c");
                 var amigaHires = SpreadsheetApp.IsAmigaHighResolution(profile);
