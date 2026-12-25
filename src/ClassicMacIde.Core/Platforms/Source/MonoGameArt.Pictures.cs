@@ -8,6 +8,7 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.DepotId] = ("depot", Depot()),
         ["cellar-chase"] = ("maze", Maze()),
         [PortableGameTemplate.FlipId] = ("flip", Flip()),
+        [PortableGameTemplate.TwentyOneId] = ("twentyone", Cards()),
     };
 
     private static Picture Tile(string name, int id, string shapes) => new(name, id, 1, 1, false, shapes);
@@ -65,4 +66,13 @@ internal static partial class MonoGameArt
         string[] grounds = ["plain", "shaded", "cursor"], pieces = ["empty", "dark", "light", "hint"];
         return Enumerable.Range(0, 12).Select(i => Big(pieces[i % 4] + "_" + grounds[i / 4], 4 * i, ground[i / 4] + "; " + piece[i % 4])).ToArray();
     }
+
+    private static Picture[] Cards() =>
+    [
+        Tile("heart", 0, "e 5 4.5 3.5 3.5; e 11 4.5 3.5 3.5; p 1.7 5.5 14.3 5.5 8 13"),
+        Tile("diamond", 1, "p 8 1 14 7 8 13 2 7"),
+        Tile("club", 2, "e 8 3.5 3 3; e 4.5 8 3 3; e 11.5 8 3 3; b 7 5 2 5; p 8 8 11 13 5 13"),
+        Tile("spade", 3, "p 8 0.5 15 8.5 1 8.5; e 4.5 8 3.5 3; e 11.5 8 3.5 3; p 8 8 11 13 5 13"),
+        Tile("card_back", 4, "h 1 1 14 12"),
+    ];
 }

@@ -1,12 +1,18 @@
 /* Twenty-One Table on the graphics layer: each card is a framed box, three tiles wide, with the rank on the top line and the suit tile below it. */
 #define RETRO_ART_CARDS
 #include "cards_art.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 
 static int retro_open(const char *title)
 {
     unsigned char i;
     if (retro_gfx_open(title)) return 0;
     for (i = 0; i < CARDS_ART_COUNT; ++i) art_define(i, art_cards[i]);
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     return 1;
 }
 
