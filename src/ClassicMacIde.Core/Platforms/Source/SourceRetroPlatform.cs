@@ -82,6 +82,9 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
         }
 
+        // Desktop-window editions (GEM, Wimp) of the games and applications offered above.
+        templates = [.. templates, .. DesktopEditions.Variants(Id, hardware.Id, templates, softwareType)];
+
         return _lvgl && softwareType == RetroSoftwareType.Desktop && !AmigaWorkbench.IsWorkbench(hardware.Id)
             ? [.. templates, new RetroProjectTemplate(
                 AmigaLvglForm.TemplateId, "LVGL form",
@@ -101,6 +104,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         if (profile.PlatformId != Id)
         {
             throw new ArgumentException($"Profile '{profile.Id}' does not belong to platform '{Id}'.", nameof(profile));
+        }
+
+        if (DesktopEditions.Supports(Id) && DesktopEditions.IsWindowed(templateId))
+        {
+            return DesktopEditions.Create(this, templateId, projectName, profile);
         }
 
         if (Basic.BasicTemplates.Handles(templateId))

@@ -123,6 +123,12 @@ word processor and the spreadsheet. Choose the machine and the monitor in the wi
 editions of the games and Mars Conquest's own 640 x 400 edition, and has no Palette tab. Follow the
 [Atari ST guide](platforms/atari-st.md) or the [Depot Shift tutorial](../tutorial/guides/atari-st-depot-shift.md).
 
+**Desktop editions.** On the Atari ST/STE, the Archimedes and the Risc PC, each game and the two applications are
+listed a second time with **(GEM window)** / **(GEM desktop)** or **(Wimp window)** / **(Wimp desktop)**. Choose that
+entry to get a program that runs in a window of the machine's own desktop, with menus. Editors, assets and Build & Run
+work as for the full-screen edition. Macintosh programs already run in a window with menus, except the native 1-bit
+editions, which are full screen by design.
+
 For MSX1 / MSX2 choose a cartridge profile (runs in openMSX with no ROMs of your own) or an MSX-DOS disk profile, then
 a template; see the [MSX guide](platforms/msx.md). **Sprites** and **Tiles** offer the MSX1 and MSX2 VDP formats and
 report a picture that breaks the colour limits (one colour per sprite or sprite line, two per tile row on MSX1).

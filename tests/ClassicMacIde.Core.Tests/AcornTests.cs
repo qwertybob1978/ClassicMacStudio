@@ -156,7 +156,8 @@ public sealed class AcornTests : IDisposable
         var failures = new List<string>();
         foreach (var template in Templates(platformId, profileId))
         {
-            if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(template)) continue;
+            // CMS_RISCOS_ONLY lists template ids; "*+win" stands for every id with that ending.
+            if (!string.IsNullOrEmpty(only) && !only.Split(',').Any(o => o.StartsWith('*') ? template.EndsWith(o[1..], StringComparison.Ordinal) : o == template)) continue;
             var folder = Path.Combine(keep, platformId, template.Replace('+', '-'));
             if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
             Directory.CreateDirectory(folder);

@@ -100,6 +100,7 @@ public static class MarsProjectAssets
         var profile = target.Contains("#define MARS_EDITION_ULTIMATE 1", StringComparison.Ordinal) ? PlatformFamily.UltimateU64 :
             target.Contains("#define MARS_EDITION_C128 1", StringComparison.Ordinal) ? "c128-native-40" :
             target.Contains("MARS_MONO 1", StringComparison.Ordinal) ? "mac-plus-68k" : "dos-80386-vga";
+        if (backend == "retro_gfx_desk.c") backend = "retro_gfx_atarist.c";   // the windowed edition of the ST colour game
         if (backend == "retro_gfx_dos.c" && profile == "mac-plus-68k")
             profile = target.Contains("MARS_NATIVE_MONO 1", StringComparison.Ordinal) ? "dos-8088-hercules" : "dos-8088-cga-640";
         else if (backend == "retro_gfx_dos.c" && target.Contains("MARS_SIZE 48", StringComparison.Ordinal))

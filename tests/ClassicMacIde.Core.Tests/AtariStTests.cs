@@ -155,8 +155,11 @@ public sealed class AtariStTests : IDisposable
         }
 
         var failures = new List<string>();
+        // CMS_ST_ONLY narrows the run: template ids, or "*+win" for every id with that ending.
+        var only = Environment.GetEnvironmentVariable("CMS_ST_ONLY")?.Split(',');
         foreach (var template in Templates(profileId))
         {
+            if (only is not null && !only.Any(o => o.StartsWith('*') ? template.Id.EndsWith(o[1..], StringComparison.Ordinal) : o == template.Id)) continue;
             var folder = _root.CreateSubdirectory(profileId + "-" + template.Id.Replace('+', '-'));
             try
             {

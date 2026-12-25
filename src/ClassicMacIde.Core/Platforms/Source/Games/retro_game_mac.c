@@ -11,6 +11,42 @@
 
 static WindowPtr window;
 
+/* A normal Macintosh application has a menu bar: the Apple menu (About and the desk accessories) and File > Quit. */
+static MenuHandle game_apple_menu;
+
+static void game_menus(const unsigned char *title)
+{
+    MenuHandle file;
+    unsigned char about[280];
+    unsigned short n, i;
+    static const char prefix[] = "About ";
+    for (i = 0; i < 6; ++i) about[i + 1] = (unsigned char)prefix[i];
+    for (n = 0; n < title[0] && n < 60; ++n) about[7 + n] = title[n + 1];
+    about[0] = (unsigned char)(6 + n);
+    game_apple_menu = NewMenu(128, "\p\024");
+    AppendMenu(game_apple_menu, about);
+    AppendMenu(game_apple_menu, "\p(-");
+    AppendResMenu(game_apple_menu, 'DRVR');
+    InsertMenu(game_apple_menu, 0);
+    file = NewMenu(129, "\pFile");
+    AppendMenu(file, "\pQuit/Q");
+    InsertMenu(file, 0);
+    DrawMenuBar();
+}
+
+/* A chosen menu item; 1 for Quit. */
+static int game_menu_choice(long choice)
+{
+    short menu = (short)(choice >> 16), item = (short)(choice & 0xFFFF);
+    unsigned char name[256];
+    if (menu == 128 && item > 2) {
+        GetMenuItemText(game_apple_menu, item, name);
+        OpenDeskAcc(name);
+    }
+    HiliteMenu(0);
+    return menu == 129 && item == 1;
+}
+
 int retro_open(const char *title)
 {
     Rect bounds;
@@ -33,6 +69,7 @@ int retro_open(const char *title)
     window = NewWindow(0, &bounds, window_title, true, noGrowDocProc,
                        (WindowPtr)-1, true, 0);
     if (!window) return 0;
+    game_menus(window_title);
     SetPort(window);
     GetFNum("\pMonaco", &font);
     TextFont(font);
@@ -90,6 +127,8 @@ int retro_poll_key(void)
     switch (event.what) {
     case keyDown:
     case autoKey:
+        if (event.modifiers & cmdKey)
+            return game_menu_choice(MenuKey((short)(event.message & charCodeMask))) ? RETRO_QUIT : 0;
         return event.message & charCodeMask;
     case updateEvt:
         if ((WindowPtr)event.message != window) return 0;
@@ -99,6 +138,8 @@ int retro_poll_key(void)
         return RETRO_REDRAW;
     case mouseDown:
         part = FindWindow(event.where, &clicked);
+        if (part == inMenuBar) return game_menu_choice(MenuSelect(event.where)) ? RETRO_QUIT : 0;
+        if (part == inSysWindow) SystemClick(&event, clicked);
         if (part == inGoAway && clicked == window && TrackGoAway(window, event.where))
             return RETRO_QUIT;
         if (part == inDrag && clicked == window)

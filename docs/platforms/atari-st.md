@@ -74,6 +74,36 @@ text and restore the old resolution on exit. See the on-screen menu lines for th
 
 ![Word processor on the monochrome monitor](../images/apps/word-processor-atari-st-mono.png)
 
+## GEM desktop editions
+
+Every game, the word processor and the spreadsheet also come as GEM applications: in the New Project wizard pick the
+entry ending in **(GEM window)** or **(GEM desktop)**. They run from the desktop with a menu bar, a window with title,
+close box and mover, and share the screen with desk accessories. Build and run is as usual.
+
+- **Games:** the *Game* menu sends Action (Space), Use (E), Confirm (Return) and Quit; a click in the window is Space,
+  Shift-click is E, `Esc` or the close box quits. There is no joystick in the window.
+- **Colour:** low resolution is used as it is. The desktop's menu and title bars take 22 of the 200 lines, so the
+  picture is 178 lines high: the last line of some text rows is left out.
+- **Monochrome:** the graphical games are offered here too, drawn 512 pixels wide with an ordered dither of the colour
+  art (the full-screen editions still offer only text games and Mars Conquest). Mars Conquest's 640 x 400 edition fills
+  the whole screen and has no window edition.
+- **Word processor:** File (New, Open and Save with the file selector), Edit (cut, copy, paste, select all, find,
+  replace) and Style (bold, italic, underline, alignment, word count); click and drag to select, scroll with the slider,
+  resize with the size box. Files keep the styles.
+- **Spreadsheet:** click or drag to select, type to enter, Return to edit; File, Edit and Format menus and a bar chart
+  of the selection (`Control-D`).
+
+![The word processor as a GEM application, monochrome](../images/apps/word-processor-atari-st-gem.png)
+![Its GEM file selector](../images/apps/word-processor-atari-st-gem-save.png)
+![The spreadsheet as a GEM application](../images/apps/spreadsheet-atari-st-gem.png)
+![Mars Conquest in a GEM window, low resolution](../images/games/mars-conquest-atari-st-gem-window.png)
+
+Checked in Hatari 2.6.1 with EmuTOS 1.4 (ST, 1 MB): every `(GEM ...)` template builds for all four profiles; on screen
+were the word processor and the spreadsheet (colour and monochrome), the text and graphical editions of Pong Duel
+(colour and monochrome) and Mars Conquest's title screen (colour). The file selector and the chart were reached by a
+scratch build that played key and menu events into the program. Opening the menus with a real mouse, dragging, resizing,
+desk accessories and sound have **not** been tried, nor has an original TOS or a real machine.
+
 ## Editors
 
 Game projects show the editors of their game type (Sprites, Tiles, Palette, Level, Data, Sound and so on) and the

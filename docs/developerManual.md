@@ -1608,6 +1608,45 @@ is `archimedes`, so editors, palette, sound chip (`vidc`) and game backends are 
 - Tests: `AcornTests`. Set `CMS_RISCOS_BUILD` to a folder (and `RISCOS_GCC`) to build every template with the real
   compiler.
 
+## Desktop windows (GEM and Wimp editions)
+
+`Platforms/Source/Desk/` is a small C library for one window on a native desktop, usable by any C program:
+`desk.h` with `desk_gem.c` (Atari ST/STE; AES, VDI, gemlib) and `desk_wimp.c` (RISC OS 3.1 and 5). It gives a titled
+window with close and move (GEM also sizer, full box and vertical slider; Wimp a scroll bar and size icon), pull-down
+menus (GEM menu bar with `evnt_multi`; Wimp icon bar icon and menu with `Wimp_PollIdle`), key, click, drag, menu,
+resize, scroll and file-drop events, text and rectangles, an indexed 16-colour canvas, dialogs, file names and simple
+sound. A draw handler paints the work area; the library walks the rectangle list and clips. A program uses it like this:
+
+```c
+static const desk_item file_items[] = { { "Quit      ^Q", 1 }, { 0, 0 } };
+static const desk_menu menus[] = { { "File", file_items }, { 0, 0 } };
+desk_draw_handler(draw);
+if (desk_open("Title", menus, 0, 0, 0)) return 1;
+while (running) { desk_wait(&event, -1); /* DESK_KEY, DESK_CLICK, DESK_MENU, DESK_QUIT ... */ }
+desk_close();
+```
+
+Built on it: `retro_gfx_desk.c` and `retro_game_desk.c` (the backends of the windowed games), `wp_desk.c` (on
+`wp_core`) and `ss_desk.c` (on `sheet.c`). `DesktopEditions.cs` offers them as templates with the suffix `+win` on
+`atari-st`, `archimedes` and `riscpc`: a windowed game is the normal project with `retro_gfx_atarist.c` /
+`retro_gfx_riscos.c` (or the `retro_game_*` text backend) exchanged for the desk backend, so games, assets and editors
+are the same. The `#define RETRO_*` switches at the top of the replaced backend are kept. A new function in
+`retro_gfx.h` or `retro_game.h` must be added to the desk backends too.
+
+Notes:
+
+- GEM colour: the canvas owns the 16 hardware colours while the program runs (0 stays white and 15 black for the
+  desktop) and restores them on exit. In a 320 x 200 desktop the menu and title bars leave less than 192 lines, so the
+  last line of some text rows is left out. Monochrome draws the canvas 512 wide (text games 640) with an ordered dither.
+- GEM windowed games have no joystick (the desktop owns the port). `desk_gem.c` needs `st_sound.h`; the build adds
+  `-lgem` because the source includes `<gem.h>`.
+- Wimp: the canvas is a 256-colour sprite plotted with scaling through a ColourTrans table (the source palette is
+  passed explicitly; a 16-colour desktop reduces the colours, mostly to greys). Closing a game's window
+  pauses it on the icon bar. There is no file selector: a name panel in the window, or drag a file onto the window.
+- Macintosh needs no separate editions: `retro_gfx_mac.c` and `retro_game_mac.c` run in a window with an Apple and a
+  File menu. The 1-bit native editions (Mars Conquest, the flight games on the Plus, SE and Classic) stay full screen,
+  as the 1-bit rule requires.
+
 ## Atari Lynx
 
 `Platforms/Source/Lynx.cs` holds the platform `lynx` with its one profile, the list of offered games and the build plan

@@ -67,6 +67,29 @@ RISC OS 3.1, physical disc writing and real hardware have **not** been tried.
   and E; there is no pointer control in the games.
 - File names in the program written like `name.ext` become `name/ext` on RISC OS; ADFS names have at most ten characters.
 
+## Wimp desktop editions
+
+Every portable game, the word processor and the spreadsheet also come as Wimp applications: in the New Project wizard
+pick the entry ending in **(Wimp window)** or **(Wimp desktop)**. Each puts an icon on the icon bar (click: open the
+window; Menu button on the icon or the window: the menu, with Quit at the end) and polls the Window Manager politely.
+
+- **Games:** Select in the window is Space, Adjust is E. Closing the window pauses the game on the icon bar.
+- **Word processor and spreadsheet:** menus, mouse selection, a scroll bar. Open and Save ask for a file name in a panel
+  inside the window; a file dragged from a Filer window onto the program's window is loaded.
+- The existing full-screen games and the text-window applications stay as they were.
+- On a 16-colour desktop (the Archimedes' usual one) game pictures are reduced to the desktop's colours and came out
+  mostly grey; on a desktop with 256 colours or more (Risc PC) they show in colour.
+
+![The word processor as a Wimp application, Risc PC](../images/apps/word-processor-riscos-wimp.png)
+![The spreadsheet, Risc PC](../images/apps/spreadsheet-riscos-wimp.png)
+![Depot Shift in a Wimp window, Risc PC](../images/games/depot-shift-riscos-wimp.png)
+![The word processor on the Archimedes](../images/apps/word-processor-archimedes-wimp.png)
+
+Checked: every `(Wimp ...)` template builds for both calling standards. In RPCEmu (RISC OS 5.30, Risc PC 610): the word
+processor (icon bar icon, menu and submenu, Save as, close and reopen), the spreadsheet, Pong Duel (both editions) and
+Depot Shift. In ArcEm (ArcLibre 0.10.0, ARM2, 2 MB): the word processor and Depot Shift. Typing in the documents,
+mouse selection, drag and drop, scrolling, playing the games with keys or mouse and sound have **not** been tried.
+
 ## Editors
 
 A game project offers the editors of its genre: Sprites and Tiles (16 logical colours), Level, Map, Data, Flow, Entities,

@@ -116,6 +116,11 @@ The Plus and SE are 512 × 342 monochrome. The emulator-backed colour profiles h
 512 × 384 (Color Classic) and 640 × 400 (PowerBook 165c). Check the application's memory partition in
 the Finder settings. The LVGL runtime requests a 2 MB partition.
 
+The portable games run as ordinary applications: a titled window with a close box, an Apple menu (About and the desk
+accessories) and **File > Quit** (Command-Q). The native 1-bit editions of Mars Conquest, Lantern Reach and Thistle
+Raid on the Plus, SE and Classic use the whole screen and have no window edition: a menu bar and title bar leave less
+than their 512 x 342.
+
 The spreadsheet has a toolbar, formula bar and QuickDraw charts, and holds 26 × 100 cells. The word
 processor uses TextEdit, Standard File, font and size menus, and has room for 30,000 characters.
 Its documents are Macintosh TEXT files with creator code MWPR. Build & Run uses a disposable System
