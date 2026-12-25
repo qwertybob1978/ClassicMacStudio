@@ -322,6 +322,7 @@ int main(void)
     struct NewWindow nw;
     struct Screen* screen;
     struct Window* window = 0;
+    UWORD* blank_pointer = 0;
     int height, ntsc, c, quit = 0, redraw = 1, last_row = -1, last_order = -1, choosing = 0;
 
     IntuitionBase = (struct IntuitionBase*)OpenLibrary((STRPTR)"intuition.library", 33);
@@ -354,6 +355,10 @@ int main(void)
         nw.Type = CUSTOMSCREEN;
         window = OpenWindow(&nw);
     }
+
+    /* The tracker is worked from the keyboard: an empty sprite (in chip memory) hides the pointer over its screen. */
+    if (window && (blank_pointer = (UWORD*)AllocMem(6 * sizeof(UWORD), MEMF_CHIP | MEMF_CLEAR)) != 0)
+        SetPointer(window, blank_pointer, 1, 16, 0, 0);
 
     if (window && mod_start(song_mod, sizeof(song_mod), ntsc)) {
         rp = window->RPort;
@@ -411,6 +416,7 @@ int main(void)
     }
 
     if (window) CloseWindow(window);
+    if (blank_pointer) FreeMem(blank_pointer, 6 * sizeof(UWORD));
     if (screen) CloseScreen(screen);
     CloseLibrary((struct Library*)GfxBase);
     CloseLibrary((struct Library*)IntuitionBase);
