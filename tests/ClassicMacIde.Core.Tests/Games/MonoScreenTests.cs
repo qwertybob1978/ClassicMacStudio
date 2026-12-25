@@ -15,6 +15,10 @@ public sealed class MonoScreenTests
             ("watershed-strategy", "1......."),
             ("harbor-management", "1......."),
             ("metro-planner", "1 .........."),
+            ("bellroot-caravan", "........"),
+            ("floodplain-signals", "........"),
+            ("glass-archive", "........"),
+            ("kiln-circuit", "e.............................."),
         })
         {
             foreach (var (mode, width, height) in new[] { (1, 512, 342), (2, 720, 348) })

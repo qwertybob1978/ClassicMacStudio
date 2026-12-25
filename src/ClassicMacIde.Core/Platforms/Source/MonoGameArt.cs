@@ -18,7 +18,7 @@ internal static partial class MonoGameArt
     private const int CellHeight = 14, MacCell = 16, HerculesCell = 22, Transparent = 2;
 
     /// <summary>A picture: the tile id it is registered at, its size in cells and its shapes (design units 16 x 14 per cell).</summary>
-    private sealed record Picture(string Name, int Id, int Wide, int High, bool Sprite, string Shapes);
+    private sealed record Picture(string Name, int Id, int Wide, int High, bool Sprite, string Shapes, int Zoom = 1);
 
     private static bool IsNativeBackend(string backend) => backend is "retro_gfx_mac.c" or "retro_gfx_dos.c" or "retro_gfx_host.c";
 
@@ -124,6 +124,7 @@ internal static partial class MonoGameArt
         int width = image.Width, height = image.Height;
         var thick = cell == HerculesCell ? 2 : 1;
         var scale = cell / 16.0;
+        var zoom = picture.Zoom; // the doubled squares use the 8 x 8 shapes, twice as large
         if (picture.Sprite)
             for (var y = 0; y < height; y++)
             for (var x = 0; x < width; x++) image.Set(x, y, Transparent);
@@ -133,7 +134,7 @@ internal static partial class MonoGameArt
             var black = shape[0] == '-';
             var op = shape[black ? 1 : 0];
             var v = shape[(black ? 2 : 1)..].Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                .Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+                .Select(s => zoom * double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
             var color = black ? 0 : 1;
             int X(double x) => (int)Math.Round(x * scale, MidpointRounding.AwayFromZero);
             int Y(double y) => (int)Math.Round(y, MidpointRounding.AwayFromZero);

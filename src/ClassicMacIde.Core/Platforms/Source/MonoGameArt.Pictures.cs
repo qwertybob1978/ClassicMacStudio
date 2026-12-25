@@ -13,7 +13,15 @@ internal static partial class MonoGameArt
         [PortableGameTemplate.WatershedId] = ("watershed", Watershed()),
         [PortableGameTemplate.HarborId] = ("harbor", Harbor()),
         [PortableGameTemplate.MetroId] = ("metro", Metro()),
+        [PortableGameTemplate.BellrootId] = ("bellroot", Bellroot()),
+        [PortableGameTemplate.FloodplainId] = ("floodplain", Floodplain()),
+        [PortableGameTemplate.GlassId] = ("glass", Glass()),
+        [PortableGameTemplate.KilnId] = ("kiln", Kiln()),
     };
+
+    /// <summary>A map square of the grid games at 8 x 8 logical pixels and doubled (ids 64 and up), from the same shapes.</summary>
+    private static Picture[] Squares(int id, string name, string shapes) =>
+        [Tile(name, id, shapes), new(name + "_big", 64 + 4 * id, 2, 2, false, shapes, 2)];
 
     private static Picture Tile(string name, int id, string shapes) => new(name, id, 1, 1, false, shapes);
 
@@ -167,4 +175,70 @@ internal static partial class MonoGameArt
             Tile("icon_bull", 31, "b 4 3 7 6; b 11 6 4 2; b 2 10 11 4; -b 4 11 2 2; -b 9 11 2 2"),
         ];
     }
+
+    private static Picture[] Bellroot() =>
+    [
+        .. Squares(0, "path", "b 4 4 1 1; b 12 10 1 1"),
+        .. Squares(1, "rock", "p 1 13 4 4 7 2 10 6 13 4 15 13; -l 7 3 6 8; -l 10 7 11 12"),
+        .. Squares(2, "thicket", "l 4 13 4 6; l 4 9 2 6; l 4 9 6 6; l 11 11 11 2; l 11 6 8 3; l 11 6 14 3; l 1 13 14 13"),
+        .. Squares(3, "rumour", "l 5 3 8 1; l 8 1 11 3; l 11 3 11 5; l 11 5 8 7; l 8 7 8 9; b 7 11 2 2"),
+        .. Squares(4, "healer", "b 6 2 4 10; b 2 5 12 4"),
+        .. Squares(5, "market", "r 3 6 10 8; p 1 6 8 1 15 6; b 7 8 2 4"),
+        .. Squares(6, "danger", "p 8 1 15 13 1 13; -b 7 5 2 4; -b 7 10 2 2"),
+        .. Squares(7, "bell", "p 6 3 10 3 12 11 4 11; b 2 11 12 1; b 7 1 2 2; b 7 13 2 1"),
+        .. Squares(8, "caravan", "e 8 5 6 4; b 2 5 12 5; -b 7 6 2 4; e 4 12 2 1.8; e 12 12 2 1.8"),
+    ];
+
+    private static Picture[] Floodplain()
+    {
+        // Allies are solid figures; the rival squad is the same figures hollowed, so sides read without colour.
+        string[] figures =
+        [
+            "e 8 3 2.5 2; p 5 5 11 5 12 9 4 9; l 6 9 3 13; l 10 9 13 13; l 2 7 5 5",
+            "e 8 3 2.5 2; p 3 5 13 5 12 11 8 14 4 11",
+            "e 8 3 2.5 2; b 6 5 4 6; l 6 11 5 13; l 10 11 11 13; l 13 1 13 12; l 11 3 13 1; l 15 3 13 1",
+            "e 8 3 2.5 2; p 4 5 12 5 13 10 3 10; l 1 13 15 13; l 5 10 5 12; l 11 10 11 12",
+        ];
+        string[] names = ["courier", "warden", "slinger", "ferrier"];
+        return
+        [
+            .. Squares(0, "ground", "b 4 4 1 1; b 12 10 1 1"),
+            .. Squares(1, "rock", "p 1 13 4 4 7 2 10 6 13 4 15 13; -l 7 3 6 8; -l 10 7 11 12"),
+            .. Squares(2, "rise", "l 1 11 8 3; l 8 3 15 11; l 4 13 8 9; l 8 9 12 13"),
+            .. Squares(3, "water", "l 1 4 4 2; l 4 2 7 4; l 7 4 10 2; l 10 2 14 4; l 1 11 4 9; l 4 9 7 11; l 7 11 10 9; l 10 9 14 11"),
+            .. Squares(4, "flag", "l 4 1 4 13; p 5 1 14 4 5 8; b 2 13 6 1"),
+            .. Enumerable.Range(0, 4).SelectMany(i => Squares(8 + i, "ally_" + names[i], figures[i])),
+            .. Enumerable.Range(0, 4).SelectMany(i => Squares(12 + i, "rival_" + names[i], "b 0 0 16 14; " + Invert(figures[i]))),
+        ];
+    }
+
+    /// <summary>The same shapes drawn in black, for a figure on a lit square.</summary>
+    private static string Invert(string shapes) => string.Join("; ", shapes.Split(';', StringSplitOptions.TrimEntries).Select(s => "-" + s));
+
+    private static Picture[] Glass()
+    {
+        const string body = "e 8 3 2.5 2; b 5 5 6 5; l 5 10 4 13; l 10 10 11 13";
+        const string guard = "b 4 1 8 3; b 5 4 6 7; b 3 5 2 5; b 11 5 2 5; b 5 11 2 3; b 9 11 2 3; ";
+        return
+        [
+            .. Squares(0, "floor", "b 7 6 1 1"),
+            .. Squares(1, "wall", "b 0 0 16 14; -l 0 6 15 6; -l 0 13 15 13; -l 4 0 4 5; -l 11 7 11 12"),
+            .. Squares(2, "key_card", "r 2 3 12 8; b 4 5 3 3; l 8 6 12 6; l 8 8 11 8"),
+            .. Squares(3, "exit", "r 2 0 12 14; b 9 6 2 2; l 4 2 11 2"),
+            .. Squares(4, "shelf", "r 1 1 14 12; b 1 6 14 1; b 3 2 2 4; b 6 3 2 3; b 10 2 3 4; b 3 8 3 4; b 8 9 2 3; b 11 8 2 4"),
+            .. Squares(5, "hatch", "r 2 2 12 10; l 3 3 12 10; l 12 3 3 10"),
+            .. Squares(6, "sight", "h 1 1 14 12"),
+            .. Squares(8, "runner", body + "; -b 6 2 1 1; -b 9 2 1 1; l 5 6 2 9; l 10 6 13 9"),
+            .. Squares(9, "guard_up", guard + "p 6 0 8 -2 10 0; l 8 0 8 1; -b 6 6 4 2"),
+            .. Squares(10, "guard_down", guard + "-b 6 2 1 1; -b 9 2 1 1; p 5 12 11 12 8 14"),
+            .. Squares(11, "guard_left", guard + "-b 5 2 2 1; l 0 7 4 7; l 0 7 2 5; l 0 7 2 9"),
+            .. Squares(12, "guard_right", guard + "-b 9 2 2 1; l 11 7 15 7; l 15 7 13 5; l 15 7 13 9"),
+        ];
+    }
+
+    private static Picture[] Kiln() =>
+    [
+        Tile("brick_top", 0, "b 0 1 16 13; -l 0 7 15 7; -l 8 1 8 7; -l 0 7 0 13; -l 3 7 3 13; -l 12 7 12 13"),
+        Tile("brick_low", 1, "b 0 0 16 13; -l 0 6 15 6; -l 3 0 3 5; -l 12 0 12 5; -l 8 6 8 12"),
+    ];
 }

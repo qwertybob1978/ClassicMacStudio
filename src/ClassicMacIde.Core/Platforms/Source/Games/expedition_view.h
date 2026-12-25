@@ -11,6 +11,9 @@ static int ending = -1;
 #if RETRO_GRAPHICS
 #include "retro_gfx.h"
 #include "expedition_art.h"
+#ifdef RETRO_GFX_MONO_ART
+#include "mono_art.h"
+#endif
 /* The grid games draw their map at twice the tile size (16 x 16) wherever the whole 256 x 192 frame is visible; the
  * Game Gear and the Lynx show only a window of it and keep the 8 x 8 layout. EXP_ROW(compact, tall) picks the text row
  * of the matching layout, so the lines below the map never overlap it. */
@@ -148,6 +151,9 @@ static void define_big(unsigned char i, const unsigned char *pixels)
 static void define_art(void)
 {
     unsigned char i;
+#ifdef RETRO_GFX_MONO_ART
+    mono_art_register(); /* Hercules and compact Macintosh: the whole native screen with its own pictures */
+#endif
     for (i = 0; i < ART_COUNT; ++i) {
         retro_gfx_define_tile(i, art_pixels[i]);
 #ifdef EXPEDITION_TALL
