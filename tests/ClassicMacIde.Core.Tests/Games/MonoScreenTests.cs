@@ -11,7 +11,7 @@ public sealed class MonoScreenTests
         // Game and the keys that bring up its playing screen.
         foreach (var (game, keys) in new[]
         {
-            ("depot-shift", ".."), ("cellar-chase", "........"), ("flip-fields", "1..."), ("twentyone-table", " .. ........................................."),
+            ("depot-shift", ".."), ("cellar-chase", "........"), ("flip-fields", "1..."), ("twentyone-table", " .. ........................................."), ("lucky-reels", " . ........................"),
         })
         {
             foreach (var (mode, width, height) in new[] { (1, 512, 342), (2, 720, 348) })

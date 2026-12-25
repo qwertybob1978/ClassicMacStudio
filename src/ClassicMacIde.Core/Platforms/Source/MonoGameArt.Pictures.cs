@@ -9,6 +9,7 @@ internal static partial class MonoGameArt
         ["cellar-chase"] = ("maze", Maze()),
         [PortableGameTemplate.FlipId] = ("flip", Flip()),
         [PortableGameTemplate.TwentyOneId] = ("twentyone", Cards()),
+        [PortableGameTemplate.ReelsId] = ("reels", Reels()),
     };
 
     private static Picture Tile(string name, int id, string shapes) => new(name, id, 1, 1, false, shapes);
@@ -74,5 +75,16 @@ internal static partial class MonoGameArt
         Tile("club", 2, "e 8 3.5 3 3; e 4.5 8 3 3; e 11.5 8 3 3; b 7 5 2 5; p 8 8 11 13 5 13"),
         Tile("spade", 3, "p 8 0.5 15 8.5 1 8.5; e 4.5 8 3.5 3; e 11.5 8 3.5 3; p 8 8 11 13 5 13"),
         Tile("card_back", 4, "h 1 1 14 12"),
+    ];
+
+    private static Picture[] Reels() =>
+    [
+        Big("cherry", 0, "e 9 20 6 5.5; e 23 20 6 5.5; l 9 15 19 3; l 23 15 19 3; p 19 3 29 3 23 9; -e 7 18 1.5 1.5; -e 21 18 1.5 1.5"),
+        Big("lemon", 4, "e 16 14 12 9; b 2 13 4 2; b 26 13 4 2; -e 11 11 2.5 2"),
+        Big("grape", 8, "e 8 9 4 3.5; e 16 9 4 3.5; e 24 9 4 3.5; e 12 15 4 3.5; e 20 15 4 3.5; e 16 21 4 3.5; l 16 5 21 1"),
+        Big("bell", 12, "e 16 10 7 7; p 9 10 23 10 27 21 5 21; b 3 20 26 3; e 16 25 3 2.5"),
+        Big("bar", 16, "r 2 6 28 16; b 5 9 22 10; -b 8 11 3 6; -b 14 11 4 6; -b 21 11 3 6"),
+        Big("seven", 20, "b 6 3 20 5; p 26 3 26 8 18 26 11 26 20 8"),
+        Big("star", 24, "p 16 1 19.5 10 30 10 21.5 16 25 26 16 20 7 26 10.5 16 2 10 12.5 10"),
     ];
 }
