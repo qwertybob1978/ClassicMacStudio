@@ -27,6 +27,7 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware,
   Open: `FORM LOAD` of designer forms, graphics and sound for games, `TYPE`, `ON ERROR`, `LONG`, floating point,
   array parameters, `IMPORT`, Macintosh target, LVGL from BASIC beyond the Amiga, run check of the RISC OS windows.
 - [x] LVGL on every platform that can carry it: Macintosh, Amiga, Atari ST, Archimedes A440, Risc PC and DOS.
+- [x] Five LVGL example applications on every LVGL platform (all compiled; run in Hatari, not yet clicked).
 - [ ] LVGL follow-ups: send input to the programs in the emulators; run the STE, A7000 and colour Mac full-screen
   profiles; hide or port the Amiga 500 full-screen form (fails on Kickstart 1.3); New Project preview images.
 
@@ -104,7 +105,7 @@ From the platform master plan (`classicstudio-platform-master-plan.md`, local). 
 
 - [ ] The RetroBASIC plan still says nothing is implemented.
 - [ ] [Documentation review](documentation-review.md): seven verification gaps.
-- [ ] Tidy the old feature port plan (`feature-port-plan.md`, local) and [toolchain inventory](toolchain-inventory.md).
+- [ ] Tidy the old feature port plan (`feature-port-plan.md`, local) and toolchain inventory (`toolchain-inventory.md`, local).
 
 ## Progress log
 

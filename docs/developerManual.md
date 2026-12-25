@@ -1955,5 +1955,12 @@ Portability rules learnt while porting: the 68000 aligns 32-bit data to two byte
 | NES, Master System, Game Gear, Game Boy, Lynx | no | | | 8-bit CPU or a few KB of RAM (the Lynx has 64 KB) |
 | Commodore 64/128/VIC-20/PET/Plus4, Apple II, Atari 8-bit, ZX Spectrum, CP/M, MSX, BBC Micro and the other 8-bit computers | no | | | LVGL needs a 32-bit C compiler and several hundred KB |
 
+The example applications (`LvglExamples.cs`) are a control list in C# plus one C file each in
+`platforms/lvgl/examples/`, embedded in the core assembly. The generator creates one screen child per control, in
+form order, and each file uses that order in `form_ready()`. Layouts fit 320 x 170, the smallest window (Atari ST).
+The platform classes add the file to the new project; on DOS it becomes `user_events.c`, with `user_app_init()`
+calling `form_ready()`. To add an example, add its C file and an entry in `LvglExamples`; `LvglExampleTests` checks
+that it is offered everywhere and fits.
+
 RetroBASIC can use `cs_gui.h` on the Macintosh, the Amiga (screen or Workbench window), the Atari ST/STE, the
 Archimedes A440 and the Risc PC/A7000. DOS has its own `gui.h` and does not implement `cs_gui`.

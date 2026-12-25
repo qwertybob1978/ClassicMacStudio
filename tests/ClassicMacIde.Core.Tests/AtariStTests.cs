@@ -166,6 +166,9 @@ public sealed class AtariStTests : IDisposable
         var only = Environment.GetEnvironmentVariable("CMS_ST_ONLY")?.Split(',');
         foreach (var template in Templates(profileId))
         {
+            // Each LVGL project compiles the whole library; the examples differ only in the form and one C file, so
+            // the first one stands for all of them.
+            if (LvglExamples.Handles(template.Id) && template.Id != LvglExamples.Ids[0]) continue;
             if (only is not null && !only.Any(o => o.StartsWith('*') ? template.Id.EndsWith(o[1..], StringComparison.Ordinal) : o == template.Id)) continue;
             // BASIC projects are translated first; TargetBuildTests builds them.
             if (Core.Basic.BasicTemplates.Handles(template.Id) && template.Id != Core.Basic.BasicTemplates.CConsoleId) continue;

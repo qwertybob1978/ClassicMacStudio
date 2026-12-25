@@ -96,7 +96,9 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
                 AmigaWorkbench.IsWorkbench(hardware.Id)
                     ? "An LVGL form designed with the widget toolbar, in a Workbench window."
                     : "An LVGL window designed with the widget toolbar (OCS/ECS 32 colours, AGA 256 colours).",
-                RetroSoftwareType.Desktop)]
+                RetroSoftwareType.Desktop),
+                // The full-screen driver needs Kickstart 2.0, which the Amiga 500 profile does not boot.
+                .. hardware.Id == "amiga-500" ? [] : LvglExamples.Templates()]
             : templates;
     }
 
@@ -190,15 +192,19 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         }
 
         var controls = _form?.CreateTemplateControls(templateId, profile) ?? [];
-        if (_lvgl && templateId == AmigaLvglForm.TemplateId)
+        if (_lvgl && (templateId == AmigaLvglForm.TemplateId || LvglExamples.Handles(templateId)))
         {
             // The form is generated into src/form.c and the runtime supplies main(): no main.c.
             var registry = AmigaLvglForm.CreateRegistry();
             var formProject = new ClassicMacProject(
-                projectName, profile.Id, projectName, AmigaLvglForm.CreateSampleControls(registry).ToList(), "MainForm", null, form, null, Id);
-            return new MacTemplateOutput(formProject, AmigaWorkbench.IsWorkbench(profile.Id)
+                projectName, profile.Id, projectName,
+                (LvglExamples.Handles(templateId) ? LvglExamples.Controls(templateId, registry) : AmigaLvglForm.CreateSampleControls(registry)).ToList(),
+                "MainForm", null, form, null, Id);
+            var formFiles = AmigaWorkbench.IsWorkbench(profile.Id)
                 ? AmigaWorkbench.Library().ToDictionary(file => file.Name, file => file.Content)
-                : new Dictionary<string, string>());
+                : new Dictionary<string, string>();
+            if (LvglExamples.Handles(templateId)) formFiles[LvglExamples.SourceFile] = LvglExamples.Source(templateId);
+            return new MacTemplateOutput(formProject, formFiles);
         }
 
         var project = new ClassicMacProject(

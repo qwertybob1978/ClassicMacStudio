@@ -100,7 +100,10 @@ the project's platform and kind.
 
 Design a form once in the Widget designer and build it for the Macintosh, Amiga, Atari ST/STE, Archimedes A440,
 Risc PC or MS-DOS, full screen or (except DOS) in a window of the machine's own desktop, with a real 1-bit look on
-monochrome screens. See the [support matrix](docs/developerManual.md#lvgl-support-matrix).
+monochrome screens. See the [support matrix](docs/developerManual.md#lvgl-support-matrix). Five example
+applications (calculator, stopwatch, colour mixer, task list, temperature converter) are in **File > New**.
+
+![The LVGL example applications in GEM windows](docs/images/lvgl-examples.png)
 
 | Atari ST, GEM window | Risc PC, Wimp window | Macintosh, 1-bit |
 |---|---|---|

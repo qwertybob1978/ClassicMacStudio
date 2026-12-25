@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ClassicMacIde.Core.Tests" />
+    <EmbeddedResource Include="..\..\platforms\lvgl\examples\*.c" LogicalName="ClassicMacIde.LvglExamples.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\platforms\c64\petwin\petwin.h" LogicalName="petwin/petwin.h" />
     <EmbeddedResource Include="..\..\platforms\c64\petwin\petwin.c" LogicalName="petwin/petwin.c" />
     <EmbeddedResource Include="..\..\platforms\c64\gfxwin\*.*" LogicalName="gfxwin/%(Filename)%(Extension)" />

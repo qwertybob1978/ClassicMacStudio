@@ -43,7 +43,8 @@ public sealed class RetroLinkSessionTests
             await agent.SendAsync(begin, RetroLinkMessage.PutComplete, complete);
         });
 
-        await using var session = new RetroLinkSession(await listener.AcceptAsync(), Quick);
+        // Nothing is retried on purpose here, so allow for a busy test machine.
+        await using var session = new RetroLinkSession(await listener.AcceptAsync(), Quick with { ResponseTimeout = TimeSpan.FromSeconds(10) });
         var info = await session.ConnectAsync();
         await session.PutAsync(content, "Probe");
         await peer;

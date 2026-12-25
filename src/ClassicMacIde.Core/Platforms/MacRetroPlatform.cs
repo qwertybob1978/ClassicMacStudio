@@ -25,6 +25,8 @@ public sealed class MacRetroPlatform : IDesignerPlatform
                 Source.Apps.SpreadsheetApp.SourceFiles(Id))
             : Source.Apps.WordProcessorTemplate.Handles(templateId)
             ? Source.Apps.WordProcessorTemplate.Create(Id, templateId, projectName, profile)
+            : Source.LvglExamples.Handles(templateId)
+            ? Source.MacLvglForm.CreateExample(templateId, projectName, profile)
             : templateId is Source.MacLvglForm.TemplateId or Source.MacLvglForm.FullScreenTemplateId
             ? Source.MacLvglForm.CreateProject(projectName, profile, templateId == Source.MacLvglForm.FullScreenTemplateId)
             : MacProjectTemplates.Get(templateId).Create(projectName, profile);
@@ -90,7 +92,8 @@ public sealed class MacRetroPlatform : IDesignerPlatform
                 "1-bit on the Plus and SE, 256 colours on colour Macs.", RetroSoftwareType.Desktop),
               new RetroProjectTemplate(
                 Source.MacLvglForm.FullScreenTemplateId, "LVGL form (full screen)",
-                "The same form on the whole screen, menu bar covered; Command-Q or Esc leaves.", RetroSoftwareType.Desktop)]
+                "The same form on the whole screen, menu bar covered; Command-Q or Esc leaves.", RetroSoftwareType.Desktop),
+              .. Source.LvglExamples.Templates()]
             : Array.Empty<RetroProjectTemplate>();
         if (softwareType == RetroSoftwareType.Desktop && hardware.CanBuildAndRun)
         {

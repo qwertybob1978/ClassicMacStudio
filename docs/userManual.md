@@ -559,6 +559,25 @@ the screen's own resolution. Full-screen forms end with Esc (Cmd-Q on the Macint
 and takes several minutes; later builds reuse it. On an Amiga 500 with Kickstart 1.3 use the **Workbench window**
 hardware: the full-screen form needs Kickstart 2.0.
 
+#### Example applications
+
+**File > New** also offers five ready-made applications on every LVGL platform, each named **LVGL example: ...**:
+
+| Example | What it shows |
+|---|---|
+| Calculator | a button matrix and a display, whole numbers |
+| Stopwatch | an LVGL timer, start/stop, three laps |
+| Colour mixer | three sliders and a colour swatch |
+| Task list | check boxes, a progress bar, a Clear button |
+| Temperature converter | a slider and preset buttons |
+
+![The five examples in GEM windows on an Atari ST](images/lvgl-examples.png)
+
+The form opens in the designer; the logic is in `src/app.c` (on MS-DOS in `src/user_events.c`). The logic finds the
+widgets by their **order in the form**: if you add or remove a control, keep the existing ones in the same order or
+update the numbers in `form_ready`. They run in a window on the Macintosh, Amiga Workbench, GEM and Wimp, and full
+screen on the Amiga 1200 and MS-DOS.
+
 ## 5. Editing assets
 
 ### Widget designer

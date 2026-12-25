@@ -21,7 +21,8 @@ public static class LvglForms
     public static bool Supports(string? platformId, string? hardwareId) =>
         Includes(platformId) && hardwareId != AcornComputers.A3000;
 
-    public static bool Handles(string templateId) => templateId is TemplateId or WindowTemplateId;
+    public static bool Handles(string templateId) =>
+        templateId is TemplateId or WindowTemplateId || LvglExamples.Handles(templateId);
 
     public static DesignerWidgetRegistry CreateRegistry() => AmigaLvglForm.CreateRegistry();
 
@@ -36,6 +37,7 @@ public static class LvglForms
             new(TemplateId, "LVGL form", $"An LVGL form designed with the widget toolbar, on {screen}.", RetroSoftwareType.Desktop),
             new(WindowTemplateId, $"LVGL form ({desktop} window)",
                 $"An LVGL form designed with the widget toolbar, in a {desktop} window with a File > Quit menu.", RetroSoftwareType.Desktop),
+            .. LvglExamples.Templates(),
         ];
     }
 
@@ -61,10 +63,16 @@ public static class LvglForms
             Width = profile.ScreenWidth, Height = profile.ScreenHeight,
         };
         var project = new ClassicMacProject(
-            projectName, profile.Id, projectName, CreateSampleControls(registry).ToList(),
+            projectName, profile.Id, projectName,
+            (LvglExamples.Handles(templateId) ? LvglExamples.Controls(templateId, registry) : CreateSampleControls(registry)).ToList(),
             MacLvglForm.FormTypeName, null, form, null, platformId);
         var files = new Dictionary<string, string>();
-        if (templateId == WindowTemplateId)
+        if (LvglExamples.Handles(templateId))
+        {
+            files[LvglExamples.SourceFile] = LvglExamples.Source(templateId);
+        }
+
+        if (templateId == WindowTemplateId || LvglExamples.Handles(templateId))
         {
             DesktopEditions.AddLibrary(platformId, files);
             files.Remove("riscos_font.h");

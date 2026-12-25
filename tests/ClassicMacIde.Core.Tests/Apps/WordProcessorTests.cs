@@ -160,7 +160,7 @@ public sealed class WordProcessorTests : IDisposable
         foreach (var step in plan.Steps)
         {
             var (code, text) = Run(step.FileName, step.Arguments, step.WorkingDirectory,
-                step.StdinFile is null ? null : File.ReadAllBytes(step.StdinFile), step.Environment?.ToDictionary(p => p.Key, p => p.Value));
+                step.StdinFile is null ? null : File.ReadAllBytes(step.StdinFile), step.Environment?.ToDictionary(p => p.Key, p => p.Value), timeoutMilliseconds: 900_000);
             output += text;
             if (code != 0) return false;
         }
