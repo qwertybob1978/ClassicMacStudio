@@ -41,6 +41,26 @@ public sealed class LevelContentTests
         Assert.Equal(waves.Count, waves.Select(wave => string.Join(',', wave.Take(4))).Distinct().Count());
     }
 
+    [Fact]
+    public void EveryCanyonLeavesRoomForTheShip()
+    {
+        var data = Data(PortableGameTemplate.CanyonBaseId, "canyon.cmdata");
+        var terrain = data.FindTable("terrain")!.Rows.Select(row => (Ceiling: int.Parse(row[0]), Ground: int.Parse(row[1]))).ToArray();
+        Assert.True(terrain.Length >= 3 * 24 && terrain.Length % 24 == 0);
+        Assert.All(terrain.Chunk(24), stage =>
+        {
+            for (var i = 0; i < stage.Length; i++)
+            {
+                // The ship is one row high: six open rows leave room to dodge, and neighbouring points overlap.
+                Assert.True(stage[i].Ground - stage[i].Ceiling >= 6);
+                if (i > 0) Assert.True(Math.Min(stage[i].Ground, stage[i - 1].Ground) - Math.Max(stage[i].Ceiling, stage[i - 1].Ceiling) >= 4);
+            }
+        });
+        var stages = terrain.Length / 24;
+        var spawns = data.FindTable("spawns")!;
+        Assert.All(spawns.Rows, row => Assert.InRange(int.Parse(row[spawns.ColumnIndex("stage")]), 0, stages - 1));
+    }
+
     /// <summary>
     /// The hero's movement of ledge_engine.h without the cinders: from the start, search until some gem (at last the door)
     /// is touched, continue from there, and return what can never be touched.

@@ -2,11 +2,13 @@
 
 **Canyon Strike** is an original horizontal shooter (the `SCROLLER` archetype). Fly a ship through a canyon whose
 ceiling and floor scroll past, shoot the sine-wave drones and the gunners that shoot back, avoid the rock, and beat the
-boss waiting at the end.
+boss waiting at the end. There are three canyons: after each boss the ship flies on into the next, which scrolls faster,
+is narrower and twistier (the Narrows, then the Teeth) and ends in a tougher boss. From the second canyon on, hunters
+steer at the ship.
 
 - **W A S D** set the ship's direction (it keeps going), **X** stops, **Space** fires (two shots at a time), **P** pauses,
   **R** restarts, **Q** quits.
-- A drone scores 50, a gunner 100 (two hits), the boss 500. Touching rock, enemies or their shots costs a life (three to
+- A drone scores 50, a gunner 100 and a hunter 150 (two hits each), a boss 500. Touching rock, enemies or their shots costs a life (three to
   start); after a hit you are invulnerable for a moment.
 
 ![canyon-strike on the host backend](../../../../../tutorial/games/shooter/shoot-em-up/horizontal-scrolling-shooter/host/canyon-strike_2.png)
@@ -31,7 +33,8 @@ The Apple II is offered only for the Apple IIe (enhanced), 128 KB + Language Car
 The map is a 32x20 tile window that scrolls one cell at a time (a screen shadow means only cells that changed are
 drawn, which keeps the 8-bit machines fast). The terrain comes from the `terrain` table in `canyon.cmdata`, one
 ceiling and floor height every eight columns with straight interpolation, and the enemies from the `spawns` table
-(world column, row, kind). Eight sprites are in use: ship (two tiles), two shots, three enemies, the boss (four tiles)
+(world column, row, kind 0 drone, 1 gunner, 2 hunter, and stage, the canyon it belongs to). Hunters use the drone picture.
+Each canyon is 24 rows of `terrain`; add 24 more rows, with spawns of the next stage, for another canyon. Eight sprites are in use: ship (two tiles), two shots, three enemies, the boss (four tiles)
 and two enemy shots.
 
 ## Editors for this game
@@ -54,7 +57,7 @@ game ended with that ending id.
 
 | Ending | How the generated script reaches it |
 |---|---|
-| `win` | Fly through the canyon shooting drones and gunners, then destroy the boss. |
+| `win` | Fly through the canyon shooting drones and gunners, then destroy the boss of all three canyons. |
 | `lose` | Fly into the rock until the lives are gone. |
 
 ## Sound
