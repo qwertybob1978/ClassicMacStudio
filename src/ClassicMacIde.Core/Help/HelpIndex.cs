@@ -404,6 +404,7 @@ public static class HelpLibrary
         ("docs/serial-agent-deployment.md", "serial-agent-deployment", "Serial agent deployment", "Manuals"),
         ("docs/serial-agent-manual.md", "serial-agent-manual", "Serial agent connection manual", "Manuals"),
         ("docs/serial-agent-protocol.md", "serial-agent-protocol", "Serial agent protocol", "Manuals"),
+        ("docs/retrolink-plan.md", "retrolink-plan", "RetroLink (serial transfer and debugging)", "Manuals"),
         ("docs/platforms/macintosh.md", "platform-macintosh", "Macintosh", "Platforms"),
         ("docs/platforms/dos-pc.md", "platform-dos-pc", "MS-DOS / PC", "Platforms"),
         ("docs/platforms/amiga.md", "platform-amiga", "Amiga", "Platforms"),
