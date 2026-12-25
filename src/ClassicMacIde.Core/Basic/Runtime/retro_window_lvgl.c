@@ -320,9 +320,22 @@ void rwx_show(void)
         widgets[i] = create(i);
         if (!widgets[i]) continue;
         place(i);
+        if (c->kind == RWIN_SLIDER || c->kind == RWIN_PROGRESS) {
+            /* The theme's track is too pale for the 256 colour screen. */
+            lv_obj_set_style_bg_color(widgets[i], colour(7), LV_PART_MAIN);
+            lv_obj_set_style_bg_opa(widgets[i], LV_OPA_COVER, LV_PART_MAIN);
+        } else if (c->kind == RWIN_TEXTBOX || c->kind == RWIN_LISTBOX) {
+            lv_obj_set_style_border_color(widgets[i], colour(8), 0);
+        }
         refresh(i);
     }
     lv_obj_align(heading, LV_ALIGN_TOP_RIGHT, -4, 0);
+    /* The keyboard starts on the first control, not on a menu. */
+    for (i = 0; rwin_focus_id < 0 && i < rwin_count_controls; ++i)
+        if (widgets[i] && rwin_controls[i].kind != RWIN_MENU && lv_obj_get_group(widgets[i])) {
+            lv_group_focus_obj(widgets[i]);
+            return;
+        }
     if (rwin_focus_id >= 0 && widgets[rwin_focus_id]) lv_group_focus_obj(widgets[rwin_focus_id]);
 }
 
