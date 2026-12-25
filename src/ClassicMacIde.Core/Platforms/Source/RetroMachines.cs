@@ -1,3 +1,4 @@
+using ClassicMacIde.Core.Assets;
 using ClassicMacIde.Core.Platforms.Toolchains;
 
 namespace ClassicMacIde.Core.Platforms.Source;
@@ -57,6 +58,8 @@ public sealed record RetroMachine(
     /// <summary>The spreadsheet's terminal layer, or null when the machine has none.</summary>
     public string? SpreadsheetTerminal { get; init; }
 
+    /// <summary>Editors this machine has besides <see cref="RetroMachines.Editors"/>; every one of its games uses them.</summary>
+    public IReadOnlyList<string> ExtraEditors { get; init; } = [];
     /// <summary>Embedded runtime sources every project of the machine carries (C and headers).</summary>
     public IReadOnlyList<string> RuntimeSources { get; init; } = [];
 
@@ -77,6 +80,13 @@ public static class RetroMachines
     public const string OricId = "oric";
     public const string BbcId = "bbc";
     public const string CpcId = "cpc";
+    public const string SorcererId = "sorcerer";
+
+    /// <summary>The character set of an Exidy Sorcerer project: the shapes of codes 192-255.</summary>
+    public const string SorcererCharset = "sorcerer_glyphs";
+
+    /// <summary>Bytes the monitor's work area and the stack need at the top of an Exidy Sorcerer's RAM.</summary>
+    public const int SorcererReserve = 0x200;
     public const string Trs80Id = "trs80";
     public const string OsborneId = "osborne1";
     public const string OsborneSingle = "osborne1-sd";
@@ -169,6 +179,17 @@ public static class RetroMachines
                     "cpc", ".bin", CpcArguments, ["--override=system.model=0"], "The same program as the CPC6128 build, loaded from disc."),
             ])
         { TextBackendOverride = "retro_game_cpc.c", SpreadsheetTerminal = "ss_term_cpc.c" },
+        new(SorcererId, "Exidy Sorcerer",
+            "Character programs, games and a spreadsheet for the Exidy Sorcerer (64 x 30, programmable characters), built with Z88DK into a cassette file.",
+            "Power-on Monitor 1.0", MachineToolchain.Z88dk, MacArchitecture.Z80, "mame-sorcerer",
+            [
+                new("sorcerer-48k", "Exidy Sorcerer (48 KB)", "Z80 2.1 MHz", 48, "64 x 30 characters, monochrome", 512, 240, 64, 30,
+                    "srr", ".bin", ["-create-app", "-m"], ["-ramsize", "48K"], "Builds with Z88DK into a tape file; runs in MAME."),
+                new("sorcerer-32k", "Exidy Sorcerer (32 KB)", "Z80 2.1 MHz", 32, "64 x 30 characters, monochrome", 512, 240, 64, 30,
+                    "srr", ".bin", ["-create-app", "-m"], ["-ramsize", "32K"], "Builds with Z88DK into a tape file; runs in MAME.")
+                { Excluded = [Apps.SpreadsheetApp.TemplateId] },
+            ])
+        { TextBackendOverride = "retro_game_sorcerer.c", SpreadsheetTerminal = "ss_term_sorcerer.c", ExtraEditors = [EditorIds.Charset] },
         new(Trs80Id, "TRS-80 Model 4 and 4P",
             "Text and block-graphics programs, games and a spreadsheet for the TRS-80 Model 4 and 4P, built with Z88DK into a self-booting disk and a /CMD file.",
             "Model 4 native mode (no DOS)", MachineToolchain.Z88dk, MacArchitecture.Z80, "trs80gp",
@@ -234,6 +255,9 @@ public static class RetroMachines
         _ => Array.Empty<string>(),
     }).Contains(editorId);
 
+    /// <summary>The editors of one machine: <see cref="Editors"/> and its own extra ones.</summary>
+    public static IReadOnlyList<string> EditorsOf(string platformId) => [.. Editors, .. Find(platformId)?.ExtraEditors ?? []];
+
     /// <summary>False when a template is known not to fit the hardware; true for every other platform.</summary>
     public static bool Offers(string platformId, string hardwareId, string templateId) =>
         Find(platformId) is not { } machine || !machine.Profile(hardwareId).Excluded.Contains(templateId);
@@ -275,6 +299,11 @@ public static class RetroMachines
         if (machine.PlatformId == BbcId)
         {
             return BbcRuntime.MainSource(title);
+        }
+
+        if (machine.PlatformId == SorcererId)
+        {
+            return SorcererMainSource(title);
         }
 
         if (machine.PlatformId == OsborneId)
@@ -334,6 +363,64 @@ public static class RetroMachines
               }
               """;
     }
+
+    /// <summary>Adds the header of the Sorcerer character set (and the set itself when the project has none yet).</summary>
+    internal static void AddSorcererGlyphs(IDictionary<string, string> sources)
+    {
+        var name = SorcererCharset + CharsetDocument.FileExtension;
+        if (!sources.TryGetValue(name, out var json))
+        {
+            json = PortableGameTemplate.Resources(name)[name];
+            sources[name] = json;
+        }
+
+        sources[SorcererCharset + ".h"] = SorcererGlyphHeader(json);
+    }
+
+    /// <summary>The header of a Sorcerer character set. The C names do not follow the set's own name, so a set made
+    /// anew in the editor still builds.</summary>
+    internal static string SorcererGlyphHeader(string json)
+    {
+        var document = CharsetDocument.FromJson(json);
+        document.Name = "sorc";
+        return document.ToC();
+    }
+
+    /// <summary>The Sorcerer starter: it loads the project's character set and draws with it.</summary>
+    private static string SorcererMainSource(string title) => $$"""
+        /* {{title}} - a character screen program for the Exidy Sorcerer (Z88DK).
+           The shapes are sorcerer_glyphs.cmchars: edit them in the Charset editor. */
+        #include "sorcerer_screen.h"
+        #include "sorcerer_glyphs.h"
+
+        #define GLYPH(n) ((unsigned char)(SORC_FIRST + (n)))
+
+        int main(void)
+        {
+            unsigned char i;
+            sorc_load(SORC_FIRST, SORC_COUNT, sorc_glyphs);
+            sorc_clear();
+            for (i = 0; i < 40; ++i) {
+                sorc_put((unsigned char)(12 + i), 8, GLYPH(1));
+                sorc_put((unsigned char)(12 + i), 21, GLYPH(1));
+            }
+            sorc_put(11, 8, GLYPH(0));
+            sorc_put(52, 8, GLYPH(2));
+            sorc_put(11, 21, GLYPH(4));
+            sorc_put(52, 21, GLYPH(5));
+            for (i = 9; i < 21; ++i) {
+                sorc_put(11, i, GLYPH(3));
+                sorc_put(52, i, GLYPH(3));
+            }
+            sorc_print(16, 11, "HELLO FROM");
+            sorc_print(16, 12, "{{title}}");
+            for (i = 6; i < 16; ++i) sorc_put((unsigned char)(16 + 2 * (i - 6)), 15, GLYPH(i));
+            sorc_print(16, 18, "PRESS A KEY");
+            while (!sorc_key()) {
+            }
+            return 0;
+        }
+        """;
 
     private static string Trs80MainSource(string title) => $$"""
         /* {{title}} - a text and block-graphics program for the TRS-80 Model 4 and 4P (Z88DK). */
@@ -462,9 +549,51 @@ public static class RetroMachines
         }
     }
 
+    /// <summary>The RAM size of an Exidy Sorcerer profile ends the program's memory.</summary>
+    public static int SorcererMemoryTop(string profileId) =>
+        Find(SorcererId)!.Profile(profileId).RamKilobytes * 1024 - SorcererReserve;
+
+    /// <summary>Fails when the linker map shows static data above what the machine has free.</summary>
+    public static void CheckSorcererSize(string mapFile, string profileId) =>
+        CheckMemoryTop(mapFile, SorcererMemoryTop(profileId), "this Exidy Sorcerer");
+
+    /// <summary>
+    /// The quickload file MAME reads (its "Z80 binary" format): seven bytes that are skipped, a name ended by 1Ah, the
+    /// start address to run, the first and last address to fill, then the program. It loads at once; the cassette file
+    /// beside it is what a real Sorcerer loads.
+    /// </summary>
+    public static byte[] SorcererQuickload(string name, byte[] program)
+    {
+        ArgumentNullException.ThrowIfNull(program);
+        const int Origin = 0x100;
+        var bytes = new List<byte>("CLSTUD\0"u8.ToArray());
+        bytes.AddRange(System.Text.Encoding.ASCII.GetBytes(name));
+        bytes.Add(0x1A);
+        foreach (var address in new[] { Origin, Origin, Origin + program.Length - 1 })
+        {
+            bytes.Add((byte)address);
+            bytes.Add((byte)(address >> 8));
+        }
+
+        bytes.AddRange(program);
+        return [.. bytes];
+    }
+
     /// <summary>The file the emulator starts when it is not the program itself, and the step that makes it.</summary>
     internal static string? DiskImage(RetroMachine machine, string profileId, string program, List<Action> post)
     {
+        if (machine.PlatformId == SorcererId)
+        {
+            // Z88DK writes the cassette file (.srr) and its audio (.wav); MAME gets the quickload copy of the program.
+            var quick = Path.ChangeExtension(program, null) + "-quick.bin";
+            post.Add(() =>
+            {
+                CheckSorcererSize(Path.ChangeExtension(program, ".map"), profileId);
+                File.WriteAllBytes(quick, SorcererQuickload(Path.GetFileNameWithoutExtension(program), File.ReadAllBytes(program)));
+            });
+            return quick;
+        }
+
         if (machine.PlatformId == OsborneId)
         {
             var image = Path.ChangeExtension(program, ".imd");

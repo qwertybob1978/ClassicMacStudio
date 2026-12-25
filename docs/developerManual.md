@@ -58,6 +58,7 @@ See the [compatibility matrix](compatibility-matrix.md) for the scope of the rec
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 | [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
+| [Exidy Sorcerer](platforms/exidy-sorcerer.md) | Z88DK, MAME (64 x 30 character programs, games and spreadsheet on cassette; your own ROMs) |
 | [Osborne 1](platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
 | [Game Boy and Game Boy Color](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
 
@@ -1514,6 +1515,15 @@ image; a post-build step reads `__BSS_END_tail` from the linker map and fails ab
 The spreadsheet calls CAS IN/OUT itself: the Z88DK AMSDOS library reports a missing file as open and never reports the
 end of a file.
 
+The Exidy Sorcerer (`sorcerer`) is built with Z88DK's `+srr` target (program at 0100h, `appmake` writes the `.srr`
+cassette file and its `.wav`). `retro_game_sorcerer.c` builds the 40 x 16 grid off screen and copies it to the middle of
+the 64 x 30 screen at F080h; `sorcerer_screen.h` is the small runtime it shares with the starter program and the
+spreadsheet terminal. `ss_sorcerer_file.c` saves sheets with the monitor's `SA`/`LO` commands through Z88DK's
+`monitor()`, which only knows Monitor 1.0. A post-build step checks `__BSS_END_tail` against the profile's RAM less
+512 bytes and writes `<name>-quick.bin` in MAME's quickload format, which is what **Build & Run** starts.
+`RetroMachine.ExtraEditors` adds the Charset editor; `sorcerer_glyphs.cmchars` (codes 192-255) becomes
+`sorcerer_glyphs.h` in `RetroMachineAssets`. The `mame-sorcerer` runner starts MAME in its own folder so that its
+`roms` folder is found.
 The Osborne 1 (`osborne1`) is a CP/M machine in the same table: `retro_game_osborne.c`, `ss_term_osborne.c` and the
 `WP_TERM_OSBORNE` branch of `wp_cpm_main.c` use the BIOS console codes (`^Z` clear, `ESC =` row column, `ESC l`/`ESC m`
 underline, `ESC T` erase to end of line) through BDOS direct console I/O. A post-build step checks `__BSS_END_tail`
