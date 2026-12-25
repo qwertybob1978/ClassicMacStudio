@@ -92,6 +92,7 @@
 - [ROMs and media](roms-and-media.md) identifies separately supplied system software and emulator media.
 - [Compatibility matrix](compatibility-matrix.md) summarizes recorded evidence and unverified profiles.
 - [Documentation review](documentation-review.md) records unresolved verification gaps.
+- [Open work](open-work.md) lists what is still to do, with progress.
 - [Classic C and Retro68](classic-c-language.md) explains C conventions and the Macintosh Toolbox.
 - [Macintosh debug architecture](debug-architecture.md) records the MAME and GDB spike.
 - [Spreadsheet formulas](spreadsheet-formulas.md) describes functions, number formats and the save format.

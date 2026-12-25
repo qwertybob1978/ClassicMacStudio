@@ -1,0 +1,101 @@
+# Open work
+
+The open items collected from the project's documents on 2026-12-25, with their progress. Tick an item when it is done, and
+update the document it came from in the same change.
+
+Marks: `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked (needs hardware, a ROM or a decision).
+
+## Defects
+
+- [x] The 8-SID "In the Hall of the Mountain King" tutorial (C64 Ultimate) did not build (it now plays 15 of its 18 tracks).
+- [ ] The two native C128 spreadsheet builds overflow by 217 bytes.
+- [x] Apple IIe 128K Torchlight Crypt did not link after its second floor was added (it now has one floor).
+- [x] NES, Master System, Game Gear and Lynx did not offer their games in the New Project wizard.
+
+## Videos and recording
+
+- [x] Song videos for the C64, C128, C64 Ultimate, Amiga 500 and 1200, DOS VGA and Hercules (outside the repository).
+- [ ] The Mountain King video for the C64 Ultimate 8-SID edition (waits for the defect above).
+- [ ] Run > Record Video covers DOS only: add the VICE and libretro recorders
+  ([developer manual](developerManual.md)).
+
+## RetroBASIC and LVGL
+
+- [~] Extend RetroBASIC to full usability, with desktop windows and LVGL statements ([plan](retrobasic-plan.md)).
+- [~] LVGL on every platform that can carry it, desktop applications first.
+
+## Serial link
+
+- [~] Plan and start RetroLink: debug and control of machines with a UART.
+- [!] Testing on real serial hardware (needs the owner's equipment).
+
+## Games
+
+- [x] Mars Conquest: six missions with their own maps; units no longer get stuck.
+- [x] More levels in 18 games.
+- [ ] Levels and variety for Comet Courier, Sunset Circuit, Orbit Pinball, Watershed Councils, Touchline and HCM.
+- [x] Native 1-bit art for the portable games on Hercules and the compact Macintosh.
+- [ ] Native 1-bit art for HCM.
+- [ ] Wider colour layouts for VGA, Atari ST and Amiga.
+- [ ] Atari ST: Mars build list names are cut off; the Mac Plus preview is clipped.
+- [!] The Atari ST mono window editions show dithered colour art. Keep them, or remove them until they have native art?
+
+## Desktop editions
+
+- [x] Amiga Workbench window editions of the games, word processor and spreadsheet.
+- [x] Atari ST GEM and RISC OS Wimp desktop editions; Mac menus.
+- [ ] Amiga Workbench window editions of the text games.
+- [ ] Check mouse, window resizing and sound of the new window editions in emulators.
+
+## Screenshots and downloads
+
+- [ ] Retake stale screenshots (Depot Shift on Mac Plus and Hercules, the enlarged games, Mars previews).
+- [ ] Real screenshots for the `output/` thumbnails that only have title cards.
+- [ ] Rebuild `output/` from the current templates.
+
+## Examples that do not exist yet
+
+See the list per target in the local file `todo-examples.md` (regenerate it from `output/`).
+
+- [ ] Too big to build: Atari 8-bit `lantern-reach` and `thistle-raid`, ZX Spectrum `lantern-reach`.
+- [ ] Larger games on the 8-bit machines.
+
+## Game types without an example
+
+From [game progress](game-progress.md): vehicle and cockpit simulators, life simulation, sandbox, first-person dungeon,
+rail shooters, networked games, hex wargames, beat-em-up, isometric action, music and rhythm.
+
+- [ ] One example for each of these.
+- [ ] More data packs for the types that have one example (sports, management, board, card and others).
+
+## New platforms
+
+From the [platform master plan](classicstudio-platform-master-plan.md). None is started.
+
+- [ ] ColecoVision, Cambridge Z88, SAM Coupé, Amstrad PCW, Enterprise 64/128.
+- [ ] PC Engine, ZX81, Sharp MZ, NEC PC-8801, Philips P2000T.
+- [ ] Memotech MTX, Tatung Einstein, Sord M5, Mattel Aquarius, VTech Laser.
+- [ ] Ohio Scientific, KIM-1 / SYM-1, Altair 8800 / Sol-20.
+- [ ] A named gamepad profile for the retrogames.biz controllers.
+
+## Speed
+
+- [ ] Performance measurements and the remaining steps of the [improvement manual](improvement-manual.md).
+- Paused by the owner: the Open Watcom NEC V20 code generator ([NEC_V20.md](NEC_V20.md) is a local document).
+
+## Real hardware (needs the owner's equipment)
+
+- [!] Floppy writing on physical drives ([floppy hardware](floppy-hardware.md)).
+- [!] C64 Ultimate turbo, REU, cartridge and several SIDs ([checklist](hardware-checklist-c64u.md)).
+- [!] Serial Agent delivery end to end ([deployment](serial-agent-deployment.md)).
+- [!] Osborne 1 has never been booted; the retrogames.biz machines are untested.
+
+## Documentation
+
+- [ ] The RetroBASIC plan still says nothing is implemented.
+- [ ] [Documentation review](documentation-review.md): seven verification gaps.
+- [ ] Tidy the old [feature port plan](feature-port-plan.md) and [toolchain inventory](toolchain-inventory.md).
+
+## Progress log
+
+- 2026-12-25: list created. Six agent branches merged into main (not pushed).
