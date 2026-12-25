@@ -76,3 +76,7 @@ The view follows the climber; A or up jumps. See the [Game Boy guide](../../../.
 
 ![Ember Ledges on the Game Boy](../../../../images/platforms/gameboy-ember-ledges-play.png)
 ![Ember Ledges on the Game Boy Color](../../../../images/platforms/gameboy-color-ember-ledges-play.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.

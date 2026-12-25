@@ -64,3 +64,9 @@ A spins, up and B change the bet and left, down and right hold a reel. See the [
 
 ![Lucky Reels on the Game Boy](../../../../images/platforms/gameboy-lucky-reels-result.png)
 ![Lucky Reels on the Game Boy Color](../../../../images/platforms/gameboy-color-lucky-reels-result.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+![lucky-reels on the Mega Drive](../../../../images/platforms/megadrive-lucky-reels-play.png)

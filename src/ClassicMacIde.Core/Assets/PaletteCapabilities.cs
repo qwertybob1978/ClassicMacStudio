@@ -42,6 +42,7 @@ public sealed record PaletteCapabilities(
         new("apple2", "Apple II", PaletteKind.Fixed, 8, 16, 16, false, "Fixed colours (Hi-Res 6 + black/white, Lo-Res/Double Hi-Res 16)."),
         new("vidc", "Acorn VIDC", PaletteKind.Fixed, 8, 16, 16, false, "The games draw with 16 logical colours, shown as the nearest colours of the VIDC default 256-colour palette."),
         new("msx", "MSX1 / MSX2", PaletteKind.Fixed, 3, 16, 16, false, "The runtime uses the fixed TMS9918A colours (MSX1) or its own 16-colour screen 5 palette (MSX2)."),
+        new("megadrive", "Sega Mega Drive (VDP)", PaletteKind.Fixed, 4, 16, 512, false, "Four palettes of 16 colours from 512; the games use one, chosen in md.cmdata (Data editor) with red, green and blue levels of 0 to 7."),
         new("nes", "Nintendo NES (2C02)", PaletteKind.Fixed, 2, 16, 64, false, "A fixed set of 64 colours; four palettes of three colours plus black are chosen per game in nes.cmdata (Data editor), and every 8 x 8 tile takes one of them."),
         new("mda", "MDA", PaletteKind.None, 1, 2, 2, false, "Monochrome text, no colour."),
         new("hercules", "Hercules", PaletteKind.None, 1, 2, 2, false, "Monochrome graphics, no colour."),
@@ -74,6 +75,7 @@ public sealed record PaletteCapabilities(
             "dos-x86" => "vga",
             "msx" => "msx",
             "nes" => "nes",
+            "megadrive" => "megadrive",
             "mac" => "mac",
             _ => null,
         };

@@ -154,6 +154,35 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void TheMegaDriveShowsItsTileSpriteAndDataEditorsAndNoFormDesigner()
+    {
+        var game = EditorLayouts.Defaults("megadrive", ProjectKind.Game, GameProfile.Platform);
+
+        Assert.True(game.Sprites && game.Tiles && game.Tests);
+        Assert.False(game.Designer || game.Flow);
+        Assert.False(PlatformEditors.For("megadrive").Palette); // the colours are chosen in md.cmdata
+    }
+
+    [Fact]
+    public void AMegaDriveGameWorkspaceShowsTheEditorsOfTheDocumentsItCompiles()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "layout-md-" + Guid.NewGuid());
+        try
+        {
+            var platform = DesignerPlatforms.For("megadrive");
+            GameWorkspace.CreateProject(platform, "depot-shift+gfx", platform.TargetProfiles[0], Path.Combine(folder, "Demo.cmideproj"));
+            var profile = GameProfile.Detect(folder, GameWorkspace.ResolveSourceFolder(folder, "src"));
+
+            Assert.NotNull(profile);
+            Assert.Superset(new HashSet<string> { EditorIds.Sprites, EditorIds.Data, EditorIds.Sound }, profile.Editors.ToHashSet());
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void LevelEditorDefaultsToSpatialProfiles()
     {
         GameProfile[] spatial = [GameProfile.Puzzle, GameProfile.Strategy, GameProfile.RealTime,

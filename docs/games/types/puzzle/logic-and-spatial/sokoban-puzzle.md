@@ -82,3 +82,9 @@ B undoes, Start restarts the level and the cleared level is kept in cartridge RA
 
 ![Depot Shift on the Game Boy](../../../../images/platforms/gameboy-depot-shift-play.png)
 ![Depot Shift on the Game Boy Color](../../../../images/platforms/gameboy-color-depot-shift-play.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+![depot-shift on the Mega Drive](../../../../images/platforms/megadrive-depot-shift-play.png)

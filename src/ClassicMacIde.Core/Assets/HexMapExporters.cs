@@ -6,7 +6,7 @@ namespace ClassicMacIde.Core.Assets;
 /// <summary>Platforms the Map strategy editor targets, and the exporters that turn a <see cref="HexMap"/> into portable C89.</summary>
 public static class HexMapExporters
 {
-    private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80", "atari8", "zx-spectrum", "atari-st", "msx", "archimedes", "nes"];
+    private static readonly string[] Platforms = ["mac", "dos-x86", "amiga", "c64", "apple2", "cpm-z80", "atari8", "zx-spectrum", "atari-st", "msx", "archimedes", "nes", "megadrive"];
 
     public static bool Supports(string platformId) => Platforms.Contains(Core.Platforms.PlatformFamily.Base(platformId)) || Core.Platforms.Source.RetroMachines.Includes(platformId);
 

@@ -71,3 +71,9 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad moves (letting go stops), A fires, Start pauses and Select restarts. Speed on the NES: about 23 game steps a second, so it plays slower than the other editions. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Starfall Guard on the NES](../../../../images/platforms/nes-starfall-guard.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+![starfall-guard on the Mega Drive](../../../../images/platforms/megadrive-starfall-guard-play.png)

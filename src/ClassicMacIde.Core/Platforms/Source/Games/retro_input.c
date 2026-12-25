@@ -16,6 +16,8 @@
 #include "retro_msx.h"
 #elif defined(__NES__)
 #include "retro_nes.h"
+#elif defined(__MEGADRIVE__)
+#include "retro_md.h"
 #endif
 
 #define BIT(button) (1U << ((button) - 1))
@@ -155,6 +157,17 @@ static void devices(unsigned int bits[5])
         if (pad & NES_RIGHT) bits[i] |= BIT(8);
         if (pad & NES_A) bits[i] |= BIT(1);
         if (pad & NES_B) bits[i] |= BIT(2);
+    }
+#elif defined(__MEGADRIVE__)
+    /* The first controller is joystick 1 and 2. */
+    unsigned char i, pad = md_pad();
+    for (i = 1; i <= 2; ++i) if (requested[i]) {
+        if (pad & MD_UP) bits[i] |= BIT(5);
+        if (pad & MD_DOWN) bits[i] |= BIT(6);
+        if (pad & MD_LEFT) bits[i] |= BIT(7);
+        if (pad & MD_RIGHT) bits[i] |= BIT(8);
+        if (pad & MD_A) bits[i] |= BIT(1);
+        if (pad & MD_B) bits[i] |= BIT(2);
     }
 #elif defined(__MSX__)
     unsigned char i, j;

@@ -74,3 +74,9 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad flies, A fires, Start pauses and Select restarts. Speed on the NES: about 17 game steps a second, so it plays much slower than the other editions. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Canyon Strike on the NES](../../../../images/platforms/nes-canyon-strike.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+![canyon-strike on the Mega Drive](../../../../images/platforms/megadrive-canyon-strike-play.png)

@@ -40,6 +40,8 @@ public sealed class InstallToolsScriptTests
     [InlineData("mesen")]
     [InlineData("gbdk")]
     [InlineData("sameboy")]
+    [InlineData("sgdk")]
+    [InlineData("blastem")]
     public void InstallsEverySupportedEmulatorByDefault(string component) =>
         Assert.Matches(@"(?m)^\$core\['" + component + @"'\] = @\{", Script());
 
@@ -94,6 +96,7 @@ public sealed class InstallToolsScriptTests
     [InlineData("caprice32", "caprice32")]
     [InlineData("trs80gp", "trs80gp")]
     [InlineData("mesen", "mesen")]
+    [InlineData("blastem", "blastem")]
     [InlineData("greaseweazle", "greaseweazle")]
     [InlineData("xum1541", "opencbm")]
     public void AddsVerifiedDownloadsWithTheMatchingIdeToolIds(string component, string setting)

@@ -37,6 +37,7 @@ public static class SoundPlaybackAdvisor
         "archimedes" => "Acorn RISC OS",
         "msx" => "MSX",
         "nes" => "Nintendo NES",
+        "megadrive" => "Sega Mega Drive",
         "gameboy" => "Game Boy",
         _ => platformId,
     };

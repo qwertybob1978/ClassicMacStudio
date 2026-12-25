@@ -415,6 +415,7 @@ public static class HelpLibrary
         ("docs/platforms/atari-st.md", "platform-atari-st", "Atari ST and STE", "Platforms"),
         ("docs/platforms/archimedes.md", "platform-acorn", "Acorn Archimedes and Risc PC", "Platforms"),
         ("docs/platforms/msx.md", "platform-msx", "MSX1 / MSX2", "Platforms"),
+        ("docs/platforms/megadrive.md", "platform-megadrive", "Sega Mega Drive", "Platforms"),
         ("docs/platforms/nes.md", "platform-nes", "Nintendo NES", "Platforms"),
         ("docs/platforms/gameboy.md", "platform-gameboy", "Nintendo Game Boy", "Platforms"),
         ("docs/platforms/commodore-pet.md", "platform-commodore-pet", "Commodore PET", "Platforms"),

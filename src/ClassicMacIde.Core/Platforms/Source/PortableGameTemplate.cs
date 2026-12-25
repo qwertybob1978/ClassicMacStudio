@@ -173,6 +173,7 @@ internal static class PortableGameTemplate
         "zx-spectrum" => "retro_gfx_spectrum.c",
         "msx" => "retro_gfx_msx.c",
         Nes.Id => "retro_gfx_nes.c",
+        MegaDrive.Id => MegaDrive.Backend,
         "dos-x86" => hardwareId switch
         {
             // One backend source; the build selects the card with -DGFX_HERC / GFX_CGA2 / GFX_CGA4 / GFX_VGA.
@@ -211,6 +212,7 @@ internal static class PortableGameTemplate
 
         if (ClassicComputers.Includes(platformId)) return ClassicComputers.Offers(platformId, templateId, hardwareId);
         if (platformId == Nes.Id) return Nes.Offers(templateId);
+        if (platformId == MegaDrive.Id) return MegaDrive.Offers(templateId);
         if (BaseId(templateId) == MarsId)
             return IsGraphics(templateId) && PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" or "c64" or "apple2" or "atari-st" &&
                 (platformId != "apple2" || AppleGraphics.Is128K(hardwareId));
@@ -375,7 +377,7 @@ internal static class PortableGameTemplate
             if (backend == "retro_gfx_c64.c") sources[backend] = "#define RETRO_C64_MAX_TILES 64\n#define SAVE_POOL 8\n" + sources[backend];
             if (backend == "retro_gfx_apple2.c") sources[backend] = "#define RETRO_A2_MAX_TILES 64\n" + sources[backend];
             // The fill-based road of the DOS and host builds is too slow for the Amiga and the 68000 Macintosh: they draw it from tiles.
-            if (backend is "retro_gfx_amiga.c" or "retro_gfx_mac.c" or "retro_gfx_atarist.c") sources["main.c"] = "#define RACE_REDUCED 1\n" + sources["main.c"];
+            if (backend is "retro_gfx_amiga.c" or "retro_gfx_mac.c" or "retro_gfx_atarist.c" or MegaDrive.Backend) sources["main.c"] = "#define RACE_REDUCED 1\n" + sources["main.c"];
         }
         if (baseId == FlipId)
         {
@@ -437,12 +439,13 @@ internal static class PortableGameTemplate
         foreach (var (name, content) in GameStarterAssets.For(templateId))
         {
             // The Atari and Spectrum games keep the sound document their header was made from (with all the effects).
-            if (name.EndsWith(".cmsound", StringComparison.Ordinal) && ClassicGameAssets.Handles(PlatformOfBackend(backend))) continue;
+            if (name.EndsWith(".cmsound", StringComparison.Ordinal) && (ClassicGameAssets.Handles(PlatformOfBackend(backend)) || PlatformOfBackend(backend) == MegaDrive.Id)) continue;
             sources[name] = content;
         }
 
         var classic = PlatformOfBackend(backend);
         if (classic == Nes.Id) NesProject.Add(sources, baseId);
+        if (classic == MegaDrive.Id) MegaDriveProject.Add(sources, baseId);
         if (ClassicGameAssets.Handles(classic))
         {
             // The Atari and Spectrum art is reduced to what the screen shows, then the headers made from it are rewritten.
@@ -472,6 +475,7 @@ internal static class PortableGameTemplate
         "retro_gfx_apple2.c" => "apple2",
         "retro_gfx_msx.c" => "msx",
         "retro_gfx_nes.c" => Nes.Id,
+        MegaDrive.Backend => MegaDrive.Id,
         "retro_gfx_dos.c" => "dos-x86",
         "retro_gfx_atarist.c" => "atari-st",
         "retro_gfx_atari.c" => "atari8",

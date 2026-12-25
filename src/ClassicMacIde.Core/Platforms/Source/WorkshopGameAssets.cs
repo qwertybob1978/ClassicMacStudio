@@ -46,6 +46,7 @@ public static class WorkshopGameAssets
         "retro_gfx_riscos.c" or "retro_game_riscos.c" => AcornComputers.ArchimedesId,
         "retro_gfx_msx.c" or "retro_game_msx.c" => "msx",
         "retro_gfx_nes.c" => Nes.Id,
+        MegaDrive.Backend => MegaDrive.Id,
         _ => "mac",
     };
 

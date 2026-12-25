@@ -67,3 +67,9 @@ Left and right change the bet, A hits, B stands and up doubles; the chips are ke
 
 ![Twenty-One Table on the Game Boy](../../../../images/platforms/gameboy-twentyone-table-play.png)
 ![Twenty-One Table on the Game Boy Color](../../../../images/platforms/gameboy-color-twentyone-table-play.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+![twentyone-table on the Mega Drive](../../../../images/platforms/megadrive-twentyone-table-play.png)

@@ -45,3 +45,7 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad moves, A hits, B kicks, Down blocks, Up is the special, Select changes the mode and Start the difficulty. One controller is read, so there is no second human player. Speed on the NES: not timed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Kiln Circuit on the NES](../../../../images/platforms/nes-kiln-circuit.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.

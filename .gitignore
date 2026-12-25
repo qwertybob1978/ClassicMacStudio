@@ -178,6 +178,7 @@ images/
 !/docs/images/platforms/trs80-spreadsheet.png
 !/docs/images/platforms/trs80-breakwater-ledger.png
 !/docs/images/platforms/gameboy-*
+!/docs/images/platforms/megadrive-*
 
 # Planning and research metadata (kept locally, not in the repository)
 docs/feature-port-plan.md

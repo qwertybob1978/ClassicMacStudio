@@ -87,6 +87,7 @@ public static class SoundChips
             "archimedes" => ["vidc"],
             "msx" => ["msxpsg"],
             "nes" => ["nesapu"],
+            "megadrive" => ["sn76496"],
             "gameboy" => ["gbapu"],
             _ => [],
         };

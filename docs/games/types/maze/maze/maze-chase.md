@@ -74,3 +74,9 @@ The view scrolls sideways across the maze and the score line is the window layer
 
 ![Cellar Chase on the Game Boy](../../../../images/platforms/gameboy-cellar-chase-play.png)
 ![Cellar Chase on the Game Boy Color](../../../../images/platforms/gameboy-color-cellar-chase-play.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
+
+![cellar-chase on the Mega Drive](../../../../images/platforms/megadrive-cellar-chase-play.png)

@@ -57,6 +57,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             .Where(template => _form?.OffersTemplate(template.Id, hardware.Id) ?? true)
             .Where(template => RetroMachines.Offers(Id, hardware.Id, template.Id))
             .Where(template => Id != Nes.Id || Nes.Offers(template.Id))
+            .Where(template => Id != MegaDrive.Id || MegaDrive.Offers(template.Id))
             // The Game Boy has its own editions of a few games; the shared catalog's other games are not offered.
             .Where(template => Id != GameBoy.Id || GameBoy.Offers(template.Id))
             // The MOD tracker draws its own 640-wide hires screen: offered for the two machines, not for single display modes.
@@ -193,6 +194,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             NesProject.AddRuntime(sourceFiles);
         }
 
+        if (Id == MegaDrive.Id && !PortableGameTemplate.IsGame(templateId))
+        {
+            MegaDriveProject.AddRuntime(sourceFiles);
+        }
+
         if (Id == "apple2" && AppleGraphics.Is128K(profile.Id) && PortableGameTemplate.IsGraphics(templateId))
         {
             // The auxiliary-memory store of the 128 KB profile (retro_aux.h) ships with the game for the program to use.
@@ -302,7 +308,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         Array.AsReadOnly(
             new[] { CreateCommodore64(), CreateCommodore64Ultimate(), CreateAppleII(), CreateAmiga(), CreateCpmZ80(),
                     ClassicComputers.CreateAtari8(), ClassicComputers.CreateSpectrum(), ClassicComputers.CreateVic20(), AtariSt.CreatePlatform(),
-                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create(), Nes.Create(), GameBoy.Create() }
+                    AcornComputers.CreateArchimedes(), AcornComputers.CreateRiscPc(), Msx.Create(), Nes.Create(), GameBoy.Create(), MegaDrive.Create() }
                 .Concat(RetroMachines.All.Select(RetroMachines.Create))
                 .SelectMany(platform => platform.TargetProfiles).ToArray());
 

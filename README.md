@@ -32,6 +32,12 @@ Every picture below was built by the IDE from a project of its own kind and capt
 <td align="center" width="25%"><img src="docs/images/platforms/msx1-cellar-chase.png" width="230" alt="Cellar Chase on MSX1"><br><sub>MSX1 (Cellar Chase)</sub></td>
 </tr>
 <tr>
+<td align="center" width="25%"><img src="docs/images/platforms/megadrive-comet-courier-play.png" width="230" alt="Comet Courier on the Sega Mega Drive"><br><sub>Mega Drive (Comet Courier)</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/megadrive-sunset-circuit-play.png" width="230" alt="Sunset Circuit on the Sega Mega Drive"><br><sub>Mega Drive (Sunset Circuit)</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/megadrive-orbit-pinball-play.png" width="230" alt="Orbit Pinball on the Sega Mega Drive"><br><sub>Mega Drive (Orbit Pinball)</sub></td>
+<td align="center" width="25%"><img src="docs/images/platforms/megadrive-cellar-chase-play.png" width="230" alt="Cellar Chase on the Sega Mega Drive"><br><sub>Mega Drive (Cellar Chase)</sub></td>
+</tr>
+<tr>
 <td align="center" width="25%"><img src="docs/images/platforms/nes-cellar-chase.png" width="230" alt="Cellar Chase on the Nintendo NES"><br><sub>NES (Cellar Chase)</sub></td>
 <td align="center" width="25%"><img src="docs/images/platforms/nes-starfall-guard.png" width="230" alt="Starfall Guard on the Nintendo NES"><br><sub>NES (Starfall Guard)</sub></td>
 <td align="center" width="25%"><img src="docs/images/platforms/nes-depot-shift.png" width="230" alt="Depot Shift on the Nintendo NES"><br><sub>NES (Depot Shift)</sub></td>
@@ -88,6 +94,7 @@ the project's platform and kind.
 | [Acorn Risc PC / A7000](docs/platforms/archimedes.md) | GCCSDK (32-bit), RPCEmu |
 | [MSX1 / MSX2](docs/platforms/msx.md) | Z88DK, openMSX |
 | [Nintendo NES](docs/platforms/nes.md) | cc65, Mesen (games only, controller) |
+| [Sega Mega Drive](docs/platforms/megadrive.md) | SGDK m68k GCC, BlastEm (games only, controller) |
 | [Commodore PET](docs/platforms/commodore-pet.md) | cc65, VICE xpet (text programs and games) |
 | [Commodore Plus/4 and C16](docs/platforms/commodore-plus4.md) | cc65, VICE xplus4 (text programs and games) |
 | [Oric Atmos and Telestrat](docs/platforms/oric.md) | cc65, Oricutron (text programs and games; not run) |

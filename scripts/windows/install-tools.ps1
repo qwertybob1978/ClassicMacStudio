@@ -13,7 +13,7 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32
-    fuse hatari atari-gcc arcem rpcemu openmsx mesen gbdk sameboy
+    fuse hatari atari-gcc arcem rpcemu openmsx mesen gbdk sameboy sgdk blastem
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -119,7 +119,7 @@ function Save-Download([string]$url, [string]$name) {
     return $target
 }
 
-# A real download starts with the signature of a zip (PK), a program (MZ) or an xz archive; a web page does not.
+# A real download starts with the signature of a zip (PK), a program (MZ), an xz or a 7z archive; a web page does not.
 function Test-Archive([string]$path) {
     if (-not (Test-Path $path)) { return $false }
     $stream = [IO.File]::OpenRead($path)
@@ -127,7 +127,7 @@ function Test-Archive([string]$path) {
         $head = New-Object byte[] 6
         $read = $stream.Read($head, 0, 6)
         if ($read -lt 4) { return $false }
-        return ($head[0] -eq 0x50 -and $head[1] -eq 0x4B) -or ($head[0] -eq 0x4D -and $head[1] -eq 0x5A) -or ($head[0] -eq 0xFD -and $head[1] -eq 0x37 -and $head[2] -eq 0x7A)
+        return ($head[0] -eq 0x50 -and $head[1] -eq 0x4B) -or ($head[0] -eq 0x4D -and $head[1] -eq 0x5A) -or ($head[0] -eq 0xFD -and $head[1] -eq 0x37 -and $head[2] -eq 0x7A) -or ($head[0] -eq 0x37 -and $head[1] -eq 0x7A -and $head[2] -eq 0xBC)
     }
     finally { $stream.Dispose() }
 }
@@ -564,6 +564,33 @@ $core['sameboy'] = @{
             name = 'sameboy_winsdl_v1.0.5.zip'
             sha256 = '5AA92FB376B53B57361B15C29A6FF5A4494F7AE6F4BA7CBDFA6EF8375765B655'
             destination = Join-Path $ToolsRoot 'sameboy'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
+$core['sgdk'] = @{
+    Setting = 'sgdk'; Label = 'SGDK (m68k GCC for the Sega Mega Drive)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'sgdk') { param($d) Has-File (Join-Path $d 'bin') @('gcc.exe') } 1 }
+    Install = {
+        $archive = Save-Download 'https://github.com/Stephane-D/SGDK/releases/download/v2.11/sgdk211.7z' 'sgdk211.7z'
+        if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '5CC704B7E3A15183C33E721A1D7F84C067CF78808754556D03BB14764DF51437') {
+            throw 'The checksum for sgdk211.7z did not match the verified release.'
+        }
+        Expand-Into $archive (Join-Path $ToolsRoot 'sgdk')
+    }
+}
+
+$core['blastem'] = @{
+    Setting = 'blastem'; Label = 'BlastEm (Sega Mega Drive emulator; cartridges need no ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'blastem') { param($d) Has-File $d @('blastem.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://www.retrodev.com/blastem/blastem-win64-1.0.0.zip'
+            name = 'blastem-win64-1.0.0.zip'
+            sha256 = 'FA9D988E2C7D0EB7FA2CCDA8337918C46B9DCD3106222FBCDB0020505F121908'
+            destination = Join-Path $ToolsRoot 'blastem'
+            prefix = 'blastem-win64-1.0.0/'
         }
         Install-VerifiedZip @release
     }

@@ -87,3 +87,8 @@ Use a CP/M 3 `.d71` system disk you own and select its folder under **CP/M 3 sys
 
 The console has no firmware, so Mesen needs no ROM files and ClassicStudio downloads none. The programs you build are
 your own cartridge images. Do not add commercial cartridge images to a project or to the repository.
+
+## Sega Mega Drive
+
+The programs run without console firmware, so BlastEm needs no ROM files and ClassicStudio downloads none. The builds
+are your own cartridge images. Do not add commercial cartridge images to a project or to the repository.

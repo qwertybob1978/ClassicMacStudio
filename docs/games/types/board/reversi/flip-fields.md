@@ -73,3 +73,7 @@ Choose the level on the title; B shows the hints. See the [Game Boy guide](../..
 
 ![Flip Fields on the Game Boy](../../../../images/platforms/gameboy-flip-fields-play.png)
 ![Flip Fields on the Game Boy Color](../../../../images/platforms/gameboy-color-flip-fields-play.png)
+
+## Sega Mega Drive
+
+Played with the three-button controller; the buttons and what has been tried are in the [Mega Drive guide](../../../../platforms/megadrive.md). The art is shared with the other platforms and the colours are in `assets/data/md.cmdata`.
