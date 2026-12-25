@@ -117,7 +117,7 @@ internal static partial class MonoGameArt
     /// Rasterises the shapes, separated by ';', at the machine's cell width: <c>b x y w h</c> box, <c>r x y w h</c>
     /// rectangle outline, <c>l x0 y0 x1 y1</c> line, <c>e cx cy rx ry</c> ellipse, <c>o</c> ellipse outline, <c>p x y ...</c>
     /// polygon, <c>h x y w h</c> half-tone box. A leading '-' draws in black. Vertical strokes are two pixels on the
-    /// Hercules, whose pixels are narrow. A sprite starts transparent and gets a black edge around what is lit.
+    /// Hercules, whose pixels are narrow. A leading '~' mirrors the whole picture. A sprite starts transparent and gets a black edge around what is lit.
     /// </summary>
     private static void Draw(IndexedBitmap image, Picture picture, int cell)
     {
@@ -129,7 +129,8 @@ internal static partial class MonoGameArt
             for (var y = 0; y < height; y++)
             for (var x = 0; x < width; x++) image.Set(x, y, Transparent);
 
-        foreach (var shape in picture.Shapes.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        var mirrored = picture.Shapes.StartsWith('~'); // the same figure facing the other way
+        foreach (var shape in picture.Shapes.TrimStart('~').Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var black = shape[0] == '-';
             var op = shape[black ? 1 : 0];
@@ -206,6 +207,15 @@ internal static partial class MonoGameArt
                     throw new InvalidOperationException($"{picture.Name}: unknown shape '{shape}'.");
             }
         }
+
+        if (mirrored)
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width / 2; x++)
+            {
+                var (left, right) = (image.Get(x, y), image.Get(width - 1 - x, y));
+                image.Set(x, y, right);
+                image.Set(width - 1 - x, y, left);
+            }
 
         if (!picture.Sprite) return;
         var lit = new List<(int X, int Y)>();
