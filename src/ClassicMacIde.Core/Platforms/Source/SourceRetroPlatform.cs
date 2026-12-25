@@ -47,8 +47,15 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
 
     public string SourceFolderName => "src";
 
-    public IReadOnlyList<RetroSoftwareType> GetSoftwareTypes(RetroHardwareSpec hardware) =>
-        _meta.GetSoftwareTypes(hardware);
+    public IReadOnlyList<RetroSoftwareType> GetSoftwareTypes(RetroHardwareSpec hardware)
+    {
+        var types = _meta.GetSoftwareTypes(hardware);
+        // The games are appended by the described platform, not listed in it: a platform whose own list holds only
+        // programs (NES, Master System, Game Gear, Lynx) must still offer the Game type.
+        return !types.Contains(RetroSoftwareType.Game) && PortableGameTemplate.GraphicsTemplatesFor(Id, hardware.Id).Count > 0
+            ? [.. types, RetroSoftwareType.Game]
+            : types;
+    }
 
     public IReadOnlyList<RetroProjectTemplate> GetTemplates(
         RetroPlatformVersion version, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
