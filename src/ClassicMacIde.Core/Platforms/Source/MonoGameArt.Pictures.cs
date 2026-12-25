@@ -6,6 +6,7 @@ internal static partial class MonoGameArt
     private static readonly Dictionary<string, (string Stem, Picture[] Pictures)> Games = new()
     {
         [PortableGameTemplate.DepotId] = ("depot", Depot()),
+        ["cellar-chase"] = ("maze", Maze()),
     };
 
     private static Picture Tile(string name, int id, string shapes) => new(name, id, 1, 1, false, shapes);
@@ -29,6 +30,29 @@ internal static partial class MonoGameArt
             Big("crate_done", 16, "b 1 1 30 26; -r 4 4 24 20; -l 5 5 26 22; -l 26 5 5 22"),
             Big("worker", 20, worker),
             Big("worker_goal", 24, worker + "; b 0 0 5 2; b 27 0 5 2; b 0 26 5 2; b 27 26 5 2"),
+        ];
+    }
+
+    private static Picture[] Maze()
+    {
+        const string ghost = "e 8 6.5 6 5.5; b 2 6 12 7; -b 5 4 2 3; -b 9 4 2 3";
+        const string feet0 = "; -b 5 11 2 2; -b 9 11 2 2", feet1 = "; -b 3 11 2 2; -b 7 11 2 2; -b 11 11 2 2";
+        const string striped = "; -b 3 8 10 1; -b 3 10 10 1";
+        const string fright = "e 8 6.5 6 5.5; b 2 6 12 7; -e 8 7 4.5 4.5; -b 4 8 8 4; b 5 4 2 2; b 9 4 2 2; l 4 10 6 8; l 6 8 8 10; l 8 10 10 8; l 10 8 12 10";
+        return
+        [
+            Tile("floor", 0, ""),
+            Tile("wall", 1, "b 1 1 14 12; -b 3 3 10 8; b 7 6 2 2"),
+            Tile("dot", 2, "b 7 6 2 2"),
+            Tile("pellet", 3, "e 8 7 4.5 4"),
+            Actor("player_open", 4, "e 8 7 6.5 6; -p 7 7 16 1 16 13"),
+            Actor("player_closed", 5, "e 8 7 6.5 6; -b 8 7 7 1"),
+            Actor("ghost_a0", 6, ghost + feet0),
+            Actor("ghost_a1", 7, ghost + feet1),
+            Actor("ghost_b0", 8, ghost + striped + feet0),
+            Actor("ghost_b1", 9, ghost + striped + feet1),
+            Actor("fright0", 10, fright + feet0),
+            Actor("fright1", 11, fright + feet1),
         ];
     }
 }
