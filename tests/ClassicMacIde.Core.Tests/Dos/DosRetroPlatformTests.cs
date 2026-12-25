@@ -16,7 +16,7 @@ public sealed class DosRetroPlatformTests : IDisposable
     public void CatalogRegistersAllPlatformsAndTheWizardCanWalkTheDosPath()
     {
         var catalog = RetroPlatformCatalog.CreateDefault();
-        Assert.Equal(["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "atari8", "zx-spectrum", "vic20", "atari-st", "archimedes", "riscpc", "msx", "nes", "megadrive", "gameboy", "sms", "gamegear", "lynx", "pet", "plus4", "oric", "bbc", "cpc", "sorcerer", "trs80", "osborne1"], catalog.All.Select(platform => platform.Id).ToArray());
+        Assert.Equal(["mac", "dos-x86", "dos-desktop", "amiga", "c64", "c64u", "apple2", "cpm-z80", "atari8", "zx-spectrum", "vic20", "atari-st", "archimedes", "riscpc", "msx", "nes", "megadrive", "gameboy", "sms", "gamegear", "lynx", "pet", "plus4", "oric", "bbc", "cpc", "sorcerer", "trs80", "osborne1"], catalog.All.Select(platform => platform.Id).ToArray());
 
         var wizard = new NewProjectWizardModel(catalog);
         wizard.SelectPlatform("dos-x86");
