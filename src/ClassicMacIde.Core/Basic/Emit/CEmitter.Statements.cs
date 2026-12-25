@@ -6,7 +6,7 @@ public sealed partial class CEmitter
     {
         foreach (var statement in statements)
         {
-            if (statement is ProcedureStmt or DimStmt or ConstStmt or OptionStmt or DefTypeStmt or DataStmt) continue;
+            if (statement is ProcedureStmt or DimStmt or ConstStmt or OptionStmt or DefTypeStmt or DataStmt or WindowStmt) continue;
             if (statement is LabelStmt label)
             {
                 if (_function.Scope.Labels.GetValueOrDefault(label.Label) is { Used: true }) Label("L_" + label.Label);
@@ -55,11 +55,38 @@ public sealed partial class CEmitter
                 break;
             }
 
+            case PrintStmt { Channel: not null } print:
+                PrintFile(print);
+                break;
             case PrintStmt print:
                 Print(print);
                 break;
+            case InputStmt { Channel: not null } input:
+                InputFile(input);
+                break;
             case InputStmt input:
                 Input(input);
+                break;
+            case SelectStmt select:
+                Select(select);
+                break;
+            case GuiStmt gui:
+                Gui(gui);
+                break;
+            case OnEventStmt on:
+                OnEvent(on);
+                break;
+            case MethodStmt method:
+                Method(method);
+                break;
+            case PropertyAssignStmt property:
+                PropertyAssign(property);
+                break;
+            case OpenStmt open:
+                Open(open);
+                break;
+            case FileStmt file:
+                FileStatement(file);
                 break;
             case CallStmt call:
                 Line(Call(call.Procedure!, call.Args, null) + ";");
@@ -196,6 +223,8 @@ public sealed partial class CEmitter
             conditional.Else is not null && !conditional.Dead.Contains(conditional.Else) && HasGosub(conditional.Else),
         ForStmt loop => HasGosub(loop.Body),
         LoopStmt loop => HasGosub(loop.Body),
+        SelectStmt select => select.Cases.Any(branch => HasGosub(branch.Body)) || select.Else is not null && HasGosub(select.Else),
+        OnEventStmt on => on.Label is not null,
         _ => false,
     });
 

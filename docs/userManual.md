@@ -228,19 +228,44 @@ of the template.
 ### RetroBASIC projects
 
 RetroBASIC is a BASIC that ClassicStudio compiles for the machine you choose. You write BASIC only; there is no
-interpreter on the target. This first release is for text programs. The [RetroBASIC reference](retrobasic-reference.md)
-describes every statement and function, with an example for each.
+interpreter on the target. It does text programs, text files and applications with windows; graphics for games are not
+there yet. The [RetroBASIC reference](retrobasic-reference.md) describes every statement and function, with an example
+for each.
 
 1. **File > New**: pick the platform and hardware, the software type **Desktop application**, then **RetroBASIC
-   program** or **RetroBASIC text adventure**, a name and a location. The templates are offered for MS-DOS, Amiga, the
-   Commodore machines, Apple II, Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro, Amstrad CPC and Osborne 1. A VIC-20 needs
-   at least 8 KB of extra memory. There is no BASIC for Macintosh, Atari ST or the Acorn 32-bit machines yet.
+   program**, **RetroBASIC text adventure** or **RetroBASIC window application**, a name and a location. The templates
+   are offered for MS-DOS, Amiga, Atari ST, Archimedes, Risc PC, the Commodore machines, Apple II, Atari 8-bit, ZX
+   Spectrum, CP/M, MSX, Oric, BBC Micro, Amstrad CPC and Osborne 1. A VIC-20 needs at least 8 KB of extra memory. There
+   is no BASIC for Macintosh yet.
 2. Edit `src/main.bas` in **Code**. Other files are added with `#INCLUDE "file.bas"`. Errors are underlined while you
    type and listed in the output; **F1** on a keyword opens its reference entry.
+   The editor completes keywords, functions, your names and, after a control name and a dot, its properties
+   (**Ctrl+Space**). **Edit > BASIC: Go to Procedure or Label** lists the `SUB`s, `FUNCTION`s, windows and labels;
+   **Edit > BASIC: Renumber Lines** renumbers numbered lines and the jumps to them.
 3. **Build & Run**. The IDE checks the program, builds it with the machine's compiler and starts the emulator, as for a
    C project of that machine. The built program is in `build/`. When a program is too large for the machine, the output
    says what to reduce.
 4. To build without the IDE: `cms-test basic check MyProgram.cmideproj` or `cms-test basic build MyProgram.cmideproj`.
+
+#### A window application
+
+1. Create a **RetroBASIC window application** and open `src/main.bas`.
+2. Between `WINDOW` and `END WINDOW`, list the controls with their position and size in character cells: `MENU`,
+   `MENUITEM`, `LABEL`, `BUTTON`, `CHECKBOX`, `RADIO`, `TEXTBOX`, `LISTBOX`, `SLIDER`, `PROGRESS`, `PANEL`.
+3. Say what happens: `ON CLICK addBtn CALL AddUp`. In the handler, read and change controls with
+   `amount.VALUE`, `heading.TEXT`, `list.ADD "tea"`.
+4. `SHOW main` and `WAIT EVENTS`. `QUIT` or closing the window ends the waiting.
+5. **Build & Run**. On the Amiga, Atari ST and RISC OS the window belongs to the desktop, with its menus and alerts.
+   Elsewhere it is drawn with characters: Tab moves, Enter or Space uses a control, Esc closes.
+6. `OPTION WINDOWS GRAPHICAL` draws widgets on a screen of its own (Amiga; needs the LVGL sources of the repository;
+   the first build compiles the library and takes some minutes; a stock A1200 redraws slowly). `OPTION WINDOWS TEXT`
+   draws with characters everywhere.
+
+On the Atari ST and RISC OS a program without windows shows its text in a desktop window that stays until you press a
+key. In a window program, show text with a `LABEL` or `MSGBOX`: `PRINT` is not visible on those desktops.
+
+The designer's forms cannot be loaded from BASIC yet, and there is no property sheet for `WINDOW` blocks: the layout is
+written in the code.
 
 To write the same kind of program in C, choose **C program on retro_console** (not offered for MS-DOS): it comes with the
 console and random number libraries that RetroBASIC uses.
