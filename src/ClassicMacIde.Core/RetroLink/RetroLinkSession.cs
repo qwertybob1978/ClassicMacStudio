@@ -13,6 +13,9 @@ public sealed record RetroLinkOptions
     /// <summary>Attempts for requests that are safe to repeat.</summary>
     public int Attempts { get; init; } = 3;
 
+    /// <summary>How long opening or closing a file may take: a floppy drive needs many seconds.</summary>
+    public TimeSpan FileTimeout { get; init; } = TimeSpan.FromSeconds(60);
+
     /// <summary>How long code started with EXEC may run before it returns or stops.</summary>
     public TimeSpan ExecuteTimeout { get; init; } = TimeSpan.FromSeconds(60);
 }
@@ -99,7 +102,7 @@ public sealed class RetroLinkSession : IAsyncDisposable
             _rawRequested = !chunked;
             var ready = await RequestAsync(
                 RetroLinkMessage.PutBegin, begin, RetroLinkMessage.Ready, null,
-                _options.ResponseTimeout, 1, cancellationToken);
+                _options.FileTimeout, 1, cancellationToken);
             CheckResult(ready.Payload.Span, 0, "The agent refused the file");
             var complete = chunked
                 ? await SendChunksAsync(content, buildId, progress, cancellationToken)
@@ -444,7 +447,7 @@ public sealed class RetroLinkSession : IAsyncDisposable
                     ? null
                     : payload => payload.Length == 5 &&
                         (payload.Span[4] != 0 || BinaryPrimitives.ReadUInt32BigEndian(payload.Span) >= expectedNext),
-                _options.ResponseTimeout, _options.Attempts, cancellationToken);
+                last ? _options.FileTimeout : _options.ResponseTimeout, _options.Attempts, cancellationToken);
             if (last)
             {
                 if (!reply.Payload.Span[..Math.Min(16, reply.Payload.Length)].SequenceEqual(buildId) && ++stalls < _options.Attempts)
@@ -468,7 +471,7 @@ public sealed class RetroLinkSession : IAsyncDisposable
         await new XModemCrcSender().SendAsync(source, new RawStream(this, raw.Reader), content.Length, cancellationToken, progress);
         _raw = null;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limit.CancelAfter(_options.ResponseTimeout);
+        limit.CancelAfter(_options.FileTimeout);
         try
         {
             return await ReadReplyAsync(

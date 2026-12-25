@@ -4,6 +4,7 @@
  *
  * The agent loads at $0801 and stays in control. Put code elsewhere (for example $4000 or $C000)
  * with MEM_WRITE and start it with EXEC; it must end with RTS and must not use zero page $02-$1F.
+ * Reception is interrupt driven: the cartridge must be set to raise NMI (the SwiftLink default).
  * NOT tested on real hardware.
  */
 #include <conio.h>
@@ -24,6 +25,9 @@
 
 /* rl_c64_asm.s */
 void brk_install(void);
+void nmi_install(void);
+unsigned char uart_get(void);
+extern unsigned char uart_byte;
 unsigned char __fastcall__ rl_call(unsigned address);
 unsigned char rl_resume_stopped(void);
 extern unsigned char brk_a, brk_x, brk_y, brk_p, brk_sp;
@@ -255,11 +259,12 @@ int main(void)
 
     ACIA_STATUS = 0;          /* programmed reset */
     ACIA_CONTROL = ACIA_SETTING;
-    ACIA_COMMAND = 0x0B;      /* DTR on, no interrupts */
+    nmi_install();
+    ACIA_COMMAND = 0x09;      /* DTR on, interrupt on receive */
 
     for (;;) {
-        if (ACIA_STATUS & 0x08) {
-            rl_agent_feed(&agent, ACIA_DATA);
+        if (uart_get()) {
+            rl_agent_feed(&agent, uart_byte);
             continue;
         }
         if (agent.version != version) {

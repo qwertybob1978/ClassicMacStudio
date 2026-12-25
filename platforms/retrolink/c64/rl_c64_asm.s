@@ -5,9 +5,20 @@
 ; on talking to the host. RESUME puts those bytes back and returns with RTI.
 
         .export _brk_install, _rl_call, _rl_resume_stopped
+        .export _nmi_install, _uart_get, _uart_byte
         .export _brk_a, _brk_x, _brk_y, _brk_p, _brk_sp, _brk_pc, _resume_pc
 
 BRKVEC = $0316
+NMIVEC = $0318
+ACIA_DATA = $DE00
+ACIA_STATUS = $DE01
+
+        .bss
+ring:           .res 256
+ring_head:      .res 1
+ring_tail:      .res 1
+old_nmi:        .res 2
+_uart_byte:     .res 1
 
         .bss
 _brk_a:         .res 1
@@ -25,6 +36,54 @@ saved_count:    .res 1
 saved_stack:    .res 128
 
         .code
+
+; Received bytes go into a ring buffer from the cartridge's NMI: polling loses bytes at 1 MHz.
+_nmi_install:
+        lda NMIVEC
+        sta old_nmi
+        lda NMIVEC+1
+        sta old_nmi+1
+        lda #<nmi
+        sta NMIVEC
+        lda #>nmi
+        sta NMIVEC+1
+        rts
+
+nmi:
+        pha
+        txa
+        pha
+        lda ACIA_STATUS         ; also clears the interrupt
+        and #$08
+        beq other
+        lda ACIA_DATA
+        ldx ring_head
+        sta ring,x
+        inc ring_head
+        pla
+        tax
+        pla
+        rti
+other:                          ; RESTORE key: leave it to the KERNAL
+        pla
+        tax
+        pla
+        jmp (old_nmi)
+
+; unsigned char uart_get(void): 1 when a byte was taken into uart_byte.
+_uart_get:
+        ldx ring_tail
+        cpx ring_head
+        beq empty
+        lda ring,x
+        sta _uart_byte
+        inc ring_tail
+        lda #1
+        ldx #0
+        rts
+empty:  lda #0
+        tax
+        rts
 
 _brk_install:
         lda BRKVEC

@@ -65,21 +65,17 @@ static void put32(unsigned char *p, unsigned long value)
     p[3] = (unsigned char)value;
 }
 
+/* CRC-16/CCITT-FALSE one byte at a time without a table or a bit loop: fast enough for a 1 MHz 6502. */
 unsigned short rl_crc16(const unsigned char *data, unsigned int length)
 {
     unsigned short crc = 0xFFFFU;
     unsigned int index;
-    unsigned char bit;
+    unsigned char x;
 
     for (index = 0; index < length; index++) {
-        crc ^= (unsigned short)((unsigned short)data[index] << 8);
-        for (bit = 0; bit < 8; bit++) {
-            if (crc & 0x8000U) {
-                crc = (unsigned short)((crc << 1) ^ 0x1021U);
-            } else {
-                crc = (unsigned short)(crc << 1);
-            }
-        }
+        x = (unsigned char)((crc >> 8) ^ data[index]);
+        x ^= (unsigned char)(x >> 4);
+        crc = (unsigned short)((crc << 8) ^ ((unsigned short)x << 12) ^ ((unsigned short)x << 5) ^ x);
     }
     return crc;
 }
