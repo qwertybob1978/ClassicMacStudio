@@ -1266,7 +1266,7 @@ the Core assembly (`ClassicMacIde.Apps.<file>`) and written into new projects by
 
 RetroBASIC is a BASIC dialect that is translated to C and built with the compiler of the target machine. The user of a
 BASIC project never sees C. The language is described in the [RetroBASIC reference](retrobasic-reference.md); this
-section describes how it is built. It is in its first stage: text programs.
+section describes how it is built. It does text programs, text files and windows with controls and events.
 
 ### Pipeline
 
@@ -1294,9 +1294,52 @@ What BASIC needs from the machine is a C library that any C program can use. The
 | Text console | `retro_console.h` | open and close, text output, cursor, colours, keys, line input, seconds, sleep, entropy, beep |
 | Random numbers | `retro_random.h` | `rrnd_seed`, `rrnd_next`, `rrnd_below`: the same sequence on every compiler |
 | Integer mathematics | `retro_math.h` | `retro_isqrt` |
+| Text files | `retro_file.h` | up to four numbered files: open, write, read a line or a comma separated item, end of file, remove |
+| Windows | `retro_window.h` | windows, menus, controls, properties, events, a timer, message, question and input boxes |
+
+A C program that uses the windows:
+
+```c
+#include "retro_window.h"
+
+int main(void)
+{
+    rwin_event event;
+    rcon_open();
+    rwin_window(0, "Hello", 0, 0, 30, 8);
+    rwin_add(0, 0, RWIN_LABEL, "Press the button", 1, 1, 24, 1);
+    rwin_add(0, 1, RWIN_BUTTON, "Press", 1, 3, 0, 0);
+    rwin_show(0);
+    while (rwin_wait(&event, 1) != RWIN_CLOSE) {
+        if (event.type == RWIN_CLICK && event.id == 1) rwin_set_text(0, "Thank you");
+    }
+    rwin_close();
+    rcon_close();
+    return 0;
+}
+```
+
+`retro_window.c` keeps the state and the event queue. Add one implementation (the `rwx_` functions of
+`retro_window_priv.h`):
+
+| Implementation | Files with it | Machines |
+| --- | --- | --- |
+| Characters on the console | `retro_window_cells.c`, `retro_window_console.c` | any with `retro_console` |
+| GEM and Wimp windows | `retro_window_cells.c`, `retro_window_desk.c`, `retro_console_desk.c`, the desk library | Atari ST, RISC OS |
+| Workbench window | `retro_window_cells.c`, `retro_window_wb.c`, `retro_wb.c` | Amiga |
+| LVGL widgets | `retro_window_lvgl.c`; the program's entry is `rwin_main()` | Amiga LVGL runtime |
+| Scripted test screen | `retro_window_cells.c`, `retro_window_host.c` | host tests |
+
+A new desktop with character cells implements the `rws_` functions of `retro_window_surface.h`. The LVGL
+implementation needs from the platform's LVGL runtime: `main()` that calls `form_create(screen)`, and `lvgl_host.h`
+(`lvgl_host_step`, `lvgl_host_take_quit`, `lvgl_host_quit`, `lvgl_host_shutdown`; see `platforms/amiga/runtime`). To
+enable another LVGL platform: give its runtime that header, give it a BASIC target whose build takes the stage's
+sources, and add its id to `BasicTargets.GraphicalWindowPlatforms`. The Macintosh runtime has no `lvgl_host.h` and no
+BASIC console yet; the MS-DOS LVGL forms need the FreeRTOS build and are not offered to BASIC.
 
 The console has one core (`retro_console.c`, `retro_console_input.c`, `retro_console_time.c`) and one backend per
-machine family: `retro_console_{dos,amiga,cbm,apple,atari,atmos,bbc,cpc,cpm,msx,spectrum,stdio}.c`. `stdio` is for the
+machine family: `retro_console_{dos,amiga,cbm,apple,atari,atmos,bbc,cpc,cpm,msx,spectrum,desk,stdio}.c` (`desk`: a
+window on GEM and the Wimp). `stdio` is for the
 host tests. `rb_*` files are the BASIC-only part (strings, `PRINT` formatting, `INPUT`, `DATA`); they never touch
 hardware themselves (a test checks this). All runtime files carry the GPLv3 header with a runtime linking exception,
 whose wording awaits legal advice.
@@ -1308,9 +1351,9 @@ With cc65, include `retro_console.h` before any character or string literal: it 
 `Targets/BasicTargets.cs` lists, per platform, the console backend and the capabilities (`color`, `sound`, `timer`)
 that `HAS()` answers. Every platform of the catalog has either a target or a stated reason (tested):
 
-- Built: MS-DOS, Amiga, Commodore 64 / 64 Ultimate / 128, VIC-20 (8 KB or more), PET, Plus/4 and C16, Apple II,
+- Built: Atari ST, Archimedes, Risc PC, MS-DOS, Amiga, Commodore 64 / 64 Ultimate / 128, VIC-20 (8 KB or more), PET, Plus/4 and C16, Apple II,
   Atari 8-bit, ZX Spectrum, CP/M, MSX, Oric, BBC Micro, Amstrad CPC.
-- Not yet: Macintosh, Atari ST, Archimedes, Risc PC (no console backend); unexpanded and 3 KB VIC-20.
+- Not yet: Macintosh (no console backend); unexpanded and 3 KB VIC-20.
 
 ### Adding to the language
 
@@ -1352,8 +1395,11 @@ cms-test basic build <project.cmideproj> [--profile id]
 
 - There is no separate intermediate representation: the binder annotates the syntax tree and the emitter lowers it.
 - One C file per program; `#line` replaces a source map file.
-- Not in this stage: array parameters, `TYPE`, `SELECT CASE`, files, `ON ERROR`, `LONG`, `SINGLE`, `ENUM`, `DEF FN`,
-  `SHARED` inside a `SUB` (use `DIM SHARED`), graphics, input devices, windows.
+- Not in this stage: array parameters, `TYPE`, `ON ERROR`, `LONG`, `SINGLE`, `ENUM`, `DEF FN`, random-access and
+  binary files, serial ports, `SHARED` inside a `SUB` (use `DIM SHARED`), graphics, input devices, `FORM LOAD`,
+  `IMPORT`.
+- Windows are declared in character cells, not loaded from the designer; the property is `.VALUE`, `.TEXT` and so on
+  on a control name, and events are bound with `ON ... CALL` or `GOSUB`.
 - No overflow checks: integers wrap. `TIMER` counts seconds since the program started. `CHR$(0)` cannot be put in a
   string; the arrow keys are `CHR$(128)` to `CHR$(131)`. A `FOR` over a `BYTE` counts upward only.
 - The text templates are applications, so the adventure keeps its rooms in `DATA` statements rather than in editable

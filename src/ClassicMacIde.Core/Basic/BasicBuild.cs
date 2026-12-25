@@ -112,10 +112,10 @@ public static class BasicBuild
     private static string TextSurface(string backend) => backend == "stdio" ? "retro_window_host" : "retro_window_console";
 
     /// <summary>GEM and the Wimp share one console: a desktop window (<c>retro_console_desk.c</c>).</summary>
-    private static string ConsoleBackend(string backend) => backend is "st" or "riscos" ? "desk" : backend;
+    internal static string ConsoleBackend(string backend) => backend is "st" or "riscos" ? "desk" : backend;
 
     /// <summary>The desk library of the machines whose console and windows are desktop windows.</summary>
-    private static IEnumerable<KeyValuePair<string, string>> DesktopFiles(string backend)
+    internal static IEnumerable<KeyValuePair<string, string>> DesktopFiles(string backend)
     {
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (backend is "st" or "riscos") DesktopEditions.AddLibrary(backend == "st" ? AtariSt.Id : AcornComputers.ArchimedesId, files);

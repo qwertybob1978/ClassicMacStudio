@@ -11,13 +11,16 @@ floating point numbers yet, strings have a fixed capacity, and lines run in the 
 
 The program stops with `Error N in line L (file)`: 3 RETURN without GOSUB, 4 out of DATA, 5 illegal function call,
 6 overflow (a READ value too large for a BYTE), 7 out of memory (too many GOSUBs or recursion), 9 subscript out of
-range, 11 division by zero, 13 type mismatch, 15 string too long.
+range, 11 division by zero, 13 type mismatch, 15 string too long, 52 bad file number, 53 file not found, 54 bad file
+mode, 55 file already open, 57 device error, 62 input past the end of a file. A window program shows the message in a
+box before it ends.
 
 ## Not available yet
 
-Graphics, sprites, sound and music statements, joystick and mouse, windows and forms, files, floating point, LONG,
-TYPE, SELECT CASE, ON ERROR, PEEK, POKE, ports and platform libraries are planned for later releases. Using one of
-their words gives a message that says so.
+Graphics, sprites, sound and music statements, joystick and mouse input, the loading of designer forms
+(FORM LOAD), floating point, LONG, TYPE, ENUM, ON ERROR, PRINT USING, random-access and binary files, serial ports,
+PEEK, POKE, ports and platform libraries are planned for later releases. Using one of their words gives a message
+that says so.
 
 ## Program text
 
@@ -2168,7 +2171,7 @@ PLATFORM("name")
 
 **Machines:** All.
 
-**Notes:** Names: dos, amiga, c64, c64u, c128, apple2, cpm, atari8, spectrum, vic20, msx, pet, plus4, oric, bbc, cpc, osborne, osborne1 (an Osborne 1 also answers to cpm).
+**Notes:** Names: dos, amiga, c64, c64u, c128, apple2, cpm, atari8, spectrum, vic20, msx, pet, plus4, oric, bbc, cpc, osborne, osborne1, atari-st, archimedes, riscpc, riscos (an Osborne 1 also answers to cpm).
 
 **Example**
 
@@ -2177,3 +2180,522 @@ IF PLATFORM("c64") THEN PRINT "C64" ELSE PRINT "other"
 ```
 
 **Related:** HAS, #IF
+
+## Choosing between several values
+
+### SELECT CASE, CASE, END SELECT
+
+Runs the statements of the first CASE that matches a value.
+
+**Syntax**
+
+```text
+SELECT CASE expression
+  CASE value [, value]...
+  CASE low TO high
+  CASE IS > value
+  CASE ELSE
+END SELECT
+```
+
+**Arguments:** A number or a string; every CASE value has the same type.
+
+**Returns:** Nothing.
+
+**Machines:** All.
+
+**Notes:** The expression is evaluated once. IS takes =, <>, <, <=, > and >=. Without a matching CASE and without CASE ELSE nothing runs.
+
+**Example**
+
+```basic
+DIM n
+n = 7
+SELECT CASE n
+  CASE 1, 2
+    PRINT "small"
+  CASE 3 TO 9
+    PRINT "medium"
+  CASE ELSE
+    PRINT "large"
+END SELECT
+```
+
+**Related:** IF, ON
+
+## Text files
+
+### OPEN, CLOSE
+
+Opens a text file under a number, and closes it.
+
+**Syntax**
+
+```text
+OPEN name$ FOR INPUT|OUTPUT|APPEND AS #n
+CLOSE [#n]
+```
+
+**Arguments:** name$ is a file name of the machine; n is 1 to 4.
+
+**Returns:** Nothing.
+
+**Machines:** MS-DOS, Amiga, Commodore 64/128/PET/VIC-20/Plus/4, Apple II, CP/M, Osborne 1, Atari 8-bit, Atari ST.
+
+**Notes:** CLOSE without a number closes every file. Close a file you wrote, or its end may be lost.
+
+**Example**
+
+```basic
+OPEN "note.txt" FOR OUTPUT AS #1
+PRINT #1, "Hello"
+CLOSE #1
+OPEN "note.txt" FOR INPUT AS #1
+DIM a$
+LINE INPUT #1, a$
+PRINT a$
+CLOSE
+```
+
+**Related:** PRINT #, LINE INPUT #, EOF, KILL
+
+### PRINT #, WRITE #
+
+Writes a line of a file.
+
+**Syntax**
+
+```text
+PRINT #n, [item [; or , item]...]
+WRITE #n, [item [, item]...]
+```
+
+**Arguments:** Numbers and strings.
+
+**Returns:** Nothing.
+
+**Machines:** MS-DOS, Amiga, Commodore 64/128/PET/VIC-20/Plus/4, Apple II, CP/M, Osborne 1, Atari 8-bit, Atari ST.
+
+**Notes:** PRINT # writes as PRINT shows on the screen. WRITE # separates items with commas and quotes strings, so INPUT # reads them back exactly.
+
+**Example**
+
+```basic
+OPEN "scores.txt" FOR OUTPUT AS #1
+WRITE #1, "Ann", 42
+CLOSE #1
+```
+
+**Related:** INPUT #, OPEN
+
+### INPUT #, LINE INPUT #
+
+Reads items, or a whole line, from a file.
+
+**Syntax**
+
+```text
+INPUT #n, variable [, variable]...
+LINE INPUT #n, string
+```
+
+**Arguments:** Variables that take what is read.
+
+**Returns:** Nothing.
+
+**Machines:** MS-DOS, Amiga, Commodore 64/128/PET/VIC-20/Plus/4, Apple II, CP/M, Osborne 1, Atari 8-bit, Atari ST.
+
+**Notes:** INPUT # reads items separated by commas or line ends; a quoted item may hold commas. Reading past the end is error 62.
+
+**Example**
+
+```basic
+DIM who$, score
+OPEN "scores.txt" FOR OUTPUT AS #1
+WRITE #1, "Ann", 42
+CLOSE #1
+OPEN "scores.txt" FOR INPUT AS #1
+INPUT #1, who$, score
+PRINT who$; score
+CLOSE
+```
+
+**Related:** WRITE #, EOF
+
+### EOF
+
+Whether a file that is being read has no more data.
+
+**Syntax**
+
+```text
+EOF(n)
+```
+
+**Arguments:** The file number.
+
+**Returns:** -1 at the end, else 0.
+
+**Machines:** MS-DOS, Amiga, Commodore 64/128/PET/VIC-20/Plus/4, Apple II, CP/M, Osborne 1, Atari 8-bit, Atari ST.
+
+**Notes:** Test it before INPUT # or LINE INPUT #.
+
+**Example**
+
+```basic
+DIM a$
+OPEN "list.txt" FOR OUTPUT AS #1
+PRINT #1, "one"
+PRINT #1, "two"
+CLOSE
+OPEN "list.txt" FOR INPUT AS #1
+DO UNTIL EOF(1)
+  LINE INPUT #1, a$
+  PRINT a$
+LOOP
+CLOSE
+```
+
+**Related:** OPEN, LINE INPUT #
+
+### FILEEXISTS
+
+Whether a file can be opened for reading.
+
+**Syntax**
+
+```text
+FILEEXISTS(name$)
+```
+
+**Arguments:** A file name.
+
+**Returns:** -1 or 0.
+
+**Machines:** MS-DOS, Amiga, Commodore 64/128/PET/VIC-20/Plus/4, Apple II, CP/M, Osborne 1, Atari 8-bit, Atari ST.
+
+**Notes:** Use it before OPEN ... FOR INPUT, which ends the program when the file is missing.
+
+**Example**
+
+```basic
+IF NOT FILEEXISTS("save.txt") THEN PRINT "No saved game yet"
+```
+
+**Related:** OPEN, KILL
+
+### KILL
+
+Removes a file.
+
+**Syntax**
+
+```text
+KILL name$
+```
+
+**Arguments:** A file name.
+
+**Returns:** Nothing.
+
+**Machines:** MS-DOS, Amiga, Commodore 64/128/PET/VIC-20/Plus/4, Apple II, CP/M, Osborne 1, Atari 8-bit, Atari ST.
+
+**Notes:** A file that does not exist is error 53.
+
+**Example**
+
+```basic
+OPEN "temp.txt" FOR OUTPUT AS #1
+CLOSE #1
+KILL "temp.txt"
+```
+
+**Related:** FILEEXISTS
+
+## Windows, controls and events
+
+A program describes its windows with WINDOW blocks, says what to do on events with ON, shows a window with SHOW and
+then waits with WAIT EVENTS. Where the machine has a desktop (the Amiga Workbench, GEM on the Atari ST, the RISC OS
+Wimp) the window is a window of that desktop; elsewhere it is drawn with characters and used with the keyboard: Tab
+moves between controls, Enter or Space uses one, Esc closes. OPTION WINDOWS TEXT draws with characters on every
+machine; OPTION WINDOWS GRAPHICAL draws widgets on a screen of its own (Amiga only, so far). C programs have the
+same windows through retro_window.h.
+
+### WINDOW, MENU, MENUITEM, LABEL, BUTTON, CHECKBOX, RADIO, TEXTBOX, LISTBOX, SLIDER, PROGRESS, PANEL, END WINDOW
+
+Declares a window and its controls.
+
+**Syntax**
+
+```text
+WINDOW name, "title", x, y, width, height
+  MENU "title"
+    MENUITEM name, "text"
+  LABEL name, "text", x, y [, width]
+  BUTTON name, "text", x, y [, width [, height]]
+  CHECKBOX name, "text", x, y [, width]
+  RADIO name, "text", x, y [, width [, group]]
+  TEXTBOX name, x, y, width
+  LISTBOX name, x, y, width, height
+  SLIDER name, x, y, width
+  PROGRESS name, x, y, width
+  PANEL name, "title", x, y, width, height
+END WINDOW
+```
+
+**Arguments:** Positions and sizes are constants, in character cells.
+
+**Returns:** Nothing.
+
+**Machines:** All.
+
+**Notes:** Up to 4 windows; up to 32 controls on an 8-bit machine and 96 elsewhere. Control names are program-wide. Radio buttons of one group exclude each other. A window should fit the screen: 38 x 20 fits the smaller desktops.
+
+**Example**
+
+```basic
+WINDOW main, "Greeting", 0, 0, 30, 8
+  LABEL prompt, "Your name", 1, 1
+  TEXTBOX who, 12, 1, 14
+  BUTTON ok, "Greet", 1, 4
+END WINDOW
+```
+
+**Related:** SHOW, ON, control properties
+
+### Control properties
+
+Reads and changes a control with name.PROPERTY.
+
+**Syntax**
+
+```text
+name.PROPERTY = value
+x = name.PROPERTY
+```
+
+**Arguments:** TEXT (string), VALUE, SELECTED, CHECKED, MIN, MAX, ENABLED, VISIBLE, FOCUS, X, Y, WIDTH, HEIGHT, COLOR, BACKCOLOR; COUNT and ITEM(row) or ITEM$(row) are read only.
+
+**Returns:** The value of the property.
+
+**Machines:** All.
+
+**Notes:** SELECTED is the chosen row of a list from 1, or 0. Truth values are -1 and 0. A list has name.ADD text$ and name.CLEAR.
+
+**Example**
+
+```basic
+WINDOW main, "Volume", 0, 0, 30, 10
+  SLIDER volume, 1, 1, 20
+  LISTBOX songs, 1, 3, 20, 4
+END WINDOW
+volume.MAX = 10
+volume.VALUE = 7
+songs.ADD "Intro"
+songs.ADD "Finale"
+songs.SELECTED = 2
+PRINT volume.VALUE; songs.COUNT; " "; songs.ITEM$(songs.SELECTED)
+```
+
+**Related:** WINDOW
+
+### SHOW, HIDE
+
+Shows a window, or takes the window away.
+
+**Syntax**
+
+```text
+SHOW window
+HIDE
+```
+
+**Arguments:** The name of a WINDOW.
+
+**Returns:** Nothing.
+
+**Machines:** All.
+
+**Notes:** One window is shown at a time.
+
+**Example**
+
+```basic
+WINDOW main, "Hello", 0, 0, 20, 5
+  LABEL hello, "Hello", 1, 1
+END WINDOW
+SHOW main
+HIDE
+```
+
+**Related:** WINDOW, WAIT EVENTS
+
+### ON CLICK, ON CHANGE, ON SELECT, ON CLOSE, ON KEY, ON TIMER
+
+Says what runs when something happens in a window.
+
+**Syntax**
+
+```text
+ON CLICK control CALL sub | GOSUB label
+ON CHANGE control CALL sub | GOSUB label
+ON SELECT control CALL sub | GOSUB label
+ON CLOSE [window] CALL sub | GOSUB label
+ON KEY CALL sub | GOSUB label
+ON TIMER(seconds) CALL sub | GOSUB label
+```
+
+**Arguments:** A SUB without parameters, or a label of the main program.
+
+**Returns:** Nothing.
+
+**Machines:** All; ON TIMER needs a clock.
+
+**Notes:** CLICK: a button, checkbox, radio button or menu item. CHANGE: the user changed a text box, slider, list, checkbox or radio button. SELECT: Enter on a list row or in a text box. KEY: a key no control used (KEYCODE). Without ON CLOSE, closing the window ends WAIT EVENTS. A GOSUB handler needs WAIT EVENTS or DOEVENTS in the main program.
+
+**Example**
+
+```basic
+WINDOW main, "Counter", 0, 0, 24, 6
+  LABEL count, "0", 1, 1, 10
+  BUTTON more, "More", 1, 3
+END WINDOW
+DIM SHARED n
+ON CLICK more CALL Add
+SHOW main
+WAIT EVENTS
+
+SUB Add
+  n = n + 1
+  count.TEXT = STR$(n)
+END SUB
+```
+
+**Related:** WAIT EVENTS, SENDER, KEYCODE
+
+### WAIT EVENTS, DOEVENTS, QUIT
+
+Handles the events of the shown window.
+
+**Syntax**
+
+```text
+WAIT EVENTS
+DOEVENTS
+QUIT
+```
+
+**Arguments:** None.
+
+**Returns:** Nothing.
+
+**Machines:** All.
+
+**Notes:** WAIT EVENTS runs handlers until QUIT, until the window is closed without an ON CLOSE handler, or until no window is shown. DOEVENTS handles what is waiting and returns at once, for a program with its own loop; closing the window then ends the program.
+
+**Example**
+
+```basic
+WINDOW main, "Working", 0, 0, 30, 5
+  PROGRESS bar, 1, 1, 24
+END WINDOW
+SHOW main
+DIM i
+FOR i = 1 TO 10
+  bar.VALUE = i * 10
+  DOEVENTS
+NEXT
+```
+
+**Related:** ON CLICK
+
+### SENDER, KEYCODE
+
+Which control sent the event, and which key.
+
+**Syntax**
+
+```text
+SENDER
+KEYCODE
+```
+
+**Arguments:** None.
+
+**Returns:** SENDER is the number of the control (controls are numbered from 0 in the order declared), KEYCODE the code of the key of ON KEY.
+
+**Machines:** All.
+
+**Notes:** Use them inside a handler.
+
+**Example**
+
+```basic
+WINDOW main, "Keys", 0, 0, 24, 5
+  LABEL last, "", 1, 1, 20
+END WINDOW
+ON KEY CALL Pressed
+SHOW main
+WAIT EVENTS
+
+SUB Pressed
+  last.TEXT = "Key" + STR$(KEYCODE) + " from" + STR$(SENDER)
+END SUB
+```
+
+**Related:** ON KEY
+
+### MSGBOX, CONFIRM
+
+Shows a message box, or asks a yes or no question.
+
+**Syntax**
+
+```text
+MSGBOX text$ [, title$]
+answer = CONFIRM(text$ [, title$])
+```
+
+**Arguments:** The text and an optional title.
+
+**Returns:** CONFIRM gives -1 for Yes and 0 for No or Esc.
+
+**Machines:** All.
+
+**Notes:** On a desktop these are its own alerts.
+
+**Example**
+
+```basic
+IF CONFIRM("Start a new game?") THEN MSGBOX "Good luck!"
+```
+
+**Related:** INPUTBOX$
+
+### INPUTBOX$
+
+Asks for a line of text in a box.
+
+**Syntax**
+
+```text
+INPUTBOX$(prompt$ [, default$ [, title$]])
+```
+
+**Arguments:** The question, the text the box starts with and a title.
+
+**Returns:** What was typed; an empty string when cancelled.
+
+**Machines:** All.
+
+**Notes:** On a desktop this is its own text dialog.
+
+**Example**
+
+```basic
+DIM who$
+who$ = INPUTBOX$("Your name?", "Ann")
+PRINT "Hello "; who$
+```
+
+**Related:** MSGBOX

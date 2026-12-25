@@ -10,9 +10,10 @@ public static class BasicTemplates
 {
     public const string ProgramId = "basic-program";
     public const string AdventureId = "basic-adventure";
+    public const string WindowId = "basic-window";
     public const string CConsoleId = "c-console";
 
-    public static bool Handles(string templateId) => templateId is ProgramId or AdventureId or CConsoleId;
+    public static bool Handles(string templateId) => templateId is ProgramId or AdventureId or WindowId or CConsoleId;
 
     /// <summary>The templates of a platform's hardware profile; none where RetroBASIC does not build.</summary>
     public static IReadOnlyList<RetroProjectTemplate> For(string platformId, string hardwareId, RetroSoftwareType softwareType)
@@ -23,6 +24,9 @@ public static class BasicTemplates
             new(ProgramId, "RetroBASIC program", "A text program in BASIC, translated to C and built with the machine's compiler.",
                 RetroSoftwareType.Desktop),
             new(AdventureId, "RetroBASIC text adventure", "A small adventure in BASIC: rooms in DATA statements, typed commands.",
+                RetroSoftwareType.Desktop),
+            new(WindowId, "RetroBASIC window application",
+                "A window with a menu, buttons, a list and a slider in BASIC: the desktop's window where the machine has one.",
                 RetroSoftwareType.Desktop),
         };
         // The DOS build script of C projects builds the FreeRTOS GUI, so the console program is for the other platforms.
@@ -48,7 +52,8 @@ public static class BasicTemplates
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
         if (basic)
         {
-            files["main.bas"] = Read(templateId == AdventureId ? "adventure.bas" : "program.bas").Replace("{name}", Printable(projectName));
+            var source = templateId switch { AdventureId => "adventure.bas", WindowId => "window.bas", _ => "program.bas" };
+            files["main.bas"] = Read(source).Replace("{name}", Printable(projectName));
         }
         else
         {
@@ -56,10 +61,11 @@ public static class BasicTemplates
             var units = new List<string>
             {
                 "retro_console.h", "retro_console_hw.h", "retro_console.c", "retro_console_input.c", "retro_console_time.c",
-                "retro_console_" + target.Backend + ".c", "retro_random.h", "retro_random.c",
+                "retro_console_" + BasicBuild.ConsoleBackend(target.Backend) + ".c", "retro_random.h", "retro_random.c",
             };
             foreach (var unit in units) files[unit] = BasicBuild.ReadRuntimeFile(unit);
             foreach (var (name, content) in BasicBuild.BackendFiles(target.Backend)) files[name] = content;
+            foreach (var (name, content) in BasicBuild.DesktopFiles(target.Backend)) files[name] = content;
         }
 
         return new MacTemplateOutput(project, files);

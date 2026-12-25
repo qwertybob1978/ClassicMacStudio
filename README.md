@@ -135,8 +135,14 @@ Each guide lists project templates, compilers, emulator options, media requireme
 The IDE supports C, the language closest to machine language available on every platform, also in the 'old' days.
 
 It also has [RetroBASIC](docs/retrobasic-reference.md), a BASIC that is translated to C and compiled for the machine
-(first release: text programs, on every platform above except Macintosh, Atari ST, the Acorn 32-bit machines, the TRS-80 and the NES;
-[how to use it](docs/userManual.md#retrobasic-projects)).
+with text programs, text files and windows with menus, controls and events, on every platform above except Macintosh, the
+TRS-80 and the consoles ([how to use it](docs/userManual.md#retrobasic-projects)). The same window program runs in a
+window of the Amiga Workbench, of GEM on the Atari ST or of the RISC OS desktop, is drawn with characters on the other
+machines, and on the Amiga can also draw real widgets.
+
+| GEM (Atari ST) | Amiga Workbench | Drawn widgets (Amiga) |
+|---|---|---|
+| ![A BASIC window in GEM](docs/images/retrobasic/window-atari-st-gem.png) | ![A BASIC window on the Workbench](docs/images/retrobasic/window-amiga-workbench.png) | ![A BASIC window with drawn widgets](docs/images/retrobasic/window-amiga-graphical.png) |
 
 ### Games
 
