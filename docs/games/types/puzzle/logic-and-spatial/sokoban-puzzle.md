@@ -10,8 +10,10 @@ Choose **Game → Depot Shift** in New Project, then **Build & Run**.
 - **R** resets the current level. **N** advances after all crates are on goals.
 - **Q** quits. The HUD counts moves and pushes separately.
 
-The pack has three original levels: **Crosswind**, **Side Door**, and
-**Fork Lift**. Text-mode targets use `@` for the worker, `$` for a crate,
+The pack has twelve original levels in rising difficulty: **Crosswind**, **Side Door**, **Fork Lift**,
+**Loading Bay**, **Split Aisle**, **Back Office** (the first with three crates further on), **Cross Docks**, **Tight Shelf**,
+**Night Shift**, **Long Haul**, **Cold Store** and **Final Audit** (four crates). The shortest solutions grow from 9 moves
+to more than 60; a test solves every level with the editor's own solver. Text-mode targets use `@` for the worker, `$` for a crate,
 `.` for a goal, and `*` for a crate on a goal. The native graphics backends
 draw the same board with tile and worker sprites.
 

@@ -166,7 +166,8 @@ public sealed class RetroToolchainTests : IDisposable
         var output = platform.CreateProject("depot-shift", "Depot", platform.TargetProfiles[0]);
         var data = ClassicMacIde.Core.Data.DataSet.FromJson(output.SourceFiles["depot.cmdata"]);
 
-        Assert.Equal(new int?[] { 9, 35, 18 },
+        // Every level of the pack is solvable within the editor's search limit.
+        Assert.Equal(new int?[] { 9, 35, 18, 30, 29, 38, 42, 40, 44, 68, 64, 58 },
             ClassicMacIde.Core.Data.DepotLevelPack.Check(data).Select(level => level.ShortestMoves));
         Assert.True(ClassicMacIde.Core.Data.DepotLevelPack.Check(data, stateLimit: 1).First().LimitReached);
 
