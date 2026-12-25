@@ -446,6 +446,8 @@ Planner, Bellroot Caravan, Floodplain Signals, Glass Archive, Kiln Circuit, Embe
 Strike, Torchlight Crypt, Comet Courier, Orbit Pinball and Touchline Cup fill the Hercules screen (and a compact
 Macintosh screen) with 1-bit pictures of their own; edit them in the game's `_herc.cmsprites` and `_mac.cmsprites`
 datasets in the Sprites editor.
+Vector Arena, Pong Duel and Crypt Delve also use these whole screens, drawn with lines, bars and text at native
+pixels.
 
 **Hercules builds are standard for a NEC V20 with an 8087.** A Hercules program does not run on a PC or XT with a plain
 8088. For such a machine choose **Intel 8088 / 8086** (and **Automatic** if it has no 8087) before you build. Ridgefall

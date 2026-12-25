@@ -52,6 +52,9 @@ int main(void)
     unsigned int score_before;
     int ending_before;
     if (retro_gfx_open("Vector Arena") != 0) return 1;
+#ifdef RETRO_GFX_MONO_ART
+    retro_gfx_mono_begin(); /* Hercules and compact Macintosh: the whole native screen, drawn at its own pixels */
+#endif
     ship_x = 128; ship_y = 150; heading = 0; lives = 3; wave = 1; score = 0; ending = -1; paused = 0;
     shot_ticks = 0; grace = 0;
     launch_wave();
