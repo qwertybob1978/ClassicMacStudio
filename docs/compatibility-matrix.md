@@ -19,11 +19,13 @@ for profile requirements, build and launch steps and limitations.
 | [Acorn Archimedes](platforms/archimedes.md) | Text, Wimp and several games built with GCCSDK APCS-26 and seen on screen in ArcEm with the ArcLibre ROM (ARM2) | Acorn RISC OS 3, ARM3, 1 MB, mouse, sound, file save, real hardware and disks |
 | [Acorn Risc PC / A7000](platforms/archimedes.md) | Text, Wimp, spreadsheet, word processor and Depot Shift seen on screen in RPCEmu with RISC OS 5.30 (Risc PC 610) | StrongARM, A7000, keyboard input, sound, file save, real hardware |
 | [MSX1 / MSX2](platforms/msx.md) | Cartridge ROMs built with Z88DK and seen on screen in openMSX 22.0 with C-BIOS; MSX2 disk programs run by loading the .com with the debugger | Booting the disk under MSX-DOS, file saving, sound by ear, real hardware |
+| [Nintendo NES](platforms/nes.md) | 14 games and the text program built with cc65 2.19 (NTSC) and seen in Mesen 2.1.1 with scripted input; PAL text program built | PAL on screen, physical gamepad, playing through, sound by ear, EPROM and real hardware; action games run below 60 steps a second |
 | [Commodore PET](platforms/commodore-pet.md) | Builds of every offered template; text program and Depot Shift seen in VICE xpet (4032) | Keyboard play, 8032 on screen, D64 loading, hardware |
 | [Commodore Plus/4 and C16](platforms/commodore-plus4.md) | Builds of every offered template; Breakwater Ledger and spreadsheet (Plus/4) and Flip Fields (C16) seen in VICE xplus4 | Keyboard play, file save, D64 loading, hardware |
 | [Oric Atmos and Telestrat](platforms/oric.md) | TAP builds of every offered template | Nothing has been run; hardware |
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | SSD builds of every offered template; Breakwater Ledger and Depot Shift seen in B-em (Model B) | Master 128, keyboard play, file save, hardware, physical disks |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | DSK builds of every offered template; games on CPC464 and 6128 and the spreadsheet with save/load self-test seen in Caprice32 | Keyboard play, hardware |
+| [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Self-booting disk and /CMD builds of every offered template; in trs80gp 2.5.9 boot on 4 and 4P, the first screen of all 13 games, typing and formulas in the spreadsheet, its save/load self-test | Playing the games through, sound by ear, hardware, physical disk writing |
 | [Exidy Sorcerer](platforms/exidy-sorcerer.md) | Every offered template built for 48 and 32 KB; all 48 KB builds seen in MAME 0.289; cassette WAV load with `LOG`; spreadsheet cassette save and load | Playing to the endings, real hardware, disk systems, serial Agent |
 
 ## Evidence required per profile

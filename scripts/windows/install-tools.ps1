@@ -13,7 +13,7 @@
 
   Components (default set: everything that is a plain download):
     cc65 vice z88dk applewin applecommander dosbox-x pcem watcom winuae minivmac basilisk greaseweazle freertos altirra caprice32
-    fuse hatari atari-gcc arcem rpcemu openmsx mame
+    fuse hatari atari-gcc arcem rpcemu openmsx mesen mame
   Optional (named explicitly, or -All):
     mingw      MSYS2 + MinGW GCC through winget (native preview of the LVGL / FreeRTOS projects)
     retro68    Macintosh 68k/PPC cross compiler, built inside WSL (about an hour)
@@ -21,9 +21,10 @@
     riscos-gcc GCCSDK APCS-26 compiler for the Acorn platforms, built inside WSL
     xum1541    OpenCBM, its XUM1541 plugin and the USB setup utility
     b-em       BBC Micro emulator; its release carries the Acorn ROMs
+    trs80gp    TRS-80 emulator; the program carries TRS-80 ROMs and DOS disks
 
 .PARAMETER Components   Names to install; default is the plain-download set.
-.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc, riscos-gcc, xum1541, b-em).
+.PARAMETER All          Also install the optional components (mingw, retro68, amiga-gcc, riscos-gcc, xum1541, b-em, trs80gp).
 .PARAMETER ToolsRoot    Install folder; default <checkout>\.local-tools.
 .PARAMETER Force        Download and install again even when the tool is already present.
 .PARAMETER List         Show the components and their state, change nothing.
@@ -252,7 +253,7 @@ function Invoke-OpenCbmSetup([string]$program, [string[]]$arguments) {
 $core = [ordered]@{}
 
 $core['cc65'] = @{
-    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128, VIC-20, Atari 8-bit and Apple II)'
+    Setting = 'cc65'; Label = 'cc65 (C compiler for C64, C128, VIC-20, Atari 8-bit, Apple II and NES)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'cc65') { param($d) Has-File (Join-Path $d 'bin') @('cl65.exe') } 1 }
     Install = {
         $zip = Save-Download 'https://sourceforge.net/projects/cc65/files/cc65-snapshot-win64.zip/download' 'cc65-snapshot-win64.zip'
@@ -272,7 +273,7 @@ $core['vice'] = @{
     }
 }
 $core['z88dk'] = @{
-    Setting = 'z88dk'; Label = 'Z88DK (Z80 C compiler for CP/M and ZX Spectrum)'
+    Setting = 'z88dk'; Label = 'Z88DK (Z80 C compiler for CP/M, ZX Spectrum and TRS-80)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'z88dk') { param($d) (Test-Path (Join-Path $d 'lib\config')) -and (Test-Path (Join-Path $d 'bin')) } 2 }
     Install = {
         $asset = Get-GitHubAsset 'z88dk/z88dk' '^z88dk-win32-.*\.zip$'
@@ -510,6 +511,20 @@ $core['openmsx'] = @{
     }
 }
 
+$core['mesen'] = @{
+    Setting = 'mesen'; Label = 'Mesen (NES emulator; cartridges need no ROMs)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'mesen') { param($d) Has-File $d @('Mesen.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'https://github.com/SourMesen/Mesen2/releases/download/2.1.1/Mesen_2.1.1_Windows.zip'
+            name = 'Mesen_2.1.1_Windows.zip'
+            sha256 = '23CCC2BC060B663C68DAD3A8C5D6DA7D23A50F872D04F135BAFA2B04FF7D5CBE'
+            destination = Join-Path $ToolsRoot 'mesen'
+        }
+        Install-VerifiedZip @release
+    }
+}
+
 $core['caprice32'] = @{
     Setting = 'caprice32'; Label = 'Caprice32 (Amstrad CPC emulator, with the CPC ROMs)'
     Check   = { Find-Folder (Join-Path $ToolsRoot 'caprice32') { param($d) Has-File $d @('cap32.exe') } 1 }
@@ -554,6 +569,21 @@ $optional['b-em'] = @{
             name = 'b-em-0ad2b1a-w64.zip'
             sha256 = 'EED6789C42A7F0D301D1CF9426222654005A4A916382D0D365511557A292302D'
             destination = Join-Path $ToolsRoot 'b-em'
+        }
+        Install-VerifiedZip @release
+    }
+}
+# Optional: trs80gp has the TRS-80 ROMs and DOS disks built in, so it too is installed only when named or with -All.
+$optional['trs80gp'] = @{
+    Setting = 'trs80gp'; Label = 'trs80gp (TRS-80 emulator; it carries TRS-80 ROMs and DOS disks)'
+    Check   = { Find-Folder (Join-Path $ToolsRoot 'trs80gp') { param($d) Has-File $d @('windows\trs80gp.exe', 'trs80gp.exe') } 1 }
+    Install = {
+        $release = @{
+            url = 'http://48k.ca/trs80gp-2.5.9.zip'
+            name = 'trs80gp-2.5.9.zip'
+            sha256 = '050C8C8BF29BDA941CE50F119D908E1774E64B2D6BB3659CF4DB39E511C14D15'
+            destination = Join-Path $ToolsRoot 'trs80gp'
+            prefix = 'windows/'
         }
         Install-VerifiedZip @release
     }

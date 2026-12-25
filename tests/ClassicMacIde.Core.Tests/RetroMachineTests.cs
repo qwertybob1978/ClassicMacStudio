@@ -174,6 +174,12 @@ public sealed class RetroMachineTests : IDisposable
             }
 
             Assert.True(File.Exists(plan.EmulatorPath), templateId);
+            if (platformId == "trs80")
+            {
+                // The Model 4P ROM takes a boot sector that calls into page zero (CD xx 00) for a Model III package.
+                var boot = File.ReadAllBytes(plan.EmulatorPath).AsSpan(Trs80Disk.HeaderSize, 256).ToArray();
+                Assert.DoesNotContain(Enumerable.Range(0, 254), i => boot[i] == 0xCD && boot[i + 2] == 0);
+            }
         }
 
         Assert.True(failures.Count == 0, string.Join("\n", failures));

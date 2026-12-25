@@ -59,6 +59,13 @@
 #define SS_ROWS 20
 #define SS_POOL 512
 #define SS_STACK 24
+#elif defined(__TRS80M4__)
+/* TRS-80 Model 4: 48 KB from $3000 for the program, its data and the 4 KB file buffer of ss_trs80_file.c. */
+#define SS_FIXED
+#define SS_COLS 16
+#define SS_ROWS 50
+#define SS_POOL 3072
+#define SS_STACK 48
 #elif defined(__riscos__)
 /* The ARM2 and ARM3 have no floating point unit and the runtime links no floating point library. */
 #define SS_FIXED
@@ -127,8 +134,8 @@ typedef double ss_num;
 
 /* File handle: a stdio FILE pointer, or a plain file number where stdio costs too much memory (cc65).
    SS_FORCE_RAWIO selects the plain file calls on the host too, so the unit tests can run the cc65 file code. */
-#if defined(__SPECTRUM__) || defined(__SORCERER__)
-#define SS_EXTERNAL_IO             /* tape files: ss_zx_file.c, ss_sorcerer_file.c */
+#if defined(__SPECTRUM__) || defined(__SORCERER__) || defined(__TRS80M4__)
+#define SS_EXTERNAL_IO             /* tape files: ss_zx_file.c, ss_sorcerer_file.c; TRS-80 disk slots: ss_trs80_file.c */
 typedef int ss_file;
 #elif defined(__CC65__) || defined(__CPC__) || defined(SS_FORCE_RAWIO)
 #define SS_RAWIO

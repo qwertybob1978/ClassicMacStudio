@@ -21,6 +21,7 @@ public static class EntityExporters
         new("atari8", 256, 192),
         new("zx-spectrum", 256, 192),
         new("msx", 256, 192),
+        new("nes", 256, 192),
     ];
 
     public static IReadOnlyList<EntityScreen> SupportedScreens => Screens;

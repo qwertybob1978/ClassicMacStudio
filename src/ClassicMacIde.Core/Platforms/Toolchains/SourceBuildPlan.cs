@@ -318,6 +318,10 @@ public sealed record SourceBuildPlan(
                     steps, missing, post, ref runPath, ref runner);
                 break;
 
+            case Source.Nes.Id:
+                program = Source.Nes.PlanBuild(profileId, name, sources, projectDirectory, repositoryRoot, environment, files, steps, missing, post);
+                break;
+
             default:
                 if (Source.RetroMachines.Find(platformId) is { } machine)
                 {

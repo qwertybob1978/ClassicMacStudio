@@ -125,7 +125,7 @@ public sealed class ConfigDocument
     public static bool SupportsDevice(string platformId, string device) => device switch
     {
         "keyboard" => EditorAssetExport.IsSupported(platformId),
-        "joystick1" or "joystick2" => Platforms.PlatformFamily.Base(platformId) is "dos-x86" or "amiga" or "c64" or "c128" or "msx" or "atari8" or "zx-spectrum" or "atari-st",
+        "joystick1" or "joystick2" => Platforms.PlatformFamily.Base(platformId) is "dos-x86" or "amiga" or "c64" or "c128" or "msx" or "atari8" or "zx-spectrum" or "atari-st" or "nes",
         "mouse" => platformId is "dos-x86" or "amiga",
         "paddle" => platformId == "apple2",
         _ => false,

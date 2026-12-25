@@ -29,7 +29,7 @@ public static class WorkshopGameAssets
 
     internal static bool IsTextGame(string id) => id is PortableGameTemplate.BellrootId or PortableGameTemplate.FloodplainId;
 
-    private static bool Compact(string platform) => platform is "c64" or "apple2" or "cpm-z80" or "msx" or "atari8" or "zx-spectrum";
+    private static bool Compact(string platform) => platform is "c64" or "apple2" or "cpm-z80" or "msx" or "atari8" or "zx-spectrum" or "nes";
 
     internal static string PlatformFor(string backend, string? hardware) => backend switch
     {
@@ -39,12 +39,13 @@ public static class WorkshopGameAssets
         "retro_gfx_amiga.c" or "retro_game_amiga.c" => "amiga",
         "retro_gfx_dos.c" or "retro_game_dos.c" => "dos-x86",
         "retro_gfx_atarist.c" or "retro_game_atarist.c" => "atari-st",
-        "retro_game_cpm.c" or "retro_game_mcc65.c" or "retro_game_z88dk.c" or "retro_game_bbc.c" or "retro_game_cpc.c" or "retro_game_sorcerer.c" => "cpm-z80",
+        "retro_game_cpm.c" or "retro_game_mcc65.c" or "retro_game_z88dk.c" or "retro_game_bbc.c" or "retro_game_cpc.c" or "retro_game_trs80.c" or "retro_game_sorcerer.c" => "cpm-z80",
         "retro_gfx_atari.c" or "retro_game_atari.c" => "atari8",
         "retro_gfx_spectrum.c" or "retro_game_spectrum.c" => "zx-spectrum",
         "retro_game_vic20.c" => "vic20",
         "retro_gfx_riscos.c" or "retro_game_riscos.c" => AcornComputers.ArchimedesId,
         "retro_gfx_msx.c" or "retro_game_msx.c" => "msx",
+        "retro_gfx_nes.c" => Nes.Id,
         _ => "mac",
     };
 

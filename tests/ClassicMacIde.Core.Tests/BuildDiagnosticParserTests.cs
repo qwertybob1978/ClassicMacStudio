@@ -17,6 +17,22 @@ public class BuildDiagnosticParserTests
         gmake[2]: *** [CMakeFiles/DesignerForm.dir/build.make:104: CMakeFiles/DesignerForm.dir/user_events.c.obj] Error 1
         """;
 
+    // Recorded from cl65 2.19, wcl 2.0, zcc +cpm and zsdcc compiling a source with a #line directive.
+    [Theory]
+    [InlineData("C:/x y/main.bas:7: Error: Undeclared identifier 'nothing'", "Undeclared identifier 'nothing'")]
+    [InlineData("C:/x y/main.bas(7): Error! E1011: Symbol 'nothing' has not been declared", "E1011: Symbol 'nothing' has not been declared")]
+    [InlineData("C:/x y/main.bas:7:17: fatal error: Unknown symbol: nothing", "Unknown symbol: nothing")]
+    [InlineData("C:/x y/main.bas:7: error 20: Undefined identifier 'nothing'", "Undefined identifier 'nothing'")]
+    public void EveryToolchainsErrorsAreLocated(string output, string message)
+    {
+        var found = Assert.Single(BuildDiagnosticParser.Parse(output));
+
+        Assert.Equal("C:/x y/main.bas", found.File);
+        Assert.Equal(7, found.Line);
+        Assert.Equal(BuildDiagnosticSeverity.Error, found.Severity);
+        Assert.Equal(message, found.Message);
+    }
+
     [Fact]
     public void RealCompilerAndRezOutputYieldsLocatedErrors()
     {

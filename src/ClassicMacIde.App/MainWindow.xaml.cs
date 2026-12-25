@@ -98,6 +98,7 @@ public partial class MainWindow : Window
     private DateTime _buildRunStartedAt;
 
     private string _formTypeName = "MainForm";
+    private string _projectLanguage = ClassicMacProject.CLanguage;
 
     private MacFormProperties _formProperties = new();
 
