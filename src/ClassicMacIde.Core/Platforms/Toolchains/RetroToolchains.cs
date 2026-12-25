@@ -269,9 +269,9 @@ public sealed record AmigaGccToolchain(string WslPrefix)
     /// The WSL command that builds an LVGL project: <c>runtime/build.sh</c> compiles LVGL (cached in the project's
     /// build folder), the runtime and the project's src/*.c into one Amiga executable. <paramref name="cpu"/> is 68000 or 68020.
     /// </summary>
-    public ToolCommand CreateLvglBuild(string runtimeDirectory, string projectDirectory, string outputPath, string cpu = "68000")
+    public ToolCommand CreateLvglBuild(string runtimeDirectory, string projectDirectory, string outputPath, string cpu = "68000", bool kickstart13 = false)
     {
-        var script = $"export PATH={WslPrefix}/bin:$PATH && export AMIGA_GCC_PREFIX={WslPrefix} && export CPU={cpu} && " +
+        var script = $"export PATH={WslPrefix}/bin:$PATH && export AMIGA_GCC_PREFIX={WslPrefix} && export CPU={cpu} && " + (kickstart13 ? "export KICK13=1 && " : "") +
                      $"bash \"$(wslpath '{runtimeDirectory}/build.sh')\" \"$(wslpath '{runtimeDirectory}')\" " +
                      $"\"$(wslpath '{projectDirectory}')\" \"$(wslpath '{outputPath}')\"";
         return new ToolCommand("wsl.exe", ["-e", "bash", "-lc", script], projectDirectory);

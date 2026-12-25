@@ -21,10 +21,16 @@ public static class AcornPackage
         return "!" + (name.Length > 9 ? name[..9] : name);
     }
 
+    /// <summary>The application slot of an ordinary program, in KB.</summary>
+    public const int DefaultSlotKb = 640;
+
+    /// <summary>The slot of a program with LVGL: its code and data alone pass 500 KB, so it needs a machine with 2 MB or more.</summary>
+    public const int LvglSlotKb = 1536;
+
     /// <summary>The !Run file: it gives the program its memory and starts it.</summary>
-    public static string RunFile() =>
+    public static string RunFile(int slotKb = DefaultSlotKb) =>
         "| Written by ClassicStudio\n" +
-        "WimpSlot -min 640K\n" +
+        $"WimpSlot -min {slotKb}K\n" +
         "Run <Obey$Dir>.!RunImage %*0\n";
 
     /// <summary>The disc's !Boot: a desktop application starts with the desktop, a full-screen program at once.</summary>
@@ -33,11 +39,11 @@ public static class AcornPackage
         (desktop ? $"Desktop Obey ADFS::0.$.{applicationName}.!Run\n" : $"Obey ADFS::0.$.{applicationName}.!Run\n");
 
     /// <summary>Writes <c>!Name</c> under <paramref name="buildDirectory"/> and the disc image at <paramref name="discPath"/>.</summary>
-    public static void Write(string runImagePath, string buildDirectory, string discPath, string programName, bool desktop, DateTime stamp)
+    public static void Write(string runImagePath, string buildDirectory, string discPath, string programName, bool desktop, DateTime stamp, int slotKb = DefaultSlotKb)
     {
         var application = ApplicationName(programName);
         var image = File.ReadAllBytes(runImagePath);
-        var run = Encoding.ASCII.GetBytes(RunFile());
+        var run = Encoding.ASCII.GetBytes(RunFile(slotKb));
         var folder = Path.Combine(buildDirectory, application);
         Directory.CreateDirectory(folder);
         File.WriteAllBytes(Path.Combine(folder, "!Run,feb"), run);

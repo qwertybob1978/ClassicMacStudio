@@ -111,3 +111,11 @@ set editor or form designer. Desktop and text programs open in the code editor.
 
 The serial link (RetroLink, remote debug and transfer) has no RISC OS agent, although these machines have a serial port.
 Hard disc images and `!Name` archives for download are not made. Sound is limited to the game tunes and effects.
+
+## LVGL forms
+
+Templates **LVGL form** (320 x 256, whole screen) and its Wimp window edition, on the A440, Risc PC and A7000 profiles.
+The A3000's 1 MB is not enough. The application asks for a 1536 KB slot. Full screen ends with Esc. Both editions were run
+in ArcEm (A440) and RPCEmu (Risc PC); mouse and keyboard input have not been tried there.
+
+![LVGL form in a window on the Archimedes](../images/lvgl-archimedes-wimp.png)

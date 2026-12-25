@@ -781,3 +781,11 @@ standard button controls. Value accessors support checkbox/radio state (`0` or
 returns `-1` when there is no selection; its setter accepts `-1` to clear the
 selection. Invalid IDs, unsupported properties, and out-of-range values return
 `paramErr`; successful operations return `noErr`.
+
+## LVGL full screen and 1-bit
+
+Besides **LVGL form** (a document window) there is **LVGL form (full screen)**, which covers the menu bar and ends with
+Cmd-Q or Esc. On 1-bit profiles the form uses LVGL's mono theme, black on white. The common interface is
+`platforms/lvgl/cs_gui.h` (see the developer manual).
+
+![1-bit LVGL form, full screen](../images/lvgl-mac-1bit-full.png)

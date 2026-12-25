@@ -13,6 +13,9 @@ public static class MacLvglForm
 {
     public const string TemplateId = "lvgl-form";
 
+    /// <summary>The same form on the whole screen; the project records it as a form without a title bar.</summary>
+    public const string FullScreenTemplateId = TemplateId + "+full";
+
     /// <summary>The form type name that marks a project as an LVGL form (the System 7 controls use "MainForm").</summary>
     public const string FormTypeName = "LvglForm";
 
@@ -29,7 +32,8 @@ public static class MacLvglForm
 
     /// <summary>True when the project file text describes an LVGL form (used to choose the widget registry before loading).</summary>
     public static bool IsLvglProjectJson(string json) =>
-        ClassicMacProjectSerializer.PeekPlatformId(json) == ClassicMacProject.DefaultPlatformId &&
+        ClassicMacProjectSerializer.PeekPlatformId(json) is var platform &&
+        (platform == ClassicMacProject.DefaultPlatformId || LvglForms.Includes(platform)) &&
         json.Contains($"\"{FormTypeName}\"", StringComparison.Ordinal);
 
     /// <summary>The widget registry of a Mac project file: LVGL for LVGL forms, the System 7 controls otherwise.</summary>
@@ -50,13 +54,14 @@ public static class MacLvglForm
         registry.CreateControl("Choice", "lvgl-dropdown", 200, 44, "One"),
     ];
 
-    public static MacTemplateOutput CreateProject(string projectName, MacTargetProfile profile)
+    public static MacTemplateOutput CreateProject(string projectName, MacTargetProfile profile, bool fullScreen = false)
     {
         var registry = CreateRegistry();
         var project = new ClassicMacProject(
             projectName, profile.Id, projectName,
             CreateSampleControls(registry).ToList(),
-            FormTypeName, null, new MacFormProperties(), null, ClassicMacProject.DefaultPlatformId);
+            FormTypeName, null, new MacFormProperties { ShowTitleBar = !fullScreen, HasCloseBox = !fullScreen },
+            null, ClassicMacProject.DefaultPlatformId);
         return new MacTemplateOutput(project, new Dictionary<string, string>());
     }
 
@@ -74,7 +79,8 @@ public static class MacLvglForm
         }
 
         if (MacProjectSourceWriter.WriteIfChanged(
-                Path.Combine(sourceDirectory, "CMakeLists.txt"), CreateCMakeLists(profile, AppName)))
+                Path.Combine(sourceDirectory, "CMakeLists.txt"),
+                CreateCMakeLists(profile, AppName, fullScreen: project.FormProperties?.ShowTitleBar == false)))
         {
             written.Add("CMakeLists.txt");
         }
@@ -83,7 +89,7 @@ public static class MacLvglForm
     }
 
     /// <summary>The Retro68 build: every .c file of the project, LVGL itself and the QuickDraw driver.</summary>
-    public static string CreateCMakeLists(MacTargetProfile profile, string appName)
+    public static string CreateCMakeLists(MacTargetProfile profile, string appName, bool fullScreen = false)
     {
         var depth = profile.ColorDepthBits == 1 ? 1 : 8;
         return $$"""
@@ -98,8 +104,8 @@ public static class MacLvglForm
             file(GLOB APP_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.c")
             {{MacProjectSourceWriter.SkipLegacyFormSources}}
             add_application({{appName}} ${APP_SOURCES} ${LVGL_SOURCES} "${CLASSICMAC_RUNTIME_DIR}/lvgl_size.r")
-            target_compile_definitions({{appName}} PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE LV_COLOR_DEPTH={{depth}})
-            target_include_directories({{appName}} PRIVATE "${CLASSICMAC_RUNTIME_DIR}" "${LVGL_DIR}" "${LVGL_DIR}/src")
+            target_compile_definitions({{appName}} PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE LV_COLOR_DEPTH={{depth}}{{(fullScreen ? " CS_GUI_FULLSCREEN" : "")}})
+            target_include_directories({{appName}} PRIVATE "${CLASSICMAC_RUNTIME_DIR}" "${CLASSICMAC_RUNTIME_DIR}/../../lvgl" "${LVGL_DIR}" "${LVGL_DIR}/src")
             target_compile_options({{appName}} PRIVATE -w -Os -ffunction-sections)
             set_target_properties({{appName}} PROPERTIES
                 LINK_FLAGS "-Wl,-gc-sections -Wl,--mac-single"

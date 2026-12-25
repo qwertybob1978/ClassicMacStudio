@@ -63,3 +63,8 @@ The Commodore platforms have no LVGL. `platforms/c64/petwin` is a small portable
 Not built yet (planned): an optional bitmap-mode text renderer (proportional or 8 x 8 fonts on hires/multicolour bitmap, per-cell clipping) behind the same widget API, for forms that need proportional text or more than the 40 x 25 character grid.
 
 Design references (concepts only, nothing copied): the C64 OS article on text rendering (<http://services.c64os.com/post/textrendering>; C64 OS is commercial and closed source) for line-table based redraw, semantic theme colours and bitmap-mode text trade-offs, and the published structure of its toolkit (views nested in views, events routed to the focused view); Contiki's CTK, cc65's `conio`, Turbo Vision, newt/CDK and ncurses for the widget set and focus handling; Petmate and CharPad for the PETSCII character-grid conventions. The frame glyph tables use the standard C64 screen codes of the VIC-II character set.
+
+## Portable LVGL (platforms/lvgl)
+
+`cs_gui.h` and the Atari ST and RISC OS drivers, the 1-bit theme and `lv_conf.h` for those builds. The Atari build
+uses the MiNT GCC (`ATARI_GCC_HOME`), the Acorn build the GCCSDK compiler in WSL (`RISCOS_GCC`). No new tools are needed.

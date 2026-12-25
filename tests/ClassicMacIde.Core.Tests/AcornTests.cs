@@ -123,9 +123,11 @@ public sealed class AcornTests : IDisposable
     public void GamesOpenInTheEditorsTheyNeedAndApplicationsInTheCodeEditor(string platformId, string profileId)
     {
         var capable = EditorLayouts.Capabilities(platformId, profileId);
-        Assert.Equal(EditorLayouts.Capabilities("archimedes").Ids, capable.Ids);
+        Assert.Equal(EditorLayouts.Capabilities("archimedes").Ids.Where(id => id != EditorIds.Designer),
+            capable.Ids.Where(id => id != EditorIds.Designer));
         Assert.True(capable.Sprites && capable.Tiles && capable.Level && capable.Data && capable.Sound && capable.Mesh);
-        Assert.False(capable.Designer || capable.Palette || capable.Charset);
+        Assert.Equal(profileId != "arc-a3000", capable.Designer);   // LVGL forms need more than the A3000's 1 MB
+        Assert.False(capable.Palette || capable.Charset);
 
         foreach (var template in new[] { "hello-window", "text-screen", "spreadsheet", "word-processor" })
         {

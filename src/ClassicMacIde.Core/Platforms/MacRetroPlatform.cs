@@ -25,8 +25,8 @@ public sealed class MacRetroPlatform : IDesignerPlatform
                 Source.Apps.SpreadsheetApp.SourceFiles(Id))
             : Source.Apps.WordProcessorTemplate.Handles(templateId)
             ? Source.Apps.WordProcessorTemplate.Create(Id, templateId, projectName, profile)
-            : templateId == Source.MacLvglForm.TemplateId
-            ? Source.MacLvglForm.CreateProject(projectName, profile)
+            : templateId is Source.MacLvglForm.TemplateId or Source.MacLvglForm.FullScreenTemplateId
+            ? Source.MacLvglForm.CreateProject(projectName, profile, templateId == Source.MacLvglForm.FullScreenTemplateId)
             : MacProjectTemplates.Get(templateId).Create(projectName, profile);
 
     public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
@@ -87,7 +87,10 @@ public sealed class MacRetroPlatform : IDesignerPlatform
             ? [new RetroProjectTemplate(
                 Source.MacLvglForm.TemplateId, "LVGL form",
                 "A window built from LVGL widgets (the same widget set as DOS and the Amiga), drawn through QuickDraw. " +
-                "1-bit on the Plus and SE, 256 colours on colour Macs.", RetroSoftwareType.Desktop)]
+                "1-bit on the Plus and SE, 256 colours on colour Macs.", RetroSoftwareType.Desktop),
+              new RetroProjectTemplate(
+                Source.MacLvglForm.FullScreenTemplateId, "LVGL form (full screen)",
+                "The same form on the whole screen, menu bar covered; Command-Q or Esc leaves.", RetroSoftwareType.Desktop)]
             : Array.Empty<RetroProjectTemplate>();
         if (softwareType == RetroSoftwareType.Desktop && hardware.CanBuildAndRun)
         {

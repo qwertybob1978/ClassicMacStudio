@@ -1850,3 +1850,60 @@ its pictures in tile id order, include `mono_art.h` under `RETRO_GFX_MONO_ART` i
 `mono_art_register()` after the colour art is defined, a leading `~` in the shapes mirrors a picture, `retro_gfx_mono_active()` lets a game pick other fill colours for
 the 1-bit screen (Sunset Circuit does), and add it to `MonoScreenTests`, which fails on a cell that has
 no picture.
+
+## Portable LVGL (cs_gui)
+
+LVGL 8.3 is kept once, in `platforms/dos/runtime/third_party/lvgl-v8.3`, and used by reference everywhere.
+`platforms/lvgl/cs_gui.h` is the common C interface for programs on every machine except DOS (which keeps its
+FreeRTOS `gui.h`):
+
+| Function | Meaning |
+|---|---|
+| `cs_gui_open()` | Display, input and LVGL; 0 on success. |
+| `cs_gui_screen()` | The screen to create widgets on. |
+| `cs_gui_step()` | One turn of input, timers and drawing; 0 when the program should end. |
+| `cs_gui_quit()` / `cs_gui_close()` | Ask to end / give everything back. |
+| `cs_gui_is_mono()` | 1 on a 1-bit display. |
+| `form_create(screen)` | Provided by the program (the designer generates it); `form_ready()` follows. |
+
+`cs_gui_main.c` is the usual `main()`; a project with its own `main()` is built without it.
+
+| Driver | Machine |
+|---|---|
+| `platforms/lvgl/cs_gui_st.c` | Atari ST/STE full screen |
+| `platforms/lvgl/cs_gui_riscos.c` | RISC OS full screen (320 x 256) |
+| `platforms/lvgl/cs_gui_desk.c` | GEM and Wimp window, on `desk.h` |
+| `platforms/amiga/runtime/amiga_gui.c`, `amiga_gui_wb.c` | Amiga custom screen, Workbench window |
+| `platforms/mac/runtime/mac_gui.c` | Macintosh window or full screen |
+
+`cs_gui_theme.c` sets LVGL's mono theme with an 8-pixel bitmap font on 1-bit displays, and the form generator swaps
+its white-on-black colours for black-on-white there. `platforms/lvgl/lv_conf.h` configures the Atari and Acorn builds.
+`Platforms/Source/LvglForms.cs` holds the templates (`lvgl-form`, `lvgl-form+win`), the source lists and the machine
+filter; the Widget designer is offered to these platforms only for application projects.
+
+Portability rules learnt while porting: the 68000 aligns 32-bit data to two bytes, so LVGL's heap needs
+`__attribute__((aligned(4)))`; MiNTLib's default stack is too small; on big-endian 68k the RGB332 bits are
+`BBGGGRRR` (always use the `lv_color_t.ch` fields); the old ARM ABI of GCCSDK rounds structures to four bytes, so
+`-mstructure-size-boundary=8` is needed; drlink has no weak symbols (the Acorn build writes `form_stubs.c`) and no
+`libgcc` (`cs_gui_arm.c` supplies the helpers); an LVGL program needs a `WimpSlot` of 1536 KB.
+
+### LVGL support matrix
+
+| Machine | LVGL | Full screen | Desktop window | How it was checked |
+|---|---|---|---|---|
+| Macintosh Plus, SE (1-bit, 68000) | yes, mono theme | yes | yes | both run in Basilisk II at 512 x 342, 1-bit (with a Color Classic ROM) |
+| Macintosh colour 68k | yes | yes | yes | window run in Basilisk II (Color Classic) |
+| Amiga 500 (OCS, 1 MB or more) | yes | no: needs Kickstart 2.0 | Workbench 1.3 window | window run in WinUAE |
+| Amiga 1200 and other Kickstart 2.0+ | yes | yes | Workbench window | both run in WinUAE |
+| Atari ST / STE, colour monitor | yes | yes (320 x 200) | GEM window | both run in Hatari with EmuTOS (ST; the STE profile not run) |
+| Atari ST, monochrome monitor (1-bit) | yes, mono theme | yes (640 x 400) | GEM window | both run in Hatari with EmuTOS (ST; the STE profile not run) |
+| Archimedes A440 (4 MB, ARM3) | yes | yes | Wimp window | both run in ArcEm |
+| Risc PC / A7000 | yes | yes | Wimp window | both run in RPCEmu (Risc PC) |
+| MS-DOS PC (Hercules, CGA) | yes (FreeRTOS runtime, as before) | yes | no desktop | unchanged |
+| Archimedes A3000 (1 MB) | no | | | the program with its data needs more than 1 MB |
+| Sega Mega Drive | no | | | 64 KB of work RAM and no desktop: not implemented |
+| NES, Master System, Game Gear, Game Boy, Lynx | no | | | 8-bit CPU or a few KB of RAM (the Lynx has 64 KB) |
+| Commodore 64/128/VIC-20/PET/Plus4, Apple II, Atari 8-bit, ZX Spectrum, CP/M, MSX, BBC Micro and the other 8-bit computers | no | | | LVGL needs a 32-bit C compiler and several hundred KB |
+
+RetroBASIC can use `cs_gui.h` on the Macintosh, the Amiga (screen or Workbench window), the Atari ST/STE, the
+Archimedes A440 and the Risc PC/A7000. DOS has its own `gui.h` and does not implement `cs_gui`.

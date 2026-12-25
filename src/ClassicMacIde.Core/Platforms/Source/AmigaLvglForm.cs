@@ -18,14 +18,14 @@ public static class AmigaLvglForm
     /// <summary>The controls of the "LVGL form" template: a title, a button and a slider.</summary>
     public static IReadOnlyList<DesignerControl> CreateSampleControls(DesignerWidgetRegistry registry) =>
     [
-        registry.CreateControl("Title", "static-text", 16, 12, "LVGL on the Amiga"),
+        registry.CreateControl("Title", "static-text", 16, 12, "LVGL on the Amiga").WithGeometry(16, 12, 220, 22),
         registry.CreateControl("GoButton", "button", 16, 40, "Go").WithEvent("OnClick", "OnGoClick"),
         registry.CreateControl("Level", "lvgl-slider", 16, 84, "50"),
     ];
 
     /// <summary>The generated <c>src/form.c</c>: <c>form_create()</c> builds every control; click handlers are weak stubs.</summary>
     public static string GenerateForm(
-        MacTargetProfile profile, IReadOnlyList<DesignerControl> controls, DesignerWidgetRegistry registry)
+        MacTargetProfile profile, IReadOnlyList<DesignerControl> controls, DesignerWidgetRegistry registry, bool weakHandlers = true)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(controls);
@@ -37,14 +37,17 @@ public static class AmigaLvglForm
         source.AppendLine();
         foreach (var handler in FreeRTOSx86GuiCodeGenerator.GetClickHandlers(controls))
         {
-            source.AppendLine($"/* Weak default: define {handler}() in your own file to handle the click. */");
-            source.AppendLine($"__attribute__((weak)) void {handler}(void) {{}}");
+            source.AppendLine(weakHandlers
+                ? $"/* Weak default: define {handler}() in your own file to handle the click. */"
+                : $"/* Define {handler}() in your own file to handle the click (form_stubs.c holds the empty ones). */");
+            source.AppendLine(weakHandlers ? $"__attribute__((weak)) void {handler}(void) {{}}" : $"void {handler}(void);");
             source.AppendLine();
         }
 
-        source.Append(FreeRTOSx86GuiCodeGenerator.GenerateFormFunction(controls, "prvDrawForm", false, "lv_color_black()"));
+        var form = FreeRTOSx86GuiCodeGenerator.GenerateFormFunction(controls, "prvDrawForm", false, "lv_color_black()");
+        source.Append(profile.ColorDepthBits == 1 ? OnPaper(form) : form);
         source.AppendLine("/* Optional hook: define form_ready() in your own file to find the controls once they exist. */");
-        source.AppendLine("__attribute__((weak)) void form_ready(void) {}");
+        source.AppendLine(weakHandlers ? "__attribute__((weak)) void form_ready(void) {}" : "void form_ready(void);");
         source.AppendLine();
         source.AppendLine("void form_create(lv_obj_t * screen)");
         source.AppendLine("{");
@@ -54,4 +57,14 @@ public static class AmigaLvglForm
         source.AppendLine("}");
         return source.ToString();
     }
+
+    /// <summary>
+    /// A 1-bit screen (compact Macintosh, Atari monochrome monitor) shows black on white, with the mono theme's widget
+    /// shapes: the designer's white-on-black colours are exchanged.
+    /// </summary>
+    private static string OnPaper(string form) => form
+        .Replace("lv_color_black()", "lv_color_white()", StringComparison.Ordinal)
+        .Replace("lv_color_hex(0xFFFFFF)", "lv_color_hex(0x00000F)", StringComparison.Ordinal)
+        .Replace("lv_color_hex(0x000000)", "lv_color_hex(0xFFFFFF)", StringComparison.Ordinal)
+        .Replace("lv_color_hex(0x00000F)", "lv_color_hex(0x000000)", StringComparison.Ordinal);
 }

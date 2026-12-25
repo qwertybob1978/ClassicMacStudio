@@ -6,8 +6,8 @@
  * callback converts the dirty rows to bitplanes (chunky-to-planar, c2p.c) straight into the screen bitmap.
  *   AGA:      palette = RGB332 itself (256 entries via LoadRGB32), so the colours are exact.
  *   OCS/ECS:  palette = 32 fixed colours, every RGB332 value is mapped to the nearest one through a lookup table.
- * Mouse and keyboard come from IDCMP, the tick comes from DateStamp (1/50 s). The user's form lives in
- * form_create() (src/form.c of the project).
+ * Mouse and keyboard come from IDCMP, the tick comes from DateStamp (1/50 s). The functions are the common ones of
+ * platforms/lvgl/cs_gui.h (main() is in cs_gui_main.c); the user's form lives in form_create() (src/form.c).
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -24,7 +24,7 @@
 #include <proto/dos.h>
 #include <string.h>
 
-#include "lvgl.h"
+#include "cs_gui.h"
 #include "c2p.h"
 
 /* A project can ask for another screen with src/gui_config.h: GUI_WIDTH, GUI_HEIGHT and GUI_INTERLACE (640 x 512 hires interlaced). */
@@ -55,8 +55,6 @@ unsigned long __stack = 131072UL;
 struct IntuitionBase *IntuitionBase;
 struct GfxBase *GfxBase;
 
-void form_create(lv_obj_t *screen);
-
 static struct Screen *screen;
 static struct Window *window;
 static int depth;
@@ -70,6 +68,8 @@ static lv_group_t *group;
 static int mouse_x, mouse_y, mouse_down;
 static int key_code, key_pending;
 static int quit;
+static lv_disp_t *lv_display;
+static uint32_t last_ms;
 
 #ifdef GUI_DEBUG
 void gui_dbg(const char *text)
@@ -209,11 +209,9 @@ static void set_palette(void)
     }
 }
 
-int main(void)
+int cs_gui_open(void)
 {
-    lv_disp_t *disp;
     ULONG err = 0;
-    uint32_t last;
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 36);
     GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 36);
@@ -273,7 +271,7 @@ int main(void)
     disp_drv.draw_buf = &draw_buf;
     disp_drv.flush_cb = flush_cb;
     disp_drv.direct_mode = 1;
-    disp = lv_disp_drv_register(&disp_drv);
+    lv_display = lv_disp_drv_register(&disp_drv);
 
     lv_indev_drv_init(&mouse_drv);
     mouse_drv.type = LV_INDEV_TYPE_POINTER;
@@ -287,24 +285,32 @@ int main(void)
     key_drv.read_cb = key_cb;
     lv_indev_set_group(lv_indev_drv_register(&key_drv), group);
 
-    form_create(lv_disp_get_scr_act(disp));
+    last_ms = now_ms();
+    return 0;
+}
 
-    last = now_ms();
-    while (!quit) {
-        uint32_t t = now_ms();
-        poll_input();
-        if (t != last) {
-            lv_tick_inc(t - last);
-            last = t;
-        }
-        lv_timer_handler();
-        WaitTOF();
+lv_obj_t *cs_gui_screen(void) { return lv_disp_get_scr_act(lv_display); }
+void cs_gui_quit(void) { quit = 1; }
+int cs_gui_is_mono(void) { return 0; }
+
+int cs_gui_step(void)
+{
+    uint32_t t = now_ms();
+    poll_input();
+    if (t != last_ms) {
+        lv_tick_inc(t - last_ms);
+        last_ms = t;
     }
+    lv_timer_handler();
+    WaitTOF();
+    return !quit;
+}
 
+void cs_gui_close(void)
+{
     FreeMem(chunky, (ULONG)GUI_WIDTH * GUI_HEIGHT);
     CloseWindow(window);
     CloseScreen(screen);
     CloseLibrary((struct Library *)GfxBase);
     CloseLibrary((struct Library *)IntuitionBase);
-    return 0;
 }

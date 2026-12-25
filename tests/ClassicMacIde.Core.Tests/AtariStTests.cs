@@ -141,7 +141,7 @@ public sealed class AtariStTests : IDisposable
         Assert.Equal("ay8910", Assert.Single(Core.Sound.SoundChips.For(AtariSt.Id)).Id);
         var capable = EditorLayouts.Capabilities(AtariSt.Id);
         Assert.True(capable.Sprites && capable.Sound && capable.Level && capable.Rules && capable.Palette);
-        Assert.False(capable.Designer);
+        Assert.True(capable.Designer);   // the LVGL form projects; games and C programs do not show it
     }
 
     /// <summary>Builds every template of a profile with the installed MiNT GCC (ATARI_GCC_HOME); skips without it.</summary>

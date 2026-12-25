@@ -37,6 +37,28 @@ public sealed class EditorLayoutTests
     }
 
     [Theory]
+    [InlineData("atari-st", "atari-st-color", true)]
+    [InlineData("atari-st", "atari-st-mono", true)]
+    [InlineData("atari-st", "atari-ste-color", true)]
+    [InlineData("archimedes", "arc-a440", true)]
+    [InlineData("archimedes", "arc-a3000", false)]
+    [InlineData("riscpc", "riscpc-610", true)]
+    [InlineData("sms", "sms", false)]
+    public void LvglEditorsFollowTheProjectAndTheMachine(string platformId, string hardwareId, bool offered)
+    {
+        Assert.Equal(offered, EditorLayouts.Capabilities(platformId, hardwareId).Designer);
+        var prefs = new EditorPrefs([EditorIds.Designer, EditorIds.Flow], []);
+        var form = EditorLayouts.Resolve(platformId, ProjectKind.Application, null, prefs, hardwareId);
+        Assert.Equal(offered, form.Designer);
+        // Plain C programs and games never get a form designer, even when the preferences ask for it.
+        Assert.False(EditorLayouts.Resolve(platformId, ProjectKind.SourceApplication, null, prefs, hardwareId).Designer);
+        if (platformId != "sms")
+        {
+            Assert.False(EditorLayouts.Resolve(platformId, ProjectKind.Game, GameProfile.Puzzle, prefs, hardwareId).Designer);
+        }
+    }
+
+    [Theory]
     [InlineData("atari-st-color", true)]
     [InlineData("atari-ste-color", true)]
     [InlineData("atari-st-mono", false)]
@@ -46,7 +68,7 @@ public sealed class EditorLayoutTests
         var capable = EditorLayouts.Capabilities("atari-st", profile);
         Assert.Equal(colour, capable.Palette);
         Assert.True(capable.Sprites && capable.Tiles && capable.Level && capable.Data && capable.Sound);
-        Assert.False(capable.Designer);
+        Assert.True(capable.Designer);   // the LVGL form; only application projects show it (LvglEditorsFollowTheProjectAndTheMachine)
         Assert.False(capable.Charset);   // the text editions draw with the machine's ROM font
 
         var strategy = EditorLayouts.Defaults("atari-st", ProjectKind.Game, GameProfile.Rts, profile);

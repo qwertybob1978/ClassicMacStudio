@@ -13,9 +13,13 @@ namespace ClassicMacIde.App;
 /// </summary>
 public partial class MainWindow
 {
-    /// <summary>True for a Mac project built from LVGL widgets (its registry differs from the System 7 controls).</summary>
+    /// <summary>
+    /// True for a project built from LVGL widgets whose platform registry differs from them: a Mac LVGL form (not the
+    /// System 7 controls), an Atari ST or Acorn LVGL form (no other designer there).
+    /// </summary>
     private bool CurrentProjectIsLvglForm =>
-        _platform.Id == ClassicMacProject.DefaultPlatformId && _formTypeName == ClassicMacIde.Core.Platforms.Source.MacLvglForm.FormTypeName;
+        (_platform.Id == ClassicMacProject.DefaultPlatformId || ClassicMacIde.Core.Platforms.Source.LvglForms.Includes(_platform.Id)) &&
+        _formTypeName == ClassicMacIde.Core.Platforms.Source.MacLvglForm.FormTypeName;
 
     private void ApplyPlatform(IDesignerPlatform platform, DesignerWidgetRegistry? widgets = null)
     {

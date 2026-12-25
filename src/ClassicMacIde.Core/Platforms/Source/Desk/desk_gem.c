@@ -124,10 +124,10 @@ static int canvas_w, canvas_h;
 static const unsigned char (*canvas_rgb)[3];
 static unsigned short *device;                 /* the canvas in the screen's format */
 static int device_w, device_h, device_words;   /* words per line */
-static short row_map[512];                     /* device line -> canvas line */
-static short row_first[257];                   /* canvas line -> first device line */
+static short row_map[800];                     /* device line -> canvas line */
+static short row_first[401];                   /* canvas line -> first device line */
 static int scale_x;
-static unsigned char dirty_cells[32][40];
+static unsigned char dirty_cells[50][80];        /* canvases up to 640 x 400 */
 static unsigned long spread[16];
 static unsigned char dither_black[16][4];      /* colour and line & 3: the black pixels of eight */
 static short saved_palette[16];
