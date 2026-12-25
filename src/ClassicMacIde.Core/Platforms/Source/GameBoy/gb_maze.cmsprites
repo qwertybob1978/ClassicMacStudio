@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "platformId": "gameboy",
+  "palette": [
+    "#E0F8D0",
+    "#88C070",
+    "#346856",
+    "#081820",
+    "#FF00FF"
+  ],
+  "sprites": [
+    {
+      "name": "floor",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "wall",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AwMDAwMDAwMDAgICAgICAwMCAQEBAQIDAwIBAgIBAgMDAgECAgECAwMCAQEBAQIDAwICAgICAgMDAwMDAwMDAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "dot",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwMAAAAAAAADAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "pellet",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "AAAAAAAAAAAAAAMDAwMAAAADAwICAwMAAAMCAgICAwAAAwICAgIDAAADAwICAwMAAAADAwMDAAAAAAAAAAAAAA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_keeper_open",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMDBAQEAwEBAQEDBAMBAQMBAwMEAwEBAQEDBAQDAQEBAQMEBAMBAQEBAQMEBAMBAQEBAwQEBAMDAwMEBA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_keeper_shut",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMDBAQEAwEBAQEDBAMBAQMBAQEDAwEBAQEBAQMDAQEDAwMDAwMBAQEBAQEDBAMBAQEBAwQEBAMDAwMEBA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_ghost_a_a",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMDBAQEAwMDAwMDBAMAAAMDAAADAwADAAADAAMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBAMDBAMDBA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_ghost_a_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMDBAQEAwMDAwMDBAMAAAMDAAADAwADAAADAAMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMEAwMEAwMEAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_ghost_b_a",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMDBAQEAwEBAQEDBAMAAAEBAAADAwADAAADAAMDAQEBAQEBAwMBAQEBAQEDAwEBAQEBAQMDBAMDBAMDBA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_ghost_b_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMDBAQEAwEBAQEDBAMAAAEBAAADAwADAAADAAMDAQEBAQEBAwMBAQEBAQEDAwEBAQEBAQMEAwMEAwMEAw=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_fright_a",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMDBAQEAwAAAAADBAMAAwAAAwADAwAAAAAAAAMDAAMAAwAAAwMDAAMAAwADAwAAAAAAAAMDBAMDBAMDBA=="
+      ],
+      "animations": []
+    },
+    {
+      "name": "obj_fright_b",
+      "width": 8,
+      "height": 8,
+      "colorMode": "indexed",
+      "colorCount": 5,
+      "frames": [
+        "BAQDAwMDBAQEAwAAAAADBAMAAwAAAwADAwAAAAAAAAMDAAADAAMAAwMAAwADAAMDAwAAAAAAAAMEAwMEAwMEAw=="
+      ],
+      "animations": []
+    }
+  ]
+}

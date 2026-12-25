@@ -52,6 +52,7 @@ public sealed record PaletteCapabilities(
         new("amiga-aga", "Amiga AGA", PaletteKind.CustomClut, 8, 256, 16777216, true, "24-bit palette, 256 entries; per-scanline changes via the Copper. HAM8 reaches 262144 colours."),
         new("atari-st", "Atari ST", PaletteKind.CustomClut, 3, 16, 512, true, "16 of 512 colours (3 bits per gun) in low resolution; the registers can be reloaded per scanline."),
         new("atari-ste", "Atari STE", PaletteKind.CustomClut, 4, 16, 4096, true, "16 of 4096 colours (4 bits per gun) in low resolution."),
+        new("gbc", "Game Boy Color", PaletteKind.CustomClut, 5, 32, 32768, false, "15-bit palettes of four colours: the build groups each tile's colours into up to 7 background and 8 sprite palettes."),
         new("mac", "Macintosh Color QuickDraw", PaletteKind.CustomClut, 8, 256, 16777216, false, "CLUT with 8-bit-per-channel entries (stored as 16-bit in a clut resource)."),
     ];
 
@@ -125,6 +126,24 @@ public sealed record PaletteCapabilities(
         }
 
         return colors;
+    }
+
+    /// <summary>Game Boy Color palette words: 0BBBBBGGGGGRRRRR, little-endian.</summary>
+    public static byte[] ToGbcColorBytes(IEnumerable<ClassicMacRgbColor> colors)
+    {
+        var gbc = All.First(c => c.ModeId == "gbc");
+        return colors.Select(c => gbc.Quantize(c.Red) | (gbc.Quantize(c.Green) << 5) | (gbc.Quantize(c.Blue) << 10))
+            .SelectMany(word => new[] { (byte)word, (byte)(word >> 8) }).ToArray();
+    }
+
+    public static IReadOnlyList<ClassicMacRgbColor> FromGbcColorBytes(byte[] bytes)
+    {
+        var gbc = All.First(c => c.ModeId == "gbc");
+        if (bytes.Length % 2 != 0) throw new InvalidDataException("Game Boy Color palette data must be whole 16-bit words.");
+        return Enumerable.Range(0, bytes.Length / 2)
+            .Select(i => bytes[i * 2] | (bytes[(i * 2) + 1] << 8))
+            .Select(word => new ClassicMacRgbColor(gbc.Expand(word & 31), gbc.Expand((word >> 5) & 31), gbc.Expand((word >> 10) & 31)))
+            .ToArray();
     }
 
     /// <summary>VGA DAC bytes: R,G,B per entry, 6 bits each (0..63).</summary>

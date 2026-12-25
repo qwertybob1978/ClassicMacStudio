@@ -69,3 +69,10 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 The pad walks, A jumps, Start pauses and Select restarts. Speed on the NES: 30 game steps a second, half the rate of the other editions. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Ember Ledges on the NES](../../../../images/platforms/nes-ember-ledges.png)
+
+## Game Boy and Game Boy Color
+
+The view follows the climber; A or up jumps. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Ember Ledges on the Game Boy](../../../../images/platforms/gameboy-ember-ledges-play.png)
+![Ember Ledges on the Game Boy Color](../../../../images/platforms/gameboy-color-ember-ledges-play.png)

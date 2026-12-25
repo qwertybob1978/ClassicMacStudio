@@ -1,0 +1,109 @@
+{
+  "machine": "Game Boy (DMG)",
+  "emulator": "SameBoy 1.0.5 (official Windows SDL release)",
+  "firmware": "SameBoy's own open-source boot ROM",
+  "videoStandard": "not applicable (59.7 Hz LCD)",
+  "resolution": "160x144, captured at 2x (320x288)",
+  "colourMode": "4 shades, SameBoy default DMG palette",
+  "toolchain": "GBDK-2020 4.6.0",
+  "baseCommit": "4ac20e1 plus the change that adds these files",
+  "captureMethod": "window capture (PrintWindow) of the emulator client area; input sent as key messages",
+  "screenshots": [
+    {
+      "file": "gameboy-depot-shift-title.png",
+      "game": "depot-shift",
+      "scene": "title",
+      "artifactSha256": "90d3fbdf935ff9fcda9fc6e555abce9193af6dfbb64e45f9a1be9e88b64740c1"
+    },
+    {
+      "file": "gameboy-depot-shift-play.png",
+      "game": "depot-shift",
+      "scene": "play",
+      "artifactSha256": "90d3fbdf935ff9fcda9fc6e555abce9193af6dfbb64e45f9a1be9e88b64740c1"
+    },
+    {
+      "file": "gameboy-depot-shift-level-clear.png",
+      "game": "depot-shift",
+      "scene": "level-clear",
+      "artifactSha256": "90d3fbdf935ff9fcda9fc6e555abce9193af6dfbb64e45f9a1be9e88b64740c1"
+    },
+    {
+      "file": "gameboy-cellar-chase-title.png",
+      "game": "cellar-chase",
+      "scene": "title",
+      "artifactSha256": "b5a80e90c77c6ddcebd6a231e395d3f658d971715b39b98f5f5d9ae124a5c4a5"
+    },
+    {
+      "file": "gameboy-cellar-chase-play.png",
+      "game": "cellar-chase",
+      "scene": "play",
+      "artifactSha256": "b5a80e90c77c6ddcebd6a231e395d3f658d971715b39b98f5f5d9ae124a5c4a5"
+    },
+    {
+      "file": "gameboy-cellar-chase-later.png",
+      "game": "cellar-chase",
+      "scene": "later",
+      "artifactSha256": "b5a80e90c77c6ddcebd6a231e395d3f658d971715b39b98f5f5d9ae124a5c4a5"
+    },
+    {
+      "file": "gameboy-ember-ledges-title.png",
+      "game": "ember-ledges",
+      "scene": "title",
+      "artifactSha256": "6b693e224dbd75a3c2672c853d8b0958f353f41744a12c5adef36576e1a2eaa2"
+    },
+    {
+      "file": "gameboy-ember-ledges-play.png",
+      "game": "ember-ledges",
+      "scene": "play",
+      "artifactSha256": "6b693e224dbd75a3c2672c853d8b0958f353f41744a12c5adef36576e1a2eaa2"
+    },
+    {
+      "file": "gameboy-ember-ledges-game-over.png",
+      "game": "ember-ledges",
+      "scene": "game-over",
+      "artifactSha256": "6b693e224dbd75a3c2672c853d8b0958f353f41744a12c5adef36576e1a2eaa2"
+    },
+    {
+      "file": "gameboy-flip-fields-title.png",
+      "game": "flip-fields",
+      "scene": "title",
+      "artifactSha256": "4242e14cedecbce433a2effc2a92b29f0019b2466770150de544300dd803acbb"
+    },
+    {
+      "file": "gameboy-flip-fields-play.png",
+      "game": "flip-fields",
+      "scene": "play",
+      "artifactSha256": "4242e14cedecbce433a2effc2a92b29f0019b2466770150de544300dd803acbb"
+    },
+    {
+      "file": "gameboy-twentyone-table-title.png",
+      "game": "twentyone-table",
+      "scene": "title",
+      "artifactSha256": "d14959496741b0ddd58456937c5757b0e37950bb61b18b5c7fdb323a149099a5"
+    },
+    {
+      "file": "gameboy-twentyone-table-play.png",
+      "game": "twentyone-table",
+      "scene": "play",
+      "artifactSha256": "d14959496741b0ddd58456937c5757b0e37950bb61b18b5c7fdb323a149099a5"
+    },
+    {
+      "file": "gameboy-twentyone-table-result.png",
+      "game": "twentyone-table",
+      "scene": "result",
+      "artifactSha256": "d14959496741b0ddd58456937c5757b0e37950bb61b18b5c7fdb323a149099a5"
+    },
+    {
+      "file": "gameboy-lucky-reels-title.png",
+      "game": "lucky-reels",
+      "scene": "title",
+      "artifactSha256": "94bfee0bce8624d899b81e6a8b2e8526288bc2c67bc4254afd5446938926cf8a"
+    },
+    {
+      "file": "gameboy-lucky-reels-result.png",
+      "game": "lucky-reels",
+      "scene": "result",
+      "artifactSha256": "94bfee0bce8624d899b81e6a8b2e8526288bc2c67bc4254afd5446938926cf8a"
+    }
+  ]
+}

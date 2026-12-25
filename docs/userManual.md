@@ -75,6 +75,7 @@ The Macintosh build also leaves the disk image and deployable MacBinary in `buil
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 | [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
+| [Game Boy and Game Boy Color](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |
 
 For the Acorn machines see the [Acorn guide](platforms/archimedes.md): choose the platform, the machine and a template,
 then **Build & Run**; the build also writes the application folder and a bootable `.adf` disc for **Home > Disk image** and
@@ -126,6 +127,11 @@ For Nintendo NES choose NTSC or PAL, then the text program or one of the games. 
 (8 x 8 tiles of one palette each), then **Build & Run**. The controller takes the place of the keyboard, and
 `build/eprom/` holds the chip image for an EPROM programmer. See the [NES guide](platforms/nes.md) and the
 [first cartridge tutorial](../tutorial/guides/nes-first-cartridge.md).
+
+For the Game Boy choose the hardware **Game Boy** or **Game Boy Color** and a template (a text screen program or one of six games); see the
+[Game Boy guide](platforms/gameboy.md). Edit the pictures in **Sprites** or **Tiles** and the game's levels, rules and
+sounds in their editors, then **Build & Run**. A Color game also has the **Palette** editor for the colours of its
+sprite document. A build also writes EPROM files to `build/eprom`.
 
 The platform sets the available editors and asset formats. The hardware profile determines the
 display, memory constraints and run options. See [Installing tools](installing-tools.md) for setup.

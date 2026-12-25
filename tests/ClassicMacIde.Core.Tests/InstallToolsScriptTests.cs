@@ -38,6 +38,8 @@ public sealed class InstallToolsScriptTests
     [InlineData("openmsx")]
     [InlineData("caprice32")]
     [InlineData("mesen")]
+    [InlineData("gbdk")]
+    [InlineData("sameboy")]
     public void InstallsEverySupportedEmulatorByDefault(string component) =>
         Assert.Matches(@"(?m)^\$core\['" + component + @"'\] = @\{", Script());
 

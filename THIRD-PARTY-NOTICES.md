@@ -36,6 +36,8 @@ Icon paths added for the widget toolbars come from Pictogrammers Material Design
 - GCCSDK APCS-26 compiler and drlink — GPL, https://github.com/acorn-playground/gcc-apcs26 (built and installed by the user; no library of it is linked into programs)
 - ArcLibre and RISC OS 5 — Apache 2.0, https://github.com/acorn-playground/arclibre and https://www.riscosopen.org (installed by the user; never bundled)
 - openMSX — GPLv2, https://openmsx.org, with C-BIOS (BSD-style licence, https://cbios.sourceforge.net); downloaded by the installer from the official GitHub release, never included here
+- GBDK-2020 4.6.0 — a mix of licences listed in its `licenses` folder (GPLv2 with linking exception for the SDCC libraries), https://github.com/gbdk-2020/gbdk-2020; downloaded by the installer from the official GitHub release, never included here
+- SameBoy — Expat (MIT) licence, https://github.com/LIJI32/SameBoy (with its own open-source boot ROMs); downloaded by the installer from the official GitHub release, never included here
 - AppleCommander — GPLv2, https://applecommander.sourceforge.net
 - AppleWin — GPLv2+, https://github.com/AppleWin/AppleWin (ProDOS 2.4.3 disk image shipped with it)
 - amiga-gcc (GCC, binutils, vbcc, vasm, vlink, libnix, NDK) — see https://github.com/erique/amiga-gcc for each component's license

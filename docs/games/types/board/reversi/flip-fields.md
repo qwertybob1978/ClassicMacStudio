@@ -66,3 +66,10 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 Start begins a game against the medium computer player (the other levels and two players need number keys and are not offered), the pad moves, A places a disc, B switches hints and Select returns to the menu. Speed on the NES: full speed. The art and colours are edited as on the other platforms; the four NES palettes are in `assets/data/nes.cmdata`. See the [NES guide](../../../../platforms/nes.md) for what has been tried.
 
 ![Flip Fields on the NES](../../../../images/platforms/nes-flip-fields.png)
+
+## Game Boy and Game Boy Color
+
+Choose the level on the title; B shows the hints. See the [Game Boy guide](../../../../platforms/gameboy.md).
+
+![Flip Fields on the Game Boy](../../../../images/platforms/gameboy-flip-fields-play.png)
+![Flip Fields on the Game Boy Color](../../../../images/platforms/gameboy-color-flip-fields-play.png)
