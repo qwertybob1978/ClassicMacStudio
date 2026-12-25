@@ -84,4 +84,66 @@ public sealed class AmigaWorkbenchTests
         Assert.Equal("a500", AmigaGraphics.MachineForProfile(AmigaWorkbench.A500).Id);
         Assert.Equal("a1200", AmigaGraphics.MachineForProfile(AmigaWorkbench.A1200).Id);
     }
+
+    [Fact]
+    public void HighResolutionProfileOffersOnlyGamesWithNativeArt()
+    {
+        var offered = Offered(AmigaWorkbench.A1200Hires);
+        Assert.Contains("depot-shift+gfx", offered);
+        Assert.Contains(WordProcessorTemplate.TemplateId, offered);
+        Assert.Contains(SpreadsheetApp.TemplateId, offered);
+        Assert.DoesNotContain("mars-conquest+gfx", offered);
+        Assert.DoesNotContain("hcm+gfx", offered);
+        Assert.DoesNotContain(AmigaLvglForm.TemplateId, offered);
+        Assert.Equal("a1200", AmigaGraphics.MachineForProfile(AmigaWorkbench.A1200Hires).Id);
+    }
+
+    [Fact]
+    public void EveryHighResolutionGameShipsItsNativeArtAndAnOwnScreen()
+    {
+        foreach (var id in Offered(AmigaWorkbench.A1200Hires).Where(id => id.EndsWith("+gfx", StringComparison.Ordinal)))
+        {
+            var files = Create(AmigaWorkbench.A1200Hires, id).SourceFiles;
+            Assert.Contains("#define RWB_HIRES_SCREEN 1", files["retro_wb.c"]);
+            Assert.Contains("#define RETRO_HIRES 1", files["retro_gfx_amigawb.c"]);
+            var baseId = id[..^4];
+            if (baseId is "vector-arena" or "crypt-delve" or "pong-duel") continue;   // lines and text only
+            var art = files.Single(file => file.Key.EndsWith("_hires.cmsprites", StringComparison.Ordinal)).Value;
+            var set = Core.Assets.SpriteDataset.FromJson(art);
+            Assert.All(set.Sprites, sprite => Assert.True(sprite.Width % 16 == 0 && sprite.Height % 16 == 0, id + " " + sprite.Name));
+            Assert.Contains("retro_gfx_native_picture(", files["hires_art.h"]);
+            Assert.Contains("hires_art.h", files["mono_art.h"]);
+        }
+    }
+
+    [Fact]
+    public void LowResolutionWorkbenchProjectsHaveNoHighResolutionArt()
+    {
+        var files = Create(AmigaWorkbench.A1200, "depot-shift+gfx").SourceFiles;
+        Assert.DoesNotContain("hires_art.h", files.Keys);
+        Assert.DoesNotContain("#define RETRO_HIRES", files["retro_gfx_amigawb.c"]);
+    }
+
+    [Fact]
+    public void EditingTheArtRewritesTheHeader()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "cms-hires-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var project = ExampleGames.Create("amiga", "depot-shift+gfx", directory, AmigaWorkbench.A1200Hires);
+            var art = Assert.Single(Directory.GetFiles(directory, "depot_hires.cmsprites", SearchOption.AllDirectories));
+            var header = Path.Combine(directory, "src", "hires_art.h");
+            var before = File.ReadAllText(header);
+            var set = Core.Assets.SpriteDataset.FromJson(File.ReadAllText(art));
+            var frame = set.Sprites[0].Frames[0];
+            frame.Set(0, 0, frame.Get(0, 0) == 2 ? 3 : 2);
+            File.WriteAllText(art, set.ToJson());
+            Platform.WriteGeneratedSources(Core.ClassicMacProjectSerializer.Load(project, Platform.CreateWidgetRegistry()), directory);
+            Assert.NotEqual(before, File.ReadAllText(header));
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
 }

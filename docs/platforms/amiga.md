@@ -67,6 +67,31 @@ from a Shell, or give it an icon and double-click it. ClassicStudio never includ
 ![Spreadsheet on the Amiga 1200 Workbench screen](../images/apps/spreadsheet-amiga-1200-workbench.png)
 ![Depot Shift in a Workbench window, Amiga 500](../images/games/depot-amiga-500-workbench.png)
 
+## High-resolution Workbench editions (Kickstart 3.1)
+
+Choose the version **Workbench window** and the hardware **Amiga 1200, Workbench window, high resolution**. The programs
+run in a window on a 640 x 512 interlaced PAL screen:
+
+* When the Workbench screen is lower than 640 x 400, the program opens its own screen of that size (title
+  *ClassicStudio high resolution*) with the Workbench look and puts its window there. On an interlaced Workbench the
+  window opens on the Workbench. This needs Kickstart 2.0 or newer; the edition is tested with 3.1.
+* **Games** draw each 8 x 8 cell of the game as 16 x 16 screen pixels with colour art made for that size (not doubled
+  pixels), a smoothed 16 x 16 font and, in Vector Arena, lines at the screen's own pixels. The window is 512 x 384.
+* **Word processor and spreadsheet** use the whole screen height (the spreadsheet shows 43 rows).
+* Offered: Depot Shift, Cellar Chase, Starfall Guard, Ember Ledges, Canyon Strike, Torchlight Crypt, Comet Courier,
+  Sunset Circuit, Orbit Pinball, Metro Planner, Harbor, Watershed, Touchline, Vector Arena, Crypt Delve, Pong Duel,
+  Bellroot, Floodplain, Kiln Circuit, Glass Archive, Flip Fields, Twenty-One Table, Lucky Reels, the text games and both
+  applications. Mars Conquest, HCM, Lantern Reach, Thistle Raid and the LVGL form have no high-resolution edition yet.
+* **Edit the art** in **Window > Editors > Sprites**: `<game>_hires.cmsprites` (16 colours plus transparent); the build
+  rewrites `hires_art.h` from it.
+
+The interlaced screen flickers on a real monitor without a flicker fixer. See the
+[high-resolution matrix](../high-resolution-matrix.md) for all platforms.
+
+![Depot Shift, Amiga 1200 high resolution](../images/games/depot-amiga-1200-workbench-hires.png)
+![Metro Planner, Amiga 1200 high resolution](../images/games/metro-amiga-1200-workbench-hires.png)
+![Spreadsheet, Amiga 1200 high resolution](../images/apps/spreadsheet-amiga-1200-workbench-hires.png)
+
 ## High-resolution applications
 
 The Amiga spreadsheet and word processor come in two sizes, chosen from the profile when the project is created:

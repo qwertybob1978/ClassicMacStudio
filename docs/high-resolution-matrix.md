@@ -1,0 +1,48 @@
+# High-resolution editions
+
+For every platform and program: the resolution used today, the native high-resolution target and the status. "Native"
+means art and layout made for that resolution, not pixels doubled from a smaller one.
+
+Status: **done** (built and run in an emulator), **built** (compiles, not run), **open**, **none** (the machine has no
+higher usable mode), **other** (left to another task).
+
+## Platforms
+
+| Platform | Used today (games) | Native high-resolution target | Status |
+|---|---|---|---|
+| Amiga (Workbench 3.1) | 320 x 256 full screen; Workbench window with doubled pixels | 640 x 512 interlaced window | done, see below |
+| Amiga 500 (Workbench 1.3) | 640 x 256 window with doubled pixels | 640 x 256 native art | open |
+| Atari ST/STE, mono monitor | low resolution colour; mono window editions with dithered art | 640 x 400, 1-bit art | open |
+| Atari ST/STE, colour | 320 x 200, 16 colours | 640 x 200 has 4 colours only | none |
+| Macintosh Plus, SE, Classic | 512 x 342 1-bit native art | (already native) | done earlier |
+| Macintosh colour | 256 x 192 scaled by 1 or 2 | 640 x 480 with 16 x 16 cells | open |
+| DOS Hercules | 720 x 348 1-bit native art | (already native) | done earlier |
+| DOS VGA | mode 13h, 320 x 200 | 640 x 480, 16 colours | open |
+| Acorn Archimedes, Risc PC | 320 x 256 class mode | 640 x 480 | open |
+| Commodore 128, 80 column | VDC text and spreadsheet editions | VDC 640 x 200 games | other (C128 work) |
+| Commodore 64, C64 Ultimate | VIC-II 320 x 200 (bitmap) | none | other (C64 work) |
+| MSX2 | screen 5, 256 x 192 | screen 7, 512 x 212 | open |
+| Apple IIe 128 KB | Hi-Res 280 x 192 | double hi-res 560 x 192 | open |
+| Atari 8-bit | ANTIC E, 128 x 192 in 4 colours | graphics 8 is 320 x 192 in 2 colours | open |
+| Mega Drive | 320 x 224 mode | none | none |
+| NES, Master System, Game Gear, Game Boy, Lynx | fixed | none | none |
+| ZX Spectrum, VIC-20, PET, Plus/4, BBC, CPC, Oric, TRS-80, Sorcerer, Osborne, CP/M | one usable mode for these programs | not examined | open |
+
+## Amiga, Workbench 3.1 high resolution
+
+| Program | Status | Note |
+|---|---|---|
+| Depot Shift, Cellar Chase, Starfall Guard, Ember Ledges | done | native 16 x 16 art |
+| Canyon Strike, Torchlight Crypt, Comet Courier, Sunset Circuit | done | native 16 x 16 art; the road is filled as blocks |
+| Orbit Pinball, Metro Planner, Harbor, Watershed, Touchline | done | native 16 x 16 art |
+| Bellroot, Floodplain, Kiln Circuit, Glass Archive | done | native 16 x 16 art |
+| Flip Fields, Twenty-One Table, Lucky Reels | done | native 16 x 16 art |
+| Vector Arena, Crypt Delve, Pong Duel | done | lines and text only |
+| Text games | built | Workbench console window |
+| Word processor, spreadsheet | done | full screen height |
+| Mars Conquest, HCM, Lantern Reach, Thistle Raid | open | they have no art for this size |
+| LVGL form | open | its runtime opens its own window size |
+| MOD tracker | none | already a 640 x 256 hires screen |
+
+The layout is the game's 32 x 24 cell grid at 16 pixels a cell (512 x 384); the spare 128 pixels of width are not used
+yet. Runs were made with the PUAE core (A1200, Kickstart 3.1), keyboard only; sound, mouse and joystick were not checked.

@@ -35,6 +35,12 @@ typedef struct MenuStrip
     int menus;
 } MenuStrip;
 
+#ifdef RWB_HIRES_SCREEN
+static struct Screen *own_screen;    /* see open_own_screen() */
+#else
+#define own_screen ((struct Screen *)0)
+#endif
+
 static int open_libraries(void)
 {
     if (!IntuitionBase) IntuitionBase = (struct IntuitionBase *)OpenLibrary((CONST_STRPTR)"intuition.library", 33);
@@ -49,16 +55,37 @@ static int open_libraries(void)
 static void close_libraries(void)
 {
     if (users) return;
+#ifdef RWB_HIRES_SCREEN
+    if (own_screen) { CloseScreen(own_screen); own_screen = 0; }
+#endif
     if (console_open) { CloseDevice((struct IORequest *)&console_io); console_open = 0; }
     if (GfxBase) { CloseLibrary((struct Library *)GfxBase); GfxBase = 0; }
     if (IntuitionBase) { CloseLibrary((struct Library *)IntuitionBase); IntuitionBase = 0; }
 }
 
+#ifdef RWB_HIRES_SCREEN
+/* The high-resolution editions need 640 x 512 (PAL hires interlaced). When the Workbench is lower, the program opens its
+ * own public screen of that size (with the Workbench's look) and its windows go there. Kickstart 2.0 or newer. */
+static void open_own_screen(void)
+{
+    static UWORD pens[] = { (UWORD)~0 };
+    struct Screen info;
+    if (own_screen || IntuitionBase->LibNode.lib_Version < 36) return;
+    if (GetScreenData((APTR)&info, sizeof info, WBENCHSCREEN, 0) && info.Width >= 640 && info.Height >= 400) return;
+    own_screen = OpenScreenTags(0, SA_Width, 640, SA_Height, 512, SA_Depth, GfxBase->ChipRevBits0 & GFXF_AA_ALICE ? 5 : 4,
+                                SA_DisplayID, 0x00029004UL /* PAL | HIRESLACE */, SA_Title, (ULONG)"ClassicStudio high resolution",
+                                SA_Pens, (ULONG)pens, SA_SharePens, TRUE, TAG_DONE);
+}
+#endif
+
 int rwb_screen_info(short *width, short *height, short *depth, short *title_height, short *border_x, short *border_bottom)
 {
     struct Screen info;
     if (!open_libraries()) return 0;
-    if (!GetScreenData((APTR)&info, sizeof info, WBENCHSCREEN, 0)) return 0;
+#ifdef RWB_HIRES_SCREEN
+    open_own_screen();
+#endif
+    if (!GetScreenData((APTR)&info, sizeof info, own_screen ? CUSTOMSCREEN : WBENCHSCREEN, own_screen)) return 0;
     if (width) *width = info.Width;
     if (height) *height = info.Height;
     if (depth) *depth = info.BitMap.Depth;
@@ -225,6 +252,10 @@ RwbWindow *rwb_open(const RwbSpec *spec)
         nw.MaxHeight = (UWORD)sh;
     }
     nw.Type = WBENCHSCREEN;
+    if (own_screen) {
+        nw.Type = CUSTOMSCREEN;
+        nw.Screen = own_screen;
+    }
     w->window = OpenWindow(&nw);
     if (!w->window) { rwb_close(w); return 0; }
     w->screen = w->window->WScreen;

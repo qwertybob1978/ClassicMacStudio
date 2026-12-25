@@ -75,8 +75,13 @@ static int depth, sx, sy, row_bytes, scene_h, view_h;
 static unsigned char pen_a[COLOURS], pen_b[COLOURS], pen_text[COLOURS];
 static long owned_pen[COLOURS];
 static unsigned char tile_pix[RETRO_GFX_MAX_TILES][64];
+#ifdef RETRO_HIRES
+static const unsigned char *native_pix[RETRO_GFX_MAX_TILES];  /* 16 x 16 art of a cell, `native_stride` bytes a row */
+static unsigned char native_stride[RETRO_GFX_MAX_TILES];
+static unsigned short font16[96][16];
+#endif
 static unsigned char *tile_data;                 /* [tile][plane][8*sy rows][sx bytes] */
-static unsigned char tile_mask[RETRO_GFX_MAX_TILES][8][2];
+static unsigned char tile_mask[RETRO_GFX_MAX_TILES][16][2];   /* per screen line of the cell */
 static unsigned long tile_data_size;
 static unsigned char font8[96][8];
 static char window_title[64];
@@ -163,12 +168,18 @@ static void release_colours(void)
 #endif
 }
 
+#ifdef RETRO_HIRES
+#define MATCH_PRECISION PRECISION_EXACT   /* its own screen has pens to spare */
+#else
+#define MATCH_PRECISION PRECISION_IMAGE
+#endif
+
 static void map_colour(int i, int r, int g, int b)
 {
 #ifndef __KICK13__             /* shared pens need graphics.library V39; the 1.3 build only dithers */
     if (GfxBase->LibNode.lib_Version >= 39 && depth >= 4 && i) {
         long pen = ObtainBestPen(wb->screen->ViewPort.ColorMap, (ULONG)r * 0x01010101UL, (ULONG)g * 0x01010101UL,
-                                 (ULONG)b * 0x01010101UL, OBP_Precision, PRECISION_IMAGE, TAG_DONE);
+                                 (ULONG)b * 0x01010101UL, OBP_Precision, MATCH_PRECISION, TAG_DONE);
         if (pen >= 0) {
             owned_pen[i] = pen;
             pen_a[i] = pen_b[i] = pen_text[i] = (unsigned char)pen;
@@ -185,9 +196,30 @@ static void convert_tile(int id)
 {
     int p, row, col, k, rep;
     unsigned char *data = tile_data + (unsigned long)id * TILE_BYTES;
-    memset(data, 0, TILE_BYTES);
+    /* a tile drawn without its mask shows black where the art is transparent */
+    for (p = 0; p < depth; ++p) memset(data + p * 8 * sy * sx, (pen_a[0] >> p & 1) ? 0xFF : 0, 8 * sy * sx);
+#ifdef RETRO_HIRES
+    if (native_pix[id]) {
+        for (row = 0; row < 16; ++row) {
+            tile_mask[id][row][0] = tile_mask[id][row][1] = 0;
+            for (col = 0; col < 16; ++col) {
+                unsigned char c = native_pix[id][row * native_stride[id] + col], pen;
+                unsigned char bit = (unsigned char)(0x80 >> (col & 7));
+                if (c == RETRO_TRANSPARENT) continue;
+                c &= COLOURS - 1;
+                tile_mask[id][row][col >> 3] |= bit;
+                pen = ((col ^ row) & 1) ? pen_b[c] : pen_a[c];
+                for (p = 0; p < depth; ++p) {
+                    if (pen & (1 << p)) data[(p * 16 + row) * 2 + (col >> 3)] |= bit;
+                    else data[(p * 16 + row) * 2 + (col >> 3)] &= (unsigned char)~bit;
+                }
+            }
+        }
+        return;
+    }
+#endif
     for (row = 0; row < 8; ++row) {
-        tile_mask[id][row][0] = tile_mask[id][row][1] = 0;
+        for (rep = 0; rep < sy; ++rep) tile_mask[id][row * sy + rep][0] = tile_mask[id][row * sy + rep][1] = 0;
         for (col = 0; col < 8; ++col) {
             unsigned char c = tile_pix[id][row * 8 + col];
             if (c == RETRO_TRANSPARENT) continue;
@@ -195,12 +227,14 @@ static void convert_tile(int id)
             for (k = 0; k < sx; ++k) {
                 int x = col * sx + k;
                 unsigned char bit = (unsigned char)(0x80 >> (x & 7));
-                tile_mask[id][row][x >> 3] |= bit;
                 for (rep = 0; rep < sy; ++rep) {
                     int y = row * sy + rep;
+                    tile_mask[id][y][x >> 3] |= bit;
                     unsigned char pen = ((x ^ y) & 1) ? pen_b[c] : pen_a[c];
-                    for (p = 0; p < depth; ++p)
+                    for (p = 0; p < depth; ++p) {
                         if (pen & (1 << p)) data[(p * 8 * sy + y) * sx + (x >> 3)] |= bit;
+                        else data[(p * 8 * sy + y) * sx + (x >> 3)] &= (unsigned char)~bit;
+                    }
                 }
             }
         }
@@ -209,9 +243,26 @@ static void convert_tile(int id)
 
 void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 {
+#ifdef RETRO_HIRES
+    if (native_pix[id]) return;
+#endif
     memcpy(tile_pix[id], pixels, 64);
     if (tile_data) convert_tile(id);
 }
+
+#ifdef RETRO_HIRES
+void retro_gfx_native_picture(unsigned char id, const unsigned char *pixels, unsigned char cells_wide, unsigned char cells_high)
+{
+    int x, y;
+    for (y = 0; y < cells_high; ++y)
+        for (x = 0; x < cells_wide; ++x) {
+            unsigned char cell = (unsigned char)(id + y * cells_wide + x);
+            native_pix[cell] = pixels + (long)y * 16 * 16 * cells_wide + x * 16;
+            native_stride[cell] = (unsigned char)(16 * cells_wide);
+            if (tile_data) convert_tile(cell);
+        }
+}
+#endif
 
 #ifdef RETRO_HCM
 /* HCM pictures bring their own 32 colours: map them to the pens again and redraw the tiles with them. */
@@ -300,6 +351,42 @@ void retro_gfx_frame(short x, short y, short w, short h, unsigned char color)
     retro_gfx_fill(x + w - 1, y, 1, h, color);
 }
 
+#ifdef RETRO_HIRES
+/* Lines at the screen's own pixels: the logical end points are cell centres of 2 x 2, the line is two pixels thick
+ * vertically so that a horizontal line does not flicker on the interlaced screen. */
+static void plot(int x, int y, unsigned char pen)
+{
+    int p;
+    unsigned char bit = (unsigned char)(0x80 >> (x & 7));
+    if (x < 0 || y < 0 || x >= RETRO_GFX_WIDTH * 2 || y >= scene_h) return;
+    for (p = 0; p < depth; ++p) {
+        unsigned char *at = planes[p] + (unsigned long)y * row_bytes + (x >> 3);
+        if (pen & (1 << p)) *at |= bit;
+        else *at &= (unsigned char)~bit;
+    }
+}
+
+void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
+{
+    int ax = x1 * 2, ay = y1 * 2, bx = x2 * 2, by = y2 * 2;
+    int dx = bx > ax ? bx - ax : ax - bx, dy = by > ay ? by - ay : ay - by;
+    int stepx = ax < bx ? 1 : -1, stepy = ay < by ? 1 : -1, err = dx - dy;
+    unsigned char pen;
+    if (!tile_data) return;
+    pen = pen_a[color & (COLOURS - 1)];
+    dirty_rect(x1 < x2 ? x1 : x2, y1 < y2 ? y1 : y2, x1 < x2 ? x2 : x1, y1 < y2 ? y2 : y1);
+    WaitBlit();
+    for (;;) {
+        int e2;
+        plot(ax, ay, pen);
+        plot(ax, ay + 1, pen);
+        if (ax == bx && ay == by) break;
+        e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; ax += stepx; }
+        if (e2 < dx) { err += dx; ay += stepy; }
+    }
+}
+#else
 void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
 {
     int dx = x2 > x1 ? x2 - x1 : x1 - x2;
@@ -315,6 +402,7 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
         if (e2 < dx) { err += dx; y1 += stepy; }
     }
 }
+#endif
 
 void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, const char *text)
 {
@@ -334,6 +422,13 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
             unsigned char *dst = planes[p] + (unsigned long)row * rows * row_bytes + (col + n) * sx;
             for (y = 0; y < rows; ++y, dst += row_bytes) {
                 unsigned char bits = glyph[y / sy];
+#ifdef RETRO_HIRES
+                unsigned short wide = font16[ch >= 32 && ch < 128 ? ch - 32 : 0][y];
+                (void)bits;
+                dst[0] = (unsigned char)(((wide >> 8) & on) | (~(wide >> 8) & off));
+                dst[1] = (unsigned char)((wide & on) | (~wide & off));
+                continue;
+#endif
                 if (sx == 2) {
                     unsigned char hi = doubled[bits >> 4], lo = doubled[bits & 15];
                     dst[0] = (unsigned char)((hi & on) | (~hi & off));
@@ -344,6 +439,35 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
     }
     if (n) dirty_rect(col * 8, row * 8, (col + n) * 8 - 1, row * 8 + 7);
 }
+
+#ifdef RETRO_HIRES
+/* A 16 x 16 font for the high-resolution screen: the ROM glyphs enlarged with the Scale2x rule, which keeps diagonals
+ * and corners smooth instead of doubling every pixel. */
+static void smooth_font(void)
+{
+    int c, x, y;
+    for (c = 0; c < 96; ++c)
+        for (y = 0; y < 8; ++y) {
+            unsigned short top = 0, bottom = 0;
+            for (x = 0; x < 8; ++x) {
+#define PIXEL(px, py) ((px) < 0 || (px) > 7 || (py) < 0 || (py) > 7 ? 0 : (font8[c][py] >> (7 - (px))) & 1)
+                int e = PIXEL(x, y), b = PIXEL(x, y - 1), d = PIXEL(x - 1, y), f = PIXEL(x + 1, y), h = PIXEL(x, y + 1);
+                int e0 = e, e1 = e, e2 = e, e3 = e;
+#undef PIXEL
+                if (b != h && d != f) {
+                    e0 = d == b ? d : e;
+                    e1 = b == f ? f : e;
+                    e2 = d == h ? d : e;
+                    e3 = h == f ? f : e;
+                }
+                top = (unsigned short)(top << 2 | e0 << 1 | e1);
+                bottom = (unsigned short)(bottom << 2 | e2 << 1 | e3);
+            }
+            font16[c][2 * y] = top;
+            font16[c][2 * y + 1] = bottom;
+        }
+}
+#endif
 
 /* The glyphs of Topaz 8, read once from the ROM font so text can be scaled like the tiles. */
 static int read_font(void)
@@ -369,6 +493,9 @@ static int read_font(void)
         for (y = 0; y < 8; ++y) font8[c][y] = ((unsigned char *)plane)[y * map.BytesPerRow];
     }
     FreeRaster(plane, 8, 8);
+#ifdef RETRO_HIRES
+    smooth_font();
+#endif
     return 1;
 }
 
@@ -400,9 +527,10 @@ static void draw_tile_masked(short x, short y, unsigned char id)
     for (row = 0; row < 8; ++row) {
         ULONG m;
         if (y + row < 0 || y + row >= RETRO_GFX_HEIGHT) continue;
-        m = ((ULONG)tile_mask[id][row][0] << 24 | (sx == 2 ? (ULONG)tile_mask[id][row][1] << 16 : 0)) >> shift;
-        if (!m) continue;
-        for (rep = 0; rep < sy; ++rep)
+        for (rep = 0; rep < sy; ++rep) {
+            m = ((ULONG)tile_mask[id][row * sy + rep][0] << 24 |
+                 (sx == 2 ? (ULONG)tile_mask[id][row * sy + rep][1] << 16 : 0)) >> shift;
+            if (!m) continue;
             for (p = 0; p < depth; ++p) {
                 const unsigned char *src = data + (p * rows + row * sy + rep) * sx;
                 ULONG d = ((ULONG)src[0] << 24 | (sx == 2 ? (ULONG)src[1] << 16 : 0)) >> shift;
@@ -413,6 +541,7 @@ static void draw_tile_masked(short x, short y, unsigned char id)
                         dst[byte + k] = (unsigned char)((dst[byte + k] & ~mm) | ((d >> (24 - 8 * k)) & mm));
                 }
             }
+        }
     }
 }
 
@@ -658,6 +787,9 @@ int retro_gfx_open(const char *title)
     int i, p;
 
     if (wb) return 0;
+#ifdef RETRO_HIRES
+    memset(native_pix, 0, sizeof native_pix);
+#endif
     if (!rwb_screen_info(&width, &height, &screen_depth, &title_height, &border, &bottom)) return 1;
     sx = width >= RETRO_GFX_WIDTH * 2 + 2 * border ? 2 : 1;
     sy = height >= RETRO_GFX_HEIGHT * 2 + title_height + bottom ? 2 : 1;

@@ -73,7 +73,7 @@ public static class SpreadsheetApp
             if (AmigaWorkbench.IsWorkbench(profile?.Id))
             {
                 result["main.c"] = AmigaWorkbench.Read("ss_amigawb.c");
-                foreach (var (name, content) in AmigaWorkbench.Library())
+                foreach (var (name, content) in AmigaWorkbench.Library(profile?.Id))
                 {
                     result[name] = content;
                 }

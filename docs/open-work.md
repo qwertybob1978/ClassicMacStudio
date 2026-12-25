@@ -84,6 +84,14 @@ From the [platform master plan](classicstudio-platform-master-plan.md). None is 
 - [ ] Ohio Scientific, KIM-1 / SYM-1, Altair 8800 / Sol-20.
 - [ ] A named gamepad profile for the retrogames.biz controllers.
 
+## High-resolution editions
+
+The matrix is in [high-resolution editions](high-resolution-matrix.md).
+
+- [x] Amiga Workbench 3.1, 640 x 512: 23 games with native art, the word processor and the spreadsheet.
+- [ ] Amiga: Mars Conquest, HCM, the flight games and the LVGL form; use the spare width; Workbench 1.3 native art.
+- [ ] Other platforms: Atari ST mono, colour Macintosh, DOS VGA 640 x 480, Archimedes and Risc PC, MSX2, Apple II.
+
 ## Speed
 
 - [ ] Performance measurements and the remaining steps of the [improvement manual](improvement-manual.md).

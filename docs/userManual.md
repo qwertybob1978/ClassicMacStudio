@@ -1207,6 +1207,13 @@ The text variants of a game are tested through the graphical build of the same e
    gadget. Controls, menus and what an ADF needs are in the
    [Amiga platform guide](platforms/amiga.md#workbench-window-editions).
 
+### High resolution (640 x 512)
+
+Choose the hardware **Amiga 1200, Workbench window, high resolution** in the same version for a window on an interlaced
+640 x 512 screen with art drawn for it. To change the art of a game, open **Window > Editors > Sprites**, pick
+`<game>_hires.cmsprites`, edit the 16 x 16 cells and **Build & Run**. See the
+[Amiga guide](platforms/amiga.md#high-resolution-workbench-editions-kickstart-31).
+
 ## Spreadsheet example
 
 1. In **File > New Project**, choose a supported platform and hardware profile, then choose

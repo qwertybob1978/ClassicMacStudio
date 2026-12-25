@@ -113,6 +113,7 @@ images/
 !/docs/images/lantern-reach-hercules.png
 !/docs/images/lantern-reach-hercules-chart.png
 !/docs/images/thistle-raid-hercules.png
+!/docs/images/games/*-hires.png
 !/docs/images/games/bellroot-caravan.png
 !/docs/images/games/floodplain-signals.png
 !/docs/images/games/kiln-circuit.png
@@ -135,6 +136,7 @@ images/
 !/docs/images/apps/floppy-format.png
 !/docs/images/apps/floppy-commodore-format.png
 !/docs/images/apps/floppy-mac-format.png
+!/docs/images/apps/*-hires.png
 !/docs/images/apps/serial-port-selection.png
 !/docs/images/apps/dos-tracker-songs.png
 !/docs/images/apps/floppy-setup.png

@@ -708,4 +708,22 @@ public sealed class EditorLayoutTests
         Assert.Empty(EditorLayouts.Resolve(platformId, ProjectKind.SourceApplication, null,
             new EditorPrefs(EditorIds.All, []), profileId).Ids);
     }
+
+    [Fact]
+    public void AHighResolutionAmigaGameShowsTheSpriteEditorForItsNativeArt()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "layout-hires-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ExampleGames.Create("amiga", "depot-shift+gfx", directory, Core.Platforms.Source.AmigaWorkbench.A1200Hires);
+            Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "sprites"), "depot_hires.cmsprites"));
+            var profile = GameProfile.Detect(directory, "src");
+            Assert.True(EditorLayouts.Resolve("amiga", ProjectKind.Game, profile, EditorPrefs.Empty,
+                Core.Platforms.Source.AmigaWorkbench.A1200Hires).Sprites);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
 }

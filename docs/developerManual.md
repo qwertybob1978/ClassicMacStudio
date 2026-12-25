@@ -1851,6 +1851,18 @@ its pictures in tile id order, include `mono_art.h` under `RETRO_GFX_MONO_ART` i
 the 1-bit screen (Sunset Circuit does), and add it to `MonoScreenTests`, which fails on a cell that has
 no picture.
 
+### Native colour art for high-resolution screens
+
+`MonoGameArt.AmigaHires.cs` draws the same shape lists at 16 x 16 pixels per cell, with a colour string per picture
+(`HiresColours`: an optional `=X` background, then one hex digit per shape). A project gets `<game>_hires.cmsprites`
+(colours 0..15 and 16 = transparent) and `hires_art.h`; `mono_art.h` includes it, so the games use their existing
+`mono_art_register()` hook. `retro_gfx.h` switches the hook on when the project has `hires_art.h` (`__has_include`);
+`retro_gfx_native_picture()` registers one byte-per-pixel art for a block of tile ids, after which
+`retro_gfx_define_tile()` leaves those ids alone. The Amiga window backend implements it under `RETRO_HIRES` (16 x 16
+cells, a Scale2x-smoothed font, native lines); `retro_wb.c` under `RWB_HIRES_SCREEN` opens a 640 x 512 interlaced public
+screen when the Workbench is lower. Another backend can reuse the art by implementing that one function. Tests:
+`AmigaWorkbenchTests` and `EditorLayoutTests`.
+
 ## Portable LVGL (cs_gui)
 
 LVGL 8.3 is kept once, in `platforms/dos/runtime/third_party/lvgl-v8.3`, and used by reference everywhere.

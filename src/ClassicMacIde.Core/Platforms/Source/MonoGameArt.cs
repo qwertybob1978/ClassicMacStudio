@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using ClassicMacIde.Core.Assets;
 
@@ -119,16 +119,21 @@ internal static partial class MonoGameArt
     /// polygon, <c>h x y w h</c> half-tone box. A leading '-' draws in black. Vertical strokes are two pixels on the
     /// Hercules, whose pixels are narrow. A leading '~' mirrors the whole picture. A sprite starts transparent and gets a black edge around what is lit.
     /// </summary>
-    private static void Draw(IndexedBitmap image, Picture picture, int cell)
+    /// <param name="cellHeight">Lines of a cell: 14 on the 1-bit screens, 16 on the Amiga (square pixels).</param>
+    /// <param name="colour">The palette index of shape number i (black shapes carry a leading '-').</param>
+    private static void Draw(IndexedBitmap image, Picture picture, int cell, int cellHeight = CellHeight,
+        Func<int, bool, int>? colour = null, int transparent = Transparent)
     {
         int width = image.Width, height = image.Height;
         var thick = cell == HerculesCell ? 2 : 1;
         var scale = cell / 16.0;
+        var lines = cellHeight / (double)CellHeight;
         var zoom = picture.Zoom; // the doubled squares use the 8 x 8 shapes, twice as large
         if (picture.Sprite)
             for (var y = 0; y < height; y++)
-            for (var x = 0; x < width; x++) image.Set(x, y, Transparent);
+            for (var x = 0; x < width; x++) image.Set(x, y, transparent);
 
+        var index = 0;
         var mirrored = picture.Shapes.StartsWith('~'); // the same figure facing the other way
         foreach (var shape in picture.Shapes.TrimStart('~').Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
@@ -136,9 +141,10 @@ internal static partial class MonoGameArt
             var op = shape[black ? 1 : 0];
             var v = shape[(black ? 2 : 1)..].Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => zoom * double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
-            var color = black ? 0 : 1;
+            var color = colour?.Invoke(index, black) ?? (black ? 0 : 1);
+            index++;
             int X(double x) => (int)Math.Round(x * scale, MidpointRounding.AwayFromZero);
-            int Y(double y) => (int)Math.Round(y, MidpointRounding.AwayFromZero);
+            int Y(double y) => (int)Math.Round(y * lines, MidpointRounding.AwayFromZero);
             void Dot(int x, int y)
             {
                 if (image.Contains(x, y)) image.Set(x, y, color);
@@ -187,12 +193,12 @@ internal static partial class MonoGameArt
                     break;
                 case 'e':
                 case 'o':
-                    double cx = v[0] * scale, cy = v[1], rx = v[2] * scale, ry = v[3];
+                    double cx = v[0] * scale, cy = v[1] * lines, rx = v[2] * scale, ry = v[3] * lines;
                     bool In(double x, double y, double a, double b) => (x - cx) * (x - cx) / (a * a) + (y - cy) * (y - cy) / (b * b) <= 1;
                     Fill((x, y) => In(x, y, rx, ry) && (op == 'e' || !In(x, y, rx - thick - 0.3, ry - 1.3)));
                     break;
                 case 'p':
-                    var points = Enumerable.Range(0, v.Length / 2).Select(i => (X: v[2 * i] * scale, Y: v[2 * i + 1])).ToArray();
+                    var points = Enumerable.Range(0, v.Length / 2).Select(i => (X: v[2 * i] * scale, Y: v[2 * i + 1] * lines)).ToArray();
                     Fill((x, y) =>
                     {
                         var inside = false;
@@ -219,11 +225,12 @@ internal static partial class MonoGameArt
 
         if (!picture.Sprite) return;
         var lit = new List<(int X, int Y)>();
+        bool Drawn(int x, int y) => image.Get(x, y) != transparent && image.Get(x, y) != 0;
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
-            if (image.Get(x, y) == Transparent &&
-                (x > 0 && image.Get(x - 1, y) == 1 || x + 1 < width && image.Get(x + 1, y) == 1 ||
-                 y > 0 && image.Get(x, y - 1) == 1 || y + 1 < height && image.Get(x, y + 1) == 1))
+            if (image.Get(x, y) == transparent &&
+                (x > 0 && Drawn(x - 1, y) || x + 1 < width && Drawn(x + 1, y) ||
+                 y > 0 && Drawn(x, y - 1) || y + 1 < height && Drawn(x, y + 1)))
                 lit.Add((x, y));
         foreach (var (x, y) in lit) image.Set(x, y, 0);
     }

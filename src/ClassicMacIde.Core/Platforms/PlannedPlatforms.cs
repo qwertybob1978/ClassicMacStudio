@@ -87,6 +87,12 @@ public sealed class DescribedRetroPlatform : IRetroPlatform
                     new GraphicsProfile(640, 256, 8, PaletteModel.Clut, HardwareSprites: false, TileWidth: 16, TileHeight: 16),
                     CanBuildAndRun: true,
                     Notes: "Games, word processor and spreadsheet as Workbench windows. Runs from a boot folder or floppy, or from your Workbench."),
+                new RetroHardwareSpec(
+                    Source.AmigaWorkbench.A1200Hires, "Amiga 1200, Workbench window, high resolution", "Motorola 68EC020 14 MHz", 2048,
+                    "640x512 interlaced PAL window with native 16x16 art (AGA, Kickstart 3.1)",
+                    new GraphicsProfile(640, 512, 8, PaletteModel.Clut, HardwareSprites: false, TileWidth: 16, TileHeight: 16),
+                    CanBuildAndRun: true,
+                    Notes: "Opens its own 640x512 interlaced screen when the Workbench is smaller. Games with native art, word processor and spreadsheet."),
             ]),
             .. Source.AmigaGraphics.CreateVersions(Source.AmigaGraphics.CreateTargetProfiles()),
         ],

@@ -76,7 +76,8 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
                 ClassicComputers.Offers(Id, template.Id, hardware.Id))
             .Concat(Apps.WordProcessorTemplate.For(Id, hardware, softwareType))
             .Concat(AmigaWorkbench.IsWorkbench(hardware.Id) ? [] : Basic.BasicTemplates.For(Id, hardware.Id, softwareType))
-            .Where(template => !AmigaWorkbench.IsWorkbench(hardware.Id) || AmigaWorkbench.Offers(template.Id)).ToArray();
+            .Where(template => !AmigaWorkbench.IsWorkbench(hardware.Id) || AmigaWorkbench.Offers(template.Id))
+            .Where(template => !AmigaWorkbench.IsHires(hardware.Id) || AmigaWorkbench.OffersHires(template.Id)).ToArray();
         if (softwareType == RetroSoftwareType.Desktop && ((Apps.SpreadsheetApp.AppliesTo(Id) && (Id != Msx.Id || Msx.IsDisk(hardware.Id))) || RetroMachines.Spreadsheet(Id, hardware.Id)))
         {
             templates = [.. templates, Apps.SpreadsheetApp.Template(Id)];
@@ -90,7 +91,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             templates = [.. templates, .. LvglForms.Templates(Id, hardware.Id)];
         }
 
-        return _lvgl && softwareType == RetroSoftwareType.Desktop
+        return _lvgl && softwareType == RetroSoftwareType.Desktop && !AmigaWorkbench.IsHires(hardware.Id)
             ? [.. templates, new RetroProjectTemplate(
                 AmigaLvglForm.TemplateId, "LVGL form",
                 AmigaWorkbench.IsWorkbench(hardware.Id)
@@ -227,7 +228,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             };
         if (AmigaWorkbench.IsWorkbench(profile.Id))
         {
-            AmigaWorkbench.ConvertGame(sourceFiles);
+            AmigaWorkbench.ConvertGame(sourceFiles, profile.Id, templateId);
         }
 
         if (Id == Msx.Id && !PortableGameTemplate.IsGame(templateId))
@@ -358,6 +359,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             written.AddRange(RetroMachineAssets.Refresh(projectDirectory, SourceFolderName, machine));
         }
 
+        written.AddRange(MonoGameArt.RefreshHires(projectDirectory, SourceFolderName));
         written.AddRange(Assets.LevelProjectAssets.Refresh(projectDirectory, SourceFolderName, PlatformFamily.Base(Id)));
         written.AddRange(ClassicGameAssets.Refresh(projectDirectory, SourceFolderName, Id));
         written.AddRange(FlightGameAssets.Refresh(projectDirectory, SourceFolderName, Id));
@@ -428,6 +430,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             Profile("amiga-1200", "Amiga 1200 (AGA) — 320 × 256", MacArchitecture.M68k, 320, 256, DisplayColorMode.Color, 8, "amiga"),
             Profile(AmigaWorkbench.A500, "Amiga 500 (OCS) — Workbench window", MacArchitecture.M68k, 640, 256, DisplayColorMode.Color, 2, "amiga"),
             Profile(AmigaWorkbench.A1200, "Amiga 1200 (AGA) — Workbench window", MacArchitecture.M68k, 640, 256, DisplayColorMode.Color, 8, "amiga"),
+            Profile(AmigaWorkbench.A1200Hires, "Amiga 1200 (AGA) — Workbench window, high resolution", MacArchitecture.M68k, 640, 512, DisplayColorMode.Color, 8, "amiga"),
             .. AmigaGraphics.CreateTargetProfiles(),
         ],
         SourceTemplates.Amiga,

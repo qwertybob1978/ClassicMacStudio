@@ -128,7 +128,7 @@ public static class WordProcessorTemplate
             case "amiga" when AmigaWorkbench.IsWorkbench(profile.Id):
                 files["main.c"] = AmigaWorkbench.Read("wp_amigawb.c");
                 files["wp_config.h"] = Config("#define WP_CAPACITY 30000");
-                foreach (var (name, content) in AmigaWorkbench.Library())
+                foreach (var (name, content) in AmigaWorkbench.Library(profile.Id))
                 {
                     files[name] = content;
                 }
