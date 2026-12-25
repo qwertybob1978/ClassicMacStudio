@@ -29,6 +29,7 @@ public sealed class ProjectDiskImageTests : IDisposable
     [InlineData("trs80", "project.jv3", 193_024)]
     [InlineData("apple2", "project.po", 143_360)]
     [InlineData("cpm-z80", "project.com", 819_200)]
+    [InlineData("osborne1", "project.com", 103_455)]
     public void BuildsAnImageFromTheNormalCompilerOutput(string platform, string artifact, int size)
     {
         var project = Path.Combine(_root.FullName, "Project.cmideproj");

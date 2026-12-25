@@ -20,7 +20,7 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\install-tools.ps1 -Comp
 The script starts with a disclaimer: you use it at your own permission and risk, the author accepts no liability, and
 nothing happens until you type `I AGREE` in capitals. It installs cc65, VICE, Z88DK, AppleWin, AppleCommander,
 DOSBox-X, PCem, openMSX (MSX, with the free C-BIOS), Mesen (Nintendo NES), RetroArch with the Handy core (Atari Lynx), Open Watcom, WinUAE, Mini vMac (stock Mac II build), Altirra (Atari 8-bit, with its own replacement
-OS), Caprice32 (Amstrad CPC), Hatari and the Atari ST MiNT GCC (about 1 GB unpacked), ArcEm and RPCEmu (Acorn; no ROM or RISC OS disc,
+OS), Caprice32 (Amstrad CPC), MAME (Osborne 1; about 90 MB, no ROMs), Hatari and the Atari ST MiNT GCC (about 1 GB unpacked), ArcEm and RPCEmu (Acorn; no ROM or RISC OS disc,
 see the [Acorn guide](platforms/archimedes.md)), GBDK-2020 and SameBoy (Game Boy), and the FreeRTOS kernel. It also installs Fuse (ZX Spectrum), whose official package
 includes the Spectrum ROMs under Amstrad's permission; the Caprice32 release likewise carries the Amstrad ROMs, as VICE does the
 Commodore ones. B-em (BBC Micro) is optional: its release carries the Acorn ROMs, whose redistribution is not confirmed, so you
@@ -100,4 +100,5 @@ Set-Location C:\src\ClassicStudio
 | [BBC Micro and Master 128](platforms/bbc-micro.md) | cc65, B-em (MODE 7 text programs and games on a bootable DFS disk) |
 | [Amstrad CPC](platforms/amstrad-cpc.md) | Z88DK, Caprice32 (mode 1 text programs, games and spreadsheet on an AMSDOS disk) |
 | [TRS-80 Model 4 and 4P](platforms/trs-80.md) | Z88DK, trs80gp (80 x 24 text and block graphics, games and spreadsheet on a self-booting disk, /CMD file) |
+| [Osborne 1](platforms/osborne-1.md) | Z88DK, MAME (CP/M text programs, games, spreadsheet and word processor on an Osborne floppy image; not yet booted on an Osborne) |
 | [Game Boy and Game Boy Color](platforms/gameboy.md) | GBDK-2020, SameBoy (cartridge ROMs; text program and six games) |

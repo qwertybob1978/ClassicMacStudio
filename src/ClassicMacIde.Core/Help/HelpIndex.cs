@@ -423,6 +423,7 @@ public static class HelpLibrary
         ("docs/platforms/bbc-micro.md", "platform-bbc-micro", "BBC Micro and Master 128", "Platforms"),
         ("docs/platforms/amstrad-cpc.md", "platform-amstrad-cpc", "Amstrad CPC", "Platforms"),
         ("docs/platforms/trs-80.md", "platform-trs80", "TRS-80 Model 4 and 4P", "Platforms"),
+        ("docs/platforms/osborne-1.md", "platform-osborne-1", "Osborne 1", "Platforms"),
         ("README.md", "overview", "About ClassicStudio", "Overview"),
     ];
 

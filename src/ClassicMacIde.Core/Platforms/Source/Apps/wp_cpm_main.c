@@ -10,6 +10,7 @@
  *   ^PB bold   ^PY italic   ^PS underline   ^OL ^OC ^OR align   ^J help
  * On MSX (Z88DK, -subtype=msxdos) the same program draws the 40-column text screen itself; styles other than
  * reverse are not visible there.
+ * On the Osborne 1 (define WP_TERM_OSBORNE in wp_config.h) it uses the 52 x 24 screen; every style shows as underline.
  * Compile with -DWP_HOST to run the same code on a PC with plain stdin and stdout (the unit test does).
  */
 #include <stdio.h>
@@ -28,6 +29,12 @@
 #define TEXT_TOP 3
 #define TEXT_ROWS 20
 #define WIDTH 39
+#elif defined(WP_TERM_OSBORNE)
+#include <cpm.h>
+#define COLS 52
+#define TEXT_TOP 3
+#define TEXT_ROWS 20
+#define WIDTH 50
 #else
 #define COLS 80
 #define TEXT_TOP 3
@@ -66,6 +73,22 @@ static void put(char c)
     one[0] = c;
     one[1] = 0;
     if (at_x < COLS) msx_text_put(at_x++, at_y, one, (unsigned char)(attr_now != 255 && (attr_now & 8)));
+}
+#elif defined(WP_TERM_OSBORNE)
+/* The screen is 128 columns wide with a 52-column window: text past the window is left out. */
+static unsigned char at_x;
+
+static void raw_put(char c)
+{
+    bdos(CPM_DCIO, (unsigned char)c);
+}
+
+static void put(char c)
+{
+    if (at_x < COLS) {
+        ++at_x;
+        raw_put(c);
+    }
 }
 #else
 static void put(char c)
@@ -165,6 +188,44 @@ static void clear_screen(void)
 static void reset_attr(void)
 {
     attr_now = 0;
+}
+
+#elif defined(WP_TERM_OSBORNE)
+
+static void goto_xy(unsigned int x, unsigned int y)
+{
+    raw_put(27);
+    raw_put('=');
+    raw_put((char)(y + 32));
+    raw_put((char)(x + 32));
+    at_x = (unsigned char)x;
+}
+
+static void clear_eol(void)
+{
+    raw_put(27);
+    raw_put('T');
+}
+
+static void clear_screen(void)
+{
+    raw_put(26);
+    at_x = 0;
+}
+
+/* The console has underline and half intensity, no reverse video: every style is shown underlined. */
+static void set_attr(unsigned char a)
+{
+    if (a == attr_now) return;
+    raw_put(27);
+    raw_put(a ? 'l' : 'm');
+    attr_now = a;
+}
+
+static void reset_attr(void)
+{
+    attr_now = 255;
+    set_attr(0);
 }
 
 #elif defined(WP_TERM_ADM31)
@@ -294,6 +355,16 @@ static int read_key(void)
     default: return (int)key;
     }
 }
+#elif defined(WP_TERM_OSBORNE)
+/* Direct console input, so that ^S and ^C reach the editor. */
+static int read_key(void)
+{
+    int c;
+    do {
+        c = bdos(CPM_DCIO, 0xFF) & 0xFF;
+    } while (c == 0);
+    return c;
+}
 #else
 static int read_key(void)
 {
@@ -354,12 +425,24 @@ static void draw_chrome(void)
     unsigned int i;
     goto_xy(0, 0);
     set_attr(8);
+#ifdef WP_TERM_OSBORNE
+    puts_(" ^K File ^Q Find ^P Style ^O Align ^J Help ");
+#else
     puts_(" WordStar-style  ^K File  ^Q Search  ^P Style  ^O Format  ^J Help ");
+#endif
     puts_(file_name[0] ? file_name : "(untitled)");
     puts_(doc.dirty ? " *" : "  ");
     clear_eol();
     set_attr(0);
     goto_xy(0, 1);
+#ifdef WP_TERM_OSBORNE
+    draw_button("^KS Save", 0);
+    draw_button("^KR Open", 0);
+    draw_button("^PB B", (unsigned char)(st & WP_BOLD));
+    draw_button("^PY I", (unsigned char)(st & WP_ITALIC));
+    draw_button("^PS U", (unsigned char)(st & WP_UNDERLINE));
+    draw_button("^QF Find", 0);
+#else
     draw_button("^KS Save", 0);
     draw_button("^KR Open", 0);
     draw_button("^PB Bold", (unsigned char)(st & WP_BOLD));
@@ -369,6 +452,7 @@ static void draw_chrome(void)
     draw_button("^OC", (unsigned char)(doc.align == WP_CENTER));
     draw_button("^OR", (unsigned char)(doc.align == WP_RIGHT));
     draw_button("^QF Find", 0);
+#endif
     clear_eol();
     goto_xy(0, 2);
     for (i = 0; i < COLS - 1; ++i) put(i % 10 == 0 ? '+' : '-');
@@ -588,6 +672,22 @@ static void show_help(void)
 {
     unsigned int y;
     static const char *const lines[] = {
+#ifdef WP_TERM_OSBORNE
+        "WORDSTAR-STYLE COMMANDS",
+        "",
+        "^S ^D ^E ^X  move       ^A ^F  word left / right",
+        "^G delete   ^Y delete line   left arrow  backspace",
+        "^R ^C  page     ^QS ^QD  line start / end",
+        "^QR ^QC  top / bottom of the document",
+        "^QF find  ^L find again  ^QA replace all",
+        "^KS save  ^KD save and exit  ^KX exit  ^KR open",
+        "^KB ^KK mark block  ^KC copy  ^KY delete  ^KV move",
+        "^PB bold  ^PY italic  ^PS underline",
+        "^OL ^OC ^OR  align left / centre / right",
+        "",
+        "Press any key.",
+    };
+#else
         "WORDSTAR-STYLE COMMANDS",
         "",
         "^S ^D ^E ^X  left right up down     ^A ^F  word left / right",
@@ -602,6 +702,7 @@ static void show_help(void)
         "",
         "Press any key.",
     };
+#endif
     for (y = 0; y < sizeof lines / sizeof lines[0]; ++y) {
         clear_row(TEXT_TOP + y);
         puts_(lines[y]);

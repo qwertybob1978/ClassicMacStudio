@@ -25,7 +25,7 @@ public static class WordProcessorTemplate
     public static bool Handles(string templateId) => templateId is TemplateId or TextTemplateId;
 
     /// <summary>The platforms that have the example.</summary>
-    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "atari8", "zx-spectrum", "vic20", "atari-st", "msx", "archimedes", "riscpc"];
+    public static IReadOnlyList<string> PlatformIds { get; } = ["mac", "dos-x86", "amiga", "c64", "c64u", "apple2", "cpm-z80", "atari8", "zx-spectrum", "vic20", "atari-st", "msx", "archimedes", "riscpc", RetroMachines.OsborneId];
 
     /// <summary>The wizard entries for a platform (empty when the hardware cannot run the example).</summary>
     public static IReadOnlyList<RetroProjectTemplate> For(string platformId, RetroHardwareSpec hardware, RetroSoftwareType softwareType)
@@ -82,6 +82,7 @@ public static class WordProcessorTemplate
         "apple2" => "An 80-column word processor for the enhanced IIe: MouseText menu bar and toolbar, dropdown menus and " +
                     "Open-Apple shortcuts.",
         Msx.Id => "A WordStar-style word processor on the 40-column MSX screen, saving to the MSX-DOS disk.",
+        RetroMachines.OsborneId => "A WordStar-style word processor on the 52-column Osborne 1 screen, saving to the CP/M disk.",
         _ => "A WordStar-style word processor for the CP/M terminal: menu bar, toolbar line, ruler, block commands and " +
              "find and replace.",
     };
@@ -177,6 +178,10 @@ public static class WordProcessorTemplate
                     files[name] = content;
                 }
                 break;
+            case RetroMachines.OsborneId:
+                files["main.c"] = Read("wp_cpm_main.c");
+                files["wp_config.h"] = Config("#define WP_CAPACITY 10000\r\n#define WP_TERM_OSBORNE");
+                break;
             case "atari8":
             case "vic20" when profile.Id == ClassicComputers.Vic20Ram32K:
                 SmallScreen(files, "ss_term_cc65.c");
@@ -223,6 +228,7 @@ public static class WordProcessorTemplate
         "zx-spectrum" => ClassicComputers.Spectrum48,
         "vic20" => ClassicComputers.Vic20Ram32K,
         Msx.Id => Msx.Msx2Disk,
+        RetroMachines.OsborneId => RetroMachines.OsborneSingle,
         _ => "c128-cpm",
     };
 
