@@ -83,7 +83,7 @@ internal static class PortableGameTemplate
         MazeId, "Cellar Chase (graphics)", "Collect every dot while two ghosts hunt you: a real-time maze chase with sprites on the portable graphics layer.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate Arcade { get; } = new(
-        ArcadeId, "Starfall Guard (graphics)", "Defend the ground against a marching invader formation: a fixed-screen arcade shooter with shields, a saucer and five waves.", RetroSoftwareType.Game);
+        ArcadeId, "Starfall Guard (graphics)", "Defend the ground against a marching invader formation: a fixed-screen arcade shooter with shields, a saucer and ten waves.", RetroSoftwareType.Game);
 
     internal static RetroProjectTemplate Ledge { get; } = new(
         LedgeId, "Ember Ledges (graphics)", "Jump between ledges, collect every gem and reach the door: a single-screen platformer with gravity, spikes and walking cinders.", RetroSoftwareType.Game);

@@ -3,7 +3,8 @@
 **Starfall Guard** is an original fixed-screen shooter (the `FIXED_ARCADE` archetype). A formation of 32 invaders marches
 across the screen one cell per step, drops a row at each edge and speeds up as it thins out. Slide your cannon along the
 bottom, fire one shot at a time and shelter behind four crumbling shields. A saucer crosses the top now and then.
-Clear five waves to win.
+Clear ten waves to win. Each wave has its own formation (checkerboard, pyramid, twin columns, walls), starts lower,
+marches and bombs faster than the one before, and from the fourth wave on some invaders are armoured and take two hits.
 
 - **A** / **D** move the cannon (it keeps moving until you press **S**), **Space** (or **W**) fires, **P** pauses,
   **R** restarts, **Q** quits.
@@ -37,11 +38,11 @@ slots are used, so the Commodore 64 keeps every sprite in hardware.
 | Editor | What it holds |
 |---|---|
 | Sprites | `assets/sprites/arcade.cmsprites`: all tiles and sprites (same art as `retro_art.h`) |
-| Data | `assets/data/arcade.cmdata`: the `tuning` table (lives, cannon, shot and bomb speed, bomb limit, step delay) exported to `arcade_data.h` |
+| Data | `assets/data/arcade.cmdata`: the `tuning` table (lives, cannon, shot and bomb speed, bomb limit, step delay) and the `waves` table (one row per wave: four rows of eight places, `#` invader, `2` armoured, `.` empty; extra rows lower, march haste and the shortest wait between bombs), exported to `arcade_data.h` |
 | Entities | `assets/entities/arcade.cments`: the invader types and the formation wave, as a design aid for variants |
 | Palette, Sound | colours and sound effects |
 
-Change `tuning` in the Data editor and rebuild to make the game easier or harder.
+Change `tuning` or `waves` in the Data editor and rebuild to make the game easier or harder.
 
 ## Endings and test scripts
 
@@ -51,7 +52,7 @@ game ended with that ending id.
 
 | Ending | How the generated script reaches it |
 |---|---|
-| `win` | Sweep and fire in a pattern that clears all five waves while dodging bombs. |
+| `win` | Sweep and fire in a pattern that clears all ten waves while dodging bombs. |
 | `lose` | Do nothing: the formation lands. |
 
 ## Sound
