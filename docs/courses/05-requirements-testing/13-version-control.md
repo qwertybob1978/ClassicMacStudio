@@ -34,7 +34,7 @@ Read your own change with `git diff` before each commit.
 
 [Solutions for chapter 13](solutions/13-version-control.md).
 
-[Previous chapter](12-planning.md) | [Course index](README.md) | [Next chapter](14-testing-principles.md)
+[Previous chapter](12-estimating-risk.md) | [Course index](README.md) | [Next chapter](14-testing-principles.md)
 
 ---
 

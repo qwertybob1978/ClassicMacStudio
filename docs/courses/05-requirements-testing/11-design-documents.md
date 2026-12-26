@@ -36,7 +36,7 @@ work. Write a design note for `MEDIAN`.
 
 [Solutions for chapter 11](solutions/11-design-documents.md).
 
-[Previous chapter](10-traceability.md) | [Course index](README.md) | [Next chapter](12-planning.md)
+[Previous chapter](10-traceability.md) | [Course index](README.md) | [Next chapter](12-estimating-risk.md)
 
 ---
 

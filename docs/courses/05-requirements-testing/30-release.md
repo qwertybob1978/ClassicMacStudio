@@ -28,7 +28,7 @@ tag and check the built program once more.
 
 [Solutions for chapter 30](solutions/30-release.md).
 
-[Previous chapter](29-test-planning.md) | [Course index](README.md) | [Next chapter](31-final.md)
+[Previous chapter](29-test-reporting.md) | [Course index](README.md) | [Next chapter](31-final.md)
 
 ---
 

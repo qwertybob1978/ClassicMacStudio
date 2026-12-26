@@ -32,7 +32,7 @@ One example runs through the course: a teacher asks for a `MEDIAN` function in t
 | 9 | [User stories and acceptance criteria](09-user-stories.md) | [solutions](solutions/09-user-stories.md) |
 | 10 | [Traceability](10-traceability.md) | [solutions](solutions/10-traceability.md) |
 | 11 | [Architecture and design documents](11-design-documents.md) | [solutions](solutions/11-design-documents.md) |
-| 12 | [Estimating, planning and risk](12-planning.md) | [solutions](solutions/12-planning.md) |
+| 12 | [Estimating, planning and risk](12-estimating-risk.md) | [solutions](solutions/12-estimating-risk.md) |
 | 13 | [Version control, review and coding standards](13-version-control.md) | [solutions](solutions/13-version-control.md) |
 
 ### Part C. Testing
@@ -59,7 +59,7 @@ One example runs through the course: a teacher asks for a `MEDIAN` function in t
 | No. | Chapter | Solutions |
 |---|---|---|
 | 28 | [Continuous integration and build automation](28-ci.md) | [solutions](solutions/28-ci.md) |
-| 29 | [Test planning, reporting and when to stop](29-test-planning.md) | [solutions](solutions/29-test-planning.md) |
+| 29 | [Test planning, reporting and when to stop](29-test-reporting.md) | [solutions](solutions/29-test-reporting.md) |
 | 30 | [Release, support and maintenance](30-release.md) | [solutions](solutions/30-release.md) |
 | 31 | [Retrospective and final project](31-final.md) | [solutions](solutions/31-final.md) |
 
