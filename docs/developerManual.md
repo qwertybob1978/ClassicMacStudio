@@ -1557,6 +1557,11 @@ export writes `mars_large_art.inc`, 40 bytes a tile after a 16 byte `MLT1` heade
 8 KB bank of the Magic Desk cartridge and copies it to REU bank 3 before starting the program. The team colours of the
 opponent are remapped by the export (light green to red, green to brown).
 
+Frames 2 to 4 of the `rock` sprite are variants of open rock. The export appends them after the structure stamps and
+defines `MARS_ART_ROCKS` and `MARS_ART_ROCK_COUNT` in `mars_art.h`; `mars_art_for` (`mars_view.h`) picks one from the map
+position, so a place always looks the same. A project with a single frame gets no variants. The atlas holds at most 127
+tiles.
+
 Tests: `tests/ClassicMacIde.Core.Tests/Commodore/SplitAndDualScreenTests.cs` (documents, headers, profiles, cartridges, and
 builds with cc65 into `.local-tools/compile-tests/`).
 

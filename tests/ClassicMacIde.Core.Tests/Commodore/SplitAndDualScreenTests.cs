@@ -198,6 +198,7 @@ public sealed class SplitAndDualScreenTests
             var source = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(plan.ProgramPath))!, "src");
             Assert.Contains("#define MARS_LARGE 1", File.ReadAllText(Path.Combine(source, "mars_edition.h")));
             Assert.Contains("77,76,84,49", File.ReadAllText(Path.Combine(source, "mars_large_art.inc")));
+            Assert.Contains("#define MARS_ART_ROCK_COUNT 4", File.ReadAllText(Path.Combine(source, "mars_art.h")));
             Assert.Equal(plan.CartridgePath, plan.RunPath);
 
             // Editing the large tiles and saving re-exports the data the cartridge carries.

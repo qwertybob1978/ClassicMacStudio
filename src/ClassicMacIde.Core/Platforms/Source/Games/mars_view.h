@@ -158,6 +158,14 @@ static unsigned char mars_art_for(unsigned int cell)
     }
     if (mars_beacon_at(cell)) return MARS_ART_HEADING_EAGLE;
     tile = mars_tile(cell);
+#if defined(MARS_LARGE) && defined(MARS_ART_ROCK_COUNT)
+    if (tile == 3) {
+        /* Open rock: the same map position always shows the same variant. */
+        unsigned char x = (unsigned char)mars_cell_x(cell), y = (unsigned char)mars_cell_y(cell);
+        offset = (unsigned char)((unsigned char)(x * 5 + y * 3 + ((x * y) >> 1)) % MARS_ART_ROCK_COUNT);
+        if (offset) return (unsigned char)(MARS_ART_ROCKS + offset - 1);
+    }
+#endif
     return tile == 7 ? (unsigned char)(MARS_ART_DUST + mars_dust) : tile;
 }
 

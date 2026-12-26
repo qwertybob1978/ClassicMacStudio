@@ -148,7 +148,8 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
   and Lucky Reels, each with a manual and a picture (all six started in VICE x128; not played through).
 - [ ] The real-time games flicker on the C64 and C128 (full redraw each step, also outside the dual screen editions).
 - [ ] Dual screen editions of the other games: their variables do not fit below `$8500`.
-- [ ] Variety in the large Mars rock tiles.
+- [x] Variety in the large Mars rock tiles: four open rock tiles (frames of the `rock` sprite), picked by map position;
+  run in VICE x64sc with a 16 MB REU. The edge tiles still have one picture each.
 
 ## Progress log
 
