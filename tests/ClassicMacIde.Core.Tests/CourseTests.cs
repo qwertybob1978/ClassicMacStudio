@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using ClassicMacIde.Core.Basic;
 using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Platforms.Dos;
 using ClassicMacIde.Core.Platforms.Source;
@@ -19,6 +20,9 @@ namespace ClassicMacIde.Core.Tests;
 /// <item><c>&lt;!-- input: group --&gt;</c> and <c>&lt;!-- output: group --&gt;</c>: keyboard input and the exact output of that program.</item>
 /// <item><c>&lt;!-- project: name templateId profileId --&gt;</c>: a fresh DOS project of the IDE, followed by any number of
 /// <c>&lt;!-- edit: file --&gt;</c> (a block to find and a block that replaces it) and <c>&lt;!-- new: file --&gt;</c>.</item>
+/// <item><c>&lt;!-- basic: name [c64] --&gt;</c>: the <c>src/main.bas</c> of a RetroBASIC program. It must pass the check. It is
+/// translated to C and compiled with gcc; with an <c>output</c> block it is also run (the <c>input</c> block is what is typed),
+/// and Open Watcom builds it for MS-DOS. With <c>c64</c> it is only checked and translated for the Commodore 64.</item>
 /// </list>
 /// The compilers are optional on a machine: without them the text checks still run.
 /// </summary>
@@ -32,12 +36,21 @@ public sealed class CourseTests
 
     private sealed record Change(string File, string? Find, string Text);
 
+    private sealed record Basic(string Id, string Text, bool C64)
+    {
+        public string? Input { get; set; }
+        public string? Output { get; set; }
+    }
+
     private sealed record Project(string Id, string TemplateId, string Profile, List<Change> Changes);
 
     private sealed record Course(
-        List<Program> Programs, List<Project> Projects, List<(string Page, string Source, string Text)> Quotes, List<string> Pages);
+        List<Program> Programs, List<Project> Projects, List<(string Page, string Source, string Text)> Quotes, List<string> Pages)
+    {
+        public List<Basic> BasicPrograms { get; } = [];
+    }
 
-    private static readonly Regex Marker = new(@"^<!--\s*(quote|program|input|output|project|edit|new)\s*:\s*(.*?)\s*-->$");
+    private static readonly Regex Marker = new(@"^<!--\s*(quote|program|basic|input|output|project|edit|new)\s*:\s*(.*?)\s*-->$");
     private static readonly Lazy<Course> Content = new(Read);
 
     private static string? Root
@@ -102,6 +115,11 @@ public sealed class CourseTests
                         Assert.DoesNotContain(program.Files, file => file.Name == parts[1]);
                         program.Files.Add((parts[1], Block(page, lines, ref index)));
                         break;
+                    case "basic":
+                        var basicId = courseName + "/" + words[0];
+                        Assert.DoesNotContain(course.BasicPrograms, existing => existing.Id == basicId);
+                        course.BasicPrograms.Add(new Basic(basicId, Block(page, lines, ref index), words.Contains("c64")));
+                        break;
                     case "input":
                     case "output":
                         texts.Add((kind, courseName + "/" + words[0], Block(page, lines, ref index)));
@@ -126,6 +144,20 @@ public sealed class CourseTests
 
         foreach (var (kind, id, text) in texts)
         {
+            if (course.BasicPrograms.FirstOrDefault(item => item.Id == id) is { } basic)
+            {
+                if (kind == "input")
+                {
+                    basic.Input = text;
+                }
+                else
+                {
+                    basic.Output = text;
+                }
+
+                continue;
+            }
+
             Assert.True(programs.ContainsKey(id), $"'{kind}' for unknown program '{id}'");
             if (kind == "input")
             {
@@ -175,6 +207,72 @@ public sealed class CourseTests
 
         return data;
     }
+
+    public static TheoryData<string> BasicIds()
+    {
+        var data = new TheoryData<string>();
+        foreach (var program in Content.Value.BasicPrograms)
+        {
+            data.Add(program.Id);
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(BasicIds))]
+    public void CourseBasicProgramBuildsAndPrintsWhatThePageSays(string id)
+    {
+        var program = Content.Value.BasicPrograms.Single(item => item.Id == id);
+        var directory = Directory.CreateTempSubdirectory("cms-course-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(directory, "src"));
+            File.WriteAllText(BasicFrontEnd.MainPath(directory), program.Text);
+            var target = program.C64 ? BasicTargets.For("c64", "c64-pal") : BasicTargets.For("dos-x86", "");
+            var analysis = BasicFrontEnd.Analyze(directory, target);
+            Assert.True(analysis.Program is not null, string.Join(Environment.NewLine, analysis.Diagnostics));
+            var files = new Dictionary<string, string>(BasicBuild.Translate(analysis.Program, program.C64 ? "cbm" : "stdio"));
+            if (program.C64 || GameHost.Gcc is not { } gcc)
+            {
+                return;
+            }
+
+            var keys = (program.Input ?? "").Replace("\\e", "\u001b").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n");
+            files["rcon_script.h"] = "static const char rcon_script[] = \"" + keys.Replace("\u001b", "\\033") + "\";\n";
+            var stage = BasicBuild.StageDirectory(directory);
+            BasicBuild.WriteStage(stage, files);
+            var source = Path.Combine(stage, "src");
+            var executable = Path.Combine(source, "program.exe");
+            var compile = Run(gcc, source, ["-std=c89", "-w", "-fwrapv", "-DRCON_SCRIPT=1", "-o", executable,
+                .. Directory.GetFiles(source, "*.c")]);
+            Assert.True(compile.ExitCode == 0, compile.Output);
+            if (program.Output is not null)
+            {
+                var run = Run(executable, directory, []);
+                Assert.Equal(program.Output.TrimEnd(), TrimLines(run.Output));
+            }
+
+            if (Watcom is not null && OperatingSystem.IsWindows())
+            {
+                var build = BasicBuild.Create("dos-x86", "dos-8088-hercules", "course", directory, Root!);
+                Assert.True(build.Plan is not null, build.Problem ?? string.Join(Environment.NewLine, build.Diagnostics));
+                if (build.Plan.CanBuild)
+                {
+                    var log = new List<string>();
+                    Assert.True(BasicBuildRunner.Execute(build.Plan, log.Add), string.Join(Environment.NewLine, log));
+                }
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>The output with Unix line ends and without spaces at the ends of lines.</summary>
+    private static string TrimLines(string text) =>
+        string.Join('\n', Normalise(text).Split('\n').Select(line => line.TrimEnd())).TrimEnd();
 
     public static TheoryData<string> ProjectIds()
     {
@@ -229,6 +327,14 @@ public sealed class CourseTests
                 {
                     problems.Add($"{program.Id}/{name}: tab character or a line over 100 characters");
                 }
+            }
+        }
+
+        foreach (var program in Content.Value.BasicPrograms)
+        {
+            if (program.Text.Contains('\t') || program.Text.Split('\n').Any(line => line.Length > 100))
+            {
+                problems.Add($"{program.Id}: tab character or a line over 100 characters");
             }
         }
 
