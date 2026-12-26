@@ -176,6 +176,10 @@ Start when the other work above is done.
 - [ ] Test the games again after the conversion.
 - [ ] Put an index at the top of the user manual for reading it on the web.
 
+## Programming courses (after the coding standard)
+
+- [ ] Three courses: C from the beginning, RetroBASIC, and FreeRTOS in depth (the outline is kept locally).
+
 ## Progress log
 
 - 2026-12-25: list created. Six agent branches merged into main (not pushed).
