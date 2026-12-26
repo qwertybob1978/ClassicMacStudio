@@ -191,7 +191,7 @@ public sealed class AcornTests : IDisposable
                 var name = new string(template.Where(char.IsAsciiLetterOrDigit).ToArray());
                 GameWorkspace.CreateProject(DesignerPlatforms.For(platformId), template, Profile(profileId),
                     Path.Combine(folder, name + ".cmideproj"));
-                var plan = SourceBuildPlan.Create(platformId, profileId, name, folder, folder);
+                var plan = SourceBuildPlan.Create(platformId, profileId, name, folder, RepositoryRoot());
                 Assert.True(plan.CanBuild, string.Join("; ", plan.Missing));
                 foreach (var file in plan.Files)
                 {
@@ -221,5 +221,12 @@ public sealed class AcornTests : IDisposable
         }
 
         Assert.True(failures.Count == 0, string.Join("\n\n", failures));
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "ClassicMacIde.slnx"))) directory = directory.Parent;
+        return directory?.FullName ?? throw new DirectoryNotFoundException("Repository root not found.");
     }
 }
