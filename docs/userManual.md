@@ -595,7 +595,8 @@ A desktop for 8088 and NEC V20 PCs in which every program is a task with its own
    starts (see **Displays** below); the CGA build lays its games out for 200 lines.
 2. Choose **Multitasking desktop** (Task Manager, Control Panel, Clock, Calculator) or **Multitasking desktop with games
    and applications** (also Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet) or **Multitasking desktop with LVGL applications** (Calculator,
-   Stopwatch, Colour mixer, Task list, Temperature converter).
+   Stopwatch, Colour mixer, Task list, Temperature converter) or **Multitasking desktop with Tracker and Tune Deck**
+   (see **Music** below).
 3. Press **Build & Run**. The first build compiles LVGL and takes several minutes. The result is `build/DWM.EXE`.
 
 **Use the desktop**
@@ -612,6 +613,25 @@ A desktop for 8088 and NEC V20 PCs in which every program is a task with its own
 | Change clock, background, sound device | Control Panel; **Test sound** plays three notes |
 | Use an application's menus | F2, or click the menu name (word processor, spreadsheet) |
 | Return to DOS | Start > **Exit to DOS** |
+
+**Music.** The template **Multitasking desktop with Tracker and Tune Deck** adds two windows.
+
+1. The project's `assets/sound/` holds every bundled song. Open one in the **Sound** editor to change it, delete those
+   you do not want, or add your own (32 at most). Press **Build & Run**: each song is written beside `DWM.EXE` as a
+   `.CTS` file.
+2. In Panels open **Control Panel** and check **Music card**. **BLASTER** (the default) uses the Sound Blaster of the
+   `BLASTER` variable; otherwise choose the card and, if needed, its port, IRQ and DMA. The choice is saved in
+   `DWM.CFG`.
+3. Open **Tune Deck** from the Start menu. Click a song to select it and click again (or press Enter) to play. The
+   buttons are previous, play, pause, stop, next and repeat; click the long bar to move in the song and the steps to
+   set the volume.
+4. Open **Tracker** to watch the pattern that plays: click a channel's name to mute it, `<` `>` buttons show more
+   channels, the list button (or L) chooses a song.
+
+The music goes on while you use other programs, and stops when both windows are closed.
+
+![The Tracker window](images/dos-panels-tracker.png)
+![The Tune Deck window](images/dos-panels-tune-deck.png)
 
 At most seven programs run at once, fewer when memory is short (an expanded memory manager helps). On a 4.77 MHz 8088
 the screen is redrawn slowly: the Task Manager's list takes several seconds to appear.

@@ -7,6 +7,7 @@
 #include <dos.h>
 #include <i86.h>
 #include <malloc.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,7 +26,7 @@
 /* ---- state ------------------------------------------------------------------------------------------------ */
 
 DwmSlot dwm_slots[DWM_MAX_TASKS];
-DwmSettings dwm_settings = { 0, 1, 0, 0, "auto", 0 };
+DwmSettings dwm_settings = { 0, 1, 0, 0, "auto", 0, { 0 }, "blaster", 0, -1, -1, 0 };
 
 static SemaphoreHandle_t gui_mutex;
 static DwmScreen screen_info;
@@ -152,6 +153,7 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
 {
     (void)task;
     _disable();
+    if (dwm_music_halt != NULL) dwm_music_halt();
     dwm_video_shutdown();
     cprintf("DWM: stack overflow in task %s. Please restart the computer.\r\n", name);
     for (;;) { }
@@ -584,6 +586,7 @@ DwmWindow *dwm_open(const char *title, int width, int height)
 static void destroy_window(DwmWindow *window)
 {
     if (window == NULL || !window->used) return;
+    if (dwm_music_released != NULL) dwm_music_released(window->slot);
     z_remove(window);
     dwm_form_release(window->slot);
     lv_obj_del(window->frame);
@@ -1187,6 +1190,9 @@ int main(int argc, char **argv)
     const char *video = NULL;
     int i;
     _harderr(no_critical_prompt);
+    /* Ctrl-C and Ctrl-Break would leave DOS in the middle of a sound card's transfer and interrupt. */
+    signal(SIGINT, SIG_IGN);
+    signal(SIGBREAK, SIG_IGN);
     dwm_settings_load();
     for (i = 1; i < argc; ++i) {
         if (argv[i][0] != '/' && argv[i][0] != '-') continue;

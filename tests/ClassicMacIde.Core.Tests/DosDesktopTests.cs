@@ -16,7 +16,8 @@ public sealed class DosDesktopTests
 
         Assert.Equal(platform.TargetProfiles.Select(profile => profile.Id), version.Hardware.Select(hardware => hardware.Id));
         Assert.All(version.Hardware, hardware => Assert.Equal(
-            [DosDesktopRetroPlatform.DesktopTemplateId, DosDesktopRetroPlatform.SuiteTemplateId, DosDesktopRetroPlatform.LvglTemplateId],
+            [DosDesktopRetroPlatform.DesktopTemplateId, DosDesktopRetroPlatform.SuiteTemplateId, DosDesktopRetroPlatform.LvglTemplateId,
+                DosDesktopRetroPlatform.MusicTemplateId],
             platform.GetTemplates(version, hardware, RetroSoftwareType.Desktop).Select(template => template.Id)));
     }
 
@@ -38,13 +39,14 @@ public sealed class DosDesktopTests
             Assert.Contains(programs, fields => fields[0] == "taskman" && fields[2] == "builtin");
             foreach (var fields in programs.Where(fields => fields[2] != "builtin"))
             {
-                Assert.True(File.Exists(Path.Combine(source, fields[3], "main.c")), fields[0]);
+                Assert.True(File.Exists(Path.Combine(source, fields[3], fields[2] == "grid" ? "sheet.c" : "main.c")), fields[0]);
             }
 
             Assert.True(File.Exists(Path.Combine(source, "apps", "depot", "depot_data.h")));
-            Assert.Equal(["words", "sheet"], programs.Where(fields => fields[2] == "desk").Select(fields => fields[0]));
+            Assert.Equal(["words"], programs.Where(fields => fields[2] == "desk").Select(fields => fields[0]));
+            Assert.Equal(["sheet"], programs.Where(fields => fields[2] == "grid").Select(fields => fields[0]));
             Assert.True(File.Exists(Path.Combine(source, "apps", "words", "wp_core.c")));
-            Assert.True(File.Exists(Path.Combine(source, "apps", "sheet", "desk.h")));
+            Assert.True(File.Exists(Path.Combine(source, "apps", "sheet", "sheet.h")));
             Assert.Equal(ProjectKind.Application, EditorLayouts.KindOf(directory, "src", DosDesktopRetroPlatform.PlatformId));
         }
         finally

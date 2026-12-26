@@ -15,6 +15,10 @@ enum { CARD_SPEAKER, CARD_ADLIB, CARD_SB, CARD_COUNT };
 static const char *const names[CARD_COUNT] = { "PC speaker", "AdLib (OPL2)", "Sound Blaster" };
 static int present[CARD_COUNT] = { 1, 0, 0 };
 static unsigned sb_base;
+static int claimed;                       /* DWM_CLAIM_*: the music has these */
+void (*dwm_music_halt)(void);
+void (*dwm_music_released)(DwmSlot *slot);
+void (*dwm_music_report)(void *file);
 static const unsigned short octave8_hz[12] = { 2093, 2217, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951 };
 
 static void opl_write(unsigned char reg, unsigned char value)
@@ -100,10 +104,15 @@ int dwm_sound_cards(void) { return CARD_COUNT; }
 const char *dwm_sound_name(int card) { return names[card]; }
 int dwm_sound_available(int card) { return card >= 0 && card < CARD_COUNT && present[card]; }
 
+static int taken(void)
+{
+    return claimed & (dwm_settings.sound_card == CARD_SPEAKER ? DWM_CLAIM_SPEAKER : DWM_CLAIM_OPL);
+}
+
 static void silence(void)
 {
-    nosound();
-    if (present[CARD_ADLIB]) {
+    if (!(claimed & DWM_CLAIM_SPEAKER)) nosound();
+    if (present[CARD_ADLIB] && !(claimed & DWM_CLAIM_OPL)) {
         opl_write(0xB0, 0);
         opl_write(0xB1, 0);
     }
@@ -118,7 +127,22 @@ void dwm_sound_initialize(void)
         dwm_settings.sound_card = present[CARD_SB] ? CARD_SB : present[CARD_ADLIB] ? CARD_ADLIB : CARD_SPEAKER;
 }
 
-void dwm_sound_shutdown(void) { silence(); }
+void dwm_sound_shutdown(void)
+{
+    if (dwm_music_halt != NULL) dwm_music_halt();
+    claimed = 0;
+    silence();
+}
+
+void dwm_sound_claim(int devices)
+{
+    int before;
+    if (devices) silence();
+    before = claimed;
+    claimed = devices;
+    /* The music has reprogrammed the FM chip: its two tone voices are set up again. */
+    if ((before & DWM_CLAIM_OPL) && !(devices & DWM_CLAIM_OPL) && present[CARD_ADLIB]) opl_setup();
+}
 
 void dwm_sound_select(int card)
 {
@@ -176,6 +200,7 @@ void dwm_tone(int voice, int note, int noise)
     if (self != NULL && (top == NULL || top->slot != self)) return;
     if (!dwm_settings.sound) note = 0;
     voice &= 1;
+    if (taken()) return;
     if (self != owner) {
         last_note[0] = last_note[1] = -1;
         owner = self;
@@ -189,7 +214,7 @@ void dwm_tone(int voice, int note, int noise)
 
 void dwm_beep(void)
 {
-    if (!dwm_settings.sound) return;
+    if (!dwm_settings.sound || taken()) return;
     note_on(1, 81, 0);
     dwm_sleep(80);
     note_on(1, 0, 0);
@@ -200,6 +225,12 @@ void dwm_sound_test(void)
 {
     static const int notes[3] = { 60, 64, 67 };
     int i;
+    if (dwm_music_halt != NULL) {                  /* the test needs the card to itself */
+        vTaskSuspendAll();
+        dwm_music_halt();
+        dwm_sound_claim(0);
+        (void)xTaskResumeAll();
+    }
     for (i = 0; i < 3; ++i) {
         note_on(0, notes[i], 0);
         dwm_sleep(160);

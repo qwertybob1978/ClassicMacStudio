@@ -118,6 +118,13 @@ colours or dithered black and white, windows move and resize with the mouse, and
 Games, the word processor and the spreadsheet run side by side, each in its own window and task
 ([user manual](docs/userManual.md#ms-dos-panels-multitasking-window-system), [design and limits](docs/dos-multitasking.md)).
 
+A **Tracker** window and the **Tune Deck** music player play the bundled songs on the sound card set in the Control Panel
+while other programs run. An Amiga 500/1200 version of Panels is [designed](docs/amiga-panels.md), not built.
+
+| Tracker | Tune Deck |
+|---|---|
+| ![The Tracker window of MS-DOS Panels](docs/images/dos-panels-tracker.png) | ![The Tune Deck music player](docs/images/dos-panels-tune-deck.png) |
+
 | Task Manager, Calculator, Clock and Control Panel | Depot Shift on an emulated IBM XT (PCem) |
 |---|---|
 | ![The Task Manager on the DOS desktop](docs/images/dos-desktop-taskman.png) | ![Depot Shift in a DOS desktop window](docs/images/dos-desktop-pcem-xt.png) |

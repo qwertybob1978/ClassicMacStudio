@@ -17,6 +17,55 @@ task with one window. This document holds the lasting architecture and the stage
 | 7 | Display drivers for the PC's video cards | built; Hercules, CGA, EGA, VGA, 800 x 600 tested in DOSBox |
 | 9 | Colour: dithered 1-bit, 16 and 256 colours, window schemes | built, tested in DOSBox |
 | 8 | DOS LVGL forms as programs | built, tested in DOSBox |
+| 10 | Tracker and Tune Deck music windows | built, tested in DOSBox (audio captured); not run on real hardware or PCem |
+| 11 | Amiga 500 and 1200 | **not built** ([design](amiga-panels.md)) |
+
+## Music: Tracker and Tune Deck
+
+Two windows, `tracker|Tracker|builtin` and `deck|Tune Deck|builtin` in `apps.cfg`, show one **music engine**
+(`music/dwm_music.c`), so only one song ever plays. The engine is linked once, and only when one of the two is listed.
+
+| Part | Where |
+|---|---|
+| Sequencer, song files, card drivers | the DOS tracker's `dosplayer.c`, `dossongs.c`, `dossynth.c`, `dospcm.c`, from `src/music/` of the project (else from `src/ClassicMacIde.Core/Sound/Players`) |
+| Engine: card choice, audio task, playlist, position | `music/dwm_music.c` (`dwm_music.h`) |
+| Song in memory before one is loaded | `music/song_data.c`, silent: no song is linked into `DWM.EXE` |
+| Windows | `apps/app_tracker.c`, `apps/app_deck.c`; self-drawn areas in `music/dwm_music_ui.c` |
+
+**Timing.** The DOS tracker takes the timer for some cards; here the kernel owns it. A task `Music` at priority 3,
+above the shell and every program, pumps the DMA ring of a sampling card, or runs the sequencer of a synthesizer card
+at the song's 50 or 60 Hz from the 72 Hz tick. Covox, Disney Sound Source and digital PC speaker need timer
+interrupts and are compiled out (`RETRO_DWM`). Loading a song suspends the scheduler: the screen stops for that moment.
+
+**Card.** The Control Panel sets **Music card**, port, IRQ and DMA (`music=`, `port=` in hex, `irq=`, `dma=` in
+`DWM.CFG`; `rate=` is the mixing rate, 0 for 11025 Hz, and is edited in the file only). The default `blaster` uses the
+Sound Blaster that `BLASTER` names, or one that answers a probe, in the way its DSP allows; a processor below a 286
+gets the FM chip instead, and without a Blaster OPL3, AdLib and the speaker are tried. A card chosen by name is not
+replaced by another: the window says it did not answer.
+
+**Sharing the hardware.** While music uses the FM chip or the speaker, the programs' tones on that device are
+dropped; the FM voices are set up again afterwards. **Sound: off** silences the music too.
+
+**Silence.** The card is stopped (DMA, interrupt vector, notes) when the last music window ends, however it ends,
+on **Exit to DOS**, from `atexit` and from the stack overflow handler. Ctrl-C and Ctrl-Break are ignored.
+
+**Songs** are the `*.CTS` files beside `DWM.EXE`, at most 32, listed by title. The IDE template
+**Multitasking desktop with Tracker and Tune Deck** puts every bundled song into `assets/sound/` as a `.cmsound`
+document; each build exports them (`DosPanelsMusic`). The modules keep their own notes; the short MIDI pieces get the
+DOS tracker's twelve-track arrangement. Module samples are replaced by synthesized instruments, as in the DOS tracker's
+import for FM cards.
+
+**Memory** (DOSBox, 640 KB, with EMS): the engine and both windows add 47 KB to `DWM.EXE`'s image (391 to 438 KB
+against the desktop with its six own programs); a loaded song with a Sound Blaster's buffer takes about 100 KB more
+while a window is open, and gives it back when the last one closes. Six programs and both windows ran with 45 KB free.
+The template keeps to the desktop's programs; adding Tracker or Tune Deck to the games suite leaves too little memory
+to load a song.
+
+![The Tracker on a Hercules screen](images/dos-panels-tracker-hercules.png)
+
+**Keys.** Tracker: Space play or pause, S stop, N / B next or previous song, + / - order, Left / Right channels,
+1-9 and 0 mute, L song list, < / > volume. Tune Deck: Enter or Space play the selected song, P pause, S stop, N / B,
+R repeat one, + / - volume, Left / Right order. A song that returns to an earlier order has ended: the next one starts.
 
 ## Processor models and memory
 

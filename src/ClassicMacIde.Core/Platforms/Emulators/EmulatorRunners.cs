@@ -222,6 +222,11 @@ public sealed class PcemRunner : IEmulatorRunner
                     ? Sound.DosTrackerProject.SongFilesBeside(request.ProgramPath,
                         machine.FloppyGeometry.Sectors * 512L - new FileInfo(request.ProgramPath).Length - source.SystemFiles.Sum(f => (long)f.Data.Length) - source.CommandInterpreter.Length - 64 * 1024)
                         .ToDictionary(f => f.Name, f => f.Data)
+                    : Path.GetFileName(request.ProgramPath).Equals(Sound.DosPanelsMusic.ProgramName, StringComparison.OrdinalIgnoreCase)
+                    // MS-DOS Panels' songs, likewise.
+                    ? Sound.DosPanelsMusic.SongFilesBeside(request.ProgramPath,
+                        machine.FloppyGeometry.Sectors * 512L - new FileInfo(request.ProgramPath).Length - source.SystemFiles.Sum(f => (long)f.Data.Length) - source.CommandInterpreter.Length - 64 * 1024)
+                        .ToDictionary(f => f.Name, f => f.Data)
                     : Source.RidgefallProject.DataFiles(request.ProgramPath));
             try
             {
