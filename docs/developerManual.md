@@ -2111,3 +2111,19 @@ that it is offered everywhere and fits.
 
 RetroBASIC can use `cs_gui.h` on the Macintosh, the Amiga (screen or Workbench window), the Atari ST/STE, the
 Archimedes A440 and the Risc PC/A7000. DOS has its own `gui.h` and does not implement `cs_gui`.
+
+## Courses (`docs/courses/`)
+
+The courses are plain Markdown, one folder per course. `CourseTests` keeps their code from going out of date. An HTML
+comment before a fenced block says what the block is:
+
+| Marker | Checked |
+|---|---|
+| `quote: path` | the block still occurs in that file |
+| `program: group/file.c [dos] [ml] [rtos]` | host or DOS build; with `output:` (and `input:`) the printed text |
+| `basic: name [c64]` | the RetroBASIC program is translated and built; its output is compared |
+| `project: name template profile`, then `edit:` or `new:` | the project is created, changed and built |
+
+An `edit:` marker is followed directly by two blocks, the text to find (exactly once) and its replacement. A new file
+under `tests/` is compiled with gcc and run, and compiled with Open Watcom. DOS builds are skipped when the tools are
+missing. Every course page names the author; see `docs/courses/LICENSE.md`.
