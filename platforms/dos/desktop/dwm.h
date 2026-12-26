@@ -13,6 +13,7 @@
  */
 
 #include "dwm_mem.h"
+#include "dwm_icon_names.h"
 
 typedef struct DwmWindow DwmWindow;
 
@@ -43,6 +44,7 @@ typedef struct DwmApp {
     void (*entry)(void);
     unsigned short stack_words;     /* 16-bit words */
     unsigned char flags;
+    unsigned char icon;             /* DWM_ICON_* of dwm_icon_names.h */
 } DwmApp;
 
 #define DWM_APP_AUTOSTART 1         /* opened when the desktop starts */
@@ -74,6 +76,9 @@ void *dwm_client(DwmWindow *window);
 void *dwm_label(DwmWindow *window, int x, int y, const char *text);
 void *dwm_button(DwmWindow *window, int x, int y, int width, int height, const char *text, int id);
 void dwm_set_text(void *label, const char *text);
+/* A button with a 16 x 16 icon, and an icon on its own (size 12 or 16); both in the text colour. */
+void *dwm_icon_button(DwmWindow *window, int x, int y, int width, int height, int icon, int id);
+void *dwm_icon_label(DwmWindow *window, int x, int y, int icon, int size);
 
 /* Waits up to milliseconds (0: only look, -1: for ever). Returns the event type. */
 int dwm_wait(DwmWindow *window, DwmEvent *event, long milliseconds);

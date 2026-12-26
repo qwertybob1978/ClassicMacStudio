@@ -20,6 +20,7 @@
 #include "dwm_internal.h"
 #include "dwm_video.h"
 #include "dwm_cursor.h"
+#include "dwm_icon.h"
 
 /* ---- state ------------------------------------------------------------------------------------------------ */
 
@@ -376,7 +377,7 @@ static void resize(DwmWindow *window, int x, int width, int height)
     lv_obj_set_size(window->frame, (lv_coord_t)(width + 2 * DWM_BORDER),
                     (lv_coord_t)(height + DWM_TITLE_HEIGHT + 1 + DWM_BORDER));
     lv_obj_set_width(window->title_bar, (lv_coord_t)width);
-    lv_obj_set_width(window->title_label, (lv_coord_t)(width - 30));
+    lv_obj_set_width(window->title_label, (lv_coord_t)(width - 43));
     lv_obj_set_x(window->minimise_button, (lv_coord_t)(width - 24));
     lv_obj_set_x(window->close_button, (lv_coord_t)(width - 12));
     lv_obj_set_size(window->client, (lv_coord_t)width, (lv_coord_t)height);
@@ -560,9 +561,10 @@ DwmWindow *dwm_open(const char *title, int width, int height)
         lv_obj_add_event_cb(window->title_bar, on_title_drag, LV_EVENT_PRESSING, window);
         lv_obj_add_event_cb(window->title_bar, on_title_drag, LV_EVENT_RELEASED, window);
         lv_obj_add_event_cb(window->title_bar, on_title_drag, LV_EVENT_PRESS_LOST, window);
-        window->title_label = text_at(window->title_bar, 3, 2, window->title);
+        (void)dwm_icon_create(window->title_bar, 1, 0, slot->app->icon, DWM_ICON_SMALL);
+        window->title_label = text_at(window->title_bar, 16, 2, window->title);
         lv_label_set_long_mode(window->title_label, LV_LABEL_LONG_CLIP);
-        lv_obj_set_width(window->title_label, (lv_coord_t)(width - 30));
+        lv_obj_set_width(window->title_label, (lv_coord_t)(width - 43));
         window->minimise_button = button_at(window->title_bar, width - 24, 0, 12, 11, "_", on_minimise, window);
         window->close_button = button_at(window->title_bar, width - 12, 0, 12, 11, "x", on_close, window);
     }
@@ -618,6 +620,18 @@ void *dwm_button(DwmWindow *window, int x, int y, int width, int height, const c
     lv_obj_t *button = button_at(window->client, x, y, width, height, text, on_command, window);
     lv_obj_set_user_data(button, (void *)(long)id);
     return button;
+}
+
+void *dwm_icon_button(DwmWindow *window, int x, int y, int width, int height, int icon, int id)
+{
+    lv_obj_t *button = (lv_obj_t *)dwm_button(window, x, y, width, height, "", id);
+    (void)dwm_icon_create(button, (width - DWM_ICON_LARGE) / 2, (height - DWM_ICON_LARGE) / 2, icon, DWM_ICON_LARGE);
+    return button;
+}
+
+void *dwm_icon_label(DwmWindow *window, int x, int y, int icon, int size)
+{
+    return dwm_icon_create(window->client, x, y, icon, size);
 }
 
 void dwm_set_text(void *label, const char *text)
@@ -856,13 +870,14 @@ static void open_menu(void)
     if (start_menu != NULL) { close_menu(); return; }
     while (dwm_apps[apps].id != NULL && apps < DWM_MAX_MENU - 1) ++apps;
     menu_count = apps + 1;
-    start_menu = box(lv_layer_top(), 0, screen_info.menu_height, 186, menu_count * DWM_ITEM_HEIGHT + 2, &st_box);
+    start_menu = box(lv_layer_top(), 0, screen_info.menu_height, 202, menu_count * DWM_ITEM_HEIGHT + 2, &st_box);
     dwm_bevel(start_menu);
     for (i = 0; i < menu_count; ++i) {
-        menu_items[i] = box(start_menu, 0, i * DWM_ITEM_HEIGHT, 184, DWM_ITEM_HEIGHT, &st_plain);
+        menu_items[i] = box(start_menu, 0, i * DWM_ITEM_HEIGHT, 200, DWM_ITEM_HEIGHT, &st_plain);
         lv_obj_add_flag(menu_items[i], LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(menu_items[i], on_item, LV_EVENT_CLICKED, (void *)(long)i);
-        text_at(menu_items[i], 4, 2, i < apps ? dwm_apps[i].title : "Exit to DOS");
+        (void)dwm_icon_create(menu_items[i], 3, 0, i < apps ? dwm_apps[i].icon : DWM_ICON_EXIT, DWM_ICON_SMALL);
+        text_at(menu_items[i], 19, 2, i < apps ? dwm_apps[i].title : "Exit to DOS");
     }
     menu_selected = 0;
     select_item(0);
@@ -1158,10 +1173,20 @@ static void shell(void *parameter)
 
 void dwm_quit(void) { quitting = 1; }
 
+/* A drive without a disk must not ask "Abort, Retry, Fail?" across the graphics screen: the call just fails. */
+static int __far no_critical_prompt(unsigned device_error, unsigned error_code, unsigned __far *header)
+{
+    (void)device_error;
+    (void)error_code;
+    (void)header;
+    return _HARDERR_FAIL;
+}
+
 int main(int argc, char **argv)
 {
     const char *video = NULL;
     int i;
+    _harderr(no_critical_prompt);
     dwm_settings_load();
     for (i = 1; i < argc; ++i) {
         if (argv[i][0] != '/' && argv[i][0] != '-') continue;

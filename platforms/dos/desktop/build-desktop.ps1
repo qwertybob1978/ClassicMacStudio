@@ -131,6 +131,8 @@ $link.Add($hgc)
 
 # The programs.
 $table = New-Object System.Collections.Generic.List[string]
+# The icon of a program: the 7th field of its line, else the icon with the program's id, else one for its kind.
+$icons = @(Get-Content -LiteralPath (Join-Path $desktop 'icons\icons.txt') | Where-Object { $_ -match '^[a-z]' } | ForEach-Object { ($_ -split '\s+')[0] })
 $prototypes = New-Object System.Collections.Generic.List[string]
 $count = 0
 foreach ($line in Get-Content -LiteralPath $appsFile) {
@@ -143,6 +145,12 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
     $flags = if ($fields.Count -gt 5 -and $fields[5].Trim()) { [int]$fields[5] } else { 0 }
     if ($id -notmatch '^[a-z][a-z0-9_]{0,10}$') { throw "apps.cfg: '$id' is not a program id (a-z, 0-9, up to 11 characters)." }
     $count++
+    $icon = if ($fields.Count -gt 6 -and $fields[6].Trim()) { $fields[6].Trim() }
+            elseif ($icons -contains $id) { $id }
+            elseif ($kind -in 'gfx', 'text') { 'game' }
+            elseif ($kind -eq 'lvgl') { 'widgets' }
+            else { 'app' }
+    if ($icons -notcontains $icon) { throw "apps.cfg: there is no icon '$icon' (see icons\icons.txt)." }
 
     if ($kind -eq 'builtin') {
         $link.Add((Get-Object "$desktop\apps\app_$id.c" "app_$id" $kernelArgs $headerStamp))
@@ -223,13 +231,13 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
         }
         $entry = "entry_$id"
     }
-    $table.Add("    { `"$id`", `"$($title.Replace('"', "'"))`", $entry, $stack, $flags },")
+    $table.Add("    { `"$id`", `"$($title.Replace('"', "'"))`", $entry, $stack, $flags, DWM_ICON_$($icon.ToUpperInvariant()) },")
 }
 if ($count -eq 0) { throw 'apps.cfg lists no program.' }
 
 $generated = Join-Path $objects 'dwm_apps.c'
 $text = @('/* Generated from apps.cfg. */', '#include "dwm.h"') + $prototypes +
-    @('', 'const DwmApp dwm_apps[] = {') + $table + @('    { 0, 0, 0, 0, 0 }', '};')
+    @('', 'const DwmApp dwm_apps[] = {') + $table + @('    { 0, 0, 0, 0, 0, 0 }', '};')
 if (-not (Test-Path -LiteralPath $generated) -or ((Get-Content -LiteralPath $generated) -join "`n") -ne ($text -join "`n")) {
     Set-Content -LiteralPath $generated -Value $text -Encoding ASCII
 }

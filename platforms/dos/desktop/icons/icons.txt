@@ -1,0 +1,32 @@
+# The icons of MS-DOS Panels: name used in the sources, then the Material Icons name.
+# Regenerate dwm_icon_data.c after a change: python scripts/generate-panels-icons.py <folder with the Material font>
+app            web_asset
+apps           apps
+folder         folder
+folder_open    folder_open
+file           description
+drive          storage
+up             arrow_upward
+copy           content_copy
+paste          content_paste
+delete         delete
+refresh        refresh
+page_up        keyboard_arrow_up
+page_down      keyboard_arrow_down
+taskman        list_alt
+control        settings
+clock          schedule
+calculator     calculate
+files          folder
+retrolink      cable
+words          edit_note
+sheet          grid_on
+game           sports_esports
+exit           logout
+new            note_add
+save           save
+sum            functions
+link           link
+play           play_arrow
+stop           stop
+widgets        widgets

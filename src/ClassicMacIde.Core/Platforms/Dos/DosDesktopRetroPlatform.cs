@@ -123,7 +123,8 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
             .AppendLine("taskman|Task Manager|builtin||1536|0")
             .AppendLine("control|Control Panel|builtin||1536|0")
             .AppendLine("clock|Clock|builtin||1024|0")
-            .AppendLine("calc|Calculator|builtin||1024|0");
+            .AppendLine("calc|Calculator|builtin||1024|0")
+            .AppendLine("files|File Manager|builtin||2048|0");
         if (templateId == SuiteTemplateId)
         {
             foreach (var game in SuiteGames)
