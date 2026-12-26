@@ -115,7 +115,9 @@ The **MS-DOS Panels** platform builds a windowing system for a PC with an 8088 o
 a menu bar, a Start menu, a Task Manager, a Control Panel, expanded memory and PC speaker, AdLib or Sound Blaster sound.
 It picks a display driver at start (Hercules, CGA, EGA, VGA, SVGA and a few others), shows a Windows 95 style in 16 or 256
 colours or dithered black and white, windows move and resize with the mouse, and DOS LVGL forms run in its windows.
-Games, the word processor and the spreadsheet run side by side, each in its own window and task
+A File Manager, a graphical spreadsheet and a RetroLink window for receiving files from the IDE are included, with icons
+from Google's [Material Icons](platforms/dos/desktop/icons/LICENSE) (Apache 2.0).
+Graphics games, the word processor and the spreadsheet run side by side, each in its own window and task
 ([user manual](docs/userManual.md#ms-dos-panels-multitasking-window-system), [design and limits](docs/dos-multitasking.md)).
 
 | Task Manager, Calculator, Clock and Control Panel | Depot Shift on an emulated IBM XT (PCem) |

@@ -593,7 +593,8 @@ A desktop for 8088 and NEC V20 PCs in which every program is a task with its own
 
 1. **File > New**, platform **MS-DOS Panels (FreeRTOS multitasking)**, hardware Hercules or CGA. The Hercules build picks its display when it
    starts (see **Displays** below); the CGA build lays its games out for 200 lines.
-2. Choose **Multitasking desktop** (Task Manager, Control Panel, Clock, Calculator) or **Multitasking desktop with games
+2. Choose **Multitasking desktop** (Task Manager, Control Panel, Clock, Calculator, File Manager, RetroLink) or
+   **Multitasking desktop with graphical games** (see below) or **Multitasking desktop with games
    and applications** (also Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet) or **Multitasking desktop with LVGL applications** (Calculator,
    Stopwatch, Colour mixer, Task list, Temperature converter).
 3. Press **Build & Run**. The first build compiles LVGL and takes several minutes. The result is `build/DWM.EXE`.
@@ -628,12 +629,29 @@ the `PANELS.PAL` palette file.
 
 A monochrome display adapter (MDA) has no graphics mode and cannot run the desktop.
 
+**File Manager.** Lists the drives and folders of the PC. Double-click or Enter opens a folder, Backspace goes up.
+**Copy** (Ctrl+C) remembers the selected file or folder, **Paste** (Ctrl+V) copies it into the folder shown, and
+**Delete** (Del) removes it. Replacing and deleting ask first; Esc stops a long copy. F5 reads the folder again.
+
+**Spreadsheet.** A grid you click in: type to fill a cell and press Enter, drag to select a range, drag a column border
+to change its width. The buttons make a new sheet, open, save, copy, paste, clear and add up the selection. Files are the
+same as those of the text spreadsheet (`SHEET.SHT` unless you name another).
+
+**RetroLink.** Lets this IDE send files to the running PC over a serial (null modem) cable. Choose **COM1** or **COM2**
+and the speed, press **Play**, and connect from the IDE's RetroLink window. Files arrive in the current folder; they are
+not started automatically.
+
+**Graphical games.** The games template puts 16 games in the project and lists six in `src/apps.cfg`: Depot Shift, Cellar
+Chase, Twenty-One, Flip Fields, Lucky Reels and Starfall Guard. The other ten lines start with `#`. To swap one in,
+remove its `#` and add one to another line: DOS memory holds about six games at once.
+
 **Use a form as a program.** Make a DOS project with an LVGL form, then list its `src` folder in `apps.cfg` with the
 kind `lvgl` (copy it under the desktop project's `src`, or give its full path). The window takes the size of the
 widgets. Tab moves between widgets; the arrows and Enter work them.
 
 **Add your own program.** The programs are listed in `src/apps.cfg`, one per line:
-`id|Title|kind|folder|stack words|flags` (flags `1` starts it with the desktop). A `gfx` or `text` folder is the source
+`id|Title|kind|folder|stack words|flags|icon` (flags `1` starts it with the desktop; the icon is optional and is a name from
+`platforms/dos/desktop/icons/icons.txt`). A `gfx` or `text` folder is the source
 folder of a DOS game project, so you edit the game's content there. Programs that write video memory or ports
 themselves cannot run in a window; see [design and limits](dos-multitasking.md).
 

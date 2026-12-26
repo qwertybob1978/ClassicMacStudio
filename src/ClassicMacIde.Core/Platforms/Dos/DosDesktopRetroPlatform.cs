@@ -15,6 +15,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
     public const string DesktopTemplateId = "desktop";
     public const string SuiteTemplateId = "desktop-suite";
     public const string LvglTemplateId = "desktop-lvgl";
+    public const string GamesTemplateId = "desktop-games";
     public const string AppsFile = "apps.cfg";
 
     public string Id => PlatformId;
@@ -76,11 +77,39 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
                     "The desktop plus the five LVGL examples (calculator, stopwatch, colour mixer, task list, temperature " +
                     "converter): forms with LVGL widgets, each in its own window and task.",
                     RetroSoftwareType.Desktop),
+                new RetroProjectTemplate(GamesTemplateId, "Multitasking desktop with graphical games",
+                    "The desktop plus graphical games, each in its own window and task: six run, ten more are in the project " +
+                    "and are switched on in apps.cfg.",
+                    RetroSoftwareType.Desktop),
             ];
 
     public DesignerWidgetRegistry CreateWidgetRegistry() => new([]);
 
     public DesignerNonVisualComponentRegistry CreateComponentRegistry() => new([]);
+
+    /// <summary>The graphical games of the games template: each draws its own pictures in a window.</summary>
+    private static readonly SuiteGame[] WindowGames =
+    [
+        new("depot", "Depot Shift", "gfx", Source.PortableGameTemplate.DepotId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("cellar", "Cellar Chase", "gfx", Source.PortableGameTemplate.MazeId),
+        new("twentyone", "Twenty-One", "gfx", Source.PortableGameTemplate.TwentyOneId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("flipfields", "Flip Fields", "gfx", Source.PortableGameTemplate.FlipId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("reels", "Lucky Reels", "gfx", Source.PortableGameTemplate.ReelsId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("starfall", "Starfall Guard", "gfx", Source.PortableGameTemplate.ArcadeId),
+        new("pinball", "Orbit Pinball", "gfx", Source.PortableGameTemplate.PinballId),
+        new("ledges", "Ember Ledges", "gfx", Source.PortableGameTemplate.LedgeId),
+        new("comet", "Comet Courier", "gfx", Source.PortableGameTemplate.CometId),
+        new("canyon", "Canyon Strike", "gfx", Source.PortableGameTemplate.CanyonId),
+        new("crypt", "Torchlight Crypt", "gfx", Source.PortableGameTemplate.CryptId),
+        new("race", "Sunset Circuit", "gfx", Source.PortableGameTemplate.RaceId),
+        new("harbor", "Harbor", "gfx", Source.PortableGameTemplate.HarborId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("watershed", "Watershed", "gfx", Source.PortableGameTemplate.WatershedId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("metro", "Metro Planner", "gfx", Source.PortableGameTemplate.MetroId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("touchline", "Touchline", "gfx", Source.PortableGameTemplate.TouchlineId + Source.PortableGameTemplate.GraphicsSuffix),
+    ];
+
+    /// <summary>The games of <see cref="WindowGames"/> that a new project runs; DOS memory does not hold all of them.</summary>
+    private static readonly string[] ActiveWindowGames = ["depot", "cellar", "twentyone", "flipfields", "reels", "starfall"];
 
     /// <summary>A program of the desktop suite that comes from an ordinary DOS game template.</summary>
     private sealed record SuiteGame(string Id, string Title, string Kind, string TemplateId);
@@ -108,7 +137,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
             throw new ArgumentException($"Profile '{profile.Id}' is not a DOS Panels profile.", nameof(profile));
         }
 
-        if (templateId is not (DesktopTemplateId or SuiteTemplateId or LvglTemplateId))
+        if (templateId is not (DesktopTemplateId or SuiteTemplateId or LvglTemplateId or GamesTemplateId))
         {
             throw new ArgumentException($"Unknown template '{templateId}'.", nameof(templateId));
         }
@@ -152,6 +181,25 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
             files["apps/sheet/sheet.c"] = engine["sheet.c"];
             files["apps/sheet/sheet.h"] = engine["sheet.h"];
             apps.AppendLine("sheet|Spreadsheet|grid|apps/sheet|3072|0");
+        }
+
+        if (templateId == GamesTemplateId)
+        {
+            foreach (var game in WindowGames)
+            {
+                foreach (var (name, content) in GameFiles(game.TemplateId))
+                {
+                    files[$"apps/{game.Id}/{name}"] = content;
+                }
+
+                if (!ActiveWindowGames.Contains(game.Id) && game.Id == WindowGames.First(g => !ActiveWindowGames.Contains(g.Id)).Id)
+                {
+                    apps.AppendLine("# More games: DOS memory holds about six at once, so remove the # of one and add it to another.");
+                }
+
+                var comment = ActiveWindowGames.Contains(game.Id) ? "" : "#";
+                apps.AppendLine($"{comment}{game.Id}|{game.Title}|{game.Kind}|apps/{game.Id}|2048|0");
+            }
         }
 
         if (templateId == LvglTemplateId)

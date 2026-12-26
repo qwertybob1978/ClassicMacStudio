@@ -214,8 +214,11 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
                         elseif ($kind -eq 'grid') { '#include "FreeRTOSConfig.h"' }
                         else { '/* first pass */' }
             Set-Content -LiteralPath $renames -Value $prologue -Encoding ASCII
+            # A code segment of its own for each file: every game has a main.c, and files of one name would share a
+            # segment, which holds 64 KB.
+            $segments = @(for ($i = 0; $i -lt $sources.Count; $i++) { "-nt=${id}${i}_TEXT" })
             $forced = if ($kind -in 'lvgl', 'grid') { @("-fi=$renames") } else { @() }
-            for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] ($extra + $forced) }
+            for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] ($extra + $forced + $segments[$i]) }
             # The program's global names, renamed with its id in a second pass.
             $library = Join-Path $objects "${id}_names.lib"
             $listing = Join-Path $objects "${id}_names.lst"
@@ -233,7 +236,7 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
             $pragmas = @($names.Keys | ForEach-Object { "#pragma aux $_ `"$($names[$_])`";" })
             if ($kind -in 'lvgl', 'grid') { $pragmas = @($prologue) + $pragmas }
             Set-Content -LiteralPath $renames -Value $pragmas -Encoding ASCII
-            for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] ($extra + "-fi=$renames") }
+            for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] ($extra + "-fi=$renames" + $segments[$i]) }
             Set-Content -LiteralPath $done -Value 'ok' -Encoding ASCII
         }
         foreach ($object in $appObjects) { $link.Add($object) }

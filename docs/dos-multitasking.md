@@ -13,7 +13,8 @@ task with one window. This document holds the lasting architecture and the stage
 | 3 | PC speaker, AdLib and Sound Blaster | built, tested in DOSBox (audio captured) |
 | 4 | 386 protected mode and VESA modes | **not built** (design below) |
 | 5 | S3 acceleration | **not built** (design below) |
-| 6 | Existing games and applications in windows | four games, word processor, spreadsheet; the rest **not ported** |
+| 6 | Existing games and applications in windows | 16 graphics games, a text game, word processor, graphical spreadsheet |
+| 10 | File Manager, RetroLink window, icons | built, tested in DOSBox |
 | 7 | Display drivers for the PC's video cards | built; Hercules, CGA, EGA, VGA, 800 x 600 tested in DOSBox |
 | 9 | Colour: dithered 1-bit, 16 and 256 colours, window schemes | built, tested in DOSBox |
 | 8 | DOS LVGL forms as programs | built, tested in DOSBox |
@@ -126,6 +127,8 @@ The program interface is [`dwm.h`](../platforms/dos/desktop/dwm.h).
 `apps.cfg` lists the programs; `build-desktop.ps1` links them all into one `DWM.EXE`. The global names of each program
 get its id as a prefix (the objects are compiled, their public names listed with `wlib`, and compiled again with a
 generated `#pragma aux` header), so programs written as stand-alone ones do not clash. `main` becomes the task function.
+Each program file also gets a code segment of its own (`-nt`): every game has a `main.c`, and Watcom would otherwise put
+the code of all of them in one segment, which holds 64 KB.
 
 | Kind | What it needs | Source changes |
 |---|---|---|
@@ -133,14 +136,32 @@ generated `#pragma aux` header), so programs written as stand-alone ones do not 
 | `gfx` | a graphics game drawing through `retro_gfx.h` | none in the game: `retro_gfx_dos.c` built with `-DRETRO_DWM` uses `dwm_gfx_part.h` instead of the hardware code |
 | `text` | a game drawing through `retro_game.h` (40 x 16) | none: `retro_game_dwm.c` implements the header |
 | `lvgl` | a DOS LVGL form (`gui_task.c`, `user_events.c`) | none: `dwm_lvgl_app.h` redirects the screen and the `gui_*` calls; the window is sized to the widgets |
-| `desk` | a desktop application drawing through `desk.h` (word processor, spreadsheet) | none: `desk_dwm.c` implements the header, with its menus and dialogs inside the window; numbers are fixed point (`SS_FIXED`) |
+| `desk` | a desktop application drawing through `desk.h` (word processor) | none: `desk_dwm.c` implements the header, with its menus and dialogs inside the window; numbers are fixed point (`SS_FIXED`) |
+| `grid` | the spreadsheet engine (`sheet.c`) with the graphical face in `apps/grid_sheet.c` | none in the engine |
 | any program writing video memory, ports or interrupt vectors itself | a shim | **not supported**: it must be moved to one of the interfaces above |
 
 A graphics game keeps its own pace: each present or key poll yields to the scheduler. On Hercules a game with native
 1-bit art gets a 704 x 336 window with that art; a game without it is dithered into 512 x 288. On CGA 640x200 the window
 is 512 x 188 (the empty bottom line of every sixth text row is dropped).
 
+## Built-in programs and icons
+
+- **File Manager** (`apps/app_files.c`): DOS file calls run with the scheduler suspended, because DOS is not re-entrant.
+  Copy and delete take whole folders; a folder cannot be copied into itself, and replacing and deleting ask first.
+- **Spreadsheet** (`apps/grid_sheet.c`): LVGL widgets on the same engine as the text spreadsheet (`sheet.c`), with the
+  same file format.
+- **RetroLink** (`apps/app_retrolink.c`): a window on the agent core in [`platforms/retrolink`](../platforms/retrolink).
+  It serves the port only while **Play** is on, receives files under 8.3 names through a temporary file, and does not run
+  what it receives. A test in DOSBox with a null modem sends it a file (`RetroLinkEmulatorTests`).
+- **Icons** (`dwm_icon.c`): each icon is a 1-bit mask stored as run lengths, drawn with `memset` in any colour, in 12 and
+  16 pixel sizes. `icons/icons.txt` names them; `python scripts/generate-panels-icons.py <folder with the Material Icons
+  font and its codepoints file>` regenerates `dwm_icon_data.c` and `dwm_icon_names.h`. The shapes come from Google's
+  Material Icons, under the [Apache License 2.0](../platforms/dos/desktop/icons/LICENSE).
+
 ## Limits
+
+- Every listed program is linked into the one `DWM.EXE`, about 18 KB for a graphics game, and it all has to fit in DOS
+  memory with room left to run. That holds the desktop and about six games.
 
 - Static variables are not reset when a program is closed and started again in the same session. A program that relies
   on initialisers for its start state must set them at run time.

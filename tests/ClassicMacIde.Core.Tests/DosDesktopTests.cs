@@ -16,7 +16,8 @@ public sealed class DosDesktopTests
 
         Assert.Equal(platform.TargetProfiles.Select(profile => profile.Id), version.Hardware.Select(hardware => hardware.Id));
         Assert.All(version.Hardware, hardware => Assert.Equal(
-            [DosDesktopRetroPlatform.DesktopTemplateId, DosDesktopRetroPlatform.SuiteTemplateId, DosDesktopRetroPlatform.LvglTemplateId],
+            [DosDesktopRetroPlatform.DesktopTemplateId, DosDesktopRetroPlatform.SuiteTemplateId, DosDesktopRetroPlatform.LvglTemplateId,
+                DosDesktopRetroPlatform.GamesTemplateId],
             platform.GetTemplates(version, hardware, RetroSoftwareType.Desktop).Select(template => template.Id)));
     }
 
@@ -38,14 +39,44 @@ public sealed class DosDesktopTests
             Assert.Contains(programs, fields => fields[0] == "taskman" && fields[2] == "builtin");
             foreach (var fields in programs.Where(fields => fields[2] != "builtin"))
             {
-                Assert.True(File.Exists(Path.Combine(source, fields[3], "main.c")), fields[0]);
+                var first = fields[2] == "grid" ? "sheet.c" : "main.c";
+                Assert.True(File.Exists(Path.Combine(source, fields[3], first)), fields[0]);
             }
 
             Assert.True(File.Exists(Path.Combine(source, "apps", "depot", "depot_data.h")));
-            Assert.Equal(["words", "sheet"], programs.Where(fields => fields[2] == "desk").Select(fields => fields[0]));
+            Assert.Equal(["words"], programs.Where(fields => fields[2] == "desk").Select(fields => fields[0]));
+            Assert.Equal(["sheet"], programs.Where(fields => fields[2] == "grid").Select(fields => fields[0]));
             Assert.True(File.Exists(Path.Combine(source, "apps", "words", "wp_core.c")));
-            Assert.True(File.Exists(Path.Combine(source, "apps", "sheet", "desk.h")));
+            Assert.True(File.Exists(Path.Combine(source, "apps", "sheet", "sheet.h")));
             Assert.Equal(ProjectKind.Application, EditorLayouts.KindOf(directory, "src", DosDesktopRetroPlatform.PlatformId));
+        }
+        finally
+        {
+            if (keep is null) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AGamesProjectHoldsEachGraphicalGameInItsOwnFolder()
+    {
+        var keep = Environment.GetEnvironmentVariable("CMS_DESKTOP_GAMES_OUT");       // to build the result by hand
+        var directory = keep ?? Directory.CreateTempSubdirectory("cms-desktop-games-").FullName;
+        try
+        {
+            var platform = DesignerPlatforms.For(DosDesktopRetroPlatform.PlatformId);
+            GameWorkspace.CreateProject(platform, DosDesktopRetroPlatform.GamesTemplateId, platform.TargetProfiles[0],
+                Path.Combine(directory, "Games.cmideproj"));
+            var source = Path.Combine(directory, "src");
+            var games = File.ReadAllLines(Path.Combine(source, DosDesktopRetroPlatform.AppsFile))
+                .Select(line => line.TrimStart('#').Split('|')).Where(fields => fields.Length > 3 && fields[2] == "gfx").ToList();
+
+            Assert.Equal(16, games.Count);
+            Assert.All(games, fields =>
+            {
+                Assert.True(fields[0].Length <= 11, fields[0]);
+                Assert.True(File.Exists(Path.Combine(source, fields[3], "main.c")), fields[0]);
+                Assert.True(File.Exists(Path.Combine(source, fields[3], "retro_gfx_dos.c")), fields[0]);
+            });
         }
         finally
         {

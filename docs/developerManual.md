@@ -1453,7 +1453,11 @@ shapes and menus; the shapes are bitmaps in `dwm_cursor.c`. A program that can u
 
 **LVGL programs** (`dwm_lvgl.c`, `dwm_lvgl_app.h`): the `lvgl` kind compiles a DOS form project's `gui_task.c` and
 `user_events.c` with a header that turns `lv_scr_act()` and the `gui_*` calls into the program's window. LVGL (all
-widgets but the grid layout) is linked as a library. `DosDesktopTests` covers the platform, the generated files and the
+widgets but the grid layout) is linked as a library.
+
+**Templates and icons**: the games template lists its games in `WindowGames` and the ones switched on in
+`ActiveWindowGames`. Icons, the File Manager, the spreadsheet (`grid` kind) and the RetroLink window are described in
+[dos-multitasking.md](dos-multitasking.md#built-in-programs-and-icons). `DosDesktopTests` covers the platform, the generated files and the
 build plan; set `CMS_DESKTOP_OUT` to have it write the suite project to a folder.
 
 ## Adding a widget

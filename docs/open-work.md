@@ -148,12 +148,33 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [ ] Test the drivers in PCem (Genius, Wyse 700, Olivetti, T3100e and the SVGA cards are not run yet).
 - [x] Name the window system Panels; colour: dithering on 1-bit, 16 colours on EGA/VGA, 256 on SVGA.
 - [x] Windows 95 style by default with a dark blue background; colour settings for decorators and background.
+- [x] File Manager, run-length encoded icons, graphical spreadsheet, RetroLink window.
+- [x] 16 graphics games in windows, with a template.
+- [ ] Graphical tracker and music player in windows.
+- [ ] Load programs from disk, so that more than about six games can be installed.
 - [ ] Colour surfaces for games and desktop applications in windows (still white on black).
 - [x] Resize windows, mouse cursor shapes, mouse support in the menus, prompts and built-in programs.
 - [ ] Keyboard way to move and resize a window.
 - [ ] Custom palette editor in the IDE.
 - [ ] 2D acceleration: S3, then other chips that have it; Voodoo driver. 3Dlabs: PCem has no such card to test.
 - [ ] Optimised 286 build; 386 protected mode with a FreeRTOS port of its own.
+
+## Amiga Panels (MS-DOS Panels on the Amiga 500 and 1200)
+
+- [ ] Port the window system so an Amiga 500 or 1200 can boot straight into it.
+- [ ] Drivers for all Amiga hardware, a Control Panel to configure them, and the same settings in the IDE so that there is
+      a preconfigured, known-good setup.
+- [ ] Afterwards: the windowed tracker and music player (a written plan comes with their DOS versions).
+
+## Last in the queue: coding standard for the C code the IDE shows
+
+Start when the other work above is done.
+
+- [ ] Adopt a practical C coding standard for the templates, examples and tutorials, and apply it to their code.
+- [ ] Explain the standard in the manual, and why to use it.
+- [ ] Apply good practice such as design patterns, and explain each pattern in the tutorial of the code that uses it.
+- [ ] Test the games again after the conversion.
+- [ ] Put an index at the top of the user manual for reading it on the web.
 
 ## Progress log
 
