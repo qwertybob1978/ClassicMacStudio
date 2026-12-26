@@ -70,7 +70,7 @@ internal static partial class MonoGameArt
         return
         [
             Tile("floor", 0, ""),
-            Tile("wall", 1, "b 1 1 14 12; -b 3 3 10 8; b 7 6 2 2"),
+            Tile("wall", 1, "b 0 0 16 14; -l 0 6 15 6; -l 0 13 15 13; -l 4 0 4 5; -l 11 7 11 12"),
             Tile("dot", 2, "b 7 6 2 2"),
             Tile("pellet", 3, "e 8 7 4.5 4"),
             Actor("player_open", 4, "e 8 7 6.5 6; -p 7 7 16 1 16 13"),

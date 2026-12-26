@@ -91,6 +91,13 @@ public sealed class GameHostTests
         Assert.Equal("0", paused["score"]);
     }
 
+    [Fact]
+    public void TheGhostsOfCellarChaseCatchAKeeperWhoStandsStill()
+    {
+        var waited = Play("cellar-chase", new string('.', 1500));
+        Assert.Equal("0", waited["lives"]);
+    }
+
     private static string Repeat(string unit, int count) => string.Concat(Enumerable.Repeat(unit, count));
 
     /// <summary>Sweeps the cannon left and right while firing, one shot every 11 frames.</summary>

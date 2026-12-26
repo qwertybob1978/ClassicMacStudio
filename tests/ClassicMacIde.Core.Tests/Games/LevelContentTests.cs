@@ -140,7 +140,12 @@ public sealed class LevelContentTests
             var reached = Flood(map, (keeper.X, keeper.Y), "#");
             for (var y = 0; y < map.Length; y++)
             for (var x = 0; x < map[y].Length; x++)
+            {
                 Assert.True(map[y][x] == '#' || reached.Contains((x, y)), $"{name}: ({x}, {y}) is cut off");
+                if (map[y][x] == '#') continue;
+                var ways = new[] { (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1) }.Count(at => map[at.Item2][at.Item1] != '#');
+                Assert.True(ways >= 2, $"{name}: ({x}, {y}) is a dead end");
+            }
         }
     }
 
