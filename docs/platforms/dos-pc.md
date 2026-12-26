@@ -51,6 +51,18 @@ such as OPL. Game input uses the keyboard and can use the mouse through INT 33h.
 
 See the [captured game runs](../overview-parts/dos-vga.md) and the [game manuals and screenshots](../games-overview.md).
 
+## VGA 640 x 480 games
+
+Choose the hardware **DOS — 80386 / VGA 640 × 480, 16 colours, high-resolution games**. The graphical games use VGA
+mode 12h: a 512 x 384 field of 16 x 16 pixel cells in the middle of the screen, with colour art drawn at that size
+(`<game>_hires.cmsprites`, edited in **Window > Editors > Sprites**). Offered are the games that have this art, the
+line and text games (Vector Arena, Crypt Delve, Pong Duel), the VGA spreadsheet and the 80 column word processor.
+Mars Conquest, HCM, Lantern Reach, Thistle Raid and Ridgefall have no edition for it. The program needs about 350 KB
+of free memory. The keyboard, the mouse and the PC speaker sound work as in the 320 x 200 edition. All games were
+built with Open Watcom and started in DOSBox 0.74 for one screenshot each; they were not played there or on PCem.
+
+![Metro Planner at 640 x 480](../images/games/metro-dos-vga-hires.png)
+
 ## Build and run
 
 1. Open a DOS project, select a profile and use **Tools > Options** to check Open Watcom and your emulator paths.

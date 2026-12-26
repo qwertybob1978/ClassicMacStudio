@@ -30,9 +30,7 @@ public static class AmigaWorkbench
     {
         if (templateId == AmigaLvglForm.TemplateId) return false;
         if (!PortableGameTemplate.IsGraphics(templateId)) return true;
-        var baseId = templateId[..^PortableGameTemplate.GraphicsSuffix.Length];
-        return MonoGameArt.Handles(baseId) || baseId is PortableGameTemplate.VectorArenaId or
-            PortableGameTemplate.CryptDelveId or PortableGameTemplate.PongDuelId;
+        return HiResEditions.OffersGame(templateId);
     }
 
     /// <summary>False for the templates that take the whole machine over and so have no window edition.</summary>

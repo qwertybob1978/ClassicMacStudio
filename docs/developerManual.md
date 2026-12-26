@@ -1953,8 +1953,14 @@ on top of that header;
 cells, a Scale2x-smoothed font, native lines). The Atari ST monochrome full-screen backend
 (`retro_gfx_atarist.c` under `RETRO_ST_MONO`) reuses the Macintosh 1-bit art through `retro_mono_canvas.h`
 (640 x 400). `retro_wb.c` under `RWB_HIRES_SCREEN` opens a 640 x 512 interlaced public
-screen when the Workbench is lower. Another backend can reuse the art by implementing that one function. Tests:
-`AmigaWorkbenchTests` and `EditorLayoutTests`.
+screen when the Workbench is lower. Another backend can reuse the art by implementing that one function; `HiResEditions.OffersGame` says which games
+such an edition may offer. The art arrays carry `RETRO_ART_FAR`, which keeps them out of DGROUP in 16-bit DOS programs.
+
+DOS VGA 640 x 480 (profile `dos-80386-vga-hires`): `HiResEditions.ConvertDosGame` replaces the content of
+`retro_gfx_dos.c` with `retro_gfx_dos_hires.c` (the file name stays, `build.bat` looks for it), splicing in the palette
+and font and the keyboard and sound code of the standard backend. The backend draws into four plane buffers of 24 KB in
+far memory and copies the changed cells to mode 12h. Tests: `AmigaWorkbenchTests`, `DosHiResTests` (builds every
+game with Open Watcom) and `EditorLayoutTests`.
 
 ## Portable LVGL (cs_gui)
 

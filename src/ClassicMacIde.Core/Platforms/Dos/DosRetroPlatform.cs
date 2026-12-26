@@ -56,6 +56,8 @@ public sealed class DosRetroPlatform : IDesignerPlatform
         {
             // Graphical variants follow the selected card: VGA mode 13h, CGA 320 or 640, Hercules.
             var graphics = Source.PortableGameTemplate.GraphicsTemplatesFor(PlatformId, hardware.Id);
+            if (Source.HiResEditions.IsHiRes(hardware.Id))
+                return [.. graphics.Where(template => Source.HiResEditions.OffersGame(template.Id))];
             return hardware.CanBuildAndRun
                 ? [new RetroProjectTemplate("portable-puzzle", "Switchboard puzzle",
                     "A turn-based grid puzzle with native Hercules or CGA graphics.", RetroSoftwareType.Game),
@@ -63,6 +65,14 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                     Source.PortableGameTemplate.Hcm, Source.PortableGameTemplate.CryptDelve, Source.PortableGameTemplate.PongDuel, .. Source.WorkshopGameAssets.TextTemplates, .. Source.PortableGameTemplate.TableGames, .. graphics, .. Source.RidgefallProject.Supports(PlatformId, hardware.Id) ? new[] { RidgefallTemplate } : []]
                 : graphics;
         }
+        if (softwareType == RetroSoftwareType.Desktop && Source.HiResEditions.IsHiRes(hardware.Id))
+        {
+            // Programs that use the whole 640 x 480 screen (or the text screen) themselves.
+            return [Source.Apps.SpreadsheetApp.Template(PlatformId),
+                .. Source.Apps.WordProcessorTemplate.For(PlatformId, hardware, softwareType)
+                    .Where(template => template.Id == Source.Apps.WordProcessorTemplate.TextTemplateId)];
+        }
+
         return softwareType == RetroSoftwareType.Desktop
             ? [
                 .. SpreadsheetOffered(hardware.Id) ? [Source.Apps.SpreadsheetApp.Template(PlatformId)] : Array.Empty<RetroProjectTemplate>(),
@@ -169,7 +179,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
 
         var project = new ClassicMacProject(
             projectName, profile.Id, projectName, controls, "MainForm", null, form, null, PlatformId);
-        return new MacTemplateOutput(project, Source.PortableGameTemplate.IsGame(templateId)
+        var files = Source.PortableGameTemplate.IsGame(templateId)
             ? Source.PortableGameTemplate.ReadSourceFiles(
                 Source.PortableGameTemplate.IsGraphics(templateId)
                     ? Source.PortableGameTemplate.GraphicsBackend(PlatformId, profile.Id)
@@ -178,11 +188,20 @@ public sealed class DosRetroPlatform : IDesignerPlatform
                 templateId,
                 // The flight games have a native Hercules edition, so their assets depend on the selected card.
                 Source.FlightGameAssets.Handles(Source.PortableGameTemplate.BaseId(templateId)) ? profile.Id : null)
-            : new Dictionary<string, string>());
+            : new Dictionary<string, string>();
+        if (Source.HiResEditions.IsHiRes(profile.Id) && Source.PortableGameTemplate.IsGraphics(templateId))
+        {
+            if (!Source.HiResEditions.OffersGame(templateId))
+                throw new ArgumentException($"'{templateId}' has no 640 x 480 edition.", nameof(templateId));
+            Source.HiResEditions.ConvertDosGame(files, templateId);
+        }
+
+        return new MacTemplateOutput(project, files);
     }
 
     /// <summary>The spreadsheet is a native 640x480 VGA application: it is offered for the 386 VGA display.</summary>
-    private static bool SpreadsheetOffered(string profileId) => profileId == "dos-80386-vga";
+    private static bool SpreadsheetOffered(string profileId) =>
+        profileId is "dos-80386-vga" or Source.HiResEditions.DosVga;
 
     public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
     {
@@ -204,6 +223,7 @@ public sealed class DosRetroPlatform : IDesignerPlatform
             return [.. Source.WorkshopGameAssets.Refresh(projectDirectory, sourceFolder, PlatformId),
                 .. Source.MarsProjectAssets.Refresh(projectDirectory, sourceFolder),
                 .. Source.MonoGameArt.Refresh(projectDirectory, sourceFolder),
+                .. Source.MonoGameArt.RefreshHires(projectDirectory, sourceFolder),
                 .. Assets.LevelProjectAssets.Refresh(projectDirectory, sourceFolder, PlatformId),
                 .. Source.FlightGameAssets.Refresh(projectDirectory, sourceFolder, PlatformId)];
         if (Sound.DosTrackerProject.IsSoundProject(directory))

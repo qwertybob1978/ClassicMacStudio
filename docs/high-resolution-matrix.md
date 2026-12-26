@@ -17,7 +17,7 @@ higher usable mode), **other** (left to another task).
 | Macintosh Plus, SE, Classic | 512 x 342 1-bit native art | (already native) | done earlier |
 | Macintosh colour | 256 x 192 scaled by 1 or 2 | 640 x 480 with 16 x 16 cells | open |
 | DOS Hercules | 720 x 348 1-bit native art | (already native) | done earlier |
-| DOS VGA | mode 13h, 320 x 200 | 640 x 480, 16 colours | open |
+| DOS VGA | mode 13h, 320 x 200 | 640 x 480, 16 colours | done, see below |
 | Acorn Archimedes, Risc PC | 320 x 256 class mode | 640 x 480 | open, see below |
 | Commodore 128, 80 column | VDC text and spreadsheet editions | VDC 640 x 200 games | open (the C128 dual screen work is separate) |
 | Commodore 64, C64 Ultimate | VIC-II 320 x 200 (bitmap) | none | none |
@@ -27,6 +27,14 @@ higher usable mode), **other** (left to another task).
 | Mega Drive | 320 x 224 mode | none | none |
 | NES, Master System, Game Gear, Game Boy, Lynx | fixed | none | none |
 | ZX Spectrum, VIC-20, PET, Plus/4, BBC, CPC, Oric, TRS-80, Sorcerer, Osborne, CP/M | one usable mode for these programs | not examined | open |
+
+## DOS VGA, 640 x 480
+
+Mode 12h, profile `dos-80386-vga-hires`, with the same colour art as the Amiga editions: all games with native art plus
+Vector Arena, Crypt Delve and Pong Duel (22 programs) done. The spreadsheet already used 640 x 480; the word processor is
+the 80 column text program. Mars Conquest, HCM, Lantern Reach, Thistle Raid: open, no art at this size; Ridgefall stays
+320 x 200. Every game was built with Open Watcom and started in DOSBox 0.74 for one screenshot; none was played, PCem and
+sound were not checked.
 
 ## Atari ST monochrome, 640 x 400
 

@@ -180,7 +180,7 @@ internal static class PortableGameTemplate
         {
             // One backend source; the build selects the card with -DGFX_HERC / GFX_CGA2 / GFX_CGA4 / GFX_VGA.
             "dos-8088-hercules" or "dos-8088-cga-640" or "dos-8088-cga-320-palette0" or "dos-8088-cga-320-palette1"
-                or "dos-80386-vga" => "retro_gfx_dos.c",
+                or "dos-80386-vga" or HiResEditions.DosVga => "retro_gfx_dos.c",
             _ => null,
         },
         _ => null,

@@ -793,6 +793,23 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void AHighResolutionDosGameShowsTheSpriteEditorForItsNativeArt()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "layout-doshires-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ExampleGames.Create("dos-x86", "depot-shift+gfx", directory, "dos-80386-vga-hires");
+            Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "sprites"), "depot_hires.cmsprites"));
+            var profile = GameProfile.Detect(directory, "src");
+            Assert.True(EditorLayouts.Resolve("dos-x86", ProjectKind.Game, profile, EditorPrefs.Empty, "dos-80386-vga-hires").Sprites);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
     public void TheDosDesktopShowsTheCodeEditorOnly()
     {
         Assert.Empty(EditorLayouts.Defaults("dos-desktop", ProjectKind.Application, null).Ids);

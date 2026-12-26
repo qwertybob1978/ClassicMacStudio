@@ -110,7 +110,8 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [ ] Amiga: Mars Conquest, HCM, the flight games and the LVGL form; use the spare width; Workbench 1.3 native art.
 - [x] Atari ST monochrome, 640 x 400 full screen: the games with 1-bit art, the applications and text games.
 - [ ] Risc PC 640 x 480: black screen in several games, cause not found (branch `wip/riscpc-hires-a2631`).
-- [ ] Other platforms: colour Macintosh, DOS VGA 640 x 480, Archimedes, MSX2, Apple II, Atari 8-bit.
+- [x] DOS VGA 640 x 480: the games with native art (22 programs), run in DOSBox.
+- [ ] Other platforms: colour Macintosh, Archimedes, MSX2, Apple II, Atari 8-bit.
 
 ## Speed
 
