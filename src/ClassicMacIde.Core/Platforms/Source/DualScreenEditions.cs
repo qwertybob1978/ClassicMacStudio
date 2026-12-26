@@ -40,6 +40,9 @@ public static class DualScreenEditions
 
     public static int ManualColumnsOfConfig(string config) => config.Contains("DS_MANUAL_VDC", StringComparison.Ordinal) ? 80 : 40;
 
+    /// <summary>The C128DCR edition with its manual on the VDC shows the manual as bitmap pages.</summary>
+    public static bool HasBitmapManual(string config) => config.Contains("#define DS_BITMAP", StringComparison.Ordinal);
+
     public static string Library(string fileName)
     {
         using var stream = typeof(DualScreenEditions).Assembly.GetManifestResourceStream("dualscreen/" + fileName)
@@ -49,8 +52,9 @@ public static class DualScreenEditions
     }
 
     /// <summary>Adds the library, the configuration and the template's manual to the project's sources.</summary>
-    public static void Add(IDictionary<string, string> files, string templateId)
+    public static void Add(IDictionary<string, string> files, string templateId, string? profileId = null)
     {
+        var bitmap = profileId == ProfileDcr && ManualColumns(templateId) == 80;
         files["dualscreen.h"] = Library("dualscreen.h");
         files["dualscreen.c"] = Library("dualscreen.c");
         files["u64_reu.h"] = UltimateRuntime.Read("u64_reu.h");
@@ -58,19 +62,31 @@ public static class DualScreenEditions
         files[ConfigName] =
             "/* The dual screen setup of this project, written by the New Project wizard. */\r\n" +
             "#ifndef DUALSCREEN_CONFIG_H\r\n#define DUALSCREEN_CONFIG_H\r\n#define DS_MANUAL_SCREEN " +
-            (ManualColumns(templateId) == 80 ? "DS_MANUAL_VDC" : "DS_MANUAL_VIC") + "\r\n#endif\r\n";
+            (ManualColumns(templateId) == 80 ? "DS_MANUAL_VDC" : "DS_MANUAL_VIC") + "\r\n" +
+            (ManualColumns(templateId) == 80 ? "#define DS_NO_DOCUMENTS\r\n" : "") +
+            (bitmap ? "#define DS_BITMAP            /* 64 KB VDC memory: bitmap manual pages with pictures */\r\n" : "") +
+            "#endif\r\n";
         files[ManualName] = Manuals.For(templateId);
+        if (bitmap && Manuals.Art(templateId) is { } art) files[Assets.ManualBitmap.PictureFileName] = art;
     }
 
     private static class Manuals
     {
-        public static string For(string templateId)
+        private static string Name(string templateId) =>
+            templateId == Apps.SpreadsheetApp.TemplateId ? "spreadsheet"
+            : templateId == Apps.WordProcessorTemplate.TemplateId ? "word-processor"
+            : PortableGameTemplate.BaseId(templateId);
+
+        public static string For(string templateId) =>
+            Read(Name(templateId) + ManualDocument.FileExtension) ?? throw new InvalidOperationException($"Missing manual for '{templateId}'.");
+
+        /// <summary>The pictures of a manual's <c>@picture</c> lines; null when it has none.</summary>
+        public static string? Art(string templateId) => Read(Name(templateId) + Assets.SpriteDataset.FileExtension);
+
+        private static string? Read(string file)
         {
-            var name = templateId == Apps.SpreadsheetApp.TemplateId ? "spreadsheet"
-                : templateId == Apps.WordProcessorTemplate.TemplateId ? "word-processor"
-                : PortableGameTemplate.BaseId(templateId);
-            using var stream = typeof(DualScreenEditions).Assembly.GetManifestResourceStream("dualscreen/" + name + ManualDocument.FileExtension)
-                ?? throw new InvalidOperationException($"Missing manual for '{templateId}'.");
+            using var stream = typeof(DualScreenEditions).Assembly.GetManifestResourceStream("dualscreen/" + file);
+            if (stream is null) return null;
             using var reader = new StreamReader(stream);
             return reader.ReadToEnd();
         }

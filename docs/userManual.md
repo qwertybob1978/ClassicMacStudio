@@ -694,6 +694,16 @@ screen exactly as the program lays it out, set the key line in **Footer**, then 
 
 ![The Manual editor](images/commodore/manual-editor.png)
 
+**Bitmap manual pages (C128DCR).** A game made with the **C128DCR** profile draws its manual on the 80-column screen as
+640 x 200 bitmap pages, using the DCR's 64 KB of video memory: the heading is twice as large and pages can carry
+pictures. Three pages stay in video memory, so turning back to them is instant; a new page takes about a second. A line
+`@picture name` in the manual shows the sprite `name` of `assets/sprites/manual_art.cmsprites` (its first frame, centred;
+at most 640 x 160 pixels; palette index 0 is transparent and each 8 x 8 cell takes one colour), drawn in the **Sprites**
+editor. Tick **Bitmap pages (C128DCR)** in the Manual editor to see the pages as they will look. The D profile, and a
+machine with 16 KB, shows the text pages, without the pictures.
+
+![A bitmap manual page on the 80-column screen](images/commodore/dual-bitmap-manual.png)
+
 
 ## 5. Editing assets
 

@@ -9,7 +9,8 @@ public sealed record ManualPage(IReadOnlyList<string> Lines);
 /// The manual a dual screen program shows on its second screen (<c>.cmmanual</c>, plain text), edited in the Manual editor.
 /// Pages are separated by a line with <c>---</c>; the first line of a page is its heading. A first line
 /// <c>footer: ...</c> before the first page sets the key line at the bottom of every page. Text is wrapped to the screen's
-/// width (40 or 80 columns); a page that does not fit continues on the next one.
+/// width (40 or 80 columns); a page that does not fit continues on the next one. A line <c>@picture name</c> shows the
+/// picture of that name on a bitmap page (<see cref="ManualBitmap"/>); character screens leave it out.
 /// </summary>
 public sealed class ManualDocument
 {
@@ -22,6 +23,11 @@ public sealed class ManualDocument
     public const int MaxPages = 120;
 
     private const string FooterPrefix = "footer:";
+
+    public const string PicturePrefix = "@picture ";
+
+    /// <summary>Marks the rows a picture takes on a bitmap page; the first one is followed by the picture's name.</summary>
+    public const char PictureMark = '\u0001';
 
     public string Footer { get; set; } = "F5 back   F7 next";
 
@@ -76,25 +82,51 @@ public sealed class ManualDocument
         return problems;
     }
 
-    /// <summary>The screen pages at a width of 40 or 80 columns, exactly as the program shows them.</summary>
-    public IReadOnlyList<ManualPage> Layout(int columns)
+    /// <summary>The names of the pictures the pages use.</summary>
+    public IEnumerable<string> PictureNames => Pages.SelectMany(page => page.Split('\n').Skip(1))
+        .Where(IsPicture).Select(PictureName).Distinct(StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsPicture(string line) => line.StartsWith(PicturePrefix, StringComparison.OrdinalIgnoreCase);
+
+    private static string PictureName(string line) => line[PicturePrefix.Length..].Trim();
+
+    /// <summary>
+    /// The screen pages at a width of 40 or 80 columns, exactly as the program shows them. A bitmap page passes the
+    /// number of text rows each picture takes; without it the picture lines are left out.
+    /// </summary>
+    public IReadOnlyList<ManualPage> Layout(int columns, Func<string, int>? pictureRows = null)
     {
         var width = columns - 2;
         var bodies = new List<(string Heading, List<string> Body)>();
         foreach (var page in Pages)
         {
             var lines = page.Split('\n');
-            var body = lines.Skip(1).SelectMany(line => Wrap(line, width)).ToList();
-            while (body.Count > 0 && body[0].Length == 0) body.RemoveAt(0);
+            // Each block stays on one screen page: a text line, or the rows of one picture.
+            var blocks = new List<List<string>>();
+            foreach (var line in lines.Skip(1))
+            {
+                if (!IsPicture(line))
+                {
+                    blocks.AddRange(Wrap(line, width).Select(text => new List<string> { text }));
+                }
+                else if (pictureRows is not null)
+                {
+                    var rows = Math.Clamp(pictureRows(PictureName(line)), 1, BodyLines);
+                    blocks.Add([PictureMark + PictureName(line), .. Enumerable.Repeat(PictureMark.ToString(), rows - 1)]);
+                }
+            }
+
+            while (blocks.Count > 0 && blocks[0][0].Length == 0) blocks.RemoveAt(0);
             var first = true;
+            var at = 0;
             do
             {
-                var part = body.Take(BodyLines).ToList();
-                body = body.Skip(BodyLines).ToList();
+                var part = new List<string>();
+                while (at < blocks.Count && part.Count + blocks[at].Count <= BodyLines) part.AddRange(blocks[at++]);
                 bodies.Add((first ? lines[0].Trim() : lines[0].Trim() + " (continued)", part));
                 first = false;
             }
-            while (body.Count > 0);
+            while (at < blocks.Count);
         }
 
         return bodies.Select((item, index) =>

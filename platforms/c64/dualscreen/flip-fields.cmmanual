@@ -19,6 +19,8 @@ The rules
 A disc may only be placed where it encloses at least one line of the rival's discs, across, down or diagonally, between the new disc and one of yours. All enclosed discs flip.
 
 If you have no such square you pass. The game ends when neither side can move.
+
+@picture capture
 ---
 Advice
 Corners can never be flipped again: take them when you can, and avoid the squares next to an empty corner.

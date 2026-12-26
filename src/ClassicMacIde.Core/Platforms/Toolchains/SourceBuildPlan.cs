@@ -151,14 +151,26 @@ public sealed record SourceBuildPlan(
                         }
                         else
                         {
-                            var columns = Source.DualScreenEditions.ManualColumnsOfConfig(File.ReadAllText(dualConfig));
-                            var manual = Assets.ManualDocument.Parse(File.ReadAllText(manualPath)).Export(columns);
+                            var config = File.ReadAllText(dualConfig);
+                            var columns = Source.DualScreenEditions.ManualColumnsOfConfig(config);
+                            var document = Assets.ManualDocument.Parse(File.ReadAllText(manualPath));
+                            var manual = document.Export(columns);
+                            // The C128DCR's manual on the VDC is also drawn as bitmap pages, with its pictures.
+                            byte[]? bitmap = null;
+                            if (columns == 80 && Source.DualScreenEditions.HasBitmapManual(config))
+                            {
+                                var art = GameWorkspace.FindData(projectDirectory, "src", Assets.ManualBitmap.PictureFileName);
+                                bitmap = Assets.ManualBitmap.Export(document,
+                                    art is null ? null : Assets.SpriteDataset.FromJson(File.ReadAllText(art)));
+                            }
+
                             var loader = Path.Combine(buildDirectory, "dual-cartridge.s");
                             var image = Path.Combine(buildDirectory, "dual-cartridge.bin");
                             cartridge = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".crt");
                             var crtPath = cartridge;
                             var crtName = name.ToUpperInvariant();
-                            files.Add(new BuildFile(loader, ReuCartridge.C128Loader(program, manual)));
+                            files.Add(new BuildFile(loader,
+                                ReuCartridge.C128Loader(program, manual, bitmap, ReuCartridge.BitmapManualAddress)));
                             steps.Add(MarsBoot.Assemble(cc65, projectDirectory, loader, image, "0x8000"));
                             post.Add(() => File.WriteAllBytes(crtPath, ReuCartridge.C128Crt(crtName, File.ReadAllBytes(image))));
                             runPath = crtPath;

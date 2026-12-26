@@ -8,6 +8,9 @@
  *
  *   REU $010000   "MAN1", columns (40 or 80), rows (25), page count
  *   REU $010100   the pages, columns * rows bytes each
+ *   REU $040000   C128DCR: "MANB", page count; from $040100 the bitmap pages (16000 bytes of 640 x 200 pixels and
+ *                 2000 colour bytes each). With DS_BITMAP (dualscreen_config.h), a manual on the VDC and 64 KB of VDC
+ *                 memory, the pages are shown from these; three stay in VDC memory, so turning pages back is instant.
  *   REU $100000   document slots, one 64 KB bank each (slot 1 at bank $10)
  *
  * Keys handled by ds_key: F5 previous manual page, F7 next page, F1 save the document to the current slot, F3 load it,
@@ -40,11 +43,17 @@ typedef struct ds_block {
  * REU it writes a message on both screens, waits for a key and returns DS_NO_REU: the program should then end. */
 unsigned char ds_start(unsigned char manual_screen);
 
+/* Gives the 80 column screen back to the character mode (after bitmap pages; otherwise it does nothing). */
+void ds_close(void);
+
 /* Shows manual page 0..ds_pages()-1; other numbers are ignored. */
 void ds_show(unsigned char page);
 
 unsigned char ds_pages(void);
 unsigned char ds_page(void);
+
+/* The documents. A game (manual on the VDC) has none: dualscreen_config.h then defines DS_NO_DOCUMENTS and the
+ * functions below, and the keys F1 to F3, are left out to save memory. */
 
 /* Names the memory that makes up the application's document; 1..DS_MAX_BLOCKS blocks, which must stay valid. */
 void ds_document(const ds_block *blocks, unsigned char count);

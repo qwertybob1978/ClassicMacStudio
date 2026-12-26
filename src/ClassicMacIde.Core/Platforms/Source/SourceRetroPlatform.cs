@@ -145,7 +145,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
         }
 
         var files = output.SourceFiles.ToDictionary(file => file.Key, file => file.Value);
-        DualScreenEditions.Add(files, templateId);
+        DualScreenEditions.Add(files, templateId, profile.Id);
         return output with { SourceFiles = files };
     }
 

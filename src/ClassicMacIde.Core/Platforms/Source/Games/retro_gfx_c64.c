@@ -555,6 +555,9 @@ void retro_gfx_close(void)
     *(unsigned char *)0x00D8 = saved_graphm;
 #endif
     opened = 0;
+#ifdef DUAL_SCREEN
+    ds_close();
+#endif
     clrscr();
 }
 

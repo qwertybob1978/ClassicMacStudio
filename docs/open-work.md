@@ -140,7 +140,10 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [x] RetroBASIC statements for the split screen: the `c64gfx` C library (bitmap drawing and text panel), the
   `retro_graphics` mapping and `SCREEN`, `SPLIT`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `DRAWTEXT`, `POINT` on the C64,
   C64 Ultimate and C128 (40 columns), with a template; run in VICE (x64sc, x128). Not run on real hardware or a U64.
-- [ ] Use the DCR's 64 KB VDC memory (bitmap manual pages); only the profile and VICE option differ today.
+- [x] Use the DCR's 64 KB VDC memory (bitmap manual pages): the games of the C128DCR profile show 640 x 200 pages with
+  a large heading and pictures (`@picture`, drawn in the Sprites editor), three cached in VDC memory; run in VICE x128
+  with 64 KB and, for the text fallback, 16 KB. The applications keep text manuals (their manual is on the VIC). The
+  Manual editor's bitmap preview is built but not clicked through. Not run on real hardware.
 - [ ] More games for the dual screen editions; variety in the large Mars rock tiles.
 
 ## Progress log

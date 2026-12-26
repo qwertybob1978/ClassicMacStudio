@@ -108,3 +108,10 @@ Played with the three-button controller; the buttons and what has been tried are
 On a Hercules card and on a Macintosh Plus, SE or Classic the graphical edition uses the whole screen with its own
 1-bit pictures. Edit them in **depot_herc.cmsprites** (44 x 28 pixels each) and **depot_mac.cmsprites** (32 x 28),
 press **Save dataset** and build; pixel colour 1 is lit. Keep the seven pictures in order.
+
+## Commodore 128D and 128DCR, two screens
+
+The dual screen edition shows the game on the 40-column screen and its instructions on the 80-column screen; F5 and F7
+turn the pages. It needs a 16 MB REU and runs from its cartridge image. Edit the pages in `assets/manual/manual.cmmanual`;
+on the C128DCR they are 640 x 200 bitmaps with the pictures of `assets/sprites/manual_art.cmsprites` (see the
+[user manual](../../../../userManual.md#dual-screen-c128d-and-c128dcr)).

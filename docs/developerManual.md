@@ -1539,6 +1539,16 @@ the program, 16 KB banks, C128 cartridge header type "Magic Desk 128"): the load
 copies the program to `$1C01` and calls it. Games move the C stack under `$8800` and keep their tiles in the REU
 (`retro_gfx_c64.c` under `DUAL_SCREEN`), as their screen and bitmap sit at `$8800`-`$BFFF`.
 
+**Bitmap manual pages (C128DCR).** When the DCR profile's manual is on the VDC, `dualscreen_config.h` defines
+`DS_BITMAP`. `ManualDocument.Layout` takes the rows each `@picture` needs, `ManualBitmap` renders the pages (UNSCII font of
+`retro_hgr_font.h`, pictures from `manual_art.cmsprites`) into 16,000 bytes of pixels and 2,000 attribute bytes (ink in
+the low nybble, RGBI), and the loader puts `MANB`, a page count and from offset 256 the pages at REU `$040000`
+(`ReuCartridge.C128Loader` takes a second block; each 16 KB cartridge bank has its own REU address). `dualscreen.c` sets
+bit 4 of VDC register 28, checks that four addresses 16 KB apart do not alias, copies a page through the CPU (REU DMA
+cannot reach the VDC) into one of three 18 KB areas and shows it with the display and attribute start registers
+(register 25 = `$C0` or above). Games define `DS_NO_DOCUMENTS`, which leaves out the document functions: their memory
+is short (BSS must end below `$8500`, under the C stack at `$8800`).
+
 **Mars Conquest, large tiles.** Template `mars-conquest-large+gfx` (C64 Ultimate profiles) is the Ultimate edition with
 `MARS_LARGE`: `mars_large.c` replaces the character renderer by a multicolour bitmap (VIC bank 3: screen `$CC00`, bitmap
 `$E000`, program below `$C800`), a map cell is 16 x 16 pixels and the U64 runs at 48 MHz. The art is

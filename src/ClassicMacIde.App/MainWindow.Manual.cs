@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using ClassicMacIde.Core.Assets;
 using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Platforms.Source;
@@ -21,6 +22,8 @@ public partial class MainWindow
     private ComboBox? _manualColumns;
     private TextBlock? _manualStatus, _manualProblems, _manualPreviewTitle;
     private int _manualPreviewPage;
+    private CheckBox? _manualBitmap;
+    private Image? _manualImage;
     private bool _manualUpdating;
 
     private void InitializeManualEditor()
@@ -30,6 +33,15 @@ public partial class MainWindow
         _manualStatus = GameStatus();
         _manualColumns = new ComboBox { ItemsSource = new[] { 40, 80 }, SelectedItem = 40, Width = 60, Margin = new Thickness(4) };
         _manualColumns.SelectionChanged += (_, _) => ManualPreview();
+
+        _manualBitmap = new CheckBox { Content = "Bitmap pages (C128DCR)", Margin = new Thickness(4), VerticalAlignment = VerticalAlignment.Center };
+        _manualBitmap.Click += (_, _) => ManualPreview();
+        _manualImage = new Image
+        {
+            Width = 640, Height = 400, Stretch = Stretch.Fill, Margin = new Thickness(4),
+            HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed,
+        };
+        RenderOptions.SetBitmapScalingMode(_manualImage, BitmapScalingMode.NearestNeighbor);
 
         var toolbar = new WrapPanel { Margin = new Thickness(4) };
         foreach (UIElement element in new UIElement[]
@@ -42,6 +54,7 @@ public partial class MainWindow
             GameButton("Move up", (_, _) => ManualEdit(at => ManualMove(at, at - 1))),
             GameButton("Move down", (_, _) => ManualEdit(at => ManualMove(at, at + 1))),
             SplitLabel("Columns"), _manualColumns,
+            _manualBitmap,
             _manualStatus,
         })
         {
@@ -90,6 +103,7 @@ public partial class MainWindow
         preview.Children.Add(_manualPreviewTitle);
         preview.Children.Add(previewButtons);
         preview.Children.Add(_manualPreview);
+        preview.Children.Add(_manualImage);
         preview.Children.Add(_manualProblems);
 
         var editor = new DockPanel();
@@ -170,12 +184,59 @@ public partial class MainWindow
     private void ManualPreview()
     {
         if (_manualPreview is null) return;
+        var bitmap = _manualBitmap!.IsChecked == true;
+        _manualPreview.Visibility = bitmap ? Visibility.Collapsed : Visibility.Visible;
+        _manualImage!.Visibility = bitmap ? Visibility.Visible : Visibility.Collapsed;
+        if (bitmap)
+        {
+            ManualBitmapPreview();
+            return;
+        }
+
         var columns = (int)_manualColumns!.SelectedItem;
         var pages = _manual.Layout(columns);
         _manualPreviewPage = Math.Clamp(_manualPreviewPage, 0, Math.Max(0, pages.Count - 1));
         _manualPreview.Text = pages.Count == 0 ? "" : string.Join("\n", pages[_manualPreviewPage].Lines.Select(line => line.PadRight(columns)));
         _manualPreviewTitle!.Text = pages.Count == 0 ? "No pages." : $"Screen {_manualPreviewPage + 1} of {pages.Count} at {columns} columns";
         _manualProblems!.Text = string.Join("\n", _manual.Validate(columns));
+    }
+
+    /// <summary>The page as the C128DCR's VDC draws it, with the pictures of the project's manual art.</summary>
+    private void ManualBitmapPreview()
+    {
+        SpriteDataset? art = null;
+        try
+        {
+            if (ProjectFolder is { } folder && GameWorkspace.FindData(folder, ProjectSourceFolder, ManualBitmap.PictureFileName) is { } path)
+            {
+                art = SpriteDataset.FromJson(File.ReadAllText(path));
+            }
+        }
+        catch (Exception error) when (AssetFileError(error))
+        {
+            _manualStatus!.Text = error.Message;
+        }
+
+        var pages = ManualBitmap.Render(_manual, art);
+        _manualPreviewPage = Math.Clamp(_manualPreviewPage, 0, Math.Max(0, pages.Count - 1));
+        _manualPreviewTitle!.Text = pages.Count == 0 ? "No pages." : $"Bitmap page {_manualPreviewPage + 1} of {pages.Count}, 640 x 200";
+        _manualProblems!.Text = string.Join("\n", ManualBitmap.Validate(_manual, art));
+        if (pages.Count == 0)
+        {
+            _manualImage!.Source = null;
+            return;
+        }
+
+        var pixels = new byte[ManualBitmap.Width * ManualBitmap.Height * 4];
+        for (var y = 0; y < ManualBitmap.Height; y++)
+        for (var x = 0; x < ManualBitmap.Width; x++)
+        {
+            var (r, g, b) = ManualBitmap.Palette[pages[_manualPreviewPage].Color(x, y)];
+            var at = ((y * ManualBitmap.Width) + x) * 4;
+            (pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]) = (b, g, r, 255);
+        }
+
+        _manualImage!.Source = BitmapSource.Create(ManualBitmap.Width, ManualBitmap.Height, 96, 96, PixelFormats.Bgra32, null, pixels, ManualBitmap.Width * 4);
     }
 
     private string? ManualPath()
