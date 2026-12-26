@@ -137,7 +137,9 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [x] Split screen C library, template and editor for the C64 and C128, run in VICE.
 - [x] Mars Conquest large tile edition for the C64 Ultimate, run in VICE (x64sc with REU).
 - [!] Run all of these on real hardware (two monitors, REU, U64 turbo; VICE has no U64 turbo).
-- [ ] RetroBASIC statements for the split screen (needs a C64 graphics layer first).
+- [x] RetroBASIC statements for the split screen: the `c64gfx` C library (bitmap drawing and text panel), the
+  `retro_graphics` mapping and `SCREEN`, `SPLIT`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `DRAWTEXT`, `POINT` on the C64,
+  C64 Ultimate and C128 (40 columns), with a template; run in VICE (x64sc, x128). Not run on real hardware or a U64.
 - [ ] Use the DCR's 64 KB VDC memory (bitmap manual pages); only the profile and VICE option differ today.
 - [ ] More games for the dual screen editions; variety in the large Mars rock tiles.
 

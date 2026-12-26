@@ -178,6 +178,9 @@ public sealed partial class CEmitter
             case ConsoleStmt console:
                 Console(console);
                 break;
+            case GraphicsStmt graphics:
+                Graphics(graphics);
+                break;
         }
     }
 
@@ -471,6 +474,50 @@ public sealed partial class CEmitter
         Line(left.Type.Kind == BasicTypeKind.Byte ? $"{b} = (rb_u8){holder};" : $"{b} = {holder};");
     }
 
+    /// <summary>The graphics statements: one call of the retro_graphics library each.</summary>
+    private void Graphics(GraphicsStmt graphics)
+    {
+        Use("graphics");
+        var values = new List<string>();
+        for (var i = 0; i < graphics.Args.Count; i++)
+        {
+            var argument = graphics.Args[i];
+            var later = graphics.Args.Skip(i + 1).Any(HasEffect);
+            values.Add(argument is null ? ""
+                : argument.IsString ? KeepText(Text(argument), argument.MaxLength, later)
+                : Keep(Value(argument), later));
+        }
+
+        string At0(int index) => values[index];
+        string Color(int index) => index < values.Count && values[index] != "" ? $"(unsigned char){values[index]}" : "RCON_KEEP";
+        string Checked(string call) => $"if (!{call}) rb_error(RB_E_ILLEGAL, {Here});";
+        switch (graphics.Keyword)
+        {
+            case "SCREEN":
+                Line(Checked($"rgfx_screen({At0(0)}, {Color(1)})"));
+                break;
+            case "SPLIT":
+                Line(Checked($"rgfx_split({At0(0)})"));
+                break;
+            case "PSET":
+                Line($"rgfx_pset({At0(0)}, {At0(1)}, {Color(2)});");
+                break;
+            case "PRESET":
+                Line($"rgfx_preset({At0(0)}, {At0(1)});");
+                break;
+            case "LINE":
+                var shape = graphics.Shape switch { "B" => "box", "BF" => "bar", _ => "line" };
+                Line($"rgfx_{shape}({At0(0)}, {At0(1)}, {At0(2)}, {At0(3)}, {Color(4)});");
+                break;
+            case "CIRCLE":
+                Line($"rgfx_circle({At0(0)}, {At0(1)}, {At0(2)}, {Color(3)});");
+                break;
+            case "DRAWTEXT":
+                Line(Checked($"rgfx_text({At0(0)}, {At0(1)}, {At0(2)}, {Color(3)})"));
+                break;
+        }
+    }
+
     private void Console(ConsoleStmt console)
     {
         var args = console.Args;
@@ -486,6 +533,13 @@ public sealed partial class CEmitter
         switch (console.Keyword)
         {
             case "CLS":
+                if (_program.GraphicsAt is not null)
+                {
+                    Use("graphics");
+                    Line($"rgfx_cls({(values.Count == 0 ? "0" : $"(unsigned char){Argument(0)}")});");
+                    break;
+                }
+
                 Line("rcon_clear();");
                 break;
             case "BEEP":

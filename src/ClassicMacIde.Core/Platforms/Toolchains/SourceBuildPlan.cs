@@ -112,6 +112,8 @@ public sealed record SourceBuildPlan(
                 }
 
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".prg");
+                // A c64gfx program keeps its screen and bitmap from $8C00 up: program and C stack stay below.
+                var bitmapGraphics = File.Exists(Path.Combine(sourceDirectory, Source.C64BitmapLibrary.MarkerFile));
                 // A dual screen program (C128D / DCR) is built into a cartridge that also carries its manual.
                 var dualConfig = Path.Combine(sourceDirectory, Source.DualScreenEditions.ConfigName);
                 var dual = !ultimate && Source.DualScreenEditions.IsDual(profileId) && File.Exists(dualConfig);
@@ -130,7 +132,9 @@ public sealed record SourceBuildPlan(
                     steps.Add(cc65.CreateBuild(
                         Source.Petwin.C128Native.IsNative(profileId) ? "c128" : "c64", sources, program, projectDirectory, graphics,
                         fps: fps, c64Spans: graphics && settings("RETRO_C64_SPANS") == "1",
-                        defines: ultimate
+                        defines: bitmapGraphics
+                            ? [.. ultimate ? Cc65Toolchain.UltimateDefines(profileId) : [], .. Source.C64BitmapLibrary.LinkDefines]
+                            : ultimate
                             // The large tile edition keeps its screen and bitmap at $C800 and above: the C stack moves below.
                             ? IsLargeMars(sourceDirectory)
                                 ? [.. Cc65Toolchain.UltimateDefines(profileId), "-Wl", "-D,__HIMEM__=0xC800,-D,__STACKSIZE__=0x0500"]

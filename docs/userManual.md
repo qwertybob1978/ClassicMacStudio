@@ -234,8 +234,8 @@ of the template.
 ### RetroBASIC projects
 
 RetroBASIC is a BASIC that ClassicStudio compiles for the machine you choose. You write BASIC only; there is no
-interpreter on the target. It does text programs, text files and applications with windows; graphics for games are not
-there yet. The [RetroBASIC reference](retrobasic-reference.md) describes every statement and function, with an example
+interpreter on the target. It does text programs, text files, applications with windows and, on the Commodore 64
+and 128, bitmap graphics; sprites and sound for games are not there yet. The [RetroBASIC reference](retrobasic-reference.md) describes every statement and function, with an example
 for each.
 
 1. **File > New**: pick the platform and hardware, the software type **Desktop application**, then **RetroBASIC
@@ -252,6 +252,21 @@ for each.
    C project of that machine. The built program is in `build/`. When a program is too large for the machine, the output
    says what to reduce.
 4. To build without the IDE: `cms-test basic check MyProgram.cmideproj` or `cms-test basic build MyProgram.cmideproj`.
+
+#### Graphics and a split screen (C64, C64 Ultimate, C128 in 40 columns)
+
+1. **File > New** with the C64 (PAL), a C64 Ultimate or the C128 in 40 columns, then **RetroBASIC graphics and split
+   screen**.
+2. `SCREEN 1` shows a 320 x 200 picture (`SCREEN 2` a 160 x 200 multicolour one). Draw with `PSET`, `LINE` (add `B` or
+   `BF` for rectangles), `CIRCLE` and `DRAWTEXT`.
+3. `SPLIT 17` keeps rows 1 to 17 for the picture; `PRINT` and `INPUT` use the panel below. `SPLIT 0` gives the picture
+   the whole screen again, `SCREEN 0` returns to the text screen. End with `SLEEP`, or the picture is gone at once.
+4. **Build & Run**. The statements are described in the [reference](retrobasic-reference.md#graphics).
+
+![A RetroBASIC picture with a text panel on the C64](images/commodore/basic-graphics.png)
+
+The same functions are in C: add `retro_graphics.c` (or only the `c64gfx` library) to a C program, see the developer
+manual.
 
 #### A window application
 
@@ -639,7 +654,9 @@ offered for the C64 (PAL), the C64 Ultimate and the C128 in 40 columns.
 ![The split screen program on a C64](images/commodore/split-screen.png)
 
 In your own C program call `split_start(row, &top, &bottom)` once, change the line with `split_set_row` and end with
-`split_stop` (see `splitscreen.h`). RetroBASIC has no statement for it: its C64 target has no graphics layer yet.
+`split_stop` (see `splitscreen.h`). For drawing in the picture part from C there is the `c64gfx` library
+(`platforms/c64/c64gfx`); RetroBASIC uses both through `SCREEN` and `SPLIT`, see
+[RetroBASIC projects](#retrobasic-projects).
 
 ### Dual screen (C128D and C128DCR)
 

@@ -74,6 +74,7 @@ public sealed partial class CEmitter
     {
         for (var i = 0; i < _program.Files.Count; i++) _fileIndex[_program.Files[i]] = i;
 
+        if (_program.GraphicsAt is not null) Use("graphics");
         var functions = new StringBuilder();
         var prototypes = new StringBuilder();
         if (_program.UsesWindows) Use("window");
@@ -105,6 +106,7 @@ public sealed partial class CEmitter
                  {
                      ("str", "rb_str.h"), ("print", "rb_print.h"), ("input", "rb_input.h"), ("data", "rb_data.h"),
                      ("random", "retro_random.h"), ("math", "rb_math.h"), ("window", "rb_window.h"), ("file", "rb_file.h"),
+                     ("graphics", "retro_graphics.h"),
                  })
         {
             if (_modules.Contains(module)) result.Append("#include \"").Append(header).Append("\"\n");
@@ -239,6 +241,8 @@ public sealed partial class CEmitter
             start.Insert(0, "rb_start();");
             if (_program.Data.Count > 0) start.Insert(1, $"rb_data_start(rb_data_items, {_program.Data.Count});");
             if (_program.UsesWindows) start.InsertRange(1, WindowDeclarations());
+            // The text screen comes back before the program ends or reports an error.
+            if (_program.GraphicsAt is not null) start.Insert(1, "rb_screen_hook = rgfx_close;");
         }
         else if (procedure is { IsFunction: true })
         {

@@ -13,6 +13,11 @@
 static unsigned char columns, rows;
 static clock_t started;
 
+#if defined(__C64__) || defined(__C128__)
+const rcon_panel *rcon_hw_panel;
+#define PANEL rcon_hw_panel
+#endif
+
 /* ASCII to PETSCII in the lower case character set. */
 static char to_machine(char c)
 {
@@ -50,16 +55,31 @@ unsigned char rcon_hw_columns(void)
 
 unsigned char rcon_hw_rows(void)
 {
+#ifdef PANEL
+    if (PANEL) return PANEL->rows();
+#endif
     return rows;
 }
 
 void rcon_hw_put(unsigned char column, unsigned char row, char c)
 {
+#ifdef PANEL
+    if (PANEL) {
+        PANEL->put(column, row, c);
+        return;
+    }
+#endif
     cputcxy(column, row, to_machine(c));
 }
 
 void rcon_hw_newline(unsigned char from_row)
 {
+#ifdef PANEL
+    if (PANEL) {
+        if (from_row + 1 >= PANEL->rows()) PANEL->scroll();
+        return;
+    }
+#endif
     if (from_row + 1 >= rows) {
         gotoxy(0, from_row);
         cbm_k_chrout(13);
@@ -73,11 +93,23 @@ void rcon_hw_locate(unsigned char column, unsigned char row)
 
 void rcon_hw_cursor(unsigned char column, unsigned char row, unsigned char visible)
 {
+#ifdef PANEL
+    if (PANEL) {
+        if (column < columns) PANEL->put(column, row, visible ? '_' : ' ');
+        return;
+    }
+#endif
     if (column < columns) cputcxy(column, row, visible ? (char)0xA4 : ' ');
 }
 
 void rcon_hw_clear(void)
 {
+#ifdef PANEL
+    if (PANEL) {
+        PANEL->clear();
+        return;
+    }
+#endif
     clrscr();
 }
 
@@ -104,6 +136,12 @@ static const unsigned char rcon_colors[16] = {
 
 void rcon_hw_color(unsigned char foreground, unsigned char background)
 {
+#ifdef PANEL
+    if (PANEL) {
+        PANEL->color(foreground, background);
+        return;
+    }
+#endif
 #ifdef HAS_COLORS
     if (foreground < 16) textcolor(rcon_colors[foreground]);
     if (background < 16) bgcolor(rcon_colors[background]);

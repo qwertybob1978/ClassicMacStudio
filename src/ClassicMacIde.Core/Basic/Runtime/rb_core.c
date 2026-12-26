@@ -8,6 +8,7 @@
 #include "rb_core.h"
 
 void (*rb_exit_hook)(void);
+void (*rb_screen_hook)(void);
 void (*rb_error_hook)(const char *what, int line, const char *file);
 
 void rb_start(void)
@@ -18,6 +19,7 @@ void rb_start(void)
 void rb_end(void)
 {
     if (rb_exit_hook) rb_exit_hook();
+    if (rb_screen_hook) rb_screen_hook();
     rcon_close();
     exit(0);
 }
@@ -41,6 +43,7 @@ static void place(const char *what, int line, unsigned char file)
         rb_error_hook(what, line, rb_file_names[file]);
         return;
     }
+    if (rb_screen_hook) rb_screen_hook();
     if (rcon_column()) rcon_put('\n');
     rcon_write(what);
     rcon_write(" in line ");

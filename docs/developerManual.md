@@ -1516,6 +1516,20 @@ The asset is `.cmsplit` (JSON, `SplitScreenDocument`: split row, two parts with 
 and colour lines); `ToHeader` writes `split_screen.h` and `SplitScreenProject.Refresh` rewrites it on save. The editor is
 `MainWindow.SplitScreen.cs` with `SplitScreenCanvas`.
 
+**Bitmap graphics (`c64gfx`).** `platforms/c64/c64gfx/` (embedded as `c64gfx/*`, `C64BitmapLibrary`) is the C graphics
+layer of the C64, C64 Ultimate and C128 40 column screen: `c64gfx_open` (hi-res or multicolour), `c64gfx_plot`, `line`,
+`box`, `bar`, `circle`, `text`, `point`, `c64gfx_split` with a text panel (`c64gfx_panel_put/print/scroll`), all on top
+of `splitscreen`. VIC bank 2: matrix `$8C00`, ROM character set `$9800`, bitmap `$A000`. A build whose sources hold
+`c64gfx.c` is linked with `__HIMEM__=$8C00` (`SourceBuildPlan`), so a program that does not fit fails at link time. A C
+program adds `C64BitmapLibrary.Files()` (the five library files) to its `src/`; `c64gfx.h` documents every function.
+
+**RetroBASIC graphics.** `SCREEN`, `SPLIT`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `DRAWTEXT` and `POINT` map one to one onto
+`Basic/Runtime/retro_graphics.h`, a C library that also works without BASIC: CGA colour numbers as in `retro_console`,
+and the panel takes over the console through `rcon_hw_panel` (`retro_console_hw.h`), so `PRINT`, `INPUT` and `CLS` work
+under the picture. The parser makes a `GraphicsStmt`, the binder requires the `graphics` capability
+(`BasicTargets.HasGraphics`), the emitter adds the `graphics` module and sets `rb_screen_hook` so that `END` and run time
+errors restore the text screen first. `BasicBuild.Translate` adds the libraries to the stage.
+
 **Dual screen.** `DualScreenEditions` defines the profiles `c128-native-dual-d` and `-dcr`, the templates offered and the
 files added: `dualscreen.[ch]` (`platforms/c64/dualscreen/`), the REU driver, `dualscreen_config.h` (which screen shows the
 manual) and `manual.cmmanual` (`ManualDocument`). `ManualDocument.Export(columns)` writes `MAN1`, columns, rows, page

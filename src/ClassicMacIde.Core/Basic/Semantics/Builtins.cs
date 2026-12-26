@@ -44,6 +44,7 @@ public static class Builtins
         new("INPUTBOX$", "SSS", 1, true, "INPUTBOX$(prompt$ [, default$ [, title$]])", "Asks for a line of text; empty when cancelled."),
         new("SENDER", "", 0, false, "SENDER", "The control of the event being handled."),
         new("KEYCODE", "", 0, false, "KEYCODE", "The key of the ON KEY event being handled."),
+        new("POINT", "NN", 2, false, "POINT(x, y)", "The colour number at a pixel of the picture."),
         new("EOF", "N", 1, false, "EOF(file)", "-1 when a file has been read to its end."),
         new("FILEEXISTS", "S", 1, false, "FILEEXISTS(name$)", "-1 when a file can be opened for reading."),
         new("HAS", "S", 1, false, "HAS(\"capability\")", "-1 when the target has the capability (a compile-time constant)."),

@@ -210,6 +210,9 @@ public sealed partial class CEmitter
             case "TIMER":
                 Use("time");
                 return "(rb_i16)(rcon_seconds() & 0x7FFF)";
+            case "POINT":
+                Use("graphics");
+                return $"(rb_i16)rgfx_point({Argument(0)}, {Argument(1)})";
             case "CSRLIN":
                 return "(rb_i16)(rcon_row() + 1)";
             case "POS":

@@ -71,7 +71,7 @@ public sealed class Parser
             foreach (var word in words) result[word] = $"{word} is not available yet in RetroBASIC (planned: {phase}).";
         }
 
-        Add("graphics and games", "SCREEN", "PSET", "PRESET", "LINE", "CIRCLE", "PAINT", "TILE", "TILES", "SPRITE", "PRESENT",
+        Add("graphics and games", "PAINT", "TILE", "TILES", "SPRITE", "PRESENT",
             "SOUND", "PLAY", "MUSIC", "SFX", "LEVEL", "WAIT");
         Add("applications", "TYPE", "GET", "PUT", "SEEK", "NAME", "LPRINT", "RESUME", "ERROR", "ENUM");
         Add("hardware access", "PEEK", "POKE", "PEEKW", "POKEW", "INP", "OUT", "MOUSE", "DEFSNG", "DEFLNG");
@@ -330,10 +330,16 @@ public sealed class Parser
                 case "LINE" when next.Is("INPUT"):
                     _index += 2;
                     return ParseInput(token.Pos, line: true);
-                case "CLS":
                 case "BEEP":
                     _index++;
                     return new ConsoleStmt(token.Pos, token.Upper, []);
+                case "CLS":
+                    _index++;
+                    return ParseConsole(token.Pos, token.Upper);
+                case "SCREEN" or "SPLIT" or "PSET" or "PRESET" or "LINE" or "CIRCLE" or "DRAWTEXT"
+                    when !assignment && !_procedures.Contains(token.Text) && !(next.IsSymbol("(") && IsAssignmentAfterParentheses()):
+                    _index++;
+                    return ParseGraphics(token.Pos, token.Upper);
                 case "LOCATE":
                 case "COLOR":
                 case "SLEEP":
@@ -557,6 +563,68 @@ public sealed class Parser
         var most = keyword is "LOCATE" or "COLOR" ? 2 : 1;
         if (args.Count > most) Fail($"{keyword} takes at most {most} value(s).");
         return new ConsoleStmt(pos, keyword, args);
+    }
+
+    private GraphicsStmt ParseGraphics(SourcePos pos, string keyword)
+    {
+        var args = new List<Expr?>();
+        var shape = "";
+        switch (keyword)
+        {
+            case "SCREEN":
+                args.Add(ParseExpression());
+                if (TrySymbol(",")) args.Add(ParseExpression());
+                break;
+            case "SPLIT":
+                args.Add(ParseExpression());
+                break;
+            case "PSET" or "PRESET":
+                Point();
+                if (keyword == "PSET" && TrySymbol(",")) args.Add(ParseExpression());
+                break;
+            case "LINE":
+                Point();
+                Expect("-");
+                Point();
+                if (TrySymbol(","))
+                {
+                    args.Add(Current.IsSymbol(",") ? null : ParseExpression());
+                    if (TrySymbol(","))
+                    {
+                        if (!Current.Is("B") && !Current.Is("BF")) Fail("Expected B (a box) or BF (a filled box).");
+                        shape = Next().Upper;
+                    }
+                }
+
+                break;
+            case "CIRCLE":
+                Point();
+                Expect(",");
+                args.Add(ParseExpression());
+                if (TrySymbol(",")) args.Add(ParseExpression());
+                break;
+            case "DRAWTEXT":
+                args.Add(ParseExpression());
+                Expect(",");
+                args.Add(ParseExpression());
+                Expect(",");
+                args.Add(ParseExpression());
+                if (TrySymbol(",")) args.Add(ParseExpression());
+                break;
+        }
+
+        if (!AtEndOfStatement && !Current.Is("ELSE")) Fail($"{keyword} has too many values.");
+        return new GraphicsStmt(pos, keyword, args, shape);
+
+        // "(x, y)"
+        void Point()
+        {
+            Expect("(");
+            args.Add(ParseExpression());
+            Expect(",");
+            args.Add(ParseExpression());
+            Expect(")");
+        }
     }
 
     private OptionStmt ParseOption(SourcePos pos)

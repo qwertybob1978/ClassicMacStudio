@@ -56,6 +56,10 @@ public sealed partial class Binder
         foreach (var procedure in _program.Procedures) BindScope(procedure.Scope);
         CheckWaiting();
         FindRecursion();
+        if (_program.GraphicsAt is { } graphics && _program.UsesWindows)
+        {
+            Error(graphics, "A program uses either windows or graphics, not both.");
+        }
     }
 
     // ---- declarations that apply to the whole program ----
@@ -467,6 +471,9 @@ public sealed partial class Binder
             case ConsoleStmt console:
                 BindConsole(console);
                 break;
+            case GraphicsStmt graphics:
+                BindGraphics(graphics);
+                break;
             case DefTypeStmt or OptionStmt:
                 if (!_scope.IsMain) Error(statement.Pos, "OPTION and DEFtype belong in the main program.");
                 break;
@@ -556,6 +563,37 @@ public sealed partial class Binder
         if (console.Keyword == "SLEEP" && console.Args.Count > 0 && !_program.Target.Has("timer")!.Value)
         {
             Error(console.Pos, $"{_program.Target.Name} has no clock: SLEEP without a number waits for a key, or count in a loop.");
+        }
+    }
+
+    private void BindGraphics(GraphicsStmt graphics)
+    {
+        NeedGraphics(graphics.Pos, graphics.Keyword);
+        for (var i = 0; i < graphics.Args.Count; i++)
+        {
+            if (graphics.Args[i] is not { } argument) continue;
+            if (graphics.Keyword == "DRAWTEXT" && i == 2)
+            {
+                Bind(argument);
+                if (!argument.IsString) Error(argument.Pos, "DRAWTEXT writes a string.");
+                continue;
+            }
+
+            Numeric(argument);
+        }
+    }
+
+    /// <summary>Graphics statements exist where the runtime has a graphics library.</summary>
+    private void NeedGraphics(SourcePos pos, string word)
+    {
+        if (!_program.Target.Has("graphics")!.Value)
+        {
+            Error(pos, $"{word}: {_program.Target.Name} has no graphics in RetroBASIC; the Commodore 64, the C64 Ultimate " +
+                       "and the Commodore 128 in 40 columns do.");
+        }
+        else
+        {
+            _program.GraphicsAt ??= pos;
         }
     }
 
@@ -1105,6 +1143,9 @@ public sealed partial class Binder
         {
             case "SENDER" or "KEYCODE" or "CONFIRM":
                 UsesWindows(name.Pos);
+                break;
+            case "POINT":
+                NeedGraphics(name.Pos, builtin.Name);
                 break;
             case "EOF" or "FILEEXISTS":
                 UsesFiles(name.Pos);

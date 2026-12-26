@@ -91,6 +91,14 @@ public static class BasicBuild
             if (RuntimeFileNames.Contains(unit + ".h")) files[unit + ".h"] = ReadRuntimeFile(unit + ".h");
         }
 
+        if (emitted.Modules.Contains("graphics"))
+        {
+            // retro_graphics maps the statements onto the C graphics library and the raster split under it.
+            files["retro_graphics.c"] = ReadRuntimeFile("retro_graphics.c");
+            files["retro_graphics.h"] = ReadRuntimeFile("retro_graphics.h");
+            foreach (var (name, content) in C64BitmapLibrary.Files()) files[name] = content;
+        }
+
         files["retro_console_hw.h"] = ReadRuntimeFile("retro_console_hw.h");
         foreach (var (name, content) in BackendFiles(backend)) files[name] = content;
         foreach (var (name, content) in DesktopFiles(backend)) files[name] = content;
