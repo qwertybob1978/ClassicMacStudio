@@ -178,6 +178,9 @@ machines, and on the Amiga can also draw real widgets.
 - **DOS VGA 640 x 480 editions** (mode 12h, 16 colours, 386 or later): the portable games with native 16 x 16 art in a 512 x 384 field, plus the spreadsheet and the text word processor ([guide](docs/platforms/dos-pc.md#vga-640-x-480-games)).
 
   ![Depot Shift on DOS VGA at 640 x 480](docs/images/games/depot-dos-vga-hires.png)
+- **Risc PC 640 x 480 editions** (mode 28): the same games with their native 16 x 16 art ([guide](docs/platforms/archimedes.md#high-resolution-games-risc-pc)).
+
+  ![Depot Shift on a Risc PC at 640 x 480](docs/images/games/depot-riscpc-hires.png)
 - **Amiga Workbench editions**: every Amiga game, the word processor and the spreadsheet can be made as windows on the Workbench screen (A500 and A1200), with menus and requesters, on a small documented C window library ([guide](docs/platforms/amiga.md#workbench-window-editions)).
 - **Native 1-bit screens**: the portable games (all but HCM) use the whole Hercules (720 x 348) and compact Macintosh (512 x 342) screen with 1-bit pictures of their own, editable in the Sprites editor.
 - **HCM**: a museum mystery with photographs converted for each machine ([manual](docs/games/types/adventure/investigation/hcm.md)).

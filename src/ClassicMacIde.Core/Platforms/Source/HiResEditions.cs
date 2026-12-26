@@ -9,10 +9,13 @@ internal static class HiResEditions
     /// <summary>The DOS profile of VGA mode 12h (640 x 480, 16 colours).</summary>
     internal const string DosVga = "dos-80386-vga-hires";
 
+    /// <summary>The Risc PC profile of mode 28 (640 x 480, 256 colours).</summary>
+    internal const string RiscPc = AcornComputers.RiscPcHires;
+
     private const string Define = "#define RETRO_HIRES 1\n";
     private const string DosBackend = "retro_gfx_dos.c";
 
-    internal static bool IsHiRes(string? profileId) => profileId is DosVga;
+    internal static bool IsHiRes(string? profileId) => profileId is DosVga or RiscPc;
 
     /// <summary>
     /// A high-resolution profile offers the graphical games that have art for it (or draw only lines and text); the
@@ -44,6 +47,14 @@ internal static class HiResEditions
         foreach (var name in sources.Keys.Where(name => name.EndsWith("_mac.cmsprites", StringComparison.Ordinal) ||
                      name.EndsWith("_herc.cmsprites", StringComparison.Ordinal)).ToList())
             sources.Remove(name);
+        MonoGameArt.AddHires(sources, PortableGameTemplate.BaseId(templateId));
+    }
+
+    /// <summary>Puts the native art and the RETRO_HIRES switch into a graphical game of the Risc PC profile.</summary>
+    internal static void ConvertRiscOsGame(Dictionary<string, string> sources, string templateId)
+    {
+        foreach (var name in new[] { "retro_gfx.h", "riscos_screen.c" })
+            sources[name] = Define + sources[name];
         MonoGameArt.AddHires(sources, PortableGameTemplate.BaseId(templateId));
     }
 

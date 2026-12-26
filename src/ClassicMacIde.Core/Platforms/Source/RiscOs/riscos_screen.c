@@ -2,10 +2,18 @@
 #include "riscos.h"
 #include "riscos_screen.h"
 
+#ifdef RETRO_HIRES
+#define CANVAS_MAX (512 * 384)   /* the high-resolution games draw 512 x 384 into mode 28, 640 x 480 */
+#else
 #define CANVAS_MAX (320 * 256)
+#endif
 
 /* Modes with 256 colours, best first: 13 (320 x 256), 49 (320 x 480), 28 (640 x 480), 15 (640 x 256). */
+#ifdef RETRO_HIRES
+static const unsigned char modes[] = { 28 };
+#else
 static const unsigned char modes[] = { 13, 49, 28, 15 };
+#endif
 
 static unsigned char shadow[CANVAS_MAX];
 static unsigned char line[1280];
@@ -50,8 +58,12 @@ int riscos_screen_open(int width, int height, const unsigned char (*rgb)[3])
     line_length = values[1];
     canvas_width = width;
     canvas_height = height;
+#ifdef RETRO_HIRES
+    scale_x = scale_y = 1;
+#else
     scale_x = mode == 28 || mode == 15 ? 2 : 1;
     scale_y = mode == 28 || mode == 49 ? 2 : 1;
+#endif
     screen += ((values[3] + 1 - canvas_height * scale_y) / 2) * line_length + (values[2] + 1 - canvas_width * scale_x) / 2;
     for (i = 0; i < 16; ++i) vidc[i] = nearest(rgb[i][0], rgb[i][1], rgb[i][2]);
     dirty_all = 1;

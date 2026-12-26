@@ -405,7 +405,9 @@ public sealed record SourceBuildPlan(
                             runImage, projectDirectory, graphics));
                     }
                     var desktop = sources.Any(path => Path.GetFileName(path).Equals("riscos_wimp.c", StringComparison.OrdinalIgnoreCase));
-                    var slot = AmigaGccToolchain.UsesLvgl(sources) ? AcornPackage.LvglSlotKb : AcornPackage.DefaultSlotKb;
+                    // The high-resolution games keep two 512 x 384 canvases and 16 x 16 tiles: more than the ordinary 640 KB slot.
+                    var slot = AmigaGccToolchain.UsesLvgl(sources) || profileId == Source.AcornComputers.RiscPcHires
+                        ? AcornPackage.LvglSlotKb : AcornPackage.DefaultSlotKb;
                     post.Add(() => AcornPackage.Write(runImage, buildDirectory, disc, name, desktop, DateTime.Now, slot));
                 }
                 else

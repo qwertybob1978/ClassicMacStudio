@@ -18,7 +18,8 @@ higher usable mode), **other** (left to another task).
 | Macintosh colour | 256 x 192 scaled by 1 or 2 | 640 x 480 with 16 x 16 cells | open |
 | DOS Hercules | 720 x 348 1-bit native art | (already native) | done earlier |
 | DOS VGA | mode 13h, 320 x 200 | 640 x 480, 16 colours | done, see below |
-| Acorn Archimedes, Risc PC | 320 x 256 class mode | 640 x 480 | open, see below |
+| Acorn Risc PC | 320 x 256 class mode | 640 x 480, 256 colours | done, see below |
+| Acorn Archimedes | 320 x 256 class mode | 640 x 480 needs a VGA monitor and more memory | open |
 | Commodore 128, 80 column | VDC text and spreadsheet editions | VDC 640 x 200 games | open (the C128 dual screen work is separate) |
 | Commodore 64, C64 Ultimate | VIC-II 320 x 200 (bitmap) | none | none |
 | MSX2 | screen 5, 256 x 192 | screen 7, 512 x 212 | open |
@@ -45,10 +46,12 @@ for one screenshot; none was played, and the STE profile was not run.
 
 ## Risc PC, 640 x 480
 
-Tried and not shipped. A mode 28 backend with the native 16 x 16 art built for all games, and Depot Shift and Breakwater
-Ledger drew correctly in RPCEmu, but Metro Planner, Sunset Circuit and Starfall Guard showed a black screen (both the
-recompiler and the interpreter). Small changes to the code made Metro Planner work, so the cause is a fault that depends
-on how the program is laid out in memory; it was not found. The work is on the local branch `wip/riscpc-hires-a2631`.
+Mode 28, profile `riscpc-hires`: the games with native art plus Vector Arena, Crypt Delve and Pong Duel done; the two
+applications are offered as Wimp tasks. Mars Conquest, HCM, Lantern Reach and Thistle Raid: open. Every game was built
+and started once in RPCEmu (RISC OS 5.30, Risc PC 610); none was played. 21 of the 23 drew their screen. Not confirmed:
+Touchline Football (the screen stayed black) and Crypt Delve (it stayed at "Generating floor..."). The standard
+320 x 256 editions of both looked the same in the same setup, so the cause is not in the high-resolution code; it is
+open. The two Wimp applications were built but not run at this profile; the LVGL form was neither built nor run.
 
 ## Amiga, Workbench 3.1 high resolution
 

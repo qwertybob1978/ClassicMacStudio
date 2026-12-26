@@ -125,7 +125,7 @@ editions of the games and Mars Conquest's own 640 x 400 edition, and has no Pale
 
 **High-resolution games.** To get games with art drawn for a larger screen, choose one of these machines in the wizard:
 **Amiga 1200, Workbench 3.1 high resolution** (640 x 512 window), **DOS 80386 / VGA 640 x 480, 16 colours,
-high-resolution games** (full screen)
+high-resolution games** (full screen), **Risc PC, high resolution (640 x 480)** (full screen)
 or an **Atari ST/STE with a monochrome monitor** (640 x 400, 1-bit). Edit the art in the Sprites editor
 (`<game>_hires.cmsprites`, or `<game>_mac.cmsprites` on the ST) and build again. See the
 [matrix](high-resolution-matrix.md) for what each machine offers.

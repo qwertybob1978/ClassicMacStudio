@@ -104,6 +104,14 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             templates = [.. templates, MarsProjectAssets.LargeTemplate];
         }
 
+        if (hardware.Id == AcornComputers.RiscPcHires)
+        {
+            // Games with native art, and the two applications as tasks of the (high-resolution) Wimp desktop.
+            return templates.Where(template => softwareType == RetroSoftwareType.Game
+                ? !DesktopEditions.IsWindowed(template.Id) && HiResEditions.OffersGame(template.Id)
+                : DesktopEditions.IsWindowed(template.Id)).ToArray();
+        }
+
         return _lvgl && softwareType == RetroSoftwareType.Desktop && !AmigaWorkbench.IsHires(hardware.Id)
             ? [.. templates, new RetroProjectTemplate(
                 AmigaLvglForm.TemplateId, "LVGL form",
@@ -328,6 +336,11 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             using var aux = typeof(SourceRetroPlatform).Assembly.GetManifestResourceStream("ClassicMacIde.Games.retro_aux.h")!;
             using var reader = new StreamReader(aux);
             sourceFiles["retro_aux.h"] = reader.ReadToEnd();
+        }
+
+        if (profile.Id == AcornComputers.RiscPcHires && PortableGameTemplate.IsGraphics(templateId))
+        {
+            HiResEditions.ConvertRiscOsGame(sourceFiles, templateId);
         }
 
         if (Id == AtariSt.Id)

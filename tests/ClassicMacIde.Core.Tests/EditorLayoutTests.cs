@@ -810,6 +810,23 @@ public sealed class EditorLayoutTests
     }
 
     [Fact]
+    public void AHighResolutionRiscPcGameShowsTheSpriteEditorForItsNativeArt()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "layout-rpchires-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ExampleGames.Create("riscpc", "depot-shift+gfx", directory, "riscpc-hires");
+            Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "sprites"), "depot_hires.cmsprites"));
+            var profile = GameProfile.Detect(directory, "src");
+            Assert.True(EditorLayouts.Resolve("riscpc", ProjectKind.Game, profile, EditorPrefs.Empty, "riscpc-hires").Sprites);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
     public void TheDosDesktopShowsTheCodeEditorOnly()
     {
         Assert.Empty(EditorLayouts.Defaults("dos-desktop", ProjectKind.Application, null).Ids);

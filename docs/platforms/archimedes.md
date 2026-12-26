@@ -67,6 +67,22 @@ RISC OS 3.1, physical disc writing and real hardware have **not** been tried.
   and E; there is no pointer control in the games.
 - File names in the program written like `name.ext` become `name/ext` on RISC OS; ADFS names have at most ten characters.
 
+## High-resolution games (Risc PC)
+
+The hardware **Risc PC, high resolution (640 x 480)** (a StrongARM profile) offers the games that have native colour art,
+and Vector Arena, Crypt Delve and Pong Duel (lines and text). They run full screen in mode 28, 640 x 480 in 256 colours:
+a 32 x 24 grid of 16 x 16 cells (512 x 384, centred), with art drawn for that size and a smoothed 16 x 16 font. The art
+is in `assets/sprites/<game>_hires.cmsprites`; edit it in the Sprites editor and build again. The programs ask for a
+1.5 MB application slot. Under **Desktop** the same profile offers the Wimp editions of the applications, which follow
+the desktop's own mode. HCM, Lantern Reach, Thistle Raid and Mars Conquest have no high-resolution edition; neither has
+the Archimedes.
+
+Every game was built and started once in RPCEmu with RISC OS 5.30 (emulating a Risc PC 610); none was played. 21 of the
+23 drew their screen. Touchline Football stayed black and Crypt Delve stayed at "Generating floor..." within about a
+minute; their standard 320 x 256 editions did the same in that setup. Both are open.
+
+![Depot Shift in 640 x 480 on the Risc PC](../images/games/depot-riscpc-hires.png)
+
 ## Wimp desktop editions
 
 Every portable game, the word processor and the spreadsheet also come as Wimp applications: in the New Project wizard
