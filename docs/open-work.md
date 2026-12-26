@@ -150,6 +150,11 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [ ] Dual screen editions of the other games: their variables do not fit below `$8500`.
 - [x] Variety in the large Mars rock tiles: four open rock tiles (frames of the `rock` sprite), picked by map position;
   run in VICE x64sc with a 16 MB REU. The edge tiles still have one picture each.
+- [x] Spreadsheet and word processor on the plain C128 in 80 columns (templates existed): run in VICE x128 and fixed
+  there. The word processor redrew too slowly and saved files named `@0:NAME` that it could not open (also on the
+  C64); the spreadsheet did not switch to 80 columns by itself. Save and open checked on a disk image. Its document
+  now holds 2,600 characters. The start-up self-tests do not fit in the C128 builds. Not run on real hardware.
+- [ ] More room for the C128 word processor document (2,600 characters; the dual screen edition has 6,000).
 
 ## Progress log
 

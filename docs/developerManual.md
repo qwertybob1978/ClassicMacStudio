@@ -1106,7 +1106,7 @@ and `SourceRetroPlatform` call it with one line each. The C sources are embedded
 | `wp_dos_events.c` | LVGL `user_events.c` for the DOS form; `platforms/dos/runtime/gui.c` has a key ring (`gui_read_key`, `gui_set_escape_exits`) and `build.bat` compiles `user_sources.txt` entries (also from `generated`) |
 | `wp_dos_text.c` | text-mode build, `build.bat` branch `:BuildTextProgram` when `generated\wp_dos_text.c` exists |
 | `wp_amiga.c` | LVGL application; the generated `form.c` calls the optional weak hook `form_ready()` after `form_create`. Uses `lv_snprintf` because libnix `printf` needs `mathieeedoubbas.library` |
-| `wp_c64_events.c` | petwin `user_events.c`; re-initialises petwin with the lower-case charset (resets `pwf_desktop.shown`). cc65 translates character literals to PETSCII, so the document holds ASCII and only numeric codes are used for conversion |
+| `wp_c64_events.c` | petwin `user_events.c`; re-initialises petwin with the lower-case charset (resets `pwf_desktop.shown`). cc65 translates character literals to PETSCII, so the document holds ASCII and only numeric codes are used for conversion. File names go to `fopen` bare: cc65 adds drive, type and mode and replaces an existing file, and a `@0:` prefix would become part of the name |
 | `wp_apple2_main.c` | `apple2enh` 80-column MouseText UI. `SourceBuildPlan` selects the cc65 `apple2enh` target when a source includes `<apple2enh.h>` and deletes the template utilities to make room on the ProDOS disk |
 | `wp_cpm_main.c` | terminal abstraction (ANSI, `WP_TERM_ADM31` for the C128 console); `-DWP_HOST` builds it for a host terminal |
 
@@ -1627,6 +1627,11 @@ word processor (`Apps/wp_small.c` over `wp_core`) draw through the terminal laye
 Atari and VIC-20, `ss_term_zx.c` (ROM font, keyboard matrix) on the Spectrum. The Spectrum saves with `zx_tape.c` (ROM
 tape routines) and `ss_zx_file.c`, and its application builds use `-zorg=24576`. `SpreadsheetApp.AppliesTo` and
 `WordProcessorTemplate` decide which profiles are offered. `SmallComputerAppTests` creates and builds every one.
+
+**C128 80 columns.** `petwin.c` fills rectangles on the VDC with its block repeat (register 30), which makes redrawing a
+form usable, and runs at 2 MHz (`fast()` in `pw_open`, `slow()` in `pw_done`). The conio terminal `ss_term_cc65.c` does
+the same when the screen is 80 columns wide (never for dual screen editions, whose other screen is in use), and
+`SourceBuildPlan` defines `TERM_C128_80` for the `c128-native-80` profile so that it switches to the VDC itself.
 
 **Forms.** `ClassicComputerForms` wraps `PetwinFormSupport` with the machine's width. `PetwinCodeGenerator.ColumnsOf` and
 `RowsOf` give 40 x 24, 32 x 24 and 22 x 23; `PetwinWidgetCatalog.CreateRegistry(columns, rows)` cuts default widget sizes

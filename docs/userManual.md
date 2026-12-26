@@ -1400,6 +1400,19 @@ See the [formula and file format reference](spreadsheet-formulas.md),
 the [save and open procedure](platforms-and-examples.md#save-and-open-are-tested) and the [platform guides](#platforms)
 for display limits and controls.
 
+### Spreadsheet and word processor on the Commodore 128 in 80 columns
+
+1. In **File > New Project** choose **C64 / C128**, then **Commodore 128 (native) - VDC 80-column text**, then
+   **Desktop > Spreadsheet** or **Desktop > Word processor**. A dual screen D or DCR is not needed.
+2. Connect the monitor to the RGBI (80 column) output and choose **Build & Run**. The program switches to the
+   80 column screen by itself and runs at 2 MHz; the 40 column screen stays blank until you quit.
+3. The word processor holds 2,600 characters here (6,000 on the C64). **F7** saves, **C=+O** opens; documents are
+   sequential files on the current drive, and saving under an existing name replaces the file. In the spreadsheet,
+   **/S** saves and **/L** loads.
+
+![Word processor on a C128 in 80 columns](images/commodore/c128-wordprocessor-80.png)
+![Spreadsheet on a C128 in 80 columns](images/commodore/c128-spreadsheet-80.png)
+
 ## Real-time game templates and their editors
 
 ### Play Mars Conquest

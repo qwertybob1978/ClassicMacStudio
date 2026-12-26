@@ -12,6 +12,9 @@
 #ifdef DUAL_SCREEN
 #include "dualscreen.h"
 #endif
+#ifdef __C128__
+#include <c128.h>
+#endif
 
 void term_init(void)
 {
@@ -20,6 +23,16 @@ void term_init(void)
 #endif
 #ifdef DUAL_SCREEN
     videomode(VIDEOMODE_80COL);                   /* the application's screen; the manual is on the other */
+#endif
+#ifdef TERM_C128_80
+    videomode(VIDEOMODE_80COL);                   /* also when the machine started on the 40 column screen */
+#endif
+#if defined(__C128__) && !defined(DUAL_SCREEN)
+    {
+        unsigned char x, y;
+        screensize(&x, &y);
+        if (x == 80) { fast(); }                  /* 2 MHz: the 40 column chip is not shown */
+    }
 #endif
     clrscr();
     cursor(0);
@@ -43,6 +56,9 @@ void term_mixed_case(void)
 
 void term_done(void)
 {
+#ifdef __C128__
+    slow();
+#endif
     revers(0);
     cursor(1);
     clrscr();

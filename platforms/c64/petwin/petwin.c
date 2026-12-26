@@ -158,6 +158,43 @@ static void raw_put(unsigned char x, unsigned char y, unsigned char sc, unsigned
     }
 }
 
+#ifdef __C128__
+/* A rectangle on the 80 column screen: one character and attribute per row, repeated by the VDC itself (register 30).
+   Far faster than a cell at a time, which needs six register writes per character. */
+static void vdc_run(unsigned a, unsigned char value, unsigned char n)
+{
+    vdc_seek(a);
+    vdc_wr(31, value);
+    if (n > 1) {
+        vdc_wr(30, (unsigned char)(n - 1));
+    }
+}
+
+static void vdc_fill(unsigned char x, unsigned char y, unsigned char w, unsigned char h, unsigned char sc, unsigned char attr)
+{
+    unsigned char rev = (attr & PW_REV) != 0;
+    if (x >= pw_cols || y >= pw_rows || !w) {
+        return;
+    }
+    if (w > (unsigned char)(pw_cols - x)) {
+        w = (unsigned char)(pw_cols - x);
+    }
+    if (h > (unsigned char)(pw_rows - y)) {
+        h = (unsigned char)(pw_rows - y);
+    }
+    if (sc & 0x80) {
+        rev = !rev;
+        sc &= 0x7F;
+    }
+    attr = (unsigned char)(vdcmap[attr & 15] | (rev ? 0x40 : 0) | (graphics ? 0 : 0x80));
+    vdc_wr(24, (unsigned char)(vdc_rd(24) & 0x7F));      /* block operations fill, they do not copy */
+    for (; h; --h, ++y) {
+        vdc_run(rowoff[y] + x, sc, w);
+        vdc_run(vdc_attr + rowoff[y] + x, attr, w);
+    }
+}
+#endif
+
 static void hw_cell(unsigned char x, unsigned char y, unsigned char sc, unsigned char attr)
 {
     unsigned char rev = (attr & PW_REV) != 0;
@@ -394,6 +431,7 @@ void pw_init(unsigned char mode, unsigned char charset)
 #ifdef __C128__
     if (mode == PW_MODE_80) {
         videomode(VIDEOMODE_80COL);
+        fast();                                          /* 2 MHz: the 40 column chip is not shown */
         vdc = 1;
         pw_cols = 80;
     } else {
@@ -443,6 +481,11 @@ void pw_init(unsigned char mode, unsigned char charset)
 void pw_done(void)
 {
 #if defined(__C64__) || defined(__C128__)
+#ifdef __C128__
+    if (vdc) {
+        slow();
+    }
+#endif
     if (!vdc) {
         cbm_k_bsout(14);
         cbm_k_bsout(9);
@@ -474,6 +517,12 @@ void pw_fill(unsigned char x, unsigned char y, unsigned char w, unsigned char h,
 {
     unsigned char i, j;
     unsigned char attr = pw_theme[role];
+#ifdef __C128__
+    if (vdc) {
+        vdc_fill(x, y, w, h, sc, attr);
+        return;
+    }
+#endif
     for (j = 0; j < h; ++j) {
         for (i = 0; i < w; ++i) {
             if ((unsigned char)(x + i) < pw_cols && (unsigned char)(y + j) < pw_rows) {

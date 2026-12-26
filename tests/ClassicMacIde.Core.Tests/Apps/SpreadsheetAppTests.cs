@@ -1,5 +1,6 @@
 using ClassicMacIde.Core.Platforms;
 using ClassicMacIde.Core.Platforms.Source.Apps;
+using ClassicMacIde.Core.Platforms.Toolchains;
 using Xunit;
 
 namespace ClassicMacIde.Core.Tests.Apps;
@@ -188,6 +189,21 @@ public sealed class SpreadsheetAppTests
             "' -DCMAKE_TOOLCHAIN_FILE=$HOME/retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake" +
             " && cmake --build '" + RetroToolchain.ToWslPath(build) + "' --parallel");
         Assert.True(code == 0 && Directory.GetFiles(build, "*.APPL").Length > 0, text);
+    }
+
+    [Theory]
+    [InlineData("c128-native-80", true)]
+    [InlineData("c128-native-40", false)]
+    public void TheC128EightyColumnProfileSwitchesTheTerminalToTheVdc(string profileId, bool eighty)
+    {
+        var directory = Path.Combine(RepoRoot(), ".local-tools", "compile-tests", "ss-switch-" + profileId);
+        if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        var platform = DesignerPlatforms.For("c64");
+        var project = GameWorkspace.CreateProject(platform, SpreadsheetApp.TemplateId,
+            platform.TargetProfiles.First(item => item.Id == profileId), Path.Combine(directory, "Sheet.cmideproj"));
+        var plan = SourceBuildPlan.Create("c64", profileId, Path.GetFileNameWithoutExtension(project), directory, RepoRoot());
+        if (!plan.CanBuild) { return; } // cc65 not installed
+        Assert.Equal(eighty, plan.Steps.Any(step => step.Arguments.Contains("-DTERM_C128_80")));
     }
 
     [Fact]

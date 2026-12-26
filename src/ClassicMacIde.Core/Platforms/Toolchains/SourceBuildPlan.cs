@@ -139,7 +139,9 @@ public sealed record SourceBuildPlan(
                             ? IsLargeMars(sourceDirectory)
                                 ? [.. Cc65Toolchain.UltimateDefines(profileId), "-Wl", "-D,__HIMEM__=0xC800,-D,__STACKSIZE__=0x0500"]
                                 : Cc65Toolchain.UltimateDefines(profileId)
-                            : !dual ? null
+                            // The 80 column profile of the plain C128: the terminal programs switch to that screen themselves.
+                            : !dual ? profileId == Source.Petwin.C128Native.Vdc80 &&
+                                sources.Any(source => Path.GetFileName(source) == "ss_term_cc65.c") ? ["-DTERM_C128_80"] : null
                             // A game's screen and bitmap start at $8800: the C stack moves below them.
                             : graphics ? ["-DDUAL_SCREEN", "-Wl", "-D,__HIMEM__=0x8800,-D,__STACKSIZE__=0x0300"]
                             : ["-DDUAL_SCREEN"]));
