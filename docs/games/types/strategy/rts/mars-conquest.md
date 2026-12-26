@@ -103,6 +103,8 @@ Choose the template **Mars Conquest (large tiles, U64 turbo)** for a C64 Ultimat
 Ultimate menu and start `build/<name>.crt`; *Build and run* does this in VICE. Edit the tiles in the **Sprites** editor
 (one sprite per terrain, structure and unit; the palette index is the C64 colour; light green and green are the player's
 colours and become red and brown for the opponent). Each 8 x 8 cell can use three colours besides black.
+Open rock has four pictures, the frames of the `rock` sprite; each place on the map keeps the same one. Add or remove
+frames to change the variety (one to four).
 
 ![Large tiles in VICE](../../../../images/commodore/mars-large-tiles.png)
 

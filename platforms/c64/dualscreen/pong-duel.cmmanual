@@ -1,0 +1,23 @@
+footer: F5 back   F7 next
+---
+Pong Duel
+The game is on the 40 column screen. These pages are on the 80 column screen. Turn them with F5 and F7 at any time.
+
+Play against the computer or a friend. A player scores when the ball passes the other bat. The first to reach the point total wins.
+
+@picture court
+---
+Controls
+  W  S     player one
+  I  K     player two
+  O        options: points, ball speed, two players
+  RETURN   apply the options
+  M        sound on or off
+  P        pause
+  Q        quit
+---
+Options
+Press O, choose a setting with W and S, and change it with A and D. Set Two players to On for a match between two people at one keyboard.
+---
+Advice
+The computer goes where the ball will arrive, wall bounces included, but from far away it only guesses: angled shots can beat it.

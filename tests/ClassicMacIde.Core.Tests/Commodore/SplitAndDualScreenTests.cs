@@ -85,6 +85,57 @@ public sealed class SplitAndDualScreenTests
     }
 
     [Fact]
+    public void OnlyTheDcrGamesGetBitmapManualPagesWithPictures()
+    {
+        var platform = DesignerPlatforms.For("c64");
+        foreach (var profileId in new[] { DualScreenEditions.ProfileD, DualScreenEditions.ProfileDcr })
+        {
+            var profile = platform.TargetProfiles.First(item => item.Id == profileId);
+            foreach (var template in DualScreenEditions.Templates)
+            {
+                var files = platform.CreateProject(template, "Dual", profile).SourceFiles;
+                var bitmap = profileId == DualScreenEditions.ProfileDcr && DualScreenEditions.ManualColumns(template) == 80;
+                Assert.Equal(bitmap, DualScreenEditions.HasBitmapManual(files[DualScreenEditions.ConfigName]));
+                var manual = ManualDocument.Parse(files[DualScreenEditions.ManualName]);
+                if (!bitmap) continue;
+                var art = files.TryGetValue(ManualBitmap.PictureFileName, out var json) ? SpriteDataset.FromJson(json) : null;
+                Assert.Empty(ManualBitmap.Validate(manual, art));
+                var data = ManualBitmap.Export(manual, art);
+                Assert.Equal(256 + data[4] * ManualBitmap.PageBytes, data.Length);
+            }
+        }
+    }
+
+    [Fact]
+    public void BitmapPagesDrawTheHeadingAndThePictureAndCharacterPagesLeaveItOut()
+    {
+        var manual = ManualDocument.Parse("---\nTitle\nText\n@picture box\n");
+        var art = new SpriteDataset();
+        art.Palette.Add(new ClassicMacRgbColor(0, 0, 0));
+        art.Palette.Add(new ClassicMacRgbColor(255, 85, 85));
+        var sprite = new DatasetSprite("box", 16, 16, "indexed-16", 2);
+        var frame = sprite.AddFrame();
+        for (var y = 0; y < 16; y++)
+        for (var x = 0; x < 16; x++) frame.Set(x, y, 1);
+        art.Sprites.Add(sprite);
+
+        var page = Assert.Single(ManualBitmap.Render(manual, art));
+        // Row 0 and 1: the heading in yellow. Rows 3 and 4: the picture, centred, in light red (RGBI 9).
+        Assert.Contains(Enumerable.Range(0, 640), x => page.Color(x, 4) == 13);
+        Assert.Equal(9, page.Color(320, (3 * 8) + 2));
+        Assert.Equal(9, page.Color(312, (4 * 8) + 7));
+        Assert.DoesNotContain(manual.Layout(80).SelectMany(item => item.Lines), line => line.Contains("picture", StringComparison.Ordinal));
+        Assert.Contains("no picture", string.Join(" ", ManualBitmap.Validate(manual, null)), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TheLoaderPutsTheBitmapPagesAtTheirOwnReuAddress()
+    {
+        var source = ReuCartridge.C128Loader("p.prg", new byte[20000], new byte[20000], ReuCartridge.BitmapManualAddress);
+        Assert.Contains("reuhigh:\n    .byte 1,1,4,4", source.Replace("\r", "").Replace("            ", "    "));
+    }
+
+    [Fact]
     public void CartridgeHeaderIsAC128MagicDesk()
     {
         var crt = ReuCartridge.C128Crt("TEST", new byte[20000]);
@@ -106,13 +157,35 @@ public sealed class SplitAndDualScreenTests
     [InlineData(DualScreenEditions.ProfileDcr, "flip-fields+gfx")]
     [InlineData(DualScreenEditions.ProfileDcr, "twentyone-table+gfx")]
     [InlineData(DualScreenEditions.ProfileDcr, "depot-shift+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "harbor-management+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "touchline-football+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "vector-arena+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "pong-duel+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "kiln-circuit+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "lucky-reels+gfx")]
     public void DualScreenWorkspaceBuildsACartridge(string profileId, string templateId)
     {
         if (Build("c64", profileId, templateId, "dual-" + templateId) is { } plan)
         {
             Assert.True(File.Exists(plan.CartridgePath), "no cartridge");
+            if (templateId.EndsWith("+gfx", StringComparison.Ordinal)) AssertBelowTheStack(plan);
             Assert.NotEmpty(CrtWriter.Read(File.ReadAllBytes(plan.CartridgePath!)).Chips);
         }
+    }
+
+    /// <summary>A game's variables end below $8500: its C stack is under the screen and bitmap at $8800.</summary>
+    private static void AssertBelowTheStack(SourceBuildPlan plan)
+    {
+        var step = plan.Steps[0];
+        var map = Path.ChangeExtension(plan.ProgramPath, ".map");
+        var start = new ProcessStartInfo(step.FileName) { WorkingDirectory = step.WorkingDirectory };
+        foreach (var argument in new[] { "-m", map }.Concat(step.Arguments)) start.ArgumentList.Add(argument);
+        foreach (var (key, value) in step.Environment ?? new Dictionary<string, string>()) start.Environment[key] = value;
+        using var process = Process.Start(start)!;
+        process.WaitForExit();
+        var bss = File.ReadLines(map).First(line => line.StartsWith("BSS ", StringComparison.Ordinal)).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var end = Convert.ToInt32(bss[2], 16);
+        Assert.True(end < 0x8500, $"BSS ends at ${end:X4}");
     }
 
     [Theory]
@@ -125,6 +198,7 @@ public sealed class SplitAndDualScreenTests
             var source = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(plan.ProgramPath))!, "src");
             Assert.Contains("#define MARS_LARGE 1", File.ReadAllText(Path.Combine(source, "mars_edition.h")));
             Assert.Contains("77,76,84,49", File.ReadAllText(Path.Combine(source, "mars_large_art.inc")));
+            Assert.Contains("#define MARS_ART_ROCK_COUNT 4", File.ReadAllText(Path.Combine(source, "mars_art.h")));
             Assert.Equal(plan.CartridgePath, plan.RunPath);
 
             // Editing the large tiles and saving re-exports the data the cartridge carries.

@@ -4,6 +4,8 @@ Twenty-One Table
 The table is on the 40 column screen. These pages are on the 80 column screen. Turn them with F5 and F7 at any time.
 
 Beat the dealer's hand without going over 21. Aces count 1 or 11, court cards 10. The dealer stands on 17. A natural twenty-one (an ace and a ten as the first two cards) pays 3 to 2.
+
+@picture hand
 ---
 Controls
   SPACE   sit down, deal, next hand

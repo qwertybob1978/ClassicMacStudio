@@ -51,6 +51,8 @@ extern const char *const rb_file_names[];
 
 /* Set by retro_window programs: gives the screen back before the program ends. */
 extern void (*rb_exit_hook)(void);
+/* Set by graphics programs: gives the text screen back before a message is written or the program ends. */
+extern void (*rb_screen_hook)(void);
 /* Shows a run time error instead of writing it to the console; null writes it. */
 extern void (*rb_error_hook)(const char *what, int line, const char *file);
 

@@ -15,7 +15,7 @@ public sealed class FrontEndTests
     [InlineData("IF 1 THEN\nPRINT", 1, "END IF")]
     [InlineData("FOR i = 1 TO 2\nL:\nNEXT\nGOTO L", 4, "")]
     [InlineData("OPTION EXPLICIT\nx = 1", 2, "x")]
-    [InlineData("SCREEN 13", 1, "not available yet")]
+    [InlineData("PAINT 1", 1, "not available yet")]
     [InlineData("#INCLUDE \"missing.bas\"", 1, "missing.bas")]
     [InlineData("#INCLUDE \"..\\..\\x.bas\"", 1, "outside")]
     [InlineData("#INCLUDE \"a.h\"", 1, "C and assembler")]

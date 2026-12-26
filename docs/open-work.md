@@ -137,9 +137,24 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [x] Split screen C library, template and editor for the C64 and C128, run in VICE.
 - [x] Mars Conquest large tile edition for the C64 Ultimate, run in VICE (x64sc with REU).
 - [!] Run all of these on real hardware (two monitors, REU, U64 turbo; VICE has no U64 turbo).
-- [ ] RetroBASIC statements for the split screen (needs a C64 graphics layer first).
-- [ ] Use the DCR's 64 KB VDC memory (bitmap manual pages); only the profile and VICE option differ today.
-- [ ] More games for the dual screen editions; variety in the large Mars rock tiles.
+- [x] RetroBASIC statements for the split screen: the `c64gfx` C library (bitmap drawing and text panel), the
+  `retro_graphics` mapping and `SCREEN`, `SPLIT`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `DRAWTEXT`, `POINT` on the C64,
+  C64 Ultimate and C128 (40 columns), with a template; run in VICE (x64sc, x128). Not run on real hardware or a U64.
+- [x] Use the DCR's 64 KB VDC memory (bitmap manual pages): the games of the C128DCR profile show 640 x 200 pages with
+  a large heading and pictures (`@picture`, drawn in the Sprites editor), three cached in VDC memory; run in VICE x128
+  with 64 KB and, for the text fallback, 16 KB. The applications keep text manuals (their manual is on the VIC). The
+  Manual editor's bitmap preview is built but not clicked through. Not run on real hardware.
+- [x] More games for the dual screen editions: Breakwater Ledger, Touchline Cup, Vector Arena, Pong Duel, Kiln Circuit
+  and Lucky Reels, each with a manual and a picture (all six started in VICE x128; not played through).
+- [ ] The real-time games flicker on the C64 and C128 (full redraw each step, also outside the dual screen editions).
+- [ ] Dual screen editions of the other games: their variables do not fit below `$8500`.
+- [x] Variety in the large Mars rock tiles: four open rock tiles (frames of the `rock` sprite), picked by map position;
+  run in VICE x64sc with a 16 MB REU. The edge tiles still have one picture each.
+- [x] Spreadsheet and word processor on the plain C128 in 80 columns (templates existed): run in VICE x128 and fixed
+  there. The word processor redrew too slowly and saved files named `@0:NAME` that it could not open (also on the
+  C64); the spreadsheet did not switch to 80 columns by itself. Save and open checked on a disk image. Its document
+  now holds 2,600 characters. The start-up self-tests do not fit in the C128 builds. Not run on real hardware.
+- [ ] More room for the C128 word processor document (2,600 characters; the dual screen edition has 6,000).
 
 ## DOS Panels (the MS-DOS window system)
 

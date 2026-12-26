@@ -192,11 +192,13 @@ static unsigned char ask(const char *label, char *out, unsigned char max)
     }
 }
 
-/* ---- file names: sequential files on the current drive, "@0:" overwrites ---- */
+/* ---- file names: sequential files on the current drive ---- */
 
-static void build_path(char *out, const char *name, unsigned char write)
+/* cc65's open() adds the drive, the sequential type and the access mode itself, and replaces an existing file when
+   writing. A "@0:" prefix in the name would become part of the file name. */
+static void build_path(char *out, const char *name)
 {
-    sprintf(out, "%s%s,s,%c", write ? "@0:" : "", name, write ? 'w' : 'r');
+    strcpy(out, name);
 }
 
 static void do_save(unsigned char as)
@@ -205,7 +207,7 @@ static void do_save(unsigned char as)
     if (as || !file_name[0]) {
         if (!ask("Save as: ", file_name, 14)) return;
     }
-    build_path(path, file_name, 1);
+    build_path(path, file_name);
     say(wp_save(&doc, path) ? "Saved" : "Save failed");
 }
 
@@ -216,7 +218,7 @@ static void do_open(void)
     name[0] = 0;
     if (doc.dirty && !pw_confirm("Open", "Discard changes?")) return;
     if (!ask("Open: ", name, 14)) return;
-    build_path(path, name, 0);
+    build_path(path, name);
     if (wp_load(&doc, path)) {
         strcpy(file_name, name);
         top_row = 0;

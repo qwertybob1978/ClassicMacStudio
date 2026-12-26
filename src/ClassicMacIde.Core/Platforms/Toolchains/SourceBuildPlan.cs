@@ -112,6 +112,8 @@ public sealed record SourceBuildPlan(
                 }
 
                 program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".prg");
+                // A c64gfx program keeps its screen and bitmap from $8C00 up: program and C stack stay below.
+                var bitmapGraphics = File.Exists(Path.Combine(sourceDirectory, Source.C64BitmapLibrary.MarkerFile));
                 // A dual screen program (C128D / DCR) is built into a cartridge that also carries its manual.
                 var dualConfig = Path.Combine(sourceDirectory, Source.DualScreenEditions.ConfigName);
                 var dual = !ultimate && Source.DualScreenEditions.IsDual(profileId) && File.Exists(dualConfig);
@@ -130,12 +132,16 @@ public sealed record SourceBuildPlan(
                     steps.Add(cc65.CreateBuild(
                         Source.Petwin.C128Native.IsNative(profileId) ? "c128" : "c64", sources, program, projectDirectory, graphics,
                         fps: fps, c64Spans: graphics && settings("RETRO_C64_SPANS") == "1",
-                        defines: ultimate
+                        defines: bitmapGraphics
+                            ? [.. ultimate ? Cc65Toolchain.UltimateDefines(profileId) : [], .. Source.C64BitmapLibrary.LinkDefines]
+                            : ultimate
                             // The large tile edition keeps its screen and bitmap at $C800 and above: the C stack moves below.
                             ? IsLargeMars(sourceDirectory)
                                 ? [.. Cc65Toolchain.UltimateDefines(profileId), "-Wl", "-D,__HIMEM__=0xC800,-D,__STACKSIZE__=0x0500"]
                                 : Cc65Toolchain.UltimateDefines(profileId)
-                            : !dual ? null
+                            // The 80 column profile of the plain C128: the terminal programs switch to that screen themselves.
+                            : !dual ? profileId == Source.Petwin.C128Native.Vdc80 &&
+                                sources.Any(source => Path.GetFileName(source) == "ss_term_cc65.c") ? ["-DTERM_C128_80"] : null
                             // A game's screen and bitmap start at $8800: the C stack moves below them.
                             : graphics ? ["-DDUAL_SCREEN", "-Wl", "-D,__HIMEM__=0x8800,-D,__STACKSIZE__=0x0300"]
                             : ["-DDUAL_SCREEN"]));
@@ -147,14 +153,26 @@ public sealed record SourceBuildPlan(
                         }
                         else
                         {
-                            var columns = Source.DualScreenEditions.ManualColumnsOfConfig(File.ReadAllText(dualConfig));
-                            var manual = Assets.ManualDocument.Parse(File.ReadAllText(manualPath)).Export(columns);
+                            var config = File.ReadAllText(dualConfig);
+                            var columns = Source.DualScreenEditions.ManualColumnsOfConfig(config);
+                            var document = Assets.ManualDocument.Parse(File.ReadAllText(manualPath));
+                            var manual = document.Export(columns);
+                            // The C128DCR's manual on the VDC is also drawn as bitmap pages, with its pictures.
+                            byte[]? bitmap = null;
+                            if (columns == 80 && Source.DualScreenEditions.HasBitmapManual(config))
+                            {
+                                var art = GameWorkspace.FindData(projectDirectory, "src", Assets.ManualBitmap.PictureFileName);
+                                bitmap = Assets.ManualBitmap.Export(document,
+                                    art is null ? null : Assets.SpriteDataset.FromJson(File.ReadAllText(art)));
+                            }
+
                             var loader = Path.Combine(buildDirectory, "dual-cartridge.s");
                             var image = Path.Combine(buildDirectory, "dual-cartridge.bin");
                             cartridge = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".crt");
                             var crtPath = cartridge;
                             var crtName = name.ToUpperInvariant();
-                            files.Add(new BuildFile(loader, ReuCartridge.C128Loader(program, manual)));
+                            files.Add(new BuildFile(loader,
+                                ReuCartridge.C128Loader(program, manual, bitmap, ReuCartridge.BitmapManualAddress)));
                             steps.Add(MarsBoot.Assemble(cc65, projectDirectory, loader, image, "0x8000"));
                             post.Add(() => File.WriteAllBytes(crtPath, ReuCartridge.C128Crt(crtName, File.ReadAllBytes(image))));
                             runPath = crtPath;

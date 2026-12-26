@@ -355,6 +355,17 @@ public static class MarsProjectAssets
             artText.Append(CultureInfo.InvariantCulture, $"    {{ {first}, {(compactStamp ? first : first + extent)} }},\n");
         }
         artText.Append("};\n");
+        if (large is not null)
+        {
+            // Further frames of the large "rock" sprite are variants of open rock; the view picks one by map position.
+            var variants = Math.Min(large.Frames("rock"), LargeAtlas.RockVariants) - 1;
+            artText.Append(CultureInfo.InvariantCulture, $"#define MARS_ART_ROCKS {artRows.Count}\n#define MARS_ART_ROCK_COUNT {variants + 1}\n");
+            for (var frame = 1; frame <= variants; frame++)
+            {
+                artRows.Add(Cell(FindSprite("rock").Frames[0], 0, 0, enemy: false));
+                large.Add("rock", frame, 0, 0, enemy: false);
+            }
+        }
         if (artRows.Count >= 128) throw new InvalidDataException("The tile atlas must fit 127 tile IDs.");
         if (large is not null) result[LargeAtlas.FileName] = large.Assembly();
         Header("mars_art_count.h", FormattableString.Invariant($"#define MARS_ART_COUNT {artRows.Count}\n"));
@@ -506,7 +517,12 @@ public static class MarsProjectAssets
         /// <summary>The cartridge loader includes this; it copies the data to REU bank 3 before the program starts.</summary>
         internal const string FileName = "mars_large_art.inc";
 
+        /// <summary>The number of open rock tiles the view can choose between, the first one included.</summary>
+        internal const int RockVariants = 4;
+
         private readonly List<byte> _data = [];
+
+        internal int Frames(string name) => art.Sprites.First(s => s.Name == name).Frames.Count;
 
         internal void Add(string name, int frame, int column, int row, bool enemy, int width = 1, int height = 1)
         {

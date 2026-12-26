@@ -1,0 +1,29 @@
+footer: F5 back   F7 next
+---
+Touchline Cup
+The game is on the 40 column screen. These pages are on the 80 column screen. Turn them with F5 and F7 at any time.
+
+Coach Wharf FC against Orchard. Score more goals than they do before full time. Each club has two outfield players and an automatic goalkeeper.
+
+@picture pitch
+---
+Controls
+  W A S D  move the selected player one square
+  G        switch between your players
+  P        pass to your team mate
+  T        tackle from an adjacent square
+  E        hold position, or distribute from your goalkeeper
+  I  K     aim at the top or bottom of the goal
+  SPACE    shoot, from within six squares of the goal line
+  R        new match
+  Q        quit
+---
+The pitch
+Your team attacks to the right. Your players are 1 and 2, the rivals A and B, the goalkeepers K. The ball is shown as o, the selected player with ^.
+
+A rival close to both of your players can intercept a pass.
+---
+Advice
+Shots near the keeper are easier to save: aim away from him.
+
+On the opening kickoff move right once, aim high with I and press SPACE.

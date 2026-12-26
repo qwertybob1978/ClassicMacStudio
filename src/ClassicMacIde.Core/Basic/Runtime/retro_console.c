@@ -29,6 +29,15 @@ void rcon_clear(void)
     row = 0;
 }
 
+void rcon_resize(void)
+{
+    columns = rcon_hw_columns();
+    rows = rcon_hw_rows();
+    column = 0;
+    row = 0;
+    rcon_hw_locate(0, 0);
+}
+
 static void newline(void)
 {
     rcon_hw_newline(row);

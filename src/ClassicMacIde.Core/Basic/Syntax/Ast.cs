@@ -298,6 +298,20 @@ public sealed class ConsoleStmt(SourcePos pos, string keyword, List<Expr?> args)
     public List<Expr?> Args { get; } = args;
 }
 
+/// <summary>
+/// SCREEN, SPLIT, PSET, PRESET, LINE, CIRCLE and DRAWTEXT: the graphics statements. <see cref="Args"/> holds the
+/// numbers in the order they are written (for DRAWTEXT: row, column, text, colour); <see cref="Shape"/> is "", "B" or
+/// "BF" for LINE.
+/// </summary>
+public sealed class GraphicsStmt(SourcePos pos, string keyword, List<Expr?> args, string shape = "") : Stmt(pos)
+{
+    public string Keyword { get; } = keyword;
+
+    public List<Expr?> Args { get; } = args;
+
+    public string Shape { get; } = shape;
+}
+
 public sealed class OptionStmt(SourcePos pos, string name, string value) : Stmt(pos)
 {
     public string Name { get; } = name;

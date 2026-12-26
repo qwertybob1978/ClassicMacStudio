@@ -37,10 +37,11 @@ public sealed record BasicTargetProfile(
 /// </summary>
 public static class BasicTargets
 {
-    private const string Color = "color", Sound = "sound", Timer = "timer", Files = "files", Windows = "windows";
+    private const string Color = "color", Sound = "sound", Timer = "timer", Files = "files", Windows = "windows",
+        Graphics = "graphics";
 
     /// <summary>
-    /// The capability names of <c>HAS("x")</c>. Those no platform has yet (graphics, joystick, ...) are known names that
+    /// The capability names of <c>HAS("x")</c>. Those no platform has yet (joystick, mouse, ...) are known names that
     /// answer no, so that a program written for a later release still compiles with its fallback.
     /// </summary>
     public static IReadOnlySet<string> CapabilityNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -128,12 +129,22 @@ public static class BasicTargets
             name = "Commodore 128";
         }
 
+        var capabilities = platform.Capabilities.Append(Windows);
+        if (HasGraphics(platformId, profileId)) capabilities = capabilities.Append(Graphics);
         return new BasicTargetProfile(
             platformId, profileId, name, platform.Backend,
             // Every machine with a console has windows: graphical where there is a desktop, else drawn with characters.
-            new HashSet<string>(platform.Capabilities.Append(Windows), StringComparer.OrdinalIgnoreCase),
+            new HashSet<string>(capabilities, StringComparer.OrdinalIgnoreCase),
             new HashSet<string>(names, StringComparer.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// The graphics statements draw on the VIC-II in 40 columns (<c>retro_graphics.c</c>): the C64, the C64 Ultimate
+    /// and the C128 in its 40 column profile.
+    /// </summary>
+    public static bool HasGraphics(string platformId, string profileId) =>
+        platformId is "c64" or "c64u" &&
+        (SplitScreenProject.Offers(profileId) || profileId.StartsWith("c64-vic", StringComparison.Ordinal));
 
     private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
     {

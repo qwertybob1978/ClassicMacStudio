@@ -51,6 +51,9 @@ public sealed class BasicProgram
 
     public bool UsesFiles { get; set; }
 
+    /// <summary>Set by the graphics statements and POINT: the program links the graphics library.</summary>
+    public SourcePos? GraphicsAt { get; set; }
+
     /// <summary>The source files, main program first; libraries are named <c>&lt;name.bas&gt;</c>.</summary>
     public List<string> Files { get; } = [];
 }

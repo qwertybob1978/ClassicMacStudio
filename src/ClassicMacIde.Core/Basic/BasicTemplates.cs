@@ -12,8 +12,9 @@ public static class BasicTemplates
     public const string AdventureId = "basic-adventure";
     public const string WindowId = "basic-window";
     public const string CConsoleId = "c-console";
+    public const string GraphicsId = "basic-graphics";
 
-    public static bool Handles(string templateId) => templateId is ProgramId or AdventureId or WindowId or CConsoleId;
+    public static bool Handles(string templateId) => templateId is ProgramId or AdventureId or WindowId or CConsoleId or GraphicsId;
 
     /// <summary>The templates of a platform's hardware profile; none where RetroBASIC does not build.</summary>
     public static IReadOnlyList<RetroProjectTemplate> For(string platformId, string hardwareId, RetroSoftwareType softwareType)
@@ -29,6 +30,12 @@ public static class BasicTemplates
                 "A window with a menu, buttons, a list and a slider in BASIC: the desktop's window where the machine has one.",
                 RetroSoftwareType.Desktop),
         };
+        if (BasicTargets.HasGraphics(platformId, hardwareId))
+        {
+            templates.Add(new(GraphicsId, "RetroBASIC graphics and split screen",
+                "Hi-res lines, boxes and circles with a text panel below the picture for PRINT and INPUT.", RetroSoftwareType.Desktop));
+        }
+
         // The window library does not fit in the memory of these two.
         if (platformId is "bbc" or "vic20") templates.RemoveAll(template => template.Id == WindowId);
         // The DOS build script of C projects builds the FreeRTOS GUI, so the console program is for the other platforms.
@@ -54,7 +61,7 @@ public static class BasicTemplates
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
         if (basic)
         {
-            var source = templateId switch { AdventureId => "adventure.bas", WindowId => "window.bas", _ => "program.bas" };
+            var source = templateId switch { AdventureId => "adventure.bas", WindowId => "window.bas", GraphicsId => "graphics.bas", _ => "program.bas" };
             files["main.bas"] = Read(source).Replace("{name}", Printable(projectName));
         }
         else

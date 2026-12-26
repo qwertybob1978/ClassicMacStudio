@@ -1106,7 +1106,7 @@ and `SourceRetroPlatform` call it with one line each. The C sources are embedded
 | `wp_dos_events.c` | LVGL `user_events.c` for the DOS form; `platforms/dos/runtime/gui.c` has a key ring (`gui_read_key`, `gui_set_escape_exits`) and `build.bat` compiles `user_sources.txt` entries (also from `generated`) |
 | `wp_dos_text.c` | text-mode build, `build.bat` branch `:BuildTextProgram` when `generated\wp_dos_text.c` exists |
 | `wp_amiga.c` | LVGL application; the generated `form.c` calls the optional weak hook `form_ready()` after `form_create`. Uses `lv_snprintf` because libnix `printf` needs `mathieeedoubbas.library` |
-| `wp_c64_events.c` | petwin `user_events.c`; re-initialises petwin with the lower-case charset (resets `pwf_desktop.shown`). cc65 translates character literals to PETSCII, so the document holds ASCII and only numeric codes are used for conversion |
+| `wp_c64_events.c` | petwin `user_events.c`; re-initialises petwin with the lower-case charset (resets `pwf_desktop.shown`). cc65 translates character literals to PETSCII, so the document holds ASCII and only numeric codes are used for conversion. File names go to `fopen` bare: cc65 adds drive, type and mode and replaces an existing file, and a `@0:` prefix would become part of the name |
 | `wp_apple2_main.c` | `apple2enh` 80-column MouseText UI. `SourceBuildPlan` selects the cc65 `apple2enh` target when a source includes `<apple2enh.h>` and deletes the template utilities to make room on the ProDOS disk |
 | `wp_cpm_main.c` | terminal abstraction (ANSI, `WP_TERM_ADM31` for the C128 console); `-DWP_HOST` builds it for a host terminal |
 
@@ -1537,14 +1537,38 @@ The asset is `.cmsplit` (JSON, `SplitScreenDocument`: split row, two parts with 
 and colour lines); `ToHeader` writes `split_screen.h` and `SplitScreenProject.Refresh` rewrites it on save. The editor is
 `MainWindow.SplitScreen.cs` with `SplitScreenCanvas`.
 
+**Bitmap graphics (`c64gfx`).** `platforms/c64/c64gfx/` (embedded as `c64gfx/*`, `C64BitmapLibrary`) is the C graphics
+layer of the C64, C64 Ultimate and C128 40 column screen: `c64gfx_open` (hi-res or multicolour), `c64gfx_plot`, `line`,
+`box`, `bar`, `circle`, `text`, `point`, `c64gfx_split` with a text panel (`c64gfx_panel_put/print/scroll`), all on top
+of `splitscreen`. VIC bank 2: matrix `$8C00`, ROM character set `$9800`, bitmap `$A000`. A build whose sources hold
+`c64gfx.c` is linked with `__HIMEM__=$8C00` (`SourceBuildPlan`), so a program that does not fit fails at link time. A C
+program adds `C64BitmapLibrary.Files()` (the five library files) to its `src/`; `c64gfx.h` documents every function.
+
+**RetroBASIC graphics.** `SCREEN`, `SPLIT`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `DRAWTEXT` and `POINT` map one to one onto
+`Basic/Runtime/retro_graphics.h`, a C library that also works without BASIC: CGA colour numbers as in `retro_console`,
+and the panel takes over the console through `rcon_hw_panel` (`retro_console_hw.h`), so `PRINT`, `INPUT` and `CLS` work
+under the picture. The parser makes a `GraphicsStmt`, the binder requires the `graphics` capability
+(`BasicTargets.HasGraphics`), the emitter adds the `graphics` module and sets `rb_screen_hook` so that `END` and run time
+errors restore the text screen first. `BasicBuild.Translate` adds the libraries to the stage.
+
 **Dual screen.** `DualScreenEditions` defines the profiles `c128-native-dual-d` and `-dcr`, the templates offered and the
 files added: `dualscreen.[ch]` (`platforms/c64/dualscreen/`), the REU driver, `dualscreen_config.h` (which screen shows the
 manual) and `manual.cmmanual` (`ManualDocument`). `ManualDocument.Export(columns)` writes `MAN1`, columns, rows, page
 count, then from offset 256 the pages as screen codes. REU layout: `$010000` manual, `$020000` game tiles (64 bytes each),
 from bank 16 one bank per document slot. The build assembles `ReuCartridge.C128Loader` (bank 0 loader, then the data, then
 the program, 16 KB banks, C128 cartridge header type "Magic Desk 128"): the loader checks the REU, copies the manual by DMA,
-copies the program to `$1C01` and calls it. Games move the C stack under `$8800` and keep their tiles in the REU
+copies the program to `$1C01` and calls it. A game is offered when its variables end below `$8500` (a test builds each and reads the linker map). Games move the C stack under `$8800` and keep their tiles in the REU
 (`retro_gfx_c64.c` under `DUAL_SCREEN`), as their screen and bitmap sit at `$8800`-`$BFFF`.
+
+**Bitmap manual pages (C128DCR).** When the DCR profile's manual is on the VDC, `dualscreen_config.h` defines
+`DS_BITMAP`. `ManualDocument.Layout` takes the rows each `@picture` needs, `ManualBitmap` renders the pages (UNSCII font of
+`retro_hgr_font.h`, pictures from `manual_art.cmsprites`) into 16,000 bytes of pixels and 2,000 attribute bytes (ink in
+the low nybble, RGBI), and the loader puts `MANB`, a page count and from offset 256 the pages at REU `$040000`
+(`ReuCartridge.C128Loader` takes a second block; each 16 KB cartridge bank has its own REU address). `dualscreen.c` sets
+bit 4 of VDC register 28, checks that four addresses 16 KB apart do not alias, copies a page through the CPU (REU DMA
+cannot reach the VDC) into one of three 18 KB areas and shows it with the display and attribute start registers
+(register 25 = `$C0` or above). Games define `DS_NO_DOCUMENTS`, which leaves out the document functions: their memory
+is short (BSS must end below `$8500`, under the C stack at `$8800`).
 
 **Mars Conquest, large tiles.** Template `mars-conquest-large+gfx` (C64 Ultimate profiles) is the Ultimate edition with
 `MARS_LARGE`: `mars_large.c` replaces the character renderer by a multicolour bitmap (VIC bank 3: screen `$CC00`, bitmap
@@ -1553,6 +1577,11 @@ copies the program to `$1C01` and calls it. Games move the C stack under `$8800`
 export writes `mars_large_art.inc`, 40 bytes a tile after a 16 byte `MLT1` header; `MarsBoot.Ultimate` puts it in its own
 8 KB bank of the Magic Desk cartridge and copies it to REU bank 3 before starting the program. The team colours of the
 opponent are remapped by the export (light green to red, green to brown).
+
+Frames 2 to 4 of the `rock` sprite are variants of open rock. The export appends them after the structure stamps and
+defines `MARS_ART_ROCKS` and `MARS_ART_ROCK_COUNT` in `mars_art.h`; `mars_art_for` (`mars_view.h`) picks one from the map
+position, so a place always looks the same. A project with a single frame gets no variants. The atlas holds at most 127
+tiles.
 
 Tests: `tests/ClassicMacIde.Core.Tests/Commodore/SplitAndDualScreenTests.cs` (documents, headers, profiles, cartridges, and
 builds with cc65 into `.local-tools/compile-tests/`).
@@ -1619,6 +1648,11 @@ word processor (`Apps/wp_small.c` over `wp_core`) draw through the terminal laye
 Atari and VIC-20, `ss_term_zx.c` (ROM font, keyboard matrix) on the Spectrum. The Spectrum saves with `zx_tape.c` (ROM
 tape routines) and `ss_zx_file.c`, and its application builds use `-zorg=24576`. `SpreadsheetApp.AppliesTo` and
 `WordProcessorTemplate` decide which profiles are offered. `SmallComputerAppTests` creates and builds every one.
+
+**C128 80 columns.** `petwin.c` fills rectangles on the VDC with its block repeat (register 30), which makes redrawing a
+form usable, and runs at 2 MHz (`fast()` in `pw_open`, `slow()` in `pw_done`). The conio terminal `ss_term_cc65.c` does
+the same when the screen is 80 columns wide (never for dual screen editions, whose other screen is in use), and
+`SourceBuildPlan` defines `TERM_C128_80` for the `c128-native-80` profile so that it switches to the VDC itself.
 
 **Forms.** `ClassicComputerForms` wraps `PetwinFormSupport` with the machine's width. `PetwinCodeGenerator.ColumnsOf` and
 `RowsOf` give 40 x 24, 32 x 24 and 22 x 23; `PetwinWidgetCatalog.CreateRegistry(columns, rows)` cuts default widget sizes

@@ -17,7 +17,7 @@ box before it ends.
 
 ## Not available yet
 
-Graphics, sprites, sound and music statements, joystick and mouse input, the loading of designer forms
+Graphics on machines other than the Commodore 64 and 128, PAINT, sprites, sound and music statements, joystick and mouse input, the loading of designer forms
 (FORM LOAD), floating point, LONG, TYPE, ENUM, ON ERROR, PRINT USING, random-access and binary files, serial ports,
 PEEK, POKE, ports and platform libraries are planned for later releases. Using one of their words gives a message
 that says so.
@@ -996,10 +996,10 @@ Clears the screen.
 **Syntax**
 
 ```text
-CLS
+CLS [what]
 ```
 
-**Arguments:** None.
+**Arguments:** With graphics only: 0 or none clears the picture and the panel, 1 the picture, 2 the panel.
 
 **Returns:** Nothing.
 
@@ -1268,6 +1268,217 @@ PRINT "ab"; POS(0)
 ```
 
 **Related:** CSRLIN
+
+## Graphics
+
+Bitmap graphics on the VIC-II, with a text panel below the picture when the screen is split. They are a mapping onto the
+C library `retro_graphics` (see the developer manual), which C programs can use too. `HAS("graphics")` is -1 where they
+work; on other machines these statements are errors, so put them under `#IF HAS("graphics")` in portable programs. A
+program uses either windows or graphics. Colours are the sixteen CGA numbers of COLOR. The picture disappears when the
+program ends: use SLEEP first.
+
+### SCREEN
+
+Shows an empty picture, or returns to the text screen.
+
+**Syntax**
+
+```text
+SCREEN mode [, background]
+```
+
+**Arguments:** `mode`: 0 text, 1 hi-res 320 x 200 (two colours in each 8 x 8 cell), 2 multicolour 160 x 200 (three colours and the background in each cell). `background`: the picture's colour, black when left out.
+
+**Returns:** Nothing.
+
+**Machines:** Commodore 64, C64 Ultimate and C128 in 40 columns.
+
+**Notes:** Another mode, or a program that reaches into the screen memory, is error 5. The picture covers the whole screen, so PRINT is not visible until SPLIT. Program, variables and stack must fit below address $8C00 (about 32 KB).
+
+**Example**
+
+```basic c64
+SCREEN 1, 1
+PSET (160, 100), 15
+SLEEP
+```
+
+**Related:** SPLIT, PSET, CLS
+
+### SPLIT
+
+Gives the rows from `row` on to a text panel below the picture; 0 gives the picture the whole screen again.
+
+**Syntax**
+
+```text
+SPLIT row
+```
+
+**Arguments:** `row`: the first text row of the panel, 1 to 24, or 0.
+
+**Returns:** Nothing.
+
+**Machines:** Commodore 64, C64 Ultimate and C128 in 40 columns.
+
+**Notes:** PRINT, INPUT, LOCATE, COLOR and CLS work in the panel, which wraps and scrolls on its own; rows count from the top of the panel. The picture above keeps its pixels. Without a picture or with another row it is error 5.
+
+**Example**
+
+```basic c64
+SCREEN 1
+SPLIT 17
+PRINT "below the picture"
+SLEEP
+```
+
+**Related:** SCREEN, LOCATE
+
+### PSET, PRESET
+
+PSET draws a pixel, PRESET erases one.
+
+**Syntax**
+
+```text
+PSET (x, y) [, color]
+PRESET (x, y)
+```
+
+**Arguments:** `x` 0 to 319 (hi-res) or 0 to 159 (multicolour), `y` 0 to 199. Without a colour the last one used is taken (white at first).
+
+**Returns:** Nothing.
+
+**Machines:** Commodore 64, C64 Ultimate and C128 in 40 columns.
+
+**Notes:** Pixels outside the picture are left out. In hi-res a second colour in a cell recolours the cell's pixels.
+
+**Example**
+
+```basic c64
+SCREEN 1
+PSET (10, 10), 14
+PRESET (10, 10)
+SLEEP
+```
+
+**Related:** LINE, POINT
+
+### LINE
+
+Draws a line, a rectangle (B) or a filled rectangle (BF).
+
+**Syntax**
+
+```text
+LINE (x1, y1)-(x2, y2) [, [color] [, B | BF]]
+```
+
+**Arguments:** Two corners, a colour, and B for the outline or BF for the filled rectangle.
+
+**Returns:** Nothing.
+
+**Machines:** Commodore 64, C64 Ultimate and C128 in 40 columns.
+
+**Notes:** `LINE INPUT` is another statement: it reads a line of text.
+
+**Example**
+
+```basic c64
+SCREEN 1
+LINE (0, 0)-(319, 199), 15
+LINE (10, 10)-(100, 60), 14, B
+LINE (120, 10)-(200, 60), , BF
+SLEEP
+```
+
+**Related:** PSET, CIRCLE
+
+### CIRCLE
+
+Draws a circle.
+
+**Syntax**
+
+```text
+CIRCLE (x, y), radius [, color]
+```
+
+**Arguments:** Centre, radius in pixels of the hi-res screen, colour.
+
+**Returns:** Nothing.
+
+**Machines:** Commodore 64, C64 Ultimate and C128 in 40 columns.
+
+**Notes:** In multicolour the horizontal pixels are twice as wide, so the circle is drawn half as many pixels wide and stays round.
+
+**Example**
+
+```basic c64
+SCREEN 1
+CIRCLE (160, 100), 80, 7
+SLEEP
+```
+
+**Related:** LINE
+
+### DRAWTEXT
+
+Writes text into a hi-res picture at a character position.
+
+**Syntax**
+
+```text
+DRAWTEXT row, column, text$ [, color]
+```
+
+**Arguments:** `row` 1 to 25, `column` 1 to 40, as for LOCATE.
+
+**Returns:** Nothing.
+
+**Machines:** Commodore 64, C64 Ultimate and C128 in 40 columns.
+
+**Notes:** Only on SCREEN 1; on another screen it is error 5. Text outside the picture is left out.
+
+**Example**
+
+```basic c64
+SCREEN 1
+DRAWTEXT 2, 3, "Score", 15
+SLEEP
+```
+
+**Related:** LOCATE, SCREEN
+
+### POINT
+
+The colour at a pixel.
+
+**Syntax**
+
+```text
+POINT(x, y)
+```
+
+**Arguments:** A position in the picture.
+
+**Returns:** The CGA colour number (the nearest one for VIC colours without an equivalent), or -1 without a picture.
+
+**Machines:** Commodore 64, C64 Ultimate and C128 in 40 columns.
+
+**Notes:** Outside the picture it is the background colour.
+
+**Example**
+
+```basic c64
+SCREEN 1
+PSET (5, 5), 14
+c = POINT(5, 5)
+SCREEN 0
+PRINT c
+```
+
+**Related:** PSET
 
 ## Numbers
 
@@ -2144,7 +2355,7 @@ HAS("name")
 
 **Machines:** All.
 
-**Notes:** Names: color, sound, timer. graphics, joystick, paddle, mouse, windows, files, float, ports, memory, serial and printer are known and answer 0 in this release.
+**Notes:** Names: color, sound, timer, files, windows, graphics (Commodore 64, C64 Ultimate, C128 in 40 columns). joystick, paddle, mouse, float, ports, memory, serial and printer are known and answer 0 in this release.
 
 **Example**
 

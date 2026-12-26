@@ -234,8 +234,8 @@ of the template.
 ### RetroBASIC projects
 
 RetroBASIC is a BASIC that ClassicStudio compiles for the machine you choose. You write BASIC only; there is no
-interpreter on the target. It does text programs, text files and applications with windows; graphics for games are not
-there yet. The [RetroBASIC reference](retrobasic-reference.md) describes every statement and function, with an example
+interpreter on the target. It does text programs, text files, applications with windows and, on the Commodore 64
+and 128, bitmap graphics; sprites and sound for games are not there yet. The [RetroBASIC reference](retrobasic-reference.md) describes every statement and function, with an example
 for each.
 
 1. **File > New**: pick the platform and hardware, the software type **Desktop application**, then **RetroBASIC
@@ -252,6 +252,21 @@ for each.
    C project of that machine. The built program is in `build/`. When a program is too large for the machine, the output
    says what to reduce.
 4. To build without the IDE: `cms-test basic check MyProgram.cmideproj` or `cms-test basic build MyProgram.cmideproj`.
+
+#### Graphics and a split screen (C64, C64 Ultimate, C128 in 40 columns)
+
+1. **File > New** with the C64 (PAL), a C64 Ultimate or the C128 in 40 columns, then **RetroBASIC graphics and split
+   screen**.
+2. `SCREEN 1` shows a 320 x 200 picture (`SCREEN 2` a 160 x 200 multicolour one). Draw with `PSET`, `LINE` (add `B` or
+   `BF` for rectangles), `CIRCLE` and `DRAWTEXT`.
+3. `SPLIT 17` keeps rows 1 to 17 for the picture; `PRINT` and `INPUT` use the panel below. `SPLIT 0` gives the picture
+   the whole screen again, `SCREEN 0` returns to the text screen. End with `SLEEP`, or the picture is gone at once.
+4. **Build & Run**. The statements are described in the [reference](retrobasic-reference.md#graphics).
+
+![A RetroBASIC picture with a text panel on the C64](images/commodore/basic-graphics.png)
+
+The same functions are in C: add `retro_graphics.c` (or only the `c64gfx` library) to a C program, see the developer
+manual.
 
 #### A window application
 
@@ -677,7 +692,9 @@ offered for the C64 (PAL), the C64 Ultimate and the C128 in 40 columns.
 ![The split screen program on a C64](images/commodore/split-screen.png)
 
 In your own C program call `split_start(row, &top, &bottom)` once, change the line with `split_set_row` and end with
-`split_stop` (see `splitscreen.h`). RetroBASIC has no statement for it: its C64 target has no graphics layer yet.
+`split_stop` (see `splitscreen.h`). For drawing in the picture part from C there is the `c64gfx` library
+(`platforms/c64/c64gfx`); RetroBASIC uses both through `SCREEN` and `SPLIT`, see
+[RetroBASIC projects](#retrobasic-projects).
 
 ### Dual screen (C128D and C128DCR)
 
@@ -686,11 +703,12 @@ columns, the RGBI output). The dual screen editions put the program on one scree
 
 | Profile | Video memory | Templates |
 |---|---|---|
-| Commodore 128D, dual screen | 16 KB VDC | Spreadsheet, Word processor, Flip Fields, Twenty-one Table, Depot Shift (graphics) |
+| Commodore 128D, dual screen | 16 KB VDC | Spreadsheet, Word processor, and the graphics editions of Flip Fields, Twenty-one Table, Depot Shift, Breakwater Ledger, Touchline Cup, Vector Arena, Pong Duel, Kiln Circuit and Lucky Reels |
 | Commodore 128DCR, dual screen | 64 KB VDC | the same |
 
 * The spreadsheet and word processor run on the 80-column screen and the manual is on the 40-column screen.
-* The games run on the 40-column screen and the manual is on the 80-column screen.
+* The games run on the 40-column screen and the manual is on the 80-column screen. The real-time games (Pong Duel,
+  Kiln Circuit, Vector Arena) redraw the whole picture every step, as in their C64 editions, and flicker.
 
 **Set up the two screens.** Connect the RGBI (TTL) output to an 80-column monitor and the composite or S-Video output to a
 second monitor or TV (or use a monitor with both inputs and switch between them). Each program selects its own screen,
@@ -714,6 +732,18 @@ of a page is its heading and a text longer than a screen continues on the next o
 screen exactly as the program lays it out, set the key line in **Footer**, then **Save** and build.
 
 ![The Manual editor](images/commodore/manual-editor.png)
+
+**Bitmap manual pages (C128DCR).** A game made with the **C128DCR** profile draws its manual on the 80-column screen as
+640 x 200 bitmap pages, using the DCR's 64 KB of video memory: the heading is twice as large and pages can carry
+pictures. Three pages stay in video memory, so turning back to them is instant; a new page takes about a second. A line
+`@picture name` in the manual shows the sprite `name` of `assets/sprites/manual_art.cmsprites` (its first frame, centred;
+at most 640 x 160 pixels; palette index 0 is transparent and each 8 x 8 cell takes one colour), drawn in the **Sprites**
+editor. Tick **Bitmap pages (C128DCR)** in the Manual editor to see the pages as they will look. The D profile, and a
+machine with 16 KB, shows the text pages, without the pictures.
+
+![A bitmap manual page on the 80-column screen](images/commodore/dual-bitmap-manual.png)
+
+![The Touchline Cup manual](images/commodore/dual-manual-touchline.png)
 
 
 ## 5. Editing assets
@@ -1407,6 +1437,19 @@ Choose the hardware **Amiga 1200, Workbench window, high resolution** in the sam
 See the [formula and file format reference](spreadsheet-formulas.md),
 the [save and open procedure](platforms-and-examples.md#save-and-open-are-tested) and the [platform guides](#platforms)
 for display limits and controls.
+
+### Spreadsheet and word processor on the Commodore 128 in 80 columns
+
+1. In **File > New Project** choose **C64 / C128**, then **Commodore 128 (native) - VDC 80-column text**, then
+   **Desktop > Spreadsheet** or **Desktop > Word processor**. A dual screen D or DCR is not needed.
+2. Connect the monitor to the RGBI (80 column) output and choose **Build & Run**. The program switches to the
+   80 column screen by itself and runs at 2 MHz; the 40 column screen stays blank until you quit.
+3. The word processor holds 2,600 characters here (6,000 on the C64). **F7** saves, **C=+O** opens; documents are
+   sequential files on the current drive, and saving under an existing name replaces the file. In the spreadsheet,
+   **/S** saves and **/L** loads.
+
+![Word processor on a C128 in 80 columns](images/commodore/c128-wordprocessor-80.png)
+![Spreadsheet on a C128 in 80 columns](images/commodore/c128-spreadsheet-80.png)
 
 ## Real-time game templates and their editors
 

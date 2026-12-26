@@ -4,6 +4,8 @@ Depot Shift
 The depot is on the 40 column screen. These pages are on the 80 column screen. Turn them with F5 and F7 at any time.
 
 Push every crate onto a goal square. The worker pushes one crate at a time and cannot pull.
+
+@picture push
 ---
 Controls
   W A S D  walk and push

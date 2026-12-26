@@ -74,3 +74,10 @@ Offered on the Spectrum 48K and 128K and on the Atari 800 and 800XL. See [Atari 
 On these screens Touchline Cup runs on the whole native 1-bit screen (720 x 348 and 512 x 342) with pictures of its own.
 Edit them in **touchline_herc.cmsprites** (cells of 22 x 14 pixels) and **touchline_mac.cmsprites** (16 x 14); 0 is black,
 1 is lit and 2 is transparent.
+
+## Commodore 128D and 128DCR, two screens
+
+The dual screen edition shows the game on the 40-column screen and its instructions on the 80-column screen; F5 and F7
+turn the pages. It needs a 16 MB REU and runs from its cartridge image. Edit the pages in `assets/manual/manual.cmmanual`
+and, for the C128DCR bitmap pages, the pictures in `assets/sprites/manual_art.cmsprites` (see the
+[user manual](../../../../userManual.md#dual-screen-c128d-and-c128dcr)).

@@ -32,4 +32,19 @@ void rcon_hw_beep(void);
 /* Keys read so far plus polls: part of the entropy. */
 extern unsigned int rcon_polls;
 
+/* Reads the size from the backend again and moves to the top left: after the text area changed. */
+void rcon_resize(void);
+
+/* A text area another library owns, replacing the whole screen: retro_graphics' panel under a picture. Only the
+ * Commodore 64 and 128 backend uses it. */
+typedef struct rcon_panel {
+    unsigned char (*rows)(void);                                        /* at least 1 */
+    void (*put)(unsigned char column, unsigned char row, char c);       /* ASCII */
+    void (*scroll)(void);
+    void (*clear)(void);
+    void (*color)(unsigned char foreground, unsigned char background);  /* CGA numbers or RCON_KEEP */
+} rcon_panel;
+
+extern const rcon_panel *rcon_hw_panel;
+
 #endif

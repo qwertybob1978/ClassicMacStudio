@@ -1,0 +1,27 @@
+footer: F5 back   F7 next
+---
+Kiln Circuit
+The game is on the 40 column screen. These pages are on the 80 column screen. Turn them with F5 and F7 at any time.
+
+Ochre and Basalt box on a brick furnace floor. Win two heats to take the circuit. A knockout or the higher health wins a heat; a tie replays it.
+
+@picture boxers
+---
+Start screen
+  M        one player against the computer, or two players
+  H        step through the five computer boxers
+  E        start
+  Q        quit
+---
+Controls          Ochre    Basalt
+  left and right  A D      J L
+  punch           E        U
+  kick            F        I
+  block           G        O
+  spark           R        P
+V turns the sound on or off.
+---
+Advice
+The punch starts quickly, the kick reaches farther. Each fighter has two sparks per heat.
+
+A block takes part of the damage, so block, then answer with a punch. The two strongest computer boxers block what they see coming.
