@@ -121,7 +121,13 @@ Graphics games, the word processor and the spreadsheet run side by side, each in
 ([user manual](docs/userManual.md#ms-dos-panels-multitasking-window-system), [design and limits](docs/dos-multitasking.md)).
 
 A **Tracker** window and the **Tune Deck** music player play the bundled songs on the sound card set in the Control Panel
-while other programs run. An Amiga 500/1200 version of Panels is [designed](docs/amiga-panels.md), not built.
+while other programs run.
+
+**Amiga Panels** is a first edition of the same desktop for the Amiga 500 and 1200: the build writes a floppy that starts
+straight into it ([user manual](docs/userManual.md#amiga-panels), [state and plan](docs/amiga-panels.md)). It does not
+yet have the games, File Manager, Tracker or Tune Deck.
+
+![Amiga Panels on an Amiga 1200](docs/images/amiga-panels.png)
 
 | Tracker | Tune Deck |
 |---|---|

@@ -89,7 +89,7 @@ The stack of the task lost about 150 words in `use_stack`: the 300 bytes of `buf
 ## Stack overflow
 
 With `configCHECK_FOR_STACK_OVERFLOW` set to 2, the kernel checks at each task switch whether the end of the stack was
-written over. If so, it calls your hook function. The hook of Panels leaves the graphics mode and stops the computer,
+written over. If so, it calls your hook function. The hook of Panels silences the music, leaves the graphics mode and stops the computer,
 because memory can no longer be trusted:
 
 <!-- quote: platforms/dos/desktop/dwm_shell.c -->
@@ -98,6 +98,7 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
 {
     (void)task;
     _disable();
+    if (dwm_music_halt != NULL) dwm_music_halt();
     dwm_video_shutdown();
     cprintf("DWM: stack overflow in task %s. Please restart the computer.\r\n", name);
     for (;;) { }

@@ -89,6 +89,26 @@ public sealed record SourceBuildPlan(
                 break;
             }
 
+            case AmigaPanelsPlatform.PlatformId:
+            {
+                program = Path.Combine(buildDirectory, name.ToLowerInvariant() + ".adf");
+                runner = "amiga";                   // WinUAE, booting the floppy the build writes
+                if (AmigaGccToolchain.Locate(environment) is { } compiler)
+                {
+                    var objects = Path.Combine(buildDirectory, "panels");
+                    steps.Add(AmigaPanelsPlatform.CreateBuild(compiler, repositoryRoot, objects));
+                    var floppy = program;
+                    post.Add(() => File.WriteAllBytes(floppy,
+                        AmigaPanelsPlatform.CreateFloppy(File.ReadAllBytes(Path.Combine(objects, "Panels")), projectDirectory)));
+                }
+                else
+                {
+                    missing.Add("amiga-gcc in WSL (run .local-tools/amiga-build.sh to build it into ~/amiga/opt)");
+                }
+
+                break;
+            }
+
             case "c64":
             case "c64u":
             {
@@ -471,7 +491,8 @@ public sealed record SourceBuildPlan(
                 throw new ArgumentException($"Platform '{platformId}' has no source build.", nameof(platformId));
         }
 
-        if (sources.Length == 0)
+        // Amiga Panels is built from the runtime's sources; its projects hold settings only.
+        if (sources.Length == 0 && platformId != AmigaPanelsPlatform.PlatformId)
         {
             missing.Add("a C source file in the src folder");
         }

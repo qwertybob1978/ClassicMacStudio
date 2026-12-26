@@ -483,7 +483,8 @@ public sealed class WinUaeRunner : IEmulatorRunner
         return Directory.Exists(Path.Combine(system, "Libs")) && Directory.Exists(Path.Combine(system, "C")) ? system : null;
     }
 
-    public bool Supports(MacTargetProfile profile) => profile.PlatformId == PlatformId;
+    public bool Supports(MacTargetProfile profile) =>
+        profile.PlatformId == PlatformId || profile.PlatformId == AmigaPanelsPlatform.PlatformId;
 
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
@@ -495,6 +496,16 @@ public sealed class WinUaeRunner : IEmulatorRunner
         var playsMusic = File.Exists(Path.Combine(request.ProjectDirectory, "src", "game_sound.h")) ||
             Sound.ModTrackerProject.IsSoundProject(Path.Combine(request.ProjectDirectory, "src"));
         var machine = Source.AmigaGraphics.MachineForProfile(request.Profile.Id);
+        if (request.Profile.PlatformId == AmigaPanelsPlatform.PlatformId)
+        {
+            // Amiga Panels boots its own floppy (the build wrote it) on every machine: no folder, no Workbench.
+            var lines = CreateConfig(request.Profile.Id, files, programFolder).Split("\r\n")
+                .Where(line => !line.StartsWith("filesystem2=", StringComparison.Ordinal) && line.Length > 0)
+                .Append($"floppy0={request.ProgramPath}");
+            File.WriteAllText(configPath, string.Join("\r\n", lines) + "\r\n");
+            return new EmulatorLaunch(executable, [$"-config={configPath}"], request.ProjectDirectory);
+        }
+
         var bootDisk = Path.Combine(programFolder, "amiga-run-boot.adf");
         File.WriteAllText(configPath, CreateConfig(request.Profile.Id, files, programFolder, machine.BootsFromFolder ? null : bootDisk, playsMusic));
         // DH2: is mounted by CreateConfig on every machine that boots from a folder (Kickstart 2.0+); the startup script must use exactly the same rule, or a
