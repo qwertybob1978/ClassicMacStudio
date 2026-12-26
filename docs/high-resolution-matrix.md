@@ -15,11 +15,11 @@ higher usable mode), **other** (left to another task).
 | Atari ST/STE, mono monitor | text editions, Mars Conquest; mono window editions with dithered art | 640 x 400, native 1-bit art full screen | done, see below |
 | Atari ST/STE, colour | 320 x 200, 16 colours | 640 x 200 has 4 colours only | none |
 | Macintosh Plus, SE, Classic | 512 x 342 1-bit native art | (already native) | done earlier |
-| Macintosh colour | 256 x 192 scaled by 1 or 2 | 640 x 480 with 16 x 16 cells | open |
+| Macintosh colour | 256 x 192 scaled by 1 or 2 | 640 x 480 with 16 x 16 cells | done, see below |
 | DOS Hercules | 720 x 348 1-bit native art | (already native) | done earlier |
 | DOS VGA | mode 13h, 320 x 200 | 640 x 480, 16 colours | done, see below |
 | Acorn Risc PC | 320 x 256 class mode | 640 x 480, 256 colours | done, see below |
-| Acorn Archimedes | 320 x 256 class mode | 640 x 480 needs a VGA monitor and more memory | open |
+| Acorn Archimedes | 320 x 256 class mode | 640 x 480, 256 colours, with a VGA monitor (A440) | done, see below |
 | Commodore 128, 80 column | VDC text and spreadsheet editions | VDC 640 x 200 games | open (the C128 dual screen work is separate) |
 | Commodore 64, C64 Ultimate | VIC-II 320 x 200 (bitmap) | none | none |
 | MSX2 | screen 5, 256 x 192 | screen 7, 512 x 212 | open |
@@ -33,25 +33,40 @@ higher usable mode), **other** (left to another task).
 
 Mode 12h, profile `dos-80386-vga-hires`, with the same colour art as the Amiga editions: all games with native art plus
 Vector Arena, Crypt Delve and Pong Duel (22 programs) done. The spreadsheet already used 640 x 480; the word processor is
-the 80 column text program. Mars Conquest, HCM, Lantern Reach, Thistle Raid: open, no art at this size; Ridgefall stays
+the 80 column text program. Both were built for this profile and run in DOSBox with some typing. Mars Conquest, HCM, Lantern Reach, Thistle Raid: open, no art at this size; Ridgefall stays
 320 x 200. Every game was built with Open Watcom and started in DOSBox 0.74 for one screenshot; none was played, PCem and
 sound were not checked.
 
 ## Atari ST monochrome, 640 x 400
 
 The games that have 1-bit art (the Macintosh set, 16 x 14 pixel cells), plus Vector Arena, Crypt Delve and Pong Duel
-(lines and text) and Mars Conquest (its own art): done. HCM, Lantern Reach and Thistle Raid: open, no 1-bit art. The
+(lines and text) and Mars Conquest (its own art): done. Lantern Reach and Thistle Raid: done (native 1-bit drawing at
+640 x 400; Thistle Raid uses its 1-bit art at its real size; started in Hatari ST with a few key presses, not played
+through). HCM: open, no 1-bit art. The
 word processor, spreadsheet and text games already used 640 x 400. Each graphical edition was run in Hatari (ST, EmuTOS)
 for one screenshot; none was played, and the STE profile was not run.
 
 ## Risc PC, 640 x 480
 
 Mode 28, profile `riscpc-hires`: the games with native art plus Vector Arena, Crypt Delve and Pong Duel done; the two
-applications are offered as Wimp tasks. Mars Conquest, HCM, Lantern Reach and Thistle Raid: open. Every game was built
-and started once in RPCEmu (RISC OS 5.30, Risc PC 610); none was played. 21 of the 23 drew their screen. Not confirmed:
-Touchline Football (the screen stayed black) and Crypt Delve (it stayed at "Generating floor..."). The standard
-320 x 256 editions of both looked the same in the same setup, so the cause is not in the high-resolution code; it is
-open. The two Wimp applications were built but not run at this profile; the LVGL form was neither built nor run.
+applications are offered as Wimp tasks. Mars Conquest, HCM, Lantern Reach and Thistle Raid: open. Every game was built and started
+in RPCEmu (RISC OS 5.30, Risc PC 610), with a few key presses; all 23 drew their screen and reacted. None was played
+through and sound was not checked. The two Wimp applications and the LVGL form were run too. Touchline Football and
+Crypt Delve first hung in every edition (the wait for the vertical blank did not return); that is fixed in the runtime.
+
+## Archimedes, 640 x 480
+
+Mode 28, profile `arc-a440-vga` (ARM3, 4 MB, VGA monitor): the same 23 games as the Risc PC. All were built and started
+in ArcEm with the ArcLibre ROM, with a few key presses; none was played through. Mars Conquest, HCM, Lantern Reach and
+Thistle Raid: open. A3000 (no VGA) keeps 320 x 256.
+
+## Colour Macintosh, 640 x 480
+
+Profiles Macintosh II (13 and 16 inch) and LC III: the games with native colour art plus Vector Arena, Crypt Delve and
+Pong Duel (22 programs) draw 512 x 384 in a window. All 22 were built with Retro68 and started on the LC III profile in
+Basilisk II (System 7.5.5) with a few key presses; none was played through, sound was not checked. The Mac II profiles have no emulator here.
+Mars Conquest, HCM, Lantern Reach and Thistle Raid keep their old picture (no colour art at this size); Color Classic
+and PowerBook 165c screens are too small and keep 256 x 192.
 
 ## Amiga, Workbench 3.1 high resolution
 

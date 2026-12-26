@@ -9,7 +9,8 @@ param(
         "mac-se-68k",
         "mac-plus-68k",
         "mac-color-classic-68k",
-        "mac-powerbook-165c-68k"
+        "mac-powerbook-165c-68k",
+        "mac-lc-iii-68k"
     )]
     [string]$TargetProfileId = "mac-se-68k",
     [string]$WslDistribution = "Ubuntu",
@@ -58,6 +59,12 @@ switch ($TargetProfileId) {
         $profileDepth = 8
         $defaultRomPath = "1MB ROMs/1992-10 - E33B2724 - Powerbook 160 & 165 & 165c & 180 & 180c.ROM"
     }
+    "mac-lc-iii-68k" {
+        $profileWidth = 640
+        $profileHeight = 480
+        $profileDepth = 8
+        $defaultRomPath = "1MB ROMs/1993-02 - ECBBC41C - Mac LC III.ROM"
+    }
     default {
         throw "Build & Run is not configured for target '$TargetProfileId'."
     }
@@ -66,8 +73,8 @@ if ($Emulator -eq "MiniVmac" -and $TargetProfileId -notin @("mac-se-68k", "mac-p
     throw "Mini vMac is configured only for the Macintosh SE and Macintosh Plus targets."
 }
 if ($Emulator -eq "BasiliskII" -and
-    $TargetProfileId -notin @("mac-color-classic-68k", "mac-powerbook-165c-68k")) {
-    throw "Basilisk II is configured only for the Color Classic and PowerBook 165c targets."
+    $TargetProfileId -notin @("mac-color-classic-68k", "mac-powerbook-165c-68k", "mac-lc-iii-68k")) {
+    throw "Basilisk II is configured only for the Color Classic, PowerBook 165c and LC III targets."
 }
 if ($Emulator -ne "BasiliskII" -and ($BasiliskSerialA -or $BasiliskSerialB)) {
     throw "Basilisk serial COM ports can be configured only when using Basilisk II."

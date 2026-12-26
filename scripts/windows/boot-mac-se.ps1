@@ -50,7 +50,8 @@ param(
         "mac-se-68k",
         "mac-plus-68k",
         "mac-color-classic-68k",
-        "mac-powerbook-165c-68k"
+        "mac-powerbook-165c-68k",
+        "mac-lc-iii-68k"
     )]
     [string]$TargetProfileId = "mac-se-68k",
 
@@ -68,6 +69,7 @@ $profileGeometry = switch ($TargetProfileId) {
     "mac-plus-68k" { @(512, 342, 1) }
     "mac-color-classic-68k" { @(512, 384, 8) }
     "mac-powerbook-165c-68k" { @(640, 400, 8) }
+    "mac-lc-iii-68k" { @(640, 480, 8) }
 }
 if ($GuestScreenWidth -ne $profileGeometry[0] -or
     $GuestScreenHeight -ne $profileGeometry[1] -or
@@ -78,8 +80,8 @@ if ($Emulator -eq "MiniVmac" -and $TargetProfileId -notin @("mac-se-68k", "mac-p
     throw "Mini vMac is configured only for the Macintosh SE and Macintosh Plus targets."
 }
 if ($Emulator -eq "BasiliskII" -and
-    $TargetProfileId -notin @("mac-color-classic-68k", "mac-powerbook-165c-68k")) {
-    throw "Basilisk II is configured only for the Color Classic and PowerBook 165c targets."
+    $TargetProfileId -notin @("mac-color-classic-68k", "mac-powerbook-165c-68k", "mac-lc-iii-68k")) {
+    throw "Basilisk II is configured only for the Color Classic, PowerBook 165c and LC III targets."
 }
 if ($Emulator -ne "BasiliskII" -and ($BasiliskSerialA -or $BasiliskSerialB)) {
     throw "Basilisk serial COM ports can be configured only when using Basilisk II."

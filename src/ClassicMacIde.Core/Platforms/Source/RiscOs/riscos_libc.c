@@ -53,9 +53,13 @@ int riscos_inkey(void)
     return (result >> 8) == 0 ? result & 255 : (result >> 8) == 27 ? 27 : -1;
 }
 
+/* Waits for the vertical blank by watching the counter that each VSync decrements (OS_Byte 176), for at most 4 cs.
+ * OS_Byte 19 is not used: in RPCEmu it can fail to return just after a mode change. */
 void riscos_wait_vsync(void)
 {
-    riscos_byte(19, 0, 0);
+    int count = riscos_byte(176, 0, 255) & 255;
+    unsigned long start = riscos_time();
+    while ((riscos_byte(176, 0, 255) & 255) == count && riscos_time() - start < 4) {}
 }
 
 void riscos_word(int reason, void *block)

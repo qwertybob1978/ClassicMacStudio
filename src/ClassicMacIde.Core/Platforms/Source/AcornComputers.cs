@@ -14,6 +14,9 @@ public static class AcornComputers
 
     public const string A3000 = "arc-a3000";
     public const string A440 = "arc-a440";
+    /// <summary>The Archimedes profile whose games draw native art in mode 28 on a VGA monitor.</summary>
+    public const string A440Vga = "arc-a440-vga";
+
     public const string RiscPc610 = "riscpc-610";
     public const string RiscPcStrongArm = "riscpc-sa";
     public const string A7000 = "a7000";
@@ -36,6 +39,10 @@ public static class AcornComputers
                 "VIDC1a, 256 colours from a 4096-colour palette, 8 sound channels"),
             Hardware(A440, "Archimedes A440/1 (ARM3 25 MHz, 4 MB)", "ARM3 25 MHz", 4096,
                 "VIDC1a, 256 colours from a 4096-colour palette, 8 sound channels"),
+            new(A440Vga, "Archimedes A440/1 with VGA monitor (640 x 480)", "ARM3 25 MHz", 4096,
+                "VIDC1a, mode 28: 640 x 480, 256 colours (needs a VGA or multisync monitor)",
+                new GraphicsProfile(640, 480, 8, PaletteModel.Fixed), CanBuildAndRun: true,
+                Notes: "Games with native 16 x 16 art on a 640 x 480 screen."),
         ]),
         MacArchitecture.Arm26);
 

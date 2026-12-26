@@ -4,6 +4,9 @@
  * that carries the 16 logical colours and is copied into the window. Plus/SE/Classic and other 1-bit screens:
  * the frame is ordered-dithered into a 1-bit offscreen BitMap. In both cases the 256 x 192 frame is scaled by
  * the largest integer factor that fits the screen (1..4). Only the changed rows are converted and copied.
+ *
+ * With RETRO_HIRES (colour Macs with a 640 x 480 screen or larger) the frame is 512 x 384: 16 x 16 cells with art and
+ * a font of their own, shown unscaled. Coordinates of the API stay 256 x 192.
  */
 #include <Devices.h>
 #include <Dialogs.h>
@@ -28,9 +31,21 @@
  * by the platform part below) and then takes the sprites away again, so the buffer never holds sprite pixels.
  */
 
-static unsigned char *gfx_fb;       /* 256 x 192 colour indices */
-static unsigned char *gfx_tiles;    /* 256 tiles x 64 */
-static unsigned char *gfx_under;    /* save-under for sprites, 32 x 32 per slot */
+#ifdef RETRO_HIRES
+#define HZ 2                        /* frame buffer pixels per logical pixel */
+#else
+#define HZ 1
+#endif
+#define FB_WIDTH (RETRO_GFX_WIDTH * HZ)
+#define FB_HEIGHT (RETRO_GFX_HEIGHT * HZ)
+#define CELL (8 * HZ)               /* frame buffer pixels of a cell */
+#define TILE_BYTES (CELL * CELL)
+#define UNDER_STRIDE (4 * CELL)     /* the widest sprite, 4 tiles */
+#define UNDER_BYTES ((long)UNDER_STRIDE * UNDER_STRIDE)
+
+static unsigned char *gfx_fb;       /* FB_WIDTH x FB_HEIGHT colour indices */
+static unsigned char *gfx_tiles;    /* 256 tiles x TILE_BYTES */
+static unsigned char *gfx_under;    /* save-under for sprites, UNDER_BYTES per slot */
 #include "retro_gfx_dirty.h"
 
 typedef struct GfxSprite
@@ -180,21 +195,91 @@ static void gfx_put(short x, short y, unsigned char color)
         else *out &= (unsigned char)~mask;
     } else
 #endif
-    gfx_fb[(unsigned)y * RETRO_GFX_WIDTH + (unsigned)x] = color & 15;
+    gfx_fb[(long)y * FB_WIDTH + x] = color & 15;
+}
+
+/* Puts a frame buffer pixel (not a logical one), clipped. */
+static void gfx_pixel(short x, short y, unsigned char color)
+{
+    if (x < 0 || y < 0 || x >= FB_WIDTH || y >= FB_HEIGHT) return;
+    gfx_put(x, y, color);
+    dirty_cell((unsigned char)(x / CELL), (unsigned char)(y / CELL));
 }
 
 static void gfx_plot(short x, short y, unsigned char color)
 {
+    short i, k;
     if (x < 0 || y < 0 || x >= RETRO_GFX_WIDTH || y >= RETRO_GFX_HEIGHT) return;
-    gfx_put(x, y, color);
+    for (i = 0; i < HZ; ++i)
+        for (k = 0; k < HZ; ++k) gfx_put(x * HZ + k, y * HZ + i, color);
     dirty_cell((unsigned char)(x >> 3), (unsigned char)(y >> 3));
 }
 
+#ifdef RETRO_HIRES
+static unsigned char native_tile[256];    /* 1: the id has art of its own, define_tile leaves it */
+static unsigned char font16[95][16][2];   /* a 16 x 16 font made from the 8 x 8 one (bit 7 leftmost) */
+
+static int font_bit(int c, int x, int y)
+{
+    return x < 0 || x > 7 || y < 0 || y > 7 ? 0 : (gfx_font[c][y] >> x) & 1;
+}
+
+/* The Scale2x rule keeps diagonals smooth. */
+static void smooth_font(void)
+{
+    int c, x, y;
+    for (c = 0; c < 95; ++c)
+        for (y = 0; y < 8; ++y) {
+            unsigned top = 0, bottom = 0;
+            for (x = 0; x < 8; ++x) {
+                int e = font_bit(c, x, y), b = font_bit(c, x, y - 1), d = font_bit(c, x - 1, y);
+                int f = font_bit(c, x + 1, y), h = font_bit(c, x, y + 1);
+                int e0 = e, e1 = e, e2 = e, e3 = e;
+                if (b != h && d != f) {
+                    e0 = d == b ? d : e;
+                    e1 = b == f ? f : e;
+                    e2 = d == h ? d : e;
+                    e3 = h == f ? f : e;
+                }
+                top = top << 2 | (unsigned)(e0 << 1 | e1);
+                bottom = bottom << 2 | (unsigned)(e2 << 1 | e3);
+            }
+            font16[c][2 * y][0] = (unsigned char)(top >> 8);
+            font16[c][2 * y][1] = (unsigned char)top;
+            font16[c][2 * y + 1][0] = (unsigned char)(bottom >> 8);
+            font16[c][2 * y + 1][1] = (unsigned char)bottom;
+        }
+}
+
+void retro_gfx_native_picture(unsigned char id, const unsigned char *pixels, unsigned char cells_wide, unsigned char cells_high)
+{
+    int x, y, row, i;
+    if (!gfx_tiles) return;
+    for (y = 0; y < cells_high; ++y)
+        for (x = 0; x < cells_wide; ++x) {
+            unsigned char cell = (unsigned char)(id + y * cells_wide + x);
+            unsigned char *tile = gfx_tiles + (long)cell * TILE_BYTES;
+            for (row = 0; row < 16; ++row)
+                for (i = 0; i < 16; ++i) {
+                    unsigned char c = pixels[(long)(y * 16 + row) * 16 * cells_wide + x * 16 + i];
+                    tile[row * 16 + i] = c == RETRO_TRANSPARENT ? RETRO_TRANSPARENT : (c & 15);
+                }
+            native_tile[cell] = 1;
+        }
+}
+#endif
+
 void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 {
-    unsigned char *tile = gfx_tiles + (unsigned)id * 64u;
-    unsigned char i;
-    for (i = 0; i < 64; ++i) tile[i] = pixels[i] == RETRO_TRANSPARENT ? RETRO_TRANSPARENT : (pixels[i] & 15);
+    unsigned char *tile = gfx_tiles + (long)id * TILE_BYTES;
+    short i;
+#ifdef RETRO_HIRES
+    if (native_tile[id]) return;
+#endif
+    for (i = 0; i < TILE_BYTES; ++i) {
+        unsigned char c = pixels[(i / CELL / HZ) * 8 + (i % CELL) / HZ];
+        tile[i] = c == RETRO_TRANSPARENT ? RETRO_TRANSPARENT : (c & 15);
+    }
 #ifdef RETRO_MAC_MONO_BUFFER
     if (gfx_mono) {
         unsigned char x, y, phase, colored;
@@ -223,7 +308,7 @@ void retro_gfx_clear(unsigned char color)
     if (gfx_mono) mono_fill(0, 0, RETRO_GFX_WIDTH, RETRO_GFX_HEIGHT, color);
     else
 #endif
-    memset(gfx_fb, color & 15, (unsigned)RETRO_GFX_WIDTH * RETRO_GFX_HEIGHT);
+    memset(gfx_fb, color & 15, (long)FB_WIDTH * FB_HEIGHT);
     memset(gfx_dirty, 255, sizeof gfx_dirty);
 }
 
@@ -251,14 +336,14 @@ static void gfx_blit_tile(short x, short y, const unsigned char *tile)
     }
 #endif
     if (x >= 0 && x <= RETRO_GFX_WIDTH - 8 && y >= 0 && y <= RETRO_GFX_HEIGHT - 8) {
-        for (ty = 0; ty < 8; ++ty)
-            for (tx = 0; tx < 8; ++tx)
-                if (tile[ty * 8 + tx] != RETRO_TRANSPARENT) gfx_put(x + tx, y + ty, tile[ty * 8 + tx]);
+        for (ty = 0; ty < CELL; ++ty)
+            for (tx = 0; tx < CELL; ++tx)
+                if (tile[ty * CELL + tx] != RETRO_TRANSPARENT) gfx_put(x * HZ + tx, y * HZ + ty, tile[ty * CELL + tx]);
         dirty_rect(x, y, x + 7, y + 7);
     } else {
-        for (ty = 0; ty < 8; ++ty)
-            for (tx = 0; tx < 8; ++tx)
-                if (tile[ty * 8 + tx] != RETRO_TRANSPARENT) gfx_plot(x + tx, y + ty, tile[ty * 8 + tx]);
+        for (ty = 0; ty < CELL; ++ty)
+            for (tx = 0; tx < CELL; ++tx)
+                if (tile[ty * CELL + tx] != RETRO_TRANSPARENT) gfx_pixel(x * HZ + tx, y * HZ + ty, tile[ty * CELL + tx]);
     }
 }
 
@@ -266,7 +351,7 @@ void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
 {
     NAT_DRAW(nat_tile(col, row, id))
     if (col >= RETRO_GFX_COLS || row >= RETRO_GFX_ROWS) return;
-    gfx_blit_tile((short)col * 8, (short)row * 8, gfx_tiles + (unsigned)id * 64u);
+    gfx_blit_tile((short)col * 8, (short)row * 8, gfx_tiles + (long)id * TILE_BYTES);
 }
 
 void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
@@ -283,8 +368,8 @@ void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
     if (gfx_mono) mono_fill(x, y, x1, y1, color);
     else
 #endif
-    for (yy = y; yy < y1; ++yy)
-        memset(gfx_fb + (unsigned)yy * RETRO_GFX_WIDTH + (unsigned)x, color, x1 - x);
+    for (yy = y * HZ; yy < y1 * HZ; ++yy)
+        memset(gfx_fb + (long)yy * FB_WIDTH + x * HZ, color, (x1 - x) * HZ);
     dirty_rect(x, y, x1 - 1, y1 - 1);
 }
 
@@ -322,9 +407,12 @@ void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
             retro_gfx_fill(x1, top, 1, bottom - top + 1, color);
         return;
     }
+    x1 *= HZ; y1 *= HZ; x2 *= HZ; y2 *= HZ;
+    dx *= HZ; dy *= HZ;
+    err = (long)dx - dy;
     for (;;)
     {
-        gfx_plot(x1, y1, color);
+        gfx_pixel(x1, y1, color);
         if (x1 == x2 && y1 == y2) break;
         e2 = 2 * err;
         if (e2 > -(long)dy) { err -= dy; x1 += sx; }
@@ -342,12 +430,20 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
     {
         code = (unsigned char)*text++;
         if (code < 32 || code > 126) code = '?';
+#ifdef RETRO_HIRES
+        (void)bits;
+        for (y = 0; y < 16; ++y)
+            for (bit = 0; bit < 16; ++bit)
+                gfx_put((short)col * 16 + bit, (short)row * 16 + y,
+                        (font16[code - 32][y][bit >> 3] & (0x80 >> (bit & 7))) ? color : 0);
+#else
         for (y = 0; y < 8; ++y)
         {
             bits = gfx_font[code - 32][y];
             for (bit = 0; bit < 8; ++bit)
                 gfx_put((short)col * 8 + bit, (short)row * 8 + y, (bits & (1 << bit)) ? color : 0);
         }
+#endif
         ++col;
     }
     if (col > first) dirty_rect(first * 8, row * 8, col * 8 - 1, row * 8 + 7);
@@ -410,10 +506,10 @@ static void gfx_sprites_draw(void)
         else
 #endif
         {
-            under = gfx_under + (unsigned)slot * 1024u;
-            for (y = 0; y < s->sh; ++y)
-                memcpy(under + (unsigned)y * 32u, gfx_fb + (unsigned)(s->sy + y) * RETRO_GFX_WIDTH + (unsigned)s->sx,
-                       (unsigned)s->sw);
+            under = gfx_under + slot * UNDER_BYTES;
+            for (y = 0; y < s->sh * HZ; ++y)
+                memcpy(under + (long)y * UNDER_STRIDE, gfx_fb + (long)(s->sy * HZ + y) * FB_WIDTH + s->sx * HZ,
+                       (size_t)(s->sw * HZ));
         }
         for (ty = 0; ty < s->h; ++ty)
             for (tx = 0; tx < s->w; ++tx)
@@ -422,7 +518,7 @@ static void gfx_sprites_draw(void)
                 if (tile > 255u) continue;
                 px = s->x + tx * 8;
                 py = s->y + ty * 8;
-                gfx_blit_tile(px, py, gfx_tiles + tile * 64u);
+                gfx_blit_tile(px, py, gfx_tiles + (long)tile * TILE_BYTES);
             }
     }
 }
@@ -439,9 +535,9 @@ static void gfx_sprites_remove(void)
 #ifdef RETRO_MAC_MONO_BUFFER
         if (gfx_mono) { mono_sprite_under(slot, s, 0); continue; }
 #endif
-        for (y = 0; y < s->sh; ++y)
-            memcpy(gfx_fb + (unsigned)(s->sy + y) * RETRO_GFX_WIDTH + (unsigned)s->sx,
-                   gfx_under + (unsigned)slot * 1024u + (unsigned)y * 32u, (unsigned)s->sw);
+        for (y = 0; y < s->sh * HZ; ++y)
+            memcpy(gfx_fb + (long)(s->sy * HZ + y) * FB_WIDTH + s->sx * HZ,
+                   gfx_under + slot * UNDER_BYTES + (long)y * UNDER_STRIDE, (size_t)(s->sw * HZ));
     }
 }
 
@@ -453,7 +549,11 @@ static void gfx_core_init(void)
         unsigned char slot;
         for (slot = 0; slot < RETRO_GFX_MAX_SPRITES; ++slot) gfx_sprites[slot].id = RETRO_TRANSPARENT;
     }
-    memset(gfx_tiles, RETRO_TRANSPARENT, 256u * 64u);
+    memset(gfx_tiles, RETRO_TRANSPARENT, 256L * TILE_BYTES);
+#ifdef RETRO_HIRES
+    memset(native_tile, 0, sizeof native_tile);
+    smooth_font();
+#endif
 }
 
 /* Converts a dirty rectangle of cells to the screen. */
@@ -510,7 +610,7 @@ static void gfx_set_pascal(unsigned char *out, const char *text)
 static void gfx_convert_row(short ly, short left, short right)
 {
     unsigned char *row = gfx_base + (unsigned long)ly * gfx_scale * gfx_row_bytes;
-    const unsigned char *src = gfx_fb + (unsigned)ly * RETRO_GFX_WIDTH;
+    const unsigned char *src = gfx_fb + (long)ly * FB_WIDTH;
     short lx, k, shift = gfx_color ? 1 : 3;
     unsigned offset = (left * gfx_scale) >> shift;
     unsigned bytes = ((right - left) * gfx_scale) >> shift;
@@ -549,7 +649,7 @@ static void gfx_copy_cells(short left, short top, short right, short bottom)
     Rect area;
     BitMap *source = gfx_color ? (BitMap *)*gfx_pixmap : &gfx_bitmap;
     BitMap *target;
-    SetRect(&area, left * 8 * gfx_scale, top * 8 * gfx_scale, right * 8 * gfx_scale, bottom * 8 * gfx_scale);
+    SetRect(&area, left * CELL * gfx_scale, top * CELL * gfx_scale, right * CELL * gfx_scale, bottom * CELL * gfx_scale);
     SetPort(gfx_window);
     target = gfx_color ? (BitMap *)*((CGrafPtr)gfx_window)->portPixMap : &((GrafPtr)gfx_window)->portBits;
     CopyBits(source, target, &area, &area, srcCopy, 0);
@@ -565,7 +665,7 @@ static void gfx_flush_cells(short left, short top, short right, short bottom)
                    gfx_fb + (unsigned)y * MONO_STRIDE + left, right - left);
     } else
 #endif
-    for (y = top * 8; y < bottom * 8; ++y) gfx_convert_row(y, left * 8, right * 8);
+    for (y = top * CELL; y < bottom * CELL; ++y) gfx_convert_row(y, left * CELL, right * CELL);
     gfx_copy_cells(left, top, right, bottom);
 }
 
@@ -589,6 +689,7 @@ static void nat_present(void)
     CopyBits(&nat_bitmap, &((GrafPtr)gfx_window)->portBits, &area, &area, srcCopy, 0);
 }
 
+#ifndef RETRO_HIRES   /* the high-resolution editions have colour art, not the 1-bit native screen */
 int retro_gfx_mono_active(void)
 {
     return nat_screen != 0;
@@ -632,6 +733,7 @@ void retro_gfx_mono_picture(unsigned char id, const unsigned char *bits, const u
     retro_gfx_mono_begin();
     nat_register(id, bits, mask, row_bytes, cells_wide, cells_high);
 }
+#endif
 
 static void gfx_wait_tick(void)
 {
@@ -701,10 +803,10 @@ int retro_gfx_open(const char *title)
     height = qd.screenBits.bounds.bottom - qd.screenBits.bounds.top;
     scale = (width - 8) / RETRO_GFX_WIDTH;
     if ((height - 60) / RETRO_GFX_HEIGHT < scale) scale = (height - 60) / RETRO_GFX_HEIGHT;
-    gfx_scale = scale < 1 ? 1 : (scale > 4 ? 4 : scale);
+    gfx_scale = scale < 1 || HZ > 1 ? 1 : (scale > 4 ? 4 : scale);
 
 #ifdef RETRO_MAC_MONO_BUFFER
-    gfx_mono = !gfx_color && gfx_scale == 1;
+    gfx_mono = !gfx_color && gfx_scale == 1 && HZ == 1;
     if (gfx_mono) {
         mono_data = (unsigned char *)NewPtr(256L * MONO_PHASES * 8L);
         mono_mask = (unsigned char *)NewPtrClear(256L * 8L);
@@ -715,17 +817,17 @@ int retro_gfx_open(const char *title)
             gfx_mono = 0;
         } else memset(mono_data, 0, 256u * MONO_PHASES * 8u);
     }
-    gfx_fb = (unsigned char *)NewPtrClear((gfx_mono ? MONO_STRIDE : (long)RETRO_GFX_WIDTH) * RETRO_GFX_HEIGHT);
-    gfx_under = (unsigned char *)NewPtr((long)RETRO_GFX_MAX_SPRITES * (gfx_mono ? 32 * MONO_SAVE_STRIDE : 1024L));
+    gfx_fb = (unsigned char *)NewPtrClear(gfx_mono ? (long)MONO_STRIDE * RETRO_GFX_HEIGHT : (long)FB_WIDTH * FB_HEIGHT);
+    gfx_under = (unsigned char *)NewPtr((long)RETRO_GFX_MAX_SPRITES * (gfx_mono ? 32 * MONO_SAVE_STRIDE : UNDER_BYTES));
 #else
-    gfx_fb = (unsigned char *)NewPtrClear((long)RETRO_GFX_WIDTH * RETRO_GFX_HEIGHT);
-    gfx_under = (unsigned char *)NewPtr((long)RETRO_GFX_MAX_SPRITES * 1024L);
+    gfx_fb = (unsigned char *)NewPtrClear((long)FB_WIDTH * FB_HEIGHT);
+    gfx_under = (unsigned char *)NewPtr(RETRO_GFX_MAX_SPRITES * UNDER_BYTES);
 #endif
-    gfx_tiles = (unsigned char *)NewPtr(256L * 64L);
+    gfx_tiles = (unsigned char *)NewPtr(256L * TILE_BYTES);
     if (!gfx_fb || !gfx_tiles || !gfx_under) { retro_gfx_close(); return -1; }
     gfx_core_init();
 
-    SetRect(&bounds, 0, 0, RETRO_GFX_WIDTH * gfx_scale, RETRO_GFX_HEIGHT * gfx_scale);
+    SetRect(&bounds, 0, 0, FB_WIDTH * gfx_scale, FB_HEIGHT * gfx_scale);
     gfx_world = 0;
     if (gfx_color)
     {
@@ -757,8 +859,8 @@ int retro_gfx_open(const char *title)
     }
     if (!gfx_color)
     {
-        gfx_row_bytes = (unsigned long)(((RETRO_GFX_WIDTH * gfx_scale + 15) / 16) * 2);
-        bytes = gfx_row_bytes * RETRO_GFX_HEIGHT * gfx_scale;
+        gfx_row_bytes = (unsigned long)(((FB_WIDTH * gfx_scale + 15) / 16) * 2);
+        bytes = gfx_row_bytes * FB_HEIGHT * gfx_scale;
         gfx_base = (unsigned char *)NewPtrClear((long)bytes);
         if (!gfx_base) return -1;
         gfx_bitmap.baseAddr = (Ptr)gfx_base;
@@ -767,9 +869,9 @@ int retro_gfx_open(const char *title)
     }
 
     gfx_set_pascal(window_title, title ? title : "Game");
-    SetRect(&bounds, (width - RETRO_GFX_WIDTH * gfx_scale) / 2, 42,
-            (width - RETRO_GFX_WIDTH * gfx_scale) / 2 + RETRO_GFX_WIDTH * gfx_scale,
-            42 + RETRO_GFX_HEIGHT * gfx_scale);
+    SetRect(&bounds, (width - FB_WIDTH * gfx_scale) / 2, 42,
+            (width - FB_WIDTH * gfx_scale) / 2 + FB_WIDTH * gfx_scale,
+            42 + FB_HEIGHT * gfx_scale);
     gfx_window = gfx_color
         ? NewCWindow(0, &bounds, window_title, true, noGrowDocProc, (WindowPtr)-1, true, 0)
         : NewWindow(0, &bounds, window_title, true, noGrowDocProc, (WindowPtr)-1, true, 0);
@@ -820,8 +922,8 @@ void retro_gfx_close(void)
 
 void retro_gfx_get_info(RetroGfxInfo *info)
 {
-    info->native_width = (unsigned short)(RETRO_GFX_WIDTH * gfx_scale);
-    info->native_height = (unsigned short)(RETRO_GFX_HEIGHT * gfx_scale);
+    info->native_width = (unsigned short)(FB_WIDTH * gfx_scale);
+    info->native_height = (unsigned short)(FB_HEIGHT * gfx_scale);
     info->colors = gfx_color ? 16 : 2;
     info->scale = (unsigned char)gfx_scale;
     info->hardware_sprites = 0;
@@ -871,7 +973,7 @@ unsigned char retro_mars_pointer(short *x, short *y)
     if (!gfx_window || gfx_window != FrontWindow()) return 0;
     SetPort(gfx_window);
     GetMouse(&mouse);
-    *x = mouse.h / gfx_scale; *y = mouse.v / gfx_scale;
+    *x = mouse.h / (gfx_scale * HZ); *y = mouse.v / (gfx_scale * HZ);
     return Button() ? (mars_option_click ? 2 : 1) : 0;
 }
 #endif

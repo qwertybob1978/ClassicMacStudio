@@ -30,10 +30,15 @@ public static class MacProjectTemplates
             graphics.Id,
             graphics.DisplayName,
             graphics.Description,
-            (name, profile) => new MacTemplateOutput(
-                new ClassicMacProject(name, profile.Id, name, []),
-                Platforms.Source.PortableGameTemplate.ReadSourceFiles(
-                    MacProjectSourceWriter.GraphicsGameBackend, graphics.Id, profile.Id)))),
+            (name, profile) =>
+            {
+                var sources = Platforms.Source.PortableGameTemplate.ReadSourceFiles(
+                    MacProjectSourceWriter.GraphicsGameBackend, graphics.Id, profile.Id);
+                if (Platforms.Source.HiResEditions.IsHiResMac(profile.Id) &&
+                    Platforms.Source.HiResEditions.OffersGame(graphics.Id))
+                    Platforms.Source.HiResEditions.ConvertMacGame(sources, graphics.Id);
+                return new MacTemplateOutput(new ClassicMacProject(name, profile.Id, name, []), sources);
+            })),
         .. new[] { Platforms.Source.PortableGameTemplate.CryptDelve, Platforms.Source.PortableGameTemplate.PongDuel }
             .Concat(Platforms.Source.WorkshopGameAssets.TextTemplates)
             .Select(game => new MacProjectTemplate(game.Id, game.DisplayName, game.Description, (name, profile) =>

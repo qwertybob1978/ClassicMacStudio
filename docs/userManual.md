@@ -125,7 +125,9 @@ editions of the games and Mars Conquest's own 640 x 400 edition, and has no Pale
 
 **High-resolution games.** To get games with art drawn for a larger screen, choose one of these machines in the wizard:
 **Amiga 1200, Workbench 3.1 high resolution** (640 x 512 window), **DOS 80386 / VGA 640 x 480, 16 colours,
-high-resolution games** (full screen), **Risc PC, high resolution (640 x 480)** (full screen)
+high-resolution games** (full screen), **Risc PC, high resolution (640 x 480)** (full screen),
+**Archimedes A440/1 with VGA monitor (640 x 480)** (full screen)
+**Macintosh II** or **LC III** (640 x 480, window; the LC III runs in Basilisk II),
 or an **Atari ST/STE with a monochrome monitor** (640 x 400, 1-bit). Edit the art in the Sprites editor
 (`<game>_hires.cmsprites`, or `<game>_mac.cmsprites` on the ST) and build again. See the
 [matrix](high-resolution-matrix.md) for what each machine offers.
@@ -1029,9 +1031,9 @@ Controls, missions and measured frame rates are in the [game manual](games/types
 
 ### Lantern Reach and Thistle Raid
 
-1. **File > New > Game**, choose **MS-DOS** (profile **386 VGA** or **Hercules**), **Macintosh** or **Amiga**, then the
+1. **File > New > Game**, choose **MS-DOS** (profile **386 VGA** or **Hercules**), **Macintosh**, **Amiga** or **Atari ST** with a monochrome monitor, then the
    template **Lantern Reach** (wireframe space trading and combat) or **Thistle Raid** (diagonal bomber). The Hercules and
-   Macintosh Plus/SE profiles give a native 1-bit edition.
+   Macintosh Plus/SE and Atari ST monochrome profiles give a native 1-bit edition.
 2. **Build and Run**. Press Space on the title screen.
 3. Change the game in `assets/`: the Data, Level, Mesh, Sprites, Config and Music editors open its files. The build
    exports them to C headers. Keep the table columns, row names and the action list.

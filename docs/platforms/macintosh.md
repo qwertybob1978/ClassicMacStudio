@@ -81,7 +81,7 @@ application in Startup Items, and starts Mini vMac. The source disk and ROM
 are not modified.
 
 To run a generated Color QuickDraw form with Basilisk II, select **Run →
-Basilisk II** in the IDE, choose a Color Classic or PowerBook 165c target, and
+Basilisk II** in the IDE, choose a Color Classic, PowerBook 165c or LC III target, and
 use **Build & Run**. The matching local ROM is selected by default; the
 integrated run uses generic Basilisk II model ID 5 and does not claim exact
 hardware emulation. To run the tracked Hello Mac sample directly under the
@@ -107,13 +107,27 @@ The matching launch-only command is available when an application disk has alrea
   -AppDiskImagePath .\.local-tools\retro68-hello-mac-build\HelloMac.dsk
 ```
 
+## High-resolution games (colour Mac, 640 x 480)
+
+On the **Macintosh II** (13 and 16 inch) and **LC III** profiles the graphical games that have native colour art, and
+Vector Arena, Crypt Delve and Pong Duel, draw a 512 x 384 picture: 32 x 24 cells of 16 x 16 pixels with art made for
+that size and a smoothed 16 x 16 font, unscaled in a window. The art is `assets/sprites/<game>_hires.cmsprites`; edit it
+in the Sprites editor and build again. Projects made before this change keep the old 256 x 192 picture until created
+again. HCM, Lantern Reach, Thistle Raid and Mars Conquest have no high-resolution colour art. The Color Classic
+(512 x 384) and PowerBook 165c (640 x 400) screens are too small for the window with the menu bar and keep 256 x 192.
+
+**Build & Run** starts Basilisk II for the LC III profile with a 1 MB LC III ROM that you supply and a System 7.5.5 disk.
+The Macintosh II profiles have no configured emulator (Basilisk II does not run the Mac II ROM).
+
+![Depot Shift on a colour Macintosh at 640 x 480](../images/games/depot-mac-hires.png)
+
 ## Templates, display and input
 
 Under **Desktop application**, choose a native form such as **Blank window**, **Click counter**, **Alert demo**,
 **Stopwatch** or **Launch counter**, or select **LVGL form**. Native forms use the Toolbox event loop, with
 keyboard and mouse input and the guest System appearance. Sound in games uses the Mac Sound Manager.
 The Plus and SE are 512 × 342 monochrome. The emulator-backed colour profiles have 8-bit windows at
-512 × 384 (Color Classic) and 640 × 400 (PowerBook 165c). Check the application's memory partition in
+512 × 384 (Color Classic), 640 × 400 (PowerBook 165c) and 640 × 480 (LC III). Check the application's memory partition in
 the Finder settings. The LVGL runtime requests a 2 MB partition.
 
 The portable games run as ordinary applications: a titled window with a close box, an Apple menu (About and the desk
@@ -643,7 +657,7 @@ each) and are skipped when the prerequisites are missing; set `CMS_REQUIRE_EMULA
 | Macintosh SE | 68k | System 7.5.5 (user-supplied image) | 512×342, 1-bit | Retro68 68k; HelloMac built with GCC 16.1.0 and Rez | Mini vMac 36.04, custom Windows x64 `-m SE` variation | Passed; HFS app disk SHA-256 `8cad665941c8f77528380ce8304b479d948595a6fa589302790c44743d32aea8` | Finder boot observed; “Hello, Mac!” dialog captured from the mounted app disk | HelloMac sample verified on this setup; broader application compatibility not yet tested |
 | Macintosh Color Classic | 68k | System 7.5.5 (user-supplied image) | 512×384, 8-bit window | Retro68 68k; generated Color QuickDraw smoke app built | Basilisk II 2025-01-24, generic model ID 5, local Color Classic ROM | Passed; generated app disk | Red, dithered blue/cyan, and green QuickDraw shapes visible in the guest | Generic Basilisk II color app run verified; exact Color Classic hardware remains a candidate |
 | PowerBook 165c | 68k | System 7.5.5 (user-supplied image) | 640×400, 8-bit window | Retro68 68k; generated Color QuickDraw smoke app built | Basilisk II 2025-01-24, generic model ID 5, local PowerBook ROM | Passed; generated app disk | Red, dithered blue/cyan, and green QuickDraw shapes visible in the guest | Generic Basilisk II color app run verified; exact PowerBook hardware and LCD mapping remain candidates |
-| Macintosh LC III | 68k | System software unverified | 640×480, color candidate | Retro68 | Basilisk II 24-01-2025 available locally; profile not configured | Not run | Not run | Candidate; unverified |
+| Macintosh LC III | 68k | System 7.5.5 (user-supplied image) | 640×480, 8-bit | Retro68 68k; high-resolution games built | Basilisk II 2025-01-24, generic model ID 5, local LC III ROM | Passed; app in Startup Items | 512×384 native game pictures visible | Generic Basilisk II run verified; exact LC III hardware remains a candidate |
 | Power Macintosh 6100 | PowerPC | System 7.5.5 candidate | 640×480, color candidate | Retro68 | SheepShaver 24-01-2025 available locally; profile not configured | Not run | Not run | Candidate; unverified |
 
 The profile catalog also lists Macintosh II display variants as candidates. The SE boot used the user-supplied SE ROM (SHA-1 `58532b7d0d49659fd5228ac334a1b094f0241968`) and a temporary copy of the user's disk. The ROM matches the MAME Mac SE ROM definition. The source disk checksum was SHA-256 `4b7d468906b65c5814e96f0326d12ca3af7ece61c1edfa0d1a9a898681482bbc`; it was not modified.

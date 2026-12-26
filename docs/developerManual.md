@@ -1467,7 +1467,7 @@ widgets but the grid layout) is linked as a library.
 `ActiveWindowGames`. Icons, the File Manager, the spreadsheet (`grid` kind) and the RetroLink window are described in
 [dos-multitasking.md](dos-multitasking.md#built-in-programs-and-icons). `DosDesktopTests` covers the platform, the generated files and the
 build plan; set `CMS_DESKTOP_OUT` to have it write the suite project to a folder.
-
+
 ## Amiga Panels (`platforms/amiga/panels`)
 
 The shared shell of MS-DOS Panels (`dwm_shell.c` and the apps) compiled with amiga-gcc; what belongs to the PC is inside
@@ -1616,8 +1616,8 @@ New games with a new editor or a new engine technique are specified first in `do
 `Platforms/Source/FlightGameAssets.cs` adds the assets (`FlightContent.cs`, `FlightArt.cs`) to a new project, writes
 `flight_edition.h` (screen size, 1-bit flag) and re-exports the headers from the asset files at build (`Refresh`). The C
 files are `lantern_main.c` / `lantern_engine.h` (meshes of `retro_mesh.c`), `thistle_main.c` / `thistle_engine.h` and
-`flight_common.h`. Colour editions use the portable `retro_gfx.h` backend. The Hercules and compact Macintosh editions
-replace it with `mars_herc.c` / `mars_mac1.c` (screen and keys) and `flight_mono.c` (drawing on the native bitmap).
+`flight_common.h`. Colour editions use the portable `retro_gfx.h` backend. The Hercules, compact Macintosh and Atari ST monochrome editions
+replace it with `mars_herc.c` / `mars_mac1.c` / `mars_st1.c` (screen and keys) and `flight_mono.c` (drawing on the native bitmap).
 
 Screen layout: the message and instrument bands are kept apart from the drawing. The mesh camera ends above the
 instrument panel, the top band is cleared before the message is written, and the 1-bit layouts leave a blank line between
@@ -2008,7 +2008,7 @@ with Open Watcom and Retro68.
 compact Macintosh backend (and the host backend built with `-DRETRO_HOST_MONO=1` or `=2`) to `retro_mono_canvas.h`:
 the whole screen, the 32 x 24 logical grid in cells of 16 x 14 (Macintosh) or 22 x 14 (Hercules) pixels, with tiles,
 text, fills, frames, lines and sprites drawn at native pixels; a picture can carry a mask, so sprites cover only their
-own shape. A colour Macintosh ignores the call. The pictures of each game are lists of shapes in
+own shape. A colour Macintosh ignores the call (its high-resolution editions use the colour art instead). The pictures of each game are lists of shapes in
 `MonoGameArt.Pictures.cs` that are rasterised separately at both sizes (not scaled from the colour art). `MonoGameArt`
 writes them to `<game>_mac.cmsprites` and `<game>_herc.cmsprites` (0 black, 1 lit, 2 transparent) and exports
 `mono_art.h`; the DOS and Macintosh builds export it again from the edited datasets. To add a game: give `MonoGameArt`
@@ -2037,7 +2037,13 @@ DOS VGA 640 x 480 (profile `dos-80386-vga-hires`): `HiResEditions.ConvertDosGame
 and font and the keyboard and sound code of the standard backend. The backend draws into four plane buffers of 24 KB in
 far memory and copies the changed cells to mode 12h.
 
-Risc PC 640 x 480 (profile `riscpc-hires`): `HiResEditions.ConvertRiscOsGame` defines `RETRO_HIRES` in `retro_gfx.h` and
+Colour Macintosh 640 x 480 (profiles `mac-ii-68k`, `mac-ii-16in-68k`, `mac-lc-iii-68k`):
+`HiResEditions.ConvertMacGame` defines `RETRO_HIRES` in `retro_gfx.h`; `retro_gfx_mac.c` then keeps a 512 x 384 frame
+(cells of 16 x 16, a Scale2x font) and shows it unscaled. `MacHiResTests` builds every such game with Retro68 when
+`CMS_MACHIRES_BUILD` names a folder.
+
+Risc PC and Archimedes 640 x 480 (profiles `riscpc-hires`, `arc-a440-vga`; `ArcEmRunner.PatchCmos` sets the VGA monitor
+type): `HiResEditions.ConvertRiscOsGame` defines `RETRO_HIRES` in `retro_gfx.h` and
 `riscos_screen.c`; `retro_gfx_riscos.c` then draws a 512 x 384 canvas shown unscaled in mode 28, and `SourceBuildPlan`
 gives the program a 1.5 MB slot. For screenshots of RPCEmu, use `PrintWindow` for a static screen and a screen copy of the topmost window
 (`CopyFromScreen`) for an animated one: `PrintWindow` can return black while the emulated screen is being redrawn.

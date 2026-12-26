@@ -212,7 +212,7 @@ internal static class PortableGameTemplate
         // The ST's monochrome monitor gets no dithered copies of the colour art: only the games with native 1-bit art
         // (and those drawn with lines and text) and Mars Conquest run full screen there.
         if (platformId == AtariSt.Id && AtariSt.IsMono(hardwareId) && IsGraphics(templateId) && BaseId(templateId) != MarsId &&
-            !MonoGameArt.Handles(BaseId(templateId)) && BaseId(templateId) is not (VectorArenaId or CryptDelveId or PongDuelId))
+            !MonoGameArt.Handles(BaseId(templateId)) && !FlightGameAssets.Handles(BaseId(templateId)) && BaseId(templateId) is not (VectorArenaId or CryptDelveId or PongDuelId))
             return false;
 
         if (ClassicComputers.Includes(platformId)) return ClassicComputers.Offers(platformId, templateId, hardwareId);

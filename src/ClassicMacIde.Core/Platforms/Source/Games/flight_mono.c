@@ -1,5 +1,5 @@
 /* The drawing calls of retro_gfx.h on a native 1-bit screen, for the Hercules (720 x 348) and compact Macintosh
- * (512 x 342) editions of the flight games. They draw straight into the screen sized bitmap of the platform file
+ * (512 x 342) editions of the flight games, and the Atari ST monochrome ones (640 x 400). They draw straight into the screen sized bitmap of the platform file
  * (mars_herc.c / mars_mac1.c: open, present, keys and sound). Nothing is scaled and no colour mode is used.
  * Colour 0 is dark and every other colour is light; on the Macintosh a set bit is black, so the bits are inverted. */
 #include <string.h>

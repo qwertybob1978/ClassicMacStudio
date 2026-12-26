@@ -8,7 +8,7 @@ namespace ClassicMacIde.Core.Platforms.Source;
 
 /// <summary>
 /// Lantern Reach (wireframe space trading) and Thistle Raid (diagonal bomber): their asset files, the headers exported from
-/// them at build and the native 1-bit editions (Hercules and compact Macintosh).
+/// them at build and the native 1-bit editions (Hercules, compact Macintosh and the Atari ST monochrome monitor).
 /// </summary>
 public static class FlightGameAssets
 {
@@ -23,12 +23,15 @@ public static class FlightGameAssets
     /// cards sit in 8088 machines and the colours dither away in the 640 x 200 mode.
     /// </summary>
     internal static bool Runs(string platformId, string? hardwareId = null) =>
-        PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" && hardwareId?.Contains("-cga-", StringComparison.Ordinal) != true;
+        PlatformFamily.Base(platformId) is "mac" or "dos-x86" or "amiga" && hardwareId?.Contains("-cga-", StringComparison.Ordinal) != true ||
+        // The Atari ST plays them on its monochrome monitor, with the native 1-bit drawing at 640 x 400.
+        platformId == AtariSt.Id && AtariSt.IsMono(hardwareId);
 
     private static bool Native(string backend, string? hardware) => backend switch
     {
         "retro_gfx_dos.c" or "retro_gfx_host.c" when hardware == "dos-8088-hercules" => true,
         "retro_gfx_mac.c" or "retro_gfx_host.c" when hardware is "mac-plus-68k" or "mac-se-68k" => true,
+        "retro_gfx_atarist.c" or "retro_gfx_host.c" when AtariSt.IsMono(hardware) => true,
         _ => false,
     };
 
@@ -36,6 +39,8 @@ public static class FlightGameAssets
     {
         "retro_gfx_amiga.c" => "amiga",
         "retro_gfx_dos.c" => "dos-x86",
+        "retro_gfx_atarist.c" => AtariSt.Id,
+        "retro_gfx_host.c" when AtariSt.IsMono(hardware) => AtariSt.Id,
         "retro_gfx_host.c" when hardware?.StartsWith("dos-", StringComparison.Ordinal) == true => "dos-x86",
         _ => "mac",
     };
@@ -46,7 +51,8 @@ public static class FlightGameAssets
         var platform = PlatformOf(backend, hardware);
         var native = Native(backend, hardware);
         var mac = native && hardware?.StartsWith("mac-", StringComparison.Ordinal) == true;
-        files[EditionFile] = Edition(game, native, mac);
+        var st = native && AtariSt.IsMono(hardware);
+        files[EditionFile] = Edition(game, native, mac, st);
         files["controls" + ConfigDocument.FileExtension] = FlightContent.Controls(platform, game == ThistleId).ToJson();
         if (game == LanternId)
         {
@@ -74,6 +80,8 @@ public static class FlightGameAssets
                 files[backend] = "#define MONO_NO_POINTER 1\n" + EditorAssetExport.RuntimeFile("mars_herc.c");
             else if (backend == "retro_gfx_mac.c")
                 files[backend] = EditorAssetExport.RuntimeFile("mars_mac1.c");
+            else if (backend == "retro_gfx_atarist.c")
+                files[backend] = "#define MONO_NO_POINTER 1\n" + EditorAssetExport.RuntimeFile("mars_st1.c");
             foreach (var name in new[] { "flight_mono.c", "flight_mono.h", "mars_mono_font.h" })
                 files[name] = EditorAssetExport.RuntimeFile(name);
         }
@@ -88,9 +96,9 @@ public static class FlightGameAssets
 
     private static string ArtFile(bool native) => native ? "thistle_mono.cmsprites" : "thistle.cmsprites";
 
-    private static string Edition(string game, bool native, bool mac)
+    private static string Edition(string game, bool native, bool mac, bool st)
     {
-        var (width, height) = !native ? (256, 192) : mac ? (512, 342) : (720, 348);
+        var (width, height) = !native ? (256, 192) : mac ? (512, 342) : st ? (640, 400) : (720, 348);
         var hud = !native ? 24 : game == ThistleId ? 48 : 40;
         return FormattableString.Invariant($"""
             /* {game}: the screen of this edition. */
@@ -99,7 +107,7 @@ public static class FlightGameAssets
             #define FLIGHT_MONO {(native ? 1 : 0)}
             #define FLIGHT_W {width}
             #define FLIGHT_H {height}
-            #define FLIGHT_INVERT {(mac ? 1 : 0)}
+            #define FLIGHT_INVERT {(mac || st ? 1 : 0)}
             #define FLIGHT_CLIP_TOP 8
             #define FLIGHT_CLIP_BOTTOM {height - hud}
             #endif
