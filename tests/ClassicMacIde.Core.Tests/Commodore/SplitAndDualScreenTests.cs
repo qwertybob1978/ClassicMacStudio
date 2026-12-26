@@ -157,13 +157,35 @@ public sealed class SplitAndDualScreenTests
     [InlineData(DualScreenEditions.ProfileDcr, "flip-fields+gfx")]
     [InlineData(DualScreenEditions.ProfileDcr, "twentyone-table+gfx")]
     [InlineData(DualScreenEditions.ProfileDcr, "depot-shift+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "harbor-management+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "touchline-football+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "vector-arena+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "pong-duel+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "kiln-circuit+gfx")]
+    [InlineData(DualScreenEditions.ProfileDcr, "lucky-reels+gfx")]
     public void DualScreenWorkspaceBuildsACartridge(string profileId, string templateId)
     {
         if (Build("c64", profileId, templateId, "dual-" + templateId) is { } plan)
         {
             Assert.True(File.Exists(plan.CartridgePath), "no cartridge");
+            if (templateId.EndsWith("+gfx", StringComparison.Ordinal)) AssertBelowTheStack(plan);
             Assert.NotEmpty(CrtWriter.Read(File.ReadAllBytes(plan.CartridgePath!)).Chips);
         }
+    }
+
+    /// <summary>A game's variables end below $8500: its C stack is under the screen and bitmap at $8800.</summary>
+    private static void AssertBelowTheStack(SourceBuildPlan plan)
+    {
+        var step = plan.Steps[0];
+        var map = Path.ChangeExtension(plan.ProgramPath, ".map");
+        var start = new ProcessStartInfo(step.FileName) { WorkingDirectory = step.WorkingDirectory };
+        foreach (var argument in new[] { "-m", map }.Concat(step.Arguments)) start.ArgumentList.Add(argument);
+        foreach (var (key, value) in step.Environment ?? new Dictionary<string, string>()) start.Environment[key] = value;
+        using var process = Process.Start(start)!;
+        process.WaitForExit();
+        var bss = File.ReadLines(map).First(line => line.StartsWith("BSS ", StringComparison.Ordinal)).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var end = Convert.ToInt32(bss[2], 16);
+        Assert.True(end < 0x8500, $"BSS ends at ${end:X4}");
     }
 
     [Theory]

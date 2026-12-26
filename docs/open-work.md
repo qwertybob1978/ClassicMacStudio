@@ -144,7 +144,11 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
   a large heading and pictures (`@picture`, drawn in the Sprites editor), three cached in VDC memory; run in VICE x128
   with 64 KB and, for the text fallback, 16 KB. The applications keep text manuals (their manual is on the VIC). The
   Manual editor's bitmap preview is built but not clicked through. Not run on real hardware.
-- [ ] More games for the dual screen editions; variety in the large Mars rock tiles.
+- [x] More games for the dual screen editions: Breakwater Ledger, Touchline Cup, Vector Arena, Pong Duel, Kiln Circuit
+  and Lucky Reels, each with a manual and a picture (all six started in VICE x128; not played through).
+- [ ] The real-time games flicker on the C64 and C128 (full redraw each step, also outside the dual screen editions).
+- [ ] Dual screen editions of the other games: their variables do not fit below `$8500`.
+- [ ] Variety in the large Mars rock tiles.
 
 ## Progress log
 

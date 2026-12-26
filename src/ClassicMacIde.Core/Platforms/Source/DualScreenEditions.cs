@@ -20,7 +20,13 @@ public static class DualScreenEditions
     [
         PortableGameTemplate.FlipId + PortableGameTemplate.GraphicsSuffix,
         PortableGameTemplate.TwentyOneId + PortableGameTemplate.GraphicsSuffix,
-        PortableGameTemplate.DepotId + PortableGameTemplate.GraphicsSuffix
+        PortableGameTemplate.DepotId + PortableGameTemplate.GraphicsSuffix,
+        PortableGameTemplate.HarborId + PortableGameTemplate.GraphicsSuffix,
+        PortableGameTemplate.TouchlineId + PortableGameTemplate.GraphicsSuffix,
+        PortableGameTemplate.VectorArenaId + PortableGameTemplate.GraphicsSuffix,
+        PortableGameTemplate.PongDuelId + PortableGameTemplate.GraphicsSuffix,
+        PortableGameTemplate.KilnId + PortableGameTemplate.GraphicsSuffix,
+        PortableGameTemplate.ReelsId + PortableGameTemplate.GraphicsSuffix
     ];
 
     /// <summary>The templates that have a dual screen edition.</summary>

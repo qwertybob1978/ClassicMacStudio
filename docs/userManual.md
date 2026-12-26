@@ -665,11 +665,12 @@ columns, the RGBI output). The dual screen editions put the program on one scree
 
 | Profile | Video memory | Templates |
 |---|---|---|
-| Commodore 128D, dual screen | 16 KB VDC | Spreadsheet, Word processor, Flip Fields, Twenty-one Table, Depot Shift (graphics) |
+| Commodore 128D, dual screen | 16 KB VDC | Spreadsheet, Word processor, and the graphics editions of Flip Fields, Twenty-one Table, Depot Shift, Breakwater Ledger, Touchline Cup, Vector Arena, Pong Duel, Kiln Circuit and Lucky Reels |
 | Commodore 128DCR, dual screen | 64 KB VDC | the same |
 
 * The spreadsheet and word processor run on the 80-column screen and the manual is on the 40-column screen.
-* The games run on the 40-column screen and the manual is on the 80-column screen.
+* The games run on the 40-column screen and the manual is on the 80-column screen. The real-time games (Pong Duel,
+  Kiln Circuit, Vector Arena) redraw the whole picture every step, as in their C64 editions, and flicker.
 
 **Set up the two screens.** Connect the RGBI (TTL) output to an 80-column monitor and the composite or S-Video output to a
 second monitor or TV (or use a monitor with both inputs and switch between them). Each program selects its own screen,
@@ -703,6 +704,8 @@ editor. Tick **Bitmap pages (C128DCR)** in the Manual editor to see the pages as
 machine with 16 KB, shows the text pages, without the pictures.
 
 ![A bitmap manual page on the 80-column screen](images/commodore/dual-bitmap-manual.png)
+
+![The Touchline Cup manual](images/commodore/dual-manual-touchline.png)
 
 
 ## 5. Editing assets

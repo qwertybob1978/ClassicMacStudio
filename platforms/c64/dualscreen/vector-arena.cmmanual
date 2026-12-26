@@ -1,0 +1,27 @@
+footer: F5 back   F7 next
+---
+Vector Arena
+The game is on the 40 column screen. These pages are on the 80 column screen. Turn them with F5 and F7 at any time.
+
+Clear six asteroid waves with a rotating wireframe ship. A hit scores 100 points. You have three lives and a short recovery after each collision.
+
+@picture arena
+---
+Controls
+  A D      rotate
+  W        thrust
+  S        reverse thrust
+  SPACE    fire
+  M        sound on or off
+  P        pause
+  Q        quit
+---
+The waves
+The ship, your shots and the rocks wrap at the edges.
+
+The first wave falls straight. Drift starts in the second, rocks split in the fourth, and the sixth sends six fast rocks.
+---
+Advice
+Turn first, then thrust in short bursts: a fast ship is hard to stop.
+
+Shoot the large rocks from far away, because their pieces fly off sideways.

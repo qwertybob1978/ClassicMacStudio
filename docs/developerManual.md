@@ -1536,7 +1536,7 @@ manual) and `manual.cmmanual` (`ManualDocument`). `ManualDocument.Export(columns
 count, then from offset 256 the pages as screen codes. REU layout: `$010000` manual, `$020000` game tiles (64 bytes each),
 from bank 16 one bank per document slot. The build assembles `ReuCartridge.C128Loader` (bank 0 loader, then the data, then
 the program, 16 KB banks, C128 cartridge header type "Magic Desk 128"): the loader checks the REU, copies the manual by DMA,
-copies the program to `$1C01` and calls it. Games move the C stack under `$8800` and keep their tiles in the REU
+copies the program to `$1C01` and calls it. A game is offered when its variables end below `$8500` (a test builds each and reads the linker map). Games move the C stack under `$8800` and keep their tiles in the REU
 (`retro_gfx_c64.c` under `DUAL_SCREEN`), as their screen and bitmap sit at `$8800`-`$BFFF`.
 
 **Bitmap manual pages (C128DCR).** When the DCR profile's manual is on the VDC, `dualscreen_config.h` defines
