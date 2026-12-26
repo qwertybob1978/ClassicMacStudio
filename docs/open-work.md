@@ -184,7 +184,8 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 
 ## Amiga Panels (MS-DOS Panels on the Amiga 500 and 1200)
 
-- [ ] Port the window system so an Amiga 500 or 1200 can boot straight into it.
+- [x] Port the window system so an Amiga 500 or 1200 can boot straight into it (IDE platform Amiga Panels).
+- [ ] Speed it up on an A500, and add the File Manager, games and applications.
 - [ ] Drivers for all Amiga hardware, a Control Panel to configure them, and the same settings in the IDE so that there is
       a preconfigured, known-good setup.
 - [ ] Afterwards: the windowed tracker and music player (a written plan comes with their DOS versions).

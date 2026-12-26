@@ -63,7 +63,7 @@ public static class PlatformRelevance
     private const string DosDesktopId = Dos.DosDesktopRetroPlatform.PlatformId;
 
     /// <summary>The platforms the shell knows.</summary>
-    public static IReadOnlyList<string> PlatformIds { get; } = [MacId, DosId, DosDesktopId, "amiga", "c64", PlatformFamily.UltimateId, "apple2", "cpm-z80",
+    public static IReadOnlyList<string> PlatformIds { get; } = [MacId, DosId, DosDesktopId, "amiga", AmigaPanelsPlatform.PlatformId, "c64", PlatformFamily.UltimateId, "apple2", "cpm-z80",
         Source.ClassicComputers.Atari8Id, Source.ClassicComputers.SpectrumId, Source.ClassicComputers.Vic20Id, Source.AtariSt.Id,
         Source.AcornComputers.ArchimedesId, Source.AcornComputers.RiscPcId, Source.Msx.Id, Source.Nes.Id, Source.Sega.SmsId, Source.Sega.GameGearId, Source.GameBoy.Id, Source.Lynx.Id, Source.MegaDrive.Id,
         .. Source.RetroMachines.All.Select(machine => machine.PlatformId)];

@@ -5,8 +5,9 @@ its Tracker and Tune Deck windows, comes to the Amiga 500 and Amiga 1200. `platf
 desktop (window manager, menu bar, mouse, keyboard, Task Manager, Control Panel, Clock, Calculator, Paula tones) that
 runs on a stock 1 MB Amiga 500 (very slowly) and on an Amiga 1200 in WinUAE. It differs from the design below in one
 point: instead of exec tasks it runs a small cooperative scheduler behind the FreeRTOS calls, inside one AmigaDOS
-process, so the shared shell compiles unchanged. Still to do: a bootable floppy, IDE platform and template,
-hardware settings, file manager, games, Tracker and Tune Deck. The requirements:
+process, so the shared shell compiles unchanged. The IDE platform **Amiga Panels** builds a floppy that boots into it.
+Still to do: a hardware editor in place of the settings text file, the other hardware settings, safe boot, File
+Manager, games, Tracker and Tune Deck. The requirements:
 
 1. The machine boots from a floppy or hard disk straight into the desktop; no Workbench step by the user.
 2. All the hardware of the machine is supported and set in a Control Panel.

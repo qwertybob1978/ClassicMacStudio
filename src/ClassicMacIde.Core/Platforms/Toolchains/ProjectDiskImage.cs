@@ -71,7 +71,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
     {
         "mac" => Macintosh,
         "dos-x86" or "dos-desktop" => Dos,
-        "amiga" => Amiga,
+        "amiga" or "amiga-desktop" => Amiga,
         "c64" or "c64u" or "vic20" or "pet" or "plus4" => Commodore,
         "apple2" => Apple,
         "cpm-z80" => Cpm,
@@ -112,6 +112,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 ? Path.Combine(output, Sound.DosTrackerProject.ProgramName)
                 : Path.Combine(output, "FRTOSGUI.EXE"),
             "amiga" => Path.Combine(output, name),
+            "amiga-desktop" => Path.Combine(output, name + ".adf"),
             "c64" or "c64u" or "vic20" or "pet" or "plus4" => Path.Combine(output, name + ".prg"),
             "apple2" => Path.Combine(output, name + ".po"),
             "bbc" => Path.Combine(output, name + ".bin"),
@@ -193,6 +194,7 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
                 medium == Dos360 ? Fat12Geometry.K360 :
                 medium == Dos720 ? Fat12Geometry.K720 :
                 medium == Dos1200 ? Fat12Geometry.K1200 : Fat12Geometry.K1440),
+            "amiga-desktop" => data,           // the build already wrote the bootable floppy
             "amiga" => AmigaBootMedia.CreateBootDisk("ClassicStudio", AmigaFiles(compiledPath, data, medium.Size)),
             "c64" or "c64u" or "vic20" or "pet" or "plus4" => CommodoreFloppy.Create(medium, label!, name, data),
             "bbc" => DfsDisk.CreateBootDisk(name, data, Source.BbcRuntime.LoadAddress),

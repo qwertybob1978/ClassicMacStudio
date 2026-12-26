@@ -1467,6 +1467,19 @@ widgets but the grid layout) is linked as a library.
 `ActiveWindowGames`. Icons, the File Manager, the spreadsheet (`grid` kind) and the RetroLink window are described in
 [dos-multitasking.md](dos-multitasking.md#built-in-programs-and-icons). `DosDesktopTests` covers the platform, the generated files and the
 build plan; set `CMS_DESKTOP_OUT` to have it write the suite project to a folder.
+
+## Amiga Panels (`platforms/amiga/panels`)
+
+The shared shell of MS-DOS Panels (`dwm_shell.c` and the apps) compiled with amiga-gcc; what belongs to the PC is inside
+`#ifndef __amigaos__`. `panels_rtos.c` provides the FreeRTOS calls as a cooperative scheduler in one AmigaDOS process,
+`panels_amiga.c` the screen, input, memory and Paula tones, and `compat/` the DOS headers. `build.sh <output-folder>`
+runs in WSL. A new shell or app function that uses the PC must be guarded or given an Amiga version, and the script
+rebuilt to check it (remove its `obj-68000` folder after a header change).
+
+`Platforms/AmigaPanelsPlatform.cs` is the IDE platform (`amiga-desktop`): `SourceBuildPlan` runs `build.sh` and writes
+the boot floppy with `AmigaBootMedia` (program, startup script, `assets/config/panels.cfg` as `DWM.CFG`), and
+`WinUaeRunner` boots that floppy. `AmigaPanelsTests` covers them; set `CMS_AMIGA_PANELS_OUT` to keep a built floppy.
+The plan for the rest is in [amiga-panels.md](amiga-panels.md).
 
 ## Adding a widget
 

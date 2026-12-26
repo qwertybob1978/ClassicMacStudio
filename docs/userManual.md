@@ -691,6 +691,24 @@ widgets. Tab moves between widgets; the arrows and Enter work them.
 folder of a DOS game project, so you edit the game's content there. Programs that write video memory or ports
 themselves cannot run in a window; see [design and limits](dos-multitasking.md).
 
+### Amiga Panels
+
+The Panels desktop on an Amiga: Task Manager, Control Panel, Clock and Calculator. Games, File Manager, Tracker and
+Tune Deck are not part of the Amiga edition yet.
+
+**You need** WSL with [amiga-gcc](https://github.com/erique/amiga-gcc) in `~/amiga/opt`, and for running it WinUAE with
+the Kickstart ROMs of your own Amiga Forever installation.
+
+1. **File > New**, platform **Amiga Panels**, hardware **A500** (Kickstart 1.3, 1 MB) or **A1200** (Kickstart 3.1).
+2. Choose **Desktop that boots from floppy**.
+3. Optionally edit `assets/config/panels.cfg`, the settings the machine starts with: `clock12=1` for a 12 hour clock,
+   `sound=0` for silence, `pattern=0`, `1` or `2` for the desktop background, `scheme=` for the colour scheme, and
+   `video=lace` for twice the lines (it flickers on a monitor without a flicker fixer).
+4. **Build & Run**. The build writes a bootable floppy to `build/` and WinUAE starts from it. The same `.adf` file can
+   be written to a real floppy.
+
+A stock A500 is slow: the desktop takes about a minute to appear from floppy, and windows redraw visibly.
+
 ### Split screen (C64 and C128)
 
 A split screen cuts the VIC-II picture at a text row: for example a bitmap playfield on top and a text panel below. It is
