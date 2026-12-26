@@ -21,6 +21,11 @@
 #include "dwm_video.h"
 #include "dwm_cursor.h"
 #include "dwm_icon.h"
+#include "dwm_bench.h"
+#include "dwm_mono.h"
+#if defined(__386__)
+#include "port32/flat.h"
+#endif
 
 /* ---- state ------------------------------------------------------------------------------------------------ */
 
@@ -89,6 +94,9 @@ void *dwm_lv_realloc(void *block, size_t size)
 
 /* Free conventional memory in bytes: what the far heap can still hand out, found by allocating and releasing blocks
  * (the heap holds all memory DOS has, so there is no list to ask). */
+#if defined(__386__)
+unsigned long dwm_free_memory(void) { return flat_free_memory(); }
+#else
 unsigned long dwm_free_memory(void)
 {
     static void __far *blocks[48];
@@ -109,6 +117,7 @@ unsigned long dwm_free_memory(void)
     (void)xTaskResumeAll();
     return bytes;
 }
+#endif
 
 /* ---- run time statistics ----------------------------------------------------------------------------------- */
 
@@ -449,10 +458,15 @@ static void on_client_draw(lv_event_t *e)
     if (clip.x2 - area.x1 >= window->surface_width) clip.x2 = (lv_coord_t)(area.x1 + window->surface_width - 1);
     if (clip.y2 - area.y1 >= window->surface_height) clip.y2 = (lv_coord_t)(area.y1 + window->surface_height - 1);
     buffer_width = lv_area_get_width(ctx->buf_area);
+    if (clip.x1 > clip.x2) return;
     for (y = clip.y1; y <= clip.y2; ++y) {
         const unsigned char __far *row = window->bits + (unsigned)(y - area.y1) * (unsigned)window->stride;
         lv_color_t *out = (lv_color_t *)ctx->buf + (unsigned)(y - ctx->buf_area->y1) * (unsigned)buffer_width +
                           (unsigned)(clip.x1 - ctx->buf_area->x1);
+        if (dwm_mono) {
+            dwm_mono_bits(ctx, y, clip.x1, clip.x2, row, area.x1);
+            continue;
+        }
         for (x = (lv_coord_t)(clip.x1 - area.x1); x <= clip.x2 - area.x1; ++x, ++out)
             out->full = (unsigned char)(((row[x >> 3] >> (7 - (x & 7))) & 1) ? 255 : 0);
     }
@@ -714,6 +728,7 @@ void dwm_present(DwmWindow *window, int top, int bottom)
             /* The front window is not covered: its rows go straight to the screen. */
             lv_area_t cursor;
             copy_rows(window, area.x1, top, bottom);
+            dwm_bench_presented();
             if (dwm_cursor_area(&cursor) && cursor.x2 >= area.x1 && cursor.x1 <= area.x2 &&
                 cursor.y2 >= area.y1 + top && cursor.y1 <= area.y1 + bottom)
                 dwm_cursor_redraw();
@@ -851,7 +866,6 @@ static void select_item(int index)
     lv_obj_remove_style(menu_items[menu_selected], &st_inverse, 0);
     menu_selected = (index + menu_count) % menu_count;
     lv_obj_add_style(menu_items[menu_selected], &st_inverse, 0);
-    lv_obj_invalidate(start_menu);
 }
 
 static void run_item(int index)
@@ -971,6 +985,12 @@ static void on_desktop_draw(lv_event_t *e)
     for (y = ctx->clip_area->y1; y <= ctx->clip_area->y2; ++y) {
         lv_color_t *row = (lv_color_t *)ctx->buf + (unsigned)(y - ctx->buf_area->y1) * (unsigned)width;
         if (y % row_step) continue;
+        if (dwm_mono) {
+            dwm_mono_dots(ctx, y, ctx->clip_area->x1, ctx->clip_area->x2,
+                          ink(dwm_settings.pattern == 1 ? DWM_C_LIGHT : DWM_C_SHADOW),
+                          (unsigned char)(dwm_settings.pattern == 1 ? 0x80 : y & 1 ? 0x55 : 0xAA));
+            continue;
+        }
         x = (lv_coord_t)((ctx->clip_area->x1 / step) * step + (dwm_settings.pattern == 2 ? (y & 1) : 0));
         if (x < ctx->clip_area->x1) x = (lv_coord_t)(x + step);
         for (; x <= ctx->clip_area->x2; x = (lv_coord_t)(x + step))
@@ -1186,6 +1206,9 @@ int main(int argc, char **argv)
 {
     const char *video = NULL;
     int i;
+#if defined(__386__)
+    void (__interrupt __far *critical)() = _dos_getvect(0x24);   /* put back at the end: the extender checks it */
+#endif
     _harderr(no_critical_prompt);
     dwm_settings_load();
     for (i = 1; i < argc; ++i) {
@@ -1208,6 +1231,7 @@ int main(int argc, char **argv)
         return 1;
     }
     dwm_video_palette();
+    dwm_mono_install();
     screen_info.width = GUI_WIDTH;
     screen_info.height = GUI_HEIGHT;
     screen_info.display = dwm_video_title();
@@ -1226,6 +1250,9 @@ int main(int argc, char **argv)
     gui_shutdown();
     dwm_memory_shutdown();
     dwm_script_close();
+#if defined(__386__)
+    _dos_setvect(0x24, critical);
+#endif
     puts("Panels closed.");
     return 0;
 }

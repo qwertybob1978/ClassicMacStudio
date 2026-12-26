@@ -16,6 +16,10 @@
 #define DWM_VIDEO_IMPLEMENTATION
 #include "dwm_video.h"
 #include "dwm_color.h"
+#include "dwm_mem.h"
+#if defined(__386__)
+#include "port32/flat.h"
+#endif
 
 enum { KIND_HERCULES, KIND_CGA, KIND_OLIVETTI, KIND_T3100, KIND_EGA, KIND_VGA, KIND_SVGA800, KIND_GENIUS, KIND_WYSE,
        KIND_SVGA256, KIND_SVGA256_800 };
@@ -62,17 +66,22 @@ static int current_bank = -1;
 static int vbe_mode_info(unsigned short mode, unsigned short *granularity, unsigned short *bytes_a_line)
 {
     static unsigned char info[256];
+#if defined(__386__)
+    info[0] = 0;
+    if (flat_vbe_mode_info(mode, info) != 0x004F || !(info[0] & 1)) return 0;
+#else
     union REGS regs;
     struct SREGS segments;
     void __far *buffer = info;
     segread(&segments);
     info[0] = 0;
-    regs.x.ax = 0x4F01;
-    regs.x.cx = mode;
-    regs.x.di = FP_OFF(buffer);
+    regs.w.ax = 0x4F01;
+    regs.w.cx = mode;
+    regs.w.di = FP_OFF(buffer);
     segments.es = FP_SEG(buffer);
     int86x(0x10, &regs, &regs, &segments);
-    if (regs.x.ax != 0x004F || !(info[0] & 1)) return 0;
+    if (regs.w.ax != 0x004F || !(info[0] & 1)) return 0;
+#endif
     if (granularity) *granularity = *(unsigned short *)(info + 4);
     if (bytes_a_line) *bytes_a_line = *(unsigned short *)(info + 16);
     return 1;
@@ -87,9 +96,9 @@ static void select_bank(unsigned bank)
         outp(0x3CD, (bank & 0x0F) | ((bank & 0x0F) << 4));
         return;
     }
-    regs.x.ax = 0x4F05;
-    regs.x.bx = 0;                        /* window A */
-    regs.x.dx = bank * bank_step;
+    regs.w.ax = 0x4F05;
+    regs.w.bx = 0;                        /* window A */
+    regs.w.dx = bank * bank_step;
     int86(0x10, &regs, &regs);
 }
 
@@ -104,7 +113,7 @@ static unsigned char bios_mode(void)
 static void set_bios_mode(unsigned short mode)
 {
     union REGS regs;
-    regs.x.ax = mode;                    /* AH = 0: set mode */
+    regs.w.ax = mode;                    /* AH = 0: set mode */
     int86(0x10, &regs, &regs);
 }
 
@@ -124,7 +133,7 @@ static int detect(void)
     unsigned char first, i;
     unsigned spin;
 
-    regs.x.ax = 0x1A00;                  /* display combination code: answered by VGA BIOSes */
+    regs.w.ax = 0x1A00;                  /* display combination code: answered by VGA BIOSes */
     int86(0x10, &regs, &regs);
     if (regs.h.al == 0x1A && (regs.h.bl == 7 || regs.h.bl == 8 || regs.h.bl >= 0x0A))
         return vbe_mode_info(0x101, 0, 0) || bios_has("Tseng") ? KIND_SVGA256 : KIND_VGA;
@@ -134,7 +143,7 @@ static int detect(void)
     int86(0x10, &regs, &regs);
     if (regs.h.bl != 0x10) return KIND_EGA;
     int86(0x11, &regs, &regs);           /* equipment: bits 4-5 = 3 is a monochrome adapter */
-    if ((regs.x.ax & 0x30) != 0x30) return KIND_CGA;
+    if ((regs.w.ax & 0x30) != 0x30) return KIND_CGA;
     /* A Hercules card toggles bit 7 of the status port with the vertical retrace; an MDA does not. */
     first = (unsigned char)(inp(0x3BA) & 0x80);
     for (i = 0; i < 4; ++i)
@@ -157,6 +166,9 @@ int dwm_video_select(const char *name)
         kind = detect();
 #endif
     }
+#if defined(__386__)
+    if (kind == KIND_HERCULES || kind == KIND_EGA) return 0;   /* 16-bit routines and BIOS tables */
+#endif
     if (kind < 0) return 0;              /* the table is in the order of the KIND_ values */
     video = &drivers[kind];
     dwm_video_width = video->width;
@@ -181,10 +193,10 @@ static int set_800x600(void)
     union REGS regs;
     int i;
 
-    regs.x.ax = 0x4F02;                  /* VESA: set mode 102h */
-    regs.x.bx = 0x0102;
+    regs.w.ax = 0x4F02;                  /* VESA: set mode 102h */
+    regs.w.bx = 0x0102;
     int86(0x10, &regs, &regs);
-    if (regs.x.ax == 0x004F && is_800_wide()) return 1;
+    if (regs.w.ax == 0x004F && is_800_wide()) return 1;
     set_bios_mode(0x6A);
     if (is_800_wide()) return 1;
     for (i = 0; i < (int)(sizeof chips / sizeof chips[0]); ++i) {
@@ -204,10 +216,10 @@ static int set_256(unsigned short vbe, unsigned short own, unsigned short width)
     current_bank = -1;
     pitch = width;
     if (vbe_mode_info(vbe, &granularity, &line)) {
-        regs.x.ax = 0x4F02;
-        regs.x.bx = vbe;
+        regs.w.ax = 0x4F02;
+        regs.w.bx = vbe;
         int86(0x10, &regs, &regs);
-        if (regs.x.ax == 0x004F) {
+        if (regs.w.ax == 0x004F) {
             bank_step = (unsigned short)(granularity ? 64 / granularity : 1);
             pitch = line;
             return 1;
@@ -364,6 +376,16 @@ void dwm_video_palette(void)
         }
     }
     if (video->depth == 1) return;
+#if defined(__386__)
+    /* The BIOS palette calls take real mode pointers; the DAC and attribute ports do the same. */
+    if (video->kind != KIND_EGA) {
+        (void)table;
+        (void)sixteen;
+        (void)regs;
+        flat_palette(dwm_palette, video->depth == 4 ? 16 : 256, video->depth == 4);
+        return;
+    }
+#endif
     segread(&segments);
     if (video->kind == KIND_EGA) {
         /* Six bits rgbRGB a colour: two bits of each gun. */
@@ -377,8 +399,8 @@ void dwm_video_palette(void)
             sixteen[i] = value;
         }
         table = sixteen;
-        regs.x.ax = 0x1002;
-        regs.x.dx = FP_OFF(table);
+        regs.w.ax = 0x1002;
+        regs.w.dx = FP_OFF(table);
         segments.es = FP_SEG(table);
         int86x(0x10, &regs, &regs, &segments);
         return;
@@ -387,16 +409,16 @@ void dwm_video_palette(void)
         /* The 16 attribute registers point at DAC entries 0..15. */
         for (i = 0; i < 16; ++i) sixteen[i] = (unsigned char)i;
         table = sixteen;
-        regs.x.ax = 0x1002;
-        regs.x.dx = FP_OFF(table);
+        regs.w.ax = 0x1002;
+        regs.w.dx = FP_OFF(table);
         segments.es = FP_SEG(table);
         int86x(0x10, &regs, &regs, &segments);
     }
     table = dwm_palette;
-    regs.x.ax = 0x1012;
-    regs.x.bx = 0;
-    regs.x.cx = video->depth == 4 ? 16 : 256;
-    regs.x.dx = FP_OFF(table);
+    regs.w.ax = 0x1012;
+    regs.w.bx = 0;
+    regs.w.cx = video->depth == 4 ? 16 : 256;
+    regs.w.dx = FP_OFF(table);
     segments.es = FP_SEG(table);
     int86x(0x10, &regs, &regs, &segments);
 }
@@ -545,6 +567,7 @@ void dwm_video_read_indices(unsigned short y, unsigned short page, unsigned char
     }
 }
 
+/* Palette indices of one line, from anywhere in memory, on the screen. */
 void dwm_video_flush_row(unsigned short sourceSegment, unsigned short sourceOffset, unsigned short sourceWidth,
                          unsigned short sourceRow, unsigned short sourceColumn, unsigned short x1, unsigned short x2,
                          unsigned short y, unsigned short page)
@@ -557,6 +580,13 @@ void dwm_video_flush_row(unsigned short sourceSegment, unsigned short sourceOffs
     source = (const unsigned char __far *)MK_FP(sourceSegment,
                                                 (unsigned short)(sourceOffset + sourceRow * sourceWidth + sourceColumn));
     count = (unsigned short)(x2 - x1 + 1);
+    dwm_video_put_pixels(source, x1, y, count, page);
+}
+
+void dwm_video_put_pixels(const unsigned char __far *source, unsigned short x1, unsigned short y, unsigned short count,
+                          unsigned short page)
+{
+    unsigned short x2 = (unsigned short)(x1 + count - 1);
     if (video->depth == 8) {
         banked_move(x1, y, (unsigned char __far *)source, count, 0);
     } else if (video->depth == 4) {

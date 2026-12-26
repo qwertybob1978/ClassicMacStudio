@@ -33,11 +33,20 @@ void dwm_ems_status(unsigned *total_pages, unsigned *free_pages, unsigned *frame
     if (!ems_present) return;
     regs.h.ah = 0x42;
     if (ems_call(&regs)) return;
-    *free_pages = regs.x.bx;
-    *total_pages = regs.x.dx;
+    *free_pages = regs.w.bx;
+    *total_pages = regs.w.dx;
     *frame = ems_frame;
 }
 
+#if defined(__386__)
+/* A flat program has all of memory in its heap: no expanded memory. */
+void dwm_memory_initialize(void)
+{
+    int i;
+    for (i = 0; i < DWM_MAX_TASKS; ++i) dwm_slots[i].ems_handle = -1;
+    ems_present = 0;
+}
+#else
 void dwm_memory_initialize(void)
 {
     union REGS regs;
@@ -54,9 +63,10 @@ void dwm_memory_initialize(void)
     if (ems_call(&regs)) return;
     regs.h.ah = 0x41;                  /* page frame */
     if (ems_call(&regs)) return;
-    ems_frame = regs.x.bx;
+    ems_frame = regs.w.bx;
     ems_present = 1;
 }
+#endif
 
 void dwm_memory_shutdown(void)
 {
@@ -66,13 +76,16 @@ void dwm_memory_shutdown(void)
     for (i = 0; i < DWM_MAX_TASKS; ++i)
         if (dwm_slots[i].ems_handle >= 0) {
             regs.h.ah = 0x45;
-            regs.x.dx = (unsigned)dwm_slots[i].ems_handle;
+            regs.w.dx = (unsigned)dwm_slots[i].ems_handle;
             (void)ems_call(&regs);
             dwm_slots[i].ems_handle = -1;
         }
 }
 
 /* Maps the program's pages into the frame. Also called from the context switch, so: registers only, no C library. */
+#if defined(__386__)
+#define ems_map(handle) ((void)(handle))
+#else
 static void ems_map(int handle);
 #pragma aux ems_map =           \
     "mov    cx, 4"              \
@@ -90,6 +103,7 @@ static void ems_map(int handle);
     "inc    bx"                 \
     "loop   next"               \
     parm [dx] modify [ax bx cx si di];
+#endif
 
 void dwm_memory_map(const DwmSlot *slot)
 {
@@ -120,8 +134,8 @@ void dwm_memory_open(DwmSlot *slot)
     if (!ems_present) return;
     vTaskSuspendAll();                 /* the EMM is not re-entrant */
     regs.h.ah = 0x43;
-    regs.x.bx = EMS_PAGES_PER_PROGRAM;
-    if (ems_call(&regs) == 0) slot->ems_handle = (int)regs.x.dx;
+    regs.w.bx = EMS_PAGES_PER_PROGRAM;
+    if (ems_call(&regs) == 0) slot->ems_handle = (int)regs.w.dx;
     (void)xTaskResumeAll();
     dwm_memory_map(slot);
 }
@@ -140,7 +154,7 @@ void dwm_memory_close(DwmSlot *slot)
     vTaskSuspendAll();
     if (ems_mapped == slot->ems_handle) ems_mapped = -1;
     regs.h.ah = 0x45;
-    regs.x.dx = (unsigned)slot->ems_handle;
+    regs.w.dx = (unsigned)slot->ems_handle;
     (void)ems_call(&regs);
     slot->ems_handle = -1;
     slot->ems_used = 0;

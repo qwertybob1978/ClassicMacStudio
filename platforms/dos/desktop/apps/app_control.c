@@ -16,6 +16,9 @@
 
 static const char *const patterns[3] = { "plain", "dots", "grey" };
 
+#if defined(__386__)
+static const char *processor(void) { return "80386 or later, protected"; }
+#else
 /* 8086/8088 (and the 80186 and NEC V20) push SP after decrementing it, a 286 before. AAD with base 16 is obeyed by
  * Intel chips and ignored (base ten is used) by the NEC V20 and V30. */
 static unsigned pushed_difference(void);
@@ -28,6 +31,7 @@ static const char *processor(void)
     if (pushed_difference() == 0) return "80286 or later";
     return (aad_sixteen() & 0xFF) == 0x13 ? "8086/8088/80186" : "NEC V20/V30";
 }
+#endif
 
 static void show(DwmWindow *window, void **rows, int selected)
 {
@@ -102,7 +106,7 @@ void app_control(void)
     dwm_label(window, 6, ITEMS * ROW_H + 10, text);
     int86(0x12, &regs, &regs);
     dwm_ems_status(&pages, &free_pages, &frame);
-    sprintf(text, "Memory %uK, EMS %uK, DOS %u.%02u", regs.x.ax, pages * 16, _osmajor, _osminor);
+    sprintf(text, "Memory %uK, EMS %uK, DOS %u.%02u", regs.w.ax, pages * 16, _osmajor, _osminor);
     dwm_label(window, 6, ITEMS * ROW_H + 22, text);
     sprintf(text, "Display %s", dwm_screen()->display);
     dwm_label(window, 6, ITEMS * ROW_H + 34, text);

@@ -4,6 +4,7 @@
  */
 #include <string.h>
 #include "dwm_icon.h"
+#include "dwm_mono.h"
 
 void dwm_icon_draw(lv_draw_ctx_t *ctx, lv_coord_t x, lv_coord_t y, const unsigned char *mask, int size,
                    lv_color_t colour)
@@ -30,6 +31,10 @@ void dwm_icon_draw(lv_draw_ctx_t *ctx, lv_coord_t x, lv_coord_t y, const unsigne
             if (from < ctx->clip_area->x1) from = ctx->clip_area->x1;
             if (to > ctx->clip_area->x2) to = ctx->clip_area->x2;
             if (from > to) continue;
+            if (dwm_mono) {
+                dwm_mono_span(ctx, row, from, to, colour);
+                continue;
+            }
             memset((lv_color_t *)ctx->buf + (unsigned)(row - ctx->buf_area->y1) * (unsigned)width +
                    (unsigned)(from - ctx->buf_area->x1), colour.full, (unsigned)(to - from + 1));
         }

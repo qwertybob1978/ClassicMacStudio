@@ -40,6 +40,9 @@ void dwm_video_read_indices(unsigned short y, unsigned short page, unsigned char
 /* The first byte of screen line y (selects the bank on cards that have them). */
 unsigned char __far *dwm_video_row(unsigned short y);
 /* Puts whole bytes of a 1-bit line (white on black) on the screen (both pages on Hercules). */
+/* count palette indices from source on line y from x (page: Hercules only). */
+void dwm_video_put_pixels(const unsigned char __far *source, unsigned short x, unsigned short y, unsigned short count,
+                          unsigned short page);
 void dwm_video_copy_row(unsigned short y, unsigned short first_byte, const unsigned char __far *source, unsigned bytes);
 /* The interface of hgc_asm.h, for gui.c. */
 void dwm_video_set_mode(void);
