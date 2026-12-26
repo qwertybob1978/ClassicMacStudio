@@ -1,6 +1,7 @@
 /*
  * The DOS desktop shell: the screen, menu bar, Start menu and windows (LVGL 8.3), and the program tasks (FreeRTOS).
- * See dwm.h for the program interface and docs/dos-multitasking.md for the design.
+ * See dwm.h for the program interface and docs/dos-multitasking.md for the design. The Amiga build
+ * (platforms/amiga/panels) compiles this file too: what belongs to the PC is inside #ifndef __amigaos__.
  */
 #include <bios.h>
 #include <conio.h>
@@ -87,6 +88,7 @@ void *dwm_lv_realloc(void *block, size_t size)
     return moved;
 }
 
+#ifndef __amigaos__
 /* Free conventional memory in bytes: what the far heap can still hand out, found by allocating and releasing blocks
  * (the heap holds all memory DOS has, so there is no list to ask). */
 unsigned long dwm_free_memory(void)
@@ -156,6 +158,8 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
     cprintf("DWM: stack overflow in task %s. Please restart the computer.\r\n", name);
     for (;;) { }
 }
+
+#endif /* __amigaos__: the Amiga has these in panels_amiga.c */
 
 /* ---- lock, screen ------------------------------------------------------------------------------------------ */
 
@@ -864,6 +868,12 @@ static void run_item(int index)
 
 static void on_item(lv_event_t *e) { run_item((int)(long)lv_event_get_user_data(e)); }
 
+#ifdef __amigaos__
+#define EXIT_TITLE "Exit to AmigaDOS"
+#else
+#define EXIT_TITLE "Exit to DOS"
+#endif
+
 static void open_menu(void)
 {
     int i, apps = 0;
@@ -877,7 +887,7 @@ static void open_menu(void)
         lv_obj_add_flag(menu_items[i], LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(menu_items[i], on_item, LV_EVENT_CLICKED, (void *)(long)i);
         (void)dwm_icon_create(menu_items[i], 3, 0, i < apps ? dwm_apps[i].icon : DWM_ICON_EXIT, DWM_ICON_SMALL);
-        text_at(menu_items[i], 19, 2, i < apps ? dwm_apps[i].title : "Exit to DOS");
+        text_at(menu_items[i], 19, 2, i < apps ? dwm_apps[i].title : EXIT_TITLE);
     }
     menu_selected = 0;
     select_item(0);
@@ -1130,7 +1140,9 @@ static void shell(void *parameter)
     int i, open, waited = 0;
     (void)parameter;
 
+#ifndef __amigaos__
     timer_to_rate_generator();
+#endif
     dwm_lock();
     for (i = 0; dwm_apps[i].id != NULL; ++i)
         if (dwm_apps[i].flags & DWM_APP_AUTOSTART) (void)dwm_launch(&dwm_apps[i]);
@@ -1173,6 +1185,7 @@ static void shell(void *parameter)
 
 void dwm_quit(void) { quitting = 1; }
 
+#ifndef __amigaos__
 /* A drive without a disk must not ask "Abort, Retry, Fail?" across the graphics screen: the call just fails. */
 static int __far no_critical_prompt(unsigned device_error, unsigned error_code, unsigned __far *header)
 {
@@ -1181,12 +1194,15 @@ static int __far no_critical_prompt(unsigned device_error, unsigned error_code, 
     (void)header;
     return _HARDERR_FAIL;
 }
+#endif
 
 int main(int argc, char **argv)
 {
     const char *video = NULL;
     int i;
+#ifndef __amigaos__
     _harderr(no_critical_prompt);
+#endif
     dwm_settings_load();
     for (i = 1; i < argc; ++i) {
         if (argv[i][0] != '/' && argv[i][0] != '-') continue;

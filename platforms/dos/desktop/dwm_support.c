@@ -11,9 +11,11 @@
  *   stats FILE        tasks, memory and sound as text
  *   quit              close the programs and return to DOS
  */
+#ifndef __amigaos__
 #include <conio.h>
 #include <dos.h>
 #include <i86.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

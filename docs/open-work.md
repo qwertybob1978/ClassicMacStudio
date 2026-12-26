@@ -196,7 +196,7 @@ Start when the other work above is done.
 
 ## Programming courses (after the coding standard)
 
-- [ ] Three courses: C from the beginning, RetroBASIC, and FreeRTOS in depth (the outline is kept locally).
+- [ ] Five courses: C from the beginning, RetroBASIC, FreeRTOS in depth, game design, and requirements to testing (the outline is kept locally).
 
 ## Progress log
 

@@ -2,8 +2,13 @@
  * Control Panel: clock format, desktop background, sound on/off, sound device with a test, and information about the
  * computer. Keys: Up/Down select, Enter or Right change. Settings are saved in DWM.CFG.
  */
+#ifdef __amigaos__
+#include <exec/execbase.h>
+#include <proto/exec.h>
+#else
 #include <dos.h>
 #include <i86.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include "../dwm_internal.h"
@@ -16,6 +21,15 @@
 
 static const char *const patterns[3] = { "plain", "dots", "grey" };
 
+#ifdef __amigaos__
+static const char *processor(void)
+{
+    extern struct ExecBase *SysBase;
+    UWORD flags = SysBase->AttnFlags;
+    return (flags & (1 << 7)) ? "68060" : (flags & AFF_68040) ? "68040" : (flags & AFF_68030) ? "68030"
+           : (flags & AFF_68020) ? "68020" : (flags & AFF_68010) ? "68010" : "68000";
+}
+#else
 /* 8086/8088 (and the 80186 and NEC V20) push SP after decrementing it, a 286 before. AAD with base 16 is obeyed by
  * Intel chips and ignored (base ten is used) by the NEC V20 and V30. */
 static unsigned pushed_difference(void);
@@ -28,6 +42,7 @@ static const char *processor(void)
     if (pushed_difference() == 0) return "80286 or later";
     return (aad_sixteen() & 0xFF) == 0x13 ? "8086/8088/80186" : "NEC V20/V30";
 }
+#endif
 
 static void show(DwmWindow *window, void **rows, int selected)
 {
@@ -93,16 +108,24 @@ void app_control(void)
     int i, selected = 0;
     char text[48];
     unsigned pages, free_pages, frame;
+#ifndef __amigaos__
     union REGS regs;
+#endif
 
     if (window == NULL) return;
     dwm_lock();
     for (i = 0; i < ITEMS; ++i) rows[i] = dwm_label(window, 6, 6 + i * ROW_H, "");
     sprintf(text, "Processor %s", processor());
     dwm_label(window, 6, ITEMS * ROW_H + 10, text);
+#ifdef __amigaos__
+    (void)pages; (void)free_pages; (void)frame;
+    sprintf(text, "Kickstart %u, %luK chip, %luK fast free", (unsigned)((struct Library *)SysBase)->lib_Version,
+            AvailMem(MEMF_CHIP) / 1024UL, AvailMem(MEMF_FAST) / 1024UL);
+#else
     int86(0x12, &regs, &regs);
     dwm_ems_status(&pages, &free_pages, &frame);
     sprintf(text, "Memory %uK, EMS %uK, DOS %u.%02u", regs.x.ax, pages * 16, _osmajor, _osminor);
+#endif
     dwm_label(window, 6, ITEMS * ROW_H + 22, text);
     sprintf(text, "Display %s", dwm_screen()->display);
     dwm_label(window, 6, ITEMS * ROW_H + 34, text);
