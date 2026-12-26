@@ -8,17 +8,17 @@ DOSBox is free and needs no system disk, so everyone can install it.
 | Course | For | Needs first |
 |---|---|---|
 | [1. C from the beginning](01-c/README.md) | people new to programming | nothing |
-| [2. RetroBASIC](02-retrobasic/README.md) | people new to programming who want results quickly | nothing |
+| 2. RetroBASIC | people new to programming who want results quickly | nothing |
 | [3. FreeRTOS in depth](03-freertos/README.md) (advanced) | readers who know C | course 1 or equal knowledge |
-| [4. Game design and development](04-game-design/README.md) | anyone who wants to make games | nothing for the design parts |
-| [5. From requirements to testing](05-requirements-testing/README.md) | people who plan and deliver software | course 1 or equal knowledge of C |
+| 4. Game design and development | anyone who wants to make games | nothing for the design parts |
+| 5. From requirements to testing | people who plan and deliver software | course 1 or equal knowledge of C |
 
 ## Where to start
 
-- You have never written a program: start with [course 1](01-c/README.md), or with [course 2](02-retrobasic/README.md)
+- You have never written a program: start with [course 1](01-c/README.md), or with course 2
   if you want something on the screen very quickly.
-- You know C: go to [course 3](03-freertos/README.md) or [course 5](05-requirements-testing/README.md).
-- You want to design games: start with [course 4](04-game-design/README.md). Parts A to C need no programming.
+- You know C: go to [course 3](03-freertos/README.md) or course 5.
+- You want to design games: start with course 4. Parts A to C need no programming.
 
 ## How the chapters work
 

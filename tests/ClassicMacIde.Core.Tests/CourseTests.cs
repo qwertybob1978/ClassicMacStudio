@@ -14,7 +14,8 @@ namespace ClassicMacIde.Core.Tests;
 /// <list type="bullet">
 /// <item><c>&lt;!-- quote: path --&gt;</c>: an excerpt that must appear unchanged in that file of the repository.</item>
 /// <item><c>&lt;!-- program: group/file.c [dos] [ml] --&gt;</c>: a source file of a complete program. All files of a group are
-/// compiled together with gcc (unless <c>dos</c>) and Open Watcom, warnings are errors.</item>
+/// compiled together with gcc (unless <c>dos</c>) and Open Watcom, warnings are errors. With <c>rtos</c> the single file is a
+/// FreeRTOS program, built with the build file of course 3; this needs Open Watcom and the FreeRTOS kernel.</item>
 /// <item><c>&lt;!-- input: group --&gt;</c> and <c>&lt;!-- output: group --&gt;</c>: keyboard input and the exact output of that program.</item>
 /// <item><c>&lt;!-- project: name templateId profileId --&gt;</c>: a fresh DOS project of the IDE, followed by any number of
 /// <c>&lt;!-- edit: file --&gt;</c> (a block to find and a block that replaces it) and <c>&lt;!-- new: file --&gt;</c>.</item>
@@ -23,7 +24,7 @@ namespace ClassicMacIde.Core.Tests;
 /// </summary>
 public sealed class CourseTests
 {
-    private sealed record Program(string Id, List<(string Name, string Text)> Files, bool DosOnly, string Model)
+    private sealed record Program(string Id, List<(string Name, string Text)> Files, bool DosOnly, string Model, bool Rtos)
     {
         public string? Input { get; set; }
         public string? Output { get; set; }
@@ -93,7 +94,8 @@ public sealed class CourseTests
                         var id = courseName + "/" + parts[0];
                         if (!programs.TryGetValue(id, out var program))
                         {
-                            program = new Program(id, [], words.Contains("dos"), words.Contains("ml") ? "ml" : "ms");
+                            program = new Program(id, [], words.Contains("dos"), words.Contains("ml") ? "ml" : "ms",
+                                words.Contains("rtos"));
                             programs.Add(id, program);
                         }
 
@@ -251,6 +253,12 @@ public sealed class CourseTests
                 File.WriteAllText(Path.Combine(directory, name), text);
             }
 
+            if (program.Rtos)
+            {
+                BuildRtosProgram(Assert.Single(program.Files).Name, directory);
+                return;
+            }
+
             var sources = program.Files.Select(file => file.Name).Where(name => name.EndsWith(".c", StringComparison.Ordinal)).ToArray();
             if (!program.DosOnly && GameHost.Gcc is { } gcc)
             {
@@ -274,6 +282,22 @@ public sealed class CourseTests
         {
             Directory.Delete(directory, recursive: true);
         }
+    }
+
+    private static void BuildRtosProgram(string source, string directory)
+    {
+        var kernel = DosToolchain.Locate([AppContext.BaseDirectory]).KernelDirectory;
+        if (Watcom is not { } watcom || kernel is null || !OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var environment = WatcomEnvironment(watcom);
+        environment["FREERTOS_KERNEL"] = kernel;
+        var build = Run(Path.Combine(Environment.SystemDirectory, "cmd.exe"), directory,
+            ["/d", "/c", Path.Combine(Root!, "docs", "courses", "03-freertos", "code", "build.bat"), source], environment: environment);
+        Assert.True(build.ExitCode == 0, build.Output);
+        Assert.True(File.Exists(Path.Combine(directory, Path.ChangeExtension(source, ".exe"))), build.Output);
     }
 
     [Theory]
