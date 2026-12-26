@@ -82,6 +82,60 @@ public sealed class RetroLinkEmulatorTests
     }
 
     [Fact]
+    public async Task TheRetroLinkWindowOfPanelsReceivesFiles()
+    {
+        var watcom = Environment.GetEnvironmentVariable("WATCOM") ?? @"C:\WATCOM";
+        var dosbox = Environment.GetEnvironmentVariable("DOSBOX") ?? @"C:\Program Files (x86)\DOSBox-0.74-3\DOSBox.exe";
+        var desktop = Path.GetFullPath(Path.Combine(RetroLinkTools.RetroLinkFolder, "..", "dos", "desktop"));
+        var kernel = Environment.GetEnvironmentVariable("FREERTOS_KERNEL") ??
+                     Path.Combine(BasicTestTools.RepositoryRoot, ".local-tools", "FreeRTOS-LTS", "FreeRTOS", "FreeRTOS-Kernel");
+        if (!File.Exists(Path.Combine(watcom, "binnt64", "wcc.exe")) || !File.Exists(dosbox) ||
+            !File.Exists(Path.Combine(kernel, "tasks.c"))) return;
+        var folder = Directory.CreateTempSubdirectory("retrolink-panels-").FullName;
+        var drive = Directory.CreateDirectory(Path.Combine(folder, "c")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(folder, "apps.cfg"), "retrolink|RetroLink|builtin||2048|1\r\n");
+        RetroLinkTools.Run("powershell.exe", folder, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+            Path.Combine(desktop, "build-desktop.ps1"), "-ProjectDirectory", folder);
+        File.Copy(Path.Combine(folder, "build", "DWM.EXE"), Path.Combine(drive, "DWM.EXE"));
+        // Start listening (Enter), then stay up while the test talks to it.
+        await File.WriteAllTextAsync(Path.Combine(drive, "RUN.DWS"), "wait 150\r\nkey enter\r\nwait 6000\r\nquit\r\n");
+
+        using var listener = TcpRetroLink.Listen();
+        var configuration = Path.Combine(folder, "dosbox.conf");
+        await File.WriteAllLinesAsync(configuration,
+        [
+            "[dosbox]", "machine=svga_s3", "[cpu]", "core=dynamic", "cycles=max",
+            "[serial]", $"serial1=nullmodem server:127.0.0.1 port:{listener.Port} transparent:1",
+            "serial2=disabled", "serial3=disabled", "serial4=disabled",
+            "[autoexec]", $"mount c \"{drive}\"", "c:", "DWM.EXE /s RUN.DWS", "exit",
+        ]);
+        using var emulator = Start(dosbox, folder, [("SDL_VIDEODRIVER", "dummy"), ("SDL_AUDIODRIVER", "dummy")],
+            "-noconsole", "-conf", configuration);
+        try
+        {
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            await using var session = new RetroLinkSession(
+                await listener.AcceptAsync(limit.Token), new RetroLinkOptions { Attempts = 40, ResponseTimeout = TimeSpan.FromSeconds(2) });
+            var logs = new ConcurrentQueue<string>();
+            session.LogReceived += record => logs.Enqueue(record.Text);
+
+            var agent = await session.ConnectAsync(limit.Token);
+            Assert.Equal("MS-DOS Panels", agent.Name);
+            await WaitFor(() => logs.Contains("DOS agent ready"));
+
+            var content = Enumerable.Range(0, 5000).Select(i => (byte)(i * 7)).ToArray();
+            await session.PutAsync(content, "PROBE.BIN", cancellationToken: limit.Token);
+            Assert.Equal(content, await File.ReadAllBytesAsync(Path.Combine(drive, "PROBE.BIN"), limit.Token));
+            await session.SendConsoleAsync("PING", limit.Token);
+            await WaitFor(() => string.Concat(logs).Contains("PING", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Stop(emulator);
+        }
+    }
+
+    [Fact]
     public async Task C64AgentInViceReadsWritesRunsBreaksAndStoresFiles()
     {
         var vice = FindUpwards(root => new ViceRunner().Locate(root));

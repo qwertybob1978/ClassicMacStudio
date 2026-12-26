@@ -10,6 +10,7 @@
         gfx      a graphics game (main.c with retro_gfx_dos.c) in <folder>
         lvgl     an LVGL form (gui_task.c, user_events.c) in <folder>: the src of a DOS LVGL form project
         text     a character game (main.c with retro_game.h) in <folder>
+  grid     the graphical spreadsheet on the engine (sheet.c, sheet.h) in <folder>
   flags 1: started with the desktop.
 
   Every program's global names get the prefix of its id, so games written as stand-alone programs link into one.
@@ -153,14 +154,21 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
     if ($icons -notcontains $icon) { throw "apps.cfg: there is no icon '$icon' (see icons\icons.txt)." }
 
     if ($kind -eq 'builtin') {
-        $link.Add((Get-Object "$desktop\apps\app_$id.c" "app_$id" $kernelArgs $headerStamp))
+        $own = $kernelArgs
+        if ($id -eq 'retrolink') {
+            # The RetroLink window is the desktop's face of the agent core in platforms\retrolink.
+            $core = Join-Path $repository 'platforms\retrolink'
+            $own = $kernelArgs + @("-i=$core\include")
+            $link.Add((Get-Object "$core\src\retrolink.c" 'retrolink_core' $own $headerStamp))
+        }
+        $link.Add((Get-Object "$desktop\apps\app_$id.c" "app_$id" $own $headerStamp))
         $prototypes.Add("extern void app_$id(void);")
         $entry = "app_$id"
     } else {
         $directory = if ([IO.Path]::IsPathRooted($folder)) { $folder } else { Join-Path $appsRoot $folder }
-        $first = if ($kind -eq 'lvgl') { 'gui_task.c' } else { 'main.c' }
+        $first = if ($kind -eq 'lvgl') { 'gui_task.c' } elseif ($kind -eq 'grid') { 'sheet.c' } else { 'main.c' }
         if (-not (Test-Path -LiteralPath (Join-Path $directory $first))) { throw "apps.cfg: '$directory' has no $first." }
-        $sources = @((Join-Path $directory $first))
+        $sources = @(if ($kind -eq 'grid') { Join-Path $desktop 'apps\grid_sheet.c' } else { Join-Path $directory $first })
         $extra = @("-dmain=app_${id}_main", '-dRETRO_DWM=1', "-i=$desktop", "-i=$runtime", "-i=$directory")
         if ($kind -eq 'gfx') {
             $gfx = if ($Display -eq 'cga640') { '-dGFX_CGA2' } else { '-dGFX_HERC' }
@@ -177,11 +185,16 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
             # A DOS LVGL form project: the designer's code, with dwm_lvgl_app.h in front.
             $extra = @("-dvFreeRTOSx86GuiTask=app_${id}_main") + @($extra | Where-Object { $_ -notlike '-dmain=*' }) + @($kernelArgs | Select-Object -Skip 1)     # no -fi: the compiler takes only one
             $sources += Join-Path $directory 'user_events.c'
+        } elseif ($kind -eq 'grid') {
+            # The graphical spreadsheet on the engine in the folder. It uses LVGL and the kernel like an lvgl program.
+            $extra = @($extra) + @('-dSS_FIXED=1') + @($kernelArgs | Select-Object -Skip 1)
+            $sources += Join-Path $directory 'sheet.c'
         } elseif ($kind -eq 'text') {
             $sources += Join-Path $desktop 'retro_game_dwm.c'
         } else {
             throw "apps.cfg: unknown kind '$kind'."
         }
+        $sources = @($sources)
         $sources += Get-ChildItem -LiteralPath $directory -Filter *.c |
             Where-Object { $_.Name -match '^(retro_mesh|retro_mesh_tables|retro_gen|retro_input|retro_options|flight_mono|mesh_.*|gen_.*|cfg_.*)\.c$' } |
             ForEach-Object FullName
@@ -197,9 +210,11 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
         $doneItem = Get-Item -LiteralPath $done -ErrorAction SilentlyContinue
         if (-not $doneItem -or $doneItem.LastWriteTimeUtc -lt $stamp) {
             $renames = Join-Path $objects "${id}_names.h"
-            $prologue = if ($kind -eq 'lvgl') { "#include `"FreeRTOSConfig.h`"`r`n#include `"dwm_lvgl_app.h`"" } else { '/* first pass */' }
+            $prologue = if ($kind -eq 'lvgl') { "#include `"FreeRTOSConfig.h`"`r`n#include `"dwm_lvgl_app.h`"" }
+                        elseif ($kind -eq 'grid') { '#include "FreeRTOSConfig.h"' }
+                        else { '/* first pass */' }
             Set-Content -LiteralPath $renames -Value $prologue -Encoding ASCII
-            $forced = if ($kind -eq 'lvgl') { @("-fi=$renames") } else { @() }
+            $forced = if ($kind -in 'lvgl', 'grid') { @("-fi=$renames") } else { @() }
             for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] ($extra + $forced) }
             # The program's global names, renamed with its id in a second pass.
             $library = Join-Path $objects "${id}_names.lib"
@@ -216,7 +231,7 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
             }
             [void]$names.Remove("app_${id}_main")
             $pragmas = @($names.Keys | ForEach-Object { "#pragma aux $_ `"$($names[$_])`";" })
-            if ($kind -eq 'lvgl') { $pragmas = @($prologue) + $pragmas }
+            if ($kind -in 'lvgl', 'grid') { $pragmas = @($prologue) + $pragmas }
             Set-Content -LiteralPath $renames -Value $pragmas -Encoding ASCII
             for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] ($extra + "-fi=$renames") }
             Set-Content -LiteralPath $done -Value 'ok' -Encoding ASCII

@@ -97,7 +97,6 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
     private static readonly (string Id, string Title, string TemplateId)[] SuiteApplications =
     [
         ("words", "Word Processor", Source.Apps.WordProcessorTemplate.TemplateId),
-        ("sheet", "Spreadsheet", Source.Apps.SpreadsheetApp.TemplateId),
     ];
 
     public MacTemplateOutput CreateProject(string templateId, string projectName, MacTargetProfile profile)
@@ -124,7 +123,8 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
             .AppendLine("control|Control Panel|builtin||1536|0")
             .AppendLine("clock|Clock|builtin||1024|0")
             .AppendLine("calc|Calculator|builtin||1024|0")
-            .AppendLine("files|File Manager|builtin||2048|0");
+            .AppendLine("files|File Manager|builtin||2048|0")
+            .AppendLine("retrolink|RetroLink|builtin||2048|0");
         if (templateId == SuiteTemplateId)
         {
             foreach (var game in SuiteGames)
@@ -146,6 +146,12 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
 
                 apps.AppendLine($"{id}|{title}|desk|apps/{id}|3072|0");
             }
+
+            // The spreadsheet is the desktop's own graphical one; the project holds its engine.
+            var engine = Source.DesktopEditions.ApplicationSources(Source.Apps.SpreadsheetApp.TemplateId, 0);
+            files["apps/sheet/sheet.c"] = engine["sheet.c"];
+            files["apps/sheet/sheet.h"] = engine["sheet.h"];
+            apps.AppendLine("sheet|Spreadsheet|grid|apps/sheet|3072|0");
         }
 
         if (templateId == LvglTemplateId)
