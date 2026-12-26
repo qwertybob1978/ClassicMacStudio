@@ -11,9 +11,22 @@ typedef struct {
     unsigned char id, w, h;
 } CanvasSprite;
 
-static unsigned char frame[RETRO_GFX_HEIGHT][RETRO_GFX_WIDTH];
-static unsigned char shown[RETRO_GFX_HEIGHT][RETRO_GFX_WIDTH];
-static unsigned char tiles[RETRO_GFX_MAX_TILES][64];
+#ifdef RETRO_HIRES
+#define ZOOM 2                      /* canvas pixels per logical pixel */
+#else
+#define ZOOM 1
+#endif
+#define CANVAS_WIDTH (RETRO_GFX_WIDTH * ZOOM)
+#define CANVAS_HEIGHT (RETRO_GFX_HEIGHT * ZOOM)
+#define CELL (8 * ZOOM)             /* canvas pixels of a cell */
+
+static unsigned char frame[CANVAS_HEIGHT][CANVAS_WIDTH];
+static unsigned char shown[CANVAS_HEIGHT][CANVAS_WIDTH];
+static unsigned char tiles[RETRO_GFX_MAX_TILES][CELL * CELL];
+#ifdef RETRO_HIRES
+static unsigned char native_tile[RETRO_GFX_MAX_TILES];   /* 1: the id has art of its own, define_tile leaves it */
+static unsigned char font16[96][16][2];                  /* a 16 x 16 font, one bit per pixel */
+#endif
 static CanvasSprite sprites[RETRO_GFX_MAX_SPRITES];
 static int opened, held_buttons;
 
@@ -30,8 +43,54 @@ static const unsigned char palette[16][3] = {
 
 static void plot(short x, short y, unsigned char color)
 {
-    if (x >= 0 && y >= 0 && x < RETRO_GFX_WIDTH && y < RETRO_GFX_HEIGHT) frame[y][x] = color & 15;
+    if (x >= 0 && y >= 0 && x < CANVAS_WIDTH && y < CANVAS_HEIGHT) frame[y][x] = color & 15;
 }
+
+#ifdef RETRO_HIRES
+/* A 16 x 16 font made from the 8 x 8 one with the Scale2x rule, which keeps diagonals smooth. */
+static int font_bit(int c, int x, int y)
+{
+    return x < 0 || x > 7 || y < 0 || y > 7 ? 0 : (riscos_font[c][y] >> (7 - x)) & 1;
+}
+
+static void smooth_font(void)
+{
+    int c, x, y;
+    for (c = 0; c < 96 - 1; ++c)
+        for (y = 0; y < 8; ++y) {
+            unsigned top = 0, bottom = 0;
+            for (x = 0; x < 8; ++x) {
+                int e = font_bit(c, x, y), b = font_bit(c, x, y - 1), d = font_bit(c, x - 1, y);
+                int f = font_bit(c, x + 1, y), h = font_bit(c, x, y + 1);
+                int e0 = e, e1 = e, e2 = e, e3 = e;
+                if (b != h && d != f) {
+                    e0 = d == b ? d : e;
+                    e1 = b == f ? f : e;
+                    e2 = d == h ? d : e;
+                    e3 = h == f ? f : e;
+                }
+                top = top << 2 | (unsigned)(e0 << 1 | e1);
+                bottom = bottom << 2 | (unsigned)(e2 << 1 | e3);
+            }
+            font16[c][2 * y][0] = (unsigned char)(top >> 8);
+            font16[c][2 * y][1] = (unsigned char)top;
+            font16[c][2 * y + 1][0] = (unsigned char)(bottom >> 8);
+            font16[c][2 * y + 1][1] = (unsigned char)bottom;
+        }
+}
+
+void retro_gfx_native_picture(unsigned char id, const unsigned char *pixels, unsigned char cells_wide, unsigned char cells_high)
+{
+    int x, y, row;
+    for (y = 0; y < cells_high; ++y)
+        for (x = 0; x < cells_wide; ++x) {
+            unsigned char cell = (unsigned char)(id + y * cells_wide + x);
+            for (row = 0; row < 16; ++row)
+                memcpy(tiles[cell] + row * 16, pixels + (long)(y * 16 + row) * 16 * cells_wide + x * 16, 16);
+            native_tile[cell] = 1;
+        }
+}
+#endif
 
 int retro_gfx_open(const char *title)
 {
@@ -40,7 +99,11 @@ int retro_gfx_open(const char *title)
     memset(frame, 0, sizeof frame);
     memset(sprites, 0, sizeof sprites);
     for (i = 0; i < RETRO_GFX_MAX_SPRITES; ++i) sprites[i].id = 255;
-    if (!riscos_screen_open(RETRO_GFX_WIDTH, RETRO_GFX_HEIGHT, palette)) return -1;
+#ifdef RETRO_HIRES
+    memset(native_tile, 0, sizeof native_tile);
+    smooth_font();
+#endif
+    if (!riscos_screen_open(CANVAS_WIDTH, CANVAS_HEIGHT, palette)) return -1;
     riscos_sound_open();
     opened = 1;
     return 0;
@@ -57,8 +120,8 @@ void retro_gfx_close(void)
 
 void retro_gfx_get_info(RetroGfxInfo *info)
 {
-    info->native_width = (unsigned short)(RETRO_GFX_WIDTH * riscos_screen_scale_x());
-    info->native_height = (unsigned short)(RETRO_GFX_HEIGHT * riscos_screen_scale_y());
+    info->native_width = (unsigned short)(CANVAS_WIDTH * riscos_screen_scale_x());
+    info->native_height = (unsigned short)(CANVAS_HEIGHT * riscos_screen_scale_y());
     info->colors = 255;
     info->scale = (unsigned char)riscos_screen_scale_x();
     info->hardware_sprites = 0;
@@ -68,7 +131,14 @@ void retro_gfx_get_info(RetroGfxInfo *info)
 
 void retro_gfx_define_tile(unsigned char id, const unsigned char pixels[64])
 {
+#ifdef RETRO_HIRES
+    int x, y;
+    if (native_tile[id]) return;
+    for (y = 0; y < 16; ++y)
+        for (x = 0; x < 16; ++x) tiles[id][y * 16 + x] = pixels[(y >> 1) * 8 + (x >> 1)];
+#else
     memcpy(tiles[id], pixels, 64);
+#endif
 }
 
 void retro_gfx_clear(unsigned char color)
@@ -79,16 +149,20 @@ void retro_gfx_clear(unsigned char color)
 void retro_gfx_tile(unsigned char col, unsigned char row, unsigned char id)
 {
     short x, y;
-    for (y = 0; y < 8; ++y)
-        for (x = 0; x < 8; ++x)
-            if (tiles[id][y * 8 + x] != RETRO_TRANSPARENT) plot(col * 8 + x, row * 8 + y, tiles[id][y * 8 + x]);
+    for (y = 0; y < CELL; ++y)
+        for (x = 0; x < CELL; ++x)
+            if (tiles[id][y * CELL + x] != RETRO_TRANSPARENT) plot(col * CELL + x, row * CELL + y, tiles[id][y * CELL + x]);
 }
 
 void retro_gfx_fill(short x, short y, short w, short h, unsigned char color)
 {
-    short i, j;
-    for (j = 0; j < h; ++j)
-        for (i = 0; i < w; ++i) plot(x + i, y + j, color);
+    short x1 = x + w, y1 = y + h, row;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x1 > RETRO_GFX_WIDTH) x1 = RETRO_GFX_WIDTH;
+    if (y1 > RETRO_GFX_HEIGHT) y1 = RETRO_GFX_HEIGHT;
+    if (x >= x1 || y >= y1) return;
+    for (row = y * ZOOM; row < y1 * ZOOM; ++row) memset(frame[row] + x * ZOOM, color & 15, (x1 - x) * ZOOM);
 }
 
 void retro_gfx_frame(short x, short y, short w, short h, unsigned char color)
@@ -101,9 +175,13 @@ void retro_gfx_frame(short x, short y, short w, short h, unsigned char color)
 
 void retro_gfx_line(short x1, short y1, short x2, short y2, unsigned char color)
 {
-    short dx = x2 > x1 ? x2 - x1 : x1 - x2, dy = y2 > y1 ? y1 - y2 : y2 - y1;
-    short sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
-    short error = dx + dy, doubled;
+    short dx, dy, sx, sy, error, doubled;
+    x1 *= ZOOM; y1 *= ZOOM; x2 *= ZOOM; y2 *= ZOOM;
+    dx = x2 > x1 ? x2 - x1 : x1 - x2;
+    dy = y2 > y1 ? y1 - y2 : y2 - y1;
+    sx = x1 < x2 ? 1 : -1;
+    sy = y1 < y2 ? 1 : -1;
+    error = dx + dy;
     for (;;) {
         plot(x1, y1, color);
         if (x1 == x2 && y1 == y2) break;
@@ -120,9 +198,14 @@ void retro_gfx_text(unsigned char col, unsigned char row, unsigned char color, c
     while (*text && col < RETRO_GFX_COLS) {
         glyph = (unsigned char)*text++;
         if (glyph < 32 || glyph > 126) glyph = '?';
-        for (y = 0; y < 8; ++y)
-            for (x = 0; x < 8; ++x)
+        for (y = 0; y < CELL; ++y)
+            for (x = 0; x < CELL; ++x)
+#ifdef RETRO_HIRES
+                plot(col * CELL + x, row * CELL + y,
+                     (font16[glyph - 32][y][x >> 3] & (0x80 >> (x & 7))) ? color : RETRO_BLACK);
+#else
                 plot(col * 8 + x, row * 8 + y, (riscos_font[glyph - 32][y] & (0x80 >> x)) ? color : RETRO_BLACK);
+#endif
         ++col;
     }
 }
@@ -149,12 +232,12 @@ static void compose(void)
         if (sprites[s].id == 255) continue;
         for (ty = 0; ty < sprites[s].h; ++ty)
             for (tx = 0; tx < sprites[s].w; ++tx)
-                for (py = 0; py < 8; ++py)
-                    for (px = 0; px < 8; ++px) {
-                        c = tiles[sprites[s].id + ty * sprites[s].w + tx][py * 8 + px];
-                        x = sprites[s].x + tx * 8 + px;
-                        y = sprites[s].y + ty * 8 + py;
-                        if (c != RETRO_TRANSPARENT && x >= 0 && y >= 0 && x < RETRO_GFX_WIDTH && y < RETRO_GFX_HEIGHT)
+                for (py = 0; py < CELL; ++py)
+                    for (px = 0; px < CELL; ++px) {
+                        c = tiles[sprites[s].id + ty * sprites[s].w + tx][py * CELL + px];
+                        x = sprites[s].x * ZOOM + tx * CELL + px;
+                        y = sprites[s].y * ZOOM + ty * CELL + py;
+                        if (c != RETRO_TRANSPARENT && x >= 0 && y >= 0 && x < CANVAS_WIDTH && y < CANVAS_HEIGHT)
                             shown[y][x] = c & 15;
                     }
     }

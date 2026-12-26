@@ -1,4 +1,4 @@
-using ClassicMacIde.Core.Platforms.Toolchains;
+﻿using ClassicMacIde.Core.Platforms.Toolchains;
 
 namespace ClassicMacIde.Core.Platforms.Source;
 
@@ -47,8 +47,14 @@ public static class AcornComputers
             Hardware(RiscPc610, "Risc PC 600 (ARM610 33 MHz)", "ARM610 33 MHz", 8192, "VIDC20, up to 24-bit colour"),
             Hardware(RiscPcStrongArm, "Risc PC StrongARM (233 MHz)", "StrongARM SA-110 233 MHz", 32768, "VIDC20, up to 24-bit colour"),
             Hardware(A7000, "Acorn A7000 (ARM7500 32 MHz)", "ARM7500 32 MHz", 8192, "VIDC20 core, up to 24-bit colour"),
+            new(RiscPcHires, "Risc PC, high resolution (640 x 480)", "StrongARM SA-110 233 MHz", 32768, "VIDC20, mode 28: 640 x 480, 256 colours",
+                new GraphicsProfile(640, 480, 8, PaletteModel.Fixed), CanBuildAndRun: true,
+                Notes: "Games with native 16 x 16 art on a 640 x 480 screen."),
         ]),
         MacArchitecture.Arm32);
+
+    /// <summary>The Risc PC profile whose games draw native art on the 640 x 480 screen (mode 28).</summary>
+    public const string RiscPcHires = "riscpc-hires";
 
     private static RetroHardwareSpec Hardware(string id, string name, string cpu, int ram, string video) =>
         new(id, name, cpu, ram, video, new GraphicsProfile(320, 256, 8, PaletteModel.Fixed), CanBuildAndRun: true,

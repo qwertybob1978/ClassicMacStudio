@@ -213,7 +213,9 @@ internal static partial class MonoGameArt
         if (set.Sprites.Count != pictures.Length)
             throw new InvalidDataException($"Keep the {pictures.Length} native pictures of the game, in order.");
         var text = new StringBuilder($"/* Generated from {stem}_hires.cmsprites: the native art of the high-resolution screen, one byte per\r\n" +
-            " * pixel (colour 0..15, 255 transparent), 16 x 16 pixels per cell. */\r\n");
+            " * pixel (colour 0..15, 255 transparent), 16 x 16 pixels per cell. */\r\n" +
+            "#ifndef RETRO_ART_FAR\r\n#if defined(__WATCOMC__) && !defined(__386__)\r\n#define RETRO_ART_FAR __far\r\n" +
+            "#else\r\n#define RETRO_ART_FAR\r\n#endif\r\n#endif\r\n");
         var register = new StringBuilder("static void mono_art_register(void)\r\n{\r\n");
         for (var i = 0; i < pictures.Length; i++)
         {
@@ -222,7 +224,7 @@ internal static partial class MonoGameArt
             if (sprite.Width != width || sprite.Height != height || sprite.Frames.Count == 0)
                 throw new InvalidDataException($"{sprite.Name}: the picture is {width} x {height} pixels.");
             var frame = sprite.Frames[0];
-            text.Append("static const unsigned char hires_").Append(picture.Name).Append("[] = {");
+            text.Append("static const unsigned char RETRO_ART_FAR hires_").Append(picture.Name).Append("[] = {");
             for (var y = 0; y < height; y++)
             {
                 text.Append("\r\n    ");

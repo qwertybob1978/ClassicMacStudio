@@ -29,7 +29,7 @@ public sealed class AcornTests : IDisposable
     {
         var catalog = RetroPlatformCatalog.CreateDefault();
         Assert.Equal(["arc-a3000", "arc-a440"], catalog.Get("archimedes").Versions[0].Hardware.Select(item => item.Id));
-        Assert.Equal(["riscpc-610", "riscpc-sa", "a7000"], catalog.Get("riscpc").Versions[0].Hardware.Select(item => item.Id));
+        Assert.Equal(["riscpc-610", "riscpc-sa", "a7000", "riscpc-hires"], catalog.Get("riscpc").Versions[0].Hardware.Select(item => item.Id));
         foreach (var (platform, profile) in new[] { ("archimedes", "arc-a3000"), ("riscpc", "riscpc-610") })
         {
             var templates = Templates(platform, profile).ToArray();
@@ -37,6 +37,28 @@ public sealed class AcornTests : IDisposable
                 Assert.Contains(id, templates);
             Assert.DoesNotContain("mars-conquest+gfx", templates);
         }
+    }
+
+    [Fact]
+    public void TheHighResolutionRiscPcShipsNativeArtAndALargerSlot()
+    {
+        var offered = Templates("riscpc", AcornComputers.RiscPcHires).ToArray();
+        Assert.Contains("depot-shift+gfx", offered);
+        Assert.DoesNotContain("hcm+gfx", offered);
+        Assert.DoesNotContain("depot-shift", offered);
+        Assert.Contains("vector-arena+gfx", offered);
+        Assert.All(offered, id => Assert.True(id.EndsWith("+gfx", StringComparison.Ordinal) || id.EndsWith("+win", StringComparison.Ordinal), id));
+
+        var path = Path.Combine(_root.FullName, "Game.cmideproj");
+        GameWorkspace.CreateProject(DesignerPlatforms.For("riscpc"), "depot-shift+gfx", Profile(AcornComputers.RiscPcHires), path);
+        var source = Path.Combine(_root.FullName, "src");
+        foreach (var name in new[] { "retro_gfx.h", "riscos_screen.c" })
+            Assert.Contains("#define RETRO_HIRES 1", File.ReadAllText(Path.Combine(source, name)));
+        Assert.Contains("retro_gfx_native_picture", File.ReadAllText(Path.Combine(source, "hires_art.h")));
+
+        var plan = SourceBuildPlan.Create("riscpc", AcornComputers.RiscPcHires, "Game", _root.FullName, _root.FullName, _ => null);
+        if (!plan.CanBuild) return; // no compiler on this machine
+        Assert.EndsWith("game.adf", plan.RunPath);
     }
 
     [Theory]
@@ -150,6 +172,7 @@ public sealed class AcornTests : IDisposable
     [Theory]
     [InlineData("archimedes", "arc-a3000")]
     [InlineData("riscpc", "riscpc-610")]
+    [InlineData("riscpc", "riscpc-hires")]
     public void EveryTemplateCompilesAndLinksWhenACompilerIsNamed(string platformId, string profileId)
     {
         var keep = Environment.GetEnvironmentVariable("CMS_RISCOS_BUILD");

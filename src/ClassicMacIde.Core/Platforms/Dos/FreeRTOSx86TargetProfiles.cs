@@ -39,6 +39,18 @@ public static class FreeRTOSx86TargetProfiles
                 isFullScreen: true,
                 buildSupported: false) { PlatformId = DosRetroPlatform.PlatformId },
             new(
+                Source.HiResEditions.DosVga,
+                "DOS — 80386 / VGA 640 × 480, 16 colours, high-resolution games",
+                MacArchitecture.Intel80386,
+                640,
+                480,
+                DisplayColorMode.Color,
+                4,
+                TargetVerificationState.Candidate,
+                graphicsBackendId: "vga",
+                isFullScreen: true,
+                buildSupported: false) { PlatformId = DosRetroPlatform.PlatformId },
+            new(
                 "dos-8088-cga-320-palette0",
                 "DOS FreeRTOS — 8088 / CGA 320 × 200 (Palette 0)",
                 MacArchitecture.Intel8088,
