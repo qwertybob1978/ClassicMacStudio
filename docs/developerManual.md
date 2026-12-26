@@ -1436,7 +1436,15 @@ folders; the sources of the desktop itself stay in `platforms/dos/desktop`. `Sou
 the shell and every listed program into `build/DWM.EXE`. The architecture, the program interface (`dwm.h`), the
 per-program symbol renaming, the retargeting of `retro_gfx_dos.c` (`RETRO_DWM`), `retro_game.h` and `desk.h`, and the
 test scripts (`DWM.EXE /s FILE`) are described in [dos-multitasking.md](dos-multitasking.md). Only the code editor is
-shown for such a project (`EditorLayoutTests`).
+shown for such a project (`EditorLayoutTests`), and the Sound editor when it has music (`EditorLayouts.ProjectEditors`
+looks for `src/music/dosplayer.c`).
+
+**Music** (`platforms/dos/desktop/music`, `apps/app_tracker.c`, `apps/app_deck.c`): see
+[Music in dos-multitasking.md](dos-multitasking.md#music-tracker-and-tune-deck). `Sound/DosPanelsMusic.cs` provides the
+template's player sources, the song assets and their export to `build/*.CTS` (`WriteGeneratedSources`), and the songs of
+floppy images. `music/song_data.h` must declare `SongInfo` as `DosTrackerProject.Export` does, and the Control Panel's
+card ids must be driver ids; `DosPanelsMusicTests` checks both. New icons are added to `icons/icons.txt` and generated
+with `scripts/generate-panels-icons.py`. The same windows are to serve the [Amiga port](amiga-panels.md).
 
 **Display drivers** (`dwm_video.c`): a table gives each driver its size and line layout; the BIOS or a few registers set
 the mode. `gui.c` is built with `-DFREERTOSX86_RUNTIME_VIDEO`, so its size and `hgc_asm_*` calls come from the chosen

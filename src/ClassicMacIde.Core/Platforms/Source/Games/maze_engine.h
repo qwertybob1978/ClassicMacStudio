@@ -40,6 +40,15 @@ static unsigned long maze_seed = 12345ul;
 static const signed char step_x[4] = {0, 1, 0, -1};
 static const signed char step_y[4] = {-1, 0, 1, 0};
 
+/* The ghosts' way to the keeper: every floor cell's number of steps from the keeper's cell. It is spread a few cells
+ * per frame, so a slow processor never stops to think; the ghosts follow the last finished one. */
+#define MAZE_FAR 255
+#define MAZE_SPREAD 24 /* cells per frame: the whole maze within a fifth of a second */
+#define MAZE_QUEUE 64  /* cells waiting at the edge of the spread; a corridor maze never needs as many */
+static unsigned char maze_steps[2][MAZE_W * MAZE_H];
+static unsigned short maze_queue[MAZE_QUEUE];
+static unsigned char queue_head, queue_tail, steps_ready, steps_shown, spreading;
+
 static unsigned char maze_random(void)
 {
     maze_seed = maze_seed * 1103515245ul + 12345ul;
@@ -62,6 +71,8 @@ static void maze_place(void)
     want = -1;
     fright = 0;
     ready = MAZE_READY_FRAMES;
+    steps_ready = 0; /* the keeper moved: the old way leads nowhere */
+    spreading = 0;
 }
 
 static const char *maze_row(unsigned char y)
@@ -128,31 +139,69 @@ static void keeper_step(void)
     }
 }
 
+static void spread_visit(unsigned char *steps, int cx, int cy, unsigned char distance)
+{
+    unsigned short cell;
+    if (!maze_free(cx, cy)) return;
+    cell = (unsigned short)(cy * MAZE_W + cx);
+    if (steps[cell] != MAZE_FAR) return;
+    steps[cell] = distance;
+    maze_queue[queue_tail] = cell;
+    queue_tail = (unsigned char)((queue_tail + 1) % MAZE_QUEUE);
+}
+
+/* A breadth-first walk outwards from the keeper, continued from where the last frame left it. */
+static void spread_step(void)
+{
+    unsigned char *steps = maze_steps[steps_shown ^ 1];
+    unsigned char count, d, distance;
+    int cx, cy;
+    if (!spreading) {
+        memset(steps, MAZE_FAR, MAZE_W * MAZE_H);
+        queue_head = queue_tail = 0;
+        spread_visit(steps, (keeper_actor.x + MAZE_CELL / 2) / MAZE_CELL, (keeper_actor.y + MAZE_CELL / 2) / MAZE_CELL, 0);
+        spreading = 1;
+    }
+    for (count = 0; count < MAZE_SPREAD && queue_head != queue_tail; ++count) {
+        cx = maze_queue[queue_head] % MAZE_W;
+        cy = maze_queue[queue_head] / MAZE_W;
+        queue_head = (unsigned char)((queue_head + 1) % MAZE_QUEUE);
+        distance = steps[cy * MAZE_W + cx];
+        if (distance >= MAZE_FAR - 1) continue;
+        for (d = 0; d < 4; ++d) spread_visit(steps, cx + step_x[d], cy + step_y[d], (unsigned char)(distance + 1));
+    }
+    if (queue_head == queue_tail) {
+        steps_shown ^= 1;
+        steps_ready = 1;
+        spreading = 0;
+    }
+}
+
 static void ghost_step(unsigned char index)
 {
     MazeActor *ghost = &ghost_actor[index];
-    int cx, cy, tx, ty, d, nx, ny, best = -1, options = 0, pick;
-    unsigned int distance, best_distance = 65535u;
+    int cx, cy, d, nx, ny, best = -1, options = 0;
+    unsigned char distance, best_distance = MAZE_FAR;
     unsigned char choices[4];
     if (ghost_pause[index]) { --ghost_pause[index]; return; }
     if (fright && (frame_count & 1)) return;
     if (aligned(ghost)) {
         cx = ghost->x / MAZE_CELL;
         cy = ghost->y / MAZE_CELL;
-        tx = keeper_actor.x / MAZE_CELL;
-        ty = keeper_actor.y / MAZE_CELL;
-        if (index == 1 && keeper_actor.dir >= 0) { tx += 4 * step_x[keeper_actor.dir]; ty += 4 * step_y[keeper_actor.dir]; }
         for (d = 0; d < 4; ++d) {
-            if (ghost->dir >= 0 && d == ((ghost->dir + 2) & 3)) continue;
             nx = cx + step_x[d];
             ny = cy + step_y[d];
             if (!maze_free(nx, ny)) continue;
-            choices[options++] = (unsigned char)d;
-            distance = (unsigned int)((nx - tx) * (nx - tx) + (ny - ty) * (ny - ty));
+            distance = steps_ready ? maze_steps[steps_shown][ny * MAZE_W + nx] : MAZE_FAR;
             if (distance < best_distance) { best_distance = distance; best = d; }
+            if (ghost->dir >= 0 && d == ((ghost->dir + 2) & 3)) continue;
+            choices[options++] = (unsigned char)d;
         }
-        if (options == 0) best = ghost->dir >= 0 ? (ghost->dir + 2) & 3 : 0;
-        else if (fright) { pick = maze_random() % options; best = choices[pick]; }
+        /* The first ghost always takes the shortest way. The second wanders at one crossing in four, so that the two
+         * do not walk on top of each other, and both wander when they flee or before the way is known. */
+        if (options == 0) best = ghost->dir >= 0 ? (ghost->dir + 2) & 3 : best;
+        else if (fright || best < 0 || (index == 1 && options > 1 && (maze_random() & 3) == 0))
+            best = choices[maze_random() % options];
         ghost->dir = (signed char)best;
     }
     if (ghost->dir >= 0) {
@@ -193,6 +242,7 @@ static void maze_tick(void)
     if (ready) { --ready; return; }
     keeper_step();
     keeper_step();
+    spread_step();
     for (i = 0; i < MAZE_GHOSTS; ++i) ghost_step(i);
     maze_collide();
     if (fright) --fright;

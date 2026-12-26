@@ -150,6 +150,8 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
             foreach (var (name, data) in Sound.DosTrackerProject.SongFilesBeside(compiledPath, size - program.Length - 48 * 1024)) { files[name] = data; }
         }
 
+        foreach (var (name, data) in Sound.DosPanelsMusic.SongFilesBeside(compiledPath, size - program.Length - 48 * 1024)) { files[name] = data; }
+
         return files;
     }
 

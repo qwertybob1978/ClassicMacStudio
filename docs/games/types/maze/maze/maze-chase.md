@@ -15,13 +15,17 @@ then **Build & Run**.
   stops it and takes the next turn you asked for as soon as it is open.
 - **P** pauses, **R** starts again, **Q** quits. A dot scores 10, a power
   lantern 50 and a fleeing ghost 200. You have three lives.
-- The pink ghost chases you directly; the cyan one aims four cells ahead
-  of the way you are heading. Both are slower than you and never reverse
-  except at a dead end.
+- The pink ghost always takes the shortest way to you. The cyan one mostly
+  does too, but wanders at one crossing in four, so the two come from different
+  sides. Both are slower than you. The cellars have no dead ends.
 
 ![Cellar Chase, ghosts fleeing](../../../../../tutorial/games/maze/maze/maze-chase/host/cellar-chase_2.png)
 
 ## How it is built
+
+The ghosts follow a table of steps from every floor cell to the keeper. The engine spreads it a few cells each frame,
+so a slow processor does not stutter; it uses about 1 KB of memory. A maze of your own needs no more than that the
+floor is all connected; without dead ends it also plays better.
 
 `maze_engine.h` is a pure frame stepper: `maze_tick()` advances the world one
 frame and the view reads the state, so the same code runs at 50 or 60 frames

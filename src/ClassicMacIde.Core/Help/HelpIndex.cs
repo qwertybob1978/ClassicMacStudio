@@ -403,6 +403,7 @@ public static class HelpLibrary
         ("docs/development.md", "development", "Development and validation", "Manuals"),
         ("docs/spreadsheet-formulas.md", "spreadsheet-formulas", "Spreadsheet formula language", "Manuals"),
         ("docs/dos-multitasking.md", "dos-multitasking", "MS-DOS Panels design and limits", "Manuals"),
+        ("docs/amiga-panels.md", "amiga-panels", "Panels on the Amiga (design)", "Manuals"),
         ("docs/high-resolution-matrix.md", "high-resolution-matrix", "High-resolution editions", "Manuals"),
         ("docs/compatibility-matrix.md", "compatibility", "Compatibility matrix", "Manuals"),
         ("docs/serial-agent-deployment.md", "serial-agent-deployment", "Serial agent deployment", "Manuals"),

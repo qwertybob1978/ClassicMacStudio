@@ -1,0 +1,1 @@
+/* Nothing of DOS conio.h is needed on the Amiga. */

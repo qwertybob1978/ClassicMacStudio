@@ -6,7 +6,9 @@
 
       id|Title|kind|folder|stack words|flags
 
-  kind  builtin  a program of the desktop (platforms\dos\desktop\apps\app_<id>.c)
+  kind  builtin  a program of the desktop (platforms\dos\desktop\apps\app_<id>.c). "tracker" and "deck" bring the
+                 music engine: music\dwm_music.c with the DOS tracker's sequencer and sound card drivers, taken from
+                 the project's music folder (beside apps.cfg) when it has one
         gfx      a graphics game (main.c with retro_gfx_dos.c) in <folder>
         lvgl     an LVGL form (gui_task.c, user_events.c) in <folder>: the src of a DOS LVGL form project
         text     a character game (main.c with retro_game.h) in <folder>
@@ -136,6 +138,30 @@ $table = New-Object System.Collections.Generic.List[string]
 $icons = @(Get-Content -LiteralPath (Join-Path $desktop 'icons\icons.txt') | Where-Object { $_ -match '^[a-z]' } | ForEach-Object { ($_ -split '\s+')[0] })
 $prototypes = New-Object System.Collections.Generic.List[string]
 $count = 0
+# The music engine, linked once for the windows that use it.
+$musicLinked = $false
+function Add-MusicEngine {
+    $players = Join-Path $appsRoot 'music'
+    if (-not (Test-Path -LiteralPath (Join-Path $players 'dosplayer.c'))) { $players = Join-Path $repository 'src\ClassicMacIde.Core\Sound\Players' }
+    $engine = Join-Path $desktop 'music'
+    $stamp = (@(Get-ChildItem -LiteralPath $engine -Filter *.h) + @(Get-ChildItem -LiteralPath $players -Filter dos*.h) |
+        Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
+    if ($headerStamp -gt $stamp) { $stamp = $headerStamp }
+    # -fi is already in $kernelArgs; song_data.h is the desktop's (no song is linked).
+    $arguments = $kernelArgs + @('-dRETRO_DWM=1', "-i=$engine", "-i=$players")
+    foreach ($source in (Join-Path $engine 'dwm_music.c'), (Join-Path $engine 'dwm_music_ui.c'), (Join-Path $engine 'song_data.c'), (Join-Path $players 'dosplayer.c'),
+        (Join-Path $players 'dossongs.c'), (Join-Path $players 'dossynth.c'), (Join-Path $players 'dospcm.c')) {
+        # An object made from the other copy of the players is as stale as an old one.
+        $name = "music_$([IO.Path]::GetFileNameWithoutExtension($source))"
+        $origin = Join-Path $objects "$name.from"
+        $object = Join-Path $objects "$name.obj"
+        if (-not (Test-Path -LiteralPath $origin) -or (Get-Content -LiteralPath $origin) -ne $source) {
+            Remove-Item -LiteralPath $object -ErrorAction SilentlyContinue
+            Set-Content -LiteralPath $origin -Value $source -Encoding ASCII
+        }
+        $link.Add((Get-Object $source $name $arguments $stamp))
+    }
+}
 foreach ($line in Get-Content -LiteralPath $appsFile) {
     if (-not $line.Trim() -or $line.TrimStart().StartsWith('#')) { continue }
     $fields = $line.Split('|')
@@ -160,6 +186,12 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
             $core = Join-Path $repository 'platforms\retrolink'
             $own = $kernelArgs + @("-i=$core\include")
             $link.Add((Get-Object "$core\src\retrolink.c" 'retrolink_core' $own $headerStamp))
+        }
+        if ($id -in 'tracker', 'deck') {
+            if (-not $musicLinked) { Add-MusicEngine; $musicLinked = $true }
+            $players = Join-Path $appsRoot 'music'
+            if (-not (Test-Path -LiteralPath (Join-Path $players 'dosplayer.c'))) { $players = Join-Path $repository 'src\ClassicMacIde.Core\Sound\Players' }
+            $own = $kernelArgs + @("-i=$(Join-Path $desktop 'music')", "-i=$players")
         }
         $link.Add((Get-Object "$desktop\apps\app_$id.c" "app_$id" $own $headerStamp))
         $prototypes.Add("extern void app_$id(void);")

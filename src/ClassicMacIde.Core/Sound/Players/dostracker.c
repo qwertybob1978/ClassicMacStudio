@@ -233,26 +233,6 @@ static void put_hex(char* to, int value)
     to[1] = hex[value & 15];
 }
 
-/* No printf here, an 8088 redraws up to 150 of these. */
-void format_cell(char* to, const unsigned char __far* cell)
-{
-    static const char note_names[] = "C-C#D-D#E-F-F#G-G#A-A#B-";
-    int note = cell[0];
-    memcpy(to, "... .. ...", 11);
-    if (note == 1) memcpy(to, "===", 3);
-    else if (note >= 2) {
-        int midi = note - 2;
-        to[0] = note_names[(midi % 12) * 2];
-        to[1] = note_names[(midi % 12) * 2 + 1];
-        to[2] = (char)('0' + midi / 12 - 1);
-        put_hex(to + 4, cell[1] + 1);
-    }
-    if (cell[2] != 0xFF) {
-        to[7] = cell[2] < 16 ? hex[cell[2]] : (char)('G' + cell[2] - 16);
-        put_hex(to + 8, cell[3]);
-    }
-}
-
 static void draw_headers(const SongState* view)
 {
     int i;

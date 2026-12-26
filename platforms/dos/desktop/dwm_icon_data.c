@@ -32,9 +32,18 @@ static const unsigned char link_12[] = { 39, 2, 2, 2, 4, 4, 2, 4, 2, 1, 2, 4, 2,
 static const unsigned char play_12[] = { 40, 2, 10, 3, 9, 5, 7, 5, 7, 3, 9, 2, 42 };
 static const unsigned char stop_12[] = { 39, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 39 };
 static const unsigned char widgets_12[] = { 14, 3, 3, 1, 4, 5, 1, 3, 3, 10, 2, 9, 4, 3, 2, 2, 5, 3, 2, 3, 3, 10, 2, 10, 2, 10, 3, 3, 2, 3, 14 };
+static const unsigned char tracker_12[] = { 18, 3, 9, 3, 9, 3, 9, 1, 11, 1, 9, 3, 8, 4, 8, 4, 8, 4, 9, 2, 18 };
+static const unsigned char deck_12[] = { 37, 10, 9, 2, 3, 9, 10, 2, 3, 5, 1, 3, 8, 4, 9, 2, 27 };
+static const unsigned char pause_12[] = { 27, 2, 2, 2, 6, 2, 2, 2, 6, 2, 2, 2, 6, 2, 2, 2, 6, 2, 2, 2, 6, 2, 2, 2, 6, 2, 2, 2, 6, 2, 2, 2, 27 };
+static const unsigned char prev_12[] = { 39, 1, 4, 1, 6, 1, 3, 2, 6, 1, 1, 4, 6, 1, 1, 4, 6, 1, 3, 2, 6, 1, 4, 1, 39 };
+static const unsigned char next_12[] = { 39, 1, 4, 1, 6, 2, 3, 1, 6, 4, 1, 1, 6, 4, 1, 1, 6, 2, 3, 1, 6, 1, 4, 1, 39 };
+static const unsigned char repeat_12[] = { 27, 7, 4, 8, 4, 2, 40, 2, 4, 8, 4, 7, 27 };
+static const unsigned char volume_12[] = { 29, 1, 1, 2, 7, 2, 2, 2, 4, 4, 1, 1, 1, 1, 3, 5, 1, 1, 1, 2, 2, 5, 1, 1, 1, 2, 3, 4, 1, 1, 1, 1, 6, 2, 2, 2, 7, 1, 1, 2, 27 };
+static const unsigned char left_12[] = { 42, 2, 9, 2, 9, 2, 10, 2, 11, 2, 11, 2, 40 };
+static const unsigned char right_12[] = { 40, 2, 11, 2, 11, 2, 10, 2, 9, 2, 9, 2, 42 };
 
 const unsigned char *const dwm_icons_12[DWM_ICON_COUNT] = {
-    app_12, apps_12, folder_12, folder_open_12, file_12, drive_12, up_12, copy_12, paste_12, delete_12, refresh_12, page_up_12, page_down_12, taskman_12, control_12, clock_12, calculator_12, files_12, retrolink_12, words_12, sheet_12, game_12, exit_12, new_12, save_12, sum_12, link_12, play_12, stop_12, widgets_12
+    app_12, apps_12, folder_12, folder_open_12, file_12, drive_12, up_12, copy_12, paste_12, delete_12, refresh_12, page_up_12, page_down_12, taskman_12, control_12, clock_12, calculator_12, files_12, retrolink_12, words_12, sheet_12, game_12, exit_12, new_12, save_12, sum_12, link_12, play_12, stop_12, widgets_12, tracker_12, deck_12, pause_12, prev_12, next_12, repeat_12, volume_12, left_12, right_12
 };
 
 static const unsigned char app_16[] = { 50, 12, 4, 12, 4, 2, 8, 2, 4, 1, 10, 1, 4, 1, 10, 1, 4, 1, 10, 1, 4, 1, 10, 1, 4, 1, 10, 1, 4, 1, 10, 1, 4, 12, 50 };
@@ -67,11 +76,20 @@ static const unsigned char link_16[] = { 82, 5, 2, 5, 4, 1, 10, 1, 3, 2, 2, 6, 2
 static const unsigned char play_16[] = { 69, 2, 14, 4, 12, 5, 11, 7, 9, 7, 9, 5, 11, 4, 12, 2, 73 };
 static const unsigned char stop_16[] = { 68, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 68 };
 static const unsigned char widgets_16[] = { 27, 1, 6, 5, 3, 3, 5, 5, 2, 5, 4, 13, 3, 12, 4, 5, 2, 4, 13, 2, 14, 2, 6, 5, 2, 5, 4, 5, 2, 5, 4, 5, 2, 5, 4, 5, 2, 5, 4, 5, 2, 5, 34 };
+static const unsigned char tracker_16[] = { 40, 4, 12, 4, 12, 4, 12, 1, 15, 1, 15, 1, 15, 1, 12, 4, 11, 5, 11, 5, 11, 5, 12, 3, 40 };
+static const unsigned char deck_16[] = { 66, 8, 1, 4, 12, 2, 14, 2, 5, 8, 1, 2, 14, 2, 5, 5, 3, 3, 5, 5, 2, 4, 12, 4, 12, 3, 52 };
+static const unsigned char pause_16[] = { 52, 3, 2, 3, 8, 3, 2, 3, 8, 3, 2, 3, 8, 3, 2, 3, 8, 3, 2, 3, 8, 3, 2, 3, 8, 3, 2, 3, 8, 3, 2, 3, 8, 3, 2, 3, 8, 3, 2, 3, 52 };
+static const unsigned char prev_16[] = { 68, 1, 6, 1, 8, 1, 5, 2, 8, 1, 3, 4, 8, 1, 2, 5, 8, 1, 2, 5, 8, 1, 3, 4, 8, 1, 5, 2, 8, 1, 6, 1, 68 };
+static const unsigned char next_16[] = { 68, 1, 6, 1, 8, 2, 5, 1, 8, 4, 3, 1, 8, 5, 2, 1, 8, 5, 2, 1, 8, 4, 3, 1, 8, 2, 5, 1, 8, 1, 6, 1, 68 };
+static const unsigned char repeat_16[] = { 43, 2, 6, 11, 5, 11, 5, 2, 6, 2, 6, 2, 54, 2, 6, 2, 6, 2, 5, 11, 5, 11, 6, 2, 43 };
+static const unsigned char volume_16[] = { 41, 2, 12, 1, 1, 3, 10, 2, 3, 2, 8, 3, 4, 2, 4, 6, 1, 2, 1, 2, 4, 6, 1, 2, 2, 1, 4, 6, 1, 2, 2, 1, 4, 6, 1, 2, 1, 2, 7, 3, 4, 2, 8, 2, 3, 2, 10, 1, 1, 3, 13, 2, 37 };
+static const unsigned char left_16[] = { 73, 1, 14, 2, 13, 2, 13, 2, 14, 2, 15, 2, 15, 2, 15, 1, 70 };
+static const unsigned char right_16[] = { 70, 1, 15, 2, 15, 2, 15, 2, 14, 2, 13, 2, 13, 2, 14, 1, 73 };
 
 const unsigned char *const dwm_icons_16[DWM_ICON_COUNT] = {
-    app_16, apps_16, folder_16, folder_open_16, file_16, drive_16, up_16, copy_16, paste_16, delete_16, refresh_16, page_up_16, page_down_16, taskman_16, control_16, clock_16, calculator_16, files_16, retrolink_16, words_16, sheet_16, game_16, exit_16, new_16, save_16, sum_16, link_16, play_16, stop_16, widgets_16
+    app_16, apps_16, folder_16, folder_open_16, file_16, drive_16, up_16, copy_16, paste_16, delete_16, refresh_16, page_up_16, page_down_16, taskman_16, control_16, clock_16, calculator_16, files_16, retrolink_16, words_16, sheet_16, game_16, exit_16, new_16, save_16, sum_16, link_16, play_16, stop_16, widgets_16, tracker_16, deck_16, pause_16, prev_16, next_16, repeat_16, volume_16, left_16, right_16
 };
 
 const char *const dwm_icon_names[DWM_ICON_COUNT] = {
-    "app", "apps", "folder", "folder_open", "file", "drive", "up", "copy", "paste", "delete", "refresh", "page_up", "page_down", "taskman", "control", "clock", "calculator", "files", "retrolink", "words", "sheet", "game", "exit", "new", "save", "sum", "link", "play", "stop", "widgets"
+    "app", "apps", "folder", "folder_open", "file", "drive", "up", "copy", "paste", "delete", "refresh", "page_up", "page_down", "taskman", "control", "clock", "calculator", "files", "retrolink", "words", "sheet", "game", "exit", "new", "save", "sum", "link", "play", "stop", "widgets", "tracker", "deck", "pause", "prev", "next", "repeat", "volume", "left", "right"
 };

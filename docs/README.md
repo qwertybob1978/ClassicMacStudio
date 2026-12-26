@@ -25,6 +25,7 @@
 - [Macintosh](platforms/macintosh.md) covers Retro68, 68k System 7, PowerPC status, native and LVGL forms, and guest testing.
 - [MS-DOS / PC](platforms/dos-pc.md) covers Open Watcom, DOSBox-X, PCem, FreeRTOS/LVGL and mouse support.
 - [Amiga](platforms/amiga.md) covers amiga-gcc, WinUAE, Kickstart and compact and high-resolution applications.
+- [Panels on the Amiga](amiga-panels.md) is the design for porting the MS-DOS window system to the A500 and A1200 (not built).
 - [Commodore 64 / 128](platforms/commodore-64.md) covers cc65, VICE and PETSCII and graphical forms.
 - [Commodore 64 Ultimate](platforms/commodore-64.md#commodore-64-ultimate) covers REU, turbo, cartridge and hardware deployment.
 - [CP/M on the C128](platforms/commodore-64.md#commodore-128-z80-console) covers Z88DK, the Z80 and console templates.

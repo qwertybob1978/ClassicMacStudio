@@ -176,6 +176,11 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [ ] Custom palette editor in the IDE.
 - [ ] 2D acceleration: S3, then other chips that have it; Voodoo driver. 3Dlabs: PCem has no such card to test.
 - [ ] Optimised 286 build; 386 protected mode with a FreeRTOS port of its own.
+- [x] Graphical Tracker and the Tune Deck player on the Control Panel's sound card (tested in DOSBox only).
+- [ ] Tracker and Tune Deck on real hardware and PCem; SB16, GUS, WSS, MIDI and the other cards have not been run there.
+- [ ] Keep module samples in Panels songs (they are replaced by synthesized instruments); smaller song patterns in
+  memory, so the games suite can also play music.
+- [ ] Port Panels to the Amiga 500 and 1200 ([design](amiga-panels.md)).
 
 ## Amiga Panels (MS-DOS Panels on the Amiga 500 and 1200)
 
@@ -196,7 +201,7 @@ Start when the other work above is done.
 
 ## Programming courses (after the coding standard)
 
-- [ ] Three courses: C from the beginning, RetroBASIC, and FreeRTOS in depth (the outline is kept locally).
+- [ ] Five courses: C from the beginning, RetroBASIC, FreeRTOS in depth, game design, and requirements to testing (the outline is kept locally).
 
 ## Progress log
 
