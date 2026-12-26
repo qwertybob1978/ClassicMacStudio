@@ -139,16 +139,23 @@ public sealed record ProjectDiskImage(FloppyMedium Medium, byte[] Data, string P
     {
         var compiled = Path.GetFileName(compiledPath);
         var tracker = compiled.Equals(Sound.DosTrackerProject.ProgramName, StringComparison.OrdinalIgnoreCase);
+        var panels = compiled.Equals(Sound.DosPanelsMusic.ProgramName, StringComparison.OrdinalIgnoreCase);
         var files = new Dictionary<string, byte[]>(Source.RidgefallProject.DataFiles(compiledPath))
         {
             [tracker ? Sound.DosTrackerProject.ProgramName
                 : compiled.Equals(Source.RidgefallProject.ProgramName, StringComparison.OrdinalIgnoreCase) ? Source.RidgefallProject.ProgramName
+                : panels ? Sound.DosPanelsMusic.ProgramName
                 : "FRTOSGUI.EXE"] = program,
         };
         if (tracker)
         {
             foreach (var (name, data) in Sound.DosTrackerProject.SongFilesBeside(compiledPath, size - program.Length - 48 * 1024)) { files[name] = data; }
         }
+
+        // The DOS extender of a 32-bit (386) build of MS-DOS Panels.
+        var extender = Path.Combine(Path.GetDirectoryName(compiledPath)!, "DOS32A.EXE");
+        if (panels && File.Exists(extender)) files["DOS32A.EXE"] = File.ReadAllBytes(extender);
+        foreach (var (name, data) in Sound.DosPanelsMusic.SongFilesBeside(compiledPath, size - program.Length - 48 * 1024)) { files[name] = data; }
 
         return files;
     }

@@ -62,8 +62,8 @@ public sealed class DosboxXRunner : IEmulatorRunner
     }
 
     public bool Supports(MacTargetProfile profile) =>
-        (profile.PlatformId == PlatformId || profile.PlatformId == Dos.DosDesktopRetroPlatform.PlatformId) &&
-        profile.Architecture == MacArchitecture.Intel8088;
+        (profile.PlatformId == PlatformId && profile.Architecture == MacArchitecture.Intel8088) ||
+        profile.PlatformId == Dos.DosDesktopRetroPlatform.PlatformId;
 
     public EmulatorLaunch CreateLaunch(string executable, EmulatorRunRequest request)
     {
@@ -90,6 +90,13 @@ public sealed class DosboxXRunner : IEmulatorRunner
         var mouseStart = mouseDriver?.DosboxAutoexecLines() ?? [];
         var sound = Sound.SoundCardConfig.DosboxLines(soundCardId);
         var machine = profile.Id.Contains("cga", StringComparison.Ordinal) ? "cga" : "hercules";
+        // A 32-bit program under a DOS extender: an SVGA 386 with memory above 1 MB.
+        var extended = profile.Id == Dos.DosDesktopRetroPlatform.ProtectedProfileId;
+        if (extended)
+        {
+            machine = "svga_s3";
+            cpuType = "386";
+        }
         string[] head =
         [
             "[sdl]",
@@ -97,18 +104,17 @@ public sealed class DosboxXRunner : IEmulatorRunner
             "",
             "[dosbox]",
             $"machine = {machine}",
-            "memsize = 1",
-            "memsizekb = 640",
+            .. extended ? new[] { "memsize = 8" } : ["memsize = 1", "memsizekb = 640"],
             "working directory option = noprompt",
             "startbanner = false",
             "",
             "[cpu]",
             "core = normal",
             $"cputype = {cpuType}",
-            "cycles = 3000",
+            extended ? "cycles = 20000" : "cycles = 3000",
             "",
             "[dos]",
-            "xms = false",
+            extended ? "xms = true" : "xms = false",
             "ems = false",
             "umb = false",
             .. mouse.Contains("int33 = false") ? new[] { "int33 = false" } : [],
@@ -222,7 +228,12 @@ public sealed class PcemRunner : IEmulatorRunner
                     ? Sound.DosTrackerProject.SongFilesBeside(request.ProgramPath,
                         machine.FloppyGeometry.Sectors * 512L - new FileInfo(request.ProgramPath).Length - source.SystemFiles.Sum(f => (long)f.Data.Length) - source.CommandInterpreter.Length - 64 * 1024)
                         .ToDictionary(f => f.Name, f => f.Data)
-                    : Source.RidgefallProject.DataFiles(request.ProgramPath));
+                    : Path.GetFileName(request.ProgramPath).Equals(Sound.DosPanelsMusic.ProgramName, StringComparison.OrdinalIgnoreCase)
+                    // MS-DOS Panels' songs, likewise.
+                    ? Sound.DosPanelsMusic.SongFilesBeside(request.ProgramPath,
+                        machine.FloppyGeometry.Sectors * 512L - new FileInfo(request.ProgramPath).Length - source.SystemFiles.Sum(f => (long)f.Data.Length) - source.CommandInterpreter.Length - 64 * 1024)
+                        .ToDictionary(f => f.Name, f => f.Data)
+                    : ExtenderBeside(request) ?? Source.RidgefallProject.DataFiles(request.ProgramPath));
             try
             {
                 File.WriteAllBytes(disk, image);
@@ -249,6 +260,15 @@ public sealed class PcemRunner : IEmulatorRunner
         }
 
         return new EmulatorLaunch(program, ["--config", config], Path.GetDirectoryName(program)!);
+    }
+
+    /// <summary>The DOS extender a 32-bit build of MS-DOS Panels loads, which the build puts beside the program.</summary>
+    private static Dictionary<string, byte[]>? ExtenderBeside(EmulatorRunRequest request)
+    {
+        var extender = Path.Combine(Path.GetDirectoryName(request.ProgramPath)!, "DOS32A.EXE");
+        return request.Profile.Id == Dos.DosDesktopRetroPlatform.ProtectedProfileId && File.Exists(extender)
+            ? new Dictionary<string, byte[]> { ["DOS32A.EXE"] = File.ReadAllBytes(extender) }
+            : null;
     }
 
     private static Dos.DosBootSource FindBootDisk(Dos.PcemInstall install, string? chosen, Func<string, string?> environment)

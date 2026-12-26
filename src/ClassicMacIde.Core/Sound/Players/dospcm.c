@@ -48,6 +48,8 @@ int cpu_class(void) { return cpu_class_value(); }
 unsigned char sound_late;
 
 /* ---------------------------------------------------------------- timer */
+/* In MS-DOS Panels (RETRO_DWM) the timer belongs to the kernel: no card that needs it is offered. */
+#ifndef RETRO_DWM
 static void (__interrupt __far* old_timer)(void);
 static void (*timer_handler)(void);
 static unsigned long timer_divisor, timer_elapsed;
@@ -91,6 +93,7 @@ void timer_stop(void)
     _dos_setvect(8, old_timer);
     old_timer = 0;
 }
+#endif
 
 /* ---------------------------------------------------------------- mixer */
 typedef struct MixVoice {
@@ -220,15 +223,42 @@ static int ring_channel, ring_bits, ring_stereo, frame_bytes = 1;
 
 static const unsigned char dma_page[8] = { 0x87, 0x83, 0x81, 0x82, 0, 0x8B, 0x89, 0x8A };
 
+/* Where the DMA controller sees a far block, on a paragraph. */
+static unsigned long physical(const void __far* block)
+{
+    return ((((unsigned long)FP_SEG(block) << 4) + FP_OFF(block)) + 15) & ~15UL;
+}
+
+static int crosses(unsigned long address, unsigned int size) { return (address >> 16) != ((address + size - 1) >> 16); }
+
+#ifdef RETRO_DWM
+/* In Panels the far heap holds DOS's memory, and memory is tight: a ring of the right size that does not cross a
+ * 64 KB page is looked for first, twice the size taken only when two tries did. */
+static void __far* ring_block(unsigned int size)
+{
+    void __far* first = _fmalloc(size + 16);
+    void __far* second;
+    if (!first || !crosses(physical(first), size)) return first;
+    second = _fmalloc(size + 16);
+    _ffree(first);
+    if (!second || !crosses(physical(second), size)) return second;
+    _ffree(second);
+    return size < 0x7FF0u ? _fmalloc(size * 2 + 16) : 0;
+}
+#define ring_release(block) _ffree(block)
+#else
+#define ring_block(size) ((void __far*)halloc((unsigned long)(size) * 2 + 16, 1))
+#define ring_release(block) hfree((void __huge*)(block))
+#endif
+
 static int ring_alloc(unsigned int size, int bits, int stereo)
 {
     unsigned long address;
-    unsigned char __huge* raw = (unsigned char __huge*)halloc((unsigned long)size * 2 + 16, 1);
+    void __far* raw = ring_block(size);
     if (!raw) return 0;
     ring_memory = raw;
-    address = ((unsigned long)FP_SEG(raw) << 4) + FP_OFF(raw);
-    address = (address + 15) & ~15UL;
-    if ((address >> 16) != ((address + size - 1) >> 16)) address = ((address >> 16) + 1) << 16;
+    address = physical(raw);
+    if (crosses(address, size)) address = ((address >> 16) + 1) << 16;
     ring = (unsigned char __far*)MK_FP((unsigned)(address >> 4), 0);
     ring_address = address;
     ring_size = size;
@@ -242,7 +272,7 @@ static int ring_alloc(unsigned int size, int bits, int stereo)
 
 static void ring_free(void)
 {
-    if (ring_memory) hfree((void __huge*)ring_memory);
+    if (ring_memory) ring_release(ring_memory);
     ring_memory = 0;
 }
 
@@ -701,6 +731,7 @@ static void es_stop(void)
 }
 
 /* ---------------------------------------------------------------- timer driven: Covox, Disney, PC speaker */
+#ifndef RETRO_DWM
 #define FIFO 4096u
 static unsigned char fifo[FIFO];
 static volatile unsigned int fifo_in, fifo_out;
@@ -840,6 +871,7 @@ static void pwm_stop(void)
     outp(0x61, inp(0x61) & 0xFC);
     outp(0x43, 0xB6);
 }
+#endif
 
 /* ---------------------------------------------------------------- Gravis UltraSound */
 #define GUS_VOICES 14            /* the fewest the chip runs: 44100 Hz output */
@@ -988,10 +1020,13 @@ Driver pcm_drivers[] = {
     { "sb2.0", "Sound Blaster 2.0", TRACKS, 1, sb2_start, 0, dma_pump, sb_stop },
     { "sb", "Sound Blaster 1.x", TRACKS, 1, sb1_start, 0, dma_pump, sb_stop },
     { "es1371", "Ensoniq AudioPCI / SB PCI 128", TRACKS, 1, es_start, 0, es_pump, es_stop },
-    { "wss", "Windows Sound System", TRACKS, 1, wss_start, 0, dma_pump, wss_stop },
+    { "wss", "Windows Sound System", TRACKS, 1, wss_start, 0, dma_pump, wss_stop }
+#ifndef RETRO_DWM
+    ,
     { "covox", "Covox LPT DAC", TRACKS, 1, covox_start, 0, timed_pump, timed_stop },
     { "covox-stereo", "Stereo LPT DAC", TRACKS, 1, covox_stereo_start, 0, timed_pump, timed_stop },
     { "dss", "Disney Sound Source", TRACKS, 1, disney_start, 0, timed_pump, timed_stop },
     { "speaker", "PC speaker (digital)", TRACKS, 1, pwm_start, 0, timed_pump, pwm_stop }
+#endif
 };
 int pcm_driver_count = sizeof(pcm_drivers) / sizeof(pcm_drivers[0]);

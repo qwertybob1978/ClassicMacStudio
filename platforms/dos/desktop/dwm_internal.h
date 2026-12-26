@@ -65,6 +65,11 @@ typedef struct DwmSettings {
     char video[12];       /* display driver name, see dwm_video.h */
     int scheme;           /* window colours, see dwm_color.h */
     int colour[DWM_COLOURS];   /* a colour of its own instead of the scheme's, or -1 */
+    /* The card the Tracker and Tune Deck play on (music/dwm_music.c): "blaster" or a driver id of the DOS tracker. */
+    char music_card[14];
+    int music_port;            /* 0: from BLASTER or the card's usual one */
+    int music_irq, music_dma;  /* -1: from BLASTER or the card's usual one */
+    int music_rate;            /* mixing rate in Hz, 0: 11025 */
 } DwmSettings;
 
 extern DwmSlot dwm_slots[DWM_MAX_TASKS];
@@ -111,6 +116,15 @@ int dwm_sound_available(int card);
 void dwm_sound_select(int card);
 int dwm_sound_cards(void);
 void dwm_sound_test(void);
+/* The music takes the speaker or the FM chip: the programs' tones on that device are silent meanwhile. */
+#define DWM_CLAIM_SPEAKER 1
+#define DWM_CLAIM_OPL     2
+void dwm_sound_claim(int devices);
+/* Set by the music engine when a program uses it: stop the card at once (also without the kernel), and tell it that a
+ * program has ended. 0 while no engine is linked or used. */
+extern void (*dwm_music_halt)(void);
+extern void (*dwm_music_released)(DwmSlot *slot);
+extern void (*dwm_music_report)(void *file);      /* a line for the test scripts' "stats" (a FILE *) */
 
 /* Test scripts (DWM /s FILE). */
 void dwm_script_open(const char *path);

@@ -12,10 +12,13 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
     public const string PlatformId = "dos-desktop";
     public const string HerculesProfileId = "dos-desktop-8088-hercules";
     public const string CgaProfileId = "dos-desktop-8088-cga-640";
+    /// <summary>The 32-bit protected mode build for a 386 with VGA or SVGA (DOS/32A).</summary>
+    public const string ProtectedProfileId = "dos-desktop-386-vga";
     public const string DesktopTemplateId = "desktop";
     public const string SuiteTemplateId = "desktop-suite";
     public const string LvglTemplateId = "desktop-lvgl";
     public const string GamesTemplateId = "desktop-games";
+    public const string MusicTemplateId = "desktop-music";
     public const string AppsFile = "apps.cfg";
 
     public string Id => PlatformId;
@@ -42,6 +45,9 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
         new MacTargetProfile(CgaProfileId, "DOS Panels: 8088/V20, CGA 640 x 200", MacArchitecture.Intel8088, 640, 200,
             DisplayColorMode.Monochrome, 1, TargetVerificationState.Candidate, graphicsBackendId: "cga", isFullScreen: true)
         { PlatformId = PlatformId },
+        new MacTargetProfile(ProtectedProfileId, "DOS Panels: 386 protected mode, VGA 640 x 480", MacArchitecture.Intel80386, 640, 480,
+            DisplayColorMode.Color, 4, TargetVerificationState.Candidate, graphicsBackendId: "vga", isFullScreen: true)
+        { PlatformId = PlatformId },
     });
 
     public IReadOnlyList<RetroPlatformVersion> Versions { get; } =
@@ -50,6 +56,8 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
         [
             Hardware(Profiles[0], "Hercules 720x348, 1-bit hercules"),
             Hardware(Profiles[1], "CGA 640x200, 1-bit cga"),
+            new RetroHardwareSpec(Profiles[2].Id, Profiles[2].DisplayName, "Intel 80386 or later", 4096, "VGA or SVGA, 16 or 256 colours",
+                new GraphicsProfile(640, 480, 4, PaletteModel.Fixed, HardwareSprites: false), CanBuildAndRun: true),
         ]),
     ];
 
@@ -78,8 +86,12 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
                     "converter): forms with LVGL widgets, each in its own window and task.",
                     RetroSoftwareType.Desktop),
                 new RetroProjectTemplate(GamesTemplateId, "Multitasking desktop with graphical games",
-                    "The desktop plus graphical games, each in its own window and task: six run, ten more are in the project " +
-                    "and are switched on in apps.cfg.",
+                    "The desktop plus graphical games, each in its own window and task. On an 8088 six run and eighteen more " +
+                    "are in the project, switched on in apps.cfg; a 386 protected mode project runs all of them and HCM.",
+                    RetroSoftwareType.Desktop),
+                new RetroProjectTemplate(MusicTemplateId, "Multitasking desktop with Tracker and Tune Deck",
+                    "The desktop plus a graphical Tracker and the Tune Deck music player on the sound card of the Control Panel, " +
+                    "with the bundled songs as editable sound documents.",
                     RetroSoftwareType.Desktop),
             ];
 
@@ -106,9 +118,21 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
         new("watershed", "Watershed", "gfx", Source.PortableGameTemplate.WatershedId + Source.PortableGameTemplate.GraphicsSuffix),
         new("metro", "Metro Planner", "gfx", Source.PortableGameTemplate.MetroId + Source.PortableGameTemplate.GraphicsSuffix),
         new("touchline", "Touchline", "gfx", Source.PortableGameTemplate.TouchlineId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("arena", "Vector Arena", "gfx", Source.PortableGameTemplate.VectorArenaId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("delve", "Crypt Delve", "gfx", Source.PortableGameTemplate.CryptDelveId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("pong", "Pong Duel", "gfx", Source.PortableGameTemplate.PongDuelId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("bellroot", "Bellroot Caravan", "gfx", Source.PortableGameTemplate.BellrootId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("floodplain", "Floodplain Signals", "gfx", Source.PortableGameTemplate.FloodplainId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("kiln", "Kiln Circuit", "gfx", Source.PortableGameTemplate.KilnId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("glass", "Glass Archive", "gfx", Source.PortableGameTemplate.GlassId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("hcm", "HCM", "gfx", Source.PortableGameTemplate.HcmId + Source.PortableGameTemplate.GraphicsSuffix),
+        new("mars", "Mars Conquest", "gfx", Source.PortableGameTemplate.MarsId + Source.PortableGameTemplate.GraphicsSuffix),
     ];
 
-    /// <summary>The games of <see cref="WindowGames"/> that a new project runs; DOS memory does not hold all of them.</summary>
+    /// <summary>
+    /// The games of <see cref="WindowGames"/> that a new 8088 project runs; DOS memory does not hold all of them. A 386
+    /// protected mode project runs every one, and is the only kind with HCM: its code does not fit one 64 KB segment.
+    /// </summary>
     private static readonly string[] ActiveWindowGames = ["depot", "cellar", "twentyone", "flipfields", "reels", "starfall"];
 
     /// <summary>A program of the desktop suite that comes from an ordinary DOS game template.</summary>
@@ -137,7 +161,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
             throw new ArgumentException($"Profile '{profile.Id}' is not a DOS Panels profile.", nameof(profile));
         }
 
-        if (templateId is not (DesktopTemplateId or SuiteTemplateId or LvglTemplateId or GamesTemplateId))
+        if (templateId is not (DesktopTemplateId or SuiteTemplateId or LvglTemplateId or GamesTemplateId or MusicTemplateId))
         {
             throw new ArgumentException($"Unknown template '{templateId}'.", nameof(templateId));
         }
@@ -185,19 +209,22 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
 
         if (templateId == GamesTemplateId)
         {
-            foreach (var game in WindowGames)
+            var all = profile.Id == ProtectedProfileId;
+            var games = WindowGames.Where(game => all || game.Id != "hcm").ToList();
+            foreach (var game in games)
             {
                 foreach (var (name, content) in GameFiles(game.TemplateId))
                 {
                     files[$"apps/{game.Id}/{name}"] = content;
                 }
 
-                if (!ActiveWindowGames.Contains(game.Id) && game.Id == WindowGames.First(g => !ActiveWindowGames.Contains(g.Id)).Id)
+                var active = all || ActiveWindowGames.Contains(game.Id);
+                if (!active && game.Id == games.First(g => !ActiveWindowGames.Contains(g.Id)).Id)
                 {
                     apps.AppendLine("# More games: DOS memory holds about six at once, so remove the # of one and add it to another.");
                 }
 
-                var comment = ActiveWindowGames.Contains(game.Id) ? "" : "#";
+                var comment = active ? "" : "#";
                 apps.AppendLine($"{comment}{game.Id}|{game.Title}|{game.Kind}|apps/{game.Id}|2048|0");
             }
         }
@@ -216,6 +243,17 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
                 var title = Source.LvglExamples.Templates().First(item => item.Id == exampleId).DisplayName.Replace("LVGL example: ", "LVGL ");
                 apps.AppendLine($"{id}|{title}|lvgl|apps/{id}|2048|0");
             }
+        }
+
+        if (templateId == MusicTemplateId)
+        {
+            foreach (var (name, content) in Sound.DosPanelsMusic.SourceFiles())
+            {
+                files[name] = content;
+            }
+
+            apps.AppendLine("tracker|Tracker|builtin||1536|0");
+            apps.AppendLine("deck|Tune Deck|builtin||1536|0");
         }
 
         files[AppsFile] = apps.ToString();
@@ -245,10 +283,13 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
         }
     }
 
-    /// <summary>Nothing is generated: the desktop's sources are the runtime's, the programs' are in the project.</summary>
+    /// <summary>
+    /// The desktop's sources are the runtime's and the programs' are in the project; only the song files of a project with
+    /// the Tracker and Tune Deck are made from its sound documents.
+    /// </summary>
     public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
     {
         ArgumentNullException.ThrowIfNull(project);
-        return [];
+        return Sound.DosPanelsMusic.Refresh(projectDirectory, SourceFolderName);
     }
 }

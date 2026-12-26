@@ -607,12 +607,18 @@ A desktop for 8088 and NEC V20 PCs in which every program is a task with its own
 **You need** Open Watcom (16-bit, `C:\WATCOM` or `WATCOM`) and the FreeRTOS kernel (`FREERTOS_KERNEL`, see
 [platforms/dos](../platforms/dos/README.md)), and DOSBox-X or PCem to run it.
 
-1. **File > New**, platform **MS-DOS Panels (FreeRTOS multitasking)**, hardware Hercules or CGA. The Hercules build picks its display when it
-   starts (see **Displays** below); the CGA build lays its games out for 200 lines.
+1. **File > New**, platform **MS-DOS Panels (FreeRTOS multitasking)**, hardware Hercules, CGA or **386 protected mode,
+   VGA**. The Hercules build picks its display when it starts (see **Displays** below); the CGA build lays its games out
+   for 200 lines. The 386 build is a 32-bit program: `DOS32A.EXE` from the build folder must stay beside `DWM.EXE`, it
+   has all the PC's memory, and it has no Tracker or Tune Deck.
+
+   For the 8088 profiles **Run > Processor** chooses 8088, V20 or 286 code. On an S3 card in 256 colours moved windows
+   are copied by the card (`DWM /noaccel` turns that off).
 2. Choose **Multitasking desktop** (Task Manager, Control Panel, Clock, Calculator, File Manager, RetroLink) or
    **Multitasking desktop with graphical games** (see below) or **Multitasking desktop with games
    and applications** (also Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet) or **Multitasking desktop with LVGL applications** (Calculator,
-   Stopwatch, Colour mixer, Task list, Temperature converter).
+   Stopwatch, Colour mixer, Task list, Temperature converter) or **Multitasking desktop with Tracker and Tune Deck**
+   (see **Music** below).
 3. Press **Build & Run**. The first build compiles LVGL and takes several minutes. The result is `build/DWM.EXE`.
 
 **Use the desktop**
@@ -629,6 +635,25 @@ A desktop for 8088 and NEC V20 PCs in which every program is a task with its own
 | Change clock, background, sound device | Control Panel; **Test sound** plays three notes |
 | Use an application's menus | F2, or click the menu name (word processor, spreadsheet) |
 | Return to DOS | Start > **Exit to DOS** |
+
+**Music.** The template **Multitasking desktop with Tracker and Tune Deck** adds two windows.
+
+1. The project's `assets/sound/` holds every bundled song. Open one in the **Sound** editor to change it, delete those
+   you do not want, or add your own (32 at most). Press **Build & Run**: each song is written beside `DWM.EXE` as a
+   `.CTS` file.
+2. In Panels open **Control Panel** and check **Music card**. **BLASTER** (the default) uses the Sound Blaster of the
+   `BLASTER` variable; otherwise choose the card and, if needed, its port, IRQ and DMA. The choice is saved in
+   `DWM.CFG`.
+3. Open **Tune Deck** from the Start menu. Click a song to select it and click again (or press Enter) to play. The
+   buttons are previous, play, pause, stop, next and repeat; click the long bar to move in the song and the steps to
+   set the volume.
+4. Open **Tracker** to watch the pattern that plays: click a channel's name to mute it, `<` `>` buttons show more
+   channels, the list button (or L) chooses a song.
+
+The music goes on while you use other programs, and stops when both windows are closed.
+
+![The Tracker window](images/dos-panels-tracker.png)
+![The Tune Deck window](images/dos-panels-tune-deck.png)
 
 At most seven programs run at once, fewer when memory is short (an expanded memory manager helps). On a 4.77 MHz 8088
 the screen is redrawn slowly: the Task Manager's list takes several seconds to appear.
@@ -657,9 +682,11 @@ same as those of the text spreadsheet (`SHEET.SHT` unless you name another).
 and the speed, press **Play**, and connect from the IDE's RetroLink window. Files arrive in the current folder; they are
 not started automatically.
 
-**Graphical games.** The games template puts 16 games in the project and lists six in `src/apps.cfg`: Depot Shift, Cellar
-Chase, Twenty-One, Flip Fields, Lucky Reels and Starfall Guard. The other ten lines start with `#`. To swap one in,
-remove its `#` and add one to another line: DOS memory holds about six games at once.
+**Graphical games.** On an 8088 profile the games template puts 24 games in the project and lists six in `src/apps.cfg`:
+Depot Shift, Cellar Chase, Twenty-One, Flip Fields, Lucky Reels and Starfall Guard. The other lines start with `#`. To
+swap one in, remove its `#` and add one to another line: DOS memory holds about six games at once. A 386 protected mode
+project lists all of them, and HCM as well (at most seven programs run at a time). Lantern Reach, Thistle Raid and
+Ridgefall draw on the hardware themselves and cannot run in a window.
 
 **Use a form as a program.** Make a DOS project with an LVGL form, then list its `src` folder in `apps.cfg` with the
 kind `lvgl` (copy it under the desktop project's `src`, or give its full path). The window takes the size of the

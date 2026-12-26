@@ -17,7 +17,7 @@ public sealed class DosDesktopTests
         Assert.Equal(platform.TargetProfiles.Select(profile => profile.Id), version.Hardware.Select(hardware => hardware.Id));
         Assert.All(version.Hardware, hardware => Assert.Equal(
             [DosDesktopRetroPlatform.DesktopTemplateId, DosDesktopRetroPlatform.SuiteTemplateId, DosDesktopRetroPlatform.LvglTemplateId,
-                DosDesktopRetroPlatform.GamesTemplateId],
+                DosDesktopRetroPlatform.GamesTemplateId, DosDesktopRetroPlatform.MusicTemplateId],
             platform.GetTemplates(version, hardware, RetroSoftwareType.Desktop).Select(template => template.Id)));
     }
 
@@ -70,7 +70,7 @@ public sealed class DosDesktopTests
             var games = File.ReadAllLines(Path.Combine(source, DosDesktopRetroPlatform.AppsFile))
                 .Select(line => line.TrimStart('#').Split('|')).Where(fields => fields.Length > 3 && fields[2] == "gfx").ToList();
 
-            Assert.Equal(16, games.Count);
+            Assert.Equal(24, games.Count);
             Assert.All(games, fields =>
             {
                 Assert.True(fields[0].Length <= 11, fields[0]);
@@ -128,6 +128,33 @@ public sealed class DosDesktopTests
         finally
         {
             Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TheProtectedModeProfileRunsOnA386WithItsExtender()
+    {
+        var profile = DosDesktopRetroPlatform.Profiles.Single(p => p.Id == DosDesktopRetroPlatform.ProtectedProfileId);
+        var config = Platforms.Emulators.DosboxXRunner.CreateConfig(profile, "DWM.EXE");
+        Assert.True(new Platforms.Emulators.DosboxXRunner().Supports(profile));
+        Assert.Contains("machine = svga_s3", config);
+        Assert.Contains("cputype = 386", config);
+        Assert.Contains("xms = true", config);
+
+        var output = Directory.CreateTempSubdirectory("cms-desktop-disk-").FullName;
+        try
+        {
+            var program = Path.Combine(output, "DWM.EXE");
+            File.WriteAllBytes(program, [1, 2, 3]);
+            File.WriteAllBytes(Path.Combine(output, "DOS32A.EXE"), [4, 5]);
+            var image = Platforms.Toolchains.ProjectDiskImage.Create(DosDesktopRetroPlatform.PlatformId, program).Data;
+            var names = System.Text.Encoding.ASCII.GetString(image, 19 * 512, 14 * 512);
+            Assert.Contains("DWM     EXE", names);
+            Assert.Contains("DOS32A  EXE", names);
+        }
+        finally
+        {
+            Directory.Delete(output, recursive: true);
         }
     }
 }

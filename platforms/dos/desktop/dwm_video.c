@@ -17,6 +17,7 @@
 #include "dwm_video.h"
 #include "dwm_color.h"
 #include "dwm_mem.h"
+#include "dwm_s3.h"
 #if defined(__386__)
 #include "port32/flat.h"
 #endif
@@ -61,6 +62,15 @@ static unsigned long pitch;               /* bytes a line */
 static unsigned short bank_step = 1;      /* bank numbers for 64 KB: 64 / the card's granularity in KB */
 static unsigned char tseng;               /* no VBE: the ET4000's segment register */
 static int current_bank = -1;
+unsigned char dwm_video_no_acceleration;
+static unsigned char accelerated;         /* an S3 engine answers in this mode */
+
+int dwm_video_accelerated(void) { return accelerated; }
+
+int dwm_video_move(int x, int y, int width, int height, int to_x, int to_y)
+{
+    return accelerated ? dwm_s3_copy(x, y, width, height, to_x, to_y) : 0;
+}
 
 /* Asks the VESA BIOS about a mode. Returns 0 when it does not have it. */
 static int vbe_mode_info(unsigned short mode, unsigned short *granularity, unsigned short *bytes_a_line)
@@ -126,6 +136,23 @@ static int bios_has(const char *word)
     return 0;
 }
 
+/* A Hercules card has memory at B800 once it is switched on; an MDA has none there. DOSBox-X in text mode does not
+ * toggle the retrace bit, so this is asked when that test says no. */
+static int has_second_page(void)
+{
+    volatile unsigned char __far *at = (volatile unsigned char __far *)MK_FP(0xB800, 0);
+    unsigned char old, found;
+    outp(0x3BF, 0x03);
+    old = *at;
+    *at = 0x5A;
+    found = (unsigned char)(*at == 0x5A);
+    *at = 0xA5;
+    found = (unsigned char)(found && *at == 0xA5);
+    *at = old;
+    if (!found) outp(0x3BF, 0x00);
+    return found;
+}
+
 /* The driver of the card in the machine, or -1 (MDA: text only). */
 static int detect(void)
 {
@@ -149,7 +176,7 @@ static int detect(void)
     for (i = 0; i < 4; ++i)
         for (spin = 0; spin < 0x8000U; ++spin)
             if ((unsigned char)(inp(0x3BA) & 0x80) != first) return KIND_HERCULES;
-    return -1;
+    return has_second_page() ? KIND_HERCULES : -1;
 }
 
 int dwm_video_select(const char *name)
@@ -299,6 +326,9 @@ void dwm_video_set_mode(void)
         outp(0x3DF, 0xC8);               /* 1280 x 800, 1 bit, on */
         break;
     }
+    /* The engine needs lines as long as the screen is wide. */
+    accelerated = (unsigned char)(video->depth == 8 && !dwm_video_no_acceleration && !tseng && pitch == video->width
+                                  && bios_has("S3") && dwm_s3_start(video->width));
 }
 
 void dwm_video_shutdown(void)

@@ -79,9 +79,11 @@ public sealed record SourceBuildPlan(
                 if (!File.Exists(script)) missing.Add("the DOS desktop runtime (platforms/dos/desktop)");
                 if (missing.Count == 0)
                 {
+                    // "hercules" builds the drivers for every card, chosen at start; the 386 profile adds the 32-bit build.
+                    string[] processor = profileId == Dos.DosDesktopRetroPlatform.ProtectedProfileId ? ["-Cpu", "386"] : [];
                     steps.Add(new ToolCommand("powershell.exe",
                         ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-ProjectDirectory", projectDirectory,
-                            "-Display", profileId == Dos.DosDesktopRetroPlatform.CgaProfileId ? "cga640" : "hercules"],
+                            "-Display", profileId == Dos.DosDesktopRetroPlatform.CgaProfileId ? "cga640" : "hercules", .. processor],
                         projectDirectory,
                         new Dictionary<string, string> { ["WATCOM"] = tools.WatcomDirectory!, ["FREERTOS_KERNEL"] = tools.KernelDirectory! }));
                 }
@@ -471,7 +473,8 @@ public sealed record SourceBuildPlan(
                 throw new ArgumentException($"Platform '{platformId}' has no source build.", nameof(platformId));
         }
 
-        if (sources.Length == 0)
+        // MS-DOS Panels lists its programs in apps.cfg; a desktop with only its own programs has no sources of its own.
+        if (sources.Length == 0 && platformId != Dos.DosDesktopRetroPlatform.PlatformId)
         {
             missing.Add("a C source file in the src folder");
         }

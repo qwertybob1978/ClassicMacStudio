@@ -383,6 +383,11 @@ static int sounding[2];
 static BYTE *wave;                              /* 32 samples of square wave, then 256 of noise */
 static const unsigned short octave8_hz[12] = { 2093, 2217, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951 };
 
+/* The DOS desktop's music player is not part of the Amiga edition yet: nothing to halt, release or report. */
+void (*dwm_music_halt)(void);
+void (*dwm_music_released)(DwmSlot *slot);
+void (*dwm_music_report)(void *file);
+
 int dwm_sound_cards(void) { return 1; }
 const char *dwm_sound_name(int card) { (void)card; return "Paula"; }
 int dwm_sound_available(int card) { return card == 0; }

@@ -15,6 +15,7 @@ typedef struct Track {
 
 SongState song_state;
 VoiceTick voice_tick[TRACKS];
+unsigned char seq_volume = 64;
 
 static Track tracks[TRACKS];
 static int next_order, next_row, ticks_per_row;
@@ -187,7 +188,7 @@ void seq_tick(void)
         if (t->fx == 0x12 && (t->param & 15) && tick > 0 && tick % (t->param & 15) == 0) { start_note(t, t->pitch); trigger = 1; }
         ins = instrument_at(t->instrument);
         envelope_tick(t, ins);
-        volume = song_state.muted[c] ? 0 : (t->volume * 64 + 15) / 30;
+        volume = song_state.muted[c] ? 0 : (((t->volume * 64 + 15) / 30) * seq_volume) >> 6;
         v->instrument = t->instrument;
         v->pitch = t->pitch + offset;
         v->gate = t->gate && !song_state.muted[c];
@@ -198,6 +199,29 @@ void seq_tick(void)
         song_state.instruments[c] = v->instrument;
         song_state.pitches[c] = v->pitch;
         if (t->since < 255) ++t->since;
+    }
+}
+
+/* No printf here, an 8088 redraws up to 150 of these. */
+void format_cell(char* to, const unsigned char __far* cell)
+{
+    static const char note_names[] = "C-C#D-D#E-F-F#G-G#A-A#B-";
+    static const char digits[] = "0123456789ABCDEF";
+    int note = cell[0];
+    memcpy(to, "... .. ...", 11);
+    if (note == 1) memcpy(to, "===", 3);
+    else if (note >= 2) {
+        int midi = note - 2;
+        to[0] = note_names[(midi % 12) * 2];
+        to[1] = note_names[(midi % 12) * 2 + 1];
+        to[2] = (char)('0' + midi / 12 - 1);
+        to[4] = digits[((cell[1] + 1) >> 4) & 15];
+        to[5] = digits[(cell[1] + 1) & 15];
+    }
+    if (cell[2] != 0xFF) {
+        to[7] = cell[2] < 16 ? digits[cell[2]] : (char)('G' + cell[2] - 16);
+        to[8] = digits[cell[3] >> 4];
+        to[9] = digits[cell[3] & 15];
     }
 }
 

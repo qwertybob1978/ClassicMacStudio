@@ -111,7 +111,7 @@ applications (calculator, stopwatch, colour mixer, task list, temperature conver
 
 ## MS-DOS Panels: a multitasking window system
 
-The **MS-DOS Panels** platform builds a windowing system for a PC with an 8088 or NEC V20: FreeRTOS tasks, LVGL windows,
+The **MS-DOS Panels** platform builds a windowing system for a PC with an 8088 or NEC V20 (or, as a 32-bit protected mode build, a 386 with VGA): FreeRTOS tasks, LVGL windows,
 a menu bar, a Start menu, a Task Manager, a Control Panel, expanded memory and PC speaker, AdLib or Sound Blaster sound.
 It picks a display driver at start (Hercules, CGA, EGA, VGA, SVGA and a few others), shows a Windows 95 style in 16 or 256
 colours or dithered black and white, windows move and resize with the mouse, and DOS LVGL forms run in its windows.
@@ -119,6 +119,13 @@ A File Manager, a graphical spreadsheet and a RetroLink window for receiving fil
 from Google's [Material Icons](platforms/dos/desktop/icons/LICENSE) (Apache 2.0).
 Graphics games, the word processor and the spreadsheet run side by side, each in its own window and task
 ([user manual](docs/userManual.md#ms-dos-panels-multitasking-window-system), [design and limits](docs/dos-multitasking.md)).
+
+A **Tracker** window and the **Tune Deck** music player play the bundled songs on the sound card set in the Control Panel
+while other programs run. An Amiga 500/1200 version of Panels is [designed](docs/amiga-panels.md), not built.
+
+| Tracker | Tune Deck |
+|---|---|
+| ![The Tracker window of MS-DOS Panels](docs/images/dos-panels-tracker.png) | ![The Tune Deck music player](docs/images/dos-panels-tune-deck.png) |
 
 | Task Manager, Calculator, Clock and Control Panel | Depot Shift on an emulated IBM XT (PCem) |
 |---|---|

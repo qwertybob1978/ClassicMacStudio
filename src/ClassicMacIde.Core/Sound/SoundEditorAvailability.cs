@@ -13,7 +13,8 @@ public static class SoundEditorAvailability
         "apple2" => [SoundExportFormat.AppleSpeaker, SoundExportFormat.Psg, SoundExportFormat.GameSound],
         "msx" => [SoundExportFormat.Psg, SoundExportFormat.GameSound],
         "gameboy" => [SoundExportFormat.GameSound],
-        "dos-x86" => [SoundExportFormat.PcSpeaker, SoundExportFormat.AdLib, SoundExportFormat.OplStream, SoundExportFormat.GameSound],
+        // MS-DOS Panels: the songs its Tracker and Tune Deck play.
+        "dos-x86" or "dos-desktop" => [SoundExportFormat.PcSpeaker, SoundExportFormat.AdLib, SoundExportFormat.OplStream, SoundExportFormat.GameSound],
         "atari-st" => [SoundExportFormat.Psg, SoundExportFormat.GameSound],
         "archimedes" => [SoundExportFormat.GameSound],
         "mac" => [SoundExportFormat.MacSndNotes, SoundExportFormat.MacSndSampled, SoundExportFormat.GameSound],
