@@ -110,6 +110,12 @@ The surfaces of games and desktop applications are still 1-bit (white on black).
   Keys: F10 Start menu, F6 next window, F9 minimise, Alt+F4 close.
 - Windows are placed side by side when they fit, then cascaded. Dragging the title bar moves an outline and moves the
   window on release, which keeps it usable at 8088 speeds.
+- The left, right and bottom borders (3 pixels) and the lower corners resize a window, again as an outline. Widths go
+  in steps of 8, so a surface can still be copied straight to the screen. The program gets `DWM_EV_RESIZE`: the word
+  processor and the spreadsheet reflow; games and LVGL forms keep their size and are clipped or get room around them.
+- The pointer (`dwm_cursor.c`) is an arrow, a four-way arrow while a window moves and a double arrow on a border or
+  corner. It needs a DOS mouse driver; every action also has a key, except moving and resizing windows.
+- Menus follow the pointer, and a click outside closes the Start menu.
 - A window as large as the work area has no title bar.
 - Closing posts `DWM_EV_CLOSE`; a program that does not return within 3 seconds is ended.
 
@@ -154,5 +160,5 @@ checked there.
 more than a minute before its first screen. LVGL draws this 1-bit screen pixel by pixel; a faster rasteriser for the
 monochrome display is the first thing to do before the XT is a practical target. Use a faster V20 or 286 machine.
 
-`DWM.EXE /s FILE` runs a script: `wait N` (ticks), `key NAME`, `click X Y`, `drag X1 Y1 X2 Y2`, `dump FILE` (the screen
+`DWM.EXE /s FILE` runs a script: `wait N` (ticks), `key NAME`, `click X Y`, `move X Y`, `drag X1 Y1 X2 Y2`, `dump FILE` (the screen
 as a PBM), `stats FILE` (tasks, stacks, memory, EMS, sound device) and `quit`.

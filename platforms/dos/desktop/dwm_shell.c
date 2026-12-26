@@ -19,6 +19,7 @@
 #include "gui.h"
 #include "dwm_internal.h"
 #include "dwm_video.h"
+#include "dwm_cursor.h"
 
 /* ---- state ------------------------------------------------------------------------------------------------ */
 
@@ -282,6 +283,9 @@ static void outline_show(int x, int y, int width, int height)
     }
 }
 
+static int sizing_edges;                  /* EDGE_*: a border is being dragged */
+static lv_point_t sizing_from;
+
 static void on_title_drag(lv_event_t *e)
 {
     DwmWindow *window = (DwmWindow *)lv_event_get_user_data(e);
@@ -293,6 +297,7 @@ static void on_title_drag(lv_event_t *e)
         dwm_focus(window);
         window->drag_x = lv_obj_get_x(window->frame);
         window->drag_y = lv_obj_get_y(window->frame);
+        dwm_cursor_set(DWM_CURSOR_MOVE);
         return;
     }
     width = lv_obj_get_width(window->frame);
@@ -310,13 +315,105 @@ static void on_title_drag(lv_event_t *e)
     if (x > screen_info.width - 24) x = (lv_coord_t)(screen_info.width - 24);
     if (x < 24 - width) x = (lv_coord_t)(24 - width);
     /* Keep the client area on a byte boundary, so its surface can be copied straight to the screen. */
-    x = (lv_coord_t)(((x + 1) / 8) * 8 - 1);
+    x = (lv_coord_t)(((x + DWM_BORDER) / 8) * 8 - DWM_BORDER);
     if (code == LV_EVENT_PRESSING) {
         outline_show(x, y, width, lv_obj_get_height(window->frame));
         return;
     }
     if (outline[0] != NULL) lv_obj_set_pos(window->frame, x, y);      /* released after moving */
     outline_remove();
+}
+
+/* Which edges of a window the point is on: its 3 pixel border, and 12 pixels of it at the two lower corners. */
+static int edges_at(const DwmWindow *window, const lv_point_t *point)
+{
+    lv_area_t a;
+    int edges = 0;
+    lv_obj_get_coords(window->frame, &a);
+    if (point->x < a.x1 || point->x > a.x2 || point->y < a.y1 || point->y > a.y2) return 0;
+    if (point->x < a.x1 + DWM_BORDER) edges |= EDGE_LEFT;
+    if (point->x > a.x2 - DWM_BORDER) edges |= EDGE_RIGHT;
+    if (point->y > a.y2 - DWM_BORDER) edges |= EDGE_BOTTOM;
+    if ((edges & (EDGE_LEFT | EDGE_RIGHT)) && point->y > a.y2 - DWM_GRIP) edges |= EDGE_BOTTOM;
+    if ((edges & EDGE_BOTTOM) && point->x < a.x1 + DWM_GRIP) edges |= EDGE_LEFT;
+    if ((edges & EDGE_BOTTOM) && point->x > a.x2 - DWM_GRIP) edges |= EDGE_RIGHT;
+    return edges;
+}
+
+static int cursor_of(int edges)
+{
+    if (edges & EDGE_BOTTOM)
+        return edges & EDGE_LEFT ? DWM_CURSOR_SIZE_NESW : edges & EDGE_RIGHT ? DWM_CURSOR_SIZE_NWSE : DWM_CURSOR_SIZE_Y;
+    return edges ? DWM_CURSOR_SIZE_X : DWM_CURSOR_ARROW;
+}
+
+/* The client size (a multiple of 8 wide) that a pointer moved by dx, dy asks for, and the frame's left edge. */
+static void sized(const DwmWindow *window, int edges, int dx, int dy, int *x, int *width, int *height)
+{
+    int left = lv_obj_get_x(window->frame), top = lv_obj_get_y(window->frame);
+    int right = left + lv_obj_get_width(window->frame);
+    int w = window->client_width, h = window->client_height;
+    int most;
+    if (edges & EDGE_RIGHT) w += dx;
+    if (edges & EDGE_LEFT) w -= dx;
+    if (edges & EDGE_BOTTOM) h += dy;
+    most = screen_info.width - 2 * DWM_BORDER - 2;
+    if (w > most) w = most;
+    w = ((w + 4) / 8) * 8;
+    if (w < DWM_MIN_WIDTH) w = DWM_MIN_WIDTH;
+    most = screen_info.height - top - DWM_TITLE_HEIGHT - DWM_BORDER - 1;
+    if (h > most) h = most;
+    if (h < DWM_MIN_HEIGHT) h = DWM_MIN_HEIGHT;
+    *x = edges & EDGE_LEFT ? right - w - 2 * DWM_BORDER : left;
+    *width = w;
+    *height = h;
+}
+
+static void resize(DwmWindow *window, int x, int width, int height)
+{
+    if (width == window->client_width && height == window->client_height) return;
+    lv_obj_set_x(window->frame, (lv_coord_t)x);
+    lv_obj_set_size(window->frame, (lv_coord_t)(width + 2 * DWM_BORDER),
+                    (lv_coord_t)(height + DWM_TITLE_HEIGHT + 1 + DWM_BORDER));
+    lv_obj_set_width(window->title_bar, (lv_coord_t)width);
+    lv_obj_set_width(window->title_label, (lv_coord_t)(width - 30));
+    lv_obj_set_x(window->minimise_button, (lv_coord_t)(width - 24));
+    lv_obj_set_x(window->close_button, (lv_coord_t)(width - 12));
+    lv_obj_set_size(window->client, (lv_coord_t)width, (lv_coord_t)height);
+    window->client_width = width;
+    window->client_height = height;
+    dwm_post(window, DWM_EV_RESIZE, 0, width, height);
+}
+
+/* A border being dragged: like a moved window, only the outline follows until the button is let go. */
+static void on_frame(lv_event_t *e)
+{
+    DwmWindow *window = (DwmWindow *)lv_event_get_user_data(e);
+    lv_indev_t *indev = lv_indev_get_act();
+    lv_point_t point;
+    lv_event_code_t code = lv_event_get_code(e);
+    int x, width, height;
+
+    if (indev == NULL || lv_event_get_target(e) != window->frame) return;
+    lv_indev_get_point(indev, &point);
+    if (code == LV_EVENT_PRESSED) {
+        dwm_focus(window);
+        sizing_edges = edges_at(window, &point);
+        sizing_from = point;
+        if (sizing_edges) dwm_cursor_set(cursor_of(sizing_edges));
+        return;
+    }
+    if (!sizing_edges) return;
+    sized(window, sizing_edges, point.x - sizing_from.x, point.y - sizing_from.y, &x, &width, &height);
+    if (code == LV_EVENT_PRESSING) {
+        if (outline[0] != NULL || point.x != sizing_from.x || point.y != sizing_from.y)
+            outline_show(x, lv_obj_get_y(window->frame), width + 2 * DWM_BORDER,
+                         height + DWM_TITLE_HEIGHT + 1 + DWM_BORDER);
+        return;
+    }
+    if (outline[0] != NULL) resize(window, x, width, height);
+    outline_remove();
+    sizing_edges = 0;
 }
 
 static void on_client_press(lv_event_t *e)
@@ -416,9 +513,9 @@ DwmWindow *dwm_open(const char *title, int width, int height)
     strncpy(window->title, title, sizeof window->title - 1);
     if (width <= 0 || width > screen_info.width) width = screen_info.width;
     if (height <= 0 || height > work_h) height = work_h;
-    framed = width + 2 <= screen_info.width && height + 2 + DWM_TITLE_HEIGHT <= work_h;
-    outer_w = framed ? width + 2 : width;
-    outer_h = framed ? height + 2 + DWM_TITLE_HEIGHT : height;
+    framed = width + 2 * DWM_BORDER <= screen_info.width && height + 1 + DWM_BORDER + DWM_TITLE_HEIGHT <= work_h;
+    outer_w = framed ? width + 2 * DWM_BORDER : width;
+    outer_h = framed ? height + 1 + DWM_BORDER + DWM_TITLE_HEIGHT : height;
     if (framed) {
         /* Beside the open windows while there is room, then in a cascade. */
         int right = 0;
@@ -426,15 +523,16 @@ DwmWindow *dwm_open(const char *title, int width, int height)
             int edge = lv_obj_get_x(z_order[i]->frame) + lv_obj_get_width(z_order[i]->frame);
             if (edge > right) right = edge;
         }
-        x = right ? ((right + 8) / 8) * 8 + 7 : 7;
+        x = (right ? ((right + 8) / 8) * 8 : 0) + 8 - DWM_BORDER;
         y = screen_info.menu_height + 4;
         if (x + outer_w > screen_info.width) {
-            x = 15 + (cascade % 6) * 40;
+            x = 16 - DWM_BORDER + (cascade % 6) * 40;
             y = screen_info.menu_height + 16 + (cascade % 6) * 14;
             ++cascade;
         }
-        if (x + outer_w > screen_info.width) x = ((screen_info.width - outer_w + 1) / 8) * 8 - 1;
-        if (x < 0) x = 0;
+        if (x + outer_w > screen_info.width)
+            x = ((screen_info.width - outer_w + DWM_BORDER) / 8) * 8 - DWM_BORDER;
+        if (x < -DWM_BORDER) x = -DWM_BORDER;
         if (y + outer_h > screen_info.height) y = screen_info.height - outer_h;
     } else {
         x = ((screen_info.width - width) / 2) & ~7;
@@ -444,9 +542,18 @@ DwmWindow *dwm_open(const char *title, int width, int height)
     dwm_lock();
     window->frame = box(lv_scr_act(), x, y, outer_w, outer_h, framed ? &st_frame : &st_plain);
     window->title_bar = NULL;
-    if (framed) dwm_bevel(window->frame);
     if (framed) {
-        lv_obj_t *button;
+        dwm_bevel(window->frame);
+        lv_obj_set_style_pad_top(window->frame, 1, 0);
+        lv_obj_set_style_pad_left(window->frame, DWM_BORDER, 0);
+        lv_obj_set_style_pad_right(window->frame, DWM_BORDER, 0);
+        lv_obj_set_style_pad_bottom(window->frame, DWM_BORDER, 0);
+        lv_obj_add_event_cb(window->frame, on_frame, LV_EVENT_PRESSED, window);
+        lv_obj_add_event_cb(window->frame, on_frame, LV_EVENT_PRESSING, window);
+        lv_obj_add_event_cb(window->frame, on_frame, LV_EVENT_RELEASED, window);
+        lv_obj_add_event_cb(window->frame, on_frame, LV_EVENT_PRESS_LOST, window);
+    }
+    if (framed) {
         window->title_bar = box(window->frame, 0, 0, width, DWM_TITLE_HEIGHT, &st_bar);
         lv_obj_add_flag(window->title_bar, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(window->title_bar, on_title_drag, LV_EVENT_PRESSED, window);
@@ -456,9 +563,8 @@ DwmWindow *dwm_open(const char *title, int width, int height)
         window->title_label = text_at(window->title_bar, 3, 2, window->title);
         lv_label_set_long_mode(window->title_label, LV_LABEL_LONG_CLIP);
         lv_obj_set_width(window->title_label, (lv_coord_t)(width - 30));
-        button = button_at(window->title_bar, width - 24, 0, 12, 11, "_", on_minimise, window);
-        button = button_at(window->title_bar, width - 12, 0, 12, 11, "x", on_close, window);
-        (void)button;
+        window->minimise_button = button_at(window->title_bar, width - 24, 0, 12, 11, "_", on_minimise, window);
+        window->close_button = button_at(window->title_bar, width - 12, 0, 12, 11, "x", on_close, window);
     }
     window->client = box(window->frame, 0, framed ? DWM_TITLE_HEIGHT : 0, width, height, &st_plain);
     lv_obj_add_flag(window->client, LV_OBJ_FLAG_CLICKABLE);
@@ -561,10 +667,16 @@ unsigned char __far *dwm_surface(DwmWindow *window, unsigned char __far *bits, i
     return bits;
 }
 
+static int shown_width(const DwmWindow *window)
+{
+    return window->surface_width < window->client_width ? window->surface_width : window->client_width;
+}
+
 static void copy_rows(DwmWindow *window, int left, int top, int bottom)
 {
     int y, row;
-    unsigned bytes = (unsigned)(window->surface_width >> 3);
+    unsigned bytes = (unsigned)(shown_width(window) >> 3);
+    if (bottom > window->client_height) bottom = window->client_height;
     for (row = top; row < bottom; ++row) {
         const unsigned char __far *source = window->bits + (unsigned)row * (unsigned)window->stride;
         y = lv_obj_get_y(window->frame) + lv_obj_get_y(window->client) + (window->title_bar != NULL ? 1 : 0) + row;
@@ -584,13 +696,13 @@ void dwm_present(DwmWindow *window, int top, int bottom)
     if (!window->minimised) {
         lv_obj_get_coords(window->client, &area);
         if (window == dwm_top_window() && start_menu == NULL && (area.x1 & 7) == 0 && area.x1 >= 0 &&
-            (window->surface_width & 7) == 0 && area.x1 + window->surface_width <= screen_info.width) {
+            (window->surface_width & 7) == 0 && area.x1 + shown_width(window) <= screen_info.width) {
             /* The front window is not covered: its rows go straight to the screen. */
-            lv_obj_t *cursor = lv_obj_get_child(lv_layer_sys(), 0);
+            lv_area_t cursor;
             copy_rows(window, area.x1, top, bottom);
-            if (cursor != NULL && lv_obj_get_x(cursor) + 8 > area.x1 && lv_obj_get_x(cursor) <= area.x2 &&
-                lv_obj_get_y(cursor) + 12 > area.y1 + top && lv_obj_get_y(cursor) <= area.y1 + bottom)
-                lv_obj_invalidate(cursor);
+            if (dwm_cursor_area(&cursor) && cursor.x2 >= area.x1 && cursor.x1 <= area.x2 &&
+                cursor.y2 >= area.y1 + top && cursor.y1 <= area.y1 + bottom)
+                dwm_cursor_redraw();
         } else {
             lv_area_t changed = area;
             changed.y1 = (lv_coord_t)(area.y1 + top);
@@ -934,6 +1046,42 @@ void dwm_key(int key)
     else if (key == 13) open_menu();
 }
 
+/* What the pointer is over: the cursor shape, the highlighted Start menu entry, and closing the menu or a message by
+ * clicking elsewhere. */
+static void track_pointer(const GuiMouseState *mouse, int pressed)
+{
+    static lv_point_t last;
+    lv_point_t point;
+    lv_obj_t *over;
+    int i;
+    point.x = (lv_coord_t)mouse->x;
+    point.y = (lv_coord_t)mouse->y;
+    if (pressed && message_box != NULL) {
+        lv_obj_del(message_box);
+        message_box = NULL;
+    }
+    if (start_menu != NULL) {
+        lv_area_t a;
+        lv_obj_get_coords(start_menu, &a);
+        if (point.x >= a.x1 && point.x <= a.x2 && point.y > a.y1 && point.y < a.y2) {
+            i = (point.y - a.y1 - 1) / DWM_ITEM_HEIGHT;
+            if ((point.x != last.x || point.y != last.y) && i < menu_count && i != menu_selected) select_item(i);
+        } else if (pressed && point.y >= screen_info.menu_height) {
+            close_menu();
+        }
+    }
+    last = point;
+    if (mouse->buttons & GUI_MOUSE_LEFT) return;      /* a drag keeps its cursor */
+    over = lv_indev_search_obj(lv_layer_top(), &point);
+    if (over == NULL || over == lv_layer_top()) over = lv_indev_search_obj(lv_scr_act(), &point);
+    for (i = 0; i < z_count; ++i)
+        if (z_order[i]->frame == over && z_order[i]->title_bar != NULL) {
+            dwm_cursor_set(cursor_of(edges_at(z_order[i], &point)));
+            return;
+        }
+    dwm_cursor_set(DWM_CURSOR_ARROW);
+}
+
 static void read_keyboard(void)
 {
     static unsigned char last_buttons;
@@ -944,6 +1092,7 @@ static void read_keyboard(void)
         dwm_key((ascii == 0 || ascii == 0xE0) ? (int)(0x100 | scan) : (int)ascii);
     }
     if (gui_mouse_poll(&mouse) == GUI_OK) {
+        track_pointer(&mouse, (mouse.buttons & ~last_buttons) != 0);
         if ((mouse.buttons & GUI_MOUSE_RIGHT) && !(last_buttons & GUI_MOUSE_RIGHT)) {
             DwmWindow *top = dwm_top_window();
             if (top != NULL && top->used) {
@@ -1041,6 +1190,7 @@ int main(int argc, char **argv)
     gui_set_escape_exits(0);
     gui_mutex = xSemaphoreCreateRecursiveMutex();
     build_desktop();
+    dwm_cursor_initialize();
     if (gui_mutex == NULL || xTaskCreate(shell, "Shell", 3072, NULL, 2, &shell_task) != pdPASS) {
         gui_shutdown();
         puts("DWM: not enough memory.");

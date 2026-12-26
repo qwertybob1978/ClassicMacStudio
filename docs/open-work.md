@@ -149,7 +149,8 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [x] Name the window system Panels; colour: dithering on 1-bit, 16 colours on EGA/VGA, 256 on SVGA.
 - [x] Windows 95 style by default with a dark blue background; colour settings for decorators and background.
 - [ ] Colour surfaces for games and desktop applications in windows (still white on black).
-- [ ] Resize windows, mouse cursor shapes, mouse support in every program.
+- [x] Resize windows, mouse cursor shapes, mouse support in the menus, prompts and built-in programs.
+- [ ] Keyboard way to move and resize a window.
 - [ ] Custom palette editor in the IDE.
 - [ ] 2D acceleration: S3, then other chips that have it; Voodoo driver. 3Dlabs: PCem has no such card to test.
 - [ ] Optimised 286 build; 386 protected mode with a FreeRTOS port of its own.

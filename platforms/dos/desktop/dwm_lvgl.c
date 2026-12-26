@@ -129,6 +129,8 @@ void dwm_form_ready(void)
     lv_obj_add_event_cb(slot->form, on_form_press, LV_EVENT_PRESSED, window);
     lv_obj_set_parent(slot->form, (lv_obj_t *)dwm_client(window));
     lv_obj_set_pos(slot->form, 0, 0);
+    /* The form keeps its designed size: resizing the window clips it or leaves room around it. */
+    lv_obj_set_size(slot->form, width, height);
     lv_obj_clear_flag(slot->form, LV_OBJ_FLAG_HIDDEN);
     /* Only now: LVGL does not give the focus to a hidden widget. */
     slot->group = lv_group_create();

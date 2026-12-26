@@ -606,6 +606,8 @@ A desktop for 8088 and NEC V20 PCs in which every program is a task with its own
 | Switch windows | F6, or click the program's name in the menu bar |
 | Minimise / close | F9 / Alt+F4, or the `_` and `x` buttons (the menu bar `x` for a full-screen window) |
 | Move a window | drag its title bar |
+| Resize a window | drag its left, right or bottom border or a lower corner; the pointer shows a double arrow there |
+| Answer a prompt | click **OK**, **Cancel** or a button, or press Enter or Esc |
 | End a program that hangs | Task Manager > select it > **End task** |
 | Change clock, background, sound device | Control Panel; **Test sound** plays three notes |
 | Use an application's menus | F2, or click the menu name (word processor, spreadsheet) |

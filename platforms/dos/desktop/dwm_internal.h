@@ -14,6 +14,13 @@
 #define DWM_MENU_HEIGHT   12
 #define DWM_TITLE_HEIGHT  12
 #define DWM_ITEM_HEIGHT   12
+#define DWM_BORDER        3     /* a window's left, right and bottom border, dragged to resize it */
+#define DWM_GRIP          12    /* how far along the border a lower corner reaches */
+#define DWM_MIN_WIDTH     96
+#define DWM_MIN_HEIGHT    24
+#define EDGE_LEFT         1
+#define EDGE_RIGHT        2
+#define EDGE_BOTTOM       4
 #define DWM_SLOT_BLOCKS   12
 #define DWM_FORM_TIMERS   4     /* LVGL timers of one form */
 #define DWM_TIMERS_SEEN   48
@@ -42,6 +49,7 @@ struct DwmWindow {
     DwmSlot *slot;
     QueueHandle_t queue;
     lv_obj_t *frame, *title_bar, *title_label, *client;
+    lv_obj_t *minimise_button, *close_button;
     lv_coord_t drag_x, drag_y;
     int client_width, client_height;
     unsigned char __far *bits;

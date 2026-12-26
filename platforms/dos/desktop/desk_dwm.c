@@ -13,6 +13,7 @@
 static DwmWindow *window;
 static unsigned char __far *surface;
 static int width, height, stride, line_height, bar_height;
+static int surface_width, surface_height;              /* what the surface was allocated for */
 static int origin_y;                                    /* top of the work area in the surface */
 static int clip_left, clip_top, clip_right, clip_bottom;
 static const desk_menu *menu_list;
@@ -127,6 +128,16 @@ static void repaint_all(void)
     dwm_present(window, 0, height);
 }
 
+/* The window has a new size: the work area follows it, up to what the surface holds. */
+static void resized(int new_width, int new_height)
+{
+    width = new_width < surface_width ? new_width : surface_width;
+    height = new_height < surface_height ? new_height : surface_height;
+    set_clip(0, 0, width, height);
+    fill(0, 0, width, height, DESK_WHITE);
+    (void)dwm_surface(window, surface, width, surface_height, stride);
+}
+
 /* ---- the window -------------------------------------------------------------------------------------------- */
 
 int desk_open(const char *title, const desk_menu *menus, int wanted_width, int wanted_height, int scroll)
@@ -136,7 +147,11 @@ int desk_open(const char *title, const desk_menu *menus, int wanted_width, int w
     width = wanted_width > 0 && wanted_width < screen->width - 16 ? (wanted_width + 7) & ~7 : screen->width - 64;
     height = screen->height - screen->menu_height - 20;
     if (wanted_height > 0 && wanted_height < height) height = wanted_height;
-    stride = width / 8;
+    surface_width = (screen->width - 8) & ~7;
+    surface_height = screen->height - screen->menu_height - 16;
+    if (width > surface_width) width = surface_width;
+    if (height > surface_height) height = surface_height;
+    stride = surface_width / 8;
     line_height = screen->height > 300 ? 10 : 9;
     bar_height = line_height + 1;
     menu_list = menus;
@@ -144,7 +159,7 @@ int desk_open(const char *title, const desk_menu *menus, int wanted_width, int w
     dragging = 0;
     window = dwm_open(title, width, height);
     if (window == NULL) return -1;
-    surface = dwm_surface(window, NULL, width, height, stride);
+    surface = dwm_surface(window, NULL, width, surface_height, stride);
     if (surface == NULL) return -1;
     /* The program's draw handler needs the character size it reads after this call: it paints on its first refresh. */
     draw_bar(-1);
@@ -223,7 +238,17 @@ static int run_menu(int menu)
             text(x + 8, y + 1, items[i].text, -1, i == item ? DESK_WHITE : DESK_BLACK, 0);
         }
         dwm_present(window, 0, height);
-        dwm_wait(window, &event, -1);
+        /* The highlight follows the pointer while it moves over the list. */
+        {
+            int px, py, last_item = item;
+            while (dwm_wait(window, &event, 60) == DWM_EV_NONE) {
+                if (dwm_pointer(window, &px, &py) < 0 || px < x || px >= x + w || py <= bar_height) continue;
+                i = (py - bar_height - 1) / line_height;
+                if (i >= 0 && i < count && items[i].text[0] != '-' && i != last_item) { item = i; break; }
+            }
+        }
+        if (event.type == DWM_EV_NONE) continue;
+        if (event.type == DWM_EV_RESIZE) resized(event.x, event.y);
         if (event.type == DWM_EV_CLOSE) { dwm_close_refuse(window); break; }
         if (event.type == DWM_EV_CLICK) {
             if (event.y >= bar_height && event.y < bar_height + h - 2 && event.x >= x && event.x < x + w) {
@@ -281,6 +306,11 @@ int desk_wait(desk_event *out, int timeout)
             if (out->key == 0) break;
             out->shift = shift_held();
             out->type = DESK_KEY;
+            return out->type;
+        case DWM_EV_RESIZE:
+            resized(event.x, event.y);
+            repaint_all();
+            out->type = DESK_RESIZE;
             return out->type;
         case DWM_EV_CLICK:
             if (event.y < origin_y) {
@@ -354,10 +384,16 @@ static int ask(const char *question, char *value, int size)
         else shown = 0;
         text(x + 16, y + 4, value + shown, -1, DESK_BLACK, 0);
         fill(x + 16 + (length - shown) * 8, y + 4, 2, 8, DESK_BLACK);
-        text(x + 12, y + 2 * line_height, "Enter: OK    Esc: cancel", -1, DESK_BLACK, 0);
+        text(x + 16, y + 2 * line_height, "OK", -1, DESK_BLACK, 0);
+        text(x + 64, y + 2 * line_height, "Cancel", -1, DESK_BLACK, 0);
         dwm_present(window, 0, height);
         dwm_wait(window, &event, -1);
         if (event.type == DWM_EV_CLOSE) { dwm_close_refuse(window); done = 0; }
+        if (event.type == DWM_EV_RESIZE) resized(event.x, event.y);
+        if (event.type == DWM_EV_CLICK && event.y >= y + 2 * line_height - 2 && event.y < y + 3 * line_height) {
+            if (event.x >= x + 12 && event.x < x + 36) done = 1;
+            else if (event.x >= x + 60 && event.x < x + 116) done = 0;
+        }
         if (event.type != DWM_EV_KEY) continue;
         if (event.code == 13) done = 1;
         else if (event.code == 27) done = 0;
@@ -396,6 +432,7 @@ int desk_alert(const char *message, const char *buttons)
         dwm_present(window, 0, height);
         dwm_wait(window, &event, -1);
         if (event.type == DWM_EV_CLOSE) { dwm_close_refuse(window); done = count - 1; }
+        if (event.type == DWM_EV_RESIZE) resized(event.x, event.y);
         if (event.type == DWM_EV_CLICK) {
             for (p = buttons, i = 0, at = x + 16; i < count; ++i) {
                 const char *end = strchr(p, '|');

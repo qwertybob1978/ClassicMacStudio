@@ -5,6 +5,7 @@
  *   wait N            N clock ticks (72 per second)
  *   key NAME|NUMBER   a key: up down left right enter esc f6 f9 f10 altf4, a single character, or a BIOS code
  *   click X Y         press the left button there and let go
+ *   move X Y          move the pointer there without a button
  *   drag X1 Y1 X2 Y2
  *   dump FILE         the screen as a PBM picture
  *   stats FILE        tasks, memory and sound as text
@@ -24,6 +25,9 @@
 static FILE *script;
 static TickType_t script_until;
 static int script_waiting;
+#define DRAG_HOLD 12     /* passes held still at the start: LVGL looks at the pointer every 55 ms */
+
+static int drag_button;
 static int mouse_steps;                       /* remaining ticks of a click or drag */
 static int drag_x1, drag_y1, drag_x2, drag_y2, drag_total;
 
@@ -163,12 +167,14 @@ void dwm_script_step(void)
 
     if (script == NULL) return;
     if (mouse_steps > 0) {
-        int done;
+        int done, moving = drag_total - DRAG_HOLD - 8;       /* hold, move, hold at the end, let go */
         --mouse_steps;
-        done = drag_total - mouse_steps;
-        mouse.x = (unsigned short)(mouse_steps > 6 ? drag_x1 + (long)(drag_x2 - drag_x1) * done / (drag_total - 6) : drag_x2);
-        mouse.y = (unsigned short)(mouse_steps > 6 ? drag_y1 + (long)(drag_y2 - drag_y1) * done / (drag_total - 6) : drag_y2);
-        mouse.buttons = mouse_steps > 4 ? GUI_MOUSE_LEFT : 0;
+        done = drag_total - mouse_steps - DRAG_HOLD;
+        if (done < 0 || moving <= 0) done = 0;
+        else if (done > moving) done = moving;
+        mouse.x = (unsigned short)(moving > 0 ? drag_x1 + (long)(drag_x2 - drag_x1) * done / moving : drag_x2);
+        mouse.y = (unsigned short)(moving > 0 ? drag_y1 + (long)(drag_y2 - drag_y1) * done / moving : drag_y2);
+        mouse.buttons = drag_button && mouse_steps > 4 ? GUI_MOUSE_LEFT : 0;
         gui_mouse_inject(&mouse);
         return;
     }
@@ -192,10 +198,17 @@ void dwm_script_step(void)
     } else if (strcmp(command, "click") == 0 && sscanf(line, "%*s %d %d", &a, &b) == 2) {
         drag_x1 = drag_x2 = a;
         drag_y1 = drag_y2 = b;
-        mouse_steps = drag_total = 14;
+        mouse_steps = drag_total = 16;
+        drag_button = 1;
+    } else if (strcmp(command, "move") == 0 && sscanf(line, "%*s %d %d", &a, &b) == 2) {
+        drag_x1 = drag_x2 = a;
+        drag_y1 = drag_y2 = b;
+        mouse_steps = drag_total = 16;
+        drag_button = 0;
     } else if (strcmp(command, "drag") == 0 && sscanf(line, "%*s %d %d %d %d", &a, &b, &c, &d) == 4) {
         drag_x1 = a; drag_y1 = b; drag_x2 = c; drag_y2 = d;
-        mouse_steps = drag_total = 40;
+        mouse_steps = drag_total = 48;
+        drag_button = 1;
     } else if (strcmp(command, "dump") == 0 && sscanf(line, "%*s %63s", word) == 1) {
         dump_screen(word);
     } else if (strcmp(command, "stats") == 0 && sscanf(line, "%*s %63s", word) == 1) {

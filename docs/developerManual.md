@@ -1447,6 +1447,10 @@ are not interleaved or linear, a case in `row_of`.
 theme entry, never a mixed value. Each driver states its depth and `dwm_video.c` dithers, maps to 16 colours or copies.
 The vendored LVGL has two small changes for Open Watcom at this depth (see its `UPSTREAM.md`).
 
+**Mouse**: `dwm_shell.c` moves and resizes windows (`on_title_drag`, `on_frame`) and tracks the pointer for cursor
+shapes and menus; the shapes are bitmaps in `dwm_cursor.c`. A program that can use a new size handles
+`DWM_EV_RESIZE` (`desk_dwm.c` turns it into `DESK_RESIZE`).
+
 **LVGL programs** (`dwm_lvgl.c`, `dwm_lvgl_app.h`): the `lvgl` kind compiles a DOS form project's `gui_task.c` and
 `user_events.c` with a header that turns `lv_scr_act()` and the `gui_*` calls into the program's window. LVGL (all
 widgets but the grid layout) is linked as a library. `DosDesktopTests` covers the platform, the generated files and the

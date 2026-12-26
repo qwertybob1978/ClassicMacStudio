@@ -21,6 +21,7 @@ enum {
     DWM_EV_KEY,        /* code: a character, or 0x100 + the BIOS scan code of an extended key */
     DWM_EV_CLICK,      /* x, y in the client area or surface; code 1 = left, 2 = right button */
     DWM_EV_COMMAND,    /* code: the id of a button made with dwm_button() */
+    DWM_EV_RESIZE,     /* the user resized the window: x, y are the new client width and height */
     DWM_EV_CLOSE       /* leave now */
 };
 
