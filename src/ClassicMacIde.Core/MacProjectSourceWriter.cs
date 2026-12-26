@@ -59,6 +59,7 @@ public static class MacProjectSourceWriter
         string[] assetFiles = [.. Platforms.Source.WorkshopGameAssets.Refresh(project, source, "mac"),
             .. Platforms.Source.MarsProjectAssets.Refresh(project, source),
             .. Platforms.Source.MonoGameArt.Refresh(project, source),
+            .. Platforms.Source.MonoGameArt.RefreshHires(project, source),
             .. Assets.LevelProjectAssets.Refresh(project, source, "mac"),
             .. Platforms.Source.FlightGameAssets.Refresh(project, source, "mac")];
         var backend = FindStandaloneBackend(sourceDirectory) ?? StandaloneGameBackend;

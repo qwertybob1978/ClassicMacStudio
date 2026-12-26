@@ -39,7 +39,7 @@ public sealed class AcornToolchain
         string output, string projectDirectory, bool graphics)
     {
         var processor = platformId == AcornComputers.ArchimedesId
-            ? (profileId == AcornComputers.A440 ? "-mcpu=arm3 -mapcs-26" : "-mcpu=arm2 -mapcs-26")
+            ? (profileId is AcornComputers.A440 or AcornComputers.A440Vga ? "-mcpu=arm3 -mapcs-26" : "-mcpu=arm2 -mapcs-26")
             : "-mcpu=arm610 -mapcs-32";
         var flags = processor + " -O2 -mno-apcs-stack-check -msoft-float -ffreestanding -fomit-frame-pointer -nostdinc " +
                     "-D__riscos__ -DRETRO_GFX_VOICES=2 -Dmain=cms_main" + (graphics ? " -DRETRO_GRAPHICS=1" : "");
@@ -76,7 +76,7 @@ public sealed class AcornToolchain
         IReadOnlyList<string> defines, ICollection<BuildFile> files)
     {
         var processor = platformId == AcornComputers.ArchimedesId
-            ? (profileId == AcornComputers.A440 ? "-mcpu=arm3 -mapcs-26" : "-mcpu=arm2 -mapcs-26")
+            ? (profileId is AcornComputers.A440 or AcornComputers.A440Vga ? "-mcpu=arm3 -mapcs-26" : "-mcpu=arm2 -mapcs-26")
             : "-mcpu=arm610 -mapcs-32";
         var flags = processor + " -O2 -std=gnu99 -mno-apcs-stack-check -msoft-float -ffreestanding -fomit-frame-pointer -nostdinc " +
                     "-D__riscos__ -Dmain=cms_main " +

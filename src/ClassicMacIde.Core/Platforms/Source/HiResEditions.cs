@@ -12,10 +12,19 @@ internal static class HiResEditions
     /// <summary>The Risc PC profile of mode 28 (640 x 480, 256 colours).</summary>
     internal const string RiscPc = AcornComputers.RiscPcHires;
 
+    /// <summary>
+    /// The colour Macintosh profiles with a 640 x 480 screen or larger. Their graphics games with native art draw a
+    /// 512 x 384 frame; the other games keep the 256 x 192 frame.
+    /// </summary>
+    internal static bool IsHiResMac(string? profileId) => profileId is "mac-ii-68k" or "mac-ii-16in-68k" or "mac-lc-iii-68k";
+
     private const string Define = "#define RETRO_HIRES 1\n";
     private const string DosBackend = "retro_gfx_dos.c";
 
-    internal static bool IsHiRes(string? profileId) => profileId is DosVga or RiscPc;
+    internal static bool IsHiRes(string? profileId) => profileId is DosVga || IsHiResRiscOs(profileId);
+
+    /// <summary>The Acorn profiles whose games draw in mode 28.</summary>
+    internal static bool IsHiResRiscOs(string? profileId) => profileId is RiscPc or AcornComputers.A440Vga;
 
     /// <summary>
     /// A high-resolution profile offers the graphical games that have art for it (or draw only lines and text); the
@@ -55,6 +64,17 @@ internal static class HiResEditions
     {
         foreach (var name in new[] { "retro_gfx.h", "riscos_screen.c" })
             sources[name] = Define + sources[name];
+        MonoGameArt.AddHires(sources, PortableGameTemplate.BaseId(templateId));
+    }
+
+    /// <summary>Puts the native art and the RETRO_HIRES switch into a graphical game of a colour Macintosh.</summary>
+    internal static void ConvertMacGame(Dictionary<string, string> sources, string templateId)
+    {
+        sources["retro_gfx.h"] = Define + sources["retro_gfx.h"];
+        // The 1-bit art of the compact Macintoshes is not used here.
+        foreach (var name in sources.Keys.Where(name => name.EndsWith("_mac.cmsprites", StringComparison.Ordinal) ||
+                     name.EndsWith("_herc.cmsprites", StringComparison.Ordinal)).ToList())
+            sources.Remove(name);
         MonoGameArt.AddHires(sources, PortableGameTemplate.BaseId(templateId));
     }
 

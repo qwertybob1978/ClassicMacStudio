@@ -110,10 +110,17 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [ ] Amiga: Mars Conquest, HCM, the flight games and the LVGL form; use the spare width; Workbench 1.3 native art.
 - [x] Atari ST monochrome, 640 x 400 full screen: the games with 1-bit art, the applications and text games.
 - [x] Risc PC 640 x 480: the games with native art, run in RPCEmu (the earlier black screens were a screenshot fault).
-- [ ] RPCEmu: Touchline Football stays black and Crypt Delve stays at "Generating floor...", in the standard and the
-  640 x 480 editions alike.
+- [x] RPCEmu: Touchline Football and Crypt Delve hung (the vertical blank wait did not return); fixed for all RISC OS
+  programs.
 - [x] DOS VGA 640 x 480: the games with native art (22 programs), run in DOSBox.
-- [ ] Other platforms: colour Macintosh, Archimedes, MSX2, Apple II, Atari 8-bit.
+- [x] Colour Macintosh 640 x 480: 22 programs, run on the LC III profile in Basilisk II.
+- [x] Archimedes 640 x 480 (A440 with VGA monitor): 23 games, run in ArcEm.
+- [x] Atari ST monochrome: Lantern Reach and Thistle Raid at 640 x 400, run in Hatari.
+- [ ] Atari ST: HCM (its pictures exist only as colour art).
+- [ ] DOS, Risc PC, Archimedes, colour Macintosh: Mars Conquest, HCM, Lantern Reach and Thistle Raid at high resolution
+  (and Ridgefall on DOS). Mars Conquest and Thistle Raid need colour art drawn at the new size; HCM needs larger source
+  pictures; Lantern Reach needs native-pixel line drawing in the high-resolution backends.
+- [ ] Other platforms: MSX2, Apple II, Atari 8-bit, C128 80 column.
 
 ## Speed
 

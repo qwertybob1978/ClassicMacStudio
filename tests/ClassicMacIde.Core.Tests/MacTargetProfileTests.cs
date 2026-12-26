@@ -206,7 +206,7 @@ public class MacTargetProfileTests
     {
         var profile = Assert.Single(
             MacTargetProfiles.All,
-            profile => profile.Id == "mac-lc-iii-68k");
+            profile => profile.Id == "mac-ii-68k");
 
         Assert.Throws<NotSupportedException>(() =>
             MacBuildRunCommand.CreatePowerShellArguments(
@@ -325,7 +325,7 @@ public class MacTargetProfileTests
     [InlineData("mac-se-68k", "MiniVmac", true)]
     [InlineData("mac-color-classic-68k", "BasiliskII", false)]
     [InlineData("mac-powerbook-165c-68k", "BasiliskII", false)]
-    [InlineData("mac-lc-iii-68k", "", false)]
+    [InlineData("mac-lc-iii-68k", "BasiliskII", false)]
     [InlineData("mac-plus-68k", "MiniVmac", true)]
     [InlineData("mac-ii-68k", "", false)]
     [InlineData("mac-ii-16in-68k", "", false)]

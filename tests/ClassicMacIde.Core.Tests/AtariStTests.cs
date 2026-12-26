@@ -42,6 +42,8 @@ public sealed class AtariStTests : IDisposable
         Assert.Contains("depot-shift+gfx", ids);
         // Without dedicated 1-bit art a graphical game is not offered for the monochrome monitor.
         Assert.Equal(!AtariSt.IsMono(profileId), ids.Contains("thistle-meadows+gfx") || ids.Contains("lantern-garden+gfx") || ids.Contains("hcm+gfx"));
+        // Lantern Reach and Thistle Raid play on the monochrome monitor only.
+        Assert.Equal(AtariSt.IsMono(profileId), ids.Contains("lantern-reach+gfx") && ids.Contains("thistle-raid+gfx"));
         Assert.Equal(AtariSt.IsMono(profileId) ? 640 : 320, Profile(profileId).ScreenWidth);
     }
 
@@ -58,6 +60,23 @@ public sealed class AtariStTests : IDisposable
         Assert.True(File.Exists(Path.Combine(directory, "src", "retro_mono_canvas.h")));
         Assert.True(File.Exists(Path.Combine(directory, "assets", "sprites", "depot_mac.cmsprites")));
         Assert.Contains("RETRO_ST_MONO", File.ReadAllText(Path.Combine(directory, "src", "retro_gfx_atarist.c")));
+    }
+
+    [Theory]
+    [InlineData("lantern-reach+gfx")]
+    [InlineData("thistle-raid+gfx")]
+    public void MonochromeFlightGamesDrawNativelyAt640x400(string template)
+    {
+        var project = GameWorkspace.CreateProject(DesignerPlatforms.For(AtariSt.Id), template, Profile(AtariSt.StMono),
+            Path.Combine(_root.FullName, "Flight.cmideproj"));
+        var src = Path.Combine(Path.GetDirectoryName(project)!, "src");
+
+        var edition = File.ReadAllText(Path.Combine(src, "flight_edition.h"));
+        Assert.Contains("#define FLIGHT_W 640", edition);
+        Assert.Contains("#define FLIGHT_H 400", edition);
+        Assert.Contains("#define FLIGHT_INVERT 1", edition);
+        Assert.True(File.Exists(Path.Combine(src, "flight_mono.c")));
+        Assert.Contains("MONO_NO_POINTER", File.ReadAllText(Path.Combine(src, "retro_gfx_atarist.c")));
     }
 
     [Fact]

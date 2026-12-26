@@ -74,14 +74,23 @@ and Vector Arena, Crypt Delve and Pong Duel (lines and text). They run full scre
 a 32 x 24 grid of 16 x 16 cells (512 x 384, centred), with art drawn for that size and a smoothed 16 x 16 font. The art
 is in `assets/sprites/<game>_hires.cmsprites`; edit it in the Sprites editor and build again. The programs ask for a
 1.5 MB application slot. Under **Desktop** the same profile offers the Wimp editions of the applications, which follow
-the desktop's own mode. HCM, Lantern Reach, Thistle Raid and Mars Conquest have no high-resolution edition; neither has
-the Archimedes.
+the desktop's own mode. HCM, Lantern Reach, Thistle Raid and Mars Conquest have no high-resolution edition.
 
-Every game was built and started once in RPCEmu with RISC OS 5.30 (emulating a Risc PC 610); none was played. 21 of the
-23 drew their screen. Touchline Football stayed black and Crypt Delve stayed at "Generating floor..." within about a
-minute; their standard 320 x 256 editions did the same in that setup. Both are open.
+Every game was built and started in RPCEmu with RISC OS 5.30 (emulating a Risc PC 610) with a few key presses; all 23
+drew their screen and reacted, and the two Wimp applications and the LVGL form ran. None was played through and sound was
+not checked.
 
 ![Depot Shift in 640 x 480 on the Risc PC](../images/games/depot-riscpc-hires.png)
+
+## High-resolution games (Archimedes with VGA monitor)
+
+The **Archimedes A440/1 with VGA monitor (640 x 480)** hardware offers the same games in mode 28, built for the ARM3 in
+the 26-bit standard, with the same editable art. It needs a VGA or multisync monitor; **Build & Run** tells ArcEm so
+(*Configure MonitorType 3*) and starts it with 4 MB. All 23 games were built and started in ArcEm 1.50 with the ArcLibre
+ROM with a few key presses; all drew their screen and reacted. None was played through; sound, real hardware and Acorn's
+own RISC OS were not tried.
+
+![Cellar Chase at 640 x 480 on the Archimedes](../images/games/cellar-chase-archimedes-hires.png)
 
 ## Wimp desktop editions
 

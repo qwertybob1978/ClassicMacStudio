@@ -104,7 +104,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             templates = [.. templates, MarsProjectAssets.LargeTemplate];
         }
 
-        if (hardware.Id == AcornComputers.RiscPcHires)
+        if (HiResEditions.IsHiResRiscOs(hardware.Id))
         {
             // Games with native art, and the two applications as tasks of the (high-resolution) Wimp desktop.
             return templates.Where(template => softwareType == RetroSoftwareType.Game
@@ -338,7 +338,7 @@ public sealed class SourceRetroPlatform : IDesignerPlatform
             sourceFiles["retro_aux.h"] = reader.ReadToEnd();
         }
 
-        if (profile.Id == AcornComputers.RiscPcHires && PortableGameTemplate.IsGraphics(templateId))
+        if (HiResEditions.IsHiResRiscOs(profile.Id) && PortableGameTemplate.IsGraphics(templateId))
         {
             HiResEditions.ConvertRiscOsGame(sourceFiles, templateId);
         }
