@@ -8,6 +8,7 @@
 
   kind  builtin  a program of the desktop (platforms\dos\desktop\apps\app_<id>.c)
         gfx      a graphics game (main.c with retro_gfx_dos.c) in <folder>
+        lvgl     an LVGL form (gui_task.c, user_events.c) in <folder>: the src of a DOS LVGL form project
         text     a character game (main.c with retro_game.h) in <folder>
   flags 1: started with the desktop.
 
@@ -59,7 +60,7 @@ New-Item -ItemType Directory -Force -Path $objects | Out-Null
 $cpuArgs = if ($Cpu -eq 'v20') { @('-1', '-dRETRO_CPU_V20=1') } else { @('-0') }
 $displayArgs = if ($Display -eq 'cga640') { @('-dFREERTOSX86_CGA640=1') } else { @() }
 # -zu: task stacks are far blocks, so SS is not DGROUP. -zt: large data leaves DGROUP. -zc: constants with the code.
-$common = @('-q', '-za99', '-bt=dos', '-ml', '-zu', '-os', '-s', '-zc', '-zt512', '-fpc', '-wcd=111', '-wcd=136', '-wcd=135', '-wcd=202') + $cpuArgs + $displayArgs
+$common = @('-q', '-dFREERTOSX86_RUNTIME_VIDEO=1', '-za99', '-bt=dos', '-ml', '-zu', '-os', '-s', '-zc', '-zt512', '-fpc', '-wcd=111', '-wcd=136', '-wcd=135', '-wcd=202') + $cpuArgs + $displayArgs
 $kernelArgs = @("-fi=$desktop\FreeRTOSConfig.h", '-dLV_CONF_INCLUDE_SIMPLE',
     "-i=$desktop", "-i=$runtime", "-i=$lvgl", "-i=$lvgl\src", "-i=$kernel\include",
     "-i=$kernel\portable\oWatcom\16BitDOS\PC", "-i=$kernel\portable\oWatcom\16BitDOS\common")
@@ -99,8 +100,18 @@ $lvglSources = @($lvglSources) + (Get-Item -LiteralPath (Join-Path $lvgl 'src\ex
 # Only the fonts that are enabled are needed; the others compile to large empty objects.
 $lvglSources = $lvglSources | Where-Object { $_.Name -notmatch '^lv_font_(montserrat|dejavu|simsun|unscii_16)' }
 $index = 0
-foreach ($source in $lvglSources) {
-    $link.Add((Get-Object $source.FullName "lv_$($source.BaseName)" $kernelArgs $configStamp))
+$lvglSources = @($lvglSources) + @(Get-ChildItem -LiteralPath (Join-Path $lvgl 'src\extra\widgets'), (Join-Path $lvgl 'src\extra\layouts') -Recurse -Filter *.c) +
+    (Get-Item -LiteralPath (Join-Path $lvgl 'src\extra\themes\mono\lv_theme_mono.c'))
+$lvglObjects = foreach ($source in $lvglSources) { Get-Object $source.FullName "lv_$($source.BaseName)" $kernelArgs $configStamp }
+# A library: the linker takes only the widgets the programs use.
+$lvglLibrary = Join-Path $objects 'lvgl.lib'
+$newest = ($lvglObjects | ForEach-Object { (Get-Item -LiteralPath $_).LastWriteTimeUtc } | Measure-Object -Maximum).Maximum
+if (-not (Test-Path -LiteralPath $lvglLibrary) -or (Get-Item -LiteralPath $lvglLibrary).LastWriteTimeUtc -lt $newest) {
+    Remove-Item -LiteralPath $lvglLibrary -ErrorAction SilentlyContinue
+    $members = Join-Path $objects 'lvgl.cmd'
+    Set-Content -LiteralPath $members -Value ($lvglObjects | ForEach-Object { "+$_" }) -Encoding ASCII
+    & wlib.exe -q -n -b -p=512 $lvglLibrary "@$members"
+    if ($LASTEXITCODE -ne 0) { throw 'wlib failed for LVGL.' }
 }
 foreach ($source in "$kernel\tasks.c", "$kernel\queue.c", "$kernel\list.c", "$kernel\portable\MemMang\heap_3.c",
     "$kernel\portable\oWatcom\16BitDOS\PC\port.c", "$kernel\portable\oWatcom\16BitDOS\common\portcomn.c") {
@@ -112,14 +123,11 @@ foreach ($source in Get-ChildItem -LiteralPath $desktop -Filter dwm_*.c) {
     $link.Add((Get-Object $source.FullName $source.BaseName $kernelArgs $headerStamp))
 }
 $link.Add((Get-Object "$runtime\gui.c" 'gui' $kernelArgs $headerStamp))
-if ($Display -eq 'cga640') {
-    $link.Add((Get-Object "$runtime\cga640.c" 'cga640' $kernelArgs $headerStamp))
-} else {
-    $hgc = Join-Path $objects 'hgc.obj'
-    & wasm.exe -q -0 "-fo=$hgc" "$runtime\hgc.asm"
-    if ($LASTEXITCODE -ne 0) { throw 'hgc.asm did not assemble.' }
-    $link.Add($hgc)
-}
+# Both routine sets are linked: the Hercules assembler and the C driver for every other card (dwm_video.c).
+$hgc = Join-Path $objects 'hgc.obj'
+& wasm.exe -q -0 "-fo=$hgc" "$runtime\hgc.asm"
+if ($LASTEXITCODE -ne 0) { throw 'hgc.asm did not assemble.' }
+$link.Add($hgc)
 
 # The programs.
 $table = New-Object System.Collections.Generic.List[string]
@@ -142,8 +150,9 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
         $entry = "app_$id"
     } else {
         $directory = if ([IO.Path]::IsPathRooted($folder)) { $folder } else { Join-Path $appsRoot $folder }
-        if (-not (Test-Path -LiteralPath (Join-Path $directory 'main.c'))) { throw "apps.cfg: '$directory' has no main.c." }
-        $sources = @((Join-Path $directory 'main.c'))
+        $first = if ($kind -eq 'lvgl') { 'gui_task.c' } else { 'main.c' }
+        if (-not (Test-Path -LiteralPath (Join-Path $directory $first))) { throw "apps.cfg: '$directory' has no $first." }
+        $sources = @((Join-Path $directory $first))
         $extra = @("-dmain=app_${id}_main", '-dRETRO_DWM=1', "-i=$desktop", "-i=$runtime", "-i=$directory")
         if ($kind -eq 'gfx') {
             $gfx = if ($Display -eq 'cga640') { '-dGFX_CGA2' } else { '-dGFX_HERC' }
@@ -156,6 +165,10 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
             $sources += Join-Path $desktop 'desk_dwm.c'
             $sources += Get-ChildItem -LiteralPath $directory -Filter *.c |
                 Where-Object { $_.Name -in 'wp_core.c', 'sheet.c' } | ForEach-Object FullName
+        } elseif ($kind -eq 'lvgl') {
+            # A DOS LVGL form project: the designer's code, with dwm_lvgl_app.h in front.
+            $extra = @("-dvFreeRTOSx86GuiTask=app_${id}_main") + @($extra | Where-Object { $_ -notlike '-dmain=*' }) + @($kernelArgs | Select-Object -Skip 1)     # no -fi: the compiler takes only one
+            $sources += Join-Path $directory 'user_events.c'
         } elseif ($kind -eq 'text') {
             $sources += Join-Path $desktop 'retro_game_dwm.c'
         } else {
@@ -176,8 +189,10 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
         $doneItem = Get-Item -LiteralPath $done -ErrorAction SilentlyContinue
         if (-not $doneItem -or $doneItem.LastWriteTimeUtc -lt $stamp) {
             $renames = Join-Path $objects "${id}_names.h"
-            Set-Content -LiteralPath $renames -Value '/* first pass */' -Encoding ASCII
-            for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] $extra }
+            $prologue = if ($kind -eq 'lvgl') { "#include `"FreeRTOSConfig.h`"`r`n#include `"dwm_lvgl_app.h`"" } else { '/* first pass */' }
+            Set-Content -LiteralPath $renames -Value $prologue -Encoding ASCII
+            $forced = if ($kind -eq 'lvgl') { @("-fi=$renames") } else { @() }
+            for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] ($extra + $forced) }
             # The program's global names, renamed with its id in a second pass.
             $library = Join-Path $objects "${id}_names.lib"
             $listing = Join-Path $objects "${id}_names.lst"
@@ -192,13 +207,20 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
                 elseif ($symbol -cmatch '^\s+([A-Za-z]\w*?)_\s*$') { $names[$Matches[1]] = "${id}__*_" }
             }
             [void]$names.Remove("app_${id}_main")
-            Set-Content -LiteralPath $renames -Value ($names.Keys | ForEach-Object { "#pragma aux $_ `"$($names[$_])`";" }) -Encoding ASCII
+            $pragmas = @($names.Keys | ForEach-Object { "#pragma aux $_ `"$($names[$_])`";" })
+            if ($kind -eq 'lvgl') { $pragmas = @($prologue) + $pragmas }
+            Set-Content -LiteralPath $renames -Value $pragmas -Encoding ASCII
             for ($i = 0; $i -lt $sources.Count; $i++) { Invoke-Compiler $sources[$i] $appObjects[$i] ($extra + "-fi=$renames") }
             Set-Content -LiteralPath $done -Value 'ok' -Encoding ASCII
         }
         foreach ($object in $appObjects) { $link.Add($object) }
-        $prototypes.Add("extern int app_${id}_main(void);")
-        $prototypes.Add("static void entry_$id(void) { (void)app_${id}_main(); }")
+        if ($kind -eq 'lvgl') {
+            $prototypes.Add("extern void app_${id}_main(void *);")
+            $prototypes.Add("static void entry_$id(void) { app_${id}_main(0); }")
+        } else {
+            $prototypes.Add("extern int app_${id}_main(void);")
+            $prototypes.Add("static void entry_$id(void) { (void)app_${id}_main(); }")
+        }
         $entry = "entry_$id"
     }
     $table.Add("    { `"$id`", `"$($title.Replace('"', "'"))`", $entry, $stack, $flags },")
@@ -216,7 +238,7 @@ $link.Add((Get-Object $generated 'dwm_apps_table' @("-i=$desktop") $headerStamp)
 $response = Join-Path $objects 'link.lnk'
 $executable = Join-Path $out 'DWM.EXE'
 $directives = @('system dos', "name '$executable'", 'option stack=4096', 'option quiet', "option map='$(Join-Path $out 'DWM.MAP')'") +
-    ($link | ForEach-Object { "file '$_'" })
+    ($link | ForEach-Object { "file '$_'" }) + "library '$lvglLibrary'"
 Set-Content -LiteralPath $response -Value $directives -Encoding ASCII
 $ErrorActionPreference = 'Continue'
 $log = & wlink.exe "@$response" 2>&1

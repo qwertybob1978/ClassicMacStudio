@@ -591,9 +591,11 @@ A desktop for 8088 and NEC V20 PCs in which every program is a task with its own
 **You need** Open Watcom (16-bit, `C:\WATCOM` or `WATCOM`) and the FreeRTOS kernel (`FREERTOS_KERNEL`, see
 [platforms/dos](../platforms/dos/README.md)), and DOSBox-X or PCem to run it.
 
-1. **File > New**, platform **MS-DOS Desktop (FreeRTOS multitasking)**, hardware Hercules or CGA.
+1. **File > New**, platform **MS-DOS Desktop (FreeRTOS multitasking)**, hardware Hercules or CGA. The Hercules build picks its display when it
+   starts (see **Displays** below); the CGA build lays its games out for 200 lines.
 2. Choose **Multitasking desktop** (Task Manager, Control Panel, Clock, Calculator) or **Multitasking desktop with games
-   and applications** (also Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet).
+   and applications** (also Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet) or **Multitasking desktop with LVGL applications** (Calculator,
+   Stopwatch, Colour mixer, Task list, Temperature converter).
 3. Press **Build & Run**. The first build compiles LVGL and takes several minutes. The result is `build/DWM.EXE`.
 
 **Use the desktop**
@@ -611,6 +613,15 @@ A desktop for 8088 and NEC V20 PCs in which every program is a task with its own
 
 At most seven programs run at once, fewer when memory is short (an expanded memory manager helps). On a 4.77 MHz 8088
 the screen is redrawn slowly: the Task Manager's list takes several seconds to appear.
+
+**Displays.** The desktop detects Hercules, CGA, EGA or VGA. To choose yourself, start `DWM /v:NAME` or put
+`video=NAME` in `DWM.CFG`: `hercules`, `cga`, `olivetti` (M24/6300, 640 x 400), `t3100` (Toshiba T3100e), `ega`,
+`vga`, `svga800` (800 x 600 on an SVGA card; falls back to VGA), `genius` (728 x 1008) or `wyse700` (1280 x 800).
+All are black and white. A monochrome display adapter (MDA) has no graphics mode and cannot run the desktop.
+
+**Use a form as a program.** Make a DOS project with an LVGL form, then list its `src` folder in `apps.cfg` with the
+kind `lvgl` (copy it under the desktop project's `src`, or give its full path). The window takes the size of the
+widgets. Tab moves between widgets; the arrows and Enter work them.
 
 **Add your own program.** The programs are listed in `src/apps.cfg`, one per line:
 `id|Title|kind|folder|stack words|flags` (flags `1` starts it with the desktop). A `gfx` or `text` folder is the source

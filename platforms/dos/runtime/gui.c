@@ -11,13 +11,20 @@
 #include "gui.h"
 #include "hgc_asm.h"
 #include "dos_mouse.h"
+#if defined(FREERTOSX86_RUNTIME_VIDEO)
+/* The DOS desktop picks its display when it starts: size and routines come from its driver. */
+#include "dwm_video.h"
+#define GUI_BUFFER_WIDTH DWM_VIDEO_MAX_WIDTH
+#else
+#define GUI_BUFFER_WIDTH GUI_WIDTH
+#endif
 
 static DosMouse xMouse;
-static short sMouseX = (short)(GUI_WIDTH / 2U);
-static short sMouseY = (short)(GUI_HEIGHT / 2U);
+static short sMouseX;
+static short sMouseY;
 static unsigned short usMouseAvailable;
-static unsigned short usMouseRawX = GUI_WIDTH - 1U;
-static unsigned short usMouseRawY = GUI_HEIGHT - 1U;
+static unsigned short usMouseRawX;
+static unsigned short usMouseRawY;
 static unsigned char ucMouseEmulator;
 static unsigned short usMouseLastX;
 static unsigned short usMouseLastY;
@@ -32,7 +39,7 @@ static unsigned short usDamageY1;
 static unsigned short usDamageX2;
 static unsigned short usDamageY2;
 static lv_disp_draw_buf_t xDisplayDrawBuffer;
-static lv_color_t xDisplayPixels[GUI_WIDTH * 8U];
+static lv_color_t xDisplayPixels[GUI_BUFFER_WIDTH * 8U];
 static lv_disp_drv_t xDisplayDriver;
 static lv_indev_drv_t xMouseDriver;
 static lv_indev_t * pxMouseDevice;
@@ -231,7 +238,19 @@ static unsigned short prvInitializeMouse(void)
     {
         dosmouse_set_ratio(&xMouse, 8U, 8U);
     }
-#if !defined(FREERTOSX86_CGA640)
+    usMouseRawX = (unsigned short)(GUI_WIDTH - 1U);
+    usMouseRawY = (unsigned short)(GUI_HEIGHT - 1U);
+#if defined(FREERTOSX86_RUNTIME_VIDEO)
+    if (GUI_WIDTH == 720U)
+    {
+        usMouseRawX = 639U;   /* Hercules graphics is text mode to the driver: it keeps its 640 x 200 text space */
+        usMouseRawY = 199U;
+    }
+    else
+    {
+        dosmouse_set_range(&xMouse, usMouseRawX, usMouseRawY);   /* modes the driver may not know */
+    }
+#elif !defined(FREERTOSX86_CGA640)
     usMouseRawX = 639U;   /* Hercules graphics is text mode to the driver: it keeps its 640 x 200 text space */
     usMouseRawY = 199U;
 #endif
@@ -335,9 +354,13 @@ void gui_shutdown(void)
     union REGS registers;
 
     hgc_asm_shutdown();
+#if !defined(FREERTOSX86_RUNTIME_VIDEO)
     registers.h.ah = 0U;
     registers.h.al = 7U;
     int86(0x10, &registers, &registers);
+#else
+    (void)registers;
+#endif
 }
 
 void gui_clear(void)

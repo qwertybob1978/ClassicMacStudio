@@ -1,0 +1,66 @@
+#ifndef DWM_VIDEO_H
+#define DWM_VIDEO_H
+
+/*
+ * The DOS desktop's display drivers. The desktop is 1 bit per pixel; one driver is chosen when it starts (auto
+ * detection, /v:NAME or "video=NAME" in DWM.CFG):
+ *
+ *   hercules   Hercules and InColor, 720 x 348
+ *   cga        CGA and everything with a CGA mode (Compaq, ColorPlus, Sigma, PC1512, PC200, Tandy, PCjr, T1000,
+ *              PGC and Image Manager in CGA mode), 640 x 200
+ *   olivetti   Olivetti M24 / AT&T 6300, 640 x 400
+ *   t3100      Toshiba T3100e plasma, 640 x 400
+ *   ega        EGA, ATI EGA Wonder, PC1640, 640 x 350
+ *   vga        VGA, PS/1 and every SVGA card, 640 x 480
+ *   svga800    SVGA cards, 800 x 600 in 16 colours (VBE mode 102h, mode 6Ah or the chip's own mode)
+ *   genius     MDSI Genius, 728 x 1008
+ *   wyse700    Wyse WY-700, 1280 x 800
+ *
+ * MDA has no graphics mode and cannot run the desktop.
+ */
+
+#include "hgc_asm.h"
+
+#define DWM_VIDEO_MAX_WIDTH 1280U
+
+extern unsigned short dwm_video_width, dwm_video_height;
+
+/* name: a driver name, or null or "auto" to detect. Returns 0 when there is no such driver or no graphics card. */
+int dwm_video_select(const char *name);
+const char *dwm_video_name(void);         /* "vga" */
+const char *dwm_video_title(void);        /* "VGA 640x480" */
+
+/* The first byte of screen line y (selects the bank on cards that have them). */
+unsigned char __far *dwm_video_row(unsigned short y);
+/* Copies whole bytes of one line to the screen (to both pages on Hercules). */
+void dwm_video_copy_row(unsigned short y, unsigned short first_byte, const unsigned char __far *source, unsigned bytes);
+/* Reads the visible line, width / 8 bytes. */
+void dwm_video_read_row(unsigned short y, unsigned short page, unsigned char *line);
+
+/* The interface of hgc_asm.h, for gui.c. */
+void dwm_video_set_mode(void);
+void dwm_video_set_page(unsigned short page);
+void dwm_video_wait_vsync(void);
+void dwm_video_clear(unsigned short page);
+void dwm_video_flush_row(unsigned short sourceSegment, unsigned short sourceOffset, unsigned short sourceWidth,
+                         unsigned short sourceRow, unsigned short sourceColumn, unsigned short x1, unsigned short x2,
+                         unsigned short y, unsigned short page);
+void dwm_video_copy_rect(unsigned short sourcePage, unsigned short destinationPage, unsigned short x1,
+                         unsigned short y1, unsigned short x2, unsigned short y2);
+void dwm_video_shutdown(void);
+
+#if !defined(DWM_VIDEO_IMPLEMENTATION)
+#undef GUI_WIDTH
+#undef GUI_HEIGHT
+#define GUI_WIDTH dwm_video_width
+#define GUI_HEIGHT dwm_video_height
+#define hgc_asm_set_mode dwm_video_set_mode
+#define hgc_asm_set_page dwm_video_set_page
+#define hgc_asm_wait_vsync dwm_video_wait_vsync
+#define hgc_asm_clear dwm_video_clear
+#define hgc_asm_flush_row dwm_video_flush_row
+#define hgc_asm_copy_rect dwm_video_copy_rect
+#define hgc_asm_shutdown dwm_video_shutdown
+#endif
+
+#endif

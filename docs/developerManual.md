@@ -1436,7 +1436,16 @@ folders; the sources of the desktop itself stay in `platforms/dos/desktop`. `Sou
 the shell and every listed program into `build/DWM.EXE`. The architecture, the program interface (`dwm.h`), the
 per-program symbol renaming, the retargeting of `retro_gfx_dos.c` (`RETRO_DWM`), `retro_game.h` and `desk.h`, and the
 test scripts (`DWM.EXE /s FILE`) are described in [dos-multitasking.md](dos-multitasking.md). Only the code editor is
-shown for such a project (`EditorLayoutTests`). `DosDesktopTests` covers the platform, the generated files and the
+shown for such a project (`EditorLayoutTests`).
+
+**Display drivers** (`dwm_video.c`): a table gives each driver its size and line layout; the BIOS or a few registers set
+the mode. `gui.c` is built with `-DFREERTOSX86_RUNTIME_VIDEO`, so its size and `hgc_asm_*` calls come from the chosen
+driver (Hercules still uses `hgc.asm`). A new card is one table row, a case in `dwm_video_set_mode` and, if its lines
+are not interleaved or linear, a case in `row_of`.
+
+**LVGL programs** (`dwm_lvgl.c`, `dwm_lvgl_app.h`): the `lvgl` kind compiles a DOS form project's `gui_task.c` and
+`user_events.c` with a header that turns `lv_scr_act()` and the `gui_*` calls into the program's window. LVGL (all
+widgets but the grid layout) is linked as a library. `DosDesktopTests` covers the platform, the generated files and the
 build plan; set `CMS_DESKTOP_OUT` to have it write the suite project to a folder.
 
 ## Adding a widget

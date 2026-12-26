@@ -19,6 +19,7 @@
 
 #include "gui.h"
 #include "dwm_internal.h"
+#include "dwm_video.h"
 
 static FILE *script;
 static TickType_t script_until;
@@ -37,6 +38,7 @@ void dwm_settings_load(void)
         else if (strncmp(line, "sound=", 6) == 0) dwm_settings.sound = atoi(line + 6);
         else if (strncmp(line, "pattern=", 8) == 0) dwm_settings.pattern = atoi(line + 8);
         else if (strncmp(line, "card=", 5) == 0) dwm_settings.sound_card = atoi(line + 5);
+        else if (strncmp(line, "video=", 6) == 0) sscanf(line + 6, "%11s", dwm_settings.video);
     }
     fclose(file);
 }
@@ -47,8 +49,8 @@ void dwm_settings_save(void)
     vTaskSuspendAll();                        /* DOS is not re-entrant */
     file = fopen("DWM.CFG", "w");
     if (file != NULL) {
-        fprintf(file, "clock12=%d\nsound=%d\npattern=%d\ncard=%d\n", dwm_settings.clock12, dwm_settings.sound,
-                dwm_settings.pattern, dwm_settings.sound_card);
+        fprintf(file, "clock12=%d\nsound=%d\npattern=%d\ncard=%d\nvideo=%s\n", dwm_settings.clock12, dwm_settings.sound,
+                dwm_settings.pattern, dwm_settings.sound_card, dwm_settings.video);
         fclose(file);
     }
     (void)xTaskResumeAll();
@@ -56,27 +58,15 @@ void dwm_settings_save(void)
 
 static void dump_screen(const char *name)
 {
-    static unsigned char line[90];
+    static unsigned char line[DWM_VIDEO_MAX_WIDTH / 8];
     FILE *file;
-    int y, i;
-#if defined(FREERTOSX86_CGA640)
-    int width = 640, height = 200, bytes = 80;
-    unsigned segment = 0xB800;
-#else
-    int width = 720, height = 348, bytes = 90;
-    unsigned segment = gui_visible_page() ? 0xB800 : 0xB000;
-#endif
+    unsigned short y, i, bytes = (unsigned short)(dwm_video_width / 8U);
     vTaskSuspendAll();
     file = fopen(name, "wb");
     if (file != NULL) {
-        fprintf(file, "P4\n%d %d\n", width, height);
-        for (y = 0; y < height; ++y) {
-#if defined(FREERTOSX86_CGA640)
-            unsigned offset = ((y & 1) ? 0x2000u : 0u) + (unsigned)(y >> 1) * 80u;
-#else
-            unsigned offset = (unsigned)(y & 3) * 0x2000u + (unsigned)(y >> 2) * 90u;
-#endif
-            _fmemcpy(line, MK_FP(segment, offset), bytes);
+        fprintf(file, "P4\n%u %u\n", dwm_video_width, dwm_video_height);
+        for (y = 0; y < dwm_video_height; ++y) {
+            dwm_video_read_row(y, gui_visible_page(), line);
             for (i = 0; i < bytes; ++i) line[i] = (unsigned char)~line[i];   /* PBM: 1 is black */
             fwrite(line, 1, bytes, file);
         }

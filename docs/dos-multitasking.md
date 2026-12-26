@@ -14,6 +14,8 @@ task with one window. This document holds the lasting architecture and the stage
 | 4 | 386 protected mode and VESA modes | **not built** (design below) |
 | 5 | S3 acceleration | **not built** (design below) |
 | 6 | Existing games and applications in windows | four games, word processor, spreadsheet; the rest **not ported** |
+| 7 | Display drivers for the PC's video cards, 1-bit | built; Hercules, CGA, EGA, VGA, 800 x 600 tested in DOSBox |
+| 8 | DOS LVGL forms as programs | built, tested in DOSBox |
 
 ## Processor models and memory
 
@@ -56,6 +58,26 @@ returns addresses in the frame that are valid for that program's task. Rules:
 - S3 (86C732 / 764 / ViRGE): after chip detection, use the enhanced-mode engine for rectangle fill and screen-to-screen
   copy (window moves, scrolling, menu backgrounds); software paths remain for every other card.
 
+## Displays
+
+The desktop is one bit per pixel. `DWM /v:NAME` or `video=NAME` in `DWM.CFG` overrides the detection.
+
+| Driver | Size | Cards (as PCem names them) | Tested |
+|---|---|---|---|
+| `hercules` | 720 x 348 | Hercules, InColor | DOSBox |
+| `cga` | 640 x 200 | CGA, Compaq CGA, ColorPlus, Sigma 400, PC1512, PC200, Tandy, PCjr, T1000, PGC and Image Manager 1024 in CGA mode | DOSBox (CGA, Tandy, PCjr) |
+| `olivetti` | 640 x 400 | Olivetti M24 | not yet |
+| `t3100` | 640 x 400 | Toshiba T3100e | not yet |
+| `ega` | 640 x 350 | EGA, ATI EGA Wonder 800+, PC1640 | DOSBox (EGA) |
+| `vga` | 640 x 480 | VGA, PS/1 and every SVGA card | DOSBox |
+| `svga800` | 800 x 600 | SVGA cards: VBE mode 102h, mode 6Ah or the chip's own mode; not detected, ask for it | DOSBox (S3, ET3000, ET4000, Paradise) |
+| `genius` | 728 x 1008 | MDSI Genius | not yet |
+| `wyse700` | 1280 x 800 | Wyse 700 | not yet |
+
+MDA is text only. The drivers not tested in DOSBox follow PCem's emulation of the card. A game's 704 x 336 native
+1-bit window needs a screen of that size, so on 640-pixel displays it shows its dithered picture; on CGA the Hercules
+build's larger game windows are cut off, so use the CGA profile there.
+
 ## Window manager
 
 - The **shell task** (priority 2) owns the screen, keyboard, mouse, menu bar, Start menu and windows. Program tasks run
@@ -81,6 +103,7 @@ generated `#pragma aux` header), so programs written as stand-alone ones do not 
 | `builtin` | written for `dwm.h` (LVGL widgets or a 1-bit surface) | the program is the window program |
 | `gfx` | a graphics game drawing through `retro_gfx.h` | none in the game: `retro_gfx_dos.c` built with `-DRETRO_DWM` uses `dwm_gfx_part.h` instead of the hardware code |
 | `text` | a game drawing through `retro_game.h` (40 x 16) | none: `retro_game_dwm.c` implements the header |
+| `lvgl` | a DOS LVGL form (`gui_task.c`, `user_events.c`) | none: `dwm_lvgl_app.h` redirects the screen and the `gui_*` calls; the window is sized to the widgets |
 | `desk` | a desktop application drawing through `desk.h` (word processor, spreadsheet) | none: `desk_dwm.c` implements the header, with its menus and dialogs inside the window; numbers are fixed point (`SS_FIXED`) |
 | any program writing video memory, ports or interrupt vectors itself | a shim | **not supported**: it must be moved to one of the interfaces above |
 

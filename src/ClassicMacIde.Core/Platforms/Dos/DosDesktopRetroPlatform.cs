@@ -14,6 +14,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
     public const string CgaProfileId = "dos-desktop-8088-cga-640";
     public const string DesktopTemplateId = "desktop";
     public const string SuiteTemplateId = "desktop-suite";
+    public const string LvglTemplateId = "desktop-lvgl";
     public const string AppsFile = "apps.cfg";
 
     public string Id => PlatformId;
@@ -71,6 +72,10 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
                     "The desktop plus Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet, each " +
                     "in its own window and task.",
                     RetroSoftwareType.Desktop),
+                new RetroProjectTemplate(LvglTemplateId, "Multitasking desktop with LVGL applications",
+                    "The desktop plus the five LVGL examples (calculator, stopwatch, colour mixer, task list, temperature " +
+                    "converter): forms with LVGL widgets, each in its own window and task.",
+                    RetroSoftwareType.Desktop),
             ];
 
     public DesignerWidgetRegistry CreateWidgetRegistry() => new([]);
@@ -104,7 +109,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
             throw new ArgumentException($"Profile '{profile.Id}' is not a DOS desktop profile.", nameof(profile));
         }
 
-        if (templateId is not (DesktopTemplateId or SuiteTemplateId))
+        if (templateId is not (DesktopTemplateId or SuiteTemplateId or LvglTemplateId))
         {
             throw new ArgumentException($"Unknown template '{templateId}'.", nameof(templateId));
         }
@@ -114,6 +119,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
             .AppendLine("# The programs of this desktop: id|title|kind|folder|stack words|flags (1: started with the desktop).")
             .AppendLine("# kind: builtin (part of the desktop), gfx or text (a game folder), desk (a desk.h application folder).")
             .AppendLine("# A gfx or text folder may be the src folder of a DOS game project of its own: edit the game there.")
+            .AppendLine("# An lvgl folder may be the src folder of a DOS LVGL form project: edit the form in that project.")
             .AppendLine("taskman|Task Manager|builtin||1536|0")
             .AppendLine("control|Control Panel|builtin||1536|0")
             .AppendLine("clock|Clock|builtin||1024|0")
@@ -138,6 +144,22 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
                 }
 
                 apps.AppendLine($"{id}|{title}|desk|apps/{id}|3072|0");
+            }
+        }
+
+        if (templateId == LvglTemplateId)
+        {
+            foreach (var exampleId in Source.LvglExamples.Ids)
+            {
+                var id = "lv_" + exampleId["lvgl-".Length..];
+                if (id.Length > 11) id = id[..11];
+                foreach (var (name2, content) in GameFiles(exampleId))
+                {
+                    files[$"apps/{id}/{name2}"] = content;
+                }
+
+                var title = Source.LvglExamples.Templates().First(item => item.Id == exampleId).DisplayName.Replace("LVGL example: ", "LVGL ");
+                apps.AppendLine($"{id}|{title}|lvgl|apps/{id}|2048|0");
             }
         }
 

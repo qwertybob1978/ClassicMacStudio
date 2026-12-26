@@ -18,11 +18,12 @@
 #include "lvgl.h"
 #include "gui.h"
 #include "dwm_internal.h"
+#include "dwm_video.h"
 
 /* ---- state ------------------------------------------------------------------------------------------------ */
 
 DwmSlot dwm_slots[DWM_MAX_TASKS];
-DwmSettings dwm_settings = { 0, 1, 0, 0 };
+DwmSettings dwm_settings = { 0, 1, 0, 0, "auto" };
 
 static SemaphoreHandle_t gui_mutex;
 static DwmScreen screen_info;
@@ -119,9 +120,7 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
 {
     (void)task;
     _disable();
-    outp(0x3B8, 0);
-    _asm mov ax, 0x0003
-    _asm int 0x10
+    dwm_video_shutdown();
     cprintf("DWM: stack overflow in task %s. Please restart the computer.\r\n", name);
     for (;;) { }
 }
@@ -445,6 +444,7 @@ static void destroy_window(DwmWindow *window)
 {
     if (window == NULL || !window->used) return;
     z_remove(window);
+    dwm_form_release(window->slot);
     lv_obj_del(window->frame);
     vQueueDelete(window->queue);
     window->queue = NULL;
@@ -536,15 +536,7 @@ static void copy_rows(DwmWindow *window, int left, int top, int bottom)
         const unsigned char __far *source = window->bits + (unsigned)row * (unsigned)window->stride;
         y = lv_obj_get_y(window->frame) + lv_obj_get_y(window->client) + (window->title_bar != NULL ? 1 : 0) + row;
         if (y < screen_info.menu_height || y >= screen_info.height) continue;
-#if defined(FREERTOSX86_CGA640)
-        _fmemcpy(MK_FP(0xB800, ((y & 1) ? 0x2000u : 0u) + (unsigned)(y >> 1) * 80u + (unsigned)(left >> 3)), source, bytes);
-#else
-        {
-            unsigned offset = (unsigned)(y & 3) * 0x2000u + (unsigned)(y >> 2) * 90u + (unsigned)(left >> 3);
-            _fmemcpy(MK_FP(0xB000, offset), source, bytes);
-            _fmemcpy(MK_FP(0xB800, offset), source, bytes);   /* both pages: LVGL flips between them */
-        }
-#endif
+        dwm_video_copy_row((unsigned short)y, (unsigned short)(left >> 3), source, bytes);
     }
 }
 
@@ -593,6 +585,12 @@ static void program_task(void *parameter)
     vTaskSetThreadLocalStoragePointer(NULL, 0, slot);
     dwm_memory_open(slot);
     slot->app->entry();
+    dwm_exit();
+}
+
+void dwm_exit(void)
+{
+    DwmSlot *slot = dwm_self();
     dwm_tone(0, 0, 0);
     dwm_tone(1, 0, 0);
     dwm_lock();
@@ -831,6 +829,7 @@ static void build_desktop(void)
 {
     lv_obj_t *root = lv_scr_act();
 
+    dwm_lvgl_initialize();
     lv_style_init(&st_box);
     lv_style_set_bg_opa(&st_box, LV_OPA_COVER);
     lv_style_set_bg_color(&st_box, lv_color_white());
@@ -976,11 +975,19 @@ void dwm_quit(void) { quitting = 1; }
 
 int main(int argc, char **argv)
 {
+    const char *video = NULL;
     int i;
-    for (i = 1; i < argc; ++i)
-        if ((argv[i][0] == '/' || argv[i][0] == '-') && (argv[i][1] == 's' || argv[i][1] == 'S') && i + 1 < argc)
-            dwm_script_open(argv[++i]);
     dwm_settings_load();
+    for (i = 1; i < argc; ++i) {
+        if (argv[i][0] != '/' && argv[i][0] != '-') continue;
+        if ((argv[i][1] == 's' || argv[i][1] == 'S') && i + 1 < argc) dwm_script_open(argv[++i]);
+        else if ((argv[i][1] == 'v' || argv[i][1] == 'V') && argv[i][2] == ':') video = argv[i] + 3;
+    }
+    if (!dwm_video_select(video != NULL ? video : dwm_settings.video)) {
+        puts("DWM: no graphics display. MDA is text only; otherwise use /v:hercules, cga, olivetti, t3100, ega,");
+        puts("     vga, svga800, genius or wyse700.");
+        return 1;
+    }
     dwm_memory_initialize();
     dwm_sound_initialize();
     if (gui_initialize() != GUI_OK) {
@@ -989,20 +996,14 @@ int main(int argc, char **argv)
         puts("DWM: the display could not be initialised.");
         return 1;
     }
-#if defined(FREERTOSX86_CGA640)
-    screen_info.width = 640;
-    screen_info.height = 200;
-    screen_info.display = "CGA 640x200";
-#else
-    screen_info.width = 720;
-    screen_info.height = 348;
-    screen_info.display = "Hercules 720x348";
-#endif
+    screen_info.width = GUI_WIDTH;
+    screen_info.height = GUI_HEIGHT;
+    screen_info.display = dwm_video_title();
     screen_info.menu_height = DWM_MENU_HEIGHT;
     gui_set_escape_exits(0);
     gui_mutex = xSemaphoreCreateRecursiveMutex();
     build_desktop();
-    if (gui_mutex == NULL || xTaskCreate(shell, "Shell", 2048, NULL, 2, &shell_task) != pdPASS) {
+    if (gui_mutex == NULL || xTaskCreate(shell, "Shell", 3072, NULL, 2, &shell_task) != pdPASS) {
         gui_shutdown();
         puts("DWM: not enough memory.");
         return 1;

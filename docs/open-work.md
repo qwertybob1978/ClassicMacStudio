@@ -141,6 +141,17 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [ ] Use the DCR's 64 KB VDC memory (bitmap manual pages); only the profile and VICE option differ today.
 - [ ] More games for the dual screen editions; variety in the large Mars rock tiles.
 
+## DOS Panels (the MS-DOS window system)
+
+- [x] LVGL widgets and DOS LVGL forms as programs; 1-bit display drivers (Hercules, CGA, EGA, VGA, 800 x 600, more),
+  tested in DOSBox.
+- [ ] Test the drivers in PCem (Genius, Wyse 700, Olivetti, T3100e and the SVGA cards are not run yet).
+- [ ] Name the window system Panels; colour: dithering on 1-bit, 16 colours on EGA/VGA, 256 on SVGA.
+- [ ] Windows 95 style by default with a dark blue background; colour settings for decorators and background.
+- [ ] Custom palette editor in the IDE.
+- [ ] 2D acceleration: S3, then other chips that have it; Voodoo driver. 3Dlabs: PCem has no such card to test.
+- [ ] Optimised 286 build; 386 protected mode with a FreeRTOS port of its own.
+
 ## Progress log
 
 - 2026-12-25: list created. Six agent branches merged into main (not pushed).

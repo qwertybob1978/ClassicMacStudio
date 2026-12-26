@@ -14,6 +14,8 @@
 #define DWM_TITLE_HEIGHT  12
 #define DWM_ITEM_HEIGHT   12
 #define DWM_SLOT_BLOCKS   12
+#define DWM_FORM_TIMERS   4     /* LVGL timers of one form */
+#define DWM_TIMERS_SEEN   48
 
 #define DWM_KEY_F6     0x140
 #define DWM_KEY_F9     0x143
@@ -28,6 +30,9 @@ typedef struct DwmSlot {
     unsigned long ems_used;                  /* bytes handed out of the 64 KB page frame */
     void __far *blocks[DWM_SLOT_BLOCKS];     /* far heap blocks, freed when the program ends */
     unsigned long heap_bytes;
+    lv_obj_t *form;                          /* an LVGL form program (dwm_lvgl.c) */
+    lv_group_t *group;
+    lv_timer_t *timers[DWM_FORM_TIMERS];
 } DwmSlot;
 
 struct DwmWindow {
@@ -48,12 +53,17 @@ typedef struct DwmSettings {
     int sound;
     int pattern;          /* desktop: 0 black, 1 dots, 2 grey */
     int sound_card;       /* see dwm_sound.h */
+    char video[12];       /* display driver name, see dwm_video.h */
 } DwmSettings;
 
 extern DwmSlot dwm_slots[DWM_MAX_TASKS];
 extern DwmSettings dwm_settings;
 
 DwmSlot *dwm_self(void);
+/* Ends the calling program as if it had returned. */
+void dwm_exit(void);
+void dwm_lvgl_initialize(void);
+void dwm_form_release(DwmSlot *slot);
 DwmSlot *dwm_running(const DwmApp *app);
 int dwm_launch(const DwmApp *app);
 void dwm_end(DwmSlot *slot);

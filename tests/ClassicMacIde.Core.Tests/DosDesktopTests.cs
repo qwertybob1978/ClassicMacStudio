@@ -16,7 +16,7 @@ public sealed class DosDesktopTests
 
         Assert.Equal(platform.TargetProfiles.Select(profile => profile.Id), version.Hardware.Select(hardware => hardware.Id));
         Assert.All(version.Hardware, hardware => Assert.Equal(
-            [DosDesktopRetroPlatform.DesktopTemplateId, DosDesktopRetroPlatform.SuiteTemplateId],
+            [DosDesktopRetroPlatform.DesktopTemplateId, DosDesktopRetroPlatform.SuiteTemplateId, DosDesktopRetroPlatform.LvglTemplateId],
             platform.GetTemplates(version, hardware, RetroSoftwareType.Desktop).Select(template => template.Id)));
     }
 
@@ -46,6 +46,34 @@ public sealed class DosDesktopTests
             Assert.True(File.Exists(Path.Combine(source, "apps", "words", "wp_core.c")));
             Assert.True(File.Exists(Path.Combine(source, "apps", "sheet", "desk.h")));
             Assert.Equal(ProjectKind.Application, EditorLayouts.KindOf(directory, "src", DosDesktopRetroPlatform.PlatformId));
+        }
+        finally
+        {
+            if (keep is null) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AnLvglProjectHoldsTheFiveExamplesAsFormPrograms()
+    {
+        var keep = Environment.GetEnvironmentVariable("CMS_DESKTOP_LVGL_OUT");       // to build the result by hand
+        var directory = keep ?? Directory.CreateTempSubdirectory("cms-desktop-lvgl-").FullName;
+        try
+        {
+            var platform = DesignerPlatforms.For(DosDesktopRetroPlatform.PlatformId);
+            GameWorkspace.CreateProject(platform, DosDesktopRetroPlatform.LvglTemplateId, platform.TargetProfiles[0],
+                Path.Combine(directory, "Forms.cmideproj"));
+            var source = Path.Combine(directory, "src");
+            var forms = File.ReadAllLines(Path.Combine(source, DosDesktopRetroPlatform.AppsFile))
+                .Select(line => line.Split('|')).Where(fields => fields.Length > 3 && fields[2] == "lvgl").ToList();
+
+            Assert.Equal(Platforms.Source.LvglExamples.Ids.Count, forms.Count);
+            Assert.All(forms, fields =>
+            {
+                Assert.True(fields[0].Length <= 11, fields[0]);
+                Assert.True(File.Exists(Path.Combine(source, fields[3], "gui_task.c")), fields[0]);
+                Assert.Contains("form_ready", File.ReadAllText(Path.Combine(source, fields[3], "user_events.c")));
+            });
         }
         finally
         {

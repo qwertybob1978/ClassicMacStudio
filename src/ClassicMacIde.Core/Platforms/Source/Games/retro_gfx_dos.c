@@ -192,6 +192,9 @@ void retro_gfx_mono_begin(void)
 {
     unsigned char __far *screen, __far *out;
     if (nat_screen) return;
+#if defined(RETRO_DWM)
+    if (dwm_screen()->width < 32 * NAT_CW || dwm_screen()->height - dwm_screen()->menu_height < 24 * 14) return;
+#endif
     screen = (unsigned char __far *)GFX_FAR_ALLOC(NAT_SIZE);
     out = (unsigned char __far *)GFX_FAR_ALLOC(NAT_SIZE);
     if (screen && out) { nat_start(screen, out); return; }
