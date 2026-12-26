@@ -402,7 +402,7 @@ public static class HelpLibrary
         ("docs/serial-and-transfer.md", "serial-and-transfer", "Serial and transfer components", "Manuals"),
         ("docs/development.md", "development", "Development and validation", "Manuals"),
         ("docs/spreadsheet-formulas.md", "spreadsheet-formulas", "Spreadsheet formula language", "Manuals"),
-        ("docs/dos-multitasking.md", "dos-multitasking", "MS-DOS desktop design and limits", "Manuals"),
+        ("docs/dos-multitasking.md", "dos-multitasking", "MS-DOS Panels design and limits", "Manuals"),
         ("docs/high-resolution-matrix.md", "high-resolution-matrix", "High-resolution editions", "Manuals"),
         ("docs/compatibility-matrix.md", "compatibility", "Compatibility matrix", "Manuals"),
         ("docs/serial-agent-deployment.md", "serial-agent-deployment", "Serial agent deployment", "Manuals"),

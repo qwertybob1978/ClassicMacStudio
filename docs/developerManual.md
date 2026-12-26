@@ -1428,7 +1428,7 @@ cms-test basic build <project.cmideproj> [--profile id]
   tool is missing passes without running. Tests never name a real serial port: every emulator port is pointed at
   127.0.0.1 or disabled.
 
-## MS-DOS desktop (`platforms/dos/desktop`)
+## MS-DOS Panels (`platforms/dos/desktop`)
 
 The `dos-desktop` platform (`Platforms/Dos/DosDesktopRetroPlatform.cs`) generates `src/apps.cfg` and the program
 folders; the sources of the desktop itself stay in `platforms/dos/desktop`. `SourceBuildPlan` runs
@@ -1442,6 +1442,10 @@ shown for such a project (`EditorLayoutTests`).
 the mode. `gui.c` is built with `-DFREERTOSX86_RUNTIME_VIDEO`, so its size and `hgc_asm_*` calls come from the chosen
 driver (Hercules still uses `hgc.asm`). A new card is one table row, a case in `dwm_video_set_mode` and, if its lines
 are not interleaved or linear, a case in `row_of`.
+
+**Colour** (`dwm_color.c`): LVGL is built at 8 bits and every colour value is a palette index, so use `dwm_rgb()` or a
+theme entry, never a mixed value. Each driver states its depth and `dwm_video.c` dithers, maps to 16 colours or copies.
+The vendored LVGL has two small changes for Open Watcom at this depth (see its `UPSTREAM.md`).
 
 **LVGL programs** (`dwm_lvgl.c`, `dwm_lvgl_app.h`): the `lvgl` kind compiles a DOS form project's `gui_task.c` and
 `user_events.c` with a header that turns `lv_scr_act()` and the `gui_*` calls into the program's window. LVGL (all

@@ -6,6 +6,7 @@
 #include "queue.h"
 #include "lvgl.h"
 #include "dwm.h"
+#include "dwm_color.h"
 
 #define DWM_MAX_TASKS     7     /* programs running at once */
 #define DWM_MAX_WINDOWS   7
@@ -54,6 +55,8 @@ typedef struct DwmSettings {
     int pattern;          /* desktop: 0 black, 1 dots, 2 grey */
     int sound_card;       /* see dwm_sound.h */
     char video[12];       /* display driver name, see dwm_video.h */
+    int scheme;           /* window colours, see dwm_color.h */
+    int colour[DWM_COLOURS];   /* a colour of its own instead of the scheme's, or -1 */
 } DwmSettings;
 
 extern DwmSlot dwm_slots[DWM_MAX_TASKS];
@@ -63,6 +66,7 @@ DwmSlot *dwm_self(void);
 /* Ends the calling program as if it had returned. */
 void dwm_exit(void);
 void dwm_lvgl_initialize(void);
+void dwm_bevel(lv_obj_t *obj);
 void dwm_form_release(DwmSlot *slot);
 DwmSlot *dwm_running(const DwmApp *app);
 int dwm_launch(const DwmApp *app);
@@ -77,6 +81,8 @@ void dwm_refresh_screen(void);
 unsigned long dwm_free_memory(void);
 unsigned long dwm_run_time_counter(void);
 
+/* Applies the scheme and the colours of the settings to the window styles. */
+void dwm_apply_colours(void);
 void dwm_settings_load(void);
 void dwm_settings_save(void);
 

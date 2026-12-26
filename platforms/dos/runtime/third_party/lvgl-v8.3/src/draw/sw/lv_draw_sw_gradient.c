@@ -17,7 +17,11 @@
     #define GRAD_CM(r,g,b) LV_COLOR_MAKE32(r,g,b)
     #define GRAD_CONV(t, x) t.full = lv_color_to32(x)
 #else
+#if defined(__WATCOMC__) && LV_COLOR_DEPTH == 8
+    #define GRAD_CM(r,g,b) lv_color_make((uint8_t)(r), (uint8_t)(g), (uint8_t)(b))
+#else
     #define GRAD_CM(r,g,b) LV_COLOR_MAKE(r,g,b)
+#endif
     #define GRAD_CONV(t, x) t = x
 #endif
 

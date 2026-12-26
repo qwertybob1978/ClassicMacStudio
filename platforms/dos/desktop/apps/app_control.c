@@ -7,13 +7,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "../dwm_internal.h"
+#include "../dwm_video.h"
 
-#define ITEMS 5
+#define ITEMS 7
 #define ROW_H 16
 #define WIDTH 302
 #define HEIGHT (ITEMS * ROW_H + 60)
 
-static const char *const patterns[3] = { "black", "dots", "grey" };
+static const char *const patterns[3] = { "plain", "dots", "grey" };
 
 /* 8086/8088 (and the 80186 and NEC V20) push SP after decrementing it, a 286 before. AAD with base 16 is obeyed by
  * Intel chips and ignored (base ten is used) by the NEC V20 and V30. */
@@ -40,10 +41,20 @@ static void show(DwmWindow *window, void **rows, int selected)
         case 1: sprintf(text, "%s Background   %s", mark, patterns[dwm_settings.pattern % 3]); break;
         case 2: sprintf(text, "%s Sound        %s", mark, dwm_settings.sound ? "on" : "off"); break;
         case 3: sprintf(text, "%s Sound device %s", mark, dwm_sound_name(dwm_settings.sound_card)); break;
+        case 4: sprintf(text, "%s Colours      %s", mark, dwm_video_depth() == 1 ? "black and white" : dwm_scheme_names[dwm_settings.scheme % DWM_SCHEMES]); break;
+        case 5: sprintf(text, "%s Desktop      colour %u", mark, dwm_theme[DWM_C_DESKTOP]); break;
         default: sprintf(text, "%s Test sound", mark); break;
         }
         dwm_set_text(rows[i], text);
     }
+}
+
+static void recolour(void)
+{
+    dwm_lock();
+    dwm_apply_colours();
+    dwm_refresh_screen();
+    dwm_unlock();
 }
 
 static void change(int item)
@@ -60,6 +71,14 @@ static void change(int item)
         card = dwm_settings.sound_card;
         do card = (card + 1) % dwm_sound_cards(); while (!dwm_sound_available(card));
         dwm_sound_select(card);
+        break;
+    case 4:
+        dwm_settings.scheme = (dwm_settings.scheme + 1) % DWM_SCHEMES;
+        recolour();
+        break;
+    case 5:
+        dwm_settings.colour[DWM_C_DESKTOP] = (dwm_theme[DWM_C_DESKTOP] + 1) & 15;
+        recolour();
         break;
     default: dwm_sound_test(); return;
     }

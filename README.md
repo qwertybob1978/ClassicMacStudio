@@ -109,14 +109,14 @@ applications (calculator, stopwatch, colour mixer, task list, temperature conver
 |---|---|---|
 | ![LVGL form in a GEM window](docs/images/lvgl-atari-st-gem.png) | ![LVGL form in a RISC OS window](docs/images/lvgl-riscpc-wimp.png) | ![1-bit LVGL form on a Macintosh](docs/images/lvgl-mac-1bit.png) |
 
-## MS-DOS desktop with multitasking
+## MS-DOS Panels: a multitasking window system
 
-The **MS-DOS Desktop** platform builds a windowing system for a PC with an 8088 or NEC V20: FreeRTOS tasks, LVGL windows,
+The **MS-DOS Panels** platform builds a windowing system for a PC with an 8088 or NEC V20: FreeRTOS tasks, LVGL windows,
 a menu bar, a Start menu, a Task Manager, a Control Panel, expanded memory and PC speaker, AdLib or Sound Blaster sound.
-It picks a display driver at start (Hercules, CGA, EGA, VGA, SVGA 800 x 600 and a few others), and DOS LVGL forms run in
-its windows.
+It picks a display driver at start (Hercules, CGA, EGA, VGA, SVGA and a few others), shows a Windows 95 style in 16 or 256
+colours or dithered black and white, and DOS LVGL forms run in its windows.
 Games, the word processor and the spreadsheet run side by side, each in its own window and task
-([user manual](docs/userManual.md#ms-dos-desktop-multitasking), [design and limits](docs/dos-multitasking.md)).
+([user manual](docs/userManual.md#ms-dos-panels-multitasking-window-system), [design and limits](docs/dos-multitasking.md)).
 
 | Task Manager, Calculator, Clock and Control Panel | Depot Shift on an emulated IBM XT (PCem) |
 |---|---|
@@ -128,7 +128,7 @@ Games, the word processor and the spreadsheet run side by side, each in its own 
 |---|---|
 | [Macintosh](docs/platforms/macintosh.md) | Retro68, Mini vMac or Basilisk II for 68k, PowerPC candidate |
 | [MS-DOS / PC](docs/platforms/dos-pc.md) | Open Watcom, DOSBox-X or PCem, FreeRTOS/LVGL forms |
-| [MS-DOS Desktop](docs/dos-multitasking.md) | Open Watcom 16-bit, FreeRTOS and LVGL; DOSBox or PCem (tested in emulators) |
+| [MS-DOS Panels](docs/dos-multitasking.md) | Open Watcom 16-bit, FreeRTOS and LVGL; DOSBox or PCem (tested in emulators) |
 | [Amiga](docs/platforms/amiga.md) | amiga-gcc, WinUAE |
 | [Commodore 64 / 128](docs/platforms/commodore-64.md) | cc65, VICE |
 | [Commodore 64 Ultimate](docs/platforms/commodore-64.md#commodore-64-ultimate) | cc65, VICE or Ultimate hardware |

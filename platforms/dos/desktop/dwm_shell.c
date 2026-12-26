@@ -23,15 +23,45 @@
 /* ---- state ------------------------------------------------------------------------------------------------ */
 
 DwmSlot dwm_slots[DWM_MAX_TASKS];
-DwmSettings dwm_settings = { 0, 1, 0, 0, "auto" };
+DwmSettings dwm_settings = { 0, 1, 0, 0, "auto", 0 };
 
 static SemaphoreHandle_t gui_mutex;
 static DwmScreen screen_info;
 static DwmWindow windows[DWM_MAX_WINDOWS];
 static DwmWindow *z_order[DWM_MAX_WINDOWS];      /* back to front */
 static int z_count;
-static lv_style_t st_box, st_bar, st_inverse, st_plain, st_frame;
+static lv_style_t st_box, st_bar, st_inverse, st_plain, st_frame, st_title, st_titleoff;
 static lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h, lv_style_t *style);
+
+/* A theme colour as an LVGL colour (a palette index). */
+static lv_color_t ink(int which)
+{
+    lv_color_t colour;
+    colour.full = dwm_theme[which];
+    return colour;
+}
+
+/* The raised edge of Windows 95: light above and to the left, shadow below and to the right; pressed the other way
+ * round. 1-bit displays get a plain black outline, which the dithered greys would swallow. */
+static void on_bevel(lv_event_t *e)
+{
+    lv_obj_t *obj = lv_event_get_target(e);
+    lv_draw_ctx_t *ctx = lv_event_get_draw_ctx(e);
+    lv_draw_rect_dsc_t edge;
+    lv_area_t a, side;
+    int pressed, mono = dwm_video_depth() == 1;
+    lv_obj_get_coords(obj, &a);
+    pressed = (lv_obj_get_state(obj) & LV_STATE_PRESSED) != 0;
+    lv_draw_rect_dsc_init(&edge);
+    edge.bg_color = mono ? lv_color_black() : ink(pressed ? DWM_C_SHADOW : DWM_C_LIGHT);
+    side = a; side.y2 = a.y1; lv_draw_rect(ctx, &edge, &side);
+    side = a; side.x2 = a.x1; lv_draw_rect(ctx, &edge, &side);
+    edge.bg_color = mono ? lv_color_black() : ink(pressed ? DWM_C_LIGHT : DWM_C_SHADOW);
+    side = a; side.y1 = a.y2; lv_draw_rect(ctx, &edge, &side);
+    side = a; side.x1 = a.x2; lv_draw_rect(ctx, &edge, &side);
+}
+
+void dwm_bevel(lv_obj_t *obj) { lv_obj_add_event_cb(obj, on_bevel, LV_EVENT_DRAW_POST, NULL); }
 static lv_obj_t *menu_bar, *start_button, *start_menu, *clock_label, *close_button;
 static lv_obj_t *task_buttons[DWM_MAX_WINDOWS];
 static DwmWindow *task_button_window[DWM_MAX_WINDOWS];
@@ -155,8 +185,9 @@ static void style_title(void)
     for (i = 0; i < z_count; ++i) {
         DwmWindow *w = z_order[i];
         if (w->title_bar == NULL) continue;
-        lv_obj_remove_style(w->title_bar, &st_inverse, 0);
-        if (w == top) lv_obj_add_style(w->title_bar, &st_inverse, 0);
+        lv_obj_remove_style(w->title_bar, &st_title, 0);
+        lv_obj_remove_style(w->title_bar, &st_titleoff, 0);
+        lv_obj_add_style(w->title_bar, w == top ? &st_title : &st_titleoff, 0);
         lv_obj_invalidate(w->title_bar);
     }
     bar_dirty = 1;
@@ -325,7 +356,7 @@ static void on_client_draw(lv_event_t *e)
         lv_color_t *out = (lv_color_t *)ctx->buf + (unsigned)(y - ctx->buf_area->y1) * (unsigned)buffer_width +
                           (unsigned)(clip.x1 - ctx->buf_area->x1);
         for (x = (lv_coord_t)(clip.x1 - area.x1); x <= clip.x2 - area.x1; ++x, ++out)
-            out->full = (unsigned char)((row[x >> 3] >> (7 - (x & 7))) & 1);
+            out->full = (unsigned char)(((row[x >> 3] >> (7 - (x & 7))) & 1) ? 255 : 0);
     }
 }
 
@@ -363,6 +394,7 @@ static lv_obj_t *button_at(lv_obj_t *parent, int x, int y, int w, int h, const c
     lv_obj_set_width(label, (lv_coord_t)(strlen(text) * 8 < (unsigned)w - 2 ? strlen(text) * 8 : w - 2));
     lv_obj_center(label);
     if (cb != NULL) lv_obj_add_event_cb(button, cb, LV_EVENT_CLICKED, data);
+    dwm_bevel(button);
     return button;
 }
 
@@ -412,6 +444,7 @@ DwmWindow *dwm_open(const char *title, int width, int height)
     dwm_lock();
     window->frame = box(lv_scr_act(), x, y, outer_w, outer_h, framed ? &st_frame : &st_plain);
     window->title_bar = NULL;
+    if (framed) dwm_bevel(window->frame);
     if (framed) {
         lv_obj_t *button;
         window->title_bar = box(window->frame, 0, 0, width, DWM_TITLE_HEIGHT, &st_bar);
@@ -712,6 +745,7 @@ static void open_menu(void)
     while (dwm_apps[apps].id != NULL && apps < DWM_MAX_MENU - 1) ++apps;
     menu_count = apps + 1;
     start_menu = box(lv_layer_top(), 0, screen_info.menu_height, 186, menu_count * DWM_ITEM_HEIGHT + 2, &st_box);
+    dwm_bevel(start_menu);
     for (i = 0; i < menu_count; ++i) {
         menu_items[i] = box(start_menu, 0, i * DWM_ITEM_HEIGHT, 184, DWM_ITEM_HEIGHT, &st_plain);
         lv_obj_add_flag(menu_items[i], LV_OBJ_FLAG_CLICKABLE);
@@ -813,7 +847,7 @@ static void on_desktop_draw(lv_event_t *e)
         x = (lv_coord_t)((ctx->clip_area->x1 / step) * step + (dwm_settings.pattern == 2 ? (y & 1) : 0));
         if (x < ctx->clip_area->x1) x = (lv_coord_t)(x + step);
         for (; x <= ctx->clip_area->x2; x = (lv_coord_t)(x + step))
-            row[x - ctx->buf_area->x1].full = 1;
+            row[x - ctx->buf_area->x1] = ink(dwm_settings.pattern == 1 ? DWM_C_LIGHT : DWM_C_SHADOW);
     }
 }
 
@@ -825,46 +859,48 @@ void dwm_refresh_screen(void)
     dwm_unlock();
 }
 
+static void fill(lv_style_t *style, int back, int text)
+{
+    lv_style_set_bg_opa(style, LV_OPA_COVER);
+    lv_style_set_bg_color(style, ink(back));
+    lv_style_set_text_color(style, ink(text));
+    lv_style_set_border_width(style, 0);
+    lv_style_set_pad_all(style, 0);
+}
+
+void dwm_apply_colours(void)
+{
+    int i;
+    dwm_theme_set(dwm_settings.scheme, dwm_video_depth());
+    for (i = 0; i < DWM_COLOURS; ++i)
+        if (dwm_settings.colour[i] >= 0) dwm_theme[i] = (unsigned char)dwm_settings.colour[i];
+    fill(&st_box, DWM_C_FACE, DWM_C_TEXT);
+    fill(&st_frame, DWM_C_FACE, DWM_C_TEXT);
+    fill(&st_plain, DWM_C_FACE, DWM_C_TEXT);
+    fill(&st_bar, DWM_C_FACE, DWM_C_TEXT);
+    fill(&st_title, DWM_C_TITLE, DWM_C_TITLETEXT);
+    fill(&st_titleoff, DWM_C_TITLEOFF, DWM_C_TITLEOFFTEXT);
+    fill(&st_inverse, DWM_C_SELECT, DWM_C_SELECTTEXT);
+    lv_obj_set_style_bg_color(lv_scr_act(), ink(DWM_C_DESKTOP), 0);
+    lv_obj_report_style_change(NULL);
+}
+
 static void build_desktop(void)
 {
     lv_obj_t *root = lv_scr_act();
 
     dwm_lvgl_initialize();
     lv_style_init(&st_box);
-    lv_style_set_bg_opa(&st_box, LV_OPA_COVER);
-    lv_style_set_bg_color(&st_box, lv_color_white());
-    lv_style_set_text_color(&st_box, lv_color_black());
-    lv_style_set_border_width(&st_box, 1);
-    lv_style_set_border_color(&st_box, lv_color_black());
-    lv_style_set_pad_all(&st_box, 0);
-    /* A window on the black desktop needs a light edge. */
     lv_style_init(&st_frame);
-    lv_style_set_bg_opa(&st_frame, LV_OPA_COVER);
-    lv_style_set_bg_color(&st_frame, lv_color_white());
-    lv_style_set_text_color(&st_frame, lv_color_black());
-    lv_style_set_border_width(&st_frame, 1);
-    lv_style_set_border_color(&st_frame, lv_color_white());
-    lv_style_set_pad_all(&st_frame, 0);
     lv_style_init(&st_plain);
-    lv_style_set_bg_opa(&st_plain, LV_OPA_COVER);
-    lv_style_set_bg_color(&st_plain, lv_color_white());
-    lv_style_set_text_color(&st_plain, lv_color_black());
     lv_style_init(&st_bar);
-    lv_style_set_bg_opa(&st_bar, LV_OPA_COVER);
-    lv_style_set_bg_color(&st_bar, lv_color_white());
-    lv_style_set_text_color(&st_bar, lv_color_black());
-    lv_style_set_border_width(&st_bar, 1);
-    lv_style_set_border_color(&st_bar, lv_color_black());
-    lv_style_set_border_side(&st_bar, LV_BORDER_SIDE_BOTTOM);
+    lv_style_init(&st_title);
+    lv_style_init(&st_titleoff);
     lv_style_init(&st_inverse);
-    lv_style_set_bg_opa(&st_inverse, LV_OPA_COVER);
-    lv_style_set_bg_color(&st_inverse, lv_color_black());
-    lv_style_set_text_color(&st_inverse, lv_color_white());
-    lv_style_set_border_color(&st_inverse, lv_color_white());
 
     lv_obj_remove_style_all(root);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(root, lv_color_black(), 0);
+    dwm_apply_colours();
     lv_obj_add_event_cb(root, on_desktop_draw, LV_EVENT_DRAW_MAIN_END, NULL);
 
     menu_bar = box(lv_layer_top(), 0, 0, screen_info.width, screen_info.menu_height, &st_bar);
@@ -985,17 +1021,19 @@ int main(int argc, char **argv)
     }
     if (!dwm_video_select(video != NULL ? video : dwm_settings.video)) {
         puts("DWM: no graphics display. MDA is text only; otherwise use /v:hercules, cga, olivetti, t3100, ega,");
-        puts("     vga, svga800, genius or wyse700.");
+        puts("     vga, svga800, svga256, svga256-800, genius or wyse700.");
         return 1;
     }
     dwm_memory_initialize();
     dwm_sound_initialize();
+    dwm_palette_load("PANELS.PAL");
     if (gui_initialize() != GUI_OK) {
         gui_shutdown();
         dwm_memory_shutdown();
         puts("DWM: the display could not be initialised.");
         return 1;
     }
+    dwm_video_palette();
     screen_info.width = GUI_WIDTH;
     screen_info.height = GUI_HEIGHT;
     screen_info.display = dwm_video_title();
@@ -1013,6 +1051,6 @@ int main(int argc, char **argv)
     gui_shutdown();
     dwm_memory_shutdown();
     dwm_script_close();
-    puts("DOS desktop closed.");
+    puts("Panels closed.");
     return 0;
 }

@@ -454,7 +454,7 @@ static inline lv_color_t LV_ATTRIBUTE_FAST_MEM lv_color_mix(lv_color_t c1, lv_co
 #if LV_COLOR_16_SWAP == 1
     ret.full = ret.full << 8 | ret.full >> 8;
 #endif
-#elif LV_COLOR_DEPTH != 1
+#elif LV_COLOR_DEPTH != 1 && !(defined(__WATCOMC__) && LV_COLOR_DEPTH == 8)
     /*LV_COLOR_DEPTH == 8, 16 or 32*/
     LV_COLOR_SET_R(ret, LV_UDIV255((uint16_t)LV_COLOR_GET_R(c1) * mix + LV_COLOR_GET_R(c2) *
                                    (255 - mix) + LV_COLOR_MIX_ROUND_OFS));
@@ -464,7 +464,7 @@ static inline lv_color_t LV_ATTRIBUTE_FAST_MEM lv_color_mix(lv_color_t c1, lv_co
                                    (255 - mix) + LV_COLOR_MIX_ROUND_OFS));
     LV_COLOR_SET_A(ret, 0xFF);
 #else
-    /*LV_COLOR_DEPTH == 1*/
+    /*LV_COLOR_DEPTH == 1, and the DOS desktop's 8 bits, which are palette indices: nothing is in between*/
     ret.full = mix > LV_OPA_50 ? c1.full : c2.full;
 #endif
 
@@ -603,7 +603,15 @@ static inline lv_color_t lv_color_make(uint8_t r, uint8_t g, uint8_t b)
     result.full = (uint8_t)((r | g | b) != 0);
     return result;
 #else
+#if defined(__WATCOMC__) && LV_COLOR_DEPTH == 8
+    lv_color_t result;              /* no compound literal of run-time values */
+    result.ch.red = (uint8_t)((r >> 5) & 0x7U);
+    result.ch.green = (uint8_t)((g >> 5) & 0x7U);
+    result.ch.blue = (uint8_t)((b >> 6) & 0x3U);
+    return result;
+#else
     return _LV_COLOR_MAKE_TYPE_HELPER LV_COLOR_MAKE(r, g, b);
+#endif
 #endif
 }
 

@@ -13,6 +13,8 @@
  *   ega        EGA, ATI EGA Wonder, PC1640, 640 x 350
  *   vga        VGA, PS/1 and every SVGA card, 640 x 480
  *   svga800    SVGA cards, 800 x 600 in 16 colours (VBE mode 102h, mode 6Ah or the chip's own mode)
+ *   svga256    SVGA cards with 256 colours, 640 x 480 (VBE mode 101h, or a Tseng ET4000's own)
+ *   svga256-800  the same, 800 x 600 (VBE 103h, ET4000 30h)
  *   genius     MDSI Genius, 728 x 1008
  *   wyse700    Wyse WY-700, 1280 x 800
  *
@@ -29,14 +31,16 @@ extern unsigned short dwm_video_width, dwm_video_height;
 int dwm_video_select(const char *name);
 const char *dwm_video_name(void);         /* "vga" */
 const char *dwm_video_title(void);        /* "VGA 640x480" */
+int dwm_video_depth(void);                /* bits per pixel on the screen: 1, 4 or 8 */
+/* Sends dwm_palette to the card (nothing on 1-bit displays). Call after a mode change. */
+void dwm_video_palette(void);
+/* The visible line as palette indices (16-colour cards: 0..15; 1-bit: 0 or 15), width bytes. */
+void dwm_video_read_indices(unsigned short y, unsigned short page, unsigned char *line);
 
 /* The first byte of screen line y (selects the bank on cards that have them). */
 unsigned char __far *dwm_video_row(unsigned short y);
-/* Copies whole bytes of one line to the screen (to both pages on Hercules). */
+/* Puts whole bytes of a 1-bit line (white on black) on the screen (both pages on Hercules). */
 void dwm_video_copy_row(unsigned short y, unsigned short first_byte, const unsigned char __far *source, unsigned bytes);
-/* Reads the visible line, width / 8 bytes. */
-void dwm_video_read_row(unsigned short y, unsigned short page, unsigned char *line);
-
 /* The interface of hgc_asm.h, for gui.c. */
 void dwm_video_set_mode(void);
 void dwm_video_set_page(unsigned short page);

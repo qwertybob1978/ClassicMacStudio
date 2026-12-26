@@ -2,7 +2,7 @@
 #define LV_CONF_H
 
 /* LVGL 8.3 configuration of the DOS desktop. Only the objects the window manager and its programs use are compiled. */
-#define LV_COLOR_DEPTH 1
+#define LV_COLOR_DEPTH 8          /* a colour value is a palette index, see dwm_color.h */
 #define LV_MEM_CUSTOM 1
 #define LV_MEM_CUSTOM_INCLUDE "dwm_mem.h"
 #define LV_MEM_CUSTOM_ALLOC dwm_lv_alloc

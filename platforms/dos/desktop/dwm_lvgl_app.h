@@ -13,11 +13,16 @@
 #include "dos_agent.h"
 
 lv_obj_t *dwm_form_screen(void);
+lv_color_t dwm_form_hex(unsigned long rgb);
 void dwm_form_open(void);        /* before the form is built: takes the LVGL lock */
 void dwm_form_ready(void);       /* the form is built: opens the window around it and releases the lock */
 void dwm_form_step(void);        /* one pass of the program: keys, close */
 
 #define lv_scr_act() dwm_form_screen()
+#define lv_color_hex(rgb) dwm_form_hex(rgb)
+#define lv_color_black() dwm_form_hex(0UL)
+#define lv_color_white() dwm_form_hex(0xFFFFFFUL)
+#define lv_color_make(r, g, b) dwm_form_hex(((unsigned long)(r) << 16) | ((unsigned)(g) << 8) | (unsigned)(b))
 #define gui_initialize() (dwm_form_open(), GUI_OK)
 #define gui_clear() ((void)0)
 #define gui_mark_form_drawn() dwm_form_ready()

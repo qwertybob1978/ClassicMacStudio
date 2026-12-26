@@ -297,6 +297,9 @@ unsigned short gui_initialize(void)
     xDisplayDriver.ver_res = (lv_coord_t)GUI_HEIGHT;
     xDisplayDriver.draw_buf = &xDisplayDrawBuffer;
     xDisplayDriver.flush_cb = prvFlushDisplay;
+#if defined(FREERTOSX86_RUNTIME_VIDEO)
+    xDisplayDriver.antialiasing = 0;   /* colour values are palette indices: they must not be mixed */
+#endif
     display = lv_disp_drv_register(&xDisplayDriver);
     if (display == NULL)
     {

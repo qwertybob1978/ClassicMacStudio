@@ -31,7 +31,9 @@ void dwm_settings_load(void)
 {
     FILE *file = fopen("DWM.CFG", "r");
     char line[64];
+    int i;
     dwm_settings.sound_card = -1;
+    for (i = 0; i < DWM_COLOURS; ++i) dwm_settings.colour[i] = -1;
     if (file == NULL) return;
     while (fgets(line, sizeof line, file) != NULL) {
         if (strncmp(line, "clock12=", 8) == 0) dwm_settings.clock12 = atoi(line + 8);
@@ -39,6 +41,14 @@ void dwm_settings_load(void)
         else if (strncmp(line, "pattern=", 8) == 0) dwm_settings.pattern = atoi(line + 8);
         else if (strncmp(line, "card=", 5) == 0) dwm_settings.sound_card = atoi(line + 5);
         else if (strncmp(line, "video=", 6) == 0) sscanf(line + 6, "%11s", dwm_settings.video);
+        else if (strncmp(line, "scheme=", 7) == 0) dwm_settings.scheme = atoi(line + 7);
+        else {
+            for (i = 0; i < DWM_COLOURS; ++i) {
+                size_t length = strlen(dwm_colour_keys[i]);
+                if (strncmp(line, dwm_colour_keys[i], length) == 0 && line[length] == '=')
+                    dwm_settings.colour[i] = atoi(line + length + 1) & 255;
+            }
+        }
     }
     fclose(file);
 }
@@ -51,6 +61,12 @@ void dwm_settings_save(void)
     if (file != NULL) {
         fprintf(file, "clock12=%d\nsound=%d\npattern=%d\ncard=%d\nvideo=%s\n", dwm_settings.clock12, dwm_settings.sound,
                 dwm_settings.pattern, dwm_settings.sound_card, dwm_settings.video);
+        fprintf(file, "scheme=%d\n", dwm_settings.scheme);
+        {
+            int i;
+            for (i = 0; i < DWM_COLOURS; ++i)
+                if (dwm_settings.colour[i] >= 0) fprintf(file, "%s=%d\n", dwm_colour_keys[i], dwm_settings.colour[i]);
+        }
         fclose(file);
     }
     (void)xTaskResumeAll();
@@ -58,17 +74,26 @@ void dwm_settings_save(void)
 
 static void dump_screen(const char *name)
 {
-    static unsigned char line[DWM_VIDEO_MAX_WIDTH / 8];
+    static unsigned char pixels[DWM_VIDEO_MAX_WIDTH], line[DWM_VIDEO_MAX_WIDTH * 3];
     FILE *file;
-    unsigned short y, i, bytes = (unsigned short)(dwm_video_width / 8U);
+    int colour = dwm_video_depth() != 1;
+    unsigned short x, y, i;
     vTaskSuspendAll();
     file = fopen(name, "wb");
     if (file != NULL) {
-        fprintf(file, "P4\n%u %u\n", dwm_video_width, dwm_video_height);
+        fprintf(file, colour ? "P6\n%u %u\n63\n" : "P4\n%u %u\n", dwm_video_width, dwm_video_height);
         for (y = 0; y < dwm_video_height; ++y) {
-            dwm_video_read_row(y, gui_visible_page(), line);
-            for (i = 0; i < bytes; ++i) line[i] = (unsigned char)~line[i];   /* PBM: 1 is black */
-            fwrite(line, 1, bytes, file);
+            dwm_video_read_indices(y, gui_visible_page(), pixels);
+            if (colour) {
+                for (x = 0; x < dwm_video_width; ++x)
+                    for (i = 0; i < 3; ++i) line[x * 3 + i] = dwm_palette[pixels[x] * 3 + i];
+                fwrite(line, 1, dwm_video_width * 3, file);
+            } else {
+                memset(line, 0, dwm_video_width / 8);
+                for (x = 0; x < dwm_video_width; ++x)
+                    if (!pixels[x]) line[x >> 3] |= (unsigned char)(0x80 >> (x & 7));   /* PBM: 1 is black */
+                fwrite(line, 1, dwm_video_width / 8, file);
+            }
         }
         fclose(file);
     }

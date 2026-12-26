@@ -37,7 +37,7 @@ static void read_keypad(lv_indev_drv_t *driver, lv_indev_data_t *data)
 void dwm_lvgl_initialize(void)
 {
     lv_disp_t *display = lv_disp_get_default();
-    lv_disp_set_theme(display, lv_theme_mono_init(display, true, &lv_font_unscii_8));
+    lv_disp_set_theme(display, lv_theme_mono_init(display, false, &lv_font_unscii_8));
     lv_indev_drv_init(&keypad_driver);
     keypad_driver.type = LV_INDEV_TYPE_KEYPAD;
     keypad_driver.read_cb = read_keypad;
@@ -54,6 +54,17 @@ lv_obj_t *dwm_form_screen(void)
         if (top != NULL && top->slot->form != NULL) return top->slot->form;
     }
     return lv_scr_act();
+}
+
+/* A DOS form is designed white on black: in a window black is the face of the window and white its text. Every other
+ * colour is the palette entry nearest to it. */
+lv_color_t dwm_form_hex(unsigned long rgb)
+{
+    lv_color_t colour;
+    if (rgb == 0) colour.full = dwm_theme[DWM_C_FACE];
+    else if (rgb == 0xFFFFFFUL) colour.full = dwm_theme[DWM_C_TEXT];
+    else colour.full = dwm_rgb((unsigned char)(rgb >> 16), (unsigned char)(rgb >> 8), (unsigned char)rgb);
+    return colour;
 }
 
 static int timer_known(lv_timer_t *const *list, int count, const lv_timer_t *timer)
@@ -82,7 +93,7 @@ void dwm_form_open(void)
     lv_obj_add_flag(slot->form, LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(slot->form, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(slot->form, lv_pct(100), lv_pct(100));
-    lv_obj_set_style_text_color(slot->form, lv_color_white(), 0);
+    lv_obj_set_style_text_color(slot->form, dwm_form_hex(0xFFFFFFUL), 0);
 }
 
 static void on_form_press(lv_event_t *e) { dwm_focus((DwmWindow *)lv_event_get_user_data(e)); }
@@ -124,6 +135,11 @@ void dwm_form_ready(void)
     for (i = 0; i < count; ++i) {
         lv_obj_t *child = lv_obj_get_child(slot->form, (int32_t)i);
         if (lv_obj_is_group_def(child)) lv_group_add_obj(slot->group, child);
+        if (lv_obj_check_type(child, &lv_btn_class)) {
+            /* The designer draws buttons as outlines: here they are Windows 95 buttons. */
+            lv_obj_set_style_border_width(child, 0, LV_PART_MAIN);
+            dwm_bevel(child);
+        }
         lv_obj_add_event_cb(child, on_form_press, LV_EVENT_PRESSED, window);
     }
     dwm_unlock();

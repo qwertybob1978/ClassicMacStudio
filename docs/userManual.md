@@ -584,14 +584,14 @@ widgets by their **order in the form**: if you add or remove a control, keep the
 update the numbers in `form_ready`. They run in a window on the Macintosh, Amiga Workbench, GEM and Wimp, and full
 screen on the Amiga 1200 and MS-DOS.
 
-### MS-DOS desktop (multitasking)
+### MS-DOS Panels (multitasking window system)
 
 A desktop for 8088 and NEC V20 PCs in which every program is a task with its own window.
 
 **You need** Open Watcom (16-bit, `C:\WATCOM` or `WATCOM`) and the FreeRTOS kernel (`FREERTOS_KERNEL`, see
 [platforms/dos](../platforms/dos/README.md)), and DOSBox-X or PCem to run it.
 
-1. **File > New**, platform **MS-DOS Desktop (FreeRTOS multitasking)**, hardware Hercules or CGA. The Hercules build picks its display when it
+1. **File > New**, platform **MS-DOS Panels (FreeRTOS multitasking)**, hardware Hercules or CGA. The Hercules build picks its display when it
    starts (see **Displays** below); the CGA build lays its games out for 200 lines.
 2. Choose **Multitasking desktop** (Task Manager, Control Panel, Clock, Calculator) or **Multitasking desktop with games
    and applications** (also Depot Shift, Cellar Chase, Twenty-One, Switchboard, a word processor and a spreadsheet) or **Multitasking desktop with LVGL applications** (Calculator,
@@ -617,7 +617,14 @@ the screen is redrawn slowly: the Task Manager's list takes several seconds to a
 **Displays.** The desktop detects Hercules, CGA, EGA or VGA. To choose yourself, start `DWM /v:NAME` or put
 `video=NAME` in `DWM.CFG`: `hercules`, `cga`, `olivetti` (M24/6300, 640 x 400), `t3100` (Toshiba T3100e), `ega`,
 `vga`, `svga800` (800 x 600 on an SVGA card; falls back to VGA), `genius` (728 x 1008) or `wyse700` (1280 x 800).
-All are black and white. A monochrome display adapter (MDA) has no graphics mode and cannot run the desktop.
+Hercules, CGA, Olivetti, T3100e, Genius and Wyse are black and white (dithered); EGA, VGA and `svga800` show 16
+colours; SVGA cards show 256 colours with `svga256` (detected) or `svga256-800`.
+
+**Colours.** The desktop starts in a Windows 95 style on dark blue. In the Control Panel, **Colours** changes the scheme
+and **Desktop** the background colour; [the design document](dos-multitasking.md#colour) lists the `DWM.CFG` keys and
+the `PANELS.PAL` palette file.
+
+A monochrome display adapter (MDA) has no graphics mode and cannot run the desktop.
 
 **Use a form as a program.** Make a DOS project with an LVGL form, then list its `src` folder in `apps.cfg` with the
 kind `lvgl` (copy it under the desktop project's `src`, or give its full path). The window takes the size of the

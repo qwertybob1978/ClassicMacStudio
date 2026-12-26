@@ -3,7 +3,7 @@ using System.Text;
 namespace ClassicMacIde.Core.Platforms.Dos;
 
 /// <summary>
-/// The MS-DOS desktop: a window manager on FreeRTOS and LVGL (<c>platforms/dos/desktop</c>) in which every program is a
+/// MS-DOS Panels, the DOS window system: a window manager on FreeRTOS and LVGL (<c>platforms/dos/desktop</c>) in which every program is a
 /// task in its own window. A project holds <c>src/apps.cfg</c>, the list of its programs; games are compiled from their
 /// ordinary sources with a window backend. See docs/dos-multitasking.md.
 /// </summary>
@@ -19,7 +19,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
 
     public string Id => PlatformId;
 
-    public string DisplayName => "MS-DOS Desktop (FreeRTOS multitasking)";
+    public string DisplayName => "MS-DOS Panels (FreeRTOS multitasking)";
 
     public string Description =>
         "A multitasking desktop for 8088/V20 PCs: windows, a menu bar, a Start menu, a Task Manager and a Control Panel, " +
@@ -35,17 +35,17 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
 
     public static IReadOnlyList<MacTargetProfile> Profiles { get; } = Array.AsReadOnly(new[]
     {
-        new MacTargetProfile(HerculesProfileId, "DOS desktop: 8088/V20, Hercules 720 x 348", MacArchitecture.Intel8088, 720, 348,
+        new MacTargetProfile(HerculesProfileId, "DOS Panels: 8088/V20, Hercules 720 x 348", MacArchitecture.Intel8088, 720, 348,
             DisplayColorMode.Monochrome, 1, TargetVerificationState.Candidate, graphicsBackendId: "hercules", isFullScreen: true)
         { PlatformId = PlatformId },
-        new MacTargetProfile(CgaProfileId, "DOS desktop: 8088/V20, CGA 640 x 200", MacArchitecture.Intel8088, 640, 200,
+        new MacTargetProfile(CgaProfileId, "DOS Panels: 8088/V20, CGA 640 x 200", MacArchitecture.Intel8088, 640, 200,
             DisplayColorMode.Monochrome, 1, TargetVerificationState.Candidate, graphicsBackendId: "cga", isFullScreen: true)
         { PlatformId = PlatformId },
     });
 
     public IReadOnlyList<RetroPlatformVersion> Versions { get; } =
     [
-        new RetroPlatformVersion("dos-desktop-8088", "MS-DOS desktop on 8088/V20 (640 KB)",
+        new RetroPlatformVersion("dos-desktop-8088", "MS-DOS Panels on 8088/V20 (640 KB)",
         [
             Hardware(Profiles[0], "Hercules 720x348, 1-bit hercules"),
             Hardware(Profiles[1], "CGA 640x200, 1-bit cga"),
@@ -106,7 +106,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
         ArgumentNullException.ThrowIfNull(profile);
         if (profile.PlatformId != PlatformId)
         {
-            throw new ArgumentException($"Profile '{profile.Id}' is not a DOS desktop profile.", nameof(profile));
+            throw new ArgumentException($"Profile '{profile.Id}' is not a DOS Panels profile.", nameof(profile));
         }
 
         if (templateId is not (DesktopTemplateId or SuiteTemplateId or LvglTemplateId))

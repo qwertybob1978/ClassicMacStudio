@@ -1,6 +1,6 @@
-# DOS desktop: multitasking design
+# DOS Panels: multitasking design
 
-The **DOS desktop** (platform id `dos-desktop`, sources in [`platforms/dos/desktop`](../platforms/dos/desktop)) is a
+**Panels**, the DOS window system (platform id `dos-desktop`, sources in [`platforms/dos/desktop`](../platforms/dos/desktop)) is a
 windowing environment for MS-DOS: FreeRTOS provides the tasks, LVGL 8.3 draws the windows, and every program is one
 task with one window. This document holds the lasting architecture and the stages not yet built.
 
@@ -14,7 +14,8 @@ task with one window. This document holds the lasting architecture and the stage
 | 4 | 386 protected mode and VESA modes | **not built** (design below) |
 | 5 | S3 acceleration | **not built** (design below) |
 | 6 | Existing games and applications in windows | four games, word processor, spreadsheet; the rest **not ported** |
-| 7 | Display drivers for the PC's video cards, 1-bit | built; Hercules, CGA, EGA, VGA, 800 x 600 tested in DOSBox |
+| 7 | Display drivers for the PC's video cards | built; Hercules, CGA, EGA, VGA, 800 x 600 tested in DOSBox |
+| 9 | Colour: dithered 1-bit, 16 and 256 colours, window schemes | built, tested in DOSBox |
 | 8 | DOS LVGL forms as programs | built, tested in DOSBox |
 
 ## Processor models and memory
@@ -60,7 +61,7 @@ returns addresses in the frame that are valid for that program's task. Rules:
 
 ## Displays
 
-The desktop is one bit per pixel. `DWM /v:NAME` or `video=NAME` in `DWM.CFG` overrides the detection.
+Every driver shows 1, 4 or 8 bits per pixel (see **Colour**). `DWM /v:NAME` or `video=NAME` in `DWM.CFG` overrides the detection.
 
 | Driver | Size | Cards (as PCem names them) | Tested |
 |---|---|---|---|
@@ -71,12 +72,34 @@ The desktop is one bit per pixel. `DWM /v:NAME` or `video=NAME` in `DWM.CFG` ove
 | `ega` | 640 x 350 | EGA, ATI EGA Wonder 800+, PC1640 | DOSBox (EGA) |
 | `vga` | 640 x 480 | VGA, PS/1 and every SVGA card | DOSBox |
 | `svga800` | 800 x 600 | SVGA cards: VBE mode 102h, mode 6Ah or the chip's own mode; not detected, ask for it | DOSBox (S3, ET3000, ET4000, Paradise) |
+| `svga256` | 640 x 480, 256 colours | SVGA with VBE mode 101h (S3 and others) or a Tseng ET4000; detected | DOSBox (S3, ET4000) |
+| `svga256-800` | 800 x 600, 256 colours | the same cards, VBE mode 103h; ask for it | DOSBox (S3, ET4000) |
 | `genius` | 728 x 1008 | MDSI Genius | not yet |
 | `wyse700` | 1280 x 800 | Wyse 700 | not yet |
 
 MDA is text only. The drivers not tested in DOSBox follow PCem's emulation of the card. A game's 704 x 336 native
 1-bit window needs a screen of that size, so on 640-pixel displays it shows its dithered picture; on CGA the Hercules
 build's larger game windows are cut off, so use the CGA profile there.
+
+## Colour
+
+| Depth | Drivers | What is shown |
+|---|---|---|
+| 1 bit | `hercules`, `cga`, `olivetti`, `t3100`, `genius`, `wyse700` | black and white; colours are reduced by ordered dithering |
+| 4 bit | `ega`, `vga`, `svga800` | the 16 Windows colours |
+| 8 bit | `svga256`, `svga256-800` | 256 colours |
+
+LVGL draws 8 bits per pixel, and a pixel's value is an index into one palette ([`dwm_color.h`](../platforms/dos/desktop/dwm_color.h)):
+0-15 the Windows colours, 16-231 a 6 x 6 x 6 colour cube, 232-254 greys, 255 white. Because values are indices,
+antialiasing is off and LVGL takes one of two colours where it would mix them. A file `PANELS.PAL` beside `DWM.EXE`
+(768 bytes: 256 x red, green, blue, 0-63 as the VGA DAC takes them) replaces the palette.
+
+The default **Windows 95** scheme has silver windows with a raised edge, navy title bars and a dark blue desktop.
+**Midnight** and **Contrast** are the others; 1-bit screens always use black and white. The Control Panel changes the
+scheme and the desktop colour. `DWM.CFG` takes `scheme=` and, as palette indices, `desktop=`, `face=`, `text=`,
+`light=`, `shadow=`, `title=`, `titletext=`, `titleoff=`, `titleofftext=`, `select=` and `selecttext=`.
+
+The surfaces of games and desktop applications are still 1-bit (white on black).
 
 ## Window manager
 
