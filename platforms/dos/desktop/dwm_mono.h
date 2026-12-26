@@ -8,6 +8,14 @@
  */
 #include "lvgl.h"
 
+#ifdef __amigaos__
+/* The Amiga shell draws through its own chunky to planar path: the packed rasteriser is never active there. */
+#define dwm_mono 0
+#define dwm_mono_install() ((void)0)
+#define dwm_mono_span(ctx, y, x1, x2, colour) ((void)0)
+#define dwm_mono_dots(ctx, y, x1, x2, colour, mask) ((void)0)
+#define dwm_mono_bits(ctx, y, x1, x2, row, origin) ((void)0)
+#else
 extern unsigned char dwm_mono;          /* 1: the draw buffer is packed, bit 7 leftmost, 1 = lit */
 
 /* Takes over LVGL's drawing and flushing when the display has one bit per pixel. Call after gui_initialize(). */
@@ -19,5 +27,6 @@ void dwm_mono_span(lv_draw_ctx_t *ctx, int y, int x1, int x2, lv_color_t colour)
 void dwm_mono_dots(lv_draw_ctx_t *ctx, int y, int x1, int x2, lv_color_t colour, unsigned char mask);
 /* Pixels x1 .. x2 of line y from a 1-bit row whose bit 0x80 of byte 0 is at screen column origin. */
 void dwm_mono_bits(lv_draw_ctx_t *ctx, int y, int x1, int x2, const unsigned char __far *row, int origin);
+#endif
 
 #endif

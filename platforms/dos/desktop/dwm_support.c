@@ -12,9 +12,11 @@
  *   quit              close the programs and return to DOS
  *   settle N, mark L  drawing times, see dwm_bench.c
  */
+#ifndef __amigaos__
 #include <conio.h>
 #include <dos.h>
 #include <i86.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
