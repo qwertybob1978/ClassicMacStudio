@@ -16,6 +16,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
     public const string SuiteTemplateId = "desktop-suite";
     public const string LvglTemplateId = "desktop-lvgl";
     public const string GamesTemplateId = "desktop-games";
+    public const string MusicTemplateId = "desktop-music";
     public const string AppsFile = "apps.cfg";
 
     public string Id => PlatformId;
@@ -81,6 +82,10 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
                     "The desktop plus graphical games, each in its own window and task: six run, ten more are in the project " +
                     "and are switched on in apps.cfg.",
                     RetroSoftwareType.Desktop),
+                new RetroProjectTemplate(MusicTemplateId, "Multitasking desktop with Tracker and Tune Deck",
+                    "The desktop plus a graphical Tracker and the Tune Deck music player on the sound card of the Control Panel, " +
+                    "with the bundled songs as editable sound documents.",
+                    RetroSoftwareType.Desktop),
             ];
 
     public DesignerWidgetRegistry CreateWidgetRegistry() => new([]);
@@ -137,7 +142,7 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
             throw new ArgumentException($"Profile '{profile.Id}' is not a DOS Panels profile.", nameof(profile));
         }
 
-        if (templateId is not (DesktopTemplateId or SuiteTemplateId or LvglTemplateId or GamesTemplateId))
+        if (templateId is not (DesktopTemplateId or SuiteTemplateId or LvglTemplateId or GamesTemplateId or MusicTemplateId))
         {
             throw new ArgumentException($"Unknown template '{templateId}'.", nameof(templateId));
         }
@@ -218,6 +223,17 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
             }
         }
 
+        if (templateId == MusicTemplateId)
+        {
+            foreach (var (name, content) in Sound.DosPanelsMusic.SourceFiles())
+            {
+                files[name] = content;
+            }
+
+            apps.AppendLine("tracker|Tracker|builtin||1536|0");
+            apps.AppendLine("deck|Tune Deck|builtin||1536|0");
+        }
+
         files[AppsFile] = apps.ToString();
         var project = new ClassicMacProject(projectName, profile.Id, projectName, [], "MainForm", null,
             new MacFormProperties { ShowTitleBar = false }, null, PlatformId);
@@ -245,10 +261,13 @@ public sealed class DosDesktopRetroPlatform : IDesignerPlatform
         }
     }
 
-    /// <summary>Nothing is generated: the desktop's sources are the runtime's, the programs' are in the project.</summary>
+    /// <summary>
+    /// The desktop's sources are the runtime's and the programs' are in the project; only the song files of a project with
+    /// the Tracker and Tune Deck are made from its sound documents.
+    /// </summary>
     public IReadOnlyList<string> WriteGeneratedSources(ClassicMacProject project, string projectDirectory)
     {
         ArgumentNullException.ThrowIfNull(project);
-        return [];
+        return Sound.DosPanelsMusic.Refresh(projectDirectory, SourceFolderName);
     }
 }

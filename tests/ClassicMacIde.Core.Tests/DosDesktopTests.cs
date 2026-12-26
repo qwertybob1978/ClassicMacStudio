@@ -17,7 +17,7 @@ public sealed class DosDesktopTests
         Assert.Equal(platform.TargetProfiles.Select(profile => profile.Id), version.Hardware.Select(hardware => hardware.Id));
         Assert.All(version.Hardware, hardware => Assert.Equal(
             [DosDesktopRetroPlatform.DesktopTemplateId, DosDesktopRetroPlatform.SuiteTemplateId, DosDesktopRetroPlatform.LvglTemplateId,
-                DosDesktopRetroPlatform.GamesTemplateId],
+                DosDesktopRetroPlatform.GamesTemplateId, DosDesktopRetroPlatform.MusicTemplateId],
             platform.GetTemplates(version, hardware, RetroSoftwareType.Desktop).Select(template => template.Id)));
     }
 

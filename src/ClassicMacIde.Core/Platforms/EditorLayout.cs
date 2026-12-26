@@ -468,6 +468,8 @@ public static class EditorLayouts
     public static IReadOnlyList<string> ProjectEditors(string projectDirectory)
     {
         var editors = new List<string>();
+        // The songs of an MS-DOS Panels project with the Tracker and Tune Deck windows.
+        if (DosPanelsMusic.IsMusicProject(Path.Combine(projectDirectory, GameWorkspace.SourceFolder))) editors.Add(EditorIds.Sound);
         var assets = Path.Combine(projectDirectory, GameWorkspace.AssetsFolder);
         if (!Directory.Exists(assets)) return editors;
         bool Has(string extension) => Directory.EnumerateFiles(assets, "*" + extension, SearchOption.AllDirectories).Any();

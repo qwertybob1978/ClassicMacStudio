@@ -30,3 +30,12 @@ link           link
 play           play_arrow
 stop           stop
 widgets        widgets
+tracker        music_note
+deck           queue_music
+pause          pause
+prev           skip_previous
+next           skip_next
+repeat         repeat
+volume         volume_up
+left           chevron_left
+right          chevron_right

@@ -39,6 +39,10 @@ void dwm_settings_load(void)
     char line[64];
     int i;
     dwm_settings.sound_card = -1;
+    strcpy(dwm_settings.music_card, "blaster");
+    dwm_settings.music_port = 0;
+    dwm_settings.music_irq = dwm_settings.music_dma = -1;
+    dwm_settings.music_rate = 0;
     for (i = 0; i < DWM_COLOURS; ++i) dwm_settings.colour[i] = -1;
     if (file == NULL) return;
     while (fgets(line, sizeof line, file) != NULL) {
@@ -46,6 +50,11 @@ void dwm_settings_load(void)
         else if (strncmp(line, "sound=", 6) == 0) dwm_settings.sound = atoi(line + 6);
         else if (strncmp(line, "pattern=", 8) == 0) dwm_settings.pattern = atoi(line + 8);
         else if (strncmp(line, "card=", 5) == 0) dwm_settings.sound_card = atoi(line + 5);
+        else if (strncmp(line, "music=", 6) == 0) sscanf(line + 6, "%13s", dwm_settings.music_card);
+        else if (strncmp(line, "port=", 5) == 0) dwm_settings.music_port = (int)strtol(line + 5, NULL, 16);
+        else if (strncmp(line, "irq=", 4) == 0) dwm_settings.music_irq = atoi(line + 4);
+        else if (strncmp(line, "dma=", 4) == 0) dwm_settings.music_dma = atoi(line + 4);
+        else if (strncmp(line, "rate=", 5) == 0) dwm_settings.music_rate = atoi(line + 5);
         else if (strncmp(line, "video=", 6) == 0) sscanf(line + 6, "%11s", dwm_settings.video);
         else if (strncmp(line, "scheme=", 7) == 0) dwm_settings.scheme = atoi(line + 7);
         else {
@@ -68,6 +77,8 @@ void dwm_settings_save(void)
         fprintf(file, "clock12=%d\nsound=%d\npattern=%d\ncard=%d\nvideo=%s\n", dwm_settings.clock12, dwm_settings.sound,
                 dwm_settings.pattern, dwm_settings.sound_card, dwm_settings.video);
         fprintf(file, "scheme=%d\n", dwm_settings.scheme);
+        fprintf(file, "music=%s\nport=%x\nirq=%d\ndma=%d\nrate=%d\n", dwm_settings.music_card, dwm_settings.music_port,
+                dwm_settings.music_irq, dwm_settings.music_dma, dwm_settings.music_rate);
         {
             int i;
             for (i = 0; i < DWM_COLOURS; ++i)
@@ -132,6 +143,7 @@ static void write_stats(const char *name)
                         dwm_slots[i].ems_used, dwm_slots[i].ems_handle);
         fprintf(file, "free_memory=%lu\nems=%d pages=%u free=%u frame=%04X\nsound=%s\n", free_bytes, dwm_ems_present(),
                 pages, free_pages, frame, dwm_sound_name(dwm_settings.sound_card));
+        if (dwm_music_report != NULL) dwm_music_report(file);
         fclose(file);
     }
     (void)xTaskResumeAll();

@@ -75,6 +75,7 @@ typedef struct SongState {
 
 extern SongState song_state;
 extern VoiceTick voice_tick[TRACKS];
+extern unsigned char seq_volume;                  /* master volume, 0..64 */
 
 void seq_reset(int order);
 void seq_tick(void);                              /* advances one tick and fills voice_tick */
@@ -100,8 +101,7 @@ void timer_stop(void);
 
 int cpu_class(void);                              /* 0 = 8086/186, 2 = 286, 3 = 386 or better */
 
-/* ---- main.c ---- */
-/* "C-4 01 A0F": a pattern cell of five bytes as ten characters and a zero. */
+/* "C-4 01 A0F": a pattern cell of five bytes as ten characters and a zero (dosplayer.c). */
 void format_cell(char* to, const unsigned char __far* cell);
 
 /* ---- dosherc.c and dosvga.c: the tracker's own graphics screens ---- */

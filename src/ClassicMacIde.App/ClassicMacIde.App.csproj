@@ -47,6 +47,7 @@
     <EmbeddedResource Include="..\..\docs\development.md" LogicalName="Help/docs/development.md" />
     <EmbeddedResource Include="..\..\docs\spreadsheet-formulas.md" LogicalName="Help/docs/spreadsheet-formulas.md" />
     <EmbeddedResource Include="..\..\docs\dos-multitasking.md" LogicalName="Help/docs/dos-multitasking.md" />
+    <EmbeddedResource Include="..\..\docs\amiga-panels.md" LogicalName="Help/docs/amiga-panels.md" />
     <EmbeddedResource Include="..\..\docs\compatibility-matrix.md" LogicalName="Help/docs/compatibility-matrix.md" />
     <EmbeddedResource Include="..\..\docs\high-resolution-matrix.md" LogicalName="Help/docs/high-resolution-matrix.md" />
     <EmbeddedResource Include="..\..\docs\serial-agent-deployment.md" LogicalName="Help/docs/serial-agent-deployment.md" />
