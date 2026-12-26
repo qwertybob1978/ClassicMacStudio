@@ -25,6 +25,9 @@ public sealed class DosHiResTests
     public static TheoryData<string> Games =>
         [.. Offered().Where(id => id.EndsWith("+gfx", StringComparison.Ordinal))];
 
+    public static TheoryData<string> Programs =>
+        [.. Offered().Where(id => id.EndsWith("+gfx", StringComparison.Ordinal)), SpreadsheetApp.TemplateId, WordProcessorTemplate.TextTemplateId];
+
     [Fact]
     public void TheProfileOffersTheGamesWithNativeArtAndTheApplications()
     {
@@ -85,14 +88,14 @@ public sealed class DosHiResTests
     }
 
     [Theory]
-    [MemberData(nameof(Games))]
-    public async Task EveryGameBuildsWithOpenWatcom(string id)
+    [MemberData(nameof(Programs))]
+    public async Task EveryProgramBuildsWithOpenWatcom(string id)
     {
         var watcom = Environment.GetEnvironmentVariable("WATCOM") is { Length: > 0 } set ? set : @"C:\WATCOM";
         if (!OperatingSystem.IsWindows() || !Directory.Exists(watcom)) return;
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root!.FullName, "ClassicMacIde.slnx"))) root = root.Parent;
-        var work = Path.Combine(root.FullName, ".local-tools", "compile-tests", "hires-" + id[..^4]);
+        var work = Path.Combine(root.FullName, ".local-tools", "compile-tests", "hires-" + id.Replace('+', '-'));
         if (Directory.Exists(work)) Directory.Delete(work, true);
         ExampleGames.Create("dos-x86", id, work, Profile);
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe")

@@ -31,6 +31,7 @@ lives; flak and ground collisions cost armour and lives. The mark under the airc
 | MS-DOS, VGA (386) | 256 x 192 canvas in mode 13h |
 | MS-DOS, Hercules | native 720 x 348 with its own 1-bit art; needs a fast machine (see below) |
 | Macintosh Plus and SE | native 512 x 342 with the 1-bit art |
+| Atari ST and STE, monochrome monitor | native 640 x 400 with the 1-bit art |
 | Other Macintosh, Amiga | 256 x 192 canvas |
 
 CGA and the 8-bit machines are not offered: the scrolling picture is too slow there.

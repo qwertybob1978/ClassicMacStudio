@@ -146,7 +146,7 @@ static void gauge(unsigned char col, unsigned char row, const char *label, long 
 static void draw_hud(void)
 {
     /* The first text row wholly below the view; the 1-bit screens leave a blank line between the rows. */
-    unsigned char row = (unsigned char)((BOTTOM + 7) / 8), gap = FLIGHT_MONO ? 2 : 1;
+    unsigned char row = (unsigned char)((BOTTOM + (FLIGHT_MONO ? 8 : 7)) / 8), gap = FLIGHT_MONO ? 2 : 1;
     unsigned char step = !FLIGHT_MONO ? 8 : FLIGHT_W > 600 ? 15 : 12;
     char line[24], *at;
     short height = (short)(FLIGHT_MONO ? plane_alt * 3 : plane_alt), span = (short)(rule(RULES_ceiling) * (FLIGHT_MONO ? 3 : 1));

@@ -666,6 +666,7 @@ public sealed class EditorLayoutTests
     [InlineData("mac")]
     [InlineData("dos-x86")]
     [InlineData("amiga")]
+    [InlineData("atari-st")]
     public void TheFlightGamesShowTheEditorsOfTheirContent(string platform)
     {
         var space = EditorLayouts.Resolve(platform, ProjectKind.Game, GameProfile.SpaceTrader, EditorPrefs.Empty);
@@ -802,6 +803,40 @@ public sealed class EditorLayoutTests
             Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "sprites"), "depot_hires.cmsprites"));
             var profile = GameProfile.Detect(directory, "src");
             Assert.True(EditorLayouts.Resolve("dos-x86", ProjectKind.Game, profile, EditorPrefs.Empty, "dos-80386-vga-hires").Sprites);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public void AHighResolutionColourMacGameShowsTheSpriteEditorForItsNativeArt()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "layout-machires-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ExampleGames.Create("mac", "depot-shift+gfx", directory, "mac-lc-iii-68k");
+            Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "sprites"), "depot_hires.cmsprites"));
+            var profile = GameProfile.Detect(directory, "src");
+            Assert.True(EditorLayouts.Resolve("mac", ProjectKind.Game, profile, EditorPrefs.Empty, "mac-lc-iii-68k").Sprites);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public void AHighResolutionArchimedesGameShowsTheSpriteEditorForItsNativeArt()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "layout-archires-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ExampleGames.Create("archimedes", "depot-shift+gfx", directory, "arc-a440-vga");
+            Assert.NotEmpty(Directory.GetFiles(Path.Combine(directory, "assets", "sprites"), "depot_hires.cmsprites"));
+            var profile = GameProfile.Detect(directory, "src");
+            Assert.True(EditorLayouts.Resolve("archimedes", ProjectKind.Game, profile, EditorPrefs.Empty, "arc-a440-vga").Sprites);
         }
         finally
         {

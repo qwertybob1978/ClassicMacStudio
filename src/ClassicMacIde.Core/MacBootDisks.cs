@@ -29,7 +29,7 @@ public static class MacBootDisks
         new(SystemSevenFiveFive, "System 7.5.5 full install (2 GB)",
             new HashSet<string>(StringComparer.Ordinal)
             {
-                "mac-se-68k", "mac-plus-68k", "mac-color-classic-68k", "mac-powerbook-165c-68k",
+                "mac-se-68k", "mac-plus-68k", "mac-color-classic-68k", "mac-powerbook-165c-68k", "mac-lc-iii-68k",
             }),
         new(SystemSevenZeroOne, "System 7.0.1 minimal install (boots only on Mac Plus ROMs)",
             new HashSet<string>(StringComparer.Ordinal) { "mac-plus-68k" }),
@@ -42,6 +42,7 @@ public static class MacBootDisks
         "mac-plus-68k" => "128KB ROMs/1986-03 - 4D1F8172 - MacPlus v3.ROM",
         "mac-color-classic-68k" => "1MB ROMs/1993-02 - ECD99DC0 - Color Classic.ROM",
         "mac-powerbook-165c-68k" => "1MB ROMs/1992-10 - E33B2724 - Powerbook 160 & 165 & 165c & 180 & 180c.ROM",
+        "mac-lc-iii-68k" => "1MB ROMs/1993-02 - ECBBC41C - Mac LC III.ROM",
         _ => null,
     };
 

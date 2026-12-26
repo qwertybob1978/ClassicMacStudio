@@ -54,10 +54,16 @@ For a game, follow [Depot Shift on the Atari ST](../../tutorial/guides/atari-st-
 - **Monochrome monitor:** the text editions, in 16 x 16 pixel cells, and the graphical editions, which use the whole
   640 x 400 screen with native 1-bit art. **Mars Conquest** has its own art. The other games use the 1-bit pictures of
   the Macintosh editions (16 x 14 pixel cells, a 512 x 336 playfield centred on the screen), stored as
-  `assets/sprites/<game>_mac.cmsprites`; edit them in the Sprites editor and build again. Games without such art (HCM,
-  Lantern Reach, Thistle Raid) have no monochrome graphical edition. Colour art is never dithered for this screen.
+  `assets/sprites/<game>_mac.cmsprites`; edit them in the Sprites editor and build again. **Lantern Reach** and **Thistle Raid** use the whole 640 x 400 screen with their
+  1-bit drawing and, for Thistle Raid, the 1-bit art of `assets/sprites/thistle_mono.cmsprites` at its real size; they
+  are played with the keyboard and show no pointer, and they are not offered for the colour monitor. HCM has no
+  monochrome graphical edition. Colour art is never dithered for this screen.
 
 ![Depot Shift on the monochrome monitor](../images/games/depot-atari-st-mono-hires.png)
+
+![Thistle Raid on the monochrome monitor](../images/games/thistle-raid-atari-st-mono.png)
+
+![Lantern Reach on the monochrome monitor](../images/games/lantern-reach-atari-st-mono.png)
 
 ![Mars Conquest on the monochrome monitor](../images/platforms/atari-st-mars-mono.png)
 

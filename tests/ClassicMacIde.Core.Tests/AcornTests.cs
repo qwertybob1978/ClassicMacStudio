@@ -28,7 +28,7 @@ public sealed class AcornTests : IDisposable
     public void TheCatalogOffersBothPlatformsWithTheirProfilesAndTemplates()
     {
         var catalog = RetroPlatformCatalog.CreateDefault();
-        Assert.Equal(["arc-a3000", "arc-a440"], catalog.Get("archimedes").Versions[0].Hardware.Select(item => item.Id));
+        Assert.Equal(["arc-a3000", "arc-a440", "arc-a440-vga"], catalog.Get("archimedes").Versions[0].Hardware.Select(item => item.Id));
         Assert.Equal(["riscpc-610", "riscpc-sa", "a7000", "riscpc-hires"], catalog.Get("riscpc").Versions[0].Hardware.Select(item => item.Id));
         foreach (var (platform, profile) in new[] { ("archimedes", "arc-a3000"), ("riscpc", "riscpc-610") })
         {
@@ -171,6 +171,7 @@ public sealed class AcornTests : IDisposable
     /// </summary>
     [Theory]
     [InlineData("archimedes", "arc-a3000")]
+    [InlineData("archimedes", "arc-a440-vga")]
     [InlineData("riscpc", "riscpc-610")]
     [InlineData("riscpc", "riscpc-hires")]
     public void EveryTemplateCompilesAndLinksWhenACompilerIsNamed(string platformId, string profileId)

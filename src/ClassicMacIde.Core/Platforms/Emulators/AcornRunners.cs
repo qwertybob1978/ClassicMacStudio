@@ -55,10 +55,11 @@ public sealed class ArcEmRunner : IEmulatorRunner
         var template = Path.Combine(emulator, "hexcmos");
         if (File.Exists(template))
         {
-            File.WriteAllText(Path.Combine(folder, "hexcmos"), PatchCmos(File.ReadAllText(template)));
+            File.WriteAllText(Path.Combine(folder, "hexcmos"),
+                PatchCmos(File.ReadAllText(template), request.Profile.Id == AcornComputers.A440Vga));
         }
 
-        var a440 = request.Profile.Id == AcornComputers.A440;
+        var a440 = request.Profile.Id is AcornComputers.A440 or AcornComputers.A440Vga;
         return new EmulatorLaunch(executable,
             ["--processor", a440 ? "ARM3" : "ARM2", "--memory", a440 ? "4M" : "2M", "--rom", rom,
                 "--extnromdir", Path.Combine(emulator, "extnrom"), "--hostfsdir", Path.Combine(folder, "hostfs")],
@@ -74,15 +75,16 @@ public sealed class ArcEmRunner : IEmulatorRunner
 
     /// <summary>
     /// The emulator's CMOS memory (one hexadecimal byte per line) set up to boot the floppy: boot on, one floppy drive,
-    /// no hard disc, and the check byte that makes RISC OS accept it.
+    /// no hard disc, optionally a VGA monitor, and the check byte that makes RISC OS accept it.
     /// </summary>
-    public static string PatchCmos(string cmos)
+    public static string PatchCmos(string cmos, bool vgaMonitor = false)
     {
         var bytes = cmos.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .Select(line => byte.Parse(line, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToArray();
         if (bytes.Length < 240) return cmos;
         bytes[0x10] |= 0x10;            // boot at start-up
         bytes[0x87] = 0x01;             // ADFS: one floppy drive, no hard discs
+        if (vgaMonitor) bytes[0x85] = (byte)(bytes[0x85] & ~0x7C | 3 << 2);   // *Configure MonitorType 3 (VGA)
         var sum = 0;
         for (var i = 0; i < 239; i++) sum += bytes[i];
         bytes[239] = (byte)(sum + 1);

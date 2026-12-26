@@ -34,6 +34,7 @@ A destroyed raider pays a bounty and leaves a pod of ore that you can fly into.
 | MS-DOS, VGA (386) | 256 x 192 canvas in mode 13h |
 | MS-DOS, Hercules | native 720 x 348, full screen, 1-bit; use a 286 or, better, a 386 |
 | Macintosh Plus and SE | native 512 x 342, 1-bit |
+| Atari ST and STE, monochrome monitor | native 640 x 400, 1-bit |
 | Other Macintosh, Amiga | 256 x 192 canvas |
 
 CGA is not offered (8088 machines, and the colours dither to an unreadable picture in 640 x 200). The 8-bit machines are

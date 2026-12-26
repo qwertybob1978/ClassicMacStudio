@@ -213,7 +213,8 @@ public static class MacTargetProfiles
                 480,
                 DisplayColorMode.Color,
                 8,
-                TargetVerificationState.Candidate),
+                TargetVerificationState.Candidate,
+                [MacEmulator.BasiliskII]),
             new(
                 "power-mac-6100-ppc",
                 "Power Macintosh 6100 (candidate)",

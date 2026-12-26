@@ -72,8 +72,12 @@ void retro_gfx_present(void)
         st_dirty_top = ST_H;
         st_dirty_bottom = -1;
     }
+#ifndef MONO_NO_POINTER      /* keyboard games show no pointer */
     st_draw_pointer(x, y);
     st_pointer_row = y;
+#else
+    (void)x; (void)y;
+#endif
 }
 
 int retro_gfx_open(const char *title)

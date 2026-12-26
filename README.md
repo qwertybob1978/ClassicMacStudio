@@ -177,7 +177,7 @@ machines, and on the Amiga can also draw real widgets.
 
 - **Mars Conquest**: a six-mission real-time strategy campaign, each mission with its own map and objective, for Macintosh, DOS, Amiga, C64 (also Ultimate) and Apple IIe, with native 1-bit Hercules and Macintosh editions ([manual](docs/games/types/strategy/rts/mars-conquest.md)).
 - **Ridgefall**: a first person shooter in a bump-mapped landscape for MS-DOS VGA, 386 or better ([manual](docs/games/types/shooter/first-person/ridgefall.md)).
-- **Lantern Reach** (wireframe space trading and combat) and **Thistle Raid** (diagonal bomber) for DOS VGA and Hercules, Amiga and Macintosh ([Lantern Reach](docs/games/types/simulation/space/lantern-reach.md), [Thistle Raid](docs/games/types/shooter/shoot-em-up/thistle-raid.md)).
+- **Lantern Reach** (wireframe space trading and combat) and **Thistle Raid** (diagonal bomber) for DOS VGA and Hercules, Amiga, Macintosh and the Atari ST monochrome monitor ([Lantern Reach](docs/games/types/simulation/space/lantern-reach.md), [Thistle Raid](docs/games/types/shooter/shoot-em-up/thistle-raid.md)).
 - **Amiga high-resolution Workbench editions** (Kickstart 3.1, 640 x 512 interlaced): 23 games with colour art drawn at that size, plus the word processor and spreadsheet ([guide](docs/platforms/amiga.md#high-resolution-workbench-editions), [matrix](docs/high-resolution-matrix.md)).
 - **DOS VGA 640 x 480 editions** (mode 12h, 16 colours, 386 or later): the portable games with native 16 x 16 art in a 512 x 384 field, plus the spreadsheet and the text word processor ([guide](docs/platforms/dos-pc.md#vga-640-x-480-games)).
 
@@ -185,6 +185,10 @@ machines, and on the Amiga can also draw real widgets.
 - **Risc PC 640 x 480 editions** (mode 28): the same games with their native 16 x 16 art ([guide](docs/platforms/archimedes.md#high-resolution-games-risc-pc)).
 
   ![Depot Shift on a Risc PC at 640 x 480](docs/images/games/depot-riscpc-hires.png)
+- **Archimedes 640 x 480 editions** (mode 28, A440 with a VGA monitor) of the same games ([guide](docs/platforms/archimedes.md#high-resolution-games-archimedes-with-vga-monitor)).
+- **Colour Macintosh 640 x 480 editions** (Mac II and LC III profiles): the same games with their native 16 x 16 art ([guide](docs/platforms/macintosh.md#high-resolution-games-colour-mac-640-x-480)).
+
+  ![Depot Shift on a colour Macintosh at 640 x 480](docs/images/games/depot-mac-hires.png)
 - **Amiga Workbench editions**: every Amiga game, the word processor and the spreadsheet can be made as windows on the Workbench screen (A500 and A1200), with menus and requesters, on a small documented C window library ([guide](docs/platforms/amiga.md#workbench-window-editions)).
 - **Native 1-bit screens**: the portable games (all but HCM) use the whole Hercules (720 x 348) and compact Macintosh (512 x 342) screen with 1-bit pictures of their own, editable in the Sprites editor.
 - **HCM**: a museum mystery with photographs converted for each machine ([manual](docs/games/types/adventure/investigation/hcm.md)).
