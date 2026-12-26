@@ -3,6 +3,11 @@
 This manual explains how to do things in the IDE. For architecture, file formats and extension points see the
 [developer manual](developerManual.md). The [example gallery](platforms-and-examples.md) shows the same game across several targets.
 
+## Learn to program
+
+If you are new to programming, or to this kind of work, start with the [courses](courses/README.md). They use MS-DOS
+projects made with this IDE and DOSBox.
+
 ## Install and start
 
 Run the Windows x64 setup executable and open **ClassicStudio** from the Start menu. To open a `.cmideproj` file from

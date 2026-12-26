@@ -166,7 +166,7 @@ view and `main.c`.
 ## Where to go next
 
 - [Course 3: FreeRTOS in depth](../03-freertos/README.md) if you want to write programs that do several things at once.
-- Course 5: from requirements to testing if you want to plan and test software
+- [Course 5: from requirements to testing](../05-requirements-testing/README.md) if you want to plan and test software
   in a team.
 
 ## Further reading

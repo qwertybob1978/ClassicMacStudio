@@ -7,6 +7,8 @@
 - [Installing tools](installing-tools.md) covers the tool installer and configuring tool paths.
 - [User manual](userManual.md) explains the wizard, workspace, editors and build commands.
 - [RetroBASIC reference](retrobasic-reference.md) describes the BASIC that is compiled for the retro machines.
+- [Courses](courses/README.md) are five chapter-by-chapter courses: C, RetroBASIC, FreeRTOS, game design, requirements and testing.
+- [C coding standard](coding-standard.md) gives the rules for C code in the courses and new code.
 - [Sound tutorial](sound-tutorial.md) arranges a public-domain song over eight SIDs and plays it in a game.
 - [Tutorials](../tutorial/README.md) maps the Macintosh walkthroughs to their editable sample projects.
 - [Notepad tutorial](../tutorial/guides/classic-mac-for-dummies-1-notepad.md) builds a note editor with save and load.
