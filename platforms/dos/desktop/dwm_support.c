@@ -10,6 +10,7 @@
  *   dump FILE         the screen as a PBM picture
  *   stats FILE        tasks, memory and sound as text
  *   quit              close the programs and return to DOS
+ *   settle N, mark L  drawing times, see dwm_bench.c
  */
 #ifndef __amigaos__
 #include <conio.h>
@@ -23,10 +24,15 @@
 #include "gui.h"
 #include "dwm_internal.h"
 #include "dwm_video.h"
+#include "dwm_bench.h"
+#ifndef __amigaos__
+#include "dwm_video.h"
+#endif
 
 static FILE *script;
 static TickType_t script_until;
 static int script_waiting;
+static unsigned script_settle;
 #define DRAG_HOLD 12     /* passes held still at the start: LVGL looks at the pointer every 55 ms */
 
 static int drag_button;
@@ -143,6 +149,9 @@ static void write_stats(const char *name)
                         dwm_slots[i].ems_used, dwm_slots[i].ems_handle);
         fprintf(file, "free_memory=%lu\nems=%d pages=%u free=%u frame=%04X\nsound=%s\n", free_bytes, dwm_ems_present(),
                 pages, free_pages, frame, dwm_sound_name(dwm_settings.sound_card));
+#ifndef __amigaos__
+        fprintf(file, "accelerated=%d\n", dwm_video_accelerated());
+#endif
         if (dwm_music_report != NULL) dwm_music_report(file);
         fclose(file);
     }
@@ -192,6 +201,10 @@ void dwm_script_step(void)
         gui_mouse_inject(&mouse);
         return;
     }
+    if (script_settle) {
+        if (!dwm_bench_settled(script_settle)) return;
+        script_settle = 0;
+    }
     if (script_waiting) {
         if ((TickType_t)(script_until - xTaskGetTickCount()) < 0x8000U && script_until != xTaskGetTickCount()) return;
         script_waiting = 0;
@@ -207,6 +220,10 @@ void dwm_script_step(void)
     if (strcmp(command, "wait") == 0 && sscanf(line, "%*s %d", &a) == 1) {
         script_until = (TickType_t)(xTaskGetTickCount() + a);
         script_waiting = 1;
+    } else if (strcmp(command, "settle") == 0 && sscanf(line, "%*s %d", &a) == 1) {
+        script_settle = (unsigned)a;
+    } else if (strcmp(command, "mark") == 0 && sscanf(line, "%*s %63s", word) == 1) {
+        dwm_bench_mark(word);
     } else if (strcmp(command, "key") == 0 && sscanf(line, "%*s %63s", word) == 1) {
         dwm_key(key_code(word));
     } else if (strcmp(command, "click") == 0 && sscanf(line, "%*s %d %d", &a, &b) == 2) {

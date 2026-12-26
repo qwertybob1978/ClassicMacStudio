@@ -63,31 +63,35 @@ static void *row_label[64], *row_icon[64], *path_label, *status_label, *yes_butt
 static int drive_exists(int drive)                    /* 1 = A: */
 {
     union REGS r;
-    r.x.ax = 0x4409;                                  /* is the device remote: fails for a drive there is not */
+    r.w.ax = 0x4409;                                  /* is the device remote: fails for a drive there is not */
     r.h.bl = (unsigned char)drive;
     DOS_BEGIN;
     intdos(&r, &r);
     DOS_END;
-    return !r.x.cflag;
+    return !r.w.cflag;
 }
 
 /* The canonical form of a path, so that two spellings of one file compare equal (DOS 3). */
 static void canonical(const char *path, char *out)
 {
+#if defined(__386__)
+    strcpy(out, path);                               /* the extender does not pass int 21h 60h on */
+#else
     union REGS r;
     struct SREGS s;
     const char __far *from = path;
     char __far *to = out;
     segread(&s);
     s.ds = FP_SEG(from);
-    r.x.si = FP_OFF(from);
+    r.w.si = FP_OFF(from);
     s.es = FP_SEG(to);
-    r.x.di = FP_OFF(to);
+    r.w.di = FP_OFF(to);
     r.h.ah = 0x60;
     DOS_BEGIN;
     intdosx(&r, &r, &s);
     DOS_END;
-    if (r.x.cflag) strcpy(out, path);
+    if (r.w.cflag) strcpy(out, path);
+#endif
 }
 
 static int find_first(const char *pattern, struct find_t *found)

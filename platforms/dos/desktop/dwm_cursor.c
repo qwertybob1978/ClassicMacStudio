@@ -4,6 +4,7 @@
  */
 #include "lvgl.h"
 #include "dwm_cursor.h"
+#include "dwm_mono.h"
 
 typedef struct Shape {
     unsigned char hot_x, hot_y;
@@ -53,6 +54,12 @@ static void on_draw(lv_event_t *e)
             lv_coord_t at_x = (lv_coord_t)(area.x1 + x);
             lv_color_t *out;
             if (at_x < ctx->clip_area->x1 || at_x > ctx->clip_area->x2 || (row[x] != '#' && row[x] != '.')) continue;
+            if (dwm_mono) {
+                lv_color_t colour;
+                colour.full = (unsigned char)(row[x] == '#' ? 0 : 255);
+                dwm_mono_span(ctx, at_y, at_x, at_x, colour);
+                continue;
+            }
             out = (lv_color_t *)ctx->buf + (unsigned)(at_y - ctx->buf_area->y1) * (unsigned)width +
                   (unsigned)(at_x - ctx->buf_area->x1);
             out->full = (unsigned char)(row[x] == '#' ? 0 : 255);

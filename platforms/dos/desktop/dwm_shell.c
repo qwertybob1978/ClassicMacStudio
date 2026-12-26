@@ -23,6 +23,11 @@
 #include "dwm_video.h"
 #include "dwm_cursor.h"
 #include "dwm_icon.h"
+#include "dwm_bench.h"
+#include "dwm_mono.h"
+#if defined(__386__)
+#include "port32/flat.h"
+#endif
 
 /* ---- state ------------------------------------------------------------------------------------------------ */
 
@@ -92,6 +97,9 @@ void *dwm_lv_realloc(void *block, size_t size)
 #ifndef __amigaos__
 /* Free conventional memory in bytes: what the far heap can still hand out, found by allocating and releasing blocks
  * (the heap holds all memory DOS has, so there is no list to ask). */
+#if defined(__386__)
+unsigned long dwm_free_memory(void) { return flat_free_memory(); }
+#else
 unsigned long dwm_free_memory(void)
 {
     static void __far *blocks[48];
@@ -112,6 +120,7 @@ unsigned long dwm_free_memory(void)
     (void)xTaskResumeAll();
     return bytes;
 }
+#endif
 
 /* ---- run time statistics ----------------------------------------------------------------------------------- */
 
@@ -290,6 +299,63 @@ static void outline_show(int x, int y, int width, int height)
     }
 }
 
+#ifndef __amigaos__
+/* Moves a window by copying its picture on the card (S3) and redrawing only what it uncovers, not the whole window
+ * twice. 0 when that cannot be done: no engine, the window partly off the screen, or something on top of it. */
+static int move_on_card(DwmWindow *window, int x, int y)
+{
+    lv_disp_t *disp = lv_disp_get_default();
+    lv_area_t old, strip;
+    lv_point_t pointer = { 0, 0 };
+    lv_indev_t *indev = lv_indev_get_act();
+    int width, height, dx, dy, i;
+
+    if (!dwm_video_accelerated() || window != dwm_top_window() || start_menu != NULL) return 0;
+    lv_obj_get_coords(window->frame, &old);
+    width = lv_area_get_width(&old);
+    height = lv_area_get_height(&old);
+    dx = x - old.x1;
+    dy = y - old.y1;
+    if (dx == 0 && dy == 0) return 0;
+    if (old.x1 < 0 || old.y1 < (int)screen_info.menu_height || old.x2 >= (int)screen_info.width
+        || old.y2 >= (int)screen_info.height) return 0;
+    if (x < 0 || x + width > (int)screen_info.width || y + height > (int)screen_info.height) return 0;
+
+    outline_remove();
+    lv_refr_now(disp);                                   /* the screen without the outline */
+    if (!dwm_video_move(old.x1, old.y1, width, height, x, y)) return 0;
+    lv_disp_enable_invalidation(disp, false);
+    lv_obj_set_pos(window->frame, (lv_coord_t)x, (lv_coord_t)y);
+    lv_obj_update_layout(window->frame);
+    lv_disp_enable_invalidation(disp, true);
+    /* What the window covered and no longer does: a strip beside and one above or below the new place. */
+    if (dx != 0) {
+        strip = old;
+        if (dx > 0) strip.x2 = (lv_coord_t)(LV_MIN(old.x2, x - 1));
+        else strip.x1 = (lv_coord_t)(LV_MAX(old.x1, x + width));
+        lv_obj_invalidate_area(lv_scr_act(), &strip);
+    }
+    if (dy != 0) {
+        strip = old;
+        if (dy > 0) strip.y2 = (lv_coord_t)(LV_MIN(old.y2, y - 1));
+        else strip.y1 = (lv_coord_t)(LV_MAX(old.y1, y + height));
+        lv_obj_invalidate_area(lv_scr_act(), &strip);
+    }
+    /* The pointer was part of the picture: redraw where it is and where its copy went. */
+    if (indev != NULL) lv_indev_get_point(indev, &pointer);
+    for (i = 0; i < 2; ++i) {
+        strip.x1 = (lv_coord_t)(pointer.x + i * dx - 16);
+        strip.y1 = (lv_coord_t)(pointer.y + i * dy - 16);
+        strip.x2 = (lv_coord_t)(strip.x1 + 32);
+        strip.y2 = (lv_coord_t)(strip.y1 + 32);
+        lv_obj_invalidate_area(lv_scr_act(), &strip);
+    }
+    return 1;
+}
+#else
+#define move_on_card(window, x, y) 0
+#endif
+
 static int sizing_edges;                  /* EDGE_*: a border is being dragged */
 static lv_point_t sizing_from;
 
@@ -327,7 +393,8 @@ static void on_title_drag(lv_event_t *e)
         outline_show(x, y, width, lv_obj_get_height(window->frame));
         return;
     }
-    if (outline[0] != NULL) lv_obj_set_pos(window->frame, x, y);      /* released after moving */
+    if (outline[0] != NULL && !move_on_card(window, x, y))
+        lv_obj_set_pos(window->frame, x, y);                                /* released after moving */
     outline_remove();
 }
 
@@ -455,10 +522,15 @@ static void on_client_draw(lv_event_t *e)
     if (clip.x2 - area.x1 >= window->surface_width) clip.x2 = (lv_coord_t)(area.x1 + window->surface_width - 1);
     if (clip.y2 - area.y1 >= window->surface_height) clip.y2 = (lv_coord_t)(area.y1 + window->surface_height - 1);
     buffer_width = lv_area_get_width(ctx->buf_area);
+    if (clip.x1 > clip.x2) return;
     for (y = clip.y1; y <= clip.y2; ++y) {
         const unsigned char __far *row = window->bits + (unsigned)(y - area.y1) * (unsigned)window->stride;
         lv_color_t *out = (lv_color_t *)ctx->buf + (unsigned)(y - ctx->buf_area->y1) * (unsigned)buffer_width +
                           (unsigned)(clip.x1 - ctx->buf_area->x1);
+        if (dwm_mono) {
+            dwm_mono_bits(ctx, y, clip.x1, clip.x2, row, area.x1);
+            continue;
+        }
         for (x = (lv_coord_t)(clip.x1 - area.x1); x <= clip.x2 - area.x1; ++x, ++out)
             out->full = (unsigned char)(((row[x >> 3] >> (7 - (x & 7))) & 1) ? 255 : 0);
     }
@@ -721,6 +793,7 @@ void dwm_present(DwmWindow *window, int top, int bottom)
             /* The front window is not covered: its rows go straight to the screen. */
             lv_area_t cursor;
             copy_rows(window, area.x1, top, bottom);
+            dwm_bench_presented();
             if (dwm_cursor_area(&cursor) && cursor.x2 >= area.x1 && cursor.x1 <= area.x2 &&
                 cursor.y2 >= area.y1 + top && cursor.y1 <= area.y1 + bottom)
                 dwm_cursor_redraw();
@@ -858,7 +931,6 @@ static void select_item(int index)
     lv_obj_remove_style(menu_items[menu_selected], &st_inverse, 0);
     menu_selected = (index + menu_count) % menu_count;
     lv_obj_add_style(menu_items[menu_selected], &st_inverse, 0);
-    lv_obj_invalidate(start_menu);
 }
 
 static void run_item(int index)
@@ -984,6 +1056,12 @@ static void on_desktop_draw(lv_event_t *e)
     for (y = ctx->clip_area->y1; y <= ctx->clip_area->y2; ++y) {
         lv_color_t *row = (lv_color_t *)ctx->buf + (unsigned)(y - ctx->buf_area->y1) * (unsigned)width;
         if (y % row_step) continue;
+        if (dwm_mono) {
+            dwm_mono_dots(ctx, y, ctx->clip_area->x1, ctx->clip_area->x2,
+                          ink(dwm_settings.pattern == 1 ? DWM_C_LIGHT : DWM_C_SHADOW),
+                          (unsigned char)(dwm_settings.pattern == 1 ? 0x80 : y & 1 ? 0x55 : 0xAA));
+            continue;
+        }
         x = (lv_coord_t)((ctx->clip_area->x1 / step) * step + (dwm_settings.pattern == 2 ? (y & 1) : 0));
         if (x < ctx->clip_area->x1) x = (lv_coord_t)(x + step);
         for (; x <= ctx->clip_area->x2; x = (lv_coord_t)(x + step))
@@ -1203,6 +1281,9 @@ int main(int argc, char **argv)
 {
     const char *video = NULL;
     int i;
+#if defined(__386__)
+    void (__interrupt __far *critical)() = _dos_getvect(0x24);   /* put back at the end: the extender checks it */
+#endif
 #ifndef __amigaos__
     _harderr(no_critical_prompt);
    /* Ctrl-C and Ctrl-Break would leave DOS in the middle of a sound card's transfer and interrupt. */
@@ -1214,6 +1295,9 @@ int main(int argc, char **argv)
         if (argv[i][0] != '/' && argv[i][0] != '-') continue;
         if ((argv[i][1] == 's' || argv[i][1] == 'S') && i + 1 < argc) dwm_script_open(argv[++i]);
         else if ((argv[i][1] == 'v' || argv[i][1] == 'V') && argv[i][2] == ':') video = argv[i] + 3;
+#ifndef __amigaos__
+        else if (stricmp(argv[i] + 1, "noaccel") == 0) dwm_video_no_acceleration = 1;
+#endif
     }
     if (!dwm_video_select(video != NULL ? video : dwm_settings.video)) {
         puts("DWM: no graphics display. MDA is text only; otherwise use /v:hercules, cga, olivetti, t3100, ega,");
@@ -1230,6 +1314,7 @@ int main(int argc, char **argv)
         return 1;
     }
     dwm_video_palette();
+    dwm_mono_install();
     screen_info.width = GUI_WIDTH;
     screen_info.height = GUI_HEIGHT;
     screen_info.display = dwm_video_title();
@@ -1248,6 +1333,9 @@ int main(int argc, char **argv)
     gui_shutdown();
     dwm_memory_shutdown();
     dwm_script_close();
+#if defined(__386__)
+    _dos_setvect(0x24, critical);
+#endif
     puts("Panels closed.");
     return 0;
 }

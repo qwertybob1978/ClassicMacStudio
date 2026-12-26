@@ -111,7 +111,7 @@ applications (calculator, stopwatch, colour mixer, task list, temperature conver
 
 ## MS-DOS Panels: a multitasking window system
 
-The **MS-DOS Panels** platform builds a windowing system for a PC with an 8088 or NEC V20: FreeRTOS tasks, LVGL windows,
+The **MS-DOS Panels** platform builds a windowing system for a PC with an 8088 or NEC V20 (or, as a 32-bit protected mode build, a 386 with VGA): FreeRTOS tasks, LVGL windows,
 a menu bar, a Start menu, a Task Manager, a Control Panel, expanded memory and PC speaker, AdLib or Sound Blaster sound.
 It picks a display driver at start (Hercules, CGA, EGA, VGA, SVGA and a few others), shows a Windows 95 style in 16 or 256
 colours or dithered black and white, windows move and resize with the mouse, and DOS LVGL forms run in its windows.

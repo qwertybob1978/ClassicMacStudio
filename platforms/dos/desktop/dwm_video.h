@@ -40,6 +40,9 @@ void dwm_video_read_indices(unsigned short y, unsigned short page, unsigned char
 /* The first byte of screen line y (selects the bank on cards that have them). */
 unsigned char __far *dwm_video_row(unsigned short y);
 /* Puts whole bytes of a 1-bit line (white on black) on the screen (both pages on Hercules). */
+/* count palette indices from source on line y from x (page: Hercules only). */
+void dwm_video_put_pixels(const unsigned char __far *source, unsigned short x, unsigned short y, unsigned short count,
+                          unsigned short page);
 void dwm_video_copy_row(unsigned short y, unsigned short first_byte, const unsigned char __far *source, unsigned bytes);
 /* The interface of hgc_asm.h, for gui.c. */
 void dwm_video_set_mode(void);
@@ -49,6 +52,10 @@ void dwm_video_clear(unsigned short page);
 void dwm_video_flush_row(unsigned short sourceSegment, unsigned short sourceOffset, unsigned short sourceWidth,
                          unsigned short sourceRow, unsigned short sourceColumn, unsigned short x1, unsigned short x2,
                          unsigned short y, unsigned short page);
+/* Screen to screen copy by the card (S3 in 256 colours): 0 when there is no such engine, and the caller redraws. */
+extern unsigned char dwm_video_no_acceleration;   /* 1: never use it (/noaccel) */
+int dwm_video_accelerated(void);
+int dwm_video_move(int x, int y, int width, int height, int to_x, int to_y);
 void dwm_video_copy_rect(unsigned short sourcePage, unsigned short destinationPage, unsigned short x1,
                          unsigned short y1, unsigned short x2, unsigned short y2);
 void dwm_video_shutdown(void);

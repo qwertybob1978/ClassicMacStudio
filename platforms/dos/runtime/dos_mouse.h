@@ -264,17 +264,24 @@ static int dosmouse_reset(DosMouse *mouse)
     mouse->buttons = 0;
     mouse->state = mouse->pressed = mouse->released = 0;
     mouse->x = mouse->y = 0;
+#if defined(__386__)
+    /* Under a 32-bit extender int 33h may simply be called: an unhooked vector leaves AX alone. */
+    (void)segs;
+    (void)handler;
+#else
     regs.h.ah = 0x35;   /* get interrupt vector 33h */
     regs.h.al = 0x33;
+    segread(&segs);
     int86x(0x21, &regs, &regs, &segs);
-    if (segs.es == 0 && regs.x.bx == 0) return 0;
-    handler = (unsigned char __far *)MK_FP(segs.es, regs.x.bx);
+    if (segs.es == 0 && regs.w.bx == 0) return 0;
+    handler = (unsigned char __far *)MK_FP(segs.es, regs.w.bx);
     if (*handler == 0xCF) return 0;   /* IRET */
-    regs.x.ax = 0;
+#endif
+    regs.w.ax = 0;
     dosmouse_call(&regs);
-    if (regs.x.ax != 0xFFFF) return 0;
+    if (regs.w.ax != 0xFFFF) return 0;
     mouse->present = 1;
-    mouse->buttons = regs.x.bx == 0xFFFF || regs.x.bx == 0 ? 2 : (unsigned char)regs.x.bx;
+    mouse->buttons = regs.w.bx == 0xFFFF || regs.w.bx == 0 ? 2 : (unsigned char)regs.w.bx;
     return 1;
 }
 
@@ -297,7 +304,7 @@ static void dosmouse_show(const DosMouse *mouse)
 {
     union REGS regs;
     if (!mouse->present) return;
-    regs.x.ax = 1;
+    regs.w.ax = 1;
     dosmouse_call(&regs);
 }
 
@@ -305,7 +312,7 @@ static void dosmouse_hide(const DosMouse *mouse)
 {
     union REGS regs;
     if (!mouse->present) return;
-    regs.x.ax = 2;
+    regs.w.ax = 2;
     dosmouse_call(&regs);
 }
 
@@ -315,14 +322,14 @@ static void dosmouse_poll(DosMouse *mouse)
     union REGS regs;
     unsigned char now;
     if (!mouse->present) return;
-    regs.x.ax = 3;
+    regs.w.ax = 3;
     dosmouse_call(&regs);
-    now = (unsigned char)(regs.x.bx & 7);
+    now = (unsigned char)(regs.w.bx & 7);
     mouse->pressed = dosmouse_edges(mouse->state, now);
     mouse->released = dosmouse_edges(now, mouse->state);
     mouse->state = now;
-    mouse->x = regs.x.cx;
-    mouse->y = regs.x.dx;
+    mouse->x = regs.w.cx;
+    mouse->y = regs.w.dx;
 }
 
 /* AX = 0004h: moves the pointer. */
@@ -330,9 +337,9 @@ static void dosmouse_set_position(const DosMouse *mouse, unsigned short x, unsig
 {
     union REGS regs;
     if (!mouse->present) return;
-    regs.x.ax = 4;
-    regs.x.cx = x;
-    regs.x.dx = y;
+    regs.w.ax = 4;
+    regs.w.cx = x;
+    regs.w.dx = y;
     dosmouse_call(&regs);
 }
 
@@ -341,13 +348,13 @@ static void dosmouse_set_range(const DosMouse *mouse, unsigned short max_x, unsi
 {
     union REGS regs;
     if (!mouse->present) return;
-    regs.x.ax = 7;
-    regs.x.cx = 0;
-    regs.x.dx = max_x;
+    regs.w.ax = 7;
+    regs.w.cx = 0;
+    regs.w.dx = max_x;
     dosmouse_call(&regs);
-    regs.x.ax = 8;
-    regs.x.cx = 0;
-    regs.x.dx = max_y;
+    regs.w.ax = 8;
+    regs.w.cx = 0;
+    regs.w.dx = max_y;
     dosmouse_call(&regs);
 }
 
@@ -362,10 +369,10 @@ static void dosmouse_calibrate(DosMouse *mouse, unsigned short want_x, unsigned 
     *max_y = want_y;
     if (!mouse->present) return;
     dosmouse_set_position(mouse, want_x, want_y);
-    regs.x.ax = 3;
+    regs.w.ax = 3;
     dosmouse_call(&regs);
-    if (regs.x.cx > 0) *max_x = regs.x.cx;
-    if (regs.x.dx > 0) *max_y = regs.x.dx;
+    if (regs.w.cx > 0) *max_x = regs.w.cx;
+    if (regs.w.dx > 0) *max_y = regs.w.dx;
     dosmouse_set_position(mouse, want_x / 2, want_y / 2);
 }
 
@@ -374,9 +381,9 @@ static void dosmouse_set_ratio(const DosMouse *mouse, unsigned short horizontal,
 {
     union REGS regs;
     if (!mouse->present) return;
-    regs.x.ax = 0x0F;
-    regs.x.cx = horizontal;
-    regs.x.dx = vertical;
+    regs.w.ax = 0x0F;
+    regs.w.cx = horizontal;
+    regs.w.dx = vertical;
     dosmouse_call(&regs);
 }
 
@@ -386,10 +393,10 @@ static void dosmouse_text_cursor(const DosMouse *mouse, int software)
 {
     union REGS regs;
     if (!mouse->present) return;
-    regs.x.ax = 0x0A;
-    regs.x.bx = software ? 0 : 1;
-    regs.x.cx = software ? 0x77FF : 0;
-    regs.x.dx = software ? 0x7700 : 7;
+    regs.w.ax = 0x0A;
+    regs.w.bx = software ? 0 : 1;
+    regs.w.cx = software ? 0x77FF : 0;
+    regs.w.dx = software ? 0x7700 : 7;
     dosmouse_call(&regs);
 }
 
@@ -399,10 +406,10 @@ static void dosmouse_motion(const DosMouse *mouse, short *dx, short *dy)
     union REGS regs;
     *dx = *dy = 0;
     if (!mouse->present) return;
-    regs.x.ax = 0x0B;
+    regs.w.ax = 0x0B;
     dosmouse_call(&regs);
-    *dx = (short)regs.x.cx;
-    *dy = (short)regs.x.dx;
+    *dx = (short)regs.w.cx;
+    *dy = (short)regs.w.dx;
 }
 #endif /* DOSMOUSE_NO_HW */
 

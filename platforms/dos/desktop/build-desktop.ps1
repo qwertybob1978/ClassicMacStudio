@@ -20,7 +20,8 @@
 param(
     [Parameter(Mandatory = $true)][string] $ProjectDirectory,
     [ValidateSet('hercules', 'cga640')][string] $Display = 'hercules',
-    [ValidateSet('', '8086', 'v20')][string] $Cpu = '',
+    # 8086, v20 (also 80186 and V20 instructions), 286, or 386: a 32-bit protected mode program under DOS/32A.
+    [ValidateSet('', '8086', 'v20', '286', '386')][string] $Cpu = '',
     [string] $OutputDirectory
 )
 $ErrorActionPreference = 'Stop'
@@ -51,7 +52,12 @@ if (-not $Cpu) {
     $compilerFile = Join-Path $project 'dos-compiler.cfg'
     if (Test-Path -LiteralPath $compilerFile) {
         $line = Get-Content -LiteralPath $compilerFile | Where-Object { $_ -match '^cpu=' } | Select-Object -Last 1
-        if ($line -and $line.Substring(4).Trim() -eq '8086') { $Cpu = '8086' }
+        if ($line) {
+            # The IDE's processor names (DosCompilerOptions).
+            $chosen = $line.Substring(4).Trim()
+            if ($chosen -eq '8086') { $Cpu = '8086' } elseif ($chosen -in '286', '80286') { $Cpu = '286' }
+            elseif ($chosen -in '80386', '80486') { $Cpu = '386' }
+        }
     }
 }
 
@@ -60,22 +66,35 @@ $out = $OutputDirectory
 $objects = Join-Path $out "obj-$Display-$Cpu"
 New-Item -ItemType Directory -Force -Path $objects | Out-Null
 
-$cpuArgs = if ($Cpu -eq 'v20') { @('-1', '-dRETRO_CPU_V20=1') } else { @('-0') }
+$flat = $Cpu -eq '386'
+$cpuArgs = if ($Cpu -eq 'v20') { @('-1', '-dRETRO_CPU_V20=1') } elseif ($Cpu -eq '286') { @('-2', '-dRETRO_CPU_V20=1') } else { @('-0') }
+$compiler = 'wcc.exe'
+$port = @("$kernel\portable\oWatcom\16BitDOS\PC", "$kernel\portable\oWatcom\16BitDOS\common")
 $displayArgs = if ($Display -eq 'cga640') { @('-dFREERTOSX86_CGA640=1') } else { @() }
 # -zu: task stacks are far blocks, so SS is not DGROUP. -zt: large data leaves DGROUP. -zc: constants with the code.
 $common = @('-q', '-dFREERTOSX86_RUNTIME_VIDEO=1', '-za99', '-bt=dos', '-ml', '-zu', '-os', '-s', '-zc', '-zt512', '-fpc', '-wcd=111', '-wcd=136', '-wcd=135', '-wcd=202') + $cpuArgs + $displayArgs
+if ($flat) {
+    # A flat program: what the sources say about far memory falls away, and the BIOS calls take their 32-bit names.
+    $compiler = 'wcc386.exe'
+    $port = @("$desktop\port32")
+    $common = @('-q', '-dFREERTOSX86_RUNTIME_VIDEO=1', '-za99', '-bt=dos', '-3r', '-mf', '-os', '-s', '-wcd=111', '-wcd=136', '-wcd=135', '-wcd=202',
+        '-d__far=', '-d_fmemcpy=memcpy', '-d_fmemset=memset', '-d_fmemcmp=memcmp', '-d_fmalloc=malloc', '-d_ffree=free',
+        '-dint86=int386', '-dint86x=int386x') + $displayArgs
+}
 $kernelArgs = @("-fi=$desktop\FreeRTOSConfig.h", '-dLV_CONF_INCLUDE_SIMPLE',
-    "-i=$desktop", "-i=$runtime", "-i=$lvgl", "-i=$lvgl\src", "-i=$kernel\include",
-    "-i=$kernel\portable\oWatcom\16BitDOS\PC", "-i=$kernel\portable\oWatcom\16BitDOS\common")
+    "-i=$desktop", "-i=$runtime", "-i=$lvgl", "-i=$lvgl\src", "-i=$kernel\include") + @($port | ForEach-Object { "-i=$_" })
 
 # Headers that everything depends on: an object older than one of them is rebuilt.
 $headerStamp = (Get-ChildItem -LiteralPath $desktop -Filter *.h | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
 $configStamp = (Get-Item -LiteralPath (Join-Path $desktop 'lv_conf.h')).LastWriteTimeUtc
 
+# The files every redraw goes through are built for speed, the rest for size: an 8088 spends its time in them.
+$fast = '^(dwm_mono|dwm_font|dwm_video|gui|lv_obj|lv_obj_style|lv_obj_draw|lv_obj_pos|lv_obj_tree|lv_style|lv_refr|lv_area|lv_mem|lv_txt|lv_font|lv_event|lv_draw_label|lv_draw_sw_letter|lv_draw_sw_rect|lv_draw_sw_blend|lv_color)\.c$'
 function Invoke-Compiler([string] $source, [string] $object, [string[]] $extra) {
     $arguments = $common + $extra + @("-fo=$object", $source)
+    if ((Split-Path -Leaf $source) -match $fast) { $arguments = @($arguments | ForEach-Object { if ($_ -eq '-os') { '-ox' } else { $_ } }) }
     $ErrorActionPreference = 'Continue'
-    $log = & wcc.exe @arguments 2>&1
+    $log = & $compiler @arguments 2>&1
     $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE -ne 0) {
         $log | Out-String | Write-Host
@@ -105,7 +124,11 @@ $lvglSources = $lvglSources | Where-Object { $_.Name -notmatch '^lv_font_(montse
 $index = 0
 $lvglSources = @($lvglSources) + @(Get-ChildItem -LiteralPath (Join-Path $lvgl 'src\extra\widgets'), (Join-Path $lvgl 'src\extra\layouts') -Recurse -Filter *.c) +
     (Get-Item -LiteralPath (Join-Path $lvgl 'src\extra\themes\mono\lv_theme_mono.c'))
-$lvglObjects = foreach ($source in $lvglSources) { Get-Object $source.FullName "lv_$($source.BaseName)" $kernelArgs $configStamp }
+$lvglObjects = foreach ($source in $lvglSources) {
+    # dwm_mono.c provides this one function itself and calls LVGL's under another name.
+    $own = if ($source.BaseName -eq 'lv_obj_style') { @('-dlv_obj_get_style_opa_recursive=lv_obj_opacity_in_full') } else { @() }
+    Get-Object $source.FullName "lv_$($source.BaseName)" ($kernelArgs + $own) $configStamp
+}
 # A library: the linker takes only the widgets the programs use.
 $lvglLibrary = Join-Path $objects 'lvgl.lib'
 $newest = ($lvglObjects | ForEach-Object { (Get-Item -LiteralPath $_).LastWriteTimeUtc } | Measure-Object -Maximum).Maximum
@@ -116,8 +139,9 @@ if (-not (Test-Path -LiteralPath $lvglLibrary) -or (Get-Item -LiteralPath $lvglL
     & wlib.exe -q -n -b -p=512 $lvglLibrary "@$members"
     if ($LASTEXITCODE -ne 0) { throw 'wlib failed for LVGL.' }
 }
-foreach ($source in "$kernel\tasks.c", "$kernel\queue.c", "$kernel\list.c", "$kernel\portable\MemMang\heap_3.c",
-    "$kernel\portable\oWatcom\16BitDOS\PC\port.c", "$kernel\portable\oWatcom\16BitDOS\common\portcomn.c") {
+$portSources = if ($flat) { @("$desktop\port32\port.c") }
+    else { @("$kernel\portable\oWatcom\16BitDOS\PC\port.c", "$kernel\portable\oWatcom\16BitDOS\common\portcomn.c") }
+foreach ($source in @("$kernel\tasks.c", "$kernel\queue.c", "$kernel\list.c", "$kernel\portable\MemMang\heap_3.c") + $portSources) {
     $link.Add((Get-Object $source "rtos_$([IO.Path]::GetFileNameWithoutExtension($source))" $kernelArgs $headerStamp))
 }
 
@@ -126,11 +150,22 @@ foreach ($source in Get-ChildItem -LiteralPath $desktop -Filter dwm_*.c) {
     $link.Add((Get-Object $source.FullName $source.BaseName $kernelArgs $headerStamp))
 }
 $link.Add((Get-Object "$runtime\gui.c" 'gui' $kernelArgs $headerStamp))
-# Both routine sets are linked: the Hercules assembler and the C driver for every other card (dwm_video.c).
-$hgc = Join-Path $objects 'hgc.obj'
-& wasm.exe -q -0 "-fo=$hgc" "$runtime\hgc.asm"
-if ($LASTEXITCODE -ne 0) { throw 'hgc.asm did not assemble.' }
-$link.Add($hgc)
+if ($flat) {
+    # The context switch and the 32-bit display code; the Hercules assembler is 16-bit only.
+    foreach ($source in Get-ChildItem -LiteralPath (Join-Path $desktop 'port32') -Filter *.c | Where-Object Name -ne 'port.c') {
+        $link.Add((Get-Object $source.FullName "flat_$($source.BaseName)" $kernelArgs $headerStamp))
+    }
+    $switch = Join-Path $objects 'portasm.obj'
+    & wasm.exe -q -3r "-fo=$switch" "$desktop\port32\portasm.asm"
+    if ($LASTEXITCODE -ne 0) { throw 'portasm.asm did not assemble.' }
+    $link.Add($switch)
+} else {
+    # Both routine sets are linked: the Hercules assembler and the C driver for every other card (dwm_video.c).
+    $hgc = Join-Path $objects 'hgc.obj'
+    & wasm.exe -q -0 "-fo=$hgc" "$runtime\hgc.asm"
+    if ($LASTEXITCODE -ne 0) { throw 'hgc.asm did not assemble.' }
+    $link.Add($hgc)
+}
 
 # The programs.
 $table = New-Object System.Collections.Generic.List[string]
@@ -171,6 +206,10 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
     $stack = if ($fields.Count -gt 4 -and $fields[4].Trim()) { [int]$fields[4] } else { 1536 }
     $flags = if ($fields.Count -gt 5 -and $fields[5].Trim()) { [int]$fields[5] } else { 0 }
     if ($id -notmatch '^[a-z][a-z0-9_]{0,10}$') { throw "apps.cfg: '$id' is not a program id (a-z, 0-9, up to 11 characters)." }
+    # The sound card drivers of the music programs are 16-bit real mode code.
+    if ($flat -and $kind -eq 'builtin' -and $id -in 'tracker', 'deck') {
+        Write-Warning "$title is not available in the 32-bit (386) build and is left out."; continue
+    }
     $count++
     $icon = if ($fields.Count -gt 6 -and $fields[6].Trim()) { $fields[6].Trim() }
             elseif ($icons -contains $id) { $id }
@@ -198,6 +237,24 @@ foreach ($line in Get-Content -LiteralPath $appsFile) {
         $entry = "app_$id"
     } else {
         $directory = if ([IO.Path]::IsPathRooted($folder)) { $folder } else { Join-Path $appsRoot $folder }
+        if ($flat) {
+            # A project's own sources name the 16-bit register view (regs.x.ax), which the 32-bit headers call regs.w.
+            # They are compiled from a copy with that one change, so existing projects build unchanged.
+            $staged = Join-Path $objects "src-$id"
+            New-Item -ItemType Directory -Force -Path $staged | Out-Null
+            foreach ($file in Get-ChildItem -LiteralPath $directory -File | Where-Object { $_.Extension -in '.c', '.h' }) {
+                $copy = Join-Path $staged $file.Name
+                $old = Get-Item -LiteralPath $copy -ErrorAction SilentlyContinue
+                if (-not $old -or $old.LastWriteTimeUtc -ne $file.LastWriteTimeUtc) {
+                    $text = [IO.File]::ReadAllText($file.FullName)
+                    [IO.File]::WriteAllText($copy, ($text -replace '(\bregs?|\br|\bregisters)(\.|->)x\.', '$1$2w.'))
+                    (Get-Item -LiteralPath $copy).LastWriteTimeUtc = $file.LastWriteTimeUtc
+                }
+            }
+            # The mouse code is the runtime's; its current version knows the flat model.
+            if (Test-Path -LiteralPath (Join-Path $staged 'dos_mouse.h')) { Copy-Item -LiteralPath (Join-Path $runtime 'dos_mouse.h') -Destination $staged -Force }
+            $directory = $staged
+        }
         $first = if ($kind -eq 'lvgl') { 'gui_task.c' } elseif ($kind -eq 'grid') { 'sheet.c' } else { 'main.c' }
         if (-not (Test-Path -LiteralPath (Join-Path $directory $first))) { throw "apps.cfg: '$directory' has no $first." }
         $sources = @(if ($kind -eq 'grid') { Join-Path $desktop 'apps\grid_sheet.c' } else { Join-Path $directory $first })
@@ -295,7 +352,8 @@ $link.Add((Get-Object $generated 'dwm_apps_table' @("-i=$desktop") $headerStamp)
 
 $response = Join-Path $objects 'link.lnk'
 $executable = Join-Path $out 'DWM.EXE'
-$directives = @('system dos', "name '$executable'", 'option stack=4096', 'option quiet', "option map='$(Join-Path $out 'DWM.MAP')'") +
+$system = if ($flat) { @('system dos32a', "name '$executable'", 'option stack=65536') } else { @('system dos', "name '$executable'", 'option stack=4096') }
+$directives = $system + @( 'option quiet', "option map='$(Join-Path $out 'DWM.MAP')'") +
     ($link | ForEach-Object { "file '$_'" }) + "library '$lvglLibrary'"
 Set-Content -LiteralPath $response -Value $directives -Encoding ASCII
 $ErrorActionPreference = 'Continue'
@@ -306,4 +364,6 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Linking failed.'
 }
 $log | ForEach-Object { Write-Host "$_" }
+# The 32-bit program loads its extender from the file next to it.
+if ($flat) { Copy-Item -LiteralPath (Join-Path $watcom 'binw\dos32a.exe') -Destination (Join-Path $out 'DOS32A.EXE') -Force }
 Write-Output ("Built '{0}' ({1} KB, cpu={2}, display={3}, {4} programs)." -f $executable, [int]((Get-Item -LiteralPath $executable).Length / 1024), $Cpu, $Display, $count)

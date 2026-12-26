@@ -20,7 +20,12 @@
 
 #define LV_FONT_UNSCII_8 1
 #define LV_FONT_MONTSERRAT_14 0
+#ifdef __amigaos__
 #define LV_FONT_DEFAULT &lv_font_unscii_8
+#else
+#define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(dwm_font_8)   /* unscii 8 with a short way to its glyphs */
+#define LV_FONT_DEFAULT &dwm_font_8
+#endif
 
 #define LV_USE_THEME_DEFAULT 0
 #define LV_USE_THEME_BASIC 0

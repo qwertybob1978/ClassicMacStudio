@@ -11,9 +11,9 @@ task with one window. This document holds the lasting architecture and the stage
 | 1 | 8088/V20 desktop: menu bar, Start menu, windows, Task Manager, Control Panel | built, tested in DOSBox |
 | 2 | Expanded memory (LIM EMS) for program data | built, tested in DOSBox |
 | 3 | PC speaker, AdLib and Sound Blaster | built, tested in DOSBox (audio captured) |
-| 4 | 386 protected mode and VESA modes | **not built** (design below) |
-| 5 | S3 acceleration | **not built** (design below) |
-| 6 | Existing games and applications in windows | 16 graphics games, a text game, word processor, graphical spreadsheet |
+| 4 | 386 protected mode and VESA modes | built, tested in DOSBox, DOSBox-X and PCem (i386DX/33, VGA) |
+| 5 | S3 acceleration | window moves copied by the card (256 colours); tested in DOSBox, DOSBox-X and PCem (Trio64) |
+| 6 | Existing games and applications in windows | 24 graphics games (25 on a 386, with HCM), a text game, word processor, graphical spreadsheet; not the flight games or Ridgefall |
 | 10 | File Manager, RetroLink window, icons | built, tested in DOSBox |
 | 7 | Display drivers for the PC's video cards | built; Hercules, CGA, EGA, VGA, 800 x 600 tested in DOSBox |
 | 9 | Colour: dithered 1-bit, 16 and 256 colours, window schemes | built, tested in DOSBox |
@@ -90,24 +90,31 @@ returns addresses in the frame that are valid for that program's task. Rules:
 - Blocks that do not fit the 64 KB frame, and all blocks without EMS, come from the far heap.
 - Stacks, code and static data are never paged.
 
-### 386 protected mode (design, not built)
+### 386 protected mode
 
-- Compiler: Open Watcom 32-bit (`wcc386`, flat model). Extender: DOS/32A, which ships with Open Watcom under its own
-  permissive licence (CauseWay, also shipped, is the alternative). Neither is committed to this repository.
-- FreeRTOS has no port for this environment; one must be written. The difficulty is that a DPMI host runs hardware
-  interrupts on its own locked stack, so a tick handler cannot switch tasks by changing ESP as the real-mode port does.
-  Two options, to be decided by experiment: (a) the handler only counts and the kernel yields cooperatively at its API
-  calls, or (b) an extender that runs the program in ring 0 and leaves the stack alone.
-- BIOS and DOS calls go through the DPMI host (`int386` for the common services, the simulate-real-mode-interrupt
-  service for EMS, VBE and mouse calls that pass segment:offset pointers).
-- The portable parts (window manager, programs, `dwm.h`) use `__far` today; a flat build defines it away.
+The hardware profile **386 protected mode, VGA** (or `-Cpu 386`, or `cpu=80386` in `dos-compiler.cfg`) builds a flat
+32-bit program with `wcc386` under **DOS/32A**, the extender that ships with Open Watcom. The build copies
+`DOS32A.EXE` beside `DWM.EXE`; both are needed on the disk. Neither is committed to this repository.
 
-### VESA and S3 (design, not built)
+- **Task switching.** FreeRTOS has no port for a DOS extender, so `port32/` holds one. DOS/32A runs the program in ring 0
+  and delivers the timer interrupt on the interrupted stack with the real CS:EIP, so the handler switches tasks by
+  changing ESP, as the real-mode port does. It switches only when the interrupt struck the program's own code and
+  stack; an interrupt inside the extender or real-mode DOS is counted and handled at the next one. A test in DOSBox
+  (two busy tasks and a timed queue) ran preemptively. Under a host that does not run the program in ring 0 the
+  scheduler does not start.
+- **Sources.** The programs are compiled from a copy in which `regs.x` becomes `regs.w` (32-bit register unions), and
+  `__far` is defined away.
+- **Limits.** No Hercules or EGA, no expanded memory (none is needed: all memory is flat), and no Tracker or Tune Deck
+  (their sound card drivers are 16-bit real mode code; the build leaves them out with a warning).
 
-- VBE 1.2 banked modes first (640 x 480 and 800 x 600, 256 colours), a VBE 2.0 linear framebuffer in protected mode.
-  LVGL moves to 8 bits per pixel there; the 1-bit program surfaces are expanded on blit.
-- S3 (86C732 / 764 / ViRGE): after chip detection, use the enhanced-mode engine for rectangle fill and screen-to-screen
-  copy (window moves, scrolling, menu backgrounds); software paths remain for every other card.
+### VESA and S3
+
+The 256-colour drivers use VBE 1.2 banked modes (640 x 480 and 800 x 600); a VBE 2.0 linear framebuffer and higher
+resolutions are not used. On an **S3** card in these modes `dwm_s3.c` copies a moved window on the card and redraws
+only the strips it uncovers, when the window is on top and wholly on the screen before and after. The pictures are
+pixel for pixel those of a redraw (compared in DOSBox). The gain is modest, because most of a drag is the outline.
+Filling and text are not accelerated. `DWM /noaccel` turns it off, and `stats` in a test script reports
+`accelerated=`. There is no driver for other 2D engines (Voodoo, ViRGE's own engine, Cirrus, Tseng).
 
 ## Displays
 
@@ -222,13 +229,33 @@ is 512 x 188 (the empty bottom line of every sixth text row is dropped).
 
 ## Testing
 
-DOSBox 0.74 runs everything above. PCem (IBM XT, 8088 at 4.77 MHz, Hercules, AdLib) boots the 8086 build from a boot
-floppy, shows the desktop, the Task Manager and Depot Shift, and returns to DOS; expanded memory and the sound were not
-checked there.
+DOSBox 0.74 runs everything above. DOSBox-X runs the 16-bit and 386 builds. The mouse was tested through DOSBox 0.74's
+INT 33h driver with mouse messages posted to its window (click Start, open the Control Panel, drag it). A third-party
+driver (CuteMouse) under DOSBox-X received no movement from posted messages, so it is not verified.
 
-**Speed.** At 4.77 MHz the desktop is very slow: menus and windows take many seconds to draw and a graphics game needs
-more than a minute before its first screen. LVGL draws this 1-bit screen pixel by pixel; a faster rasteriser for the
-monochrome display is the first thing to do before the XT is a practical target. Use a faster V20 or 286 machine.
+PCem boots the builds from a boot floppy (IBM XT, AMI 286, AMI 386DX, a SiS 496 486 with an S3 Trio64). On the
+386DX with MS-DOS 6.22's EMM386 the 16-bit build used expanded memory (a program got an EMS handle) and found the
+Sound Blaster Pro; no sound was recorded there. The AMI 386DX did not start with a Hercules card (its CMOS expects a
+VGA). The IDE's build and run steps for the Hercules and 386 profiles were run with DOSBox-X.
+
+**Speed.** The 1-bit screens have their own rasteriser (`dwm_mono.c`): LVGL draws into a packed buffer, one bit per
+pixel, instead of bytes that are then dithered and packed. In PCem, milliseconds from the key to the finished screen
+(of which drawing), on the IBM XT (8088, 4.77 MHz, Hercules) before and after:
+
+| Step | XT before | XT after | 286/8 Hercules | 386DX/33 VGA, 16-bit | 386DX/33 VGA, 32-bit |
+|---|---|---|---|---|---|
+| Start menu opens | 21131 (8390) | 14443 (2597) | 2886 (517) | 1190 (564) | 2583 (404) |
+| Menu selection moves | 8904 (8050) | 2399 (1470) | 394 (236) | 262 (214) | 374 (144) |
+| Task Manager opens | 25414 (17920) | 9383 (2277) | 1862 (448) | 27598 (14090) | 5097 (2883) |
+| Control Panel opens | 12101 (10047) | 9873 (6703) | 15109 (7015) | 12578 (9640) | 7054 (5092) |
+| Next window (F6) | 124540 (100479) | 44513 (21067) | 4948 (3159) | 7643 (7028) | 6279 (4782) |
+| Minimise | 19686 (14358) | 10303 (4494) | 2248 (1045) | 2204 (1853) | 2715 (1316) |
+| Depot Shift starts | not reached | not reached | 13628 (2932) | 9839 (8160) | 8535 (6183) |
+
+The XT is still slow: seconds for a menu and tens of seconds for a new window, much of it LVGL's layout and style
+work, not pixels. A 286 is the practical minimum. The 386 columns use the 16-colour VGA, where drawing goes through
+the four planes and is not helped by the new rasteriser. `settle N` and `mark LABEL` in a test script write these
+times to `BENCH.TXT`.
 
 `DWM.EXE /s FILE` runs a script: `wait N` (ticks), `key NAME`, `click X Y`, `move X Y`, `drag X1 Y1 X2 Y2`, `dump FILE` (the screen
 as a PBM), `stats FILE` (tasks, stacks, memory, EMS, sound device) and `quit`.

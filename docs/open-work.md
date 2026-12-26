@@ -72,9 +72,10 @@ Design and limits: [dos-multitasking.md](dos-multitasking.md).
 - [x] Program memory in expanded memory (DOSBox; not run in PCem).
 - [x] PC speaker, AdLib and Sound Blaster (audio checked in DOSBox only).
 - [x] Depot Shift, Cellar Chase, Twenty-One, Switchboard, word processor and spreadsheet in windows.
-- [ ] The other games and applications (and the LVGL examples) in windows.
-- [ ] 386 protected mode, VESA modes and S3 acceleration.
-- [ ] Faster redraw on the 4.77 MHz 8088.
+- [x] The LVGL examples in windows.
+- [x] 386 protected mode (DOS/32A) and S3 window moves (DOSBox, DOSBox-X; protected mode also PCem).
+- [x] Faster 1-bit drawing on the 4.77 MHz 8088.
+- [ ] The XT is still slow to lay out windows (LVGL style and layout work, not pixels).
 - [ ] Static variables are not reset when a program is started again.
 
 ## Examples that do not exist yet
@@ -174,15 +175,19 @@ The matrix is in [high-resolution editions](high-resolution-matrix.md).
 - [x] Name the window system Panels; colour: dithering on 1-bit, 16 colours on EGA/VGA, 256 on SVGA.
 - [x] Windows 95 style by default with a dark blue background; colour settings for decorators and background.
 - [x] File Manager, run-length encoded icons, graphical spreadsheet, RetroLink window.
-- [x] 16 graphics games in windows, with a template.
+- [x] 25 graphics games in windows, with a template (HCM on the 386 only).
+- [ ] Lantern Reach, Thistle Raid and Ridgefall in windows (they need a window backend of their own).
 - [ ] Graphical tracker and music player in windows.
 - [ ] Load programs from disk, so that more than about six games can be installed.
 - [ ] Colour surfaces for games and desktop applications in windows (still white on black).
 - [x] Resize windows, mouse cursor shapes, mouse support in the menus, prompts and built-in programs.
 - [ ] Keyboard way to move and resize a window.
 - [ ] Custom palette editor in the IDE.
-- [ ] 2D acceleration: S3, then other chips that have it; Voodoo driver. 3Dlabs: PCem has no such card to test.
-- [ ] Optimised 286 build; 386 protected mode with a FreeRTOS port of its own.
+- [x] 2D acceleration on S3: moved windows are copied by the card.
+- [ ] S3 fills; other chips (Voodoo and others). 3Dlabs: PCem has no such card to test.
+- [x] 286 build; 386 protected mode with a FreeRTOS port of its own.
+- [ ] Protected mode: Tracker and Tune Deck, VBE 2.0 linear framebuffer, higher resolutions.
+- [ ] Sound recorded and checked in PCem; a third-party mouse driver (CuteMouse) checked with real movement.
 - [x] Graphical Tracker and the Tune Deck player on the Control Panel's sound card (tested in DOSBox only).
 - [ ] Tracker and Tune Deck on real hardware and PCem; SB16, GUS, WSS, MIDI and the other cards have not been run there.
 - [ ] Keep module samples in Panels songs (they are replaced by synthesized instruments); smaller song patterns in

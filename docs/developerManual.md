@@ -1432,7 +1432,7 @@ cms-test basic build <project.cmideproj> [--profile id]
 
 The `dos-desktop` platform (`Platforms/Dos/DosDesktopRetroPlatform.cs`) generates `src/apps.cfg` and the program
 folders; the sources of the desktop itself stay in `platforms/dos/desktop`. `SourceBuildPlan` runs
-`build-desktop.ps1 -ProjectDirectory <project> -Display hercules|cga640 [-Cpu 8086|v20]`, which builds LVGL, FreeRTOS,
+`build-desktop.ps1 -ProjectDirectory <project> -Display hercules|cga640 [-Cpu 8086|v20|286|386]`, which builds LVGL, FreeRTOS,
 the shell and every listed program into `build/DWM.EXE`. The architecture, the program interface (`dwm.h`), the
 per-program symbol renaming, the retargeting of `retro_gfx_dos.c` (`RETRO_DWM`), `retro_game.h` and `desk.h`, and the
 test scripts (`DWM.EXE /s FILE`) are described in [dos-multitasking.md](dos-multitasking.md). Only the code editor is
@@ -1455,6 +1455,18 @@ are not interleaved or linear, a case in `row_of`.
 theme entry, never a mixed value. Each driver states its depth and `dwm_video.c` dithers, maps to 16 colours or copies.
 The vendored LVGL has two small changes for Open Watcom at this depth (see its `UPSTREAM.md`).
 
+**1-bit drawing** (`dwm_mono.c`, `dwm_font.c`): on 1-bit displays LVGL's blend and letter functions are replaced by
+ones that draw into a packed buffer, one bit per pixel, with a 4-line dither pattern per palette index; code that
+writes LVGL's buffer itself (icons, cursor, surfaces) tests `dwm_mono`. The default font is unscii 8 with direct glyph
+lookup.
+
+**32-bit build** (`port32/`, `-Cpu 386`): the FreeRTOS port for DOS/32A (see
+[386 protected mode](dos-multitasking.md#386-protected-mode)), DPMI helpers in `flat.c` and empty Hercules routines.
+`wasm` needs `assume cs:flat, ds:flat` in `portasm.asm`, or references are fixed up relative to the code segment.
+
+**S3** (`dwm_s3.c`): a screen-to-screen copy through the 8514/A ports; `move_on_card` in `dwm_shell.c` uses it for
+window moves. PC-only code is kept out of the Amiga build, which compiles the shared shell.
+
 **Mouse**: `dwm_shell.c` moves and resizes windows (`on_title_drag`, `on_frame`) and tracks the pointer for cursor
 shapes and menus; the shapes are bitmaps in `dwm_cursor.c`. A program that can use a new size handles
 `DWM_EV_RESIZE` (`desk_dwm.c` turns it into `DESK_RESIZE`).
@@ -1464,7 +1476,8 @@ shapes and menus; the shapes are bitmaps in `dwm_cursor.c`. A program that can u
 widgets but the grid layout) is linked as a library.
 
 **Templates and icons**: the games template lists its games in `WindowGames` and the ones switched on in
-`ActiveWindowGames`. Icons, the File Manager, the spreadsheet (`grid` kind) and the RetroLink window are described in
+`ActiveWindowGames` (all of them for the 386 profile, which alone gets HCM). Every graphics game whose
+`retro_gfx_dos.c` honours `RETRO_DWM` can be listed. Icons, the File Manager, the spreadsheet (`grid` kind) and the RetroLink window are described in
 [dos-multitasking.md](dos-multitasking.md#built-in-programs-and-icons). `DosDesktopTests` covers the platform, the generated files and the
 build plan; set `CMS_DESKTOP_OUT` to have it write the suite project to a folder.
 

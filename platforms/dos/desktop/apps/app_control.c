@@ -59,7 +59,9 @@ static int next_of(const signed char *list, int count, int value)
 }
 #endif
 
-#ifdef __amigaos__
+#if defined(__386__)
+static const char *processor(void) { return "80386 or later, protected"; }
+#elif defined(__amigaos__)
 static const char *processor(void)
 {
     extern struct ExecBase *SysBase;
@@ -189,7 +191,7 @@ void app_control(void)
 #else
     int86(0x12, &regs, &regs);
     dwm_ems_status(&pages, &free_pages, &frame);
-    sprintf(text, "Memory %uK, EMS %uK, DOS %u.%02u", regs.x.ax, pages * 16, _osmajor, _osminor);
+    sprintf(text, "Memory %uK, EMS %uK, DOS %u.%02u", regs.w.ax, pages * 16, _osmajor, _osminor);
 #endif
     dwm_label(window, 6, ITEMS * ROW_H + 18, text);
     sprintf(text, "Display %s", dwm_screen()->display);
